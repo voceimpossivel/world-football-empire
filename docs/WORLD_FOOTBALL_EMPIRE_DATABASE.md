@@ -30,6 +30,7 @@ PostgreSQL 16, migrações numeradas em `backend/migrations`, testadas em servid
 | matches | match, lineup, command, match_event, state_track, attendance | tudo que é preciso para o replay; motor usado, trilha de hashes e público |
 | matches | preferred_lineup, preferred_player | escalação que a pessoa deixou pronta, com versão |
 | academy | squad_member, potential_estimate, training_plan, training_session | potencial é faixa com confiança; plano semanal de cada equipe |
+| academy | investment, tryout, tryout_candidate | investimento só muda no futuro, em meses inteiros; candidato de peneira assina uma vez, e seus atributos são ocultos |
 | academy | clock, growth_profile, progress, condition, match_minutes | dia e semana não se repetem nem se pulam; perfil de crescimento oculto |
 | staff | coach, match_plan, idol, post_term | ídolos reais do clube e os cargos que ocupam no jogo: um por cargo e um cargo por pessoa em cada universo, falecido nunca, sempre até o fim de um mês; um treinador por clube; plano de jogo com os motivos, só acréscimo. Ordem sem usuário em `matches.command` é do treinador da IA e o banco a recusa em clube de pessoa |
 | medical | injury | uma lesão aberta por atleta; ninguém lesionado na escalação; data real de volta oculta |

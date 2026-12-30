@@ -12,6 +12,7 @@ const BODIES: Record<string, unknown> = {
   appointIdol: { post: 'ambassador', idolId: '1', wageCentsMonth: '100000' }, renewContract: { contractId: '1', seasons: 1, wageCentsMonth: '100000' }, releasePlayer: { contractId: '1', severanceCents: '1' }, movePlayer: { fromTeamId: '1', toTeamId: '2' },
   signFreeAgent: { playerId: '1', seasons: 1, wageCentsMonth: '100000' }, inviteMember: { userId: '1', handle: 'coach0', role: 'coach' },
   answerShow: { accept: true }, chooseVenue: { stadiumId: null },
+  putAcademyInvestment: { level: 3, costCentsMonth: '1' }, holdTryout: { focus: 'any', costCents: '1' },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },
 };
 const QUERY: Record<string, string> = { searchPeople: '?handle=coach', getFreeAgents: '?position=ST', getTransferTargets: '?position=ST' };

@@ -39,8 +39,8 @@ test('meus clubes e página do clube', async (t) => {
   await db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'coach'), ($1,$3,'youth_coordinator')`, [user, s.clubs[0], away]);
   const mine = await get('/v1/me/clubs', 'finance_director');
   assert.deepEqual(mine.body, { clubs: [
-    { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', colours: DEFAULT_COLOURS, universeId: s.universe, currentDay: '2027-01-10', roles: ['coach', 'finance_director'], permissions: ['contracts.view', 'finance.post', 'finance.view', 'lineup.edit', 'match.command', 'squad.view', 'stadium.manage', 'training.edit', 'transfers.view'] },
-    { id: away, name: 'Longe', shortName: 'LG', colours: DEFAULT_COLOURS, universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['lineup.edit_youth', 'squad.move_youth', 'squad.view', 'training.edit_youth'] },
+    { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', colours: DEFAULT_COLOURS, universeId: s.universe, currentDay: '2027-01-10', roles: ['coach', 'finance_director'], permissions: ['academy.invest', 'contracts.view', 'finance.post', 'finance.view', 'lineup.edit', 'match.command', 'squad.view', 'stadium.manage', 'training.edit', 'transfers.view'] },
+    { id: away, name: 'Longe', shortName: 'LG', colours: DEFAULT_COLOURS, universeId: world2, currentDay: '2027-03-01', roles: ['youth_coordinator'], permissions: ['academy.scout', 'lineup.edit_youth', 'squad.move_youth', 'squad.view', 'training.edit_youth'] },
   ] });
   assert.deepEqual((await get('/v1/me/clubs', 'nobody')).body, { clubs: [] });
 
