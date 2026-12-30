@@ -15,7 +15,7 @@ type Contract = Contracts['contracts'][number];
 type Team = { id: string; category: string };
 type Doing = { what: 'renew' | 'release' | 'move'; c: Contract };
 
-function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; reload: () => Promise<void>; onClose: () => void }) {
+export function Release({ clubId, c, reload, onClose }: { clubId: string; c: Contract; reload: () => Promise<void>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const { busy, error, run } = useAction();

@@ -17,10 +17,10 @@ import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
-const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', stadium: 'stadium', news: 'news', history: 'history' };
+const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', academy: 'academy', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', stadium: 'stadium', news: 'news', history: 'history' };
 /** Um jogo se comanda por assunto, não por uma lista corrida. */
 const GROUPS: readonly (readonly ['club' | 'team' | 'season' | 'business', readonly Section[]])[] = [
-  ['club', ['overview', 'history']], ['team', ['squad', 'lineup', 'training']], ['season', ['fixtures', 'competitions', 'news']], ['business', ['transfers', 'contracts', 'finance', 'stadium']],
+  ['club', ['overview', 'history']], ['team', ['squad', 'lineup', 'training', 'academy']], ['season', ['fixtures', 'competitions', 'news']], ['business', ['transfers', 'contracts', 'finance', 'stadium']],
 ];
 /** No celular, o que mais se abre fica ao alcance do polegar; o resto continua no menu. */
 const QUICK: readonly Section[] = ['squad', 'lineup', 'fixtures', 'competitions'];
