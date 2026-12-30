@@ -97,6 +97,9 @@ export class LiveMatches {
   lagSeconds(): number { return Math.max(0, ...this.lags()); }
   lags(): number[] { return [...this.#due].map(([l, due]) => (Math.min(due(), l.totalTicks) - (l.last?.tick ?? l.head)) * TICK_MS / 1000); }
 
+  /** Falhas seguidas da partida, que definem a espera; zero depois de um trecho saudável. */
+  streak(id: string): number { return this.#failures.get(id)?.count ?? 0; }
+
   /** Sem `tick`, a partida nem chegou a abrir. */
   async #failed(id: string, message: string, e: unknown, tick?: number): Promise<void> {
     const count = (this.#failures.get(id)?.count ?? 0) + 1;

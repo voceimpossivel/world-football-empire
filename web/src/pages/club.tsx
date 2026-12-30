@@ -10,6 +10,8 @@ import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx'
 import { AcademySection } from './academy.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
+import { CrewPanel } from './crew.tsx';
+import { DailySection } from './daily.tsx';
 import { EndingContracts, Headlines, MiniTable, Pulse } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
@@ -26,7 +28,7 @@ import { PendingOffers, TransfersSection } from './transfers.tsx';
 
 type Club = Routes['getClub']['response'];
 /** O que cada tela pede. Sem a permissão, ela nem aparece no menu; o servidor recusa de qualquer forma. */
-const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', academy: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
+const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', daily: 'squad.view', training: 'squad.view', academy: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
 export const canOpen = (mine: MyClub | undefined, s: Section): boolean => { const need = NEEDS[s]; return !need || (mine?.permissions.includes(need) ?? false); };
 
 const SPAN = 90, SHOWN = 5;
@@ -114,7 +116,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
   return (
     <Loaded query={query}>{(club) => {
       const team = teamId ?? club.teams[0]?.id;
-      const page: TeamSection | null = section === 'squad' || section === 'lineup' || section === 'training' ? section : null;
+      const page: TeamSection | null = section === 'squad' || section === 'lineup' || section === 'daily' || section === 'training' ? section : null;
       // Endereço montado à mão com a equipe de outro clube.
       const stray = teamId !== null && !club.teams.some((x) => x.id === teamId);
       const where = `${club.country.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`;
@@ -139,7 +141,8 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
                   <TeamTabs club={club} section={page} teamId={team} />
                   {section === 'squad' && <SquadSection key={team} teamId={team} />}
                   {section === 'lineup' && <LineupSection key={team} teamId={team} deadline={club.pace?.lineups ?? null} />}
-                  {section === 'training' && <TrainingSection key={team} teamId={team} />}
+                  {section === 'daily' && <DailySection key={team} teamId={team} />}
+                  {section === 'training' && <><TrainingSection key={team} teamId={team} />{mine && <CrewPanel clubId={clubId} today={club.currentDay} />}</>}
                 </>
               ))}
             </>

@@ -82,6 +82,15 @@ export class Track {
     return this.#ticks[i]!;
   }
 
+  /** Bola parada em `tick`: quando ela volta a rolar. Nulo se está rolando, ou se essa hora ainda não foi baixada. */
+  resumes(tick: number): number | null {
+    let i = this.#find(tick);
+    const stopped = (f: DataView) => f.byteLength >= BASE + 7 && f.getUint8(BASE + 2) === PHASE.restart;
+    if (i >= this.#ticks.length || !stopped(this.#frames[i]!)) return null;
+    while (stopped(this.#frames[i]!)) { if (++i >= this.#ticks.length || this.#ticks[i]! - this.#ticks[i - 1]! > GAP) return null; }
+    return this.#ticks[i]!;
+  }
+
   #look(from: number, to: number): Strike[] {
     const out: Strike[] = [];
     for (let i = from; i < to; i++) {
