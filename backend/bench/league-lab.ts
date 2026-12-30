@@ -1,4 +1,4 @@
-// O campeonato real sai com placares de futebol? Precisa de WFE_MATCH_RUNNER e WFE_TEST_DATABASE_URL: node bench/league-lab.ts [--seed=7] [--rounds=1]
+// O campeonato real sai com placares de futebol? Precisa de WFE_MATCH_RUNNER e WFE_TEST_DATABASE_URL: node bench/league-lab.ts [--seed=7] [--rounds=1] [--surface=synthetic]
 // Turno e returno da primeira divisão com os elencos reais, todos descansados e com moral normal: gols, goleadas, tabela e quanto a força explica os pontos.
 import { cpus } from 'node:os';
 import type { TestContext } from 'node:test';
@@ -9,7 +9,7 @@ import { candidates, FORMATION_SLOTS, rating, toEngine } from '../src/app/world/
 import { simulate, type EngineInput } from '../src/modules/engine/contract.ts';
 
 const opt = (k: string, d: number): number => Number(process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d);
-const seed = opt('seed', 7), rounds = opt('rounds', 1), parallel = opt('parallel', cpus().length), day = '2027-02-01';
+const seed = opt('seed', 7), rounds = opt('rounds', 1), parallel = opt('parallel', cpus().length), day = '2027-02-01', surface = process.argv.includes('--surface=synthetic') ? 'synthetic' : 'dry_grass';
 const cleanups: (() => unknown)[] = [], ctx = { after: (f: () => unknown) => { cleanups.unshift(f); } } as unknown as TestContext;
 try {
   const db = await freshDb(ctx), u = (await foundUniverse(db, 'real', seed)).universeId;
@@ -26,7 +26,7 @@ if (teams.length !== 20) throw new Error(`primeira divisão com ${teams.length} 
     for (let g; (g = queue.shift());) {
       const side = (me: string, it: string, home: boolean) => { const b = coach.get(me)!; return coachSide(b.coach!, squads.get(me)!, 12, { reputation: b.public.reputation, home }, coach.get(it)!.public, rules)!; };
       const s = [side(g.h.id, g.a.id, true), side(g.a.id, g.h.id, false)] as const;
-      const input: EngineInput = { seed: g.seed, pitchLength: 105, pitchWidth: 68, crowd: 1, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface: 'dry_grass', rosters: [s[0].xi.map((c) => toEngine(c)), s[1].xi.map((c) => toEngine(c))],
+      const input: EngineInput = { seed: g.seed, pitchLength: 105, pitchWidth: 68, crowd: 1, halfSeconds: rules.halfSeconds, maxSubs: rules.maxSubstitutions, surface, rosters: [s[0].xi.map((c) => toEngine(c)), s[1].xi.map((c) => toEngine(c))],
         commands: s.flatMap((x, team) => x.commands.map((c, n) => ({ ...c, receivedTick: String(c.tick ?? 0), team: team as 0 | 1, seq: n + 1 }))) as EngineInput['commands'] };
       const r = await simulate(input), [x, y] = r.score!, h = table.get(g.h.id)!, a = table.get(g.a.id)!;
       for (const e of r.events) count[e.type] = (count[e.type] ?? 0) + 1;

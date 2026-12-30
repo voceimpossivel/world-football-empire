@@ -32,6 +32,7 @@ test('cadastro: ids e casas sem repetição, dono coerente com o vínculo e nada
     assert.ok(s.source === null || /^https:\/\/(pt|es|en)\.wikipedia\.org\/|^https:\/\/www\.wikidata\.org\//.test(s.source), s.id);
     assert.ok(s.people === null || s.people > 1000, s.id);
     if (s.plan) assert.ok(s.source, `${s.id}: formato sem fonte`);
+    if (s.surface) assert.ok(s.source, `${s.id}: piso sem fonte`);
   }
   for (const h of homes) {
     const s = at.get(h.stadium)!;
@@ -185,6 +186,17 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
+});
+
+test('piso: a partida é jogada no piso do estádio em que acontece, e a tela mostra qual é', async (t) => {
+  const { db, u, me, mine } = await setup(t), game = (await clubStadium(db, me, mine)).inside!.games.find((g) => !g.neutral)!;
+  assert.equal((await clubStadium(db, me, mine)).home!.surface, 'grass');
+  await db.query(`UPDATE infrastructure.stadium SET surface = 'synthetic' WHERE id = (SELECT stadium_id FROM infrastructure.home WHERE club_id = $1)`, [mine]);
+  assert.equal((await clubStadium(db, me, mine)).home!.surface, 'synthetic');
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const { rows } = await db.query<{ stadium: string; match: string; mine: boolean }>(`SELECT s.surface stadium, m.surface match, m.fixture_id = $2 mine FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1`, [u, game.fixtureId]);
+  assert.ok(rows.some((r) => r.mine && r.match === 'synthetic') && rows.some((r) => r.match === 'dry_grass'));
+  assert.ok(rows.every((r) => (r.stadium === 'synthetic') === (r.match === 'synthetic')));
 });
 
 test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {
