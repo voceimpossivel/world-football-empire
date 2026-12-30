@@ -15,11 +15,11 @@ export interface InjuryDay {
 }
 /**
  * Fecha o dia do departamento médico: sorteia quem se machucou com a carga de hoje e devolve quem estará bom amanhã.
- * inMatch: quem a partida já mostrou machucado; para eles só se sorteia o diagnóstico.
+ * inMatch: quem a partida já mostrou machucado; para eles só se sorteia o diagnóstico. careOf: o que o fisioterapeuta do clube poupa a cada um, de 0 a 1.
  * Chamar dentro da transação que fecha o dia, com os minutos já registrados e antes de academy.processDay, que muda o cansaço usado aqui.
  * O sorteio sai da semente do universo, do dia e do nome com a data de nascimento: ids não entram. Repetir não muda nada.
  */
-export async function processInjuries(tx: Tx, u: { id: string; day: string; seed: string }, inMatch: readonly string[] = []): Promise<InjuryDay> {
+export async function processInjuries(tx: Tx, u: { id: string; day: string; seed: string }, inMatch: readonly string[] = [], careOf: (playerIds: readonly string[]) => Promise<ReadonlyMap<string, number>> = async () => new Map()): Promise<InjuryDay> {
   const absent = (await tx.query<{ id: string }>(`SELECT i.player_id id FROM medical.injury i WHERE i.universe_id = $1 AND ${OUT('$2::date')} ORDER BY 1`, [u.id, u.day])).rows.map((r) => r.id);
   const away = new Set(absent);
   // O sorteio vem primeiro: só quem se machucaria no pior caso precisa ter carga, cansaço e passado consultados.
@@ -27,10 +27,10 @@ export async function processInjuries(tx: Tx, u: { id: string; day: string; seed
   const seen = new Set(inMatch);
   const near = (await loadsOn(tx, u.id, u.day, (key, minutes, id) => seen.has(id) || luckOf(key) < maxRisk(minutes) * MAX_PAST_FACTOR))
     .filter((l) => !away.has(l.playerId)).map((l) => ({ ...l, risk: baseRisk(l), luck: luckOf(l.key) })).filter((l) => seen.has(l.playerId) || l.luck < l.risk * MAX_PAST_FACTOR);
-  const past = await pastOf(tx, near.map((n) => n.playerId), u.day);
+  const past = await pastOf(tx, near.map((n) => n.playerId), u.day), care = await careOf(near.map((n) => n.playerId));
   const hurt = near.flatMap((n) => {
     const before = past.get(n.playerId) ?? NEVER, origin = n.minutes > 0 || seen.has(n.playerId) ? 'match' as const : 'training' as const;
-    return seen.has(n.playerId) || n.luck < n.risk * pastFactor(before) ? [{ ...n, origin, ...diagnose(origin, before, (k) => uniform(u.seed, 'injury', u.day, n.key, k)) }] : [];
+    return seen.has(n.playerId) || n.luck < n.risk * pastFactor(before, care.get(n.playerId)) ? [{ ...n, origin, ...diagnose(origin, before, (k) => uniform(u.seed, 'injury', u.day, n.key, k), care.get(n.playerId)) }] : [];
   });
   const made = !hurt.length ? [] : (await tx.query<{ id: string; player_id: string; origin: string; type: string; severity: string; from: string; to: string }>(
     `INSERT INTO medical.injury (universe_id, player_id, origin, match_id, type, severity, recurrence, injured_on, expected_from, expected_to, heals_on)

@@ -211,13 +211,14 @@ int main(int argc, char** argv) {
   // --- intensidade cansa: média da equipe, porque um atleta só depende dos lances que lhe couberam
   {
     double left[2] = {0, 0};
-    for (int hard = 0; hard < 2; ++hard) {
-      MatchConfig c = shortCfg();
+    for (int k = 0; k < 8; ++k) {  // média de quatro partidas para cada lado: em uma só, o acaso dos lances quase empata
+      const int hard = k % 2;
+      MatchConfig c = shortCfg(static_cast<std::uint64_t>(7 + k / 2));
       c.halfSeconds = 900;
       Match m(c, sheets());
       CHECK(m.submit({0, 0, 1, CommandType::SetIntensity, hard * 100, 0}));
       m.run();
-      for (int i = 1; i < kOnPitch; ++i) left[hard] += m.player(0, i).energy / (kOnPitch - 1);
+      for (int i = 1; i < kOnPitch; ++i) left[hard] += m.player(0, i).energy / (kOnPitch - 1) / 4;
     }
     CHECK(left[0] - left[1] > 0.01);
   }
