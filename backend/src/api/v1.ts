@@ -505,11 +505,14 @@ export const TargetsQuery = z.strictObject({
  * guideWageCentsMonth: salário que basta oferecer hoje para o atleta aceitar, arredondado para cima. interest: likely viria; unlikely acha o clube pequeno e só vem
  * por esse salário bem acima do comum; no pede mais do que se pode oferecer neste mundo. fitsPayroll: esse salário cabe na folha do clube.
  * Ordem: primeiro quem viria e cabe na folha; em cada parte, do melhor ao pior. */
+/** Público, como em getPlayer. year: jogos por clube no ano do calendário até hoje, em todas as competições. */
+const profile = { secondaryPositions: z.array(z.string()), preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), year: z.strictObject({ matches: count, goals: count, assists: count }) };
 export const Targets = z.strictObject({
   currentDay: day, window: window.nullable(),
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), fitsPayroll: z.boolean(),
+    ...profile,
   })),
   nextCursor: z.string().nullable(),
 });
@@ -557,7 +560,7 @@ export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: t
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
 export const FreeAgents = z.strictObject({
   currentDay: day, window: window.nullable(), canSign: z.boolean(),
-  players: z.array(z.strictObject({ id, name: z.string(), age: z.int(), position: z.string(), countryId: id, level: z.strictObject({ low: rating, high: rating }), guideWageCentsMonth: cents })),
+  players: z.array(z.strictObject({ id, name: z.string(), age: z.int(), position: z.string(), countryId: id, level: z.strictObject({ low: rating, high: rating }), guideWageCentsMonth: cents, ...profile })),
   nextCursor: z.string().nullable(),
 });
 
@@ -637,6 +640,8 @@ export const SquadLife = z.strictObject({
     // Garoto que subiu da base e ainda não rende tudo no profissional.
     /** Rende menos por enquanto. academy: subiu da base. signing: chegou de fora. */
     settling: z.strictObject({ since: day, kind: z.enum(['academy', 'signing']), percent: pct }).nullable(),
+    // Último dia do contrato, quando faltam até 183 dias e ainda não há outro assinado. Emprestado ao clube não tem.
+    contractEnding: day.nullable(),
     // Veterano que cuida dele: adapta-se mais depressa e aprende um pouco mais. canBeMentor: tem idade e liderança e está livre.
     mentor: z.strictObject({ playerId: id, name: z.string(), since: day }).nullable(),
     /** Até quando não dá para escolher outro mentor, mesmo depois de encerrar; nulo: já pode. */

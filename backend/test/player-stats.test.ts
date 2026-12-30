@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { PlayerStats, TeamStats } from '../src/api/v1.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { completeMatch, minutesPlayed, rate, type Performance } from '../src/modules/matches/contract.ts';
+import { clubTotals, completeMatch, minutesPlayed, rate, type Performance } from '../src/modules/matches/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { start } from './api-support.ts';
 import { freshDb, seed } from './support.ts';
@@ -64,6 +64,9 @@ test('no mundo: temporada do atleta e tabela da equipe contam os mesmos jogos', 
   for (const k of ['matches', 'minutes', 'goals', 'yellows'] as const) assert.equal(season.lines.reduce((n, l) => n + l[k], 0), season.total[k]);
   assert.equal(season.lines.filter((l) => l.team.teamId === team).reduce((n, l) => n + l.minutes, 0), top.minutes);
   assert.ok(one.matches.length === Math.min(10, season.total.matches) && one.matches.every((m, i) => m.opponent.teamId !== m.team.teamId && (!i || m.day <= one.matches[i - 1]!.day)));
+  // O resumo que a lista do mercado mostra é o total do ano; quem não jogou não aparece nele.
+  const sums = await clubTotals(db, [top.playerId, ...(idle ? [idle.playerId] : [])], '2027-01-01', day), { matches, goals, assists } = season.total;
+  assert.deepEqual(sums.get(top.playerId), { matches, goals, assists });
   const kept = (await db.query<{ m: number }>('SELECT sum(minutes)::int m FROM academy.match_minutes WHERE player_id = $1', [top.playerId])).rows[0]!.m;
   assert.equal(season.total.minutes, kept, 'os minutos são os mesmos que cansam e fazem evoluir');
 });
