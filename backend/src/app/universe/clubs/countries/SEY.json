@@ -14,9 +14,9 @@
     {"id": "sey-anse-reunion", "name": "Anse Reunion", "short": "ANS", "region": null, "city": "Anse Réunion", "founded": 1957, "stadium": "La Digue Playing Fields", "capacity": null, "colours": ["#FFFF00", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q1884136"},
     {"id": "sey-bazar-brothers", "name": "Bazar Brothers", "short": "BAZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
     {"id": "sey-bel-air", "name": "Bel Air", "short": "BEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
-    {"id": "sey-foresters", "name": "Foresters", "short": "FOR", "region": null, "city": "Seychelles", "founded": null, "stadium": "Mont Fleuri Playing Field", "capacity": 6000, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q3077183"},
+    {"id": "sey-foresters", "name": "Foresters", "short": "FOR", "region": null, "city": "Seychelles", "founded": null, "stadium": "Mont Fleuri Playing Field", "capacity": 6000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q3077183"},
     {"id": "sey-cote-d-or", "name": "Cote d'Or", "short": "CDO", "region": null, "city": "Praslin", "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q15263612"},
-    {"id": "sey-light-stars", "name": "Light Stars", "short": "LIG", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q3238456"},
+    {"id": "sey-light-stars", "name": "Light Stars", "short": "LIG", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": ["#008000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q3238456"},
     {"id": "sey-revengers", "name": "Revengers", "short": "REV", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q26262734"}
   ]
 }
