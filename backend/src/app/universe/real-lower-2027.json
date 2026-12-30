@@ -272,7 +272,7 @@
       {"name": "Guilherme Santos", "pos": "LB", "yearGuess": 2005},
       {"name": "Hebert", "pos": "DM", "yearGuess": 1998},
       {"name": "Ewerton Ageu", "pos": "DM", "yearGuess": 1993},
-      {"name": "Gui Campana", "pos": "AM", "yearGuess": 1996},
+      {"name": "Gui Campana", "pos": "AM", "birth": "1995-11-13"},
       {"name": "Mauri", "pos": "AM", "birth": "1993-03-06"},
       {"name": "Jupi", "pos": "FW", "yearGuess": 2003},
       {"name": "Nuno", "pos": "CB", "yearGuess": 1998}
@@ -465,7 +465,7 @@
       {"name": "Aydhan", "pos": "GK", "yearGuess": 1996},
       {"name": "Renzo", "pos": "CB", "yearGuess": 2001},
       {"name": "Brandão", "pos": "FW", "yearGuess": 1996},
-      {"name": "Vinni Faria", "pos": "FW", "yearGuess": 2000},
+      {"name": "Vinni Faria", "pos": "FW", "birth": "1999-11-15"},
       {"name": "Klayver", "pos": "FW", "birth": "2003-08-25"},
       {"name": "Fabinho", "pos": "DM", "yearGuess": 1986},
       {"name": "Evandro", "pos": "LB", "yearGuess": 1997},
@@ -687,7 +687,7 @@
       {"name": "Thiago Magno", "pos": "FW", "yearGuess": 2001},
       {"name": "Petterson", "pos": "FW", "yearGuess": 2003},
       {"name": "Sávio", "pos": "FW", "yearGuess": 2001},
-      {"name": "Alex Choco", "pos": "ST", "yearGuess": 2001},
+      {"name": "Alex Choco", "pos": "ST", "birth": "2001-07-12"},
       {"name": "Guilherme Lopes", "pos": "FW", "yearGuess": 2005},
       {"name": "Menotti", "pos": "FW", "yearGuess": 2005},
       {"name": "Rodrigo Leal", "pos": "FW", "yearGuess": 2004},
@@ -948,7 +948,8 @@
       {"name": "João Vítor Lima", "pos": "CB", "yearGuess": 2001},
       {"name": "Thiaguinho", "pos": "AM", "yearGuess": 2003},
       {"name": "Brayan Pereira", "pos": "AM", "yearGuess": 2005},
-      {"name": "Kennedy", "pos": "FW", "yearGuess": 2004}
+      {"name": "Kennedy", "pos": "FW", "yearGuess": 2004},
+      {"name": "Thiago Rodrigues", "pos": "GK", "yearGuess": 1996}
     ]},
     {"id": "bra-humaita", "squadAsOf": "2026-12-29", "source": "https://jornalopiniao.net/humaita-acerta-contratacao-de-atacante-ex-madureira-para-disputa-do-acreano-2027/", "players": [
       {"name": "Diego", "pos": "CB", "yearGuess": 1988},
@@ -971,6 +972,59 @@
       {"name": "Gharib", "pos": "DM", "yearGuess": 1999, "height": 177},
       {"name": "Misael", "pos": "AM", "yearGuess": 2002},
       {"name": "Alison Daniel", "pos": "FW", "yearGuess": 2000}
+    ]},
+    {"id": "bra-joinville", "squadAsOf": "2026-08-28", "source": "https://esportejoinville.com.br/conheca-os-20-jogadores-apresentados-oficialmente-pelo-jec-para-a-copa-sc-2026/", "players": [
+      {"name": "João Vitor", "pos": "GK", "yearGuess": 2002},
+      {"name": "Ronei", "pos": "RB", "yearGuess": 1998},
+      {"name": "Breno", "pos": "RB", "yearGuess": 1996},
+      {"name": "Vitão", "pos": "CB", "yearGuess": 2003},
+      {"name": "Diego Leandro", "pos": "CB", "yearGuess": 2003},
+      {"name": "Wesley", "pos": "CB", "yearGuess": 2000},
+      {"name": "Gustavo Xavier", "pos": "LB", "yearGuess": 2004},
+      {"name": "Gabriel Terra", "pos": "DM", "yearGuess": 1997},
+      {"name": "Lucas Bessa", "pos": "DM", "yearGuess": 2000},
+      {"name": "Dieguinho", "pos": "AM", "yearGuess": 2004},
+      {"name": "Pedro Arthur", "pos": "FW", "yearGuess": 2003},
+      {"name": "Jadson Jupi", "pos": "FW", "yearGuess": 2004},
+      {"name": "Jefferson Renan", "pos": "FW", "yearGuess": 1993}
+    ]},
+    {"id": "bra-crac", "squadAsOf": "2026-12-21", "source": "https://www.badiinho.com.br/crac-de-catalao-elenco-goianao-2027/", "players": [
+      {"name": "João Lazzari", "pos": "GK", "yearGuess": 2000},
+      {"name": "Vinícius", "pos": "GK", "yearGuess": 1984},
+      {"name": "Lucas Sena", "pos": "RB", "birth": "2001-03-19"},
+      {"name": "Ed Carlos", "pos": "AM", "birth": "2001-03-19"},
+      {"name": "Kevin Mercado", "pos": "FW", "country": "ECU", "birth": "1995-01-28"}
+    ]},
+    {"id": "bra-pouso-alegre", "squadAsOf": "2026-12-15", "source": "https://jornalopiniao.net/pouso-alegre-fecha-elenco-com-24-jogadores-para-a-temporada-de-2027/", "players": [
+      {"name": "Mateus Müller", "pos": "LB", "birth": "1995-11-11"},
+      {"name": "Diego Porfírio", "pos": "LB", "birth": "1999-08-01", "height": 182},
+      {"name": "Dener", "pos": "DM", "birth": "1995-04-12"},
+      {"name": "Jhonatan Kauan", "pos": "FW", "birth": "2004-08-23"},
+      {"name": "Ryuta", "pos": "FW", "country": "JPN", "birth": "2004-10-30"}
+    ]},
+    {"id": "bra-tuna-luso", "squadAsOf": "2026-12-19", "source": "https://radioclube.dol.com.br/tuna-apresenta-elenco-para-2027-com-mira-no-parazao-e-na-serie-d/", "players": [
+      {"name": "Christian Fiel", "pos": "AM", "yearGuess": 1989},
+      {"name": "Tiago Cametá", "pos": "RB", "yearGuess": 1992},
+      {"name": "Ameixa", "pos": "DM", "yearGuess": 1997},
+      {"name": "Markovic", "pos": "DF", "yearGuess": 2002},
+      {"name": "Aslen", "pos": "FW", "yearGuess": 1998}
+    ]},
+    {"id": "bra-cameta", "squadAsOf": "2026-12-16", "source": "https://jornalopiniao.net/taboca-puxa-fila-de-remanescentes-no-cameta-que-tera-calendario-cheio-em-2027/", "players": [
+      {"name": "Pedro Henrique", "pos": "GK", "yearGuess": 1999},
+      {"name": "Luciano Taboca", "pos": "LB", "yearGuess": 1994},
+      {"name": "Tauã", "pos": "DM", "yearGuess": 1995},
+      {"name": "Guly", "pos": "DM", "yearGuess": 1990},
+      {"name": "Germano", "pos": "AM", "yearGuess": 1994},
+      {"name": "Adauto", "pos": "AM", "yearGuess": 1994},
+      {"name": "Papyk", "pos": "FW", "yearGuess": 2006},
+      {"name": "Everson Bilau", "pos": "FW", "birth": "1990-04-17"}
+    ]},
+    {"id": "bra-capital", "squadAsOf": "2026-12-14", "source": "https://jornaldebrasilia.com.br/torcida/capital-recusa-proposta-do-futebol-arabe-por-atacante/", "players": [
+      {"name": "Rodrigo Couto", "pos": "CB", "yearGuess": 2005},
+      {"name": "David Santana", "pos": "DM", "yearGuess": 2000, "height": 183},
+      {"name": "Jeremias", "pos": "AM", "yearGuess": 1997},
+      {"name": "Edu", "pos": "FW", "birth": "1993-03-05"},
+      {"name": "Iago Brandão", "pos": "FW", "yearGuess": 2006, "height": 188}
     ]}
   ]
 }
