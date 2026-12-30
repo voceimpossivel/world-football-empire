@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { cupRounds, stagedProgress, standings } from '../../modules/competitions/contract.ts';
+import { cupRounds, stagedProgress, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
 import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
@@ -158,7 +158,8 @@ async function currentOrder(tx: Tx, editionId: string): Promise<string[] | null>
   const e = (await tx.query<{ staged: boolean }>(`SELECT regulation_id IS NOT NULL staged FROM competitions.edition WHERE id = $1 AND state <> 'scheduled' AND num_nonnulls(table_rule_id, regulation_id) = 1`, [editionId])).rows[0];
   if (!e) return null;
   if (!e.staged) return (await standings(tx, editionId)).map((s) => s.teamId);
-  const { groups } = (await stagedProgress(tx, editionId)).stages[0]!;
+  const { stages, annual } = await stagedProgress(tx, editionId), { groups } = stages[0]!;
+  if (annual) return annual.map((s) => s.teamId);
   return groups.length === 1 ? groups[0]!.map((s) => s.teamId) : null;
 }
 /** Um ano inteiro de lançamentos até o dia. */
@@ -181,23 +182,25 @@ async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map
 
 /** Prêmios de copa das fases alcançadas e ainda não pagas. Uma fase abre inteira de uma vez, então a chave dela vale para todos os clubes. */
 async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, Prize[]>> {
-  const { rows } = await tx.query<{ e: string; k: string; name: string; n: number; stages: number | null; reached: number; teams: string[] }>(
-    `WITH cup AS (SELECT e.id, e.season || ':' || c.name k, c.name, e.entrants n, json_array_length(g.body->'stages') stages, e.champion_team_id champion FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+  const { rows } = await tx.query<{ e: string; k: string; name: string; n: number; regulation: Regulation | null; reached: number; teams: string[] }>(
+    `WITH cup AS (SELECT e.id, e.season || ':' || c.name k, c.name, e.entrants n, g.body regulation, e.champion_team_id champion FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
        LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
-       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND c.country_id IS NOT NULL AND c.format <> 'league' AND e.entrants IS NOT NULL)
-     SELECT cup.id e, k, name, n, stages, t.round reached, array_agg(x.team::text ORDER BY x.team) teams FROM cup JOIN competitions.tie t ON t.edition_id = cup.id CROSS JOIN LATERAL (VALUES (t.home_team_id), (t.away_team_id)) x(team)
+       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND c.format <> 'league' AND e.entrants IS NOT NULL)
+     SELECT cup.id e, k, name, n, regulation::text::jsonb regulation, t.round reached, array_agg(x.team::text ORDER BY x.team) teams FROM cup JOIN competitions.tie t ON t.edition_id = cup.id CROSS JOIN LATERAL (VALUES (t.home_team_id), (t.away_team_id)) x(team)
        WHERE t.round > 1 GROUP BY 1, 2, 3, 4, 5, 6
-     UNION ALL SELECT id, k, name, n, stages, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 6`, [universeId, [String(year - 1), String(year)]]);
+     UNION ALL SELECT id, k, name, n, regulation::text::jsonb, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 6`, [universeId, [String(year - 1), String(year)]]);
   const key = (r: { k: string; reached: number }): string => `prize:${r.k}:${r.reached || 'champion'}`;
   const paid = await postedKeys(tx, [...clubs.keys()], rows.map(key)), out = new Map<string, Prize[]>();
-  for (const r of rows.filter((x) => !paid.has(key(x)))) {
+  // Quem joga para não cair não recebe por isso.
+  for (const r of rows.filter((x) => !paid.has(key(x)) && (!x.regulation || !x.reached || titlePath(x.regulation).includes(x.reached)))) {
+    const path = r.regulation && titlePath(r.regulation);
     const entrants = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [r.e])).rows.map((x) => byTeam.get(x.t)!);
-    const rounds = r.stages ?? cupRounds(r.n), { pot } = leagueContext(entrants);
+    const rounds = path?.length ?? cupRounds(r.n), { pot } = leagueContext(entrants);
     // Com entrada em fases diferentes, vale a mesma conta: cada fase custa igual, dividida por quem chegou a ela.
-    const amount = cents(r.stages === null ? cupPrize(pot, rounds, r.reached || rounds + 1) : pot * RULES.cupPrizes / rounds / r.teams.length);
+    const amount = cents(r.regulation === null ? cupPrize(pot, rounds, r.reached || rounds + 1) : pot * RULES.cupPrizes / rounds / r.teams.length);
     for (const t of r.teams) {
       const { id } = byTeam.get(t)!;
-      out.set(id, [...(out.get(id) ?? []), { key: key(r), cents: amount, description: r.reached ? `${r.name}: fase ${r.reached} de ${rounds} alcançada` : `${r.name}: título` }]);
+      out.set(id, [...(out.get(id) ?? []), { key: key(r), cents: amount, description: r.reached ? `${r.name}: fase ${path ? path.indexOf(r.reached) + 1 : r.reached} de ${rounds} alcançada` : `${r.name}: título` }]);
     }
   }
   return out;

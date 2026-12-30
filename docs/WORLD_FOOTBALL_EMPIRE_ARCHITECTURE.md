@@ -87,6 +87,12 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
 - **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado.
+- **Painel do clube** (`pages/dashboard.tsx`): cada número é uma leitura da API que já existe; o que não chegou, ou o cargo não pode ver, não aparece. Na partida, os onze ficam por setor da vaga, não pela formação jogada: a API não diz qual foi, e `formation` em `getMatch` permitiria desenhá-la.
+- **Contratos acabando:** a partir de meio ano antes da virada, o início e a visão geral avisam, com nomes, quem da equipe principal sai sem custo se ninguém renovar. A lista é a de `getSeasonPreview`, e só aparece a quem pode decidir contratos.
+- **Escalação no celular:** o campo fica em pé. As linhas da formação dividem a largura por igual (`spotsOf`), porque as distâncias reais não cabem; com o texto muito ampliado, os onze viram cartões.
+- **Pedidos ao backend em 29/12/2026:** zonas da classificação em `getStandings` (título, vagas continentais, acesso, rebaixamento); a ordem que cada `command_applied` cumpriu em `getMatch`; e uma rota com a escalação que a comissão sugere, porque "Preencher vagas vazias" olha só posição e descanso.
+- **Campeonatos:** o confronto ou o grupo de quem comanda vem primeiro e marcado. No mata-mata, as duas fases mais recentes ficam abertas e as antigas recolhidas, com a soma dos gols de ida e volta ao lado de cada clube.
+- **Moral:** a API manda de -1 a 1; a tela mostra cinco faixas com nome e uma seta (`ui/morale.tsx`). Na escalação, só aparece quem está fora do normal.
 - **Notícias:** o texto vem pronto do servidor no idioma pedido; a interface só escolhe entre clube e mundo e liga aos assuntos.
 - **Cargos:** convite por apelido, aceite na tela inicial, retirada e saída. Convidar para proprietário pede confirmação, porque o aceite troca o dono do clube.
 
@@ -94,6 +100,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Contratos:** salário, prazo e o que o atleta pede vêm do servidor, que também decide a recusa. Dispensar mostra a multa antes de confirmar.
 - **Sair:** o aparelho esquece a sessão na hora e o servidor a encerra em seguida; se ele não confirmar, a pessoa é avisada. Rascunho de escalação fica preso à conta que o fez.
 
+- **História e ídolos:** `web/src/pages/history.tsx` mostra `getClubAbout` a qualquer pessoa e, a quem trabalha no clube, os cargos de `getClubPosts`. O aviso de que o cargo é ficção aparece no painel e na confirmação. O texto da história só existe em português, e as outras línguas dizem isso.
 - **Identidade dos clubes:** escudo e camisa são desenhos genéricos feitos a partir do nome do clube (`web/src/app/identity.ts`), iguais em qualquer aparelho. Clube com escudo em domínio público no Commons (`web/src/app/crests.json`) mostra o arquivo de `web/public/crests/`; a lista de fontes e o aviso de marca registrada ficam em Preferências. Nenhuma foto ou uniforme oficial é usado. As cores são as do campo `colours` do clube, quando a API o manda; sem ele, também saem do nome.
 - **Campo da escalação:** cada vaga aparece onde o motor a põe em cada formação, com uma cópia de `kFormations` em `web/src/app/game.ts`; um teste de unidade falha se as duas divergirem. É um editor da escalação, não uma partida.
 

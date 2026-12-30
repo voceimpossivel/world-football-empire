@@ -2,11 +2,13 @@
 import { TICKS } from './frames.ts';
 
 /** Segundos parados no instante do gol: a simulação recoloca os times para a saída no mesmo tick, e sem a pausa ninguém veria a bola entrar. */
-export const CHEER = 2.6;
+export const CHEER = 3.7;
 /** Ticks entre dois quadros do motor: o último antes da recolocação. */
 export const FRAME = 2;
 /** Quando a câmera de transmissão corta para o autor do gol. */
 export const CLOSE = 1.3;
+/** Quando fecha no rosto dele. */
+export const FACE = 2.5;
 /** O gol revisto: de quantos ticks antes, em que velocidade, e segundos de sobra depois que a bola entra. */
 const AGAIN = { from: 3.2 * TICKS, speed: 0.45, end: 1.1 };
 
@@ -27,7 +29,7 @@ export class GoalShow {
     else {
       const was = h.for;
       h.for += dt;
-      if (h.for <= CHEER) return was < CLOSE && h.for >= CLOSE ? 'cut' : null;
+      if (h.for <= CHEER) return [CLOSE, FACE].some((c) => was < c && h.for >= c) ? 'cut' : null;
       if (from?.(h.tick - AGAIN.from)) { h.again = h.tick - AGAIN.from; return 'cut'; }
     }
     this.hold = null; this.#seen = h.tick;

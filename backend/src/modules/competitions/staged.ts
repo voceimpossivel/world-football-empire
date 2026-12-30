@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { clubOf, edition, finish, lockCalendar, saveStandings, type EditionRow } from './edition.ts';
 import type { Draw, Game, GameResult } from './service.ts';
-import { finalTable, progress, roundsOf, shootout, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
+import { finalTable, progress, roundsOf, shootout, sourceSize, stageSizes, type Entrant, type Progress, type Regulation, type StageResult } from './tournament.ts';
 
 /** Quem ocupa uma vaga. Região: estado, no Brasil; confederação, entre seleções. */
 export interface Place { teamId: string; country: string; region?: string | null }
@@ -14,14 +14,21 @@ export interface NewStagedEdition {
 }
 export interface OpenedGames { editionId: string; games: Game[] }
 
-/** Mesmo nome e versão com o mesmo conteúdo devolve o regulamento existente; com outro conteúdo, é recusado. */
+/**
+ * Mesmo nome e conteúdo devolve o regulamento existente. Conteúdo novo com uma versão já usada vira a próxima versão livre:
+ * as edições antigas ficam com a regra delas, e um mundo criado antes de uma correção continua abrindo temporadas.
+ */
 export async function createRegulation(tx: Tx, reg: Regulation): Promise<string> {
   stageSizes(reg);
   const body = JSON.stringify(reg);
-  await tx.query('INSERT INTO competitions.regulation (name, version, body) VALUES ($1,$2,$3) ON CONFLICT (name, version) DO NOTHING', [reg.name, reg.version, body]);
-  const { rows } = await tx.query<{ id: string }>('SELECT id FROM competitions.regulation WHERE name = $1 AND version = $2 AND body::text = $3', [reg.name, reg.version, body]);
-  if (!rows[0]) throw new AppError('invalid_request', ['version']);
-  return rows[0].id;
+  for (;;) {
+    const { rows } = await tx.query<{ id: string }>('SELECT id FROM competitions.regulation WHERE name = $1 AND body::text = $2 ORDER BY version LIMIT 1', [reg.name, body]);
+    if (rows[0]) return rows[0].id;
+    await tx.query(
+      `INSERT INTO competitions.regulation (name, version, body)
+       SELECT $1, v, $3 FROM generate_series($2::int, $2::int + (SELECT count(*)::int FROM competitions.regulation WHERE name = $1)) v
+       WHERE NOT EXISTS (SELECT 1 FROM competitions.regulation WHERE name = $1 AND version = v) ORDER BY v LIMIT 1 ON CONFLICT (name, version) DO NOTHING`, [reg.name, reg.version, body]);
+  }
 }
 
 const regulationOf = async (tx: Tx, id: string): Promise<Regulation> => (await tx.query<{ body: Regulation }>('SELECT body FROM competitions.regulation WHERE id = $1', [id])).rows[0]!.body;
@@ -67,7 +74,7 @@ export async function linkAward(tx: Tx, fromEditionId: string, award: string, to
   if (from.regulation_id === null || to.regulation_id === null || from.universe_id !== to.universe_id || from.category !== to.category) throw new AppError('invalid_request', ['editionId']);
   const [a, b] = [await regulationOf(tx, from.regulation_id), await regulationOf(tx, to.regulation_id)];
   const sizes = stageSizes(a), given = a.awards?.[award];
-  const count = given?.reduce((t, s) => t + ('take' in s ? sizes.get(s.stage)! / 2 : 'from' in s ? s.best ?? (s.to - s.from + 1) * (a.stages.find((x) => x.key === s.stage) as { groups: number }).groups : 0), 0);
+  const count = given?.reduce((t, x) => t + sourceSize(a, sizes, x), 0);
   const decided = (await tx.query('SELECT 1 FROM competitions.award WHERE (edition_id, award) = ($1,$2)', [from.id, award])).rowCount;
   if (count === undefined || count !== b.pools[pool] || decided) throw new AppError('invalid_request', ['award', 'pool']);
   await tx.query('INSERT INTO competitions.feed VALUES ($1,$2,$3,$4)', [from.id, award, to.id, pool]);

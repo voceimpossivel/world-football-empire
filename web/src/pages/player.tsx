@@ -45,15 +45,8 @@ export function PlayerPage({ playerId }: { playerId: string }) {
         <>
           <PageTitle club={p.club ?? { name: '' }} art={<Shirt club={p.club ?? { name: '' }} keeper={p.position === 'GK'} />} sub={<p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>}>{p.name}</PageTitle>
           {p.club && <ProposeFor target={{ id: p.id, name: p.name, club: p.club.name }} universeId={p.universeId} clubId={p.club.id} />}
+          <div className="dash"><div className="stack">
           <Panel title={t('player.facts')}><PlayerPhoto name={p.name} birthDate={p.birthDate} /><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
-          <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>
-            {!now ? <p>{t(p.attributeHistory ? 'player.noAttributes' : 'player.hiddenAttributes')}</p> : (
-              <TableWrap><table>
-                <thead><tr><th scope="col">{t('player.attribute')}</th><th scope="col">{t('player.now')}</th>{grew && <th scope="col" className="num">{t('player.since', { day: i18n.day(grew.effectiveOn) })}</th>}</tr></thead>
-                <tbody>{ATTRIBUTES.map((a) => <tr key={a}><th scope="row">{t(`attribute.${a}`)}</th><td className="with-bar"><span className="num">{now[a]}</span><Bar value={now[a]} /></td>{grew && <td className="num">{i18n.signed(now[a] - grew[a])}</td>}</tr>)}</tbody>
-              </table></TableWrap>
-            )}
-          </Panel>
           {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}
           {p.injuries && (
             <Panel title={t('injury.title')}>{!p.injuries.length ? <p className="hint">{t('injury.never')}</p> : (
@@ -72,6 +65,16 @@ export function PlayerPage({ playerId }: { playerId: string }) {
               </table></TableWrap>
             </Panel>
           )}
+          </div>
+          <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>
+            {!now ? <p>{t(p.attributeHistory ? 'player.noAttributes' : 'player.hiddenAttributes')}</p> : (
+              <TableWrap><table>
+                <thead><tr><th scope="col">{t('player.attribute')}</th><th scope="col">{t('player.now')}</th>{grew && <th scope="col" className="num">{t('player.since', { day: i18n.day(grew.effectiveOn) })}</th>}</tr></thead>
+                <tbody>{ATTRIBUTES.map((a) => <tr key={a}><th scope="row">{t(`attribute.${a}`)}</th><td className="with-bar"><span className="num">{now[a]}</span><Bar value={now[a]} /></td>{grew && <td className="num">{i18n.signed(now[a] - grew[a])}</td>}</tr>)}</tbody>
+              </table></TableWrap>
+            )}
+          </Panel>
+          </div>
         </>
       );
     }}</Loaded>

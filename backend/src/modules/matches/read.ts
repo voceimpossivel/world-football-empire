@@ -5,7 +5,7 @@ import { rolesOf, seesUniverse } from '../permissions/contract.ts';
 export type Score = { home: number; away: number } | null;
 export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
 type Side = 'home' | 'away';
-interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string }[] }
+interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string; heightCm: number }[] }
 export interface MatchView {
   id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; kickoffAt: string | null; halfSeconds: number;
   finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
@@ -33,14 +33,14 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
   const mine = new Set((await rolesOf(db, viewerId)).map((r) => r.clubId));
   const own = [m.home, m.away].flatMap((s, i) => (mine.has(s.clubId) ? [i] : []));
   if (!own.length) throw new AppError('forbidden');
-  const line = await db.query<{ side: 0 | 1; rosterIndex: number; playerId: string; name: string }>(
-    `SELECT l.side, l.roster_index "rosterIndex", l.player_id "playerId", p.full_name name
+  const line = await db.query<{ side: 0 | 1; rosterIndex: number; playerId: string; name: string; heightCm: number }>(
+    `SELECT l.side, l.roster_index "rosterIndex", l.player_id "playerId", p.full_name name, p.height_cm "heightCm"
      FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = $1 ORDER BY l.side, l.roster_index`, [matchId]);
   // Ordem tática do adversário é segredo dele, mesmo depois do apito. O ordinal não sai daqui: os buracos contariam quantas houve.
   const events = await db.query<MatchView['events'][number]>(
     `SELECT tick::int, type, CASE side WHEN 0 THEN 'home' WHEN 1 THEN 'away' END side, nullif(command_seq, 0) "commandSeq", detail
      FROM matches.match_event WHERE match_id = $1
-       AND (side = ANY($2::smallint[]) OR (type NOT LIKE 'command\\_%' AND coalesce(command_seq, 0) = 0)) ORDER BY ordinal`, [matchId, own]);
+       AND type <> 'command_skipped' AND (side = ANY($2::smallint[]) OR (type NOT LIKE 'command\\_%' AND coalesce(command_seq, 0) = 0)) ORDER BY ordinal`, [matchId, own]);
   const { at, kick, universe: _, ...rest } = m;
   const lineup = (s: 0 | 1) => line.rows.filter((l) => l.side === s).map(({ side: _, ...l }) => l);
   return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0) }, away: { ...m.away, lineup: lineup(1) }, events: events.rows };

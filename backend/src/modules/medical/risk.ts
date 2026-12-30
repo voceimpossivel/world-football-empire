@@ -1,5 +1,5 @@
 /**
- * Modelo de lesões. Puro. O motor de partidas não simula lesão: quem se machuca é sorteado aqui, depois do jogo ou do treino, pela carga real do dia.
+ * Modelo de lesões. Puro. Quem se machuca em campo vem da súmula, e aqui se decide o quê e por quanto tempo. O resto é sorteado aqui pela carga real do dia: o que só aparece depois do jogo, e o treino.
  * SUPOSIÇÕES: as taxas e os prazos abaixo são ordens de grandeza plausíveis para futebol profissional, escolhidas por nós e calibradas em
  * src/app/world/injury-lab.ts. Não saem de um estudo específico nem de dados reais.
  */
@@ -7,8 +7,8 @@ export type Origin = 'match' | 'training';
 export type Severity = 'mild' | 'moderate' | 'severe' | 'long_term';
 export type InjuryType = 'muscle_strain' | 'bruise' | 'ankle_sprain' | 'tendon_overload' | 'back_pain' | 'knee_ligament' | 'fracture' | 'head_knock';
 
-/** Lesões por 1000 horas de um atleta adulto, com o cansaço de costume e sem histórico. */
-const RATE: Record<Origin, number> = { match: 24, training: 3.2 };
+/** Lesões por 1000 horas de um atleta adulto, com o cansaço de costume e sem histórico. No jogo, só as que aparecem depois: em campo o motor mostra cerca de outras 12. */
+const RATE: Record<Origin, number> = { match: 12, training: 3.2 };
 /** Horas de campo em um dia de treino, na média da semana. A intensidade entra como risco, não como tempo. */
 export const TRAINING_HOURS = 1;
 /** Dias fora de cada gravidade, do menor ao maior. */

@@ -17,7 +17,9 @@ import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
-const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', news: 'news' };
+const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', news: 'news', history: 'history' };
+/** No celular, o que mais se abre fica ao alcance do polegar; o resto continua no menu. */
+const QUICK: readonly Section[] = ['squad', 'lineup', 'fixtures', 'competitions'];
 /** Telas de um clube que a pessoa pode abrir. */
 function useSections(): (c: MyClub) => Destination[] {
   const { i18n: { t } } = useUi();
@@ -192,6 +194,11 @@ function Frame() {
         {route.page === 'operationsMatch' && <OperationsMatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'notFound' && <><PageTitle>{t('notFound.title')}</PageTitle><p><Link to="/">{t('notFound.back')}</Link></p></>}
       </main>
+      {open && (
+        <nav className="tabbar" aria-label={t('nav.quick')}><ul>
+          {[{ to: href.home(), label: t('nav.home'), icon: 'home' } as Destination, ...sections(open).filter((d) => QUICK.some((s) => d.to === href.club(open.id, s)))].map((d) => <li key={d.to}><Link to={d.to} aria-current={path === d.to || (d.to !== '/' && path.startsWith(`${d.to}/`)) ? 'page' : undefined}><Icon name={d.icon} /><span>{d.label}</span></Link></li>)}
+        </ul></nav>
+      )}
       {overlay === 'palette' && <Palette onClose={() => setOverlay(null)} />}
       {overlay === 'help' && <ShortcutHelp onClose={() => setOverlay(null)} />}
     </div>

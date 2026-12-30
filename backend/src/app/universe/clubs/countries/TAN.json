@@ -2,10 +2,12 @@
   "country": "TAN",
   "readOn": "2026-12-29",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1391307751"
+    "https://en.wikipedia.org/w/index.php?oldid=1391307751",
+    "https://en.wikipedia.org/w/index.php?oldid=1391307326"
   ],
   "competitions": [
-    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["tan-young-africans", "tan-pamba", "tan-singida-black-stars", "tan-tra-united", "tan-dodoma-jiji", "tan-coastal-union", "tan-jkt-tanzania", "tan-mashujaa", "tan-mbeya-city", "tan-mtibwa-sugar", "tan-namungo", "tan-prisons", "tan-azam", "tan-fountain-gate", "tan-simba", "tan-kmc"]}}
+    {"competition": "Premier League", "season": 2026, "tier": 1, "entries": {"clubes": ["tan-young-africans", "tan-pamba", "tan-singida-black-stars", "tan-tra-united", "tan-dodoma-jiji", "tan-coastal-union", "tan-jkt-tanzania", "tan-mashujaa", "tan-mbeya-city", "tan-mtibwa-sugar", "tan-namungo", "tan-prisons", "tan-azam", "tan-fountain-gate", "tan-simba", "tan-kmc"]}},
+    {"competition": "Championship League", "season": 2026, "tier": 2, "entries": {"clubes": ["tan-african-sports", "tan-b19", "tan-barberian", "tan-bigman", "tan-geita-gold", "tan-gunners", "tan-hausung", "tan-kagera-sugar", "tan-kengold", "tan-mbeya-kwanza", "tan-mbuni", "tan-polisi-tanzania", "tan-songea-united", "tan-stand-united", "tan-tma-stars", "tan-transit-camp"]}}
   ],
   "clubs": [
     {"id": "tan-young-africans", "name": "Young Africans", "short": "YOU", "region": "02", "city": "Dar es Salaam", "founded": 1935, "stadium": "Benjamin Mkapa Stadium", "capacity": 60000, "colours": null, "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q1630751"},
@@ -23,6 +25,22 @@
     {"id": "tan-azam", "name": "Azam", "short": "AZA", "region": "02", "city": "Dar es Salaam", "founded": 2004, "stadium": "Chamazi Stadium", "capacity": 10000, "colours": ["#2057A5", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q4058100"},
     {"id": "tan-fountain-gate", "name": "Fountain Gate", "short": "FOU", "region": "26", "city": "Manyara", "founded": 2010, "stadium": "Tanzanite Kwaraa", "capacity": 10000, "colours": null, "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q121600183"},
     {"id": "tan-simba", "name": "Simba", "short": "SIM", "region": "02", "city": "Dar es Salaam", "founded": 1936, "stadium": "KMC Complex", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q1514387"},
-    {"id": "tan-kmc", "name": "KMC", "short": "KMC", "region": "02", "city": "Dar es Salaam", "founded": 2014, "stadium": "KMC Complex", "capacity": 6000, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q48816994"}
+    {"id": "tan-kmc", "name": "KMC", "short": "KMC", "region": "02", "city": "Dar es Salaam", "founded": 2014, "stadium": "KMC Complex", "capacity": 6000, "colours": null, "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q48816994"},
+    {"id": "tan-african-sports", "name": "African Sports", "short": "AFR", "region": null, "city": "Tanga", "founded": 1936, "stadium": "Mkwakwani Stadium", "capacity": 15000, "colours": ["#FFFFFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q25054025"},
+    {"id": "tan-b19", "name": "B19", "short": "BXX", "region": null, "city": "Morogoro", "founded": null, "stadium": "Jamhuri Stadium Morogoro", "capacity": 20000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-barberian", "name": "Barberian", "short": "BAR", "region": null, "city": "Pwani", "founded": null, "stadium": "Mabatini Stadium", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-bigman", "name": "Bigman", "short": "BIG", "region": null, "city": "Tanga", "founded": null, "stadium": "Mkwakwani Stadium", "capacity": 15000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-geita-gold", "name": "Geita Gold", "short": "GEI", "region": null, "city": "Geita", "founded": null, "stadium": "Nyankumbu Stadium", "capacity": 20000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-gunners", "name": "Gunners", "short": "GUN", "region": null, "city": "Dodoma", "founded": null, "stadium": "Jamhuri Dodoma", "capacity": 30000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-hausung", "name": "Hausung", "short": "HAU", "region": null, "city": "Njombe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-kagera-sugar", "name": "Kagera Sugar", "short": "KAG", "region": null, "city": "Kagera", "founded": null, "stadium": "Kaitaba Stadium", "capacity": 7000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q16842453"},
+    {"id": "tan-kengold", "name": "KenGold", "short": "KEN", "region": null, "city": "Mbeya", "founded": null, "stadium": "Sokoine Stadium", "capacity": 20000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-mbeya-kwanza", "name": "Mbeya Kwanza", "short": "MBK", "region": null, "city": "Mbeya", "founded": null, "stadium": "Nangwanda Sijaona Stadium", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-mbuni", "name": "Mbuni", "short": "MBU", "region": null, "city": "Arusha", "founded": 1982, "stadium": "Sheikh Amri Abeid Memorial Stadium", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q115804932"},
+    {"id": "tan-polisi-tanzania", "name": "Polisi Tanzania", "short": "POL", "region": null, "city": "Moshi", "founded": null, "stadium": "Ushirika Stadium", "capacity": 20000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q16967366"},
+    {"id": "tan-songea-united", "name": "Songea United", "short": "SON", "region": null, "city": "Ruvuma", "founded": null, "stadium": "Majimaji Stadium", "capacity": 20000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-stand-united", "name": "Stand United", "short": "STA", "region": null, "city": "Shinyanga", "founded": 2012, "stadium": "Kambarage Stadium", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q25054026"},
+    {"id": "tan-tma-stars", "name": "TMA Stars", "short": "TMA", "region": null, "city": "Arusha", "founded": null, "stadium": "Sheikh Amri Abeid Memorial Stadium", "capacity": 20000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null},
+    {"id": "tan-transit-camp", "name": "Transit Camp", "short": "TRC", "region": null, "city": "Pwani", "founded": null, "stadium": "Mabatini Stadium", "capacity": 10000, "colours": null, "tier": 2, "ranking": null, "reputation": 33, "wikidata": null}
   ]
 }

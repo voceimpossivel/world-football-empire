@@ -66,7 +66,7 @@ Regras em `src/app/contracts.ts`; tudo vale a partir do dia seguinte e nada é a
 O atraso sem fim dos clubes grandes foi corrigido. A causa: a folha de cada virada perseguia para sempre a de abertura, sem olhar divisão nem dívidas, e o atraso corria a 16% ao ano sem saída. São três regras, iguais para clubes de pessoas e da IA:
 
 1. **Reputação muda com os resultados**, uma vez por ano: posição contra o esperado, títulos, acesso, queda e dívidas. No máximo 6 pontos por ano. A média do país é mantida e a dispersão é corrigida aos poucos: subir é passar à frente de alguém.
-2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa parado aumenta a folha.
+2. **A folha da virada acompanha o porte** (reputação e divisão). Quem deve só tem o que as contas sustentam, com piso de 30% da receita. Clube da IA com caixa acima de um quarto da receita anual aumenta a folha, conforme o perfil, até o dobro da de referência. Nos clubes da IA, o contrato novo compensa os que seguem em vigor (de 0,7 a 1,35 vez o salário usual), para a folha chegar à pretendida sem esperar anos.
 3. **Acordo de dívida.** Seis meses seguidos de atraso acima de um mês de receita viram uma dívida só, a 5% ao ano: 12 meses só de juros e depois 3 a 15 anos de parcelas, com aviso três meses antes.
 
 - **Desconto:** só os juros cobrados durante o aperto e, no caso extremo, o que não cabe em 15 anos. No máximo um a cada dez anos.
@@ -88,7 +88,7 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 | `node src/app/world/economy-lab.ts` | muitas temporadas em memória, com as regras do jogo; `--payroll world` é o modo mais próximo do mundo, `--no-cup` tira a copa e `--set regra=valor` testa uma mudança | placar sorteado pela reputação, sem mercado |
 | `node bench/market-lab.ts` | universo de 24 clubes no relógio de verdade, com e sem mercado | placar do motor de teste: mede dinheiro e elenco, não futebol |
 | `node bench/health-lab.ts` | dívida, acordos e reputação ano a ano, clube a clube, no relógio de verdade | mesmo motor de teste |
-| `node bench/seasons.ts --seed=1 --seasons=25 --out=x.json` | temporadas inteiras com relógio, mercado e motor de futebol real; `--countries` e `--clubs` mudam o tamanho, e `--full-squads` começa com elencos de 24 | cerca de 45 min por 25 temporadas de 16 clubes, um núcleo por universo; precisa de `WFE_MATCH_RUNNER` |
+| `node bench/seasons.ts --seed=1 --seasons=25 --out=x.json` | temporadas inteiras com relógio, mercado e motor de futebol real; `--countries` e `--clubs` mudam o tamanho, `--full-squads` começa com elencos de 24 e `--real` usa os clubes verdadeiros | cerca de 45 min por 25 temporadas de 16 clubes, um núcleo por universo; precisa de `WFE_MATCH_RUNNER` |
 | `node bench/market-cost.ts` | tempo do mercado por dia no universo padrão | só essa parte do dia |
 | `node src/app/balance.ts <universo> <ano inicial> <ano final>` | mede um universo ano a ano pelo próprio histórico, só leitura; `compare` mostra a diferença entre dois relatórios | limites dos alarmes são provisórios; só avisam |
 
@@ -129,6 +129,24 @@ Medido em `c420085` (PR 18), com as mesmas sementes e o mesmo motor. Dados em `d
 - **Também não é efeito do elenco pequeno do teste.** Com elencos iniciais de 24, em A, B e C, a folha cai mais devagar, até 51% a 59% da receita, e o caixa chega a 87%, 75% e 70% no 12º ano; com 18, chega a 87%, 99% e 61%.
 - **O que se sabe da queda:** em D, o peso salarial do elenco sobe 19% até o 5º ano, e o que se paga por unidade de peso cai 27%. Falta explicar por que os contratos novos saem tão abaixo da folha de referência.
 
+### Depois da correção do caixa parado
+
+Medido em `d923bde`, com as mesmas sementes e o mesmo motor. Dados em `docs/load/temporadas-25-d923bde.json`.
+
+| Em 25 anos, antes → depois | A | B | C | D |
+|---|---|---|---|---|
+| Caixa de todos os clubes no 25º ano, em % da receita do ano | 96 → 39 | 112 → 36 | 93 → 34 | 131 → 47 |
+| Maior valor em qualquer ano | 98 → 45 | 112 → 48 | 93 → 42 | 131 → 54 |
+| Menor folha em qualquer ano, em % da receita | 51 → 58 | 55 → 60 | 56 → 59 | 56 → 57 |
+| Transferências pagas, em 25 anos | 335 → 115 | 270 → 122 | 224 → 95 | 329 → 98 |
+
+- **Eram três causas:**
+  1. **Defeito no acordo de dívida.** Quem adiantava parcelas ficava à frente do prazo, a parcela seguinte saía negativa e devolvia o dinheiro ao caixa. A dívida quase não andava, e o clube seguia anos em aperto, com a folha cortada e o caixa cheio.
+  2. **Contratos novos ignoravam os antigos.** Um elenco com contratos baratos em vigor deixava a folha abaixo da pretendida até eles vencerem.
+  3. **Clube rico gastava pouco do que sobrava.** A reserva era de meio ano de receita, e o gasto do excedente, de 8% a 35% por ano. Agora são um quarto de ano e 24% a 100%.
+- **Efeito ruim: o mercado encolheu para menos da metade.** Com a folha perto do limite, sobra menos espaço para contratar. É o próximo ajuste.
+- **Os títulos quase não se espalharam:** em A, B e C, com divisões de 4 clubes, o maior campeão segue com 12 a 24 dos 25. Em D, com 8 clubes, caiu de 18 para 10, com 5 campeões. É um mundo só: não prova que o dinheiro era a causa.
+
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
 ## Séries A a D no primeiro ano
@@ -137,10 +155,12 @@ Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos tes
 
 | Divisão | Clubes | Em aperto |
 |---|---|---|
-| Série A | 20 | 2 |
-| Série B | 20 | 1 |
-| Série C | 24 | 3 |
-| Série D | 96 | 5 |
-| Sem divisão | 14 | 11 |
+| Série A | 20 | 0 |
+| Série B | 20 | 2 |
+| Série C | 24 | 1 |
+| Série D | 96 | 10 |
+| Sem divisão | 38 | 17 |
 
-Os 14 sem divisão só jogam a copa: pagam folha e estrutura o ano inteiro quase sem bilheteria nem TV. Na vida real eles vivem do estadual, que ainda não existe no jogo. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.
+Sem os estaduais, 11 dos 14 clubes sem divisão terminavam o ano em aperto. Com eles são 17 de 38: a proporção cai, mas eles ainda passam de abril a dezembro pagando folha e estrutura quase sem jogos. Um ano e uma semente não dizem nada sobre o longo prazo das quatro divisões.
+
+Com os nove vizinhos no mundo, o mesmo teste (semente 7, motor de teste, até 31/12/2027) terminou com 8 dos 158 clubes deles em aperto, e com 16 de 38 entre os brasileiros sem divisão. Os prêmios da Libertadores e da Sul-Americana seguem a regra das copas: uma verba pelo tamanho dos inscritos, dividida por fase. Os valores reais não foram usados.
