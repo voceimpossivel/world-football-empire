@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import type { Call } from '../api/client.ts';
+import type { Routes } from '../api/v1.gen.ts';
+import { LOADS, ROLES, TOPICS, alerts, planned, risky, urgency, type Alert, type Life, type Man } from '../app/daily.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { useAction, useQuery } from '../app/data.ts';
+import { POSITIONS } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { Jersey } from '../ui/athlete.tsx';
+import { Position, useClubLook } from '../ui/club.tsx';
+import { Button, Dialog, Empty, Failure, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Morale } from '../ui/morale.tsx';
+import '../ui/daily.css';
+
+type Talk = Routes['talkToPlayer']['response'];
+type Do = (fn: (call: Call) => Promise<unknown>, done: string) => Promise<boolean>;
+const FOCUS = ['balanced', 'physical', 'technical', 'tactical'] as const;
+
+/** O que pede atenção, em frases. */
+export function Alerts({ p, but }: { p: Man; /** Aviso que a tela já mostra de outro jeito. */ but?: readonly Alert[] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const list = alerts(p).filter((a) => !but?.includes(a));
+  if (!list.length) return null;
+  const pct = (n: number | null) => i18n.percent(n ?? 0);
+  return (
+    <ul className="alerts">{list.map((a) => (
+      <li key={a} data-alert={a}>{a === 'risk' ? `${t(`daily.risk.${p.risk!.level}`)}${p.risk!.reasons.length ? `: ${i18n.names(p.risk!.reasons.map((r) => t(`daily.riskWhy.${r}`)))}` : ''}.`
+        : a === 'sad' ? t('daily.sad', { why: i18n.names(p.reasons.filter((r) => r.effect < 0).slice(0, 2).map((r) => t(`daily.mood.${r.code}`).toLocaleLowerCase(i18n.locale))) || t('daily.mood.none') })
+        : a === 'bench' ? t('daily.bench', { played: pct(p.role.playedShare), expected: pct(p.role.expectedShare) })
+        : t('daily.settling', { n: i18n.percent(p.settling!.percent / 100) })}</li>
+    ))}</ul>
+  );
+}
+
+function Training({ p, teamId, can, act, busy }: { p: Man; teamId: string; can: boolean; act: Do; busy: boolean }) {
+  const { i18n: { t } } = useUi();
+  const now = p.training.tomorrow, [touched, touch] = useState<Partial<Man['training']['tomorrow']>>({}), { load, focus } = { ...now, ...touched };
+  const save = async () => { if (await act((call) => call('putAthleteTraining', { params: { teamId, playerId: p.playerId }, body: { load, focus } }), t('daily.trainingSaved'))) touch({}); };
+  return (
+    <section>
+      <h3>{t('section.training')}</h3>
+      <div className="stack">
+        <Select label={t('daily.load')} value={load} disabled={!can} options={LOADS.map((x) => [x, t(`daily.load.${x}`)] as const)} onChange={(x) => touch({ ...touched, load: x })} />
+        <Select label={t('training.focus')} value={focus ?? 'team'} disabled={!can} options={[['team', t('daily.focusTeam')], ...[...FOCUS, ...(p.position === 'GK' ? ['goalkeeping' as const] : [])].map((x) => [x, t(`training.focus.${x}`)] as const)]} onChange={(x) => touch({ ...touched, focus: x === 'team' ? null : x })} />
+      </div>
+      <p className="hint">{t(`daily.loadHint.${load}`)} {t('daily.tomorrow')}</p>
+      {can && (load !== now.load || focus !== now.focus) && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.saveTraining')}</Button></div>}
+    </section>
+  );
+}
+
+function Role({ p, teamId, can, act, busy }: { p: Man; teamId: string; can: boolean; act: Do; busy: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const r = p.role, [picked, pick] = useState<(typeof ROLES)[number] | null>(null), value = picked ?? r.promised ?? 'none';
+  const open = can && !r.nextChangeOn && r.sees !== null;
+  const save = async () => { if (picked && await act((call) => call('putSquadRole', { params: { teamId, playerId: p.playerId }, body: { role: picked } }), t('daily.roleSaved', { player: p.name }))) pick(null); };
+  return (
+    <section>
+      <h3>{t('daily.role')}</h3>
+      {r.expectedShare !== null && (
+        <div className="share">
+          <p>{r.playedShare === null ? t('daily.shareNone', { expected: i18n.percent(r.expectedShare) }) : t('daily.share', { played: i18n.percent(r.playedShare), expected: i18n.percent(r.expectedShare), n: r.games })}</p>
+          <div className="share-rule" aria-hidden="true"><i style={{ width: `${(r.playedShare ?? 0) * 100}%` }} /><b style={{ left: `${r.expectedShare * 100}%` }} /></div>
+        </div>
+      )}
+      <Select label={t('daily.promised')} hint={r.sees ? t('daily.sees', { role: t(`daily.role.${r.sees}`).toLocaleLowerCase(i18n.locale) }) : t('daily.roleUnknown')} value={value} disabled={!open}
+        options={[...(r.promised ? [] : [['none', t('daily.roleNone')] as const]), ...ROLES.map((x) => [x, t(`daily.role.${x}`)] as const)]} onChange={(x) => pick(x === 'none' || x === r.promised ? null : x)} />
+      <p className="hint">{r.nextChangeOn ? t('daily.roleLocked', { day: i18n.day(r.nextChangeOn) }) : t('daily.roleHint')}</p>
+      {picked && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.saveRole')}</Button></div>}
+    </section>
+  );
+}
+
+function Talks({ p, life, act, busy }: { p: Man; life: Life; act: Do; busy: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const last = p.talk.last, shut = p.talk.nextOn ? t('daily.talkAgain', { day: i18n.day(p.talk.nextOn) }) : life.talks.left === 0 ? t('daily.talksOver', { day: i18n.day(life.talks.renewOn) }) : null;
+  const talk = (topic: Talk['topic']) => act((call) => call('talkToPlayer', { params: { teamId: life.teamId, playerId: p.playerId }, body: { topic } }), t('daily.talked', { player: p.name }));
+  return (
+    <section>
+      <h3>{t('daily.talk')}</h3>
+      {last && <p className="answer" data-reaction={last.reaction}><strong>{t(`daily.reaction.${last.reaction}`)}</strong> {t(`daily.reactionWhy.${last.reason}`)} <span className="hint">{t('daily.lastTalk', { topic: t(`daily.topic.${last.topic}`), day: i18n.day(last.on) })}</span></p>}
+      {p.talk.prefers && <p className="hint">{t('daily.prefers', { topic: t(`daily.topic.${p.talk.prefers}`).toLocaleLowerCase(i18n.locale) })}</p>}
+      {life.canLead && <>
+        <div className="topics">{TOPICS.map((x) => <button key={x} type="button" disabled={shut !== null || busy} onClick={() => void talk(x)}><strong>{t(`daily.topic.${x}`)}</strong><span>{t(`daily.topicHint.${x}`)}</span></button>)}</div>
+        <p className="hint">{shut ?? t('daily.talkHint', { n: life.talks.left })}</p>
+      </>}
+    </section>
+  );
+}
+
+function Captaincy({ p, life, act, busy }: { p: Man; life: Life; act: Do; busy: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const is = life.captain?.playerId === p.playerId, lock = life.captain?.nextChangeOn;
+  return (
+    <section>
+      <h3>{t('daily.captain')}</h3>
+      <p>{t(is ? (life.captain!.chosen ? 'daily.isCaptain' : 'daily.isNatural') : 'daily.notCaptain', { player: p.name })}{p.leadership !== null && ` ${t('daily.leadership', { n: Math.round(p.leadership * 100) })}`}</p>
+      {life.canLead && (!is || !life.captain!.chosen) && (lock ? <p className="hint">{t('daily.captainLocked', { day: i18n.day(lock) })}</p>
+        : <><p className="hint">{t('daily.captainHint')}</p><div className="actions"><Button busy={busy} onClick={() => void act((call) => call('putCaptain', { params: { teamId: life.teamId }, body: { playerId: p.playerId } }), t('daily.captainSaved', { player: p.name }))}>{t('daily.makeCaptain')}</Button></div></>)}
+    </section>
+  );
+}
+
+/** Tudo o que se decide sobre um atleta no dia a dia, num lugar só. */
+export function Care({ p, life, reload, onClose }: { p: Man; life: Life; reload: () => Promise<void>; onClose: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n, look = useClubLook();
+  const { busy, error, run } = useAction();
+  const act: Do = async (fn, done) => {
+    const ok = await run(async (call) => { try { await fn(call); } finally { await reload(); } });
+    if (ok) say(done);
+    return ok;
+  };
+  return (
+    <Dialog title={p.name} onClose={onClose} className="care">
+      <Failure error={error} />
+      <div className="care-who"><Jersey id={p.playerId} name={p.name} club={look} keeper={p.position === 'GK'} /><div><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}</p><p>{t('daily.load7', { n: p.load.minutes7, games: p.load.matches14 })}</p>{p.condition !== null && <p>{t('daily.condition', { n: i18n.percent(p.condition) })}</p>}</div></div>
+      <Alerts p={p} but={['sad', 'bench']} />
+      <section>
+        <h3>{t('squad.morale')}</h3>
+        {p.morale === null ? <p className="hint">{t('daily.noMorale')}</p> : <Morale value={p.morale} />}
+        {p.reasons.length > 0 && <ul className="moods">{p.reasons.map((r) => <li key={r.code} data-way={r.effect < 0 ? 'down' : 'up'}><span>{t(`daily.mood.${r.code}`)}</span><strong>{t(r.effect < 0 ? (r.effect <= -.15 ? 'daily.pull.downMuch' : 'daily.pull.down') : r.effect >= .15 ? 'daily.pull.upMuch' : 'daily.pull.up')}</strong></li>)}</ul>}
+      </section>
+      <Talks p={p} life={life} act={act} busy={busy} />
+      <Training p={p} teamId={life.teamId} can={life.canTrain} act={act} busy={busy} />
+      <Role p={p} teamId={life.teamId} can={life.canLead} act={act} busy={busy} />
+      <Captaincy p={p} life={life} act={act} busy={busy} />
+    </Dialog>
+  );
+}
+
+function Card({ p, captain, open }: { p: Man; captain: boolean; open: () => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const look = useClubLook();
+  return (
+    <li className="man">
+      <div className="man-who">
+        <Jersey id={p.playerId} name={p.name} club={look} keeper={p.position === 'GK'} />
+        <div><h3><Link to={href.player(p.playerId)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('transfers.years', { n: p.age })}{captain && `, ${t('daily.captain').toLocaleLowerCase(i18n.locale)}`}</p></div>
+        <Button aria-label={`${t('daily.care')}: ${p.name}`} onClick={open}>{t('daily.care')}</Button>
+      </div>
+      {p.injured && <p className="hint out">{t('daily.injured')}</p>}
+      <Alerts p={p} />
+      <dl className="man-facts">
+        <div><dt className="sr">{t('squad.morale')}</dt><dd>{p.morale === null ? '–' : <Morale value={p.morale} />}</dd></div>
+        <div><dt className="sr">{t('daily.minutes7')}</dt><dd>{t('daily.week', { n: i18n.number(p.load.minutes7) })}</dd></div>
+        <div><dt className="sr">{t('squad.condition')}</dt><dd>{p.condition === null ? '–' : t('daily.condition', { n: i18n.percent(p.condition) })}</dd></div>
+      </dl>
+      {planned(p) && <p className="hint">{t('daily.ownPlan', { plan: i18n.names([...(p.training.tomorrow.load === 'auto' ? [] : [t(`daily.load.${p.training.tomorrow.load}`)]), ...(p.training.tomorrow.focus ? [t(`training.focus.${p.training.tomorrow.focus}`)] : [])]).toLocaleLowerCase(i18n.locale) })}</p>}
+    </li>
+  );
+}
+
+type Order = 'urgent' | 'morale' | 'minutes' | 'position';
+const ORDERS: readonly Order[] = ['urgent', 'morale', 'minutes', 'position'];
+const compare: Record<Order, (a: Man, b: Man) => number> = {
+  urgent: (a, b) => urgency(b) - urgency(a),
+  morale: (a, b) => (a.morale ?? 2) - (b.morale ?? 2),
+  minutes: (a, b) => b.load.minutes7 - a.load.minutes7,
+  position: (a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position),
+};
+
+const PAGE = 12;
+function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const look = useClubLook(), [order, setOrder] = useState<Order>('urgent'), [open, setOpen] = useState<string | null>(null), [many, setMany] = useState(PAGE);
+  const captain = life.players.find((p) => p.playerId === life.captain?.playerId), at = life.players.find((p) => p.playerId === open), risk = life.players.filter(risky).length;
+  const list = [...life.players].sort((a, b) => compare[order](a, b) || a.name.localeCompare(b.name, i18n.locale));
+  return (
+    <div className="stack">
+      <Panel title={t('daily.today')}>
+        <div className="day-top">
+          {captain && <div><Jersey id={captain.playerId} name={captain.name} club={look} keeper={captain.position === 'GK'} /><div><strong>{captain.name}</strong><p>{t(life.captain!.chosen ? 'daily.captain' : 'daily.captainNatural')}</p></div></div>}
+          <div><span className="day-n">{life.talks.left}</span><div><strong>{t('daily.talksLeft')}</strong><p>{t('daily.talksRenew', { day: i18n.day(life.talks.renewOn) })}</p></div></div>
+          <div><span className="day-n">{risk}</span><div><strong>{t('daily.atRisk')}</strong><p>{t('daily.atRiskHint')}</p></div></div>
+        </div>
+      </Panel>
+      <Panel title={t('daily.squad')}>
+        <div className="filters"><Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`daily.order.${o}`)] as const)} onChange={setOrder} /></div>
+        {!list.length ? <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty> : <ul className="men">{list.slice(0, many).map((p) => <Card key={p.playerId} p={p} captain={p === captain} open={() => setOpen(p.playerId)} />)}</ul>}
+        {list.length > many && <div className="actions"><button type="button" className="btn plain" onClick={() => setMany(many + PAGE)}>{t('app.more')}</button></div>}
+      </Panel>
+      {at && <Care key={at.playerId} p={at} life={life} reload={reload} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+export function DailySection({ teamId }: { teamId: string }) {
+  const query = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH);
+  return <Loaded query={query}>{(life) => <Squad life={life} reload={query.reload} />}</Loaded>;
+}
