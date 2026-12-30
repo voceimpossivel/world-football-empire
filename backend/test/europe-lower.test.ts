@@ -13,7 +13,7 @@ import { freshDb } from './support.ts';
 const LOWER = regulations.AUTUMN_SINGLE.flatMap((x) => (x.second ? [{ code: x.code, first: x.first, second: x.second, playoffs: x.playoffs ?? [] }] : [])), DAY = 86_400_000;
 const size = (r: regulations.Published): number => Object.values(r.pools).reduce((a, b) => a + b, 0);
 /** Quantos sobem direto e quantos lugares se decidem em mata-mata entre as duas divisões. */
-const PLACES: Readonly<Record<string, readonly [number, number]>> = { BEL: [2, 0], TUR: [3, 0], SCO: [1, 1], AUT: [1, 0], SUI: [1, 1], POL: [3, 0], JPN: [3, 0], SRB: [2, 0], UKR: [2, 2], ROU: [2, 2] };
+const PLACES: Readonly<Record<string, readonly [number, number]>> = { BEL: [2, 0], TUR: [3, 0], SCO: [1, 1], AUT: [1, 0], SUI: [1, 1], POL: [3, 0], JPN: [3, 0], SRB: [2, 0], UKR: [2, 2], ROU: [2, 2], RUS: [2, 2], BUL: [1, 2] };
 
 test('segundas divisões que atravessam o ano: placares reais só de clubes da divisão, sem jogo a mais', () => {
   assert.deepEqual(LOWER.map((x) => x.code).sort(), Object.keys(PLACES).sort());
@@ -44,9 +44,9 @@ test('datas dessas divisões: três dias entre jogos, e o mata-mata depois da fa
   }
 });
 
-/** Quantas edições os dez países abrem por temporada: duas divisões, mata-matas entre elas e copa. */
+/** Quantas edições os doze países abrem por temporada: duas divisões, mata-matas entre elas e copa. */
 const editionsOf = LOWER.reduce((n, l) => n + 2 + l.playoffs.length + regulations.EUROPE_CUPS.filter((c) => c.code === l.code).length, 0);
-test('dez países: do meio da temporada real ao fim, quem sobe, quem cai e os mata-matas, por três temporadas', async (t) => {
+test('doze países: do meio da temporada real ao fim, quem sobe, quem cai e os mata-matas, por três temporadas', async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Segundas', leagues: LOWER.map((l) => l.code) });
   const entries = async (code: string, season: string) => (await db.query<{ tier: number; team: string; pool: string }>(
     `SELECT c.tier, n.team_id team, n.pool FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id

@@ -13,7 +13,7 @@ test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro q
 });
 
 test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum clube do padrão sai', () => {
-  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 1919, 103]);
+  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 1968, 106]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
   assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));

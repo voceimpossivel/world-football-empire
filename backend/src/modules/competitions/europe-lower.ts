@@ -49,6 +49,9 @@ const CROSS = 'quem enfrenta quem nas duas repescagens é suposição';
 const TFF = ['https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-1-lig-musabakalari-statusu.pdf', wiki('TFF_1._Lig')];
 const SPFL = ['https://spfl.co.uk/news/key-dates-for-202627'], SUISSE = [wiki('Swiss_Super_League')], UKRAINE = [wiki('Ukrainian_First_League'), 'https://suspilne.media/sport/1320817-viznacilisa-pari-perehidnih-matciv-za-vihid-v-upl-hto-i-koli-zigrae/'], ROMANIA = [wiki('Liga_II'), 'https://ro.soccerway.com/stiri/fotbal-liga-2-casa-pariurilor-program-play-off-liga-2-sase-echipe-lupta-pentru-promovarea-in-superliga/AcSPvqIr', 'https://ro.soccerway.com/stiri/fotbal-superliga-frf-a-anuntat-datele-barajelor-pentru-mentinerea-promovarea-in-superliga/6NzRdxsf'];
 
+const RUSSIA = [wiki('Russian_First_League'), 'https://bookmaker-ratings.ru/tips/tournament-pervaya-liga/', 'https://www.sportsdaily.ru/articles/rpl-kubok-rossii-2026-2027-daty-nachala-turnirov-kalendar-matchey-kakoy-format-superfinal-stykovye-matchi-izmeneniya/'];
+const BULGARIA = [wiki('Second_Professional_Football_League_(Bulgaria)'), 'https://vtoraliga.bg/programa/'];
+
 export const LOWER: Readonly<Record<string, Lower>> = {
   BEL: {
     list: 'Challenger Pro League', fall: { relegated: [first(17, 18)] },
@@ -102,5 +105,19 @@ export const LOWER: Readonly<Record<string, Lower>> = {
       { promoted: [at('titulo', 1, 2)], acesso_playoff: [at('titulo', 3)], acesso_playoff2: [at('titulo', 4)] }, ROMANIA,
       [TIES, DAYS, BREAK, NO_VAR, 'a divisão dos dezesseis de baixo em dois grupos é a do jogo'], { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('permanencia', 1, 8)] }),
     playoffs: pair('Repescagem da Liga I da Romênia', ROMANIA, [CROSS]),
+  },
+  // 13º contra o 4º e 14º contra o 3º.
+  RUS: {
+    list: 'Primeira Liga', fall: { relegated: [first(15, 16)], permanencia: [first(13)], permanencia2: [first(14)] },
+    league: second('Primeira Liga da Rússia', { clubes: 18 }, [league(table('head_to_head', 'wins', 'goal_difference', 'goals_for', 'away_wins', 'away_goals'), 2)],
+      { promoted: [first(1, 2)], acesso_playoff: [first(3)], acesso_playoff2: [first(4)] }, RUSSIA, ['a data da volta em março é a do primeiro jogo listado, sem anúncio da liga', NO_VAR]),
+    playoffs: pair('Repescagem da Premier Liga da Rússia', RUSSIA, []),
+  },
+  // 12º contra o 3º e 13º contra o 2º. As equipes B de CSKA e Ludogorets não sobem.
+  BUL: {
+    list: 'Segunda Liga', fall: { relegated: [at('permanencia', 6)], permanencia: [at('permanencia', 4)], permanencia2: [at('permanencia', 5)] },
+    league: second('Segunda Liga da Bulgária', { clubes: 16, reservas: 2 }, [league(DIRECT, 2, true)], { promoted: [own(1)], acesso_playoff: [own(2)], acesso_playoff2: [own(3)] }, BULGARIA,
+      ['a data do começo é estimada; as da volta e do fim são as da tabela da liga', NO_VAR]),
+    playoffs: pair('Repescagem da Primeira Liga da Bulgária', BULGARIA, ['as datas são estimadas']),
   },
 };
