@@ -11,9 +11,9 @@ export interface Plan {
 }
 export interface Stadium {
   id: string; key: string; countryId: string; name: string; city: string | null; region: string | null; capacity: number; openedYear: number | null;
-  ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; source: string | null; origin: string;
+  ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; surface: 'grass' | 'synthetic'; source: string | null; origin: string;
 }
-const STADIUM = `s.id, s.key, s.country_id "countryId", s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.source, s.content_origin origin`;
+const STADIUM = `s.id, s.key, s.country_id "countryId", s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.source, s.content_origin origin`;
 
 /** Todos os estádios do universo, na ordem do identificador estável. */
 export async function stadiumsOf(db: Db | Tx, universeId: string): Promise<Stadium[]> {
@@ -40,6 +40,10 @@ export async function venuesOf(db: Db | Tx, fixtureIds: readonly string[]): Prom
   const { rows } = await db.query<VenueView>(`SELECT v.fixture_id "fixtureId", v.reason, v.rent_permille "rentPermille", s.capacity, json_build_object('id', s.id::text, 'name', s.name, 'city', s.city, 'capacity', s.capacity, 'plan', s.plan) stadium
     FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE v.fixture_id = ANY($1)`, [fixtureIds]);
   return new Map(rows.map((r) => [r.fixtureId, r]));
+}
+/** Piso do estádio de cada jogo; jogo sem estádio registrado fica de fora. */
+export async function surfacesOf(db: Db | Tx, fixtureIds: readonly string[]): Promise<Map<string, Stadium['surface']>> {
+  return new Map((await db.query<{ f: string; s: Stadium['surface'] }>('SELECT v.fixture_id f, s.surface s FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE v.fixture_id = ANY($1)', [fixtureIds])).rows.map((r) => [r.f, r.s]));
 }
 /** Uma proposta ou show pelo id. */
 export const showById = async (db: Db | Tx, universeId: string, id: string): Promise<Show | null> => (await db.query<Show>(`SELECT ${SHOW} FROM infrastructure.show x WHERE x.universe_id = $1 AND x.id = $2`, [universeId, id])).rows[0] ?? null;
