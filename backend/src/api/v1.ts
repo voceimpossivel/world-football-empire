@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
-import { IDOL_LINES, POSTS, STYLES } from '../modules/staff/contract.ts';
+import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
 import { TRYOUT_FOCUS } from '../modules/academy/contract.ts';
@@ -146,6 +146,17 @@ export const ClubPosts = z.strictObject({
 });
 export const NewPost = z.strictObject({ post: z.enum(POSTS), idolId: id, wageCentsMonth: cents });
 export const PostResult = z.strictObject({ term, replayed: z.boolean() });
+const crewTerm = z.strictObject({ id, job: z.enum(JOBS), name: z.string(), level: z.int().min(1).max(5), startsOn: day, endsOn: day.nullable(), wageCentsMonth: cents });
+/** effect: fitness_coach, pontos a mais de recuperação por noite; physio, fração a menos do tempo fora; assistant_coach, multiplicador da evolução do profissional. Os candidatos mudam no dia 1. */
+export const Crew = z.strictObject({
+  canManage: z.boolean(),
+  jobs: z.array(z.strictObject({
+    job: z.enum(JOBS), terms: z.array(crewTerm.extend({ effect: z.number() })),
+    candidates: z.array(z.strictObject({ name: z.string(), level: z.int().min(1).max(5), effect: z.number(), wageCentsMonth: cents })),
+  })),
+});
+export const NewCrewMember = z.strictObject({ job: z.enum(JOBS), name: z.string().min(1).max(100), wageCentsMonth: cents });
+export const CrewResult = z.strictObject({ term: crewTerm, replayed: z.boolean() });
 export const Squad = z.strictObject({
   ...teamRef, currentDay: day,
   players: z.array(z.strictObject({
@@ -603,6 +614,9 @@ export const routes = {
   getClubAbout: route('GET', '/v1/clubs/{clubId}/about', 200, ClubParams, null, ClubAbout),
   getClubPosts: route('GET', '/v1/clubs/{clubId}/posts', 200, ClubParams, null, ClubPosts),
   appointIdol: route('POST', '/v1/clubs/{clubId}/posts', 200, ClubParams, NewPost, PostResult),
+  getCrew: route('GET', '/v1/clubs/{clubId}/crew', 200, ClubParams, null, Crew),
+  hireCrewMember: route('POST', '/v1/clubs/{clubId}/crew', 200, ClubParams, NewCrewMember, CrewResult),
+  endCrewMember: route('DELETE', '/v1/clubs/{clubId}/crew/{termId}', 200, z.strictObject({ clubId: id, termId: id }), null, CrewResult),
   endPost: route('DELETE', '/v1/clubs/{clubId}/posts/{termId}', 200, z.strictObject({ clubId: id, termId: id }), null, PostResult),
   getAcademy: route('GET', '/v1/clubs/{clubId}/academy', 200, ClubParams, null, Academy),
   putAcademyInvestment: route('PUT', '/v1/clubs/{clubId}/academy/investment', 200, ClubParams, NewInvestment, InvestmentResult),

@@ -47,8 +47,9 @@ export function baseRisk(e: Exposure): number {
 /** Teto de baseRisk para quem jogou estes minutos, seja qual for o resto. */
 export const maxRisk = (minutes: number): number => baseRisk({ minutes, intensity: 100, fatigue: 10_000, ageDays: 60 * 365 });
 const relapsing = (p: Past): boolean => p.lastReturn !== null && p.lastReturn.days < RELAPSE.days;
-export const pastFactor = (p: Past): number =>
-  (1 + Math.min(HISTORY.max, HISTORY.each * p.recent)) * (relapsing(p) ? 1 + RELAPSE.extra * (1 - p.lastReturn!.days / RELAPSE.days) : 1);
+/** care: fração do risco de recaída que o fisioterapeuta do clube tira. */
+export const pastFactor = (p: Past, care = 0): number =>
+  (1 + Math.min(HISTORY.max, HISTORY.each * p.recent)) * (relapsing(p) ? 1 + RELAPSE.extra * (1 - care) * (1 - p.lastReturn!.days / RELAPSE.days) : 1);
 
 /** O que o departamento médico acha do risco de cada um se jogar noventa minutos, ao lado de um atleta de 25 anos descansado e sem histórico. */
 export interface Outlook { level: 'low' | 'normal' | 'high' | 'very_high'; reasons: ('tired' | 'age' | 'recent_return' | 'history')[] }
@@ -73,13 +74,13 @@ function weighted<T>(list: readonly (readonly [T, number])[], u: number): T {
   for (const [v, w] of list) if ((left -= w) < 0) return v;
   return list.findLast(([, w]) => w > 0)![0];
 }
-/** draw(k): uniforme em [0, 1) e sempre o mesmo para o mesmo k. */
-export function diagnose(origin: Origin, past: Past, draw: (k: string) => number): Diagnosis {
+/** draw(k): uniforme em [0, 1) e sempre o mesmo para o mesmo k. care: fração do tempo fora que o fisioterapeuta do clube poupa. */
+export function diagnose(origin: Origin, past: Past, draw: (k: string) => number, care = 0): Diagnosis {
   const again = relapsing(past) && CATALOG[past.lastReturn!.type].returns && draw('relapse') < RELAPSE.sameType;
   const type = again ? past.lastReturn!.type : weighted(TYPES.map((t) => [t, CATALOG[t][origin]] as const), draw('type'));
   const severity = weighted(SEVERITIES.map((s, i) => [s, CATALOG[type].severity[i]!] as const), draw('severity'));
   // O quadrado puxa para o começo da faixa: as mais longas são as mais raras.
-  const [lo, hi] = DAYS[severity], v = draw('days'), daysOut = lo + Math.floor((hi - lo + 1) * v * v);
+  const [lo, hi] = DAYS[severity], v = draw('days'), daysOut = Math.max(1, Math.round((lo + Math.floor((hi - lo + 1) * v * v)) * (1 - care)));
   // A avaliação erra com desvio de 23% e tem uma margem em volta: medido em um ano do universo padrão, 14% das voltas caem fora da previsão.
   const seen = daysOut * (1 + .46 * (draw('a') + draw('b') + draw('c') - 1.5));
   const from = Math.max(1, Math.floor(seen * .8));

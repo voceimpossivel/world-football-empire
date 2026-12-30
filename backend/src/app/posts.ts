@@ -28,7 +28,7 @@ export const clubPosts = (db: Db, userId: string, clubId: string) => snapshot(db
   };
 });
 
-async function manage<T>(db: Db, userId: string, clubId: string, work: (tx: Tx, universeId: string, day: string) => Promise<T>): Promise<T> {
+export async function manage<T>(db: Db, userId: string, clubId: string, work: (tx: Tx, universeId: string, day: string) => Promise<T>): Promise<T> {
   return inShortTx(db, async (tx) => {
     // Como nos contratos: os cargos do clube e depois o universo, para decidir antes ou depois do fechamento do dia, nunca no meio.
     await lockClubRoles(tx, clubId, 'use');

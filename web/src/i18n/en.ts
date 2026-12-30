@@ -1087,6 +1087,7 @@ export const en: Messages = {
   'error.idol_not_found': 'This legend does not belong to your club.',
   'error.post_not_found': 'This post no longer exists.',
   'error.post_taken': 'The post is taken. End the current term first.',
+  'error.candidate_gone': "This person is no longer available. See this month's candidates.",
   'error.idol_unavailable': 'This legend cannot take the post right now.',
   'error.tryout_not_found': 'This trial or candidate does not exist.',
   'error.tryout_limit': 'The club held a trial recently.',
