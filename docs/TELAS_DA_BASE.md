@@ -1,0 +1,29 @@
+# Telas da base e do elenco
+
+Registro da frente das telas de gestão do time, da base ao profissional. Regras de desenho em `web/README.md`; decisões na seção "Interface de gestão" da ARCHITECTURE.
+
+## O que existe
+
+| Tela | Onde | Desde |
+|---|---|---|
+| Base: degraus, conselho da comissão, subir de equipe, virada do ano | `pages/academy.tsx` | PR 69 |
+| Ficha de desenvolvimento: nível, faixa estimada, o que falta para subir | `pages/development.tsx` | PR 69, 108 |
+| Peneiras, investimento, empréstimos | `pages/tryouts.tsx`, `investment.tsx`, `loans.tsx` | PR 108 |
+| Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
+| Comissão técnica | `pages/crew.tsx` | PR 108 |
+| Gestão na página do atleta | `pages/manage.tsx` | PR 108 |
+| Estatísticas do atleta e do elenco | `pages/stats.tsx` | PR 113 |
+| Lotação de cada equipe da base | `pages/academy.tsx`, `move.tsx` | PR 113 |
+| Centro de treinamento, com a obra de mais um campo | `pages/ground.tsx` | PR 113, 135 |
+| Carreira real antes do jogo | `pages/career.tsx` | PR 135 |
+| Mentor | `pages/daily.tsx` | PR 135 |
+
+## Como é conferido
+
+Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, que compara o que aparece com o que está no banco, e auditoria de acessibilidade em tela de celular. Três casos usam resposta alterada no próprio teste, porque o mundo de teste não os produz: equipe cheia, clube sem caixa para a obra e carreira real.
+
+## O que está fraco
+
+- As listas mostram camisas, sem rostos.
+- Nos jogos de antes da contagem não há finalizações, passes, desarmes nem nota; a tela diz em quantos jogos cada média foi medida.
+- O número de campos de muitos centros é suposto, e a tela avisa.

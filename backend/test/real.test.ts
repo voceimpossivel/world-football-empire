@@ -42,7 +42,7 @@ test('finanças de abertura: o clube do catálogo abre todo mundo com o mesmo pe
   // Séries A e B: a proporção entre os clubes é a da dívida publicada, também igual em todos os mundos.
   const elite = REAL.clubs.map((c) => [plan, other].map((p) => p.clubs.find((x) => x.name === c.name && x.country === plan.clubs[0]!.country)!));
   for (const [a, b] of elite) assert.ok(Math.abs(loans(a!) - loans(b!)) <= loans(a!) * .11 + 2000, `${a!.name}: ${loans(a!)} e ${loans(b!)}`);
-  const share = (name: string): number => { const c = REAL.clubs.find((x) => x.name === name)!; return openingDebt(name, c.reputation, c.profile as Profile); };
+  const share = (name: string): number => { const c = REAL.clubs.find((x) => x.name === name)!; return openingDebt(name, c.profile as Profile); };
   for (const c of REAL.clubs) assert.ok(share(c.name) >= 0 && share(c.name) <= .5, c.name);
   for (const name of ['Corinthians', 'Atlético Mineiro', 'São Paulo']) assert.equal(share(name), .5, name);
   assert.ok(share('Santos') > share('Palmeiras') && share('Palmeiras') > share('Flamengo') && share('Flamengo') > share('Bahia') && share('Bahia') > share('Mirassol'));
