@@ -112,6 +112,16 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   })];
 }
 
+const storyOf = (club: string): Pick<ClubPlan, 'foundedOn' | 'history' | 'idols'> => {
+  const s = STORIES.find((x) => x.club === club);
+  return s ? { ...(s.foundedOn ? { foundedOn: s.foundedOn } : {}), history: { text: s.history, source: s.source }, idols: s.idols } : {};
+};
+
+const coachOf = (club: string): Pick<ClubPlan, 'coach'> => {
+  const coach = COACHES.find((x) => x.club === club)?.name;
+  return coach ? { coach } : {};
+};
+
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
 /** As Séries C e D não têm equipes de base; os elencos são os de LOWER e, onde falta, inventados. */
 export function realUniverse(seed: number | bigint | string): UniversePlan {
@@ -138,8 +148,6 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       index, country: home, profile, reputation: c.reputation, tier: c.tier, foundedYear: c.founded,
       revenue: (2_000_000 + c.reputation ** 3 * 330) * (c.tier === 1 ? 1 : .75) * q.range(.95, 1.05),
     };
-    const coach = COACHES.find((x) => x.club === c.name)?.name;
-    const story = STORIES.find((s) => s.club === c.name)!;
     let payroll = 0n;
     for (const category of CATEGORIES) {
       const s = q.fork(category);
@@ -149,8 +157,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     clubs.push({
       country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
       stadium: c.stadium, capacity: c.capacity, opening: openingEntries(q, mind, c.capacity, payroll), origin: 'public', region: c.region,
-      ...(story.foundedOn ? { foundedOn: story.foundedOn } : {}), history: { text: story.history, source: story.source }, idols: story.idols,
-      ...(coach ? { coach } : {}),
+      ...storyOf(c.name), ...coachOf(c.name),
     });
   }
   /** Clube do catálogo, com elenco inteiramente inventado e só o time principal. */
@@ -167,7 +174,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     clubs.push({
       country: at.country, name: at.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
       stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n)), origin: 'public',
-      ...(c.region ? { region: c.region } : {}),
+      // História e treinador são ligados pelo nome, e só os brasileiros têm: há clubes de mesmo nome em outros países.
+      ...(c.region ? { region: c.region } : {}), ...(at.country === home ? { ...storyOf(c.name), ...coachOf(c.name) } : {}),
     });
   };
   // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil ou o estadual.

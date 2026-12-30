@@ -1,14 +1,15 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Matrix4, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
-import { readPlayer, type PlayerAsset } from './asset.ts';
+import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
-import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
+import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Motion } from './motion.ts';
-import { lookOf, nameSheet, Squad, type Figure } from './players.ts';
+import { lookFor, lookOf, NO_PORTRAITS, type Portraits } from './look.ts';
+import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
@@ -19,7 +20,7 @@ import { grass } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
-export interface Entrant { rosterIndex: number; playerId: string; name: string }
+export interface Entrant { rosterIndex: number; playerId: string; name: string; heightCm?: number }
 export interface ViewerSide extends ClubLook { lineup: readonly Entrant[] }
 export interface Status { tick: number; score: [number, number] | null; /** Falta quadro para continuar. */ waiting: boolean; /** Mostrando a imagem parada do impedimento. */ still: boolean; /** Revendo o gol em câmera lenta. */ again: boolean }
 
@@ -29,15 +30,20 @@ const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de l
 /** Do melhor ao mais leve: resolução máxima, sombra e parte do público. */
 const LEVELS = [{ ratio: 2, shadow: true, crowd: 1 }, { ratio: 1.5, shadow: true, crowd: 1 }, { ratio: 1, shadow: true, crowd: 0.8 }, { ratio: 1, shadow: false, crowd: 0.5 }, { ratio: 0.7, shadow: false, crowd: 0.4 }, { ratio: 0.5, shadow: false, crowd: 0.3 }] as const;
 
-let assets: Promise<[PlayerAsset, Texture, Texture]> | null = null;
+interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
+let assets: Promise<Model> | null = null;
 /** Baixa uma vez por visita. Se falhar, a próxima tentativa baixa de novo. */
-function load(): Promise<[PlayerAsset, Texture, Texture]> {
-  assets ??= Promise.all([
-    fetch('/match3d/player.bin').then(async (r) => { if (!r.ok) throw new Error('player.bin'); return readPlayer(await r.arrayBuffer()); }),
-    new TextureLoader().loadAsync('/match3d/player.webp'), new TextureLoader().loadAsync('/match3d/cloth.webp'), document.fonts.load(`800 40px 'Archivo Variable'`),
-  ]).then(([a, t, c]) => [a, t, c] as [PlayerAsset, Texture, Texture]).catch((e: unknown) => { assets = null; throw e; });
+function load(): Promise<Model> {
+  const bytes = async (name: string) => { const r = await fetch(`/match3d/${name}`); if (!r.ok) throw new Error(name); return r.arrayBuffer(); }, image = (name: string) => new TextureLoader().loadAsync(`/match3d/${name}.webp`);
+  assets ??= Promise.all([bytes('player.bin'), bytes('faces.bin'), image('player'), image('cloth'), image('face'), image('fields'), image('lines'),
+    // Sem este arquivo a partida acontece igual, com rostos inventados.
+    bytes('looks.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as Portraits).catch(() => NO_PORTRAITS), document.fonts.load(`800 40px 'Archivo Variable'`)])
+    .then(([body, faces, atlas, cloth, face, fields, lines, portraits]) => ({ asset: readPlayer(body), measures: readFaces(faces), maps: { atlas, cloth, face, fields, lines }, portraits })).catch((e: unknown) => { assets = null; throw e; });
   return assets;
 }
+
+/** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
+const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 
 export class Viewer {
   readonly track: Track;
@@ -65,7 +71,6 @@ export class Viewer {
   readonly #around: Partial<Record<Mood, Texture>> = {};
   #mood: Mood = 'day';
   /** O tamanho de quem está no meio da imagem, em pontos da tela: decide a malha. */
-  #far = false;
   readonly #nets: [IUniform<number[]>, IUniform<number[]>];
   readonly #ball: Object3D;
   readonly #ring: Object3D;
@@ -125,16 +130,31 @@ export class Viewer {
   readonly #screens: Screens;
 
   static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
-    const [asset, atlas, cloth] = await load();
-    return !o.wanted() ? null : new Viewer(canvas, label, o, asset, atlas, cloth);
+    const model = await load();
+    if (!o.wanted()) return null;
+    const v = new Viewer(canvas, label, o, model);
+    // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
+    canvas.style.opacity = '0';
+    for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } }
+    canvas.style.opacity = ''; v.#cut = true;
+    v.#request = requestAnimationFrame(v.#frame);
+    return v;
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, asset: PlayerAsset, atlas: Texture, cloth: Texture) {
+  *#prepare(): Generator<void> {
+    yield; yield* this.#crowd.portraits; yield* this.#bench.portraits;
+    // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
+    const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
+    for (const o of parts) o.visible = false;
+    for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
+    parts.forEach((o, i) => { o.visible = shown[i]!; });
+  }
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, { asset, measures, maps, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
     r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     // As texturas morrem com a cena; as imagens ficam guardadas.
-    const [mine, folds] = [atlas, cloth].map((x) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }) as [Texture, Texture];
+    const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof);
@@ -144,7 +164,7 @@ export class Viewer {
     this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5);
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
-    this.#squad = new Squad(asset, mine, folds, roof);
+    this.#squad = new Squad(asset, measures, mine, roof, weak);
     this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
@@ -163,14 +183,13 @@ export class Viewer {
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: p.rosterIndex + 1 }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
     this.#dress = (i, roster) => {
       const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
-      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookOf(list[at]?.playerId ?? `${i}`), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper); this.#men[i]!.figure.far(this.#far);
+      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookFor(list[at] ?? { playerId: `${i}`, name: '' }, this.#sides[home ? 0 : 1].name, portraits), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper);
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
     if (weak) this.#level = LEVELS.length - 1;
     this.night = false;
     this.#fit();
-    this.#request = requestAnimationFrame(this.#frame);
   }
   /** Dia ou noite. Pode mudar com a partida na tela. */
   set night(yes: boolean) {
@@ -334,11 +353,13 @@ export class Viewer {
     this.#ball.position.set(side * (Math.abs(b.x) + fast * went + Math.max(0, pull) * 0.9 - Math.min(0.5, after * 0.4)), Math.max(0, z - 4.9 * after * after) + r, -y);
     this.#nets[side > 0 ? 0 : 1].value.splice(0, 4, deep - L, z, -y * side, pull);
   }
-  /** De longe ninguém vê a diferença da malha leve, e o aparelho agradece. */
+  /** Cada um com o detalhe que dá para ver: o rosto inteiro só perto da câmera, a malha leve longe. */
   #gauge(): void {
-    const v = this.#view, d = Math.max(1, this.#eye.distanceTo(this.#look)), tall = (1.8 / (2 * d * Math.tan((v.fov * Math.PI) / 360))) * this.#renderer.domElement.height;
-    const far = this.#weak || tall < (this.#far ? 150 : 125);
-    if (far !== this.#far) { this.#far = far; for (const m of [...this.#men, ...this.#extras]) m.figure.far(far); }
+    const v = this.#view, unit = (1.8 / (2 * Math.tan((v.fov * Math.PI) / 360))) * this.#renderer.domElement.height;
+    for (const m of [...this.#men, ...this.#extras]) {
+      const tall = unit / Math.max(1, v.position.distanceTo(m.figure.root.position)), was = m.figure.shown;
+      m.figure.detail(tall > (was === 'close' ? 340 : 400) ? (this.#weak ? 'play' : 'close') : this.#weak || tall < (was === 'far' ? 150 : 125) ? 'far' : 'play');
+    }
   }
 
   /** Quem está com a bola. Só troca quando outro fica claramente com ela. */
@@ -374,7 +395,10 @@ export class Viewer {
     if (this.#hold?.again) { const s = b.x > 0 ? 1 : -1; eye.set(s * (L + 8.5), 4.4, z * 0.3 + 3.5); look.set(s * Math.min(Math.abs(b.x) - 1, L - 5), 0.9, -b.y * 0.8); wide = 24; }
     // O autor do gol de frente, com a torcida atrás.
     const star = this.camera === 'tv' && this.#hold && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
-    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2; }
+    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2;
+      // Do peito para cima, na altura dos olhos de quem comemora.
+      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 2.6, top.y + 0.02, top.z + Math.cos(h - 0.2) * 2.6); look.set(top.x, top.y - 0.08, top.z); wide = 1.6; }
+    }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
     if (marks) {
