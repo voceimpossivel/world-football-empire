@@ -10,6 +10,7 @@
     "build": "npm run -s generate && vite build",
     "generate": "node scripts/generate-api.ts",
     "typecheck": "npm run -s generate && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "photos": "node scripts/photos.ts",
     "test": "npm run -s generate && node --test test/*.test.ts",
     "test:e2e": "npm run -s build && node --test --test-concurrency=3 test/e2e/*.test.ts"
   },
