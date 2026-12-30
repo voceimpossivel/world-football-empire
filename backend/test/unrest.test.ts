@@ -9,7 +9,7 @@ import { squadLife } from '../src/app/squad-life.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { unrestDay } from '../src/app/world/unrest.ts';
 import { balance } from '../src/modules/finance/contract.ts';
-import { grow, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Stage } from '../src/modules/squad/contract.ts';
+import { grow, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage } from '../src/modules/squad/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
@@ -18,7 +18,7 @@ import { walkTo } from './support.ts';
 const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
 const CALM = { gap: 0, games: 6, promisedDays: null, offerDays: null, paid: 1, ambition: false, sidelined: false, exit: null, calm: .5 } as const;
 /** As semanas de um mesmo motivo. */
-function weeks(p: Partial<Parameters<typeof grow>[1]>, n: number, from: { heat: number; stage: Stage } | null = null) {
+function weeks(p: Partial<Parameters<typeof grow>[1]>, n: number, from: { heat: number; stage: Stage; causes: readonly Cause[] } | null = null) {
   const out: ReturnType<typeof grow>[] = []; let now = from;
   for (let i = 0; i < n; i++) { const x = grow(now, { ...CALM, ...p }); out.push(x); now = x; }
   return out;
@@ -32,10 +32,11 @@ test('insatisfação: cresce por semanas, some quando o motivo some, e quem é e
   assert.ok(weeks({ gap: .75, calm: 1 }, 40).at(-1)!.heat < UNREST.out, 'o mais paciente reclama, mas fica');
   assert.ok(weeks({ gap: .75, promisedDays: 40 }, 6).at(-1)!.heat > benched[5]!.heat);
   assert.deepEqual([weeks({ gap: .75, games: 2 }, 9).at(-1)!.heat, weeks({ gap: .15 }, 9).at(-1)!.heat], [0, 0]);
-  const over = weeks({}, 12, { heat: 100, stage: 'wants_out' });
+  assert.deepEqual(weeks({}, 1, { heat: 80, stage: 'complains', causes: ['minutes'] })[0]!.causes, ['minutes'], 'o motivo passou, a mágoa ainda não');
+  const over = weeks({}, 12, { heat: 100, stage: 'wants_out', causes: ['minutes'] });
   assert.equal(over[0]!.stage, 'wants_out');
   assert.equal(over[4]!.stage, 'calm');
-  assert.deepEqual(weeks({ gap: .75, exit: 'waiting' }, 1, { heat: 80, stage: 'wants_out' })[0]!.causes, [], 'com a saída prometida, ele espera');
+  assert.deepEqual(weeks({ gap: .75, exit: 'waiting' }, 1, { heat: 80, stage: 'wants_out', causes: ['minutes'] })[0]!.causes, [], 'com a saída prometida, ele espera');
   assert.deepEqual(weeks({ paid: .5, exit: 'broken' }, 1)[0]!.causes, ['exit', 'wage']);
   assert.ok(unrestEffect(UNREST.complains - 1) === 0 && unrestEffect(100) === -UNREST.morale);
 });

@@ -42,7 +42,7 @@ export interface Pressures {
   calm: number;
 }
 /** A queixa desta semana, a partir da anterior. */
-export function grow(before: { heat: number; stage: Stage } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
+export function grow(before: { heat: number; stage: Stage; causes: readonly Cause[] } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
   const short = p.games >= UNREST.games && p.gap > UNREST.slack, why: [Cause, number][] = [
     ['minutes', short ? UNREST.minutes * p.gap : 0], ['promise', short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? UNREST.promise : 0],
     ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
@@ -53,13 +53,14 @@ export function grow(before: { heat: number; stage: Stage } | null, p: Pressures
   const [hot, cold] = UNREST.temper, sum = felt.reduce((n, [, x]) => n + x, 0) * (hot + (cold - hot) * p.calm);
   const heat = Math.min(100, Math.floor((before?.heat ?? 0) * UNREST.keeps + sum));
   const stage: Stage = heat >= UNREST.out || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
-  return { heat, stage, causes: felt.map(([c]) => c) };
+  // O motivo passou, mas a mágoa não: continua valendo o último, para a pessoa saber do que ele reclama.
+  return { heat, stage, causes: felt.length || stage === 'calm' || p.exit === 'waiting' ? felt.map(([c]) => c) : [...before!.causes] };
 }
 export const unrestEffect = (heat: number): number => (heat < UNREST.complains ? 0 : -UNREST.morale * (heat - UNREST.complains) / (100 - UNREST.complains));
 
 export const QUARREL = {
   /** Chance por semana: num vestiário tranquilo, e o que somam a má fase, quem pediu para sair e quem reclama. O capitão evita até metade. */
-  base: .01, mood: .12, out: .03, complains: .01, most: .25, captain: .5,
+  base: .01, mood: .12, out: .06, complains: .01, most: .25, captain: .5,
   /** Efeito na moral de cada envolvido, em quantos dias passa, e quanto sobra depois de uma conversa que deu certo ou de ver o outro multado. */
   effect: -.12, blamed: -.15, fades: 28, settled: .35,
   /** Dias para a pessoa responder. Chance de a conversa funcionar, e o que a liderança do capitão que está de fora soma. */
