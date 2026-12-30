@@ -32,6 +32,7 @@ A nova geração usa a média dos doze meses do ano: investir só em dezembro qu
 O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inventados, de 14 a 16 anos no ano, com posição pedida ou de todas. Uma a cada 90 dias, nunca depois de 15 de dezembro; 21 dias para decidir; até três assinam, com contrato de três temporadas, e entram no sub-17 no dia seguinte. Quem não assina nunca vira atleta do universo.
 
 - A API mostra faixas de nível e de potencial, com o erro do observador; os atributos verdadeiros ficam ocultos em `academy.tryout_candidate.draft`.
+- Nível e potencial saem na mesma escala, a da página do atleta (`rating`). O conselho compara posições diferentes, então usa `levelOf`, que desconta o que é próprio de cada uma, e leva a estimativa para essa escala.
 - Quem aparece é, em média, quatro pontos mais fraco do que a safra que o clube já acompanhava. Os três que os observadores mais gostam ficam 1,6 (nível 1), 3 (nível 2) e 5,5 pontos (nível 5) acima da safra comum.
 - Os clubes da IA não fazem peneira.
 

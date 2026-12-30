@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
 import {
-  conditionsOf, createGrowthProfiles, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutDraft, type TryoutFocus,
+  conditionsOf, createGrowthProfiles, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutDraft, type TryoutFocus,
 } from '../modules/academy/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { signContract } from '../modules/contracts/contract.ts';
@@ -63,6 +63,8 @@ export function adviseOn(p: Prospect, y: Yardstick): { action: Advice; reasons: 
   if (!p.injured && p.share !== null && p.share < 25 && (hope || p.level >= y.own)) return { action: 'play', reasons: ['few_minutes', ...(hope ? ['potential' as const] : []), ...extra] };
   return { action: 'keep', reasons: [...(p.growth !== null && p.growth >= 1 ? ['growing' as const] : []), ...(hope ? ['potential' as const] : []), ...extra] };
 }
+/** O número que a pessoa lê, o mesmo da página do atleta e das estimativas. levelOf desconta o que é próprio da posição e só serve para comparar posições. */
+const shown = (a: Attributes, position: Position): number => rating(a, position === 'GK');
 const middle = (l: readonly number[]): number => (l.length ? [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]! : 100);
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 
@@ -100,22 +102,23 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
   const young = rows.filter((r) => r.category !== 'men_first' || year - yearOf(r.birthDate) <= 21), ids = young.map((r) => r.id);
   const condition = await conditionsOf(tx, ids), injured = await injuriesOn(tx, ids, day);
   const levels = (of: Category, position?: Position): number[] => rows.filter((r) => r.category === of && (!position || r.position === position)).map((r) => levelOf(r, r.position)).sort((a, b) => b - a);
+  const typical = (of: Category): number => tenth(middle(rows.filter((r) => r.category === of).map((r) => shown(r, r.position))));
   const first = middle(levels('men_first')), u20 = middle(levels('men_u20')), { level, next } = await investmentOf(tx, clubId, day), costs = await academyCosts(tx, c.universeId, clubId, day);
   return {
     currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
     investment: { level, next, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError })) },
-    teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: SQUAD[t.category].max, level: tenth(middle(levels(t.category))), played: t.played })),
+    teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: SQUAD[t.category].max, level: typical(t.category), played: t.played })),
     players: young.map((r) => {
-      const now = levelOf(r, r.position), growth = r.before && now - levelOf(r.before, r.position), base = r.category !== 'men_first', until = base ? yearOf(r.birthDate) + MAX_AGE[r.category] : null;
+      const now = levelOf(r, r.position), seen = shown(r, r.position), growth = r.before && seen - shown(r.before, r.position), base = r.category !== 'men_first', until = base ? yearOf(r.birthDate) + MAX_AGE[r.category] : null;
       const played = teams.find((t) => t.id === r.teamId)?.played ?? 0, hurt = injured.has(r.id), same = levels('men_first', r.position);
       return {
-        player: { id: r.id, name: r.name, position: r.position, age: r.age, birthDate: r.birthDate }, teamId: r.teamId, category: r.category, level: tenth(now), growth: growth === null ? null : tenth(growth),
+        player: { id: r.id, name: r.name, position: r.position, age: r.age, birthDate: r.birthDate }, teamId: r.teamId, category: r.category, level: tenth(seen), growth: growth === null ? null : tenth(growth),
         estimate: r.low === null ? null : { low: r.low, high: r.high!, confidence: r.confidence!, estimatedOn: r.estimatedOn! },
         season: { matches: r.matches, minutes: r.minutes, first: { matches: r.firstMatches, minutes: r.firstMinutes } },
         lastDayInCategory: until === null ? null : `${until}-12-31`, contractEndsOn: r.endsOn, condition: condition.get(r.id) ?? null, injured: hurt,
         // No profissional quem decide é outra tela; aqui o conselho é sobre a base.
         advice: !base ? null : adviseOn({
-          category: r.category, age: r.age, level: now, potential: r.low === null ? null : (r.low + r.high!) / 2, growth, lastYear: until === year, contractEnding: r.endsOn !== null && yearOf(r.endsOn) === year,
+          category: r.category, age: r.age, level: now, potential: r.low === null ? null : (r.low + r.high!) / 2 + now - seen, growth, lastYear: until === year, contractEnding: r.endsOn !== null && yearOf(r.endsOn) === year,
           injured: hurt, share: played < 4 ? null : r.minutes / played,
         }, { position: same[Math.min(2, same.length - 1)] ?? first, first, u20, own: r.category === 'men_u20' ? u20 : middle(levels('men_u17')) }),
       };
@@ -200,11 +203,11 @@ export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: T
     const truth = rookieLevel(aim, age) + bonus + intake - OPEN_DOOR.below + 5.5 * r.gauss() + (r.chance(OPEN_DOOR.prodigy) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
     const { fullName, birthDate, foot, heightCm, secondary, attributes, estimate } = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level: truth, academy: bonus }, year, names, used);
     // O observador erra o nível de hoje, e o erro passa inteiro para o palpite de futuro.
-    const miss = error * r.gauss(), seen = levelOf(attributes, position) + miss, clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(n)));
-    const levelLow = clamp(seen - 1.5 * error, 1, 98), potentialLow = clamp(estimate!.low + miss, 1, 97);
+    const miss = error * r.gauss(), seen = levelOf(attributes, position) + miss, scale = shown(attributes, position) - levelOf(attributes, position), clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(n)));
+    const levelLow = clamp(seen + scale - 1.5 * error, 1, 98), potentialLow = clamp(estimate!.low + scale + miss, 1, 97);
     return {
-      number: i + 1, draft: { fullName, birthDate, foot, heightCm, position, secondary, attributes } satisfies TryoutDraft, levelLow, levelHigh: clamp(seen + 1.5 * error, levelLow + 1, 99),
-      potentialLow, potentialHigh: clamp(estimate!.high + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(usualWage(squad, 'men_u17', Math.max(1, seen), age) / 1000) * 1000),
+      number: i + 1, draft: { fullName, birthDate, foot, heightCm, position, secondary, attributes } satisfies TryoutDraft, levelLow, levelHigh: clamp(seen + scale + 1.5 * error, levelLow + 1, 99),
+      potentialLow, potentialHigh: clamp(estimate!.high + scale + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(usualWage(squad, 'men_u17', Math.max(1, seen), age) / 1000) * 1000),
     };
   });
   const closes = shift(day, TRYOUT.open), last30 = `${year}-12-30`;

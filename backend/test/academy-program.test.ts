@@ -4,7 +4,7 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { academyOf, adviseOn, clubTryouts, holdTryout, setAcademyInvestment, signCandidate, TRYOUT, type Prospect } from '../src/app/academy.ts';
-import { INVESTMENT, intakeOf } from '../src/modules/academy/contract.ts';
+import { INVESTMENT, intakeOf, rating } from '../src/modules/academy/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
@@ -92,6 +92,11 @@ test('peneira: paga uma vez, mostra só faixas, e o garoto assinado treina, joga
   await assert.rejects(signCandidate(db, me, mine, t1.id, 5), code('tryout_closed', 'closed'));
   await runTo(db, u, '2027-04-10');
   assert.equal((await holdTryout(db, me, mine, { focus: 'goalkeeper', costCents: (await clubTryouts(db, me, mine)).costCents })).tryout.candidates.every((c) => c.position === 'GK'), true);
+  // Nível mostrado e potencial na mesma escala, a da página do atleta: no goleiro, o desconto da posição tiraria uns quatro pontos.
+  const keepers = (await db.query(`SELECT c.draft, c.level_low low, c.level_high high FROM academy.tryout_candidate c JOIN academy.tryout y ON y.id = c.tryout_id WHERE y.focus = 'goalkeeper'`)).rows;
+  assert.ok(Math.abs(keepers.reduce((n, k) => n + (k.low + k.high) / 2 - rating(k.draft.attributes, true), 0) / keepers.length) < 3);
+  const now = await academyOf(db, me, mine), truth = new Map((await db.query(`SELECT DISTINCT ON (h.player_id) h.* FROM players.attribute_history h ORDER BY h.player_id, h.effective_on DESC`)).rows.map((h) => [h.player_id, h]));
+  for (const q of now.players) assert.equal(q.level, Math.round(rating(truth.get(q.player.id), q.player.position === 'GK') * 10) / 10, q.player.position);
   assert.deepEqual(await balanceDrift(db), []);
   await runTo(db, u, '2028-01-03'); // a virada confere sozinha os elencos
   assert.equal((await db.query(`SELECT 1 FROM contracts.contract WHERE player_id = $1 AND period @> '2028-01-02'::date`, [s.body['playerId']])).rowCount, 1);
