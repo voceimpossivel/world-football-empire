@@ -649,7 +649,10 @@
       {"name": "Fabinho", "pos": "FW", "birth": "1999-11-18", "height": 180, "wikidata": "Q96377583"},
       {"name": "Alex Haren", "pos": "DF", "birth": "2007-11-06"},
       {"name": "Samuel Lucas", "pos": "DF", "birth": "2007-08-13"},
-      {"name": "Kerlon", "pos": "MF", "birth": "2006-04-20"}
+      {"name": "Kerlon", "pos": "MF", "birth": "2006-04-20"},
+      {"name": "Eduardo Ribeiro", "pos": "RB", "yearGuess": 2001},
+      {"name": "Lucas Rodrigues", "pos": "CB", "yearGuess": 2002},
+      {"name": "Kaká", "pos": "FW", "yearGuess": 2004}
     ]},
     {"name": "Vitória", "short": "VIT", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1899, "stadium": "Barradão", "capacity": 30793, "reputation": 66, "profile": "seller", "colours": ["#D2122E", "#111111"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Lucas Arcanjo", "pos": "GK", "birth": "1998-08-08", "height": 189, "wikidata": "Q123353427"},
@@ -1085,7 +1088,8 @@
       {"name": "Guilherme Pira", "pos": "FW", "birth": "2000-07-07"},
       {"name": "Pedrinho", "pos": "FW", "birth": "2003-03-09"},
       {"name": "Raí Natalino", "pos": "FW", "birth": "2004-12-25"},
-      {"name": "Rian Patric", "pos": "FW", "birth": "2006-02-08"}
+      {"name": "Rian Patric", "pos": "FW", "birth": "2006-02-08"},
+      {"name": "Júlio Rodrigues", "pos": "FW", "yearGuess": 2001}
     ]},
     {"name": "Náutico", "short": "NAU", "tier": 2, "city": "Recife", "region": "PE", "founded": 1901, "stadium": "Aflitos", "capacity": 22856, "reputation": 50, "profile": "traditional", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-12-21", "players": [
       {"name": "Muriel", "pos": "GK", "birth": "1987-02-14", "height": 190, "wikidata": "Q481370"},
