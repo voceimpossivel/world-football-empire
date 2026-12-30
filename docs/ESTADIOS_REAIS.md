@@ -9,8 +9,10 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 | Estádios | 830, 462 deles na Europa: as duas primeiras divisões de sete países, a primeira de outros dez, a Copa da França e os clubes das copas da Uefa | Wikidata e Wikipédia; `source` guarda o endereço. 83 estão sem fonte própria: valem os dados do catálogo de clubes |
 | Clubes com casa | 862 | 256 donos, 283 administram estádio de outro dono, 323 jogam de aluguel |
 | Dono conhecido | 665 | 355 públicos, 257 de clube, 53 particulares. Os outros 165 aparecem como "não confirmado" |
-| Formato (`plan`) | 143 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
+| Formato (`plan`) | 161 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
 | População da cidade | 791 | Wikidata; serve para estimar quantos shows a cidade recebe |
+
+Na Europa o contorno sai do texto, por três regras: arquibancada contínua ("bowl") ou cantos fechados viram retângulo de cantos arredondados; quatro arquibancadas separadas ou planta retangular viram retângulo reto; quem tem pista de atletismo, ou cujo texto diz oval, vira oval. É uma simplificação: o Emirates, por exemplo, é mais curvo do que o desenho.
 
 Não há foto, escudo nem marca de patrocinador. Quando o texto e a foto divergem, vale o texto, menos na ponta aberta da Fonte Nova, que a foto mostra. Foto de baixa certeza não entrou.
 
@@ -43,7 +45,7 @@ O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a
 
 ## Limites conhecidos
 
-- 687 estádios sem formato, entre eles quase todos os europeus. Dos 143 com formato, 55 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
+- 669 estádios sem formato, a maior parte na Europa. Dos 161 com formato, 41 estão sem contorno confirmado, e a tela não desenha. Lado que as fontes não mostram é desenhado como os outros; a contagem de anéis vista em foto pode ter erro.
 - Os contratos entre clubes e donos mudam; os daqui são os da data em `readOn`.
 - Capacidade: vale a do catálogo de clubes; quando ela e o artigo do estádio divergem, vale o artigo. Pode diferir do laudo do ano.
 - Sem casa, porque nenhuma fonte lida diz o estádio ou a capacidade: Atlético Santa Rita, Olímpia-MA, Porto-BA, QFC, Urumajó, Purmersteijn, US Endoume, CO Les Ulis e Inter Club d'Escaldes.
