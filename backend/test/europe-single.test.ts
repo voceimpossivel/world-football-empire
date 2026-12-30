@@ -83,3 +83,16 @@ test('datas dessas ligas: três dias entre rodadas, nada em data FIFA e todas ac
   }
   assert.equal(new Set(regulations.REGULATIONS.map((r) => `${r.name}/${r.version}/${r.pools['clubes']}`)).size >= regulations.EUROPE_SINGLE.length, true);
 });
+
+test('formatos novos: turno único no Egito, sete rodadas finais embaixo na Sérvia, metade dos pontos na Romênia e finais na Austrália', () => {
+  const egy = play('EGY', underway('EGY')), srb = play('SRB', null), rou = play('ROU', null), aus = play('AUS', underway('AUS'));
+  const own = (p: Progress, key: string, team: string): number => p.games.filter((g) => g.stage === key && [g.homeTeamId, g.awayTeamId].includes(team)).length;
+  assert.deepEqual([egy.at('titulo'), egy.at('permanencia'), srb.at('titulo'), srb.at('permanencia'), rou.at('titulo'), rou.at('permanencia')].map((s, i) => [s.groups[0]!.length, own([egy, egy, srb, srb, rou, rou][i]!.p, s.key, s.groups[0]![0]!.teamId)]),
+    [[6, 5], [14, 13], [6, 5], [8, 7], [6, 10], [10, 9]]);
+  const regular = new Map(rou.at('liga').groups[0]!.map((r) => [r.teamId, r.points]));
+  for (const r of rou.at('titulo').groups[0]!) assert.ok(r.points >= Math.ceil(regular.get(r.teamId)! / 2) && r.points <= Math.ceil(regular.get(r.teamId)! / 2) + 30);
+  assert.deepEqual([rou.at('vaga2').ties[0]!.homeTeamId], [rou.at('titulo').groups[0]![3]!.teamId]);
+  const table = aus.at('liga').groups[0]!.map((r) => r.teamId), semi = aus.at('semifinal').ties.flatMap((t) => [t.homeTeamId, t.awayTeamId]);
+  assert.ok(semi.includes(table[0]!) && semi.includes(table[1]!) && semi.every((t) => table.indexOf(t!) < 6));
+  assert.deepEqual(aus.at('eliminatoria').ties.map((t) => [t.homeTeamId, t.awayTeamId].map((x) => table.indexOf(x!) + 1).sort()).sort(), [[3, 6], [4, 5]]);
+});

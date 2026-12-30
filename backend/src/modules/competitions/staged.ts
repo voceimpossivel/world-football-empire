@@ -80,7 +80,7 @@ function checkOpening(reg: Regulation, o: Opening): void {
   const legs = first.kind === 'groups' ? first.legs : 0, hosted = new Map<string, number>(), meetings = new Map<string, number>();
   for (const g of all) { const [h, a] = g.split('/').map(Number) as [number, number], k = `${Math.min(h, a)}/${Math.max(h, a)}`; hosted.set(g, (hosted.get(g) ?? 0) + 1); meetings.set(k, (meetings.get(k) ?? 0) + 1); }
   const whole = pots ? pairs === all.length && count.size === n && [...count.values()].every((c) => c === each) : (all.length === n * (n - 1) / 2 * legs && [...meetings.values()].every((c) => c === legs) && [...hosted.values()].every((c) => c <= Math.ceil(legs / 2))) || (!o.played.length && all.length === n * (n - 1) / 2 && pairs === all.length);
-  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || legs < 2 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
+  if (first.kind !== 'groups' || (!pots && (first.groups !== 1 || legs < 1 || first.meet)) || first.rounds || !inside || !whole || (pots && new Set(all).size !== all.length)
     || o.rounds.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2)) throw new AppError('invalid_request', ['opening']);
 }
 
