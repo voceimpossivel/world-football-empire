@@ -26,11 +26,12 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 | **C. Replay reconstruído** | era parcial | **resolvido**: qualquer trecho, com permissões, conferido contra o resultado oficial | médio | tela de replay |
 | **C. Lances e câmeras** | parcial: cada evento já traz o trecho do lance | motor ainda sem gol, cartão ou lesão nesta versão; sem cliente 3D | médio | etapas 11 a 25 |
 | **D. Laboratório de carga** | parcial: automatizado, com 1 a 4.000 partidas do núcleo sem IA; com futebol e mundo, 2.000 ao mesmo tempo nesta máquina | até 5.000 transmissões locais; sem rede real | médio | nova medida na máquina de produção |
-| **D. Gravação da partida** | medida: 100 partidas encerradas juntas em 2 s | o motor completo gera muito mais eventos, inseridos um a um | médio | gravar em lote se a nova medida pedir |
+| **D. Gravação da partida** | medida com o motor completo: os eventos de cada partida entram num lote só, cerca de 2 ms por partida | nenhuma conhecida | baixo | medir de novo na máquina de produção |
+| **D. Tempo de um dia do mundo** | medido no mundo real de 1.349 clubes; mercado e motor mais rápidos | um dia de 208 jogos ainda leva 44 s em 4 núcleos, quase tudo motor | médio | medir na máquina de produção antes de aumentar o mundo |
 | **E. Migrações do banco** | era parcial: conteúdo aplicado não era conferido | **resolvido**: soma por arquivo; banco mais novo que o código é recusado | médio | nunca editar migração aplicada |
 | **E. Backups e exportação de universo** | era ausente | **resolvido** em teste: cópia, restauração, exportação e importação conferidas | alto | cópias automáticas no ambiente publicado; volume de 100 temporadas medido com linhas inventadas, falta com temporadas reais |
 | **E. Versão de dados e saves** | **resolvido**: versão por universo, passos automáticos e com aprovação | nenhum passo real existe ainda; o executável antigo do motor não é guardado | alto | primeiro passo real junto da primeira mudança de regra |
-| **F. Auditoria de IA** | parcial: toda decisão com a bola explicada a partir da partida oficial, e esperado contra acontecido | sem a bola, goleiro e desarme; o treinador de IA guarda os motivos do plano, mas não reage ao placar; dirigentes de IA não existem; saída em texto, sem tela | médio | cada IA nova nasce com registro; ver MATCH_ENGINE |
+| **F. Auditoria de IA** | parcial: toda decisão com a bola explicada a partir da partida oficial, e esperado contra acontecido | sem a bola, goleiro e desarme; o treinador de IA guarda os motivos do plano, e reage ao placar; dirigentes de IA não existem; saída em texto, sem tela | médio | cada IA nova nasce com registro; ver MATCH_ENGINE |
 | **F. Balanceamento** | parcial: medidor de equilíbrio por ano, com domínio de títulos, e comparação entre versões | 25 temporadas medidas com o motor real, três vezes, em universos pequenos (ver ECONOMY): craques, caixa parado e domínio de títulos corrigidos; mercado ainda pequeno; 50 temporadas de dinheiro e 100 de gerações medidas sem o motor real; faltam o universo padrão e décadas com o motor real | médio | medir várias temporadas do mundo real com `bench/seasons.ts --real` |
 | **G. Autenticação e autorização** | parcial: sessão, cargos e limite testados | provedor real, HTTPS, limite para mais de um processo | alto | escolha do provedor pelo dono do projeto |
 | **G. Integridade do resultado** | era parcial | **resolvido**: partida concluída travada; todo dia o servidor refaz partidas sorteadas e confere placar, dinheiro e contratos | alto | quem controla o banco inteiro ainda pode refazer tudo, o hash não é assinatura |
@@ -51,6 +52,23 @@ Estados: **pronto** (implementado e testado), **parcial**, **ausente**.
 **Uma rodada ao vivo no universo padrão** (`bench/soak.ts`)**:** 168 partidas no dia, 32 delas ao vivo em velocidade 8 para 60 clubes de pessoas, na mesma máquina de 4 núcleos. Servidor morto 4 minutos reais depois do apito: as 32 voltaram do último checkpoint, com cerca de 5 s de atraso, terminaram e viraram resultado oficial, e o dia fechou sozinho. Ordem gravada com p99 de 115 a 124 ms. Integridade: nenhum problema em 40 partidas refeitas e 1.642 transações.
 
 **Atualização de um banco com dados,** do `main` até os quatro PRs: em etapas ou de uma vez, o esquema final é igual ao de um banco novo, as partidas antigas conferem o hash com o executável arquivado, e o universo exporta e importa. Partida em andamento precisa terminar antes de trocar as regras do motor.
+
+## Tempo de um dia do mundo real
+
+Medido em 30/12/2026 com `src/app/world/run.ts`, semente 7, 1.349 clubes e 35 mil atletas, motor de verdade (regras 7), 4 núcleos, janela de transferências aberta. Uma execução de cada.
+
+| | Antes | Depois |
+|---|---|---|
+| Criar o mundo | 9,4 s | 9,9 s |
+| Dia sem jogo (11/01) | 9,0 s | 3,0 s |
+| Dia com 30 jogos (12/01) | 15,8 s | 8,7 s |
+| Dia com 114 jogos (13/01) | 39,2 s | 27,5 s |
+| Dia com 208 jogos (10/01) | 53,9 s | 44,3 s |
+
+- **Mercado:** cada comprador sorteava a estimativa de todos os atletas do mundo, e o custo crescia com o quadrado do número de clubes. Agora os atletas ficam separados por posição, idade e nível, e cada clube só olha a faixa em que o erro máximo do observador ainda deixaria alguém interessar e caber no bolso.
+- **Motor:** de 0,74 para 0,60 s de processador por partida. Quem está longe da bola é descartado antes das raízes e divisões.
+- **Nada muda no resultado:** dois mundos andados por cinco dias saíram idênticos em negociações, contratos, elencos, saldos e placares; 390 partidas deram a mesma saída, hash incluído.
+- Criar o mundo não mudou; a diferença é variação da máquina. Quase todo o tempo ali é gravar no banco.
 
 ## Dependências e incompatibilidades
 

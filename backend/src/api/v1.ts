@@ -305,7 +305,8 @@ const count = z.int().min(0);
 const table = { position: z.int().positive().nullable(), played: count, points: count };
 /** Sem season, a temporada mais recente de cada equipe. */
 export const ClubCompetitionsQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
-const teamLabel = z.strictObject({ teamId: id, clubId: id, name: z.string(), shortName: z.string(), colours });
+/** clubId nulo: é uma seleção, e o nome é o do país. */
+const teamLabel = z.strictObject({ teamId: id, clubId: id.nullable(), name: z.string(), shortName: z.string(), colours });
 export const ClubCompetitions = z.strictObject({
   /** As que têm o que mostrar, da mais nova à mais antiga. */
   seasons: z.array(z.string()),
@@ -486,17 +487,20 @@ export const TransferAnswer = z.discriminatedUnion('action', [
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
 const ceiling = price.transform(Number);
-/** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. */
+/** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. maxWageCentsMonth compara com guideWageCentsMonth. */
 export const TargetsQuery = z.strictObject({
-  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), limit,
-  cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), maxWageCentsMonth: ceiling.optional(), limit,
+  cursor: z.string().regex(/^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
 });
-/** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono. */
+/** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono.
+ * guideWageCentsMonth: salário que basta oferecer hoje para o atleta aceitar, arredondado para cima. interest: likely viria; unlikely acha o clube pequeno e só vem
+ * por esse salário bem acima do comum; no pede mais do que se pode oferecer neste mundo. fitsPayroll: esse salário cabe na folha do clube.
+ * Ordem: primeiro quem viria e cabe na folha; em cada parte, do melhor ao pior. */
 export const Targets = z.strictObject({
   currentDay: day, window: window.nullable(),
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
-    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents,
+    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), fitsPayroll: z.boolean(),
   })),
   nextCursor: z.string().nullable(),
 });
@@ -538,7 +542,9 @@ export const NewMove = z.strictObject({ fromTeamId: id, toTeamId: id });
 /** inSavedLineup: ele está na escalação salva da equipe de onde saiu, que precisa ser refeita. */
 export const MoveResult = z.strictObject({ playerId: id, teamId: id, category: z.string(), startsOn: day, inSavedLineup: z.boolean(), replayed: z.boolean() });
 /** maxWageCentsMonth compara com guideWageCentsMonth: o atleta pode pedir mais. */
-export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true }).extend({ maxWageCentsMonth: ceiling.optional() });
+export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true }).extend({
+  cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+});
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
 export const FreeAgents = z.strictObject({
   currentDay: day, window: window.nullable(), canSign: z.boolean(),

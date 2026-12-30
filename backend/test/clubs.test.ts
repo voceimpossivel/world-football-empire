@@ -52,7 +52,7 @@ test('erros já vistos no catálogo não voltam: liga no lugar de clube, estádi
   for (const { country, clubs, competitions } of CATALOGS) {
     for (const c of clubs) assert.ok(!/\d{4}[–-]\d\d|\bLeague \d$/.test(c.name), `${c.name}: nome de campeonato`);
     for (const c of clubs.filter(isListed)) assert.ok(!/^(various|vários|unknown)$/i.test(c.stadium ?? ''), `${c.name}: ${c.stadium}`);
-    if (country === 'NZL' || country === 'MDA') continue; // regulamento: o clube passa de uma divisão à outra dentro da mesma temporada
+    if (['NZL', 'MDA', 'CPV'].includes(country)) continue; // regulamento: o clube passa de uma divisão à outra dentro da mesma temporada
     const at = new Map<string, number>();
     for (const c of competitions) if (c.tier !== undefined && c.tier !== null)
       for (const id of Object.values(c.entries).flat()) {

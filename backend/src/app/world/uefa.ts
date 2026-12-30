@@ -35,7 +35,7 @@ export async function openNextUefa(tx: Tx, n: { universeId: string; season: stri
   if (now.some((x) => !x?.champion || x.next)) return 0;
   const past = now as { champion: string; teams: { team: string; country: string }[] }[];
   // A copa que dá vaga na Liga Europa é a principal de cada país, a primeira da lista dele.
-  const main = EUROPE.flatMap((e) => EUROPE_CUPS.filter((c) => c.code === e.code).slice(0, 1));
+  const main = [...EUROPE, ...EUROPE_SINGLE].flatMap((e) => EUROPE_CUPS.filter((c) => c.code === e.code).slice(0, 1));
   const leagues = (await tx.query<{ code: string; open: boolean; order: string[]; extra: string | null; cup: string | null }>(
     // Liga de ano civil: as vagas saem da temporada que acabou em dezembro, e não há o que esperar.
     `SELECT k.code, k.code = ANY($7) OR EXISTS (SELECT 1 FROM competitions.edition f WHERE f.competition_id = c.id AND f.season = $3) open,

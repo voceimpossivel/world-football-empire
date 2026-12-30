@@ -143,10 +143,12 @@ test('clubes da IA emprestam entre si: só titular garantido, dentro dos limites
   const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 6, squads: { men_first: 24, men_u20: 24, men_u17: 20 } }, 7);
   await runTo(db, u, '2027-06-01');
   const rows = async (sql: string) => (await db.query(sql)).rows;
-  const loans = await rows(`SELECT l.*, l.starts_on::text d, extract(year FROM age(l.agreed_on, p.birth_date))::int age, a.control, b.control hosting FROM transfers.loan l JOIN players.player p ON p.id = l.player_id JOIN clubs.club a ON a.id = l.owner_club_id JOIN clubs.club b ON b.id = l.host_club_id`);
+  const loans = await rows(`SELECT l.*, l.starts_on::text d, extract(year FROM age(l.agreed_on, p.birth_date))::int age, a.control, b.control hosting, a.reputation >= b.reputation down, p.position FROM transfers.loan l JOIN players.player p ON p.id = l.player_id JOIN clubs.club a ON a.id = l.owner_club_id JOIN clubs.club b ON b.id = l.host_club_id`);
   t.diagnostic(`${loans.length} empréstimos entre 12 clubes`);
   assert.ok(loans.length >= 4, `${loans.length}`);
   assert.ok(loans.every((l: Record<string, unknown>) => Number(l['age']) >= LOAN.youngest && l['role'] === 'starter' && l['control'] === 'ai' && l['hosting'] === 'ai'));
+  assert.ok(loans.every((l: Record<string, unknown>) => l['down'] === true), 'ninguém vai jogar num clube maior');
+  assert.ok(loans.filter((l: Record<string, unknown>) => l['position'] === 'GK').length <= loans.length / 4, 'goleiro é exceção');
   for (const k of ['owner_club_id', 'host_club_id']) assert.ok((await rows(`SELECT 1 FROM transfers.loan GROUP BY ${k} HAVING count(*) > ${LENDING.out}`)).length === 0, k);
   assert.equal((await rows(`SELECT 1 FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.category = 'men_first' AND m.period @> DATE '2027-06-01' GROUP BY t.id HAVING count(*) > 28`)).length, 0);
   assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);

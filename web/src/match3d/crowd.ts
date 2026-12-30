@@ -13,8 +13,8 @@ export interface Seat { x: number; y: number; z: number; away: boolean }
 const COLS = 16, VISITORS = 24, KINDS = 32, CELL = { w: 64, h: 128, wide: 1.15, tall: 2.3 };
 const CLOTHES = ['#e6e3dc', '#23262d', '#7c8696', '#3f6fa8', '#2f4668', '#8c93a0', '#a83232', '#3e6a4c', '#f4f2ee', '#15171b'];
 
-/** Quatro fileiras: 32 pessoas paradas e as mesmas 32 comemorando. Um quarto delas veste a cor do visitante. Uma pessoa por passo: quem chama devolve a vez à página entre uma e outra. */
-function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean): Generator<Promise<unknown> | void> {
+/** De duas em duas fileiras: 32 pessoas paradas, as mesmas 32 comemorando e, com placa de vídeo, as 32 de pé vendo o ataque. Um quarto delas veste a cor do visitante. Uma pessoa por passo: quem chama devolve a vez à página entre uma e outra. */
+function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, only: readonly number[], bench: boolean, poses: number): Generator<Promise<unknown> | void> {
   const s = new Scene(), top = new DirectionalLight('#ffffff', 1.7), blank = nameSheet([]), roll = dice(41), view = new OrthographicCamera(-CELL.wide / 2, CELL.wide / 2, CELL.tall - 0.05, -0.05, -5, 5);
   top.position.set(-0.7, 1.4, 0.9); s.add(new HemisphereLight('#ffffff', '#6d6a66', 1.9), top);
   const begin = () => { const old = { target: r.getRenderTarget(), tone: r.toneMapping, shadow: r.shadowMap.enabled, clear: r.getClearAlpha(), auto: r.autoClear };
@@ -32,8 +32,9 @@ function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset
     // O primeiro traduz o programa da placa sem parar a página.
     if (i === only[0]) { const back = begin(); r.setRenderTarget(rt); const ready = r.compileAsync(s, view); back(); yield ready; }
     const end = begin();
-    for (const wild of [0, 1]) {
-      const m = new Motion(asset), a: Action | null = wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench || i % 5 < 3 ? { kind: 'sit', at: 0 } : null, turn = (roll() - 0.5) * 0.7;
+    for (let wild = 0; wild < poses; wild++) {
+      // Mãos juntas à frente do peito leem como palmas; braços no meio do caminho, como quem já vai gritar.
+      const m = new Motion(asset), clap: Action = { kind: 'hold', at: 1 }, a: Action | null = wild === 2 ? [clap, null, { kind: 'cheer', at: 0.5 + (i % 5) * 0.05 } as Action, clap][i % 4]! : wild ? { kind: i % 3 ? 'cheer' : 'wings', at: 1 + (i % 7) * 0.3 } : bench || i % 5 < 3 ? { kind: 'sit', at: 0 } : i % 2 ? clap : null, turn = (roll() - 0.5) * 0.7;
       for (let n = 0; n < 30; n++) m.step({ dt: 0.05, game: 0.05, vx: 0, vy: 0, bx: Math.sin(turn), by: -Math.cos(turn), keeper: false, action: a, aim: null });
       f.pose(m, 0, 0);
       const x = (i % COLS) * CELL.w, y = (Math.floor(i / COLS) + wild * 2) * CELL.h;
@@ -46,18 +47,24 @@ function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset
   for (const f of done) f.dispose(); blank.texture.dispose();
 }
 
+/** Quem ataca perto do gol levanta a própria torcida; a do outro lado levanta menos. `own`: lado do gol do mandante, -1 ou 1. */
+export function heatOf(x: number, length: number, own: number): [number, number] {
+  const near = Math.min(1, Math.max(0, (Math.abs(x) - length / 2 + 32) / 20)), home = Math.sign(x) !== own;
+  return own === 0 ? [0, 0] : home ? [near * 0.85, near * 0.3] : [near * 0.3, near * 0.85];
+}
+
 export class Crowd {
   readonly mesh: Mesh;
   /** Fotografa uma pessoa a cada passo. Precisa ir até o fim antes do primeiro desenho. */ readonly portraits: Generator<Promise<unknown> | void>;
   readonly #rt: WebGLRenderTarget;
   readonly #geometry = new InstancedBufferGeometry();
-  readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, uNight: { value: 0 } };
+  readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, heat: { value: [0, 0] }, uNight: { value: 0 } };
   readonly #total: number;
   constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Poucas pessoas diferentes: sem placa de vídeo, fotografar cada uma leva décimos de segundo. */ few: boolean, /** Reservas e comissão: sentados, com o uniforme do time, e em pé só no gol. */ bench = false) {
     const all = Array.from({ length: KINDS }, (_, i) => i), only = bench ? (few ? [0, 1, 7, 24, 25, 31] : [0, 1, 2, 3, 4, 5, 6, 7, 24, 25, 26, 27, 28, 29, 30, 31]) : few ? [0, 1, 2, 18, 19, 24, 25] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
-    this.#u.uNight = roof.night;
-    this.#rt = new WebGLRenderTarget(COLS * CELL.w, 4 * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
-    this.#rt.texture.colorSpace = SRGBColorSpace; this.#rt.texture.anisotropy = 4; this.portraits = portraits(this.#rt, r, squad, asset, kits, only, bench); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
+    this.#u.uNight = roof.night; const poses = few || bench ? 2 : 3, rows = poses * 2;
+    this.#rt = new WebGLRenderTarget(COLS * CELL.w, rows * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
+    this.#rt.texture.colorSpace = SRGBColorSpace; this.#rt.texture.anisotropy = 4; this.portraits = portraits(this.#rt, r, squad, asset, kits, only, bench, poses); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
     // Embaralhados: tirar gente em aparelho lento deixa falhas espalhadas, e não um setor vazio.
     const roll = dice(97), g = this.#geometry;
     if (!bench) for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
@@ -69,12 +76,14 @@ export class Crowd {
     this.mesh = new Mesh(g, new ShaderMaterial({
       uniforms: this.#u, alphaToCoverage: true,
       vertexShader: /* glsl */ `
-attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut;
+attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy, heat; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut;
 void main() {
   vOut = step(seat.y, -0.01);
   float away = step(23.5, who.x), glad = step(who.y * 0.9 + 0.05, away > 0.5 ? joy.y : joy.x), beat = time * (5.0 + who.y * 3.0) + who.y * 40.0;
   vec2 cell = vec2(mod(who.x, ${COLS}.0), floor(who.x / ${COLS}.0) + glad * 2.0);
-  vAt = (cell + vec2(fract(who.y * 7.0) > 0.5 ? 0.5 - position.x : position.x + 0.5, position.y)) / vec2(${COLS}.0, 4.0); vTall = position.y;
+  // Levanta para ver o ataque: uns logo, outros quase no chute.
+  ${poses > 2 ? 'cell.y += (1.0 - glad) * step(fract(who.y * 29.0) * 0.9 + 0.08, away > 0.5 ? heat.y : heat.x) * 4.0;' : ''}
+  vAt = (cell + vec2(fract(who.y * 7.0) > 0.5 ? 0.5 - position.x : position.x + 0.5, position.y)) / vec2(${COLS}.0, ${rows}.0); vTall = position.y;
   vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.62 + 0.55 * fract(who.y * 17.0);
   // Sempre de frente para a câmera, em pé.
   vec2 to = normalize(cameraPosition.xz - p.xz); vec3 side = vec3(to.y, 0.0, -to.x);
@@ -102,10 +111,11 @@ void main() {
   }
   /** Parte do público que cabe no aparelho, de 0 a 1. */
   set share(k: number) { this.#geometry.instanceCount = Math.round(this.#total * k); }
-  /** joy: quanto cada torcida comemora, mandante e visitante, de 0 a 1. */
-  step(dt: number, home: number, away: number): void {
+  /** Quanto cada torcida comemora e quanto ela se levanta para ver o ataque, mandante e visitante, de 0 a 1. */
+  step(dt: number, home: number, away: number, heat: readonly [number, number] = [0, 0]): void {
     this.#u.time.value += dt; const j = this.#u.joy.value, ease = (now: number, to: number) => now + (to - now) * Math.min(1, dt * (to > now ? 5 : 0.8));
     j[0] = ease(j[0]!, home); j[1] = ease(j[1]!, away);
+    const h = this.#u.heat.value; for (const i of [0, 1]) h[i] = h[i]! + (heat[i]! - h[i]!) * Math.min(1, dt * (heat[i]! > h[i]! ? 1.6 : 0.35));
   }
   dispose(): void { this.#rt.dispose(); }
 }
