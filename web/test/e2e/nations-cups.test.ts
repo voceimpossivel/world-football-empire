@@ -11,7 +11,7 @@ import { visible, world } from './stack.ts';
 test('eliminatórias da Euro: os grupos com nome, a vaga em aberto explicada e cada seleção levando à página dela', async (t) => {
   const config = { ...smallUniverse, countries: 1, confederations: 1 }, s = await world(t, config.startDay, config);
   const where = await s.one('SELECT min(id) v FROM world.confederation');
-  await s.db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [s.u.universeId, where, regulations.EURO_RANKING]);
+  await s.db.query('INSERT INTO world.country (universe_id, confederation_id, code, name) SELECT $1, $2, x, x FROM unnest($3::text[]) x', [s.u.universeId, where, [...regulations.EURO_RANKING, ...regulations.AFRICA_RANKING, ...regulations.CONCACAF_RANKING, ...regulations.ASIA_RANKING]]);
   await inTx(s.db, async (tx) => { await createNationalTeams(tx, s.u.universeId); await openNations(tx, { universeId: s.u.universeId, seed: '1' }); });
   for (let day = ''; day < '2027-03-28';) day = (await advanceDay(s.db, s.u.universeId)).day;
   const page = await s.signedIn('coach0'), id = await s.one(`SELECT e.id v FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = 'Eliminatórias da Euro 2028'`);

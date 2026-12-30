@@ -25,3 +25,10 @@ test('cada sigla sozinha traz o país dela e mais nada', () => {
   const known = new Set(namesOf(base));
   for (const code of EXTRA_LEAGUES) assert.deepEqual([...new Set(namesOf(realUniverse(7, [code])).filter((n) => !known.has(n)).map((n) => n.slice(0, 3)))], [code]);
 });
+
+test('nenhum país entra duas vezes, mesmo com liga escolhida e seleção de fora', () => {
+  for (const leagues of [[], 'all', ['THA', 'CHN']] as const) {
+    const codes = realUniverse(7, leagues).countries.map((c) => c.code);
+    assert.equal(new Set(codes).size, codes.length);
+  }
+});

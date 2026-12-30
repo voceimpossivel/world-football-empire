@@ -225,7 +225,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   const canonical = BigInt(seed).toString(), root = new Rng(`wfe-real-2027/${canonical}`);
   const confederations = [...new Set([...REAL.countries, ...calendar, ...farther].map((c) => c.confederation))];
   const extra = [...Object.entries(GUESTS).map(([code, g]) => ({ code, name: g.name, confederation: 'Europa' })), ...[...calendar, ...farther].filter((n) => !GUESTS[n.code]).map((n) => ({ code: n.code, name: n.name, confederation: n.confederation })), ...Object.entries(NATION_ONLY).map(([code, name]) => ({ code, name, confederation: 'Europa' })), ...Object.entries(FAR_NATIONS).map(([code, n]) => ({ code, ...n }))];
-  const listed = [...REAL.countries, ...extra.filter((x) => !REAL.countries.some((c) => c.code === x.code))];
+  const listed = [...REAL.countries, ...extra.filter((x, i) => !REAL.countries.some((c) => c.code === x.code) && extra.findIndex((y) => y.code === x.code) === i)]; // um país pode ter liga escolhida e seleção de fora
   const countries = listed.map((c) => ({ confederation: confederations.indexOf(c.confederation), code: c.code, name: c.name }));
   const country = (code: string): number => {
     const i = countries.findIndex((c) => c.code === code);
