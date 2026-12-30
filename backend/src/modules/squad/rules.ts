@@ -33,8 +33,10 @@ export const LIFE = {
     growth: 1.03, settling: .5 },
 } as const;
 
-/** Como o atleta se vê, pelo lugar dele no elenco (a partir de 0) e pela idade que completa no ano. */
-export const ownRole = (place: number, seasonAge: number): OwnRole => (place < 11 ? 'regular' : place < 18 ? 'rotation' : seasonAge <= 21 ? 'prospect' : 'backup');
+/** O lugar do atleta na disputa pela própria posição: titular, alternativa ou fora das duas. */
+export type Place = 'eleven' | 'second' | 'out';
+/** Como o atleta se vê, pelo lugar dele na posição e pela idade que completa no ano. */
+export const ownRole = (place: Place, seasonAge: number): OwnRole => (place === 'eleven' ? 'regular' : place === 'second' ? 'rotation' : seasonAge <= 21 ? 'prospect' : 'backup');
 
 /** Minutos que ele espera. Promessa acima do que ele se acha vale inteira; abaixo, ele só aceita metade. days: há quanto tempo foi combinada. */
 export function expectedShare(own: OwnRole, promise: { role: SquadRole; days: number } | null): number {

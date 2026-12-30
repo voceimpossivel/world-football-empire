@@ -3,15 +3,17 @@
  * Mede o equilíbrio de cada ano. Um processo por universo, cada um com o próprio PostgreSQL.
  * --real usa o mundo de clubes verdadeiros, que é o que o jogo cria por padrão.
  * Uso: WFE_MATCH_RUNNER=... node bench/seasons.ts --seed=1 --seasons=25 --out=arquivo.json
+ *      --clubs-csv=arquivo.csv grava as contas de cada clube no fim de cada mês, em milhares: o banco é apagado no fim e a causa se perde sem isso.
  *      --countries=1 --clubs=10 troca o tamanho das divisões (o padrão é o universo de teste, com 4 clubes em cada).
  */
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import { report } from '../src/app/balance.ts';
 import { defaultUniverse, smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { connect, migrate } from '../src/platform/db.ts';
+import { financialHealth } from '../src/app/world/finance.ts';
+import { connect, inTx, migrate } from '../src/platform/db.ts';
 import { cluster } from '../test/cluster.ts';
 
 const opt = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -38,6 +40,20 @@ const clock: { year: number; seconds: number }[] = [];
 const prime: Record<string, number>[] = [];
 let error: string | null = null;
 
+/** Contas de todos os clubes no dia seguinte ao fechamento do mês, para achar quando e por que um clube entra no vermelho. */
+const monthly = opt('clubs-csv', '');
+if (monthly) writeFileSync(monthly, 'mes;clube;pais;divisao;reputacao;perfil;caixa;emprestimo;atraso;acordo;folha;sugerida;receita12;projetada\n');
+async function books(month: string): Promise<void> {
+  await inTx(db, async (tx) => {
+    const clubs = (await tx.query<{ id: string; name: string; code: string; tier: number | null; reputation: number; profile: string }>(
+      `SELECT c.id, c.name, k.code, c.reputation::float8 reputation, c.profile, (SELECT min(m.tier) FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition m ON m.id = e.competition_id
+         JOIN clubs.team t ON t.id = n.team_id WHERE t.club_id = c.id AND t.category = 'men_first' AND e.season = $2) tier
+       FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id`, [u, month.slice(0, 4)])).rows;
+    const health = await financialHealth(tx, clubs.map((c) => c.id)), k = (x: bigint): number => Math.round(Number(x) / 1e5);
+    appendFileSync(monthly, clubs.map((c) => { const h = health.get(c.id)!; return [month, c.name, c.code, c.tier ?? '', c.reputation.toFixed(1), c.profile, ...[h.cashCents, h.loansCents, h.payablesCents, h.settlementCents, h.payrollCents, h.suggestedPayrollCents, h.revenue12mCents, h.projectedRevenueCents].map(k)].join(';'); }).join('\n') + '\n');
+  });
+}
+
 async function save(last: number): Promise<void> {
   const champions = (await db.query(`SELECT e.season, c.tier, k.code country, b.name
     FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = e.champion_team_id
@@ -58,7 +74,10 @@ async function save(last: number): Promise<void> {
 try {
   for (let year = first; year < first + seasons; year++) {
     const t = performance.now();
-    while ((await advanceDay(db, u, { parallel: Number(opt('parallel', '1')) })).closedDay !== `${year}-12-31`);
+    for (let day = ''; day !== `${year}-12-31`;) {
+      day = (await advanceDay(db, u, { parallel: Number(opt('parallel', '1')) })).closedDay;
+      if (monthly && new Date(Date.parse(day) + 864e5).getUTCDate() === 1) await books(day.slice(0, 7));
+    }
     clock.push({ year, seconds: Math.round((performance.now() - t) / 100) / 10 });
     console.log(seed, JSON.stringify(clock.at(-1)));
     await save(year);

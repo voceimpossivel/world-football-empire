@@ -1,6 +1,6 @@
 {
   "country": "LBR",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568260",
     "https://www.rsssf.org/tablesl/liber2026.html"
@@ -30,12 +30,12 @@
     {"id": "lbr-district-17-academy", "name": "District 17 Academy", "short": "DIA", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 25, "wikidata": null},
     {"id": "lbr-nimba-kwado", "name": "Nimba Kwado", "short": "NIM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "lbr-susa-fc", "name": "SUSA FC", "short": "SUS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "lbr-invincible-eleven", "name": "Invincible Eleven", "short": "INV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-invincible-eleven", "name": "Invincible Eleven", "short": "INV", "region": null, "city": "Monrovia", "founded": 1943, "stadium": "Antoinette Tubman Stadium", "capacity": 10000, "colours": ["#FFFF00", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q2927344"},
     {"id": "lbr-cece-united", "name": "Cece United", "short": "CEC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "lbr-samira-fc", "name": "Samira FC", "short": "SAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "lbr-wein-town-united", "name": "Wein Town United", "short": "WTU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "lbr-pags-fc", "name": "PAGS FC", "short": "PAG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
-    {"id": "lbr-mighty-barrolle", "name": "Mighty Barrolle", "short": "MIG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
+    {"id": "lbr-mighty-barrolle", "name": "Mighty Barrolle", "short": "MIG", "region": null, "city": "Buchanan", "founded": 1964, "stadium": "Doris Williams Stadium", "capacity": 3000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": "Q2574668"},
     {"id": "lbr-gedeh-fc", "name": "Gedeh FC", "short": "GED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},
     {"id": "lbr-npa-anchors-fc-ii", "name": "NPA Anchors FC II", "short": "NAF", "region": "MO", "city": "Monróvia", "founded": null, "stadium": null, "capacity": null, "colours": ["#008000", "#FFF000"], "tier": 2, "ranking": null, "reputation": 17, "wikidata": null, "reserve": true},
     {"id": "lbr-gompa-fc", "name": "Gompa FC", "short": "GOM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 17, "wikidata": null},

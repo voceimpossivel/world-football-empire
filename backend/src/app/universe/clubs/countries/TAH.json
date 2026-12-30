@@ -1,6 +1,6 @@
 {
   "country": "TAH",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393295506",
     "https://www.rsssf.org/tablest/tahiti2027.html"
@@ -27,8 +27,8 @@
     {"id": "tah-tefana-ii", "name": "Tefana II", "short": "TEI", "region": "PF", "city": "Faaa", "founded": null, "stadium": "Stade Louis Ganivet", "capacity": 5000, "colours": ["#FFFF00", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
     {"id": "tah-tamarii-punaruu-ii", "name": "Tamarii Punaruu II", "short": "TPI", "region": "PF", "city": "Puna'auia", "founded": null, "stadium": "Stade Punaruu", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 15, "wikidata": null, "reserve": true},
     {"id": "tah-as-tohie-a", "name": "AS Tohie'a", "short": "ATA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "tah-as-tiare-tahiti", "name": "AS Tiare Tahiti", "short": "ATT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "tah-as-mira", "name": "AS Mira", "short": "ASM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "tah-as-tiare-tahiti", "name": "AS Tiare Tahiti", "short": "ATT", "region": null, "city": "Afareaitu", "founded": 1968, "stadium": "Stade 'Āfareaitu", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q60785874"},
+    {"id": "tah-as-mira", "name": "AS Mira", "short": "ASM", "region": null, "city": null, "founded": 1949, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q104865715"},
     {"id": "tah-as-tamarii-tapuhute", "name": "AS Tamarii Tapuhute", "short": "AST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "tah-as-tiare-anani", "name": "AS Tiare Anani", "short": "ASI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "tah-as-tiare-hinano", "name": "AS Tiare Hinano", "short": "ATH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},

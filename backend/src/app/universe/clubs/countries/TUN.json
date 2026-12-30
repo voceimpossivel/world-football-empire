@@ -1,6 +1,6 @@
 {
   "country": "TUN",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393603817",
     "https://en.wikipedia.org/w/index.php?oldid=1392857523"
@@ -37,7 +37,7 @@
     {"id": "tun-sfax-rs", "name": "Sfax RS", "short": "SFA", "region": null, "city": "Sfax", "founded": 1920, "stadium": "Stade Ameur El-Gargouri", "capacity": 4000, "colours": ["#00000A", "#FFF000"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q374632"},
     {"id": "tun-oc-kerkennah", "name": "OC Kerkennah", "short": "OCK", "region": null, "city": "Sfax", "founded": 1963, "stadium": "Stade de la Cité El Habib", "capacity": null, "colours": ["#1450A0", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q3349064"},
     {"id": "tun-es-beni-khalled", "name": "ES Beni-Khalled", "short": "EBK", "region": null, "city": "Béni Khalled", "founded": 1946, "stadium": "Stade Habib-Tajouri", "capacity": 4000, "colours": ["#DD0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q1032174"},
-    {"id": "tun-stade-soussien", "name": "Stade soussien", "short": "STS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": null},
+    {"id": "tun-stade-soussien", "name": "Stade soussien", "short": "STS", "region": null, "city": "Sousse", "founded": 1949, "stadium": "Stade Mustapha-Amara", "capacity": 2500, "colours": ["#0A7A36", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q2362730"},
     {"id": "tun-as-gabes", "name": "AS Gabès", "short": "ASG", "region": null, "city": "Gabès", "founded": 1978, "stadium": "Gabès Municipal Stadium", "capacity": 15000, "colours": ["#D0021B", "#111111"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q1821139"},
     {"id": "tun-astre-sportif-d-agareb", "name": "Astre sportif d'Agareb", "short": "ASD", "region": null, "city": "Agareb", "founded": 1969, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q105623889"},
     {"id": "tun-as-kasserine", "name": "AS Kasserine", "short": "ASK", "region": null, "city": "Kasserine", "founded": 1948, "stadium": "Stade municipal de Kasserine", "capacity": null, "colours": ["#0A7A36", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q2491267"},
@@ -50,7 +50,7 @@
     {"id": "tun-es-bouchemma", "name": "ES Bouchemma", "short": "ESB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "tun-kalaa-sport", "name": "Kalâa Sport", "short": "KAL", "region": null, "city": "Kalâa Seghira", "founded": 1961, "stadium": null, "capacity": null, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q3192286"},
     {"id": "tun-js-kairouanaise", "name": "JS Kairouanaise", "short": "JSK", "region": null, "city": "Kairouan", "founded": 1942, "stadium": "Stade Hamda Laouani", "capacity": 5000, "colours": ["#005E21", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q1688574"},
-    {"id": "tun-stade-gabesien", "name": "Stade Gabésien", "short": "STG", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": null},
+    {"id": "tun-stade-gabesien", "name": "Stade Gabésien", "short": "STG", "region": null, "city": "Gabès", "founded": 1957, "stadium": "Stade olympique de Gabès", "capacity": 15000, "colours": ["#0A7A36", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q2529734"},
     {"id": "tun-cs-redeyef", "name": "CS Redeyef", "short": "CSR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": null},
     {"id": "tun-sc-moknine", "name": "SC Moknine", "short": "SCM", "region": null, "city": "Moknine", "founded": 1945, "stadium": "Slim Ajmi Stadium", "capacity": 5000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q3494086"},
     {"id": "tun-co-medenine", "name": "CO Médenine", "short": "COM", "region": null, "city": "Médenine", "founded": 1954, "stadium": "Salaheddine Ben Hmida Stadium", "capacity": 6000, "colours": ["#FFFF00", "#0A0A0A"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q2980235"}

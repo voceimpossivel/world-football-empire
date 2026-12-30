@@ -7,6 +7,9 @@ export interface Query<T> { data: T | undefined; error: ApiError | null; loading
 
 const asApiError = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError('bad_response'));
 
+/** Todas as telas com releitura automática releem agora: o mundo andou. */
+export const refreshAll = (): void => { dispatchEvent(new Event('wfe:refresh')); };
+
 /** Lê uma rota. Se a atualização falhar, mantém o dado anterior com o horário em que valia. Com a aba escondida só relê se `hidden`. */
 export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, every?: number, hidden = false): Query<Routes[K]['response']> {
   const { call } = useSession();
@@ -31,8 +34,8 @@ export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, ever
     const again = () => { if (!pending.current) void load(); };
     const visible = () => { if (!document.hidden) again(); };
     const timer = every ? setInterval(() => { if (hidden) again(); else visible(); }, every) : undefined;
-    if (every) document.addEventListener('visibilitychange', visible);
-    return () => { abort.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+    if (every) { document.addEventListener('visibilitychange', visible); addEventListener('wfe:refresh', visible); }
+    return () => { removeEventListener('wfe:refresh', visible); abort.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [load, every, hidden]);
   const mine = state.key === key;
   return { data: mine ? state.data : undefined, error: mine ? state.error : null, loading: !mine || (state.data === undefined && !state.error), at: state.at, reload: load };

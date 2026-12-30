@@ -1,6 +1,6 @@
 {
   "country": "SEY",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391308180",
     "https://www.rsssf.org/tabless/sey2026.html"
@@ -21,11 +21,11 @@
     {"id": "sey-cote-d-or", "name": "Cote d'Or", "short": "CDO", "region": null, "city": "Praslin", "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q15263612"},
     {"id": "sey-light-stars", "name": "Light Stars", "short": "LIG", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": ["#008000", "#FFFF00"], "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q3238456"},
     {"id": "sey-revengers", "name": "Revengers", "short": "REV", "region": null, "city": null, "founded": null, "stadium": "Stade d’Amitié", "capacity": 2000, "colours": null, "tier": 1, "ranking": null, "reputation": 17, "wikidata": "Q26262734"},
-    {"id": "sey-la-passe-fc", "name": "La Passe FC", "short": "LPF", "region": null, "city": "La Passe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "sey-la-passe-fc", "name": "La Passe FC", "short": "LPF", "region": null, "city": "La Passe", "founded": 1992, "stadium": "Stade Linité", "capacity": 10000, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q1939644"},
     {"id": "sey-rovers-fc", "name": "Rovers FC", "short": "ROV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-victoria-city-fc", "name": "Victoria City FC", "short": "VCF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-tigers-fc", "name": "Tigers FC", "short": "TIG", "region": null, "city": "Anse Boileau", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "sey-northern-dynamo", "name": "Northern Dynamo", "short": "NOR", "region": null, "city": "Glacis", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "sey-northern-dynamo", "name": "Northern Dynamo", "short": "NOR", "region": null, "city": "Glacis", "founded": 1980, "stadium": "Stade Linité", "capacity": 10000, "colours": ["#00BCDE", "#FF0000"], "tier": 2, "ranking": null, "reputation": 15, "wikidata": "Q16846311"},
     {"id": "sey-plms-united-fc", "name": "PLMS United FC", "short": "PUF", "region": null, "city": "Cascade", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-bel-ombre-fc", "name": "Bel Ombre FC", "short": "BOF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-bosco-fc", "name": "Bosco FC", "short": "BOS", "region": null, "city": "Pointe La Rue", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 15, "wikidata": null},
@@ -36,7 +36,7 @@
     {"id": "sey-mavericks-fc", "name": "Mavericks FC", "short": "MAV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-baie-lazare-fc", "name": "Baie Lazare FC", "short": "BLF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-mont-buxton-united-fc", "name": "Mont Buxton United FC", "short": "MBU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
-    {"id": "sey-au-cap-fc", "name": "Au Cap FC", "short": "ACF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "sey-au-cap-fc", "name": "Au Cap FC", "short": "ACF", "region": null, "city": null, "founded": 2012, "stadium": "Stade Linité", "capacity": 10000, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": "Q110903670"},
     {"id": "sey-mont-fleuri-fc", "name": "Mont Fleuri FC", "short": "MFF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-rangers-fc", "name": "Rangers FC", "short": "RAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},
     {"id": "sey-glacis-fc", "name": "Glacis FC", "short": "GLA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 15, "wikidata": null},

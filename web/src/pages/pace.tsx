@@ -10,6 +10,7 @@ export function WorldClock({ pace, today }: { pace: Pace; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const now = useNow();
+  if (pace.byHand) return <Panel title={t('pace.title')}><p>{t('pace.byHand')}</p></Panel>;
   if (pace.paused) return <Panel title={t('pace.title')}><p>{t('pace.paused')}</p></Panel>;
   const when = (iso: string) => (Date.parse(iso) > now ? `${i18n.at(iso, now)} (${i18n.left(iso, now)})` : t('pace.any'));
   const facts: [string, string][] = [

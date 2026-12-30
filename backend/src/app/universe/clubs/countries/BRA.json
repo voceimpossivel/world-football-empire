@@ -1,6 +1,6 @@
 {
   "country": "BRA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://pt.wikipedia.org/w/index.php?oldid=73796406",
     "https://pt.wikipedia.org/w/index.php?oldid=73785791",
@@ -527,7 +527,7 @@
     {"id": "bra-cardoso-moreira", "name": "Cardoso Moreira", "short": "CMO", "region": "RJ", "city": "Cardoso Moreira", "founded": 1935, "stadium": "Ferreirão", "capacity": 900, "colours": ["#FF0000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q5038776"},
     {"id": "bra-duque-de-caxias", "name": "Duque de Caxias", "short": "DDC", "region": "RJ", "city": "Duque de Caxias", "founded": 1957, "stadium": "Los Larios", "capacity": 6300, "colours": ["#0000FF", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q1029050"},
     {"id": "bra-friburguense", "name": "Friburguense", "short": "FRI", "region": "RJ", "city": "Nova Friburgo", "founded": 1980, "stadium": "Eduardo Guinle", "capacity": 5500, "colours": ["#0000EE", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q2663081"},
-    {"id": "bra-funorte", "name": "Funorte", "short": "FUN", "region": "MG", "city": "Montes Claros", "founded": null, "stadium": "José Maria Melo", "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "bra-funorte", "name": "Funorte", "short": "FUN", "region": "MG", "city": "Montes Claros", "founded": 2007, "stadium": "José Maria Melo", "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q5509399"},
     {"id": "bra-goytacaz", "name": "Goytacaz", "short": "GOY", "region": "RJ", "city": "Campos dos Goytacazes", "founded": 1912, "stadium": "Aryzão", "capacity": 5800, "colours": ["#0000FF", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q2662724"},
     {"id": "bra-inter-de-minas", "name": "Inter de Minas", "short": "IDM", "region": "MG", "city": "Itaúna", "founded": 2014, "stadium": "CE Universidade de Itaúna", "capacity": null, "colours": ["#005533", "#000000"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q48867116"},
     {"id": "bra-internacional-sc", "name": "Internacional-SC", "short": "INS", "region": "SC", "city": "Lages", "founded": 1949, "stadium": "Tio Vida", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q3058500"},
@@ -716,7 +716,7 @@
     {"id": "bra-mauaense", "name": "Mauaense", "short": "MUE", "region": "SP", "city": "Mauá", "founded": 1981, "stadium": "Pedro Benedetti", "capacity": 8567, "colours": ["#B4D9FF", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q5612802"},
     {"id": "bra-mogi-mirim", "name": "Mogi Mirim", "short": "MOG", "region": "SP", "city": "Mogi Mirim", "founded": 1932, "stadium": "Vail Chaves", "capacity": 19900, "colours": ["#FF0000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q2419887"},
     {"id": "bra-nacional-sp", "name": "Nacional-SP", "short": "NAS", "region": "SP", "city": "São Paulo", "founded": 1919, "stadium": "Nicolau Alayon", "capacity": 10723, "colours": ["#FFFFFF", "#0909CF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q6957264"},
-    {"id": "bra-osasco-audax", "name": "Osasco Audax", "short": "OAU", "region": "SP", "city": "São Paulo", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": null, "ranking": null, "reputation": 15, "wikidata": null},
+    {"id": "bra-osasco-audax", "name": "Osasco Audax", "short": "OAU", "region": "SP", "city": "São Paulo", "founded": 1986, "stadium": "José Liberatti", "capacity": 17430, "colours": ["#FF0000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q3277878"},
     {"id": "bra-pacatuba", "name": "Pacatuba", "short": "PAC", "region": "CE", "city": "Pacatuba", "founded": 2010, "stadium": "Alberto Oliveira Sobrinho", "capacity": 3000, "colours": ["#0000FF", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q9635118"},
     {"id": "bra-palmacia", "name": "Palmácia", "short": "PLM", "region": "CE", "city": "Palmácia", "founded": 2005, "stadium": "José Moreira de Andrade", "capacity": null, "colours": ["#006000", "#000000"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q10343896"},
     {"id": "bra-paraense", "name": "Paraense", "short": "PAE", "region": "PA", "city": "Marituba", "founded": 2012, "stadium": null, "capacity": null, "colours": ["#EE0000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 15, "wikidata": "Q48868268"},

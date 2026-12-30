@@ -477,6 +477,36 @@ Medida: mundo real, semente 7, doze fechamentos de mês seguidos, sem partidas. 
 
 É uma semente e um ano. O nível dos atletas dos 75 pequenos não mudou, só o salário: alguns podem sair no mercado por ganharem menos do que outros pagariam.
 
+### O segundo ano e o peso de uma compra (30/12/2026)
+
+Duas temporadas do mundo real (1.349 clubes), com placares sorteados em vez do motor de futebol. "Antes" é o main 9f58c103; "depois" tem elencos de fora mais desiguais (PR 151), mercado e corte da folha (PR 167).
+
+| | Semente 1, antes | depois | Semente 2, antes | depois |
+|---|---|---|---|---|
+| Clubes no vermelho, fim de 2027 | 23 | 7 | 26 | 12 |
+| Clubes no vermelho, fim de 2028 | 53 | 33 | 64 | 37 |
+| Transferências em 2028 | 843 | 1.524 | 845 | 1.540 |
+| Caixa sobre a receita, 2028 | 31,6% | 29,7% | 31,7% | 29,5% |
+
+Só o mercado e os elencos, sem o corte da folha, deixam 39 clubes no vermelho na semente 1. **O número ainda sobe do primeiro para o segundo ano.** A causa está abaixo.
+
+As compras diante da receita anual do comprador, em duas janelas e duas sementes (`bench/window-lab.ts`): a mediana fica entre 4% e 7% em todos os tamanhos de clube, e sobram de 3 a 5 folhas em caixa. O exagero era raro: 29 de 2.470 compradores pagaram mais de 30% da receita por um atleta, e o pior pagou 67%. O teto por atleta (`dearest`) caiu de 0,8 para 0,4 da folha de um ano: restam 20 casos, o pior com 40%, e o volume do mercado quase não muda (3.540 para 3.536 milhões em janeiro, na semente 7).
+
+### De onde vêm os clubes no vermelho no segundo ano
+
+Semente 1, com as contas de cada clube gravadas no fim de cada mês (`bench/seasons.ts --clubs-csv`), placares sorteados. No fim de 2028 há 43 clubes com conta atrasada ou caixa negativo, 3% dos 1.349. A contagem não é a mesma da tabela acima, que olha só o caixa.
+
+| Grupo | No mundo | No vermelho no fim de 2028 |
+|---|---|---|
+| Empréstimo de abertura acima de 40% da receita prevista **e** rebaixado | 26 | 18 (69%) |
+| Sem nenhuma das duas coisas | 860 | 8 (menos de 1%) |
+
+- O vermelho do primeiro ano (17 clubes) é todo de perfil endividado.
+- O que aparece no segundo ano vem de quem já abriu devendo e caiu de divisão: a receita encolhe e os contratos continuam. Todos os 18 rebaixados no vermelho tinham o empréstimo alto.
+- A receita prevista no primeiro ano não é a causa: a recebida ficou em 1,02 da prevista na mediana.
+
+No futebol de verdade, o rebaixado com dívida também sofre, e algumas ligas pagam uma ajuda de queda (a Inglaterra, por exemplo). Essa ajuda não existe no jogo. Nenhuma regra foi mudada por causa desta medida.
+
 ## Premiação real das competições
 
 Oito competições pagam os valores anunciados por fase, vitória e título, numa escala do jogo: [dados-reais/premiacao.md](dados-reais/premiacao.md). As demais seguem a conta por fração da receita.

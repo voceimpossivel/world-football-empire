@@ -1,6 +1,6 @@
 {
   "country": "DMA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://www.rsssf.org/tablesd/domi2026.html"
   ],
@@ -9,10 +9,10 @@
   ],
   "clubs": [
     {"id": "dma-dublanc-fc", "name": "Dublanc FC", "short": "DUB", "region": null, "city": "Dublanc", "founded": 1993, "stadium": "Windsor Park", "capacity": 12000, "colours": ["#1981CD", "#0A7A36"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q19577038"},
-    {"id": "dma-south-east-fc", "name": "South East FC", "short": "SEF", "region": null, "city": "La Plaine", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "dma-south-east-fc", "name": "South East FC", "short": "SEF", "region": null, "city": "La Plaine", "founded": 2002, "stadium": "Windsor Park", "capacity": 12000, "colours": ["#FF6600", "#000000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q7399243"},
     {"id": "dma-mahaut-soccer-strikers-sc", "name": "Mahaut Soccer Strikers SC", "short": "MSS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 21, "wikidata": null},
     {"id": "dma-bombers", "name": "Bombers", "short": "BOM", "region": null, "city": "Portsmouth", "founded": 1993, "stadium": "Windsor Park", "capacity": 12000, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q19577446"},
-    {"id": "dma-we-united-fc", "name": "WE United FC", "short": "WUF", "region": null, "city": "Castle Bruce", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
+    {"id": "dma-we-united-fc", "name": "WE United FC", "short": "WUF", "region": null, "city": "Castle Bruce", "founded": 2017, "stadium": "Castle Bruce Playing Field", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q122237861"},
     {"id": "dma-pointe-michel-fc", "name": "Pointe Michel FC", "short": "PMF", "region": null, "city": "Pointe Michel", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 20, "wikidata": null},
     {"id": "dma-harlem-united", "name": "Harlem United", "short": "HAR", "region": null, "city": "Newtown", "founded": 1970, "stadium": "Windsor Park Cricket Stadium", "capacity": 12000, "colours": ["#FF0000", "#1450A0"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q5658612"},
     {"id": "dma-middleham-united-fc", "name": "Middleham United FC", "short": "MUF", "region": null, "city": "Cockrane", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 19, "wikidata": null},
