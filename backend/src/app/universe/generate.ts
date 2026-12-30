@@ -159,7 +159,8 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
   const drawn = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206), heightCm = a.height ?? drawn;
   const near = NEAR[position];
   const secondary = r.shuffle(near).slice(0, near.length ? r.weighted([[0, 45], [1, 38], [2, 17]] as const) : 0);
-  const lefty = position === 'LB' || position === 'LW' ? .72 : position === 'RB' || position === 'RW' ? .08 : .22;
+  // Lateral joga do lado do pé bom; ponta, hoje, muitas vezes joga com o pé trocado.
+  const lefty = ({ LB: .9, LW: .35, RB: .04, RW: .45 } as Partial<Record<Position, number>>)[position] ?? .22;
   // O clube vê o nível de hoje e a idade; o resto é palpite, e quem forma melhor arrisca faixas mais estreitas.
   const spread = 6 + Math.max(0, 20 - age) * 1.5 - a.academy * .5 + r.unit() * 3;
   const centre = level + (21 - age) * 3 + r.gauss() * 5;

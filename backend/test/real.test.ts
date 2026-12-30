@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { player as readPlayer } from '../src/app/reads.ts';
@@ -138,6 +138,12 @@ test('carreira: só de atleta do arquivo, com anos em ordem e números possívei
     { name: 'Bola de Prata', years: [2022, 2024, 2026] }, { name: 'Seleção mundial da FIFPRO', years: [2023, 2024, 2025, 2026] }, { name: 'Melhor da Serie A', years: [2024] },
     { name: 'Artilheiro da Série A', years: [2025] }, { name: 'Seleção da Série B', years: [2026] }]);
   for (const f of QUALITY.players) for (const a of f.awards ?? []) assert.ok(!/\d{4}/.test(honour(a.what).name) && honour(a.what).years.length, a.what);
+});
+
+test('pé preferido: só de atleta do jogo, com fonte, sem repetir', () => {
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
+  assert.equal(new Set(FEET.players.map((p) => `${p.name}|${p.birth}`)).size, FEET.players.length);
+  for (const p of FEET.players) assert.ok(pros.has(`${p.name}|${p.birth}`) && ['left', 'right', 'both'].includes(p.foot) && /^https:\/\/(www\.wikidata|en\.wikipedia)\.org\//.test(p.source), p.name);
 });
 
 test('títulos: só de campeão da lista, em ano inteiro de clube, e nunca de quem não é do jogo', () => {

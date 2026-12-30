@@ -75,6 +75,10 @@ A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez 
 - Os nomes dos clubes são os do nosso catálogo quando o item da Wikidata é o mesmo; aí a ficha leva à página do clube, se ele estiver no mundo. Os outros ficam como na Wikidata, com os brasileiros abreviados.
 - Atleta inventado e menor de 18 anos não têm carreira. Os nomes dos prêmios estão só em português.
 
+## Pé preferido
+
+De 119 atletas vem de fonte (`real-feet.json`): Wikidata, ou a frase do artigo na Wikipédia em inglês. A Wikidata quase não tem esse dado, 95 de 2.581 fichas. Para os outros é **sorteio**, que segue o lado da posição: lateral quase sempre do pé do lado em que joga, ponta muitas vezes com o pé trocado. Esses pesos são estimativa do assistente. O pé hoje só aparece na ficha; não muda a partida.
+
 ## Títulos
 
 O campo `career.titles` traz os títulos de 628 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
