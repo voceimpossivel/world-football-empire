@@ -78,9 +78,9 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
       continue;
     }
     if (!e) continue;
-    const below = e.lower ? await editions(tx, c, season, e.lower.leagues.map((l) => l.name)) : [], deep = below.length > 0;
+    const below = e.lower ? await editions(tx, c, season, e.lower.leagues.map((l) => l.name)) : [], deep = below.length > 0, third = deep && e.lower!.playoff ? await editions(tx, c, season, [e.lower!.playoff.regulation.name]) : [];
     const past = await editions(tx, c, season, namesOf(e)), chain = deep ? [e.first, e.lower!.second, ...e.lower!.leagues] : [e.first, e.second];
-    if (past.length < namesOf(e).length || [...past, ...below].some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;
+    if (past.length < namesOf(e).length || [...past, ...below, ...third].some((x) => !x.finished) || held.some((x) => !x.finished) || (await editions(tx, c, next, namesOf(e))).length) continue;
     const [first, second, ...deciders] = past as [Edition, Edition, ...Edition[]];
     const table = async (id: string) => (await tx.query<{ team: string; outcome: string | null; pool: string }>(
       `SELECT s.team_id team, s.outcome, n.pool FROM competitions.final_standing s JOIN competitions.entry n ON n.edition_id = s.edition_id AND n.team_id = s.team_id WHERE s.edition_id = $1 ORDER BY s.position`, [id])).rows;
@@ -88,9 +88,9 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
     for (const [i, edition] of [first, second, ...below].entries()) divisions.push({ edition, regulation: chain[i]!, table: await table(edition.id) });
     // Entre uma divisão e a seguinte: quem cai de uma e quem sobe da outra.
     const moves = divisions.slice(1).map((d, i) => ({ down: divisions[i]!.table.filter((t) => t.outcome === 'relegated').map((t) => t.team), up: d.table.filter((t) => t.outcome === 'promoted').map((t) => t.team) }));
-    for (const decider of deciders) {
+    for (const [level, list] of [deciders, third].entries()) for (const decider of list) {
       const swap = await deciderSwap(tx, decider.id);
-      if (swap) { moves[0]!.up.push(swap.up); moves[0]!.down.push(swap.down); }
+      if (swap) { moves[level]!.up.push(swap.up); moves[level]!.down.push(swap.down); }
     }
     for (const { up, down } of moves) if (up.length !== down.length) throw new Error(`${k.code} ${season}: ${up.length} sobem e ${down.length} caem`);
     for (const [i, d] of divisions.entries()) {

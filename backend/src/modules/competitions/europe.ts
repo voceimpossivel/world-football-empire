@@ -27,7 +27,7 @@ const COMMON = [CARDS, FILES, SQUADS, BENCH];
 /** Decisão entre a primeira e a segunda divisão: o campeão joga a primeira no ano seguinte. */
 export interface PlayOff { regulation: Published; /** Vagas que levam a ela, pelo caminho de entrada. */ from: { primeira: string; segunda: string } }
 /** Da terceira divisão para baixo, para quem cria o mundo com elas: `second` é a segunda divisão com queda. */
-export interface LowerDivisions { second: Published; leagues: readonly Published[] }
+export interface LowerDivisions { second: Published; leagues: readonly Published[]; /** Entre a segunda, no lugar da primeira, e a terceira. */ playoff?: PlayOff }
 export interface EuropeanCountry { code: string; first: Published; second: Published; playoff?: PlayOff; lower?: LowerDivisions }
 
 const ENG_1: Published = {
@@ -133,9 +133,20 @@ const playoff = (name: string, segunda: number, stages: Stage[], sources: string
 });
 const last = (host: 'primeira' | 'segunda'): Stage => ko('final', [{ pool: 'primeira' }, { pool: 'segunda' }], 2, { host: { pool: host } });
 
+const DFB = 'https://www.dfb.de/news/rahmenterminkalender-fuer-saison-2026/2027-festgelegt', LIGA_3 = 'https://en.wikipedia.org/wiki/2026%E2%80%9327_3._Liga';
+const GER_LOWER: LowerDivisions = {
+  second: { ...GER_2, awards: { ...GER_2.awards, relegated: [at(17, 18)], permanencia: [at(16)] }, simplified: GER_2.simplified.filter((s) => s !== THIRD) },
+  leagues: [{
+    name: '3. Liga', version: 2027, pools: { clubes: 18, reservas: 2 }, stages: [league(GOALS, 'clubes', 'reservas')], conduct: conduct(9), champion: at(1),
+    awards: { promoted: [at(1, 2, 'reservas')], acesso_playoff: [at(3, 3, 'reservas')] }, sources: [DFB, LIGA_3],
+    simplified: ['ninguém é rebaixado, e na vida real caem quatro: a quarta divisão do país ainda não é jogada', ...COMMON],
+  }],
+  playoff: playoff('Repescagem da 2. Bundesliga', 1, [last('primeira')], [DFB, 'https://www.dfb.de/news/detail/von-bundesliga-bis-3-liga-alle-infos-zu-den-relegationen-260997'], ['os dias são suposição', 'o jogo de volta na casa do clube da segunda divisão é o que vale nos últimos anos, não conferido para 2027']),
+};
+
 export const EUROPE: readonly EuropeanCountry[] = [
   { code: 'ENG', first: ENG_1, second: ENG_2, lower: ENG_LOWER }, { code: 'ESP', first: ESP_1, second: ESP_2 }, { code: 'ITA', first: ITA_1, second: ITA_2 },
-  { code: 'GER', first: GER_1, second: GER_2, playoff: playoff('Repescagem da Bundesliga', 1, [last('segunda')], GER_1.sources as string[], ['o jogo de volta na casa do clube da segunda é o costume, não conferido para 2027']) },
+  { code: 'GER', first: GER_1, second: GER_2, lower: GER_LOWER, playoff: playoff('Repescagem da Bundesliga', 1, [last('segunda')], GER_1.sources as string[], ['o jogo de volta na casa do clube da segunda é o costume, não conferido para 2027']) },
   { code: 'FRA', first: FRA_1, second: FRA_2, playoff: playoff('Repescagem da Ligue 1', 1, [last('primeira')], FRA_1.sources as string[], ['o jogo de volta na casa do clube da primeira é o costume, não conferido para 2027']) },
   { code: 'POR', first: POR_1, second: POR_2, playoff: playoff('Repescagem da Primeira Liga', 1, [last('primeira')], POR_1.sources as string[], ['o jogo de volta na casa do clube da primeira não foi conferido']) },
   { code: 'NED', first: NED_1, second: NED_2, playoff: playoff('Play-offs da Eredivisie', 3, [

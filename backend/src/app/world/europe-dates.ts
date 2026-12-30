@@ -31,6 +31,7 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Serie A': { from: '2026-08-22', to: '2027-05-30' },
   'Serie B': { from: '2026-08-21', to: '2027-05-15', knockout: { preliminar: ['2027-05-19'], semifinal: ['2027-05-23', '2027-05-27'], final: ['2027-05-31', '2027-06-04'] } },
   Bundesliga: { from: '2026-08-28', to: '2027-05-22', winter: true },
+  '3. Liga': { from: '2026-08-07', to: '2027-05-22', resume: '2027-01-15', pause: ['2026-12-21', '2027-01-14'] },
   '2. Bundesliga': { from: '2026-08-07', to: '2027-05-23', winter: true },
   // Na França, o fim de semana de 10 de janeiro é da copa.
   'Ligue 1': { from: '2026-08-21', to: '2027-05-29', resume: '2027-01-16', winter: true },
@@ -105,6 +106,7 @@ const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
   'Repescagem da Premier Liga da Rússia B': { final: ['2027-06-02', '2027-06-05'] },
   'Repescagem da Primeira Liga da Bulgária A': { final: ['2027-06-02', '2027-06-06'] },
   'Repescagem da Primeira Liga da Bulgária B': { final: ['2027-06-02', '2027-06-06'] },
+  'Repescagem da 2. Bundesliga': { final: ['2027-05-28', '2027-06-01'] },
   'Repescagem da Bundesliga': { final: ['2027-05-27', '2027-06-01'] },
   'Repescagem da Ligue 1': { final: ['2027-06-03', '2027-06-06'] },
   'Repescagem da Primeira Liga': { final: ['2027-05-29', '2027-06-06'] },
