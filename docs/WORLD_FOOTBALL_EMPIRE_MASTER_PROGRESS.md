@@ -62,11 +62,11 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 27 Entrosamento | nada | tudo |
 | 28 a 30 Servidor, comandos, sincronização | servidor autoritativo, ordens simultâneas, retomada e replay; jogo do calendário ao vivo | rede real, cliente 3D e pessoas |
 | 31 Gestão profissional | escalação, ordens, treino, contratos e elenco por papel; prévia da virada | uso por pessoas |
-| 32 Estrutura de base | sub-20 e sub-17 com ligas, promoção, nova geração, proteção de menores; a pessoa move e renova | categorias mais novas, reservas e captação |
+| 32 Estrutura de base | sub-20 e sub-17 com ligas, promoção, nova geração, proteção de menores; a pessoa move, renova, investe e faz peneiras | categorias mais novas, reservas, empréstimo e telas |
 | 33 Partidas juvenis | jogadas no mesmo motor, com limite de idade | regras próprias por categoria |
 | 34 Jogos assistíveis da base | replay sem 3D | base ao vivo e em 3D |
 | 35 Treinamento 3D | plano semanal com efeito, sem 3D | sessões e exercícios |
-| 36 Desenvolvimento | evolução semanal, perfil oculto, treino, condição, estimativas por clube | efeito de treinadores, estrutura e motivação; anos com o motor real |
+| 36 Desenvolvimento | evolução semanal, perfil oculto, treino, condição, estimativas por clube | efeito de treinadores, instalações e motivação; anos com o motor real |
 | 37 Scouting | visão aproximada de atletas alheios | olheiros, regiões e relatórios |
 | 38 Medicina | lesões por carga, previsão, reincidência, falta de atletas | departamento médico, prevenção e tratamento; taxas com base em estudo |
 | 39 Finanças | razão, receitas, despesas, fechamento mensal, extrato e acordo de dívida, que corrigiu o atraso sem fim | orçamento, planejamento e impostos; medir com o motor real |
@@ -178,6 +178,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 
 ## Registro
 
+- 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
 - 30/12/2026: motor 0.7.0 (regras 5): goleiro e finalizador pesam mais, menos pênaltis, gols contra na medida e estilos dos treinadores equilibrados.
 - 29/12/2026: início e visão geral viraram painel do clube (posição, forma, condição, desfalques, caixa, tabela e notícias); jogos, competições, treino e contratos em cartões; times da partida no gramado, por setor; barra de atalhos no celular.
 - 29/12/2026: visual novo da interface, a pedido do dono do projeto: campo com camisas na escalação, fichas no mercado, escudos e cores genéricos por clube, placar com escudos, tema noturno como padrão.

@@ -1,11 +1,13 @@
 {
   "country": "MWI",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://fr.wikipedia.org/w/index.php?oldid=242568319"
+    "https://fr.wikipedia.org/w/index.php?oldid=242568319",
+    "https://fam.mw/all-national-division-teams-granted-full-licences/"
   ],
   "competitions": [
-    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mwi-mighty-wanderers-fc", "mwi-nyasa-big-bullets-fc", "mwi-chitipa-united-fc", "mwi-kamuzu-barracks-fc", "mwi-karonga-united-fc", "mwi-civo-united", "mwi-moyale-barracks-fc", "mwi-silver-strikers", "mwi-blue-eagles-fc", "mwi-creck-sc", "mwi-dedza-dynamos-fc", "mwi-ekhaya-fc", "mwi-masters-security-fc", "mwi-mitundu-baptist-fc", "mwi-red-lions-zomba", "mwi-mafc-fc"]}}
+    {"competition": "Super League", "season": 2027, "tier": 1, "entries": {"clubes": ["mwi-mighty-wanderers-fc", "mwi-nyasa-big-bullets-fc", "mwi-chitipa-united-fc", "mwi-kamuzu-barracks-fc", "mwi-karonga-united-fc", "mwi-civo-united", "mwi-moyale-barracks-fc", "mwi-silver-strikers", "mwi-blue-eagles-fc", "mwi-creck-sc", "mwi-dedza-dynamos-fc", "mwi-ekhaya-fc", "mwi-masters-security-fc", "mwi-mitundu-baptist-fc", "mwi-red-lions-zomba", "mwi-mafc-fc"]}},
+    {"competition": "National Division League", "season": 2027, "tier": 2, "entries": {"clubes": ["mwi-ndirande-stars", "mwi-bangwe-all-stars", "mwi-fomo-fc", "mwi-mighty-tigers", "mwi-chilobwe-united", "mwi-ntaja-united", "mwi-changalume-barracks", "mwi-namitete-zitha", "mwi-extreme-fc", "mwi-mzuzu-city-hammers", "mwi-songwe-border-united", "mwi-embangweni-united"]}}
   ],
   "clubs": [
     {"id": "mwi-mighty-wanderers-fc", "name": "Mighty Wanderers FC", "short": "MWF", "region": null, "city": "Blantyre", "founded": 1962, "stadium": "Kamuzu Stadium", "capacity": 50000, "colours": ["#F25B00", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q3273240"},
@@ -23,6 +25,18 @@
     {"id": "mwi-masters-security-fc", "name": "Masters Security FC", "short": "MSF", "region": "C", "city": "Lilongué", "founded": 2010, "stadium": "Dedza Stadium", "capacity": 6000, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q48812875"},
     {"id": "mwi-mitundu-baptist-fc", "name": "Mitundu Baptist FC", "short": "MIT", "region": null, "city": "Mitundu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": null},
     {"id": "mwi-red-lions-zomba", "name": "Red Lions Zomba", "short": "RED", "region": null, "city": "Zomba", "founded": 1976, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q7304536"},
-    {"id": "mwi-mafc-fc", "name": "MAFC FC", "short": "MAF", "region": "C", "city": "Salima", "founded": null, "stadium": "Chitowe Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null}
+    {"id": "mwi-mafc-fc", "name": "MAFC FC", "short": "MAF", "region": "C", "city": "Salima", "founded": null, "stadium": "Chitowe Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 29, "wikidata": null},
+    {"id": "mwi-ndirande-stars", "name": "Ndirande Stars", "short": "NDI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "mwi-bangwe-all-stars", "name": "Bangwe All Stars", "short": "BAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "mwi-fomo-fc", "name": "Fomo FC", "short": "FOM", "region": null, "city": "Mulanje", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q131425390"},
+    {"id": "mwi-mighty-tigers", "name": "Mighty Tigers", "short": "MIG", "region": null, "city": null, "founded": 1980, "stadium": "Kamuzu Stadium", "capacity": 65000, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q2819098"},
+    {"id": "mwi-chilobwe-united", "name": "Chilobwe United", "short": "CHI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "mwi-ntaja-united", "name": "Ntaja United", "short": "NTA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "mwi-changalume-barracks", "name": "Changalume Barracks", "short": "CHA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "mwi-namitete-zitha", "name": "Namitete Zitha", "short": "NAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "mwi-extreme-fc", "name": "Extreme FC", "short": "EXT", "region": null, "city": "Mchinji", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q131424466"},
+    {"id": "mwi-mzuzu-city-hammers", "name": "Mzuzu City Hammers", "short": "MCH", "region": null, "city": "Mzuzu", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q131424434"},
+    {"id": "mwi-songwe-border-united", "name": "Songwe Border United", "short": "SBU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q135259034"},
+    {"id": "mwi-embangweni-united", "name": "Embangweni United", "short": "EMB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 27, "wikidata": "Q25426597"}
   ]
 }

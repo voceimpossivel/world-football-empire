@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, type AttributeValues } from '../../modules/players/contract.ts';
-import { createGrowthProfiles } from '../../modules/academy/contract.ts';
+import { createGrowthProfiles, intakeOf } from '../../modules/academy/contract.ts';
 import { openNextSeason } from '../../modules/calendar/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
@@ -83,6 +83,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
      WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
+     UNION ALL SELECT t.club_id, 'men_u17', (-sum(n.wage_cents_month))::text FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1
      UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
@@ -100,6 +101,8 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
   // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
   const factors = await payrollFactors(tx, universeId, day, reference, clubs);
   for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f }; }
+  const intake = await intakeOf(tx, universeId, nextYear - 1);
+  for (const c of clubs) { const i = intake.get(c.id); if (i) c.intake = i; }
   const clubOf = new Map(clubs.map((c) => [c.id, c]));
 
   // Vínculos de hoje e de amanhã. Quem está em equipe fora das três categorias não é assunto desta virada.
