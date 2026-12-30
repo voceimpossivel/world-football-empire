@@ -37,7 +37,8 @@ cd backend
 export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 [ -d node_modules ] || npm ci
 npm run -s typecheck & types=$!
-echo "== backend"; node --test --test-concurrency=4 ${shard:+--test-shard="$shard"} test/*.test.ts && rc=0 || rc=$?
+# Um teste travado falha com o nome dele em 7 minutos, antes de o GitHub cancelar a parte inteira.
+echo "== backend"; node --test --test-concurrency=4 --test-timeout=420000 ${shard:+--test-shard="$shard"} test/*.test.ts && rc=0 || rc=$?
 echo "== tipos"; wait "$types"
 [ "$rc" = 0 ] || exit "$rc"
 cd ..
