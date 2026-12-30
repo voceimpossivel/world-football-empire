@@ -20,6 +20,12 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: ./scripts/check.sh servidor
+  # Compila o núcleo de várias formas. Junto com o servidor, passava do limite de tempo em máquina lenta.
+  determinism:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
       - run: ./scripts/determinism.sh
   # Separado para não disputar tempo com os testes do servidor.
   interface:
