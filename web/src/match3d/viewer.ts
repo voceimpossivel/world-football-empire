@@ -597,10 +597,11 @@ export class Viewer {
   #shoot(dt: number): void {
     const { ball: b } = this.#now, L = this.#pitch.length / 2, W = this.#pitch.width / 2, v = this.#view, limit = (x: number, m: number) => Math.min(m, Math.max(-m, x));
     // Um pouco à frente da bola, para onde a jogada vai.
+    /* 1 numa tela em pé, 0 numa deitada: em pé, a câmera de TV chega mais perto. */ const tall = limit(1.5 - v.aspect, 0.5) + 0.5;
     const lead = 7 * Math.min(1, v.aspect / 1.2), x = limit(b.x + limit(b.vx * 0.35, lead), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
-      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
+      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = 36 - 10 * tall; break;
       case 'near': eye.set(x * 0.97, 4.4, Math.min(W + 7, z + 19)); look.set(x, 1.1, z); wide = 15; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
@@ -625,6 +626,8 @@ export class Viewer {
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
+    // Tela em pé: a borda de baixo do quadro não passa da beira do campo, senão a arquibancada e a cobertura deste lado tapam o jogo.
+    if (this.camera === 'tv' && tall > 0 && !star && eye.z > W + 20) { const low = Math.atan2(eye.y, eye.z - W - 4) - (fov * Math.PI) / 360; if (low > 0.05) look.z = Math.min(look.z, eye.z - (eye.y - look.y) / Math.tan(low)); }
     const rate = (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2));
     if (this.#cut) { this.#eye.copy(eye); this.#look.copy(look); this.#fov = fov; this.#eyeing.set(0, 0, 0); this.#looking.set(0, 0, 0); }
     else {
