@@ -18,11 +18,16 @@ constexpr Slot kFormations[3][kOnPitch] = {
 constexpr double kReach = 2.2;  // altura que um jogador de linha ainda disputa
 constexpr double kBoards = 5.0;     // m, da linha às placas
 constexpr double kAhead = 25.0;
-constexpr double kRunFrom = 0.0, kRunShare = 0.7, kSupport = 0.6;  // m além do meio, e quanto da corrida à área ele faz
+constexpr double kRunFrom = 0.0, kRunShare = 1.0, kSupport = 1.0;  // m além do meio, e quanto da corrida à área ele faz
+constexpr double kOverlap = 0.8, kBehind = 9.0;  // quanto da subida o lateral faz, e a que distância da bola fica (m)
+constexpr double kTight = 0.4;      // esforço a mais de quem marca perto do próprio gol
+constexpr double kDropLine = -10.0;    // m, no referencial da equipe
+constexpr double kBehindBall = 0.15;  // m
+constexpr double kOwnBall = 0.8;     // s
 constexpr double kReflex = 12;       // tiques
 constexpr double kCharge = 4.0;       // m/s com que chega à bola quem vai cortá-la
 constexpr double kEarly = 0.05;      // s de sobra a partir dos quais ele espera
-constexpr double kTempt = 0.06;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
+constexpr double kTempt = -0.08;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
 constexpr double kLunge = 9.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
 constexpr double kLineError = 4.5;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
@@ -38,8 +43,10 @@ Vec3 Match::anchor(int team, int slot, bool attacking) const {
   if (slot == 0) return {-halfL() + 4 * u, 0, 0};
   const Vec3 b = own(team, ball_.pos);
   const double push = (t.line - 50) * 0.16 * u;
+  // Goleiro rival com a bola na mão ou tiro de meta: a linha recua antes do chutão, em vez de esperar no meio-campo.
+  const bool longBall = !attacking && play_.team == 1 - team && (play_.phase == Phase::KeeperHolds || (play_.phase == Phase::Restart && play_.restart == Restart::GoalKick));
   const double back = attacking ? clamp(0.72 * b.x - 17 * u + push, -halfL() + 11 * u, 9 * u + push)
-                                : clamp(0.72 * b.x - 23 * u + push, -halfL() + 7 * u, 3 * u + push);
+                                : clamp(0.72 * b.x - 23 * u + push, -halfL() + 7 * u, (longBall ? kDropLine : 3.0) * u + push);
   const double depth = (attacking ? 45 : 34) * u;
   const double x = back + (s.x - kBackLine) / kDepth * depth;
   const double y = s.y * cfg_.pitchWidth * (attacking ? 1.0 : 0.66) * (0.7 + 0.006 * t.width) + b.y * (attacking ? 0.12 : 0.36);
@@ -116,6 +123,7 @@ void Match::decideMovement() {
   }
   predictBall();
   std::array<int, 2> best{-1, -1};
+  std::array<double, 2> first{1e9, 1e9};
   std::array<Reach, 2> reach;
   std::array<std::array<Reach, kOnPitch>, 2> all;
   for (int t = 0; t < 2; ++t)
@@ -124,7 +132,10 @@ void Match::decideMovement() {
       all[t][i] = r;
       // O goleiro só sai para bola que chega à sua área.
       if (i == 0 && !inOwnBox(t, r.point)) continue;
-      if (r.time < reach[t].time) reach[t] = r, best[t] = i;
+      // Bola que ele mesmo adiantou é dele: os companheiros, e sobretudo o goleiro, não a disputam por um instante a menos.
+      const bool mine = play_.lastTeam == t && play_.passTeam < 0 && play_.shotTeam < 0;
+      const double claim = r.time - (mine && i == play_.lastPlayer ? kOwnBall : 0.0) + (mine && i == 0 ? kOwnBall : 0.0);
+      if (claim < first[t]) first[t] = claim, reach[t] = r, best[t] = i;
     }
   const bool controlled = ballControlled();
   if (controlled) {
@@ -146,7 +157,9 @@ void Match::decideMovement() {
     const Vec3 way = unitXY(reach[t].point - field_[t][best[t]].pos, {});
     // Quem corta não freia para esperar: ataca a bola antes que ela chegue ao destinatário.
     const double charge = t == without && !controlled && hurried(t, best[t], reach[t]) ? kCharge : 0.0;
-    order(t, best[t], reach[t].point, 1.0, std::max(charge, dotXY(reach[t].vel, way)));
+    // Quem conduz corre para trás da bola, não para cima dela: assim ela fica à frente do pé, e não dentro do corpo.
+    const Vec3 at = controlled && t == play_.lastTeam ? reach[t].point - way * std::min(kBehindBall, lengthXY(reach[t].point - field_[t][best[t]].pos)) : reach[t].point;
+    order(t, best[t], at, 1.0, std::max(charge, dotXY(reach[t].vel, way)));
   };
   if (best[with] >= 0) chase(with);
   if (best[without] >= 0) {
@@ -206,6 +219,12 @@ Vec3 Match::boxRun(int team, int slot, Vec3 base) const {
   if (go <= 0) return base;
   const int f = static_cast<int>(tactics_[team].formation);
   const Slot s = kFormations[f][slot];
+  // O lateral do lado da bola sobe para dar apoio por trás do ponta; o do outro lado fecha a sobra, mais atrás.
+  if (s.x < 0.3 && std::fabs(s.y) > 0.3) {
+    const bool near = ball.y * s.y > 0;
+    const Vec3 up{ball.x - (near ? kBehind : 24.0), (near ? 1.0 : 0.55) * base.y, 0};
+    return up.x > base.x ? base + (up - base) * (go / kRunShare * kOverlap) : base;
+  }
   if (s.x < 0.37 || s.x > 0.62) return base;
   Vec3 to = base;
   if (std::fabs(s.y) > 0.3) {
@@ -323,7 +342,7 @@ void Match::defendShape(int t, int presser) {
     if (i == presser || !field_[t][i].active) continue;
     const Vec3 abs = own(t, spot[static_cast<std::size_t>(i)]);
     const double dist = lengthXY(abs - field_[t][i].pos);
-    const double alarm = ball.x < -halfL() * 0.2 ? 0.45 : 0.0;
+    const double alarm = (ball.x < -halfL() * 0.2 ? 0.45 : 0.0) + kTight * clamp((-ball.x - 18.0) / 12.0, 0, 1);
     order(t, i, abs, (0.15 + alarm + 0.038 * dist) * (0.8 + 0.004 * tactics_[t].intensity));
   }
 }
@@ -435,12 +454,14 @@ void Match::restartShape() {
   }
   defendShape(o, -1);
   keeperMove(o, -1);
-  if (nearGoal) {  // barreira de três no caminho do gol
+  if (nearGoal) {  // barreira no caminho do gol, ombro a ombro: de frente e perto, cinco homens; de lado ou de longe, menos
     const Vec3 b = own(o, play_.spot);
     const Vec3 u = unitXY(Vec3{-halfL() - b.x, (b.y > 0 ? 1.5 : -1.5) - b.y, 0}, {-1, 0, 0});
     std::array<bool, kOnPitch> used{};
-    for (int k = -1; k <= 1; ++k) {
-      const Vec3 at = own(o, flat(b) + u * (kFreeKickDistance + 0.3) + Vec3{-u.y, u.x, 0} * (0.6 * k));
+    const double far = lengthXY(Vec3{-halfL() - b.x, b.y, 0});
+    const int men = std::fabs(b.y) > 20 ? 2 : (std::fabs(b.y) > 14 || far > 30 ? 3 : (far > 23 ? 4 : 5));
+    for (int k = 0; k < men; ++k) {
+      const Vec3 at = own(o, flat(b) + u * (kFreeKickDistance + 0.3) + Vec3{-u.y, u.x, 0} * (0.56 * (k - 0.5 * (men - 1))));
       int who = -1;
       double near = 1e9;
       for (int i = 1; i < kOnPitch; ++i) {
@@ -494,7 +515,7 @@ void Match::movePlayers() {
 
 // Corpos não se atravessam. O mais forte cede menos.
 void Match::keepApart() {
-  constexpr double kBody = 0.55;
+  constexpr double kBody = 0.55, kLying = 1.0, kAside = 0.03;  // quem está no chão ocupa mais; os outros se afastam aos poucos (m por tique)
   constexpr int kAll = 2 * kOnPitch;
   // São 231 pares por tick, quase todos longe: a triagem lê só estas posições, que acompanham cada empurrão.
   double x[kAll], y[kAll];
@@ -506,17 +527,19 @@ void Match::keepApart() {
   for (int a = 0; a < kAll; ++a)
     for (int b = a + 1; b < kAll; ++b) {
       const double dx = x[b] - x[a], dy = y[b] - y[a], d2 = dx * dx + dy * dy;
-      if (d2 >= kBody * kBody) continue;
+      if (d2 >= kLying * kLying) continue;
       Runner& p = field_[a / kOnPitch][a % kOnPitch];
       Runner& q = field_[b / kOnPitch][b % kOnPitch];
       if (!p.active || !q.active) continue;
+      const bool lying = tick_ < p.downUntil || tick_ < q.downUntil;
+      if (!lying && d2 >= kBody * kBody) continue;
       const Vec3 d = q.pos - p.pos;
-      const double dist = std::sqrt(d2);
+      const double dist = std::sqrt(d2), part = std::max(kBody - dist, lying ? std::min(kAside, kLying - dist) : 0.0);
       const Vec3 n = dist > 1e-6 ? d * (1.0 / dist) : Vec3{0, 1, 0};
       const double sp = spec(a / kOnPitch, a % kOnPitch).strength, sq = spec(b / kOnPitch, b % kOnPitch).strength;
       const double share = clamp(0.5 + 0.4 * (sq - sp), 0.1, 0.9);
-      p.pos = p.pos - n * ((kBody - dist) * share);
-      q.pos = q.pos + n * ((kBody - dist) * (1 - share));
+      p.pos = p.pos - n * (part * share);
+      q.pos = q.pos + n * (part * (1 - share));
       x[a] = p.pos.x;
       y[a] = p.pos.y;
       x[b] = q.pos.x;
