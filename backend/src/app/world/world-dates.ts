@@ -19,5 +19,12 @@ export const WORLD_DATES: Readonly<Record<string, () => Record<string, string[]>
   Eliteserien: () => ({ liga: y('03-13', '03-20', '04-04', '04-10', '04-17', '04-25', '05-02', '05-16', '05-22', '05-30', '06-05', '06-20', '06-23', '06-27', '07-18', '07-25', '08-01', '08-08', '08-15', '08-29',
     '09-05', '09-12', '09-19', '10-10', '10-17', '10-31', '11-07', '11-21', '11-28', '12-04') }),
   Allsvenskan: () => ({ liga: mix(sundays('04-04', '06-06'), sundays('07-04', '11-28'), y('10-27')) }),
+  // Começo, fim e pausa de verão anunciados; as rodadas do meio são estimadas. O mata-mata fica depois da data FIFA de novembro.
+  'OBOS-ligaen': () => ({ liga: some(30, mix(sundays('04-04', '06-27'), sundays('07-18', '11-07'), y('04-21', '05-12', '06-23', '08-25'))), playoff1: y('11-20'), playoff2: y('11-24'), playoff3: y('11-28') }),
+  'Repescagem da Eliteserien': () => ({ final: y('12-08', '12-12') }),
+  Superettan: () => ({ liga: some(30, mix(sundays('04-04', '06-27'), sundays('07-18', '11-07'), y('04-21', '05-12', '06-23', '08-25'))), playoff: y('11-20', '11-27') }),
+  'Repescagem da Allsvenskan': () => ({ final: y('12-02', '12-05') }),
+  'K League 2': () => ({ liga: some(30, sundays('02-28', '11-28')) }),
+  'Repescagem da K League 1': () => ({ final: y('12-09', '12-12') }),
   'K League 1': () => ({ liga: some(39, mix(sundays('02-28', '12-05'), y('04-21', '05-05', '07-21', '08-18', '10-27'))) }),
 };

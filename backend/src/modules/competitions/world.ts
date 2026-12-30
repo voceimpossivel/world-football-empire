@@ -1,3 +1,4 @@
+import type { PlayOff } from './europe.ts';
 import type { Published } from './regulations.ts';
 import type { TableRule } from './standings.ts';
 import type { Conduct, Source, Stage } from './tournament.ts';
@@ -6,17 +7,29 @@ import type { Conduct, Source, Stage } from './tournament.ts';
  * Primeira divisão de países de fora da América do Sul em que a temporada cabe no ano civil: vira em 31 de dezembro, com as do Brasil.
  * Conferido em 30/12/2026.
  */
-export interface CalendarLeague { code: string; league: Published }
+export interface CalendarLeague {
+  code: string; league: Published;
+  /** A segunda divisão, com o nome da lista no catálogo de clubes, e o mata-mata entre as duas. */
+  second?: { list: string; league: Published }; playoff?: PlayOff;
+}
 type Tie = TableRule['tiebreakers'][number];
 const table = (...tiebreakers: Tie[]): TableRule => ({ pointsWin: 3, pointsDraw: 1, tiebreakers });
 const at = (stage: string, from: number, to = from): Source => ({ stage, from, to }), winners = (stage: string): Source => ({ stage, take: 'winners' });
-const STAY = 'ninguém é rebaixado: a segunda divisão do país ainda não é jogada, e o mata-mata de permanência também não';
+const BOTTOM = 'ninguém é rebaixado: a terceira divisão do país ainda não é jogada, e o mata-mata de permanência também não';
 const CARDS = 'cinco amarelos para suspensão e o tamanho do banco não foram conferidos na regra do país', WINDOWS = 'as datas das janelas de transferência são estimadas', LIST = 'o limite de estrangeiros e o prazo de inscrição não são aplicados';
 const TIES = 'a ordem dos critérios de desempate não foi conferida em fonte: saldo, gols feitos e confronto direto';
 const VAR: Conduct = { yellows: 5, bench: 9, varFrom: 'liga' };
-const single = (name: string, clubes: number, legs: 2 | 3, rule: TableRule, conduct: Conduct, sources: string[], simplified: string[]): Published => ({
-  name, version: 2027, pools: { clubes }, conduct, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs, table: rule }], champion: at('liga', 1), sources,
-  simplified: [...simplified, STAY, CARDS, WINDOWS, LIST],
+const single = (name: string, clubes: number, legs: 2 | 3, rule: TableRule, conduct: Conduct, sources: string[], simplified: string[], awards: Readonly<Record<string, readonly Source[]>>, playoff: readonly Stage[] = []): Published => ({
+  name, version: 2027, pools: { clubes }, conduct, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs, table: rule }, ...playoff], champion: at('liga', 1), awards, sources,
+  simplified: [...simplified, CARDS, WINDOWS, LIST],
+});
+/** Mata-mata com prorrogação e pênaltis. A volta, ou o jogo único, é na casa de quem fez melhor campanha. */
+const tie = (key: string, from: readonly Source[], legs: 1 | 2): Stage => ({ key, kind: 'knockout', from, legs, tie: ['penalties'], extraTime: true, pairing: 'ranked', host: 'merit' });
+/** Dois clubes, um de cada divisão, em ida e volta por um lugar na primeira. */
+const decider = (name: string, back: 'primeira' | 'segunda', conduct: Conduct, sources: string[], simplified: string[]): PlayOff => ({
+  regulation: { name, version: 2027, pools: { primeira: 1, segunda: 1 }, conduct, champion: winners('final'), sources, simplified: [...simplified, CARDS, LIST],
+    stages: [{ key: 'final', kind: 'knockout', from: [{ pool: 'primeira' }, { pool: 'segunda' }], legs: 2, tie: ['penalties'], extraTime: true, pairing: 'ranked', host: { pool: back } }] },
+  from: { primeira: 'permanencia', segunda: 'acesso_playoff' },
 });
 
 const LIGA_MX: TableRule = table('goal_difference', 'goals_for', 'away_goals');
@@ -67,14 +80,38 @@ export const MLS_FULL: Published = {
     'quem recebe quem nos jogos entre divisões é sorteado', 'as datas são estimadas dentro dos meses anunciados', ...MLS_LIMITS],
 };
 
+const NORDIC = table('goal_difference', 'goals_for', 'head_to_head'), NO_VAR: Conduct = { yellows: 5, bench: 9 };
+const FALL: Readonly<Record<string, readonly Source[]>> = { relegated: [at('liga', 15, 16)], permanencia: [at('liga', 14)] };
+const OBOS = ['https://tipsbladet.no/slik-blir-fotballsesongen-2027-seriestart-og-kollen-femmila-pa-samme-dag/', 'https://obosligaenkamper.com/kampanalyse/nar-starter-obos-ligaen/', 'https://en.wikipedia.org/wiki/2026_Norwegian_First_Division'];
+const KVAL = ['https://hurbra.se/kval-till-allsvenskan/', 'https://news.bet365.com/sv-sv/article/hur-fungerar-kvalet-fran-superettan-till-allsvenskan-spelschema-datum-tv-och-stream/2026110509243200451'];
+const KLEAGUE = ['https://www.mt.co.kr/sports/2026/02/16/2026020922102565073', 'https://isplus.com/article/view/isp202612150104', 'https://www.wikitree.co.kr/articles/1182889'];
+const KOREAN_GUESS = 'o acesso e a queda ao fim de 2027 ainda não foram publicados: o jogo usa parte da regra de 2025, em que o último caía, o campeão subia e o vice da segunda jogava contra o penúltimo da primeira. A outra repescagem daquele ano não é jogada';
+
 export const WORLD_CALENDAR: readonly CalendarLeague[] = [
   { code: 'MEX', league: MEXICO },
-  { code: 'NOR', league: single('Eliteserien', 16, 2, table('goal_difference', 'goals_for', 'head_to_head'), VAR, ['https://www.eliteserien.no/nyheter/slik-spilles-2027-sesongen'], [TIES]) },
+  {
+    code: 'NOR', league: single('Eliteserien', 16, 2, NORDIC, VAR, ['https://www.eliteserien.no/nyheter/slik-spilles-2027-sesongen', ...OBOS], [TIES], FALL),
+    // Do terceiro ao sexto, em jogo único e em escada: 5º x 6º, o 4º espera quem passar e o 3º espera o seguinte.
+    second: { list: '1ª Divisão', league: single('OBOS-ligaen', 16, 2, NORDIC, NO_VAR, OBOS, ['o acesso e a queda seguem o regulamento de 2026', 'sem árbitro de vídeo, o que não foi conferido em fonte', BOTTOM],
+      { promoted: [at('liga', 1, 2)], acesso_playoff: [winners('playoff3')] },
+      [tie('playoff1', [at('liga', 5, 6)], 1), tie('playoff2', [at('liga', 4), winners('playoff1')], 1), tie('playoff3', [at('liga', 3), winners('playoff2')], 1)]) },
+    playoff: decider('Repescagem da Eliteserien', 'segunda', { ...VAR, varFrom: 'final' }, OBOS, ['ida e volta, com a volta na casa do clube da segunda divisão, como em 2026']),
+  },
   // Sem árbitro de vídeo: a federação adiou a decisão, e não foi achada notícia de que tenha mudado.
-  { code: 'SWE', league: single('Allsvenskan', 16, 2, table('goal_difference', 'goals_for', 'head_to_head'), { yellows: 5, bench: 9 },
-    ['https://www.svenskfotboll.se/nyheter/serier/2026/12/ah-spelordning-2027/', 'https://allsvenskanmatcher.se/matchanalys/nar-borjar-allsvenskan/', 'https://www.svt.se/sport/fotboll/svff-skjuter-pa-var-beslut-infors-inte-i-allsvenskan-nasta-ar'],
-    [TIES, 'sem árbitro de vídeo, pela última notícia achada, que não é de 2027', 'as datas do segundo semestre são estimadas, com o fim em 28 de novembro']) },
+  {
+    code: 'SWE', league: single('Allsvenskan', 16, 2, NORDIC, NO_VAR,
+      ['https://www.svenskfotboll.se/nyheter/serier/2026/12/ah-spelordning-2027/', 'https://allsvenskanmatcher.se/matchanalys/nar-borjar-allsvenskan/', 'https://www.svt.se/sport/fotboll/svff-skjuter-pa-var-beslut-infors-inte-i-allsvenskan-nasta-ar', ...KVAL],
+      [TIES, 'sem árbitro de vídeo, pela última notícia achada, que não é de 2027', 'as datas do segundo semestre são estimadas, com o fim em 28 de novembro'], FALL),
+    second: { list: 'Superettan', league: single('Superettan', 16, 2, NORDIC, NO_VAR, ['https://www.mynewsdesk.com/se/sef/pressreleases/spelordningen-klar-foer-superettan-2027-3491251', 'https://en.wikipedia.org/wiki/2026_Superettan', ...KVAL],
+      ['o acesso segue o regulamento de 2026', BOTTOM], { promoted: [at('liga', 1, 2)], acesso_playoff: [winners('playoff')] }, [tie('playoff', [at('liga', 3, 4)], 2)]) },
+    playoff: decider('Repescagem da Allsvenskan', 'primeira', NO_VAR, KVAL, ['segue o regulamento de 2026']),
+  },
   // Três turnos de 13 rodadas, sem a divisão da tabela em dois grupos que havia com 12 clubes.
-  { code: 'KOR', league: single('K League 1', 14, 3, table('goals_for', 'goal_difference', 'wins'), VAR, ['https://www.mt.co.kr/sports/2026/02/16/2026020922102565073', 'https://isplus.com/article/view/isp202612150104', 'https://www.wikitree.co.kr/articles/1182889'],
-    ['gols feitos antes do saldo, como nos anos anteriores: não foi achada a regra de 2027', 'as datas das rodadas são estimadas, do fim de fevereiro ao começo de dezembro']) },
+  {
+    code: 'KOR', league: single('K League 1', 14, 3, table('goals_for', 'goal_difference', 'wins'), VAR, KLEAGUE,
+      ['gols feitos antes do saldo, como nos anos anteriores: não foi achada a regra de 2027', 'as datas das rodadas são estimadas, do fim de fevereiro ao começo de dezembro', KOREAN_GUESS], { relegated: [at('liga', 14)], permanencia: [at('liga', 13)] }),
+    second: { list: 'K League 2', league: single('K League 2', 15, 2, table('goals_for', 'goal_difference', 'wins'), VAR, [...KLEAGUE, 'https://www.mt.co.kr/sports/2026/01/17/2026011620035267314'],
+      ['dois turnos, como em 2026: o número de rodadas de 2027 com 15 clubes não foi achado', 'as datas são estimadas', KOREAN_GUESS, BOTTOM], { promoted: [at('liga', 1)], acesso_playoff: [at('liga', 2)] }) },
+    playoff: decider('Repescagem da K League 1', 'primeira', { ...VAR, varFrom: 'final' }, ['https://www.mt.co.kr/sports/2026/01/17/2026011620035267314'], ['a volta na casa do clube da primeira não foi conferida', KOREAN_GUESS]),
+  },
 ];

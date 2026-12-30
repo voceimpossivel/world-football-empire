@@ -46,14 +46,14 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
   assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [19, 0]);
-  // Os vizinhos: cada liga acabou, com todos na classificação, e o ano seguinte tem os mesmos clubes. Ninguém cai: a segunda divisão não é jogada.
+  // Os vizinhos: cada liga acabou, com todos na classificação, e o ano seguinte tem os mesmos clubes. Só Noruega, Suécia e Coreia têm a segunda divisão e o mata-mata, que o teste delas confere.
   const { rows: near } = await db.query<{ id: string; code: string; name: string; state: string; n: number }>(
     `SELECT k.id, k.code, c.name, e.state, (SELECT count(*)::int FROM competitions.final_standing s WHERE s.edition_id = e.id) n FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN world.country k ON k.id = c.country_id
      WHERE k.code = ANY('{ARG,BOL,CHI,COL,ECU,KOR,MEX,NOR,PAR,PER,SWE,URU,VEN}') AND e.season = '2027' AND c.tier = 1 ORDER BY k.code`);
   assert.deepEqual(near.map((x) => [x.code, x.state, x.n]), [...regulations.SOUTH_AMERICA, ...regulations.WORLD_CALENDAR].sort((a, b) => (a.code < b.code ? -1 : 1)).map((x) => [x.code, 'finished', x.league.pools['clubes']]));
   for (const x of near) {
     const next = { ...ask, countryId: x.id, code: x.code };
-    assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, next)), await inTx(db, (tx) => openNextCups(tx, next))], [1, x.code === 'BOL' || x.code === 'URU' ? 1 : 0], x.code);
+    assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, next)), await inTx(db, (tx) => openNextCups(tx, next))], [x.code === 'KOR' || x.code === 'NOR' || x.code === 'SWE' ? 3 : 1, x.code === 'BOL' || x.code === 'URU' ? 1 : 0], x.code);
   }
   // Libertadores e Sul-Americana: jogadas até o fim, com os caminhos de uma na outra, e reabertas com os classificados do ano.
   const cups = async (season: string) => (await db.query<{ name: string; state: string; pools: Record<string, number>; countries: Record<string, number>; feeds: number }>(
@@ -148,10 +148,11 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
     `SELECT c.tier, r.version || '/' || e.entrants name, count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
      JOIN competitions.entry x ON x.edition_id = e.id WHERE c.country_id = $1 AND c.tier IS NOT NULL AND e.season = '2028' GROUP BY 1, 2 ORDER BY 1`, [country]);
   assert.deepEqual(next.map((r) => [r.tier, r.name, r.n]), [[1, '2027/20', 20], [2, '2027/20', 20], [3, '2028/28', 28], [4, '2027/96', 96]]);
-  // Quem subiu ou caiu está mesmo na divisão vizinha, e ninguém está em duas.
+  // Quem subiu ou caiu está mesmo na divisão vizinha, e ninguém está em duas. Quem foi ao mata-mata entre divisões é conferido em world-seconds.
   const { rows: wrong } = await db.query(`SELECT 1 FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
      LEFT JOIN (competitions.entry x JOIN competitions.edition f ON f.id = x.edition_id AND f.season = '2028' JOIN competitions.competition d ON d.id = f.competition_id AND d.tier IS NOT NULL AND d.category = 'men_first') ON x.team_id = s.team_id
-     WHERE c.category = 'men_first' AND d.tier IS DISTINCT FROM c.tier + CASE s.outcome WHEN 'promoted' THEN -1 WHEN 'relegated' THEN 1 ELSE 0 END`);
+     WHERE c.category = 'men_first' AND d.tier IS DISTINCT FROM c.tier + CASE s.outcome WHEN 'promoted' THEN -1 WHEN 'relegated' THEN 1 ELSE 0 END
+       AND NOT EXISTS (SELECT 1 FROM competitions.entry m JOIN competitions.edition g ON g.id = m.edition_id JOIN competitions.competition o ON o.id = g.competition_id WHERE o.decider AND m.team_id = s.team_id)`);
   assert.equal(wrong.length, 0);
 });
 

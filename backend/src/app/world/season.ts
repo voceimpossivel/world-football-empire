@@ -256,9 +256,9 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
 async function openCompetitions(tx: Tx, universeId: string, seed: string, day: string, nextYear: number): Promise<{ editions: number; held: HeldCompetition[] }> {
   const nextSeason = String(nextYear), held: HeldCompetition[] = [];
   const { rows } = await tx.query<{ country: string; code: string; category: string; season: string; open: number }>(
-    `WITH e AS (SELECT c.country_id, c.category, c.tier, c.format, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
+    `WITH e AS (SELECT c.country_id, c.category, c.tier, c.format, c.decider, x.season, x.state, max(x.season) OVER (PARTITION BY c.country_id, c.category) latest
        FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id WHERE c.universe_id = $1 AND c.country_id IS NOT NULL AND x.season ~ '^[0-9]{4}$')
-     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
+     SELECT e.country_id country, k.code, e.category, e.season, count(*) FILTER (WHERE e.state <> 'finished' AND (e.format = 'league' OR e.tier IS NOT NULL OR e.decider))::int "open" FROM e JOIN world.country k ON k.id = e.country_id
      WHERE e.season = e.latest AND e.latest < $2 GROUP BY 1, 2, 3, 4 ORDER BY e.country_id, e.category`, [universeId, nextSeason]);
   let editions = await openNextRecopa(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   const autumn = await autumnCountries(tx, universeId);

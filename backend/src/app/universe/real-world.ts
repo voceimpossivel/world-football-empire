@@ -43,13 +43,13 @@ const SOUTH_AFRICAN: NamePool = {
     Nxumalo Phiri Pillay Sebola Shabalala Shongwe Sibiya Tau Tshabalala Vilakazi Xaba Zungu Botha Jacobs Williams Adams Petersen Fortuin`),
 };
 /** País com liga fora da América do Sul e das ligas da Europa que viram em junho. title: nome no jogo. wealth: estimativa nossa, como nos vizinhos. foreign: de onde vêm os estrangeiros. */
-interface About { name: string; confederation: string; title: string; wealth: number; names: NamePool; foreign: readonly string[] }
-const europe = (code: string, title: string): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, foreign: ['DEN', 'NED', 'ENG', 'BRA'] });
+interface About { name: string; confederation: string; title: string; /** Da segunda divisão. */ second?: string; wealth: number; names: NamePool; foreign: readonly string[] }
+const europe = (code: string, title: string, second: string): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, second, foreign: ['DEN', 'NED', 'ENG', 'BRA'] });
 const ABOUT: Readonly<Record<string, About>> = {
   MEX: { name: 'México', confederation: 'América do Norte e Central', title: 'Liga MX', wealth: .9, names: SPANISH, foreign: ['ARG', 'COL', 'URU', 'BRA'] },
-  NOR: europe('NOR', 'Eliteserien da Noruega'), SWE: europe('SWE', 'Allsvenskan da Suécia'),
+  NOR: europe('NOR', 'Eliteserien da Noruega', 'OBOS-ligaen da Noruega'), SWE: europe('SWE', 'Allsvenskan da Suécia', 'Superettan da Suécia'),
   USA: { name: 'Estados Unidos', confederation: 'América do Norte e Central', title: 'Major League Soccer', wealth: 1.3, names: ENGLISH, foreign: ['BRA', 'ARG', 'MEX', 'ENG'] },
-  KOR: { name: 'Coreia do Sul', confederation: 'Ásia', title: 'K League 1 da Coreia do Sul', wealth: .5, names: KOREAN, foreign: ['BRA', 'CRO', 'COL'] },
+  KOR: { name: 'Coreia do Sul', confederation: 'Ásia', title: 'K League 1 da Coreia do Sul', second: 'K League 2 da Coreia do Sul', wealth: .5, names: KOREAN, foreign: ['BRA', 'CRO', 'COL'] },
 };
 /** As que atravessam o ano, com o nome da liga no regulamento. */
 const FAR_ABOUT: Readonly<Record<string, Omit<About, 'title'>>> = {
@@ -68,4 +68,5 @@ export const FAR = regulations.WORLD_AUTUMN.map((n) => ({ ...n, ...FAR_ABOUT[n.c
 /** Estado ou província dos clubes da MLS: diz a divisão e a conferência de cada um. */
 export const MLS_STATE: Readonly<Record<string, string>> = { 'cf-montreal': 'QC', 'new-england-revolution': 'MA', 'new-york-city-fc': 'NY', 'new-york-red-bulls': 'NJ', 'philadelphia-union': 'PA', 'toronto-fc': 'ON', 'atlanta-united-fc': 'GA', 'charlotte-fc': 'NC', 'd-c-united': 'DC', 'inter-miami-cf': 'FL', 'orlando-city-sc': 'FL', 'nashville-sc': 'TN', 'chicago-fire-fc': 'IL', 'fc-cincinnati': 'OH', 'columbus-crew': 'OH', 'sporting-kansas-city': 'MO', 'st-louis-city-sc': 'MO', 'minnesota-united-fc': 'MN', 'austin-fc': 'TX', 'fc-dallas': 'TX', 'houston-dynamo-fc': 'TX', 'los-angeles-fc': 'CAS', 'la-galaxy': 'CAS', 'san-diego-fc': 'CAS', 'colorado-rapids': 'CO', 'portland-timbers': 'OR', 'real-salt-lake': 'UT', 'seattle-sounders-fc': 'WA', 'san-jose-earthquakes': 'CAN', 'vancouver-whitecaps-fc': 'BC' };
 /** A primeira divisão desses países, com clubes do catálogo e elencos inventados. */
-export const WORLD = [...regulations.WORLD_CALENDAR, { code: 'USA', league: regulations.MLS_SPRINT }].map((n) => ({ ...n, ...ABOUT[n.code]! }));
+const PLAYED: readonly regulations.CalendarLeague[] = [...regulations.WORLD_CALENDAR, { code: 'USA', league: regulations.MLS_SPRINT }];
+export const WORLD = PLAYED.map((n) => ({ ...n, ...ABOUT[n.code]!, secondTitle: ABOUT[n.code]!.second, second: n.second }));

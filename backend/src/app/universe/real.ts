@@ -258,13 +258,15 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   const world = WORLD.map((n) => {
     const all = entrants(n.code, n.league.name, SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
     if (all.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${all.length} clubes`);
-    return { ...n, index: country(n.code), clubs: all };
+    const lower = n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [];
+    if (lower.length !== (n.second?.league.pools['clubes'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
+    return { ...n, index: country(n.code), top: all, clubs: [...all, ...lower], lower };
   });
   // As de outros continentes que atravessam o ano, já em andamento.
   const far = FAR.map((n) => {
     const all = entrants(n.code, n.list, SEASON).filter(isListed);
     if (all.length !== n.first.pools['clubes']) throw new Error(`${n.first.name}: ${all.length} clubes`);
-    return { ...n, index: country(n.code), clubs: all };
+    return { ...n, index: country(n.code), clubs: all, lower: [] as ListedClub[] };
   }), abroadToo = [...world, ...far];
   // Quem está nos torneios da Uefa e vem de um país cuja liga o jogo ainda não disputa.
   const uefa = UEFA.map((t) => ({ ...t, clubs: entrants('UEFA', t.competition, SEASON, 'fase_liga') }));
@@ -304,9 +306,11 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     // Uma cultura de nomes para cada origem, a do país primeiro.
     const namesOf = (code: string): NamePool => (code === HOME ? BRAZILIAN : europe.find((x) => x.code === code)?.names ?? GUESTS[code]?.names ?? abroadToo.find((x) => x.code === code)?.names ?? SPANISH);
     const pools = [n.names, ...n.foreign.map(namesOf)].map((pool, i) => ({ pool, confederation: countries[from[i]!]!.confederation }));
+    const second = new Set(n.lower.map((c) => c.id));
     for (const c of n.clubs) {
+      const low = second.has(c.id);
       ids.set(c.id, clubs.length);
-      enlist(c, { country: n.index, tier: 1, wealth: n.wealth, origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
+      enlist(c, { country: n.index, tier: low ? 2 : 1, wealth: n.wealth * (low ? .75 : 1), origins: pools, from, name: taken.get(plain(c.name))! > 1 ? `${c.name} (${n.code})` : c.name });
     }
   }
   const byStrength = (a: number, b: number): number => clubs[b]!.reputation - clubs[a]!.reputation || a - b;
@@ -333,7 +337,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
         return { country: n.index, name: n.first.name, category: 'men_first', tier: 1, clubs: n.clubs.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.first,
           underway: { played: (r?.results ?? []).map(([h, a, x, y]) => [ids.get(h)!, ids.get(a)!, x, y]), deductions: (r?.deductions ?? []).map(([c, points]) => [ids.get(c)!, points]) } };
       }),
-      ...world.map((n): LeaguePlan => ({ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.clubs.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league }))],
+      ...world.flatMap((n): LeaguePlan[] => [{ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.top.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league },
+        ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: n.lower.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.second.league }] : [])])],
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } }))),

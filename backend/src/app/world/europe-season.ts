@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { linkAward, regulations } from '../../modules/competitions/contract.ts';
-import { openCupSeason, openStagedSeason } from './divisions.ts';
+import { regulations } from '../../modules/competitions/contract.ts';
+import { deciderSwap, openCupSeason, openDecider, openStagedSeason } from './divisions.ts';
 import { openNextUefa } from './uefa.ts';
 
 const { EUROPE, EUROPE_CUPS, AUTUMN_SINGLE } = regulations;
@@ -16,19 +16,6 @@ const editions = async (tx: Tx, c: Country, season: string, names: readonly stri
 const namesOf = (e: regulations.EuropeanCountry): string[] => [e.first.name, e.second.name, ...(e.playoff ? [e.playoff.regulation.name] : [])];
 /** O regulamento da temporada: a versão mais nova que já vale. */
 const current = (r: regulations.Published, season: string): regulations.Published => regulations.REGULATIONS.filter((x) => x.name === r.name && x.version <= Number(season)).sort((a, b) => b.version - a.version)[0] ?? r;
-
-/** O mata-mata entre a primeira e a segunda divisão, à espera de quem vai a ele. Chamar com as duas já abertas. */
-export async function openDecider(tx: Tx, c: Country, season: string): Promise<number> {
-  const e = EUROPE.find((x) => x.code === c.code);
-  if (!e?.playoff) return 0;
-  const [first, second] = await editions(tx, c, season, [e.first.name, e.second.name]), { regulation, from } = e.playoff;
-  if (!first || !second) return 0;
-  const made = await openCupSeason(tx, { ...c, name: regulation.name, season, regulation, pools: {}, decider: true, drawSeed: BigInt(seedOf(c.seed, 'competitions', `${c.code}:${regulation.name}:${season}`)) });
-  if (!made.created) return 0;
-  await linkAward(tx, first.id, from.primeira, made.editionId, 'primeira');
-  await linkAward(tx, second.id, from.segunda, made.editionId, 'segunda');
-  return 1;
-}
 
 /** As copas da temporada, com os clubes das duas divisões dela e, atrás, os que existem sem divisão. Equipe B não joga. Chamar com as duas já abertas. */
 async function openCups(tx: Tx, c: Country, season: string, cups: readonly regulations.EuropeanCup[]): Promise<number> {
@@ -85,11 +72,8 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
       `SELECT s.team_id team, s.outcome, n.pool FROM competitions.final_standing s JOIN competitions.entry n ON n.edition_id = s.edition_id AND n.team_id = s.team_id WHERE s.edition_id = $1 ORDER BY s.position`, [id])).rows;
     const [top, low] = [await table(first.id), await table(second.id)], down = top.filter((t) => t.outcome === 'relegated').map((t) => t.team), up = low.filter((t) => t.outcome === 'promoted').map((t) => t.team);
     if (decider) {
-      // Só troca de divisão se o clube da segunda ganhou.
-      const { rows: [r] } = await tx.query<{ winner: string; pool: string; holder: string }>(
-        `SELECT e.champion_team_id winner, n.pool, (SELECT h.team_id FROM competitions.entry h WHERE h.edition_id = e.id AND h.pool = 'primeira') holder
-         FROM competitions.edition e JOIN competitions.entry n ON n.edition_id = e.id AND n.team_id = e.champion_team_id WHERE e.id = $1`, [decider.id]);
-      if (r!.pool === 'segunda') { up.push(r!.winner); down.push(r!.holder); }
+      const swap = await deciderSwap(tx, decider.id);
+      if (swap) { up.push(swap.up); down.push(swap.down); }
     }
     if (up.length !== down.length) throw new Error(`${k.code} ${season}: ${up.length} sobem e ${down.length} caem`);
     const reserves = low.filter((t) => t.pool === 'reservas').map((t) => t.team), stay = low.map((t) => t.team).filter((t) => !up.includes(t) && !reserves.includes(t));

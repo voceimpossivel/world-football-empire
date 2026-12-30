@@ -144,5 +144,5 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   const first = (await db.query<{ d: string }>(`SELECT min(world_day)::text d FROM calendar.fixture WHERE edition_id = $1`, [await edition('Liga dos Campeões da UEFA', '2028')])).rows[0]!.d;
   assert.ok(first >= '2027-09-01' && first <= '2027-09-30', first);
   // O mata-mata entre divisões não é título de ninguém.
-  assert.equal((await db.query('SELECT 1 FROM competitions.competition WHERE decider')).rowCount, 4);
+  assert.equal((await db.query('SELECT 1 FROM competitions.competition WHERE decider')).rowCount, 7);
 });
