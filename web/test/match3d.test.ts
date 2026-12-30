@@ -498,3 +498,13 @@ test('estádio: lado sem número de anéis acompanha os outros, e canto aberto n
   const open = layoutOf(pitch, { name: 'B', capacity: 45000, plan: plan('open', true, null) });
   assert.ok(Math.abs(open.places / 45000 - 1) < 0.08, String(open.places));
 });
+
+test('quem protege a bola abre o braço para o lado do rival e abaixa o corpo', () => {
+  const file = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), player = readPlayer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+  const pose = (guard: { x: number; y: number; w: number } | null) => { const m = new Motion(player); for (let i = 0; i < 40; i++) m.step({ dt: 1 / 60, game: 1 / 60, vx: 0, vy: 0, bx: 0, by: -1, keeper: false, action: null, aim: null, px: 0, py: 0, guard }); return m; };
+  const free = pose(null), left = pose({ x: 1, y: 0, w: 1 }), right = pose({ x: -1, y: 0, w: 1 }), arm = (m: Motion, n: string) => { const i = player.bones.findIndex((b) => b.name === n) * 4; return [...m.quat.slice(i, i + 4)]; };
+  const moved = (m: Motion, n: string) => 1 - Math.abs(arm(m, n).reduce((t, x, k) => t + x * arm(free, n)[k]!, 0));
+  assert.ok(left.hips[1]! < free.hips[1]! - 0.02);
+  assert.ok(moved(left, 'armL') + moved(left, 'armR') > 0.02 && moved(right, 'armL') + moved(right, 'armR') > 0.02);
+  assert.ok((moved(left, 'armL') > moved(left, 'armR')) !== (moved(right, 'armL') > moved(right, 'armR')), 'cada lado usa um braço');
+});
