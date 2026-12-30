@@ -315,8 +315,9 @@ export function generateUniverse(config: UniverseConfig, seed: number | bigint |
     }
     const division = (d: number): number[] => Array.from({ length: config.clubsPerDivision }, (_, i) => first + d * config.clubsPerDivision + i);
     for (let d = 0; d < config.divisions; d++) leagues.push({ country: ci, name: `${ORDINALS[d]} Divisão de ${country.name}`, category: 'men_first', tier: d + 1, clubs: division(d) });
-    leagues.push({ country: ci, name: `Liga Sub-20 de ${country.name}`, category: 'men_u20', tier: 1, clubs: division(0) });
-    leagues.push({ country: ci, name: `Liga Sub-17 de ${country.name}`, category: 'men_u17', tier: 1, clubs: division(0) });
+    // A base de toda divisão joga; quem sobe e desce é o profissional, e ela o acompanha.
+    for (const [category, label] of [['men_u20', 'Sub-20'], ['men_u17', 'Sub-17']] as const) for (let d = 0; d < config.divisions; d++)
+      leagues.push({ country: ci, name: `Liga ${label} de ${country.name}${d ? `, ${ORDINALS[d]} Divisão` : ''}`, category, tier: d + 1, clubs: division(d), slots: 0 });
   }
   return { generator: 1, seed: canonical, config, season: String(year), confederations, countries, clubs, players, leagues, ruleSets: RULES };
 }

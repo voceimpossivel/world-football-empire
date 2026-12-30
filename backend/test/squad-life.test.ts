@@ -77,6 +77,10 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.ok(before.captain && !before.captain.chosen && before.players.some((p) => p.load.minutes28 > 0) && before.players.every((p) => p.injured === (p.risk === null)));
   assert.ok(before.players.some((p) => p.reasons.length > 0) && before.players.every((p) => p.talk.prefers === null && p.role.promised === null));
   for (const p of before.players) if (p.morale !== null && Math.abs(p.morale) < 1) assert.ok(Math.abs(p.reasons.reduce((n, r) => n + r.effect, 0) - p.morale) < .04, p.name);
+  // Quem não entrou em campo jogou zero, e não os 90 minutos. O prazo dos jogos da moral passa dos 28 dias da carga: confere direto no banco.
+  const { rows: played } = await db.query<{ id: string }>('SELECT DISTINCT player_id id FROM academy.match_minutes WHERE minutes > 0'), entered = new Set(played.map((r) => r.id));
+  const unused = before.players.filter((p) => !entered.has(p.playerId) && p.role.games > 0);
+  assert.ok(unused.length > 0 && unused.every((p) => p.role.playedShare === 0 && !p.reasons.some((r) => r.code === 'minutes' && r.effect > 0)), JSON.stringify(unused.map((p) => [p.name, p.role.playedShare])));
   await assert.rejects(squadLife(db, rival, team), code('forbidden'));
 
   const fit = before.players.filter((p) => p.morale !== null), star = fit.find((p) => p.role.sees === 'regular')!, other = fit.find((p) => p !== star && p.playerId !== before.captain!.playerId)!;
