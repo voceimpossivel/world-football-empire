@@ -211,6 +211,8 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   const byStrength = (a: number, b: number): number => clubs[b]!.reputation - clubs[a]!.reputation || a - b;
   const continental = [regulations.LIBERTADORES, regulations.SUDAMERICANA].map((regulation) => ({ name: regulation.name, regulation, pools: Object.fromEntries(Object.keys(regulation.pools).filter((p) => !p.startsWith('libertadores_'))
     .map((pool) => [pool, entrants('CONMEBOL', regulation.name, SEASON, pool).map((c) => ids.get(c.id) ?? place(c, regulation.name)).sort(byStrength)])) }));
+  // Campeões de 2026: Palmeiras, da Libertadores, e Boca Juniors, da Sul-Americana.
+  const recopa: [number, number] = [place({ name: 'Palmeiras' }, regulations.RECOPA.name), ids.get('arg-boca-juniors')!];
   const at = (tier: number): number[] => tiers.flatMap((t, i) => (t === tier ? [i] : [])).sort(byStrength);
   const league = (name: string, category: Category, tier: number, of: number, regulation?: regulations.Published): LeaguePlan => ({
     country: home, name, category, tier, clubs: at(of), slots: 4, ...(regulation ? { regulation } : {}),
@@ -225,6 +227,6 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } })))],
     // Janelas da CBF para 2027, que o jogo repete todo ano: https://abcdoabc.com.br/janela-de-transferencias-de-2027-saiba-as-data/
     windows: [{ country: home, code: 'preseason', opens: '01-04', closes: '03-02' }, { country: home, code: 'midseason', opens: '07-19', closes: '09-10' }],
-    continental, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
+    continental, recopa, names: BRAZILIAN, abroad: { names: SPANISH, countries: abroad.map((n) => n.index) },
   };
 }

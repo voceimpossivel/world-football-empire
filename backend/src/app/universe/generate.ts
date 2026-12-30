@@ -66,6 +66,8 @@ export interface UniversePlan {
   windows?: { country: number; code: string; opens: string; closes: string }[];
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
+  /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
+  recopa?: [number, number];
 }
 
 export const RULES: RuleSetPlan[] = [
