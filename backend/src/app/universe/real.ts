@@ -12,7 +12,7 @@ import { Rng } from './rng.ts';
 import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
 import { EUROPE, resultsOf, UEFA } from './real-europe.ts';
 import { GUESTS } from './real-guests.ts';
-import { factsOf, merit, shaped } from './real-quality.ts';
+import { QUALITY, factsOf, merit, shaped } from './real-quality.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
@@ -94,7 +94,7 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
 /** Quanto do mérito vira nível: o melhor do mundo fica uns dez pontos acima do elenco de um clube gigante. */
 const MERIT = .5;
 
-function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }): (Draft & { origin?: 'public' })[] {
+function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }, /** Se sabe quem mais jogou por ele em 2026. */ covered = false): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
   const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
     const depth = seen.get(p) ?? 0;
@@ -102,7 +102,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
     return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * noise;
   };
   // O mérito separa os atletas do elenco sem mudar a média dele, que continua vindo da reputação do clube: por isso desconta a média dos colegas.
-  const facts = players.map(factsOf), covered = facts.some((f) => f?.regular);
+  const facts = players.map(factsOf);
   // Onde se sabe quem mais jogou em 2026, quem não tem mérito nenhum entra como reserva; o goleiro reserva, mais ainda.
   const unproven = (i: number): number => (!covered || facts[i]?.regular || merit(facts[i], positions[i]!) >= 1 || players[i]!.star ? 0 : positions[i] === 'GK' ? 6 : 3);
   const worth = players.map((p, i) => merit(facts[i], positions[i]!) * MERIT + (p.star ?? 0) - unproven(i));
@@ -110,8 +110,8 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
   const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : r.weighted(FIRST_AGES);
-    // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram).
-    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
+    // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
+    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
     const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0, ...(p.height ? { height: p.height } : {}), ...(facts[i] ? { known: facts[i]!.source ? { noise: .3, wear: .6 } : { noise: .7, wear: .8 } } : covered ? { known: { noise: .5, wear: 1 } } : {}) }, SEASON, BRAZILIAN, scratch);
     return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
@@ -171,7 +171,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     let payroll = 0n;
     for (const category of CATEGORIES) {
       const s = q.fork(category);
-      const drafts = category === 'men_first' ? professionals(s, c.players, mind, country, used) : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
+      const drafts = category === 'men_first' ? professionals(s, c.players, mind, country, used, undefined, undefined, QUALITY.covered.includes(c.name)) : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
       for (const p of sign(s, drafts, mind, category, SEASON)) { players.push(p); payroll += p.contract.wageCents; }
     }
     clubs.push({

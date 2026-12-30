@@ -19,7 +19,7 @@ export interface Facts {
   strong?: string[]; weak?: string[]; foot?: string; source?: string;
   /** O que a página não diz e o assistente acrescentou de conhecimento geral, sem fonte. */ judged?: { strong: string[]; weak: string[] };
 }
-export const QUALITY = data as unknown as { readOn: string; players: Facts[] };
+export const QUALITY = data as unknown as { readOn: string; /** Clubes de que se sabe quem mais jogou em 2026 inteiro. */ covered: string[]; players: Facts[] };
 
 const key = (name: string, birth?: string): string => `${name}|${birth ?? ''}`;
 const known = new Map(QUALITY.players.map((p) => [key(p.name, p.birth), p]));
@@ -62,7 +62,7 @@ export function shaped(attributes: Attributes, f: Facts | undefined, position: P
   add('passing', Math.min(4, (f?.assists ?? 0) * .4 + (f?.passes ? 2 : 0)));
   add('dribbling', (f?.dribbles ?? 0) * 2);
   add('tackling', (f?.tackles ?? 0) * 2);
-  if (position === 'GK') add('goalkeeping', between(((f?.cleanSheets ?? 0) - 5) * .3, 0, 3));
+  if (position === 'GK') add('goalkeeping', between(((f?.cleanSheets ?? 0) - 5) * .15, 0, 1.5));
   for (const a of Object.keys(out) as (keyof Attributes)[]) out[a] = Math.round(between(eased(out[a]), 1, 99));
   return out;
 }

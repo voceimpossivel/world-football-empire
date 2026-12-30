@@ -104,6 +104,7 @@
       {"name": "Kaio Assis", "pos": "GK"}
     ]},
     {"name": "Bahia", "short": "BAH", "tier": 1, "city": "Salvador", "region": "BA", "founded": 1931, "stadium": "Arena Fonte Nova", "capacity": 50052, "reputation": 77, "profile": "investor", "colours": ["#0B4EA2", "#E30613"], "squadAsOf": "2026-12-19", "players": [
+      {"name": "Caio Suassuna", "pos": "FW", "birth": "2007-03-23", "wikidata": "Q139831472"},
       {"name": "Marco Moreno", "pos": "DF", "country": "ESP", "birth": "2001-02-20", "height": 190},
       {"name": "Kanu", "pos": "CB", "birth": "1997-03-07", "height": 186, "wikidata": "Q55364063"},
       {"name": "Nicolás Acevedo", "pos": "DM", "country": "URU", "birth": "1999-04-14", "height": 173, "wikidata": "Q59359855"},
@@ -722,7 +723,6 @@
       {"name": "Alexandre Pena", "pos": "MF"},
       {"name": "Fabrício Isidoro", "pos": "MF", "birth": "1992-01-28", "height": 172, "wikidata": "Q29217753"},
       {"name": "Gian Cabezas", "pos": "MF", "country": "COL", "birth": "2003-01-01", "height": 178, "wikidata": "Q135395422", "byName": true},
-      {"name": "Gustavinho", "pos": "MF", "birth": "2001-10-29", "height": 174, "wikidata": "Q106641623"},
       {"name": "Ian Luccas", "pos": "MF", "birth": "2003-02-11", "height": 184, "wikidata": "Q116780489"},
       {"name": "João Miguel", "pos": "MF"},
       {"name": "Jota", "pos": "MF"},
@@ -934,7 +934,6 @@
       {"name": "Gui Lobo", "pos": "MF", "birth": "1999-10-14"},
       {"name": "Nicolas", "pos": "FW"},
       {"name": "Jhonata Robert", "pos": "FW", "birth": "1999-10-26", "height": 178, "wikidata": "Q84314050"},
-      {"name": "Romarinho", "pos": "FW", "birth": "1994-03-01", "height": 168, "wikidata": "Q39079194"},
       {"name": "Waguininho", "pos": "RW", "birth": "1990-01-30", "height": 178, "wikidata": "Q24857561"},
       {"name": "João Carlos", "pos": "FW", "birth": "1995-03-01", "height": 187, "wikidata": "Q55071920"},
       {"name": "Octávio Henrique", "pos": "DF", "birth": "2005-01-07"},
@@ -1036,6 +1035,9 @@
       {"name": "Murillo Victorio", "pos": "GK", "birth": "2006-10-10"}
     ]},
     {"name": "Inter de Limeira", "short": "ILI", "tier": 2, "city": "Limeira", "region": "SP", "founded": 1913, "stadium": "Major Levy Sobrinho", "capacity": 23475, "reputation": 41, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-29", "players": [
+      {"name": "Danilo Barcelos", "pos": "DF", "birth": "1991-08-17", "wikidata": "Q26132957", "height": 186},
+      {"name": "Marthã", "pos": "MF", "birth": "1997-06-20", "wikidata": "Q56368086", "height": 181},
+      {"name": "Wallison", "pos": "DF", "birth": "2001-07-24", "wikidata": "Q66124767"},
       {"name": "Yan Silva", "pos": "DF"},
       {"name": "Lucas Santos", "pos": "DF"},
       {"name": "Miguel Bianconi", "pos": "FW", "birth": "1992-05-14", "height": 190, "wikidata": "Q6844459"},
@@ -1158,7 +1160,6 @@
       {"name": "Isaque Ferreira", "pos": "FW", "birth": "2008-02-25"},
       {"name": "Felipe Santana", "pos": "DF"},
       {"name": "Alemão", "pos": "DF", "birth": "1990-10-18", "height": 186, "wikidata": "Q35647141"},
-      {"name": "Kayon", "pos": "FW"},
       {"name": "Marco Antônio", "pos": "DM"},
       {"name": "Enzo Bizzotto", "pos": "DM", "yearGuess": 2003},
       {"name": "Lucas Rian", "pos": "FW", "birth": "2000-06-03", "wikidata": "Q123136894"}
@@ -1183,7 +1184,6 @@
       {"name": "Dudu Mosconi", "pos": "MF"},
       {"name": "Edwin Torres", "pos": "FW", "country": "COL", "birth": "1997-11-29", "height": 183, "wikidata": "Q141496085", "byName": true},
       {"name": "Pedro Vilhena", "pos": "MF", "birth": "2002-02-18", "wikidata": "Q123258545"},
-      {"name": "Charles Raphael", "pos": "MF", "birth": "1995-04-10", "wikidata": "Q96354364"},
       {"name": "Vagner", "pos": "GK", "birth": "1986-06-06", "height": 185, "wikidata": "Q7908533"},
       {"name": "Renan Gustavo", "pos": "DF"},
       {"name": "Matheus Trindade", "pos": "MF", "birth": "1996-03-06", "wikidata": "Q27107123"},
@@ -1271,7 +1271,6 @@
       {"name": "Habraão", "pos": "DF", "birth": "2001-06-26", "height": 184, "wikidata": "Q112842951"},
       {"name": "Kayky Almeida", "pos": "DF", "birth": "2005-05-01", "wikidata": "Q128788939"},
       {"name": "Felipinho", "pos": "DF", "birth": "1997-01-13", "height": 177, "wikidata": "Q133479748"},
-      {"name": "Rafinha", "pos": "DF"},
       {"name": "Augusto Pucci", "pos": "DF"},
       {"name": "Edson Lucas", "pos": "DF"},
       {"name": "Biel", "pos": "MF", "birth": "2002-03-19", "height": 184, "wikidata": "Q111913161"},

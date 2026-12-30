@@ -1,11 +1,14 @@
 {
   "country": "TJK",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
-    "https://en.wikipedia.org/w/index.php?oldid=1392453991"
+    "https://en.wikipedia.org/w/index.php?oldid=1392453991",
+    "https://imruz.tj/news-of-tajikistan/33557/",
+    "https://avesta.tj/2026/03/12/zherebevka-kalendarya-pervoj-ligi-tadzhikistana-2026-proshla-v-dushanbe/"
   ],
   "competitions": [
-    {"competition": "Higher League", "season": 2026, "tier": 1, "entries": {"clubes": ["tjk-istiklol", "tjk-eskhata", "tjk-istaravshan", "tjk-khujand", "tjk-regar-tadaz", "tjk-vakhsh-bokhtar", "tjk-cska-pamir", "tjk-khosilot-farkhor", "tjk-parvoz", "tjk-ravshan", "tjk-sardor", "tjk-barkchi-hisor"]}}
+    {"competition": "Higher League", "season": 2026, "tier": 1, "entries": {"clubes": ["tjk-istiklol", "tjk-eskhata", "tjk-istaravshan", "tjk-khujand", "tjk-regar-tadaz", "tjk-vakhsh-bokhtar", "tjk-cska-pamir", "tjk-khosilot-farkhor", "tjk-parvoz", "tjk-ravshan", "tjk-sardor", "tjk-barkchi-hisor"]}},
+    {"competition": "First League", "season": 2026, "tier": 2, "entries": {"clubes": ["tjk-panjshir", "tjk-hulbuk", "tjk-rakhsh", "tjk-dushanbe-83", "tjk-shohmansur", "tjk-shodmon", "tjk-rangon", "tjk-isfara", "tjk-sarazm", "tjk-mastchoh", "tjk-saroykamar", "tjk-sarhadchi", "tjk-mohir", "tjk-somon", "tjk-nurek", "tjk-jilikul"]}}
   ],
   "clubs": [
     {"id": "tjk-istiklol", "name": "Istiklol", "short": "ISI", "region": "DU", "city": "Dushanbe", "founded": 2007, "stadium": "Central Republican Stadium", "capacity": 24000, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 37, "wikidata": "Q2350395"},
@@ -19,6 +22,22 @@
     {"id": "tjk-parvoz", "name": "Parvoz", "short": "PAR", "region": "SU", "city": "Khujand", "founded": 2001, "stadium": "Furudgoh Stadium", "capacity": 5000, "colours": ["#0A7A36", "#111111"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q7141380"},
     {"id": "tjk-ravshan", "name": "Ravshan", "short": "RAV", "region": "KT", "city": "Kulob", "founded": 1965, "stadium": "Kulob-Arena", "capacity": null, "colours": ["#C40234", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q766742"},
     {"id": "tjk-sardor", "name": "Sardor", "short": "SAR", "region": "RA", "city": "Tursunzoda", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": null},
-    {"id": "tjk-barkchi-hisor", "name": "Barkchi Hisor", "short": "BAR", "region": "RA", "city": "Hisar", "founded": 2006, "stadium": "Central Stadium", "capacity": 3000, "colours": ["#FFFF00", "#0042FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q5376840"}
+    {"id": "tjk-barkchi-hisor", "name": "Barkchi Hisor", "short": "BAR", "region": "RA", "city": "Hisar", "founded": 2006, "stadium": "Central Stadium", "capacity": 3000, "colours": ["#FFFF00", "#0042FF"], "tier": 1, "ranking": null, "reputation": 32, "wikidata": "Q5376840"},
+    {"id": "tjk-panjshir", "name": "Panjshir", "short": "PAN", "region": null, "city": "Balkh", "founded": 1973, "stadium": "Panjsher Uktam Mamatova", "capacity": 8500, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q21077851"},
+    {"id": "tjk-hulbuk", "name": "Hulbuk", "short": "HUL", "region": null, "city": "Vose", "founded": 1993, "stadium": "Central Stadium", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q25408432"},
+    {"id": "tjk-rakhsh", "name": "Rakhsh", "short": "RAK", "region": null, "city": "Vose", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-dushanbe-83", "name": "Dushanbe-83", "short": "DUS", "region": null, "city": "Dushanbe", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q96377562"},
+    {"id": "tjk-shohmansur", "name": "Shohmansur", "short": "SHO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-shodmon", "name": "Shodmon", "short": "SHD", "region": null, "city": "Hisor", "founded": 1991, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q7499956"},
+    {"id": "tjk-rangon", "name": "Rangon", "short": "RAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-isfara", "name": "Isfara", "short": "ISF", "region": null, "city": "Isfara", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-sarazm", "name": "Sarazm", "short": "SAA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-mastchoh", "name": "Mastchoh", "short": "MAS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q7086870"},
+    {"id": "tjk-saroykamar", "name": "Saroykamar", "short": "SAO", "region": null, "city": null, "founded": 1992, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": "Q7424502"},
+    {"id": "tjk-sarhadchi", "name": "Sarhadchi", "short": "SAH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-mohir", "name": "Mohir", "short": "MOH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-somon", "name": "Somon", "short": "SOM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-nurek", "name": "Nurek", "short": "NUR", "region": null, "city": "Nurek", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null},
+    {"id": "tjk-jilikul", "name": "Jilikul", "short": "JIL", "region": null, "city": "Jilikul", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 28, "wikidata": null}
   ]
 }
