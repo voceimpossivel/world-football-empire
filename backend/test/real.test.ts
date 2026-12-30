@@ -7,6 +7,7 @@ import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, LOWER, placeSquad, REAL, REAL_U20, realUniverse, STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
+import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
 import { EUROPE, SINGLE } from '../src/app/universe/real-europe.ts';
 import { NEIGHBOURS } from '../src/app/universe/real-neighbours.ts';
 import { clubProfile } from '../src/modules/clubs/contract.ts';
@@ -99,6 +100,27 @@ test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, s
       assert.ok([...POSITIONS, 'DF', 'MF', 'FW'].includes(p.pos) && countries.has(p.country ?? 'BRA') && !club.players.some((x) => x.birth === p.birth), p.name);
     }
   }
+});
+
+test('força dos clubes: vem dos pontos de 2024 a 2026, e quem pontuou mais tem elenco mais forte', () => {
+  const names = new Set(REAL.clubs.map((c) => c.name)), last = STANDINGS.seasons[0]!, gaps: number[] = [];
+  for (const s of STANDINGS.seasons) {
+    assert.deepEqual([Object.keys(s.first).length, Object.keys(s.second).length], [20, 20]);
+    for (const other of STANDINGS.seasons) if (Math.abs(other.year - s.year) === 1) for (const [club, points] of Object.entries(s.second)) if (club in other.first) gaps.push(points - other.first[club]!);
+  }
+  assert.equal(gaps.length, 16);
+  assert.equal(Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length), DIVISION_GAP);
+  // Dos 40 de 2027, só os quatro que subiram da C não estavam nas duas divisões em 2026.
+  assert.deepEqual([...names].filter((n) => !(n in last.first) && !(n in last.second)).sort(), ['Ferroviária', 'Inter de Limeira', 'Maringá', 'Santa Cruz']);
+  assert.equal(Object.keys(last.first).filter((n) => !names.has(n)).length, 0);
+  // Média dos onze melhores de linha, pela soma dos atributos que não são de goleiro.
+  const level = (name: string): number => {
+    const outfield = ATTRIBUTES.filter((a) => a !== 'goalkeeping');
+    const all = pros(REAL.clubs.findIndex((c) => c.name === name)).map((p) => outfield.reduce((n, a) => n + p.attributes[a], 0) / outfield.length).sort((x, y) => y - x).slice(0, 11);
+    return all.reduce((x, y) => x + y, 0) / all.length;
+  };
+  assert.ok(strengthOf('Flamengo') > strengthOf('São Paulo') && strengthOf('São Paulo') > strengthOf('Coritiba') && pointsOf('Botafogo') > pointsOf('Internacional'));
+  assert.ok(level('Flamengo') > level('São Paulo') && level('São Paulo') > level('Vila Nova') && level('Vila Nova') > level('Inter de Limeira'));
 });
 
 test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhecido nem pessoa em dois elencos', () => {

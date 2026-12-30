@@ -14,6 +14,7 @@ import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts'
 import { EUROPE, resultsOf, SINGLE, UEFA } from './real-europe.ts';
 import { GUESTS } from './real-guests.ts';
 import { QUALITY, factsOf, merit, shaped } from './real-quality.ts';
+import { strengthOf } from './real-strength.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
@@ -105,7 +106,7 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
     seen.set(p, depth + 1);
     return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * noise;
   };
-  // O mérito separa os atletas do elenco sem mudar a média dele, que continua vindo da reputação do clube: por isso desconta a média dos colegas.
+  // O mérito separa os atletas do elenco sem mudar a média dele, que vem da força do clube: por isso desconta a média dos colegas.
   const facts = players.map(factsOf);
   // Onde se sabe quem mais jogou em 2026, quem não tem mérito nenhum entra como reserva; o goleiro reserva, mais ainda.
   const unproven = (i: number): number => (!covered || facts[i]?.regular || merit(facts[i], positions[i]!) >= 1 || players[i]!.star ? 0 : positions[i] === 'GK' ? 6 : 3);
@@ -199,7 +200,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
       const s = q.fork(category);
       const invented = category === 'men_first' ? [] : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
       const real = category === 'men_u20' ? REAL_U20.find((x) => x.club === c.name)?.players : undefined;
-      const drafts = category === 'men_first' ? professionals(s, c.players, mind, country, used, undefined, undefined, QUALITY.covered.includes(c.name)) : real ? under20(s, invented, real, mind, country) : invented;
+      const drafts = category === 'men_first' ? professionals(s, c.players, { ...mind, reputation: strengthOf(c.name), profile: 'traditional' }, country, used, undefined, undefined, QUALITY.covered.includes(c.name)) : real ? under20(s, invented, real, mind, country) : invented;
       for (const p of sign(s, drafts, mind, category, SEASON)) { players.push(p); payroll += p.contract.wageCents; }
     }
     clubs.push({
