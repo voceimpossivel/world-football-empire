@@ -9448,6 +9448,13 @@
                       }
                     ]
                   },
+                  "surface": {
+                    "type": "string",
+                    "enum": [
+                      "grass",
+                      "synthetic"
+                    ]
+                  },
                   "source": {
                     "type": [
                       "string",
@@ -9531,6 +9538,7 @@
                   "region",
                   "openedYear",
                   "plan",
+                  "surface",
                   "source",
                   "owner",
                   "tenure",

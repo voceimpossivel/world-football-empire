@@ -238,7 +238,7 @@ const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().posi
 export const ClubStadium = z.strictObject({
   currentDay: day, canManage: z.boolean(),
   home: z.strictObject({
-    ...ground, region: z.string().nullable(), openedYear: z.int().nullable(), plan: shape, source: z.string().nullable(),
+    ...ground, region: z.string().nullable(), openedYear: z.int().nullable(), plan: shape, surface: z.enum(['grass', 'synthetic']), source: z.string().nullable(),
     owner: z.strictObject({ kind: z.enum(['club', 'public', 'private']), name: z.string() }).nullable(), tenure: z.enum(TENURES), rentPercent: z.number(),
     others: z.array(z.strictObject({ clubId: id, name: z.string(), tenure: z.enum(TENURES) })),
   }).nullable(),
