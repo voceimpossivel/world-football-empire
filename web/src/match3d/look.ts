@@ -19,7 +19,7 @@ const HAIRS = ['#15110f', '#15110f', '#1f1712', '#2d2018', '#4a3320', '#7a5a34']
 const cut = (top: number, side: number, back: number, curl: number, fade: number, recede = 0, cover = 1): Cut => ({ top, side, back, curl, fade, recede, cover });
 /** Cortes comuns em campo. */
 export const CUTS = {
-  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.0032, 0.002, 0.002, 0, 0.1), buzz: cut(0.004, 0.002, 0.002, 0.2, 0.5), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.012, 0.0025, 0.0025, 0.15, 0.7), quiff: { ...cut(0.019, 0.004, 0.005, 0.05, 0.5), lift: 1 },
+  bald: cut(0, 0, 0, 0, 0, 0, 0), shaved: cut(0.0032, 0.002, 0.002, 0, 0.1), buzz: cut(0.004, 0.0014, 0.0014, 0.2, 0.9), short: cut(0.013, 0.006, 0.007, 0.1, 0.15), crop: cut(0.012, 0.0025, 0.0025, 0.15, 0.7), quiff: { ...cut(0.019, 0.004, 0.005, 0.05, 0.5), lift: 1 },
   /** Lados raspados. */ fade: { ...cut(0.013, 0.0012, 0.0012, 0.1, 1), lift: 0.6 }, fringe: { ...cut(0.021, 0.008, 0.008, 0.1, 0.35), fringe: 1 }, parted: { ...cut(0.0185, 0.0035, 0.004, 0.05, 0.75), lift: 0.45, sweep: 1 }, curls: cut(0.0135, 0.0075, 0.007, 0.8, 0.35),
   full: cut(0.022, 0.014, 0.018, 0.15, 0), curlyTop: cut(0.0185, 0.0026, 0.0035, 0.9, 0.75), afroShort: cut(0.0105, 0.0058, 0.006, 0.8, 0.3), afro: cut(0.045, 0.036, 0.036, 0.85, 0), receding: cut(0.004, 0.005, 0.006, 0.1, 0.1, 0.02, 0.85),
   long: { ...cut(0.014, 0.012, 0.016, 0.1, 0), drop: 0.1 }, bun: { ...cut(0.004, 0.003, 0.004, 0.05, 0), bun: 0.04 }, topKnot: { ...cut(0.006, 0.002, 0.002, 0.1, 0.8), bun: 0.036 },

@@ -117,14 +117,14 @@ if (part == 6 || part == 4) {
     tone = mix(tone, maneAt(vRest), clamp(max(much * 0.93, rough_ * 0.8), 0.0, 1.0)); tone = mix(tone, uBrows, clamp(smoothstep(0.42 - 0.40 * uBrow, 0.62 - 0.42 * uBrow, f.b), 0.0, 0.9)); rough = 0.6;
 #else
     float ax = abs(vRest.x), clip_ = length(vec2((ax - 0.0303) / 0.0165, (vRest.y - 1.687) / 0.0075));
-    float photo = (texture2D(uLines, vAtlas * THIRD).r - 0.502) * 2.0, fine = photo * (0.34 + 0.45 * uAge * uAge), pore = noise(vRest * 1500.0) - 0.5;
+    float photo = (texture2D(uLines, vAtlas * THIRD).r - 0.502) * 2.0, fine = photo * (0.20 + 0.62 * uAge * uAge), pore = noise(vRest * 1500.0) - 0.5;
     // Perto da emenda do pescoço, as duas peles vão para o mesmo tom liso.
     float neck = (1.0 - smoothstep(1.628, 1.672, vRest.y)) * (1.0 - smoothstep(0.095, 0.125, vRest.z));
     // Sangue mais perto da pele nas bochechas, no nariz e nas orelhas; olheira; manchas largas, diferentes em cada um.
     float cheek = exp(-pow(length(vec2((ax - 0.043) / 0.024, (vRest.y - 1.655) / 0.02)), 2.0)) * smoothstep(0.08, 0.12, vRest.z), nose = exp(-pow(length(vec2(vRest.x / 0.016, (vRest.y - 1.65) / 0.014)), 2.0)) * smoothstep(0.155, 0.17, vRest.z), ear = smoothstep(0.074, 0.084, ax) * smoothstep(1.63, 1.65, vRest.y), under = exp(-pow(length(vec2((ax - 0.029) / 0.017, (vRest.y - 1.674) / 0.007)), 2.0)) * smoothstep(0.1, 0.13, vRest.z);
     float patches = noise(vRest * 70.0 + uSeed * 37.0) * 0.6 + noise(vRest * 210.0 + uSeed * 11.0) * 0.4 - 0.5, red = (cheek * 0.6 + nose * 0.45 + ear * 0.7) * (0.6 + 0.8 * fract(uSeed * 7.0));
     vec3 skin = mix(d, vec3(0.97, 0.94, 0.87), neck);
-    skin *= mix(vec3(1.0), mix(vec3(1.05, 0.82, 0.78), vec3(1.05, 0.9, 0.86), uDark), clamp(red, 0.0, 1.0) * 0.75) * mix(vec3(1.0), vec3(0.86, 0.80, 0.84), under * (0.35 + 0.65 * uAge));
+    skin *= mix(vec3(1.0), mix(vec3(1.05, 0.82, 0.78), vec3(1.05, 0.9, 0.86), uDark), clamp(red, 0.0, 1.0) * 0.75) * mix(vec3(1.0), vec3(0.86, 0.80, 0.84), under * (0.12 + 0.75 * uAge));
     skin *= 1.0 + (patches * vec3(0.10, 0.16, 0.18) + fine * vec3(0.95, 1.2, 1.3) + pore * 0.09) * (1.0 - neck);
     // Três faixas do rosto: testa dourada, meio corado, queixo mais frio. O sol pega mais no alto da testa, no nariz e nas maçãs.
     float brow_ = smoothstep(1.700, 1.722, vRest.y), low_ = 1.0 - smoothstep(1.600, 1.632, vRest.y), front_ = smoothstep(0.06, 0.12, vRest.z), sunny = clamp(cheek * 0.7 + nose * 0.8 + brow_ * front_ * 0.6, 0.0, 1.0);
@@ -137,7 +137,7 @@ if (part == 6 || part == 4) {
     skin *= mix(vec3(1.0), vec3(0.42, 0.33, 0.3), mole * 0.7);
     // Sombra de contato: a luz não chega ao fundo da órbita, ao lado das asas do nariz, às narinas e debaixo do lábio.
     #define PIT(px, py, sx, sy) exp(-pow((ax - (px)) / (sx), 2.0) - pow((vRest.y - (py)) / (sy), 2.0))
-    float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.691, 0.0070, 0.0090) * 0.55 + PIT(0.032, 1.6955, 0.017, 0.0045) * 0.40 + PIT(0.030, 1.6765, 0.014, 0.0040) * 0.22 + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.25 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * (0.12 + 0.3 * uAge);
+    float fore = smoothstep(0.10, 0.13, vRest.z), pit = PIT(0.0165, 1.691, 0.0070, 0.0090) * 0.55 + PIT(0.032, 1.6955, 0.017, 0.0045) * 0.40 + PIT(0.030, 1.6765, 0.014, 0.0040) * (0.06 + 0.26 * uAge) + PIT(0.0205, 1.6435, 0.0028, 0.0075) * 0.25 + PIT(0.0, 1.6325, 0.013, 0.0035) * 0.35 + PIT(0.0, 1.5995, 0.015, 0.0035) * 0.40 + PIT(0.0285 + (1.64 - vRest.y) * 0.35, 1.632, 0.0028, 0.011) * 0.40 * uAge * uAge;
     skin *= mix(vec3(1.0), vec3(0.50, 0.40, 0.38), clamp((1.0 - 0.6 * smoothstep(0.0009, 0.0035, fwidth(vRest.y))) * (pit * 1.35 + PIT(0.0115, 1.668, 0.0040, 0.016) * 0.08 + PIT(0.0072, 1.6395, 0.0036, 0.0022) * 0.9) * fore, 0.0, 1.0));
     // Relevo próprio: o que afunda neste rosto escurece e avermelha, o que salta clareia.
     float sunk = clamp(vHollow.x * 0.8 + vHollow.y * 0.55, -1.0, 1.0) * mix(1.0, 0.5, smoothstep(1.632, 1.645, vRest.y) * (1.0 - smoothstep(0.022, 0.030, ax))) * (1.0 - neck) * smoothstep(1.56, 1.60, vRest.y);
@@ -157,7 +157,7 @@ if (part == 6 || part == 4) {
     float hollow = exp(-pow(length(vec2((ax - 0.047) * 0.80 + (vRest.y - 1.640) * 0.60, 0.0)) / 0.0125, 2.0) - pow(((vRest.y - 1.640) * 0.80 - (ax - 0.047) * 0.60) / 0.024, 2.0)) * smoothstep(0.03, 0.07, vRest.z);
     float bone = exp(-pow((ax - 0.050) / 0.015, 2.0) - pow((vRest.y - 1.6665 - (ax - 0.050) * 0.35) / 0.0065, 2.0)) * smoothstep(0.05, 0.08, vRest.z);
     float corner = smoothstep(1.617, 1.596, vRest.y - max(0.0, ax - 0.03) * 0.55) * smoothstep(0.012, 0.034, ax) * smoothstep(0.02, 0.05, vRest.z), temple = exp(-pow((ax - 0.066) / 0.012, 2.0) - pow((vRest.y - 1.712) / 0.016, 2.0));
-    tone *= mix(vec3(1.0), vec3(0.66, 0.60, 0.58), clamp(hollow * 0.62 + corner * 0.60 + temple * 0.32, 0.0, 0.9)) * (1.0 + 0.10 * bone);
+    tone *= mix(vec3(1.0), vec3(0.66, 0.60, 0.58), clamp(hollow * (0.30 + 0.40 * uAge) + corner * 0.60 + temple * 0.32, 0.0, 0.9)) * (1.0 + 0.10 * bone);
     tone = mix(tone, throat(vRest), neck);
     // Cílios: escuros e cerrados em cima, ralos embaixo.
     float lid = smoothstep(0.1, 0.12, vRest.z) * (1.0 - smoothstep(0.55, 0.95, clip_)), above = smoothstep(1.6865, 1.6885, vRest.y);
@@ -194,17 +194,17 @@ if (part == 6 || part == 4) {
     tone = mix(tone, maneAt(vRest) * mix(0.7 + 0.6 * thread, (0.5 + 0.7 * whisk) * mix(1.0, 0.7, cropped), styled), clamp(max(cover, join_ * 1.1 * mix(0.5, 1.0, root)), 0.0, 0.94));
     // Sobrancelha fio a fio, deitado para fora, mais rala nas pontas.
     // O desenho é de cada um: altura, arco, grossura e comprimento (uArch), com a cauda fina para fora.
-    float along = clamp((ax - 0.0125) / (0.0405 * uArch.w), 0.0, 1.0), ridge = 1.6972 + 0.0035 * uArch.x + (0.0030 + 0.0026 * uArch.y) * sin(3.1416 * pow(along, 1.35) * 0.80) + 0.0016 * along , thick = (0.0032 + 0.0042 * uBrow) * uArch.z * mix(0.80, 1.0, smoothstep(0.0, 0.22, along)) * mix(1.0, 0.32, smoothstep(0.45, 1.0, along));
+    float along = clamp((ax - 0.0125) / (0.0405 * uArch.w), 0.0, 1.0), ridge = 1.6972 + 0.0035 * uArch.x + (0.0019 + 0.0022 * uArch.y) * sin(3.1416 * pow(along, 1.35) * 0.80) + 0.0016 * along , thick = (0.0034 + 0.0048 * uBrow) * uArch.z * mix(0.80, 1.0, smoothstep(0.0, 0.22, along)) * mix(1.0, 0.32, smoothstep(0.45, 1.0, along));
     float slant = vRest.y - ridge, hairs = noise(vec3(ax * 420.0 + slant * 260.0 * (1.0 - along), slant * 1900.0, 1.0)) * 0.6 + noise(vec3(ax * 800.0, slant * 3400.0, 5.0)) * 0.4;
     float brow = (1.0 - smoothstep(0.35, 1.25, abs(slant) / thick + (hairs - 0.5) * 0.6)) * smoothstep(0.0095, 0.0150, ax + (hairs - 0.5) * 0.004) * (1.0 - smoothstep(0.0125 + 0.0385 * uArch.w, 0.0125 + 0.0420 * uArch.w, ax)) * smoothstep(0.06, 0.08, vRest.z) * mix(0.55, 1.0, smoothstep(0.0, 0.30, along)) * (0.72 + 0.45 * smoothstep(0.30, 0.62, hairs));
     tone = mix(tone, mix(uBrows, tone, 0.10) * (0.62 + 0.6 * hairs), clamp(brow * 1.1, 0.0, 0.88) * mix(0.75, 1.0, near_));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
     float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.15; rough = mix(mix(0.70, 0.52, clamp(oily, 0.0, 1.0)) + pore * 0.30 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
     // O relevo dos poros sai da textura lida um passo ao lado: medido entre pontos da tela, ele viraria quadradinhos.
-    vec2 stepX = dFdx(vAtlas), stepY = dFdy(vAtlas); float deep_ = -(0.34 + 0.45 * uAge * uAge) * 2.2 * (1.0 - neck) * (1.0 - max(cover, brow) * 0.6);
+    vec2 stepX = dFdx(vAtlas), stepY = dFdy(vAtlas); float deep_ = -(0.20 + 0.62 * uAge * uAge) * 2.2 * (1.0 - neck) * (1.0 - max(cover, brow) * 0.6);
     slope = vec2(texture2D(uLines, (vAtlas + stepX) * THIRD).r, texture2D(uLines, (vAtlas + stepY) * THIRD).r) * deep_ - texture2D(uLines, vAtlas * THIRD).r * deep_;
     // Relevo de rostos escaneados: pálpebra, asa do nariz, lábios e sulcos. A textura guarda o passo da altura ao longo de u e de v.
-    vec2 rise = (vec2(texture2D(uLines, vAtlas * THIRD + vec2(1.0 / 3.0, 0.0)).r, texture2D(uLines, vAtlas * THIRD + vec2(2.0 / 3.0, 0.0)).r) - 0.502) * 0.6 / 0.0009 * (1.0 - neck) * (1.0 - cover * 0.7) * mix(1.0, 0.45 + 0.55 * uAge, exp(-pow(length(vec2((ax - 0.036) / 0.026, (vRest.y - 1.678) / 0.010)), 4.0)));
+    vec2 rise = (vec2(texture2D(uLines, vAtlas * THIRD + vec2(1.0 / 3.0, 0.0)).r, texture2D(uLines, vAtlas * THIRD + vec2(2.0 / 3.0, 0.0)).r) - 0.502) * 0.6 / 0.0009 * (1.0 - neck) * (1.0 - cover * 0.7) * mix(1.0, 0.15 + 0.85 * uAge, exp(-pow(length(vec2((ax - 0.0315 - (1.640 - vRest.y) * 0.35) / 0.0085, (vRest.y - 1.634) / 0.020)), 4.0))) * mix(1.0, 0.25 + 0.75 * uAge, exp(-pow(length(vec2((ax - 0.036) / 0.026, (vRest.y - 1.678) / 0.010)), 4.0)));
     slope += RELIEF * vec2(dot(rise, stepX), dot(rise, stepY));
     bump = (hairs - 0.5) * brow * 0.35 * (1.0 - neck);
 #endif
