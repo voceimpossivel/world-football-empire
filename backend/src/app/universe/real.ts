@@ -5,7 +5,7 @@ import coaches from './real-coaches.json' with { type: 'json' };
 import youth from './real-u20-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
 import {
-  academyBonus, CATEGORIES, clubLevel, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
+  academyBonus, CATEGORIES, clubLevel, DEBT, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
 } from './generate.ts';
 import { plain, type NamePool } from './names.ts';
@@ -175,6 +175,13 @@ const coachOf = (club: string): Pick<ClubPlan, 'coach'> => {
 };
 
 /** Puro: mesma semente, mesmo plano. A semente muda o que é estimado e a base, nunca os clubes nem os nomes dos profissionais. */
+/** Dívida máxima com que um clube do catálogo abre o mundo, em anos de receita. O jogo não empresta mais que RULES.creditLimit. */
+const OPENING_DEBT = .5;
+/** Clubes com mais de 300 milhões de libras de dívida publicada; ver docs/DADOS_REAIS.md. Abrem perto do teto, qualquer que seja o perfil. */
+const KNOWN_DEBTORS: Record<string, readonly string[]> = {
+  ENG: ['Everton', 'Tottenham Hotspur', 'Manchester United', 'Arsenal', 'Liverpool', 'Chelsea', 'Brighton & Hove Albion'], ESP: ['Real Madrid', 'Barcelona'],
+};
+
 /** As Séries C e D não têm equipes de base; os elencos são os de LOWER e, onde falta, inventados. */
 export function realUniverse(seed: number | bigint | string): UniversePlan {
   if (typeof seed === 'number' && !Number.isSafeInteger(seed) || !/^\d{1,19}$/.test(String(seed))) throw new RangeError('a semente deve ser um inteiro não negativo');
@@ -218,7 +225,9 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
   }
   /** Clube do catálogo, só com o time principal: os atletas reais que os arquivos trazem e, onde falta, inventados. */
   const enlist = (c: ListedClub, at: { country: number; tier: number; wealth: number; origins: typeof origins; /** País de cada origem; sem isto, o do clube. */ from?: readonly number[]; name: string }): void => {
-    const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, profile = profileOf(q, c.reputation, at.tier, founded, SEASON);
+    const index = clubs.length, q = root.fork(`club/${c.id}`), founded = c.founded ?? 1980, own = new Rng(`finanças/${c.id}`), profile = profileOf(own, c.reputation, at.tier, founded, SEASON);
+    // O perfil e a dívida são do clube, não do mundo: o mesmo grande não pode abrir um universo quebrado e outro sem dever nada.
+    const owed = KNOWN_DEBTORS[countries[at.country]!.code]?.includes(c.name) ? own.range(.85, 1) * OPENING_DEBT : Math.min(OPENING_DEBT, DEBT[profile] * own.range(.7, 1.3));
     const mind: ClubMind = { index, country: at.country, profile, reputation: c.reputation, tier: at.tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * at.wealth * q.range(.95, 1.05) };
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
@@ -229,7 +238,7 @@ export function realUniverse(seed: number | bigint | string): UniversePlan {
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
     clubs.push({
       country: at.country, name: at.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
-      stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n)), origin: 'public',
+      stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n), owed), origin: 'public',
       // História e treinador são ligados pelo nome, e só os brasileiros têm: há clubes de mesmo nome em outros países.
       ...(c.region ? { region: c.region } : {}), ...(at.country === home ? { ...storyOf(c.name), ...coachOf(c.name) } : {}),
     });

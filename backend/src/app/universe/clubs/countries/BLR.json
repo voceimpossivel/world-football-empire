@@ -1,17 +1,19 @@
 {
   "country": "BLR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1392309779",
-    "https://en.wikipedia.org/w/index.php?oldid=1391306054"
+    "https://en.wikipedia.org/w/index.php?oldid=1391306054",
+    "https://football.by/news/227849"
   ],
   "competitions": [
-    {"competition": "Premier Liga", "season": 2026, "tier": 1, "entries": {"clubes": ["blr-dinamo-minsk", "blr-bate", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-naftan", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal"]}},
+    {"competition": "Premier Liga", "season": 2027, "tier": 1, "inferred": "lista após as repescagens; falta o licenciamento", "entries": {"clubes": ["blr-dinamo-minsk", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal", "blr-niva-dolbizno", "blr-lida"]}},
+    {"competition": "Premier Liga", "season": 2026, "entries": {"clubes": ["blr-dinamo-minsk", "blr-bate", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-naftan", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal"]}},
     {"competition": "Primeira Liga", "season": 2025, "tier": 2, "entries": {"clubes": ["blr-dnepr-mogilev", "blr-baranovichi", "blr-belshina-bobruisk", "blr-lokomotiv-gomel", "blr-abff-u-19", "blr-bumprom-gomel", "blr-niva-dolbizno", "blr-unixlabs-minsk", "blr-lida", "blr-orsha", "blr-volna-pinsk", "blr-slonim-2017", "blr-osipovichi", "blr-ostrovets", "blr-bate-2-borisov", "blr-dinamo-2-minsk", "blr-gomel-2", "blr-minsk-2"]}}
   ],
   "clubs": [
     {"id": "blr-dinamo-minsk", "name": "Dinamo Minsk", "short": "DIM", "region": "HM", "city": "Minsk", "founded": 1927, "stadium": "Dinamo Stadium", "capacity": 22246, "colours": ["#FFFFFF", "#1450A0"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q211477"},
-    {"id": "blr-bate", "name": "BATE", "short": "BAT", "region": "MI", "city": "Borisov", "founded": 1973, "stadium": "Borisov Arena", "capacity": 13126, "colours": ["#F7FF3C", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q191101"},
+    {"id": "blr-bate", "name": "BATE", "short": "BAT", "region": "MI", "city": "Borisov", "founded": 1973, "stadium": "Borisov Arena", "capacity": 13126, "colours": ["#F7FF3C", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 42, "wikidata": "Q191101"},
     {"id": "blr-dinamo-brest", "name": "Dinamo Brest", "short": "DIN", "region": "BR", "city": "Brest", "founded": 1960, "stadium": "OSK Brestsky", "capacity": 10037, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q772725"},
     {"id": "blr-gomel", "name": "Gomel", "short": "GOM", "region": "HO", "city": "Gomel", "founded": 1959, "stadium": "Central Stadium", "capacity": 14307, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q726285"},
     {"id": "blr-dnepr-mogilev", "name": "Dnepr Mogilev", "short": "DNE", "region": "MA", "city": "Mogilev", "founded": 1960, "stadium": "Spartak Stadium", "capacity": 7350, "colours": ["#0033FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q834555"},
@@ -20,7 +22,7 @@
     {"id": "blr-torpedo-belaz", "name": "Torpedo-BelAZ", "short": "TOR", "region": "MI", "city": "Zhodino", "founded": 1961, "stadium": "Torpedo Stadium", "capacity": 6524, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q757109"},
     {"id": "blr-vitebsk", "name": "Vitebsk", "short": "VIT", "region": "VI", "city": "Vitebsk", "founded": 1960, "stadium": "Vitebsky CSK", "capacity": 8144, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q846362"},
     {"id": "blr-minsk", "name": "Minsk", "short": "MIN", "region": "HM", "city": "Minsk", "founded": 2006, "stadium": "Traktar Stadium", "capacity": 5600, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q594092"},
-    {"id": "blr-naftan", "name": "Naftan", "short": "NAF", "region": "VI", "city": "Novopolotsk", "founded": 1963, "stadium": "Atlant Stadium", "capacity": 4522, "colours": ["#000060", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q840765"},
+    {"id": "blr-naftan", "name": "Naftan", "short": "NAF", "region": "VI", "city": "Novopolotsk", "founded": 1963, "stadium": "Atlant Stadium", "capacity": 4522, "colours": ["#000060", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 40, "wikidata": "Q840765"},
     {"id": "blr-slavia", "name": "Slavia", "short": "SLA", "region": "HO", "city": "Mozyr", "founded": 1987, "stadium": "Yunost Stadium", "capacity": 5300, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1165833"},
     {"id": "blr-baranovichi", "name": "Baranovichi", "short": "BAR", "region": "BR", "city": "Baranovichi", "founded": 1945, "stadium": "Lokomotiv Stadium", "capacity": 3749, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q2496995"},
     {"id": "blr-belshina-bobruisk", "name": "Belshina Bobruisk", "short": "BEL", "region": "MA", "city": "Bobruisk", "founded": 1976, "stadium": "Spartak Stadium", "capacity": 3700, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q756110"},
@@ -29,9 +31,9 @@
     {"id": "blr-lokomotiv-gomel", "name": "Lokomotiv Gomel", "short": "LOK", "region": "HO", "city": "Gomel", "founded": 2008, "stadium": "Lokomotiv Stadium", "capacity": 8000, "colours": ["#FFFFFF", "#0033FF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q13033195"},
     {"id": "blr-abff-u-19", "name": "ABFF U-19", "short": "ABF", "region": "HM", "city": "Minsk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q124856135"},
     {"id": "blr-bumprom-gomel", "name": "Bumprom Gomel", "short": "BUM", "region": "HO", "city": "Gomel", "founded": 2016, "stadium": "SDYuShOR-6 Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q51838185"},
-    {"id": "blr-niva-dolbizno", "name": "Niva Dolbizno", "short": "NIV", "region": "BR", "city": "Doŭbizna", "founded": 2005, "stadium": "City Stadium", "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 25, "wikidata": "Q106702741"},
+    {"id": "blr-niva-dolbizno", "name": "Niva Dolbizno", "short": "NIV", "region": "BR", "city": "Doŭbizna", "founded": 2005, "stadium": "City Stadium", "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q106702741"},
     {"id": "blr-unixlabs-minsk", "name": "Unixlabs Minsk", "short": "UNI", "region": "HM", "city": "Minsk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 25, "wikidata": null},
-    {"id": "blr-lida", "name": "Lida", "short": "LID", "region": "HR", "city": "Lida", "founded": 1962, "stadium": "Yunost Stadium", "capacity": 2870, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q2134369"},
+    {"id": "blr-lida", "name": "Lida", "short": "LID", "region": "HR", "city": "Lida", "founded": 1962, "stadium": "Yunost Stadium", "capacity": 2870, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q2134369"},
     {"id": "blr-orsha", "name": "Orsha", "short": "ORS", "region": "VI", "city": "Orsha", "founded": 1951, "stadium": "City Stadium", "capacity": 2852, "colours": ["#FFFFFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q2590293"},
     {"id": "blr-volna-pinsk", "name": "Volna Pinsk", "short": "VOL", "region": "BR", "city": "Pinsk", "founded": 1987, "stadium": "Volna Stadium", "capacity": 3100, "colours": ["#FFFFFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 24, "wikidata": "Q2498749"},
     {"id": "blr-slonim-2017", "name": "Slonim-2017", "short": "SLO", "region": "HR", "city": "Slonim", "founded": 2010, "stadium": "Yunost Stadium", "capacity": 2220, "colours": ["#FFFFFF", "#0000FF"], "tier": 2, "ranking": null, "reputation": 23, "wikidata": "Q4423940"},

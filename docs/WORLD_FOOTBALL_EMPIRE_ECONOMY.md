@@ -112,6 +112,8 @@ Em 30 anos houve 33 acordos: 18 cumpridos e 15 rompidos. A média e a dispersão
 
 A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já crescia, cresce um pouco mais: 3 pontos a mais em cinco anos. Foi uma semente só, com as 14 primeiras ligas da Europa e sem as dez seguintes.
 
+Com a casa de mais 220 clubes, uma temporada medida do mesmo jeito (2027, `dc5df7a` contra `27afbef`): receita de 68,2 para 68,4 bilhões, caixa de 25,5% para 25,8% da receita e clubes no vermelho de 76 para 70. Diferença pequena, de uma semente só.
+
 ### 25 temporadas com o motor real
 
 Regras do `main` em `da18c51`, 14.448 partidas, nenhum universo parou. Dados em `docs/load/temporadas-25-da18c51.json`; a primeira medição, com regras anteriores, em `temporadas-25.json`. A, B e C têm 2 países e divisões de 4 clubes; D tem 1 país e divisões de 8. Todos têm 16 clubes.
@@ -340,3 +342,22 @@ Com México, Noruega, Suécia e Coreia do Sul (930 clubes, semente 7, motor de t
 Com as 14 ligas da Europa do Leste, da Ásia, da Austrália e da África (1.144 clubes, semente 7, motor de teste, até 05/01/2028), 22 dos 218 clubes delas terminaram 2027 em aperto, três em cada uma destas: Arábia Saudita, Emirados e África do Sul. Entre os brasileiros sem divisão, são 30 de 75. Os 79 campeonatos de 2027 acabaram, e nenhum clube jogou com menos de três dias de descanso. A maior distância entre a data-base e o jogo foi de 14 dias, na final da Liga Europa.
 
 Com a Major League Soccer e as seleções (1.174 clubes, mesma semente e motor, até 05/01/2028), 2 ou 3 dos 30 clubes da liga terminaram em aperto, conforme a data da medida, e 30 dos 75 brasileiros sem divisão. Os campeonatos de 2027 acabaram, nenhum clube jogou com menos de três dias de descanso, e o maior atraso, de 14 dias, continua na 3ª e na 4ª fase da Copa do Brasil. É uma simulação só, com placar sorteado.
+
+### Abertura do mundo real: o mesmo clube, a mesma situação
+
+O perfil financeiro dos clubes do catálogo (todos menos os das Séries A e B) era sorteado a cada mundo, e a dívida saía dele. O Bayern abria um mundo
+devendo 1,01 bilhão e outro devendo 10 milhões. Agora o perfil e a dívida são do clube, com teto de meio ano de receita. O jogo empresta até 0,6
+(`RULES.creditLimit`), então ninguém mais abre devendo o que ele próprio não emprestaria.
+
+Folha de abertura sobre a que o clube sustenta, em dois mundos (`financialHealth` no primeiro dia):
+
+| Clube | Antes | Depois |
+|---|---|---|
+| Aston Villa | 171% e 99% | 109% e 106% |
+| Villarreal | 227% e 106% | 77% e 77% |
+| Benfica | 141% e 315% | 121% e 120% |
+| Everton | 119% e 231% | 137% e 140% |
+| Tottenham | 63% e 69% | 72% e 67% |
+
+Entre os 1.272 pares clube e mundo de fora do Brasil, os que abrem acima de 130% caem de 419 para 317. Os que sobram são quase todos clubes pequenos, por
+outra causa ainda não corrigida. As Séries A e B não mudaram: a dívida do Corinthians ainda varia de um mundo para outro.
