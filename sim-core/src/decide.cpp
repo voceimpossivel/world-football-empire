@@ -9,6 +9,10 @@
 namespace wfe {
 
 constexpr double kCarryCost = 0.0015, kTurnCost = 0.004;  // em gols: conduzir sem ganhar nada vale menos que passar
+constexpr double kScramble = 0.01;  // em gols: o que vale a bola disputada na área em um escanteio
+constexpr double kHeader = 0.7;    // o que uma cabeçada vale perto do mesmo chute com o pé
+constexpr double kFree = 0.0;  // s de vantagem que ele dá ao companheiro sobre o marcador
+constexpr double kLongShot = 0.010;  // em gols: quanto o chute livre de longe, mesmo errado, dói menos que perder a bola
 constexpr double kWary = 0.05;  // s de folga a mais que ele quer no passe: o rival estica a perna
 constexpr double kMomentum = 0.3;
 
@@ -144,7 +148,7 @@ double Match::passSafety(int t, int i, int j, Vec3 to, double v0, bool lofted, d
   double theirs = 1e9;
   for (int o = 0; o < kOnPitch; ++o) theirs = std::min(theirs, timeTo(1 - t, o, to));
   const double arrive = std::max(mine, time);
-  margin = std::min(margin, theirs - arrive + (lofted ? -0.05 : 0.15));
+  margin = std::min(margin, theirs - arrive + (lofted ? -0.05 : kFree));
   if (mine > time + 1.2) margin = std::min(margin, 0.5 - (mine - time - 1.2));  // corre demais e a bola vai embora
   const PlayerSpec& p = spec(t, i);
   const double skill = 0.985 - (0.14 + 0.0055 * dist) * (1.0 - p.passing) - 2.4 * difficulty * (1.05 - p.passing) - (lofted ? 0.22 : 0.0);
@@ -221,7 +225,9 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
         const double ok = passSafety(t, i, j, abs, 0, true, difficulty);
         // Pelo alto o companheiro recebe pior, e na área costuma sobrar a cabeçada.
         const double received = gain > 0.12 ? 0.6 * gain : 0.9 * gain;
-        offer({Option::Loft, ok * received + (1 - ok) * loss, abs, 0, j, ok, received, loss});
+        // No escanteio, a bola disputada na área ainda sobra para alguém; o toque curto não.
+        const double scramble = kind == Restart::Corner && restart && to.x > halfL() - 13.0 && std::fabs(to.y) < 10.0 ? kScramble : 0.0;
+        offer({Option::Loft, ok * received + (1 - ok) * loss + scramble, abs, 0, j, ok, received + scramble, loss + scramble});
       }
     }
   }
@@ -251,8 +257,10 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
       const double cover = std::fabs(kr.x * path.y - kr.y * path.x) / len;
       const double openSide = keeper.active ? clamp(0.45 + 0.25 * cover, 0.45, 1.6) : 2.0;
       const double base = kind == Restart::Penalty && restart ? 1.0 : chance(at);
-      const double good = base * clear * openSide * (0.55 + 0.75 * p.finishing) * (1.0 - 0.35 * pressure) * (1.0 - 0.45 * difficulty);
-      offer({Option::Shot, good - (1 - good) * (kLoss - 0.005), own(t, aim), 0, -1, good, 1, -(kLoss - 0.005)});
+      const double good = base * clear * openSide * (0.55 + 0.75 * p.finishing) * (1.0 - 0.35 * pressure) * (1.0 - 0.45 * difficulty) * (ball_.pos.z > 1.1 ? kHeader : 1.0);
+      // Um chute de longe errado para longe do próprio gol: sai em tiro de meta, escanteio ou rebote, e o time já está arrumado.
+      const double miss = kLoss - (toGoal > 17.0 && toGoal < 28.0 && !restart ? kLongShot * (1.0 - pressure) * clear : 0.0);
+      offer({Option::Shot, good - (1 - good) * miss, own(t, aim), 0, -1, good, 1, -miss});
     }
   }
   if (restart) return best;
@@ -356,7 +364,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     if (!head && dist < 12) power *= 0.88;
     // Pênalti: bola parada, sem pressa e sem marcação. O erro é bem menor que o de uma finalização em jogo.
     const bool penalty = play_.phase == Phase::Restart && play_.restart == Restart::Penalty;
-    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.02) + (head ? 0.16 : 0.25) * (1.0 - p.finishing);
+    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.045) + (head ? 0.16 : 0.215) * (1.0 - p.finishing);
     const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * std::min(strain, 4.0));
     const double time = dist / (power * 0.93);
     const double aimZ = 0.5 + 1.1 * rng_.unit();
@@ -369,14 +377,14 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     play_.shotTick = tick_;
     play_.shotRead = rng_.gauss() * (0.05 + 1.0 * (1.0 - spec(1 - t, 0).goalkeeping));
     // Cai antes de ver, e só sai da linha depois do toque.
-    if (penalty) play_.shotRead = rng_.gauss() * 4.5, play_.shotTick += 5;
+    if (penalty) play_.shotRead = rng_.gauss() * 5.0, play_.shotTick += 7;
     strike(t, i, {u.x * power, u.y * power, clamp(up, 0.0, power)}, {0, 0, rng_.gauss() * 12}, 0.6);
     return;
   }
 
   if (o.kind == Option::Clear) {
     const Vec3 me = own(t, from);
-    const Vec3 dd = me.x < -halfL() + 9.0 && strain > 1.25 ? own(t, Vec3{-0.35, me.y >= 0 ? 1.0 : -1.0, 0}) : d;
+    const Vec3 dd = me.x < -halfL() + 6.0 && strain > 1.25 ? own(t, Vec3{-0.35, me.y >= 0 ? 1.0 : -1.0, 0}) : d;
     Vec3 v = loftVelocity(from, from + unitXY(dd, {dir(t), 0, 0}) * std::min(dist, from.z > 1.1 ? 18.0 : 45.0), 0.75);
     markOffside(t, i);
     const double aside = rng_.gauss() * 0.16 * strain;
@@ -387,8 +395,8 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
 
   // Passes.
   const double far = o.kind == Option::Loft ? 2.0 : 1.0;  // lançar é bem menos preciso que tocar rasteiro
-  const double turn = (0.006 + 0.075 * (1 - p.passing)) * strain * far;
-  const double weight = (0.01 + 0.13 * (1 - p.passing)) * strain * far;
+  const double turn = (0.005 + 0.060 * (1 - p.passing)) * strain * far;
+  const double weight = (0.01 + 0.10 * (1 - p.passing)) * strain * far;
   Vec3 v;
   if (o.kind == Option::Pass) {
     v = unitXY(d, {dir(t), 0, 0}) * o.speed;

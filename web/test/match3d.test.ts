@@ -284,6 +284,10 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
     assert.ok(Math.min(apart(k.referee.shirt, k.home.shirt), apart(k.referee.shirt, k.away.shirt)) > 90, `árbitro em ${h.name} x ${a.name}`);
     for (const g of [k.homeKeeper, k.awayKeeper]) for (const s of [k.home, k.away]) assert.ok(apart(g.shirt, s.shirt) > 60, `goleiro em ${h.name} x ${a.name}`);
   }
+  // O visitante só larga a cor dele quando confunde: Palmeiras de verde contra listras brancas e pretas, e de branco contra outro verde.
+  const club = (name: string, main: string, second: string) => ({ name, colours: { main, second } }), palmeiras = club('Palmeiras', '#006437', '#FFFFFF');
+  for (const h of [club('Santos', '#FFFFFF', '#111111'), club('Corinthians', '#111111', '#FFFFFF'), club('Flamengo', '#C8102E', '#111111')]) assert.equal(kitsFor(h, palmeiras).away.shirt, '#006437', h.name);
+  assert.equal(kitsFor(club('Coritiba', '#00693E', '#FFFFFF'), { ...palmeiras, name: 'Palmeiras' }).away.shirt.toLowerCase().slice(0, 2), '#f');
 });
 
 test('estádio: a torcida fica fora do gramado, sob a mesma cobertura que faz a sombra, com ala visitante', () => {
@@ -658,4 +662,31 @@ test('barreira: quem está ombro a ombro à distância da regra junta as mãos e
   });
   for (const p of peaks) assert.ok(p.high > 0.08, `salto de ${p.high}`);
   assert.ok(Math.max(...peaks.map((p) => p.high)) - Math.min(...peaks.map((p) => p.high)) > 0.03, 'ninguém salta igual');
+});
+
+test('carrinho recebido de pé: quem corre pula a perna do rival e volta ao gramado; quem está devagar tropeça', () => {
+  // O 14 dá o carrinho no 3, que tinha a bola; `pace` é a velocidade de quem leva, em cm por segundo.
+  const acts = (pace: number, far = 0) => {
+    const size = 227, n = 60, bytes = new Uint8Array(size * n), v = new DataView(bytes.buffer);
+    for (let f = 0; f < n; f++) {
+      const o = f * size, x = Math.round((f - 26) * pace * 0.04); v.setUint32(o, f * 2, true); v.setInt16(o + 4, x + 30, true);
+      for (let p = 0; p < 22; p++) { v.setUint8(o + 16 + p * 9, p % 11); v.setInt16(o + 17 + p * 9, p === 3 ? x : p === 14 ? 0 : 3000, true); v.setInt16(o + 19 + p * 9, p === 14 ? 50 + far : 0, true); }
+      v.setInt16(o + 16 + 3 * 9 + 5, pace, true);
+      v.setUint8(o + 218, 255); v.setUint8(o + 219, 255); v.setUint8(o + 220, 63); v.setUint8(o + 221, 3); v.setUint8(o + 222, 3); v.setUint8(o + 223, f < 5 ? 0 : 5);
+      if (f >= 20 && f < 34) v.setUint8(o + 225, (1 << 14) >> 8);
+    }
+    const track = new Track(); track.add(bytes, n); const a = new Actions(track), m = emptyMoment(), seen: boolean[] = [];
+    for (let t = 30; t < 90; t++) { track.sample(t, m); const d = a.read(m, 1); d.forEach((x, i) => { if (x.dodge) { assert.equal(i, 3); seen.push(x.dodge.trip); } }); }
+    return seen;
+  };
+  const run = acts(500), slow = acts(100);
+  assert.ok(run.length > 20 && run.every((x) => !x), 'pula'); assert.ok(slow.length > 20 && slow.every((x) => x), 'tropeça');
+  assert.equal(acts(500, 250).length, 0, 'longe do carrinho ninguém pula');
+  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  for (const id of ['a', 'b', 'c', 'd']) for (const trip of [false, true]) {
+    const m = new Motion(a); m.manner = mannerOf(id); let px = 0, top = -9, deep = 9;
+    for (let i = 0; i < 100; i++) { const v = trip ? 1 : 5; px += v * 0.02; m.step({ dt: 0.02, game: 0.02, vx: v, vy: 0, bx: 1, by: 0, px, py: 0, keeper: false, action: null, aim: null, ...(i > 30 && { dodge: { at: (i - 50) * 0.02, trip } }) }); if (i > 30) { top = Math.max(top, m.lowest()); deep = Math.min(deep, m.lowest()); } }
+    assert.ok(deep > -0.06, `${id} ${trip}: entrou ${deep} no chão`);
+    if (!trip) assert.ok(top > 0.15 && top < 0.6, `${id}: pulou ${top}`); else assert.ok(top < 0.12, `${id}: tropeçou a ${top}`);
+  }
 });
