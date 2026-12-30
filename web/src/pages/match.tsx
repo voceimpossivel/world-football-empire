@@ -48,14 +48,14 @@ function useWho(match: Match): (e: Event) => string {
   };
 }
 
-/** Lances e números de uma partida, encerrada ou não. Ao vivo, o mais novo vem primeiro. */
+/** Lances e números de uma partida, encerrada ou não. Ao vivo, o mais novo vem primeiro, e a ordem cumprida aparece; depois ela só enche a súmula. */
 function Report({ match, events, live = false }: { match: Match; events: readonly Event[]; live?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const who = useWho(match);
   const [all, setAll] = useState(false);
   const clocks = clocksOf(events, match.halfSeconds), at = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
-  const timed = events.map((e, i) => [e, i] as const), key = timed.filter(([e]) => KEY_EVENTS.has(e.type)), numbers = countEvents(events);
+  const timed = events.map((e, i) => [e, i] as const), key = timed.filter(([e]) => KEY_EVENTS.has(e.type) && (live || e.type !== 'command_applied')), numbers = countEvents(events);
   if (!events.length) return <Panel title={t('match.events')}><Empty title={t('match.noEvents')}><p>{t(live ? 'live.noEvents' : 'match.noEventsHint')}</p></Empty></Panel>;
   const line = (e: Event) => `${i18n.code('event', e.type)}${e.side ? ` (${match[e.side].name})` : ''}`;
   const shown = [...(all ? timed : key)];
