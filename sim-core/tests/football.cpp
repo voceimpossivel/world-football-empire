@@ -972,7 +972,7 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   outsideTheLines();
   goalkeeper();
   nearTheLine();
-  possession();
+  if (wholeMatches) possession();  // quatro partidas inteiras: em ARM com sanitizers não cabem no tempo
   restartsAndSubstitutions();
   watchedDecisions();
   if (wholeMatches) wholeMatch();
