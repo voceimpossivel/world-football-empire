@@ -145,6 +145,10 @@ export function wageWeight(level: number, age: number): number {
   return q * q * q * q * q * (age < 21 ? .6 : age > 33 ? .85 : 1);
 }
 export const WAGE_FLOOR: Record<Category, number> = { men_first: 1500, men_u20: 700, men_u17: 300, men_u15: 150 };
+/** Teto da bolsa de quem ainda não fez 16 anos, em vezes o que é comum na equipe: abaixo disso é formação, não salário de profissional. */
+export const STIPEND = 1.5;
+/** No primeiro dia do ano, quem faz esta idade no ano ainda não tem 16 completos. Quem faz 14 no ano ainda tem 13, e por isso não entra em clube nenhum. */
+export const TRAINEE = 16;
 
 /** Um atleta com posição, idade e nível já decididos. age é a idade que completa em `year`; country é onde nasceu. */
 export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number; /** Altura verdadeira, em vez da sorteada. */ height?: number; known?: Known }, year: number, names: NamePool, used: Set<string>): Draft {
@@ -183,7 +187,7 @@ export function squad(r: Rng, club: ClubMind, category: Category, config: Univer
       if (position === 'GK') age = Math.min(39, age + r.int(0, 3));
       level = base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0);
     } else {
-      age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : category === 'men_u15' ? r.weighted([[14, 5], [15, 6]] as const) : r.weighted(config.squads.men_u15 ? [[16, 5], [17, 6]] as const : [[15, 3], [16, 6], [17, 8]] as const);
+      age = category === 'men_u20' ? r.weighted([[17, 1], [18, 4], [19, 5], [20, 5]] as const) : category === 'men_u15' ? 15 : r.weighted(config.squads.men_u15 ? [[16, 5], [17, 6]] as const : [[15, 3], [16, 6], [17, 8]] as const);
       level = category === 'men_u20' ? base * .84 + academy - (20 - age) * 2.5 : base * .7 + academy - (17 - age) * 3;
     }
     level += (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * spread;
@@ -197,12 +201,13 @@ export function sign(r: Rng, players: (Draft & Pick<PlayerPlan, 'origin'>)[], cl
   const share = category === 'men_first' ? .55 + (club.profile === 'indebted' ? .1 : club.profile === 'conservative' ? -.08 : 0) : category === 'men_u20' ? .03 : category === 'men_u17' ? .01 : .004;
   const floor = WAGE_FLOOR[category];
   const weights = players.map(({ level, age }) => wageWeight(level, age) * r.range(.85, 1.2));
-  const total = weights.reduce((a, b) => a + b, 0);
+  const total = weights.reduce((a, b) => a + b, 0), wages = weights.map((w) => Math.max(floor, club.revenue * share / 12 * w / total));
+  const limit = STIPEND * [...wages].sort((a, b) => a - b)[Math.floor((wages.length - 1) / 2)]!;
   return players.map(({ level: _, age, ...p }, i) => {
-    const wage = Math.max(floor, club.revenue * share / 12 * weights[i]! / total);
+    const wage = age <= TRAINEE ? Math.min(limit, wages[i]!) : wages[i]!;
     const youth = category !== 'men_first';
     // Ninguém entrou no clube antes dos 14 anos nem antes de o clube existir.
-    const joined = Math.max(year - Math.min(r.int(0, youth ? 2 : 6), r.int(0, 6)), year - age + (youth ? 14 : 16), club.foundedYear);
+    const joined = Math.max(year - Math.min(r.int(0, youth ? 2 : 6), r.int(0, 6)), year - age + (youth ? 15 : 16), club.foundedYear);
     return {
       ...p,
       contract: {
