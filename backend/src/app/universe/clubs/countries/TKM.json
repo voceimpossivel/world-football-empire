@@ -8,7 +8,7 @@
     {"competition": "Ýokary Liga", "season": 2026, "tier": 1, "entries": {"clubes": ["tkm-kopetdag", "tkm-ahal", "tkm-asgabat", "tkm-altyn-asyr", "tkm-merw", "tkm-nebitci", "tkm-arkadag", "tkm-sagadam"]}}
   ],
   "clubs": [
-    {"id": "tkm-kopetdag", "name": "Köpetdag", "short": "KOP", "region": "S", "city": "Ashgabat", "founded": 1947, "stadium": "Köpetdag Stadium", "capacity": 26000, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q1302085"},
+    {"id": "tkm-kopetdag", "name": "Köpetdag", "short": "KOP", "region": "S", "city": "Ashgabat", "founded": 1947, "stadium": "Köpetdag Stadium", "capacity": 26000, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 35, "wikidata": "Q1302085"},
     {"id": "tkm-ahal", "name": "Ahal", "short": "AHA", "region": "A", "city": "Anau", "founded": 1989, "stadium": "Ashgabat Stadium", "capacity": 20000, "colours": ["#008800", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q4072902"},
     {"id": "tkm-asgabat", "name": "Aşgabat", "short": "ASG", "region": "S", "city": "Ashgabat", "founded": 2006, "stadium": "Ashgabat Stadium", "capacity": 20000, "colours": ["#009F6B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q606103"},
     {"id": "tkm-altyn-asyr", "name": "Altyn Asyr", "short": "ALT", "region": "S", "city": "Ashgabat", "founded": 2008, "stadium": "Buzmeyin Sport Complex", "capacity": 10000, "colours": ["#041789", "#051789"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2603717"},

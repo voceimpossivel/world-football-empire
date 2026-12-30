@@ -37,8 +37,8 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.6.0 |
-| `kRulesVersion` | a mesma entrada passa a dar outra partida | 4 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.7.0 |
+| `kRulesVersion` | a mesma entrada passa a dar outra partida | 5 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
 ### Investigar uma divergência
@@ -78,27 +78,27 @@ Não existe ordem de treinador que peça esse jogo, mas isso precisa ser resolvi
 
 ## Comparação com o futebol real
 
-Turno e returno da Série A com os elencos reais e as ordens dos treinadores da IA, sem torcida e com todos descansados: 380 partidas (`backend/bench/league-lab.ts`). As linhas com * vêm de 240 partidas entre elencos fictícios iguais, sem ordens (`wfe_lab 240 5000`).
+Turno e returno da Série A com os elencos reais e as ordens dos treinadores da IA, sem torcida e com todos descansados: 380 partidas (`backend/bench/league-lab.ts`). As linhas sem * são das regras 5; as com * são das regras 4 e vêm de 240 partidas entre elencos fictícios iguais, sem ordens (`wfe_lab 240 5000`).
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,53 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 36%, 26%, 38% | sem torcida nesta medida | |
-| Finalizações | 22,1 | cerca de 25 | sem fonte conferida |
+| Gols | 2,69 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 41%, 23%, 36% | sem torcida nesta medida | |
+| Finalizações | 21,7 | cerca de 25 | sem fonte conferida |
 | No alvo | 26% * | cerca de um terço | sem fonte conferida |
 | Passes | 767 * | 849 a 941 | [2] |
 | Acerto de passe | 70% * | 78% a 85% | sem fonte conferida |
-| Faltas | 23,8 | 25,9 na La Liga | [1] |
-| Amarelos | 3,5 | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,31 | menos | sem fonte conferida |
-| Escanteios | 6,1 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 1,5 | 3 a 4 | sem fonte conferida |
+| Faltas | 24,1 | 25,9 na La Liga | [1] |
+| Amarelos | 3,4 | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,37 | menos | sem fonte conferida |
+| Escanteios | 6,5 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 1,6 | 3 a 4 | sem fonte conferida |
 | Bola em jogo | 48,9 min * | cerca de 55 min | [1] |
 | Distância por jogador de linha | 9,3 km | 9,6 a 10,3 km | [4] |
 
 [1] [The Analyst, ligas em 2022-23](https://theanalyst.com/2023/06/top-five-league-stats-goals-cards-time-wasting/) · [2] [The Analyst, jogo direto](https://theanalyst.com/articles/premier-league-teams-still-more-direct-2025-26) · [3] [The Analyst, 2024-25](https://theanalyst.com/articles/premier-league-2024-25-data-trends-stats) · [4] [CIES, distâncias](https://football-observatory.com/Distances-covered-SkillCorner-data-analysis)
 
-**Fora do real, a corrigir:** impedimentos e escanteios de menos, pênaltis de mais (0,4 por jogo), passes errados demais e chutes para fora demais, bola em jogo e distância um pouco abaixo, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
+**Fora do real, a corrigir:** impedimentos e escanteios de menos, pênaltis talvez ainda um pouco acima (0,27 a 0,34 por jogo), passes errados demais e chutes para fora demais, bola em jogo e distância um pouco abaixo, poucos cabeceios. Quase todo vermelho é segundo amarelo. A faixa do teste automático é larga: pega regressão, não prova realismo.
 
 ## O nível dos elencos e a diferença entre eles
 
@@ -106,19 +106,19 @@ Até as regras 3, a calibração usava times iguais de um nível só, e escondia
 
 Agora cada atributo é lido contra o nível de uma primeira divisão (0,70), e 55% da diferença chega ao campo; na velocidade e na aceleração, metade. O goleiro parte de um valor mais alto. O defensor também se segura mais dentro da área.
 
-| Série A real, 380 partidas | Antes | Depois |
+| Série A real, 380 partidas | Antes | Depois (regras 4) |
 |---|---|---|
 | Gols por jogo | 4,75 | 2,53 |
 | Cinco ou mais de diferença | 13,4% | 1,3% |
 | Campeão e lanterna, em pontos | 87 e 16 | 75 e 25 |
 | Vitória de quem tem 6 ou mais de força a menos | 15% | 19% |
 
-Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 gols, 2,1% de goleadas por cinco ou mais, campeão com 80 e lanterna com 29. "Antes" já traz as lesões e as ordens novas, mas não esta correção nem a de pênaltis.
+Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 gols, 2,1% de goleadas por cinco ou mais, campeão com 80 e lanterna com 29. Nas regras 5: 2,69 gols, 2,9% de goleadas, campeão com 82, lanterna com 22, e 18% de vitórias de quem tem 6 ou mais de força a menos. "Antes" já traz as lesões e as ordens novas, mas não esta correção nem a de pênaltis.
 
 | Times iguais, 200 partidas por nível | 0,45 | 0,60 | 0,70 | 0,80 |
 |---|---|---|---|---|
-| Gols | 1,8 | 1,9 | 2,2 | 2,5 |
-| Finalizações | 12,6 | 16,9 | 21,0 | 24,9 |
+| Gols | 1,6 | 1,9 | 2,2 | 2,5 |
+| Finalizações | 13,3 | 18,5 | 21,9 | 26,8 |
 
 Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma subida com o nível.
 
@@ -126,7 +126,20 @@ Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma sub
 
 Em conjunto, sim: com 0,2 a mais em todos, o mandante vence 53% e perde 19% (240 partidas; 1,46 gol contra 0,75). Antes eram 87% e 6%, sem espaço para zebra.
 
-**Um a um, quase não se vê mais.** Com 0,2 a mais em um só atributo, o saldo de gols em 320 partidas ficou entre -0,10 e +0,20, contra +0,05 sem mudança nenhuma e erro de cerca de 0,1. Só calma (+0,20), posicionamento (+0,15) e drible (+0,13) saem acima da referência, e nem eles com folga; finalização, passe, força, desarme, fôlego e goleiro ficaram dentro do ruído. É a próxima coisa a corrigir: o especialista precisa voltar a fazer diferença sem trazer as goleadas de volta.
+**Goleiro e finalizador, um a um (regras 5).** Nas regras 4 um atributo sozinho quase não aparecia. Agora o que o goleiro e o finalizador têm acima ou abaixo do normal da função conta um pouco mais, o goleiro melhor reage e se lança mais rápido, e o bom finalizador mira mais perto da trave com menos erro. Nas 190 primeiras partidas reais da Série A, mudando só o atributo dos dois times (`backend/bench/season-lab.ts`):
+
+| Mudança | Gols por jogo |
+|---|---|
+| Goleiros 0,12 piores | 2,98 |
+| Goleiros 0,12 melhores | 2,25 |
+| Finalizadores 0,12 piores | 2,36 |
+| Finalizadores 0,12 melhores | 2,88 |
+
+Os outros atributos, um a um, não foram medidos de novo nas regras 5.
+
+**Gols contra.** Até as regras 4, quase todo gol contra era do goleiro. Eram dois erros: a conta que dizia se a bola ia entrar ignorava efeito, quique e atrito, e ele empurrava para dentro bolas que iam para fora. Agora a conta segue o voo de verdade; o goleiro recolhe a mão quando a bola vai para fora, com erro raro de leitura; e o cruzamento que ia entrar e só raspa nele é gol de quem cruzou. Em 600 partidas entre times iguais, os gols contra caíram de 5% para 1,6% dos gols.
+
+**Jogo direto, fraqueza que continua.** Um time que só lançasse a bola para a frente venceria 54% dos jogos contra um igual e perderia 19%. Sete ajustes foram medidos. Os que tiravam a vantagem aumentavam o valor de avançar, e as finalizações caíam para 10 a 14 por jogo, então nenhum entrou. Nenhuma ordem de treinador pede esse jogo.
 
 ## Moral, cansaço, torcida e o dia
 
@@ -242,14 +255,14 @@ Saldo de pontos por jogo entre elencos iguais, 240 partidas por linha (`wfe_lab 
 
 Nenhuma vence as outras duas.
 
-**Estilos dos treinadores da IA**, medidos antes da correção do nível e a repetir, em 2.000 partidas com estilos sorteados (`backend/bench/coach-lab.ts`), em pontos por jogo descontados mando e força:
+**Estilos dos treinadores da IA** nas regras 5, em 2.600 partidas com estilos sorteados (`backend/bench/coach-lab.ts`), em pontos por jogo descontados mando e força. A medida é anterior à correção dos gols contra:
 
 | Estilo | Antes do ajuste | Depois | IC95 |
 |---|---|---|---|
-| Equilibrado | +0,02 | +0,07 | 0,00 a 0,14 |
-| Posse | -0,08 | -0,01 | -0,08 a 0,05 |
-| Pressão | -0,04 | -0,02 | -0,09 a 0,05 |
-| Contra-ataque | +0,14 | 0,00 | -0,07 a 0,06 |
-| Pelos lados | -0,05 | -0,03 | -0,09 a 0,03 |
+| Equilibrado | +0,19 | +0,04 | -0,03 a 0,10 |
+| Posse | -0,13 | +0,01 | -0,05 a 0,08 |
+| Pressão | -0,02 | -0,02 | -0,09 a 0,04 |
+| Contra-ataque | +0,03 | +0,04 | -0,03 a 0,10 |
+| Pelos lados | -0,08 | -0,06 | -0,13 a 0,00 |
 
 O que desequilibrava eram a linha e a intensidade, não a formação: linha baixa e estreita rendia demais, parte da fraqueza do jogo direto. O 4-4-2 segue um pouco acima dos outros.

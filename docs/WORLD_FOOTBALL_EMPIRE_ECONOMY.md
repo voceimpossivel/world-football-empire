@@ -226,6 +226,25 @@ As compras pagas caem um pouco, porque parte das vagas passa a ser de livres. Co
 
 **Falta medir:** 50 e 100 temporadas, o universo padrão com o motor real e preço por faixa de qualidade. As metas numéricas só serão definidas depois disso. Inflação (seção 45) ainda não começou: os preços são constantes.
 
+### Veteranos nos elencos
+Depois de anos de viradas, os atletas de 34 anos ou mais eram 7,5% dos elencos profissionais. Nas Séries A e B reais de 2027 são de 15,0% a 18,1%: o
+piso conta como jovem todo atleta sem data de nascimento publicada, e o teto só olha quem tem data. Três regras somavam o mesmo desconto: a evolução já
+baixa o nível com a idade, o clube descontava a idade outra vez ao renovar, e 8 em cada 10 atletas com mais de 32 anos que ficavam sem clube paravam,
+por melhores que fossem.
+
+Agora renovar ou assinar com um livre desconta um quinto do que desconta uma compra (`KEEPING`): não há taxa a recuperar. A chance de parar cresce mais
+devagar e vai até os 42 anos (goleiros, 45). Quem fica sem clube insiste mais quanto mais novo e melhor for.
+
+Médias de quatro sementes, 24 clubes e 15 viradas, contando da oitava em diante (`bench/ages-lab.ts`), sem partidas nem mercado:
+
+| Idade | Antes | Depois | Séries A e B reais |
+|---|---|---|---|
+| 34 ou mais | 7,5% | 14,6% | 15,0% a 18,1% |
+| 36 ou mais | 1,9% | 5,7% | 7,6% a 9,2% |
+| 38 ou mais | 0,5% | 2,0% | 3,2% a 3,8% |
+
+O nível médio não mudou (62,7). Ainda há menos atletas de 36 ou mais do que na vida real. A coluna "Antes" usa três sementes.
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
@@ -244,4 +263,6 @@ Com os nove vizinhos no mundo, o mesmo teste (semente 7, motor de teste, até 31
 
 Com os dezessete estaduais (393 clubes, mesmo teste e semente), 30 dos 75 clubes brasileiros sem divisão terminaram 2027 em aperto, contra 6 dos 96 da Série D. A proporção continua perto de 40%: mais estaduais dão jogos até março, mas não mudam o resto do ano.
 
-Com as 14 ligas da Europa (665 clubes, semente 7, motor de teste, até 20/01/2028), 21 dos 272 clubes europeus terminaram em aperto, quatro deles entre os 18 da primeira divisão de Portugal. Ainda não há copas nacionais nem torneios da UEFA, então falta a eles essa receita. Todas as ligas acabaram na data, e as 14 temporadas seguintes abriram em junho. É um ano e uma semente: não diz nada sobre o longo prazo.
+Com as 14 ligas da Europa (665 clubes, semente 7, motor de teste, até 20/01/2028), 21 dos 272 clubes europeus terminaram em aperto, quatro deles entre os 18 da primeira divisão de Portugal. Todas as ligas acabaram na data, e as 14 temporadas seguintes abriram em junho. É um ano e uma semente: não diz nada sobre o longo prazo.
+
+Com as sete copas nacionais (691 clubes, mesma semente, até o fim de 2027), 22 dos 298 clubes europeus terminaram em aperto, sete deles entre os 26 sem liga no jogo; na primeira divisão de Portugal, nenhum. Todas as copas acabaram na data, as da temporada seguinte abriram com as ligas, e nenhum clube jogou com menos de três dias de descanso. Na Copa do Brasil, as fases 3 e 4 seguem saindo de quatro a dezessete dias depois da data-base, porque dividem fevereiro com os estaduais.

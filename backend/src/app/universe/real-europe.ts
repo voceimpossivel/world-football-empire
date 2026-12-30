@@ -6,7 +6,7 @@ import { SPANISH } from './real-neighbours.ts';
 const w = (s: string): string[] => s.trim().split(/\s+/);
 
 /** Nomes comuns de cada país, só para atletas e treinadores inventados. */
-const ENGLISH: NamePool = {
+export const ENGLISH: NamePool = {
   given: w(`Jack Harry George Oliver James William Thomas Charlie Jacob Joshua Daniel Samuel Joseph Alfie Lewis Luke Matthew Callum Ryan Connor Adam Ben Nathan Jake Liam Kieran Reece Tyler Jordan
     Aaron Dominic Lee Craig Scott Kyle Jamie Dean Ashley Bradley Curtis Elliot Freddie Archie Toby Max Louis Theo Owen Rhys Dylan Marcus Isaac Ethan Mason Finley Harvey Leon Andre Michael
     Robert Stephen Patrick Conor Declan Sean Gareth Aidan Stuart Ross Gary`),
@@ -15,7 +15,7 @@ const ENGLISH: NamePool = {
     Simpson Ellis Collins Bell Webb Rogers Stevens Hunt Palmer Mills Holmes Barnes Knight Matthews Chapman Butler Russell Fisher Barker Stone Lloyd Dixon Pearson Harvey Fletcher Graham Howard
     Andrews Reynolds Ford Hamilton Grant Mason Hudson Spencer Gibson Payne Hawkins Arnold Burton Lawson Wallace Ferguson Reid Duncan Sutton Bradley Carr Osborne Walsh Doyle Byrne Kelly Nolan`),
 };
-const ITALIAN: NamePool = {
+export const ITALIAN: NamePool = {
   given: w(`Francesco Alessandro Andrea Matteo Lorenzo Mattia Gabriele Davide Riccardo Federico Luca Marco Giuseppe Antonio Simone Tommaso Giovanni Edoardo Pietro Nicolò Filippo Stefano Daniele
     Alessio Michele Giacomo Emanuele Samuele Leonardo Cristian Salvatore Vincenzo Roberto Paolo Fabio Claudio Manuel Diego Jacopo Raffaele Domenico Gianluca Enrico Alberto Massimo Nicola Dario
     Valerio Mirko Umberto Ettore Elia Gianmarco Luigi Angelo Carlo Giulio Kevin Christian Sergio`),
@@ -24,7 +24,7 @@ const ITALIAN: NamePool = {
     Palumbo Sanna Farina Rizzi Monti Cattaneo Morelli Amato Silvestri Mazza Testa Grassi Pellegrino Carbone Giuliani Benedetti Barone Rossetti Caputo Montanari Guerra Palmieri Bernardi Martino
     Fiore Ferretti Bellini Basile Riva Donati Piras Vitali Battaglia Sartori Neri Costantini Milani Pagano Ruggiero Sorrentino Orlando Damico Negri Mantovani`),
 };
-const GERMAN: NamePool = {
+export const GERMAN: NamePool = {
   given: w(`Leon Lukas Jonas Finn Paul Felix Maximilian Tim Niklas Julian Jan Luca Fabian Philipp Moritz Simon David Alexander Tobias Florian Sebastian Daniel Marcel Dennis Kevin Patrick Christian
     Marvin Dominik Nico Robin Jannik Marius Lennart Erik Tom Max Ben Noah Elias Jakob Anton Emil Oskar Johannes Benedikt Matthias Stefan Michael Andreas Thomas Markus Lars Sven Timo Marco Kai Nils
     Hendrik Malte Mario Emre Can Deniz`),
@@ -33,7 +33,7 @@ const GERMAN: NamePool = {
     Frank Berger Winkler Roth Beck Lorenz Baumann Franke Albrecht Schuster Simon Ludwig Böhm Winter Kraus Martin Schumacher Krämer Vogt Stein Jäger Otto Sommer Groß Seidel Heinrich Brandt Haas
     Schreiber Graf Dietrich Ziegler Kuhn Kühn Pohl Engel Horn Busch Bergmann Thomas Voigt Sauer Arnold Pfeiffer Yılmaz Kaya Demir Şahin`),
 };
-const FRENCH: NamePool = {
+export const FRENCH: NamePool = {
   given: w(`Lucas Hugo Théo Enzo Louis Nathan Gabriel Arthur Jules Léo Raphaël Adam Maxime Antoine Alexandre Thomas Clément Mathis Romain Baptiste Quentin Valentin Kylian Axel Dylan Kevin Florian
     Julien Nicolas Pierre Paul Victor Simon Tom Noah Ethan Yanis Rayan Mehdi Karim Ibrahim Moussa Mamadou Ousmane Boubacar Abdoulaye Jordan Loïc Anthony Jérémy Adrien Guillaume Benjamin Bastien
     Corentin Damien Alexis Samuel Rémi Vincent Mathieu Sébastien Olivier Franck`),
@@ -51,7 +51,7 @@ const PORTUGUESE: NamePool = {
     Freitas Magalhães Henriques Lima Guerreiro Batista Pinheiro Faria Miranda Barros Morais Nogueira Esteves Anjos Baptista Campos Mota Andrade Brito Sá Nascimento Leite Abreu Borges Melo Vaz
     Pinho Vicente Gaspar Assunção Maia Moura Valente Carneiro Garcia Neto Amaral Branco Leal Pacheco Macedo Paiva Amorim Torres Domingues`),
 };
-const DUTCH: NamePool = {
+export const DUTCH: NamePool = {
   given: w(`Daan Sem Lucas Levi Finn Milan Bram Thijs Jesse Luuk Lars Tim Thomas Ruben Stijn Sven Niels Jasper Jelle Joost Koen Rick Robin Bas Wouter Maarten Pieter Jeroen Mark Dennis Kevin
     Joey Mitchell Calvin Quincy Jordy Danny Roy Tom Max Mats Gijs Teun Cas Siem Dirk Hendrik Willem Jan Kees Sander Martijn Mees Noah Julian Xander Jayden Justin Dylan Rens Guus Boaz Tijn`),
   family: ['de Jong', 'Jansen', 'de Vries', 'van den Berg', 'van Dijk', 'Bakker', 'Janssen', 'Visser', 'Smit', 'Meijer', 'de Boer', 'Mulder', 'de Groot', 'Bos', 'Vos', 'Peters', 'Hendriks', 'van Leeuwen', 'Dekker',
@@ -76,3 +76,7 @@ export const resultsOf = (code: string): Results => JSON.parse(readFileSync(new 
 /** Quem ainda estava em cada copa nacional, pelo nome dela e pelo caminho de entrada. */
 const alive = (JSON.parse(readFileSync(new URL('./clubs/results/cups-2027.json', import.meta.url), 'utf8')) as { cups: Record<string, Record<string, string[]>> }).cups;
 export const EUROPE = regulations.EUROPE.map((e) => ({ ...e, ...ABOUT[e.code]!, cups: regulations.EUROPE_CUPS.filter((c) => c.code === e.code).map((c) => ({ regulation: c.now, pools: alive[c.now.name]! })) }));
+
+/** Os torneios da Uefa em andamento: placares da fase de liga e os jogos que faltavam, por rodada. */
+export const UEFA = (JSON.parse(readFileSync(new URL('./clubs/results/uefa-2027.json', import.meta.url), 'utf8')) as { competitions: { competition: string; results: [string, string, number, number][]; fixtures: [string, string][][] }[] }).competitions
+  .map((c) => ({ ...c, regulation: regulations.UEFA.find((r) => r.name === c.competition)! }));

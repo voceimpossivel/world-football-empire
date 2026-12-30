@@ -1,4 +1,4 @@
-import type { regulations } from '../../modules/competitions/contract.ts';
+import type { Opening, regulations } from '../../modules/competitions/contract.ts';
 import { Rng } from './rng.ts';
 import { CULTURES, freshWord, namePool, personName, plain, shortCode, type Culture, type NamePool } from './names.ts';
 
@@ -66,6 +66,8 @@ export interface UniversePlan {
   windows?: { country: number; code: string; opens: string; closes: string }[];
   /** Torneios entre países: os caminhos ausentes são preenchidos por outro torneio. */
   continental?: { name: string; regulation: regulations.Published; pools: Record<string, number[]> }[];
+  /** Torneios da Uefa já em andamento, do mais importante ao menos importante. Os placares e jogos citam cada clube pela posição na lista, a partir de 1. */
+  uefa?: { regulation: regulations.Published; clubs: number[]; opening: Opening }[];
   /** Clubes da Recopa: o campeão da Libertadores e o da Sul-Americana do ano anterior. */
   recopa?: [number, number];
 }

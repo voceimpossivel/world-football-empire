@@ -161,7 +161,7 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.56 : 0.0) - (d.yellows ? 0.30 : 0.0);
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.30 : 0.0);
     if (exposed < 0.48) continue;
     tackle(t, i);
     return;
@@ -298,14 +298,14 @@ void Match::keeperDive(int t) {
   Runner& r = field_[t][0];
   if (play_.phase != Phase::Play || play_.shotTeam != 1 - t || !canAct(t, 0)) return;
   const PlayerSpec& p = spec(t, 0);
-  const std::int64_t reaction = 8 + static_cast<std::int64_t>(8.0 * (1.0 - p.goalkeeping));
+  const std::int64_t reaction = 6 + static_cast<std::int64_t>(18.0 * (1.0 - p.goalkeeping));
   if (tick_ < play_.shotTick + reaction) return;
   const Vec3 b = own(t, ball_.pos), v = own(t, ball_.vel), k = own(t, r.pos);
   if (v.x > -2 || b.x < k.x) return;
   const double time = std::max(0.02, (b.x - k.x) / -v.x);
   const double y = b.y + v.y * time + play_.shotRead * clamp(time / 0.5, 0.0, 1.0);
   if (std::fabs(b.y + v.y * (b.x + halfL()) / -v.x) > kGoalHalf + 2.5) return;  // vai para fora
-  const double burst = 3.4 + 3.6 * p.goalkeeping;
+  const double burst = 2.9 + 4.3 * p.goalkeeping;
   Vec3 kv = own(t, r.vel);
   const double want = clamp((y - k.y) / (0.6 * time), -burst, burst);
   kv.y += clamp(want - kv.y, -0.6, 0.6);  // 30 m/s^2 de impulsão
