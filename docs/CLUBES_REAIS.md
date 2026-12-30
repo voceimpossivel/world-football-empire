@@ -245,7 +245,7 @@ Não há escudo, uniforme, foto nem elenco. Nenhum clube autorizou ou patrocina 
 | Fundação | página do clube; sem ela, a Wikidata (CC0) |
 | Cores | códigos de cor do uniforme principal na página do clube; se só há uma, a segunda é branco ou preto. Uniforme que só mostra branco não basta: vale então a cor escrita na página em francês ou em outra língua, convertida para um tom padrão, e sem ela o campo fica nulo. Aproximação |
 | Sigla (`short`) | gerada, sem repetição no país. **Não é a oficial** |
-| Reputação | **estimada** por fórmula, com o ranking e a divisão; fora do Brasil, com o nível do país, a divisão, a capacidade do estádio e, para quem joga na UEFA, o coeficiente de 2026. Não é afirmação sobre o clube |
+| Reputação | **estimada** por fórmula, com o ranking e a divisão; fora do Brasil, com o nível do país, a divisão, a capacidade do estádio para quem joga na UEFA, o coeficiente de 2026. Para 29 dos 30 primeiros desse coeficiente, a posição manda: vai de 99 (Bayern, 147,5 pontos) a 82 (Milan, 66), em linha reta, sem baixar quem já tinha mais; o 29º não foi identificado, e o clube não foi ajustado. Não é afirmação sobre o clube |
 
 O texto da Wikipédia é CC BY-SA 4.0; daqui saem só os fatos. Da RSSSF e da RSSSF Brasil, a quem se agradece, saem só os nomes dos participantes. Nada vem do Transfermarkt nem de bases derivadas dele.
 
