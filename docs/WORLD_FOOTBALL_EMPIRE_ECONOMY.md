@@ -476,3 +476,7 @@ Medida: mundo real, semente 7, doze fechamentos de mês seguidos, sem partidas. 
 | Outros países (64) | 28 | 0 |
 
 É uma semente e um ano. O nível dos atletas dos 75 pequenos não mudou, só o salário: alguns podem sair no mercado por ganharem menos do que outros pagariam.
+
+## Premiação real das competições
+
+Oito competições pagam os valores anunciados por fase, vitória e título, numa escala do jogo: [dados-reais/premiacao.md](dados-reais/premiacao.md). As demais seguem a conta por fração da receita.

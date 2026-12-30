@@ -1,0 +1,38 @@
+# Premiação das competições
+
+Valores reais por fase, vitória e título, pagos aos clubes no fechamento de cada mês. A tabela fica em `backend/src/app/world/prize-money.ts`.
+
+## Escala
+
+O dinheiro do jogo é menor que o de verdade: a receita anual de referência do Flamengo no jogo é de R$ 243 milhões e a do Real Madrid, de R$ 313 milhões.
+Todo prêmio é convertido para reais e multiplicado por **0,1**. A proporção entre competições e entre fases é a real; o valor absoluto não é.
+A escala é uma escolha do jogo, não um dado, e pode mudar num lugar só (`PRIZE_SCALE`).
+
+Câmbio: PTAX de 29/12/2026 (US$ 1 = R$ 5,6797; € 1 = R$ 6,0546); libra pela paridade de 0,8367 por euro de 07/12/2026.
+
+## Fontes, conferidas em 30/12/2026
+
+| Competição | Temporada dos valores | Fonte |
+|---|---|---|
+| Liga dos Campeões, Liga Europa e Liga Conferência | 2026–27, provisórios | [Circular 48/2026 da Uefa](https://www.ksi.is/api/download/media/e1wixrnh/20260713_circular_2026_48_en-1.pdf), cópia publicada pela federação da Islândia |
+| Libertadores | 2026 | [Lance!](https://www.lance.com.br/lance-negocios/premiacao-libertadores-2026-bate-valor-recorde-veja-quanto-vale-cada-fase.html), [Trivela](https://trivela.com.br/america-do-sul/premiacao-libertadores-sul-americana-2026-valores-fases-campeao/) |
+| Sul-Americana | 2026 | [Trivela](https://trivela.com.br/america-do-sul/premiacao-libertadores-sul-americana-2026-valores-fases-campeao/) |
+| Copa do Brasil | 2026 (os de 2027 não saíram) | [Blog de Cassio Zirpoli](https://cassiozirpoli.com.br/premiacao-da-copa-do-brasil-2026-passa-de-r-500-milhoes-confira-as-cotas-de-cada-fase/) |
+| FA Cup | 2026–27 | [Compound](https://compound.ie/sport/prize-money/football/fa-cup/) |
+| DFB-Pokal | 2026–27 | [Football-finance](https://football-finance.com/dfb-pokal-prize-money-2026-27-germanys-cup-pays-e83m-and-rewrites-the-final/), que cita a kicker e a DFB |
+
+## O que falta ou difere do real
+
+- Ligas nacionais (Brasileirão, Premier League e outras) continuam com a conta do jogo: fração da receita da divisão pela posição.
+- As demais copas e torneios continentais também.
+- Sul-Americana: o valor da primeira fase não foi achado, e ela não paga.
+- Uefa: não há fases preliminares no jogo, e a parcela por valor de mercado de televisão não é paga.
+- Supercopas, Recopa e Mundial ainda pagam pela conta do jogo.
+- Temporada da Uefa pega em andamento: paga só os jogos disputados dentro do mundo, mais a vaga e a posição final.
+
+## Efeito na economia
+
+Somando todas as fases, a Liga dos Campeões distribui no jogo cerca de R$ 1,5 bilhão por temporada, a Liga Europa R$ 340 milhões, a Conferência R$ 170 milhões,
+a Libertadores R$ 140 milhões e a Sul-Americana R$ 45 milhões (contas aproximadas sobre os valores das fontes, na escala). Antes, cada copa pagava cerca de 1% da
+receita de referência dos participantes. É dinheiro novo no mundo e concentrado nos clubes de torneio continental, como na vida real. O efeito em muitas
+temporadas com o motor real **não foi medido**.

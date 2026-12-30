@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { cupRounds, stagedProgress, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
+import { cupRounds, roundsOf, stagedProgress, stageSizes, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
 import { GROUND, INVESTMENT, investmentAt, investmentsOn, orderPitch, pitchesOn, setInvestment, USUAL_LEVEL, usualPitches, worksOn } from '../../modules/academy/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
@@ -15,6 +15,7 @@ import {
   unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
+import { earnings, PRIZE_TABLES } from './prize-money.ts';
 
 /** Divisões nacionais de um país que o jogo mostra por inteiro. */
 const PYRAMID = 4;
@@ -151,7 +152,7 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
     for (const [i, c] of table.entries()) place.set(c.id, i + 1);
   }
   const prizes = await leaguePrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam);
-  for (const [id, list] of await cupPrizes(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam)) prizes.set(id, [...(prizes.get(id) ?? []), ...list]);
+  for (const pay of [cupPrizes, realCupPrizes]) for (const [id, list] of await pay(tx, universeId, Number(lastDay.slice(0, 4)), clubs, byTeam)) prizes.set(id, [...(prizes.get(id) ?? []), ...list]);
   const wages = await payroll(tx, ids, firstDay, lastDay), books = await positions(tx, ids, lastDay), posts = await monthlyPosts(tx, universeId, firstDay, lastDay), crew = await monthlyCrew(tx, universeId, firstDay, lastDay);
   const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
   const postings = ids.flatMap((id): Posting[] => {
@@ -250,10 +251,10 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
   const { rows } = await tx.query<{ e: string; k: string; name: string; n: number; regulation: Regulation | null; reached: number; teams: string[] }>(
     `WITH cup AS (SELECT e.id, e.season || ':' || c.name k, c.name, e.entrants n, g.body regulation, e.champion_team_id champion FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
        LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
-       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND NOT c.decider AND c.format <> 'league' AND e.entrants IS NOT NULL)
+       WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.tier IS NULL AND NOT c.decider AND c.format <> 'league' AND e.entrants IS NOT NULL AND c.name <> ALL($3))
      SELECT cup.id e, k, name, n, regulation::text::jsonb regulation, t.round reached, array_agg(x.team::text ORDER BY x.team) teams FROM cup JOIN competitions.tie t ON t.edition_id = cup.id CROSS JOIN LATERAL (VALUES (t.home_team_id), (t.away_team_id)) x(team)
        WHERE t.round > 1 GROUP BY 1, 2, 3, 4, 5, 6
-     UNION ALL SELECT id, k, name, n, regulation::text::jsonb, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 6`, [universeId, [String(year - 1), String(year)]]);
+     UNION ALL SELECT id, k, name, n, regulation::text::jsonb, 0, ARRAY[champion::text] FROM cup WHERE champion IS NOT NULL ORDER BY 1, 6`, [universeId, [String(year - 1), String(year)], Object.keys(PRIZE_TABLES)]);
   const key = (r: { k: string; reached: number }): string => `prize:${r.k}:${r.reached || 'champion'}`;
   const paid = await postedKeys(tx, [...clubs.keys()], rows.map(key)), out = new Map<string, Prize[]>();
   // Quem joga para não cair não recebe por isso.
@@ -269,6 +270,51 @@ async function cupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<st
       out.set(id, [...(out.get(id) ?? []), { key: key(r), cents: amount, description: r.reached ? `${r.name}: fase ${path ? path.indexOf(r.reached) + 1 : r.reached} de ${rounds} alcançada` : `${r.name}: título` }]);
     }
   }
+  return out;
+}
+
+/** Prêmios das competições com premiação real publicada: o que cada campanha rendeu e ainda não foi pago. */
+async function realCupPrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, Prize[]>> {
+  const { rows: editions } = await tx.query<{ e: string; season: string; name: string; regulation: Regulation }>(
+    `SELECT e.id e, e.season, c.name, g.body::text::jsonb regulation FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation g ON g.id = e.regulation_id
+     WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.category = 'men_first' AND c.name = ANY($3) ORDER BY e.id`, [universeId, [String(year - 1), String(year)], Object.keys(PRIZE_TABLES)]);
+  const due: { club: string; prize: Prize }[] = [];
+  for (const { e, season, name, regulation } of editions) {
+    const table = PRIZE_TABLES[name]!, sizes = stageSizes(regulation), byRound = new Map<number, string>();
+    let first = 1;
+    for (const s of regulation.stages) { if (s.kind === 'knockout') byRound.set(first, s.key); first += roundsOf(s, sizes.get(s.key)!); }
+    const campaigns = new Map<string, { reached: Set<string>; ties: Map<string, boolean>; wins: Map<string, number>; draws: Map<string, number>; place?: { position: number; clubs: number } }>();
+    const of = (team: string) => campaigns.get(team) ?? campaigns.set(team, { reached: new Set(), ties: new Map(), wins: new Map(), draws: new Map() }).get(team)!;
+    const ties = await tx.query<{ round: number; home: string; away: string | null; winner: string | null }>(
+      'SELECT round, home_team_id home, away_team_id away, winner_team_id winner FROM competitions.tie WHERE edition_id = $1 ORDER BY round, slot', [e]);
+    for (const t of ties.rows) {
+      const stage = byRound.get(t.round);
+      // Quem avança sem jogar não recebe pela fase que pulou.
+      if (!stage || t.away === null) continue;
+      for (const team of [t.home, t.away]) { of(team).reached.add(stage); if (t.winner) of(team).ties.set(stage, t.winner === team); }
+    }
+    const games = await tx.query<{ stage: string; home: string; away: string; h: number; a: number }>(
+      `SELECT stage, home_team_id home, away_team_id away, home_score h, away_score a FROM competitions.result WHERE edition_id = $1 AND stage IS NOT NULL ORDER BY round, slot, attempt`, [e]);
+    const groups = new Set(regulation.stages.filter((s) => s.kind === 'groups').map((s) => s.key));
+    const count = (map: Map<string, number>, stage: string): void => { map.set(stage, (map.get(stage) ?? 0) + 1); };
+    for (const g of games.rows.filter((x) => groups.has(x.stage))) {
+      for (const team of [g.home, g.away]) of(team).reached.add(g.stage);
+      if (g.h === g.a) { count(of(g.home).draws, g.stage); count(of(g.away).draws, g.stage); } else count(of(g.h > g.a ? g.home : g.away).wins, g.stage);
+    }
+    const league = table.table?.stage;
+    // A classificação só vale depois que a fase seguinte é sorteada.
+    if (league && ties.rows.length) {
+      const order = (await stagedProgress(tx, e)).stages.find((s) => s.key === league)?.groups[0] ?? [];
+      order.forEach((s, i) => { of(s.teamId).place = { position: i + 1, clubs: order.length }; });
+    }
+    for (const [team, c] of [...campaigns].sort(([a], [b]) => a.localeCompare(b))) {
+      const club = byTeam.get(team);
+      if (!club) continue; // torneio de seleções: nenhum clube recebe
+      for (const x of earnings(table, { ...c, tier: club.tier })) due.push({ club: club.id, prize: { key: `prize:${season}:${name}:${x.what}:${team}`, cents: cents(x.amount), description: `${name}: ${x.label}` } });
+    }
+  }
+  const paid = await postedKeys(tx, [...clubs.keys()], due.map((d) => d.prize.key)), out = new Map<string, Prize[]>();
+  for (const { club, prize: p } of due) if (!paid.has(p.key)) out.set(club, [...(out.get(club) ?? []), p]);
   return out;
 }
 
