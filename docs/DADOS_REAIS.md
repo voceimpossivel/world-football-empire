@@ -1,6 +1,6 @@
 # Clubes e atletas reais
 
-O universo padrão tem 393 clubes reais em 2027: 235 do Brasil e os 158 da primeira divisão dos outros nove países da Conmebol. No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 23 da C e 37 da D, elenco em parte real, completado até 24 com inventados. São **1.977 profissionais reais**. Nos outros 293, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
+O universo padrão tem 393 clubes reais em 2027: 235 do Brasil e os 158 da primeira divisão dos outros nove países da Conmebol. No Brasil, são as Séries A, B, C e D (20, 20, 24 e 96) e 75 sem divisão nacional, que disputam a Copa do Brasil ou um dos dezessete estaduais. Os 40 das Séries A e B têm elenco real; 23 da C e 37 da D, elenco em parte real, completado até 24 com inventados. São **1.975 profissionais reais**. Nos outros 293, o clube é real ([catálogo](CLUBES_REAIS.md)) e os 24 profissionais são inventados. A renda dos clubes dos vizinhos, de 35% a 60% da de um brasileiro de mesma reputação, é estimativa nossa, sem fonte. Clube de nome repetido leva a sigla do país: "Nacional (URU)". Abaixo da Série B e fora do Brasil não há equipes de base; quando a fonte não traz fundação, capacidade ou cores, o jogo usa uma estimativa na conta e deixa o dado em branco na tela, com cinza e branco no lugar das cores.
 
 Os elencos das Séries A e B, de fim de 2026, têm 1.204 atletas e estão em `backend/src/app/universe/real-2027.json`; os das Séries C e D, em `real-lower-2027.json`, ao lado, descritos [abaixo](#séries-c-e-d). Quem monta o mundo é `real.ts`. `create.ts --fictional` ainda cria o mundo inventado, que os testes usam.
 
@@ -37,12 +37,12 @@ Continuam inventados: o treinador do Athletic, que estava sem um em 29/12/2026, 
 
 ## Séries C e D
 
-São 773 atletas de 60 clubes, com o `id` do [catálogo](CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
+São 771 atletas de 60 clubes, com o `id` do [catálogo](CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|
-| Série C | 23 de 24 | 326 | 190 | 132 | 4 |
-| Série D | 37 de 96 | 447 | 146 | 290 | 11 |
+| Série C | 23 de 24 | 325 | 223 | 98 | 4 |
+| Série D | 37 de 96 | 446 | 169 | 266 | 11 |
 
 - **Nome real só com prova de que a pessoa é maior de 18 anos**, e um teste confere uma a uma: nascimento, ano ou presença num elenco profissional de 2024 (`seenPro`; o contrato profissional só é permitido a partir dos 16). Quase 500 atletas dos elencos lidos ficaram de fora por falta dessa prova, não por serem menores. O lugar deles é de atletas inventados.
 - **Elencos:** da Wikipédia em português ou inglês, só com data de 2026, e dos sites oficiais. Caxias, Floresta, Maranhão, Altos, América de Natal, Manaus e Ferroviário já têm atletas que os próprios clubes anunciaram para 2027, só renovações e contratações com idade informada; quem não foi anunciado ficou de fora, mesmo podendo ter contrato. No Guarani, três reforços vêm das notícias do clube. O do Marcílio Dias é o da Copa Santa Catarina de 2026. O Figueirense é de 16/1/2026, já bem desatualizado. O do Velo Clube é de fevereiro. Nesses dois, parte dos atletas já deve ter saído.
