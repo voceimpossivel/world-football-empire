@@ -1,12 +1,16 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { ACESFilmicToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, HemisphereLight, type IUniform, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { readFaces, readPlayer, type Measure, type PlayerAsset } from './asset.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from './frames.ts';
-import { CLOSE, FACE, FRAME, GoalShow } from './goalshow.ts';
+import { kicksAt } from './feed.ts';
+import { CLOSE, FRAME, GoalShow } from './goalshow.ts';
+import { revelAt, type Runner } from './revel.ts';
 import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
+import { Lens } from './lens.ts';
+import { leaversAt, MOST } from './leavers.ts';
 import { Motion } from './motion.ts';
 import { lookFor, lookOf, NO_PORTRAITS, type Portraits } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
@@ -15,8 +19,9 @@ import { cuesBetween, Sound, tension } from './sound.ts';
 import { Crowd } from './crowd.ts';
 import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import type { Pitch } from './paint.ts';
-import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, openingOf, seatsOf, stadium } from './stadium.ts';
-import { grass } from './turf.ts';
+import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
+import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
+import { grass, tufts } from './turf.ts';
 
 export const CAMERAS = ['tv', 'near', 'tactical', 'goal'] as const;
 export type CameraMode = (typeof CAMERAS)[number];
@@ -27,8 +32,13 @@ export interface Status { tick: number; score: [number, number] | null; /** Falt
 /** Segundos da imagem do impedimento, e até que velocidade ela aparece ao vivo: acima disso, perderia jogo demais. */
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
-/** Do melhor ao mais leve: resolução máxima, sombra e parte do público. */
-const LEVELS = [{ ratio: 2, shadow: true, crowd: 1 }, { ratio: 1.5, shadow: true, crowd: 1 }, { ratio: 1, shadow: true, crowd: 0.8 }, { ratio: 1, shadow: false, crowd: 0.5 }, { ratio: 0.7, shadow: false, crowd: 0.4 }, { ratio: 0.5, shadow: false, crowd: 0.3 }] as const;
+/** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
+/** Celular: a placa desenha por blocos, e o acabamento de câmera custa a ela mais que a cena inteira. Começa no meio e só sobe se sobrar folga. */
+const POCKET = [{ ratio: 1.75, shadow: true, crowd: 0.9, lens: false }, { ratio: 1.35, shadow: true, crowd: 0.75, lens: false }, { ratio: 1, shadow: true, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.45, lens: false }] as const;
+/** Sem placa de vídeo quem desenha é o processador: menos pontos e descanso entre os quadros, para os botões responderem desde o começo. */
+const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
+const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+const LEVELS = [{ ratio: 2, shadow: true, crowd: 1, lens: true }, { ratio: 1.5, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 1, lens: true }, { ratio: 1, shadow: true, crowd: 0.8, lens: false }, { ratio: 1, shadow: false, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.35, lens: false }] as const;
 
 interface Model { asset: PlayerAsset; measures: Record<string, Measure>; maps: PlayerMaps; portraits: Portraits }
 let assets: Promise<Model> | null = null;
@@ -56,6 +66,7 @@ export class Viewer {
   speed = 1;
   onStatus: (s: Status) => void = () => {};
   readonly #renderer: WebGLRenderer;
+  /** Nulo em aparelho fraco: a cena vai direto para a tela. */ #lens: Lens | null = null;
   readonly #scene = new Scene();
   readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
   readonly #sun = sun();
@@ -64,6 +75,7 @@ export class Viewer {
   readonly #contacts: InstancedMesh;
   readonly #weak: boolean;
   readonly #roof: Opening;
+  readonly #land: Layout;
   readonly #halo: Object3D;
   readonly #streaks: InstancedMesh;
   readonly #sky: ReturnType<typeof sky>;
@@ -81,6 +93,9 @@ export class Viewer {
   /** Há quantos segundos se comemora. */ #glad = 0;
   readonly #coaches: { figure: Figure; motion: Motion }[];
   /** Todos os que não jogam. */
+  /** Grama com volume, só nos planos de perto. */ readonly #tufts: InstancedMesh; readonly #ahead = new Vector3();
+  /** A corrida de quem acabou de marcar, enquanto a imagem da partida está parada. */ #revel: Map<number, Runner> | null = null;
+  /** Quem está saindo de campo. */ readonly #leaving: { figure: Figure; motion: Motion; who: string }[];
   readonly #extras: { figure: Figure; motion: Motion }[];
   readonly #judges: { figure: Figure; motion: Motion; prop: ReturnType<typeof handheld> }[];
   readonly #now = emptyMoment();
@@ -88,7 +103,7 @@ export class Viewer {
   readonly #pitch: Pitch;
   readonly #label: HTMLElement;
   readonly #sides: [ViewerSide, ViewerSide];
-  readonly #dress: (i: number, roster: number) => void;
+  readonly #dress: (figure: Figure, i: number, roster: number) => void;
   readonly #sheets: Texture[] = [];
   readonly #eye = new Vector3();
   readonly #look = new Vector3();
@@ -116,11 +131,15 @@ export class Viewer {
   #held = 0;
   #seen = true;
   #level = 1;
+  #levels: readonly { ratio: number; shadow: boolean; crowd: number; lens: boolean }[] = LEVELS;
+  #gone = false;
   #slow = 0;
   #count = 0;
   #begun = 0;
   /** Pausa entre um desenho e outro, em ms. */
   #rest = 0;
+  /** A placa ainda desenha o quadro anterior; só se olha sem placa de vídeo. */
+  #drawing = false;
   #drawn = 0;
   /** Tempo real e de jogo que passou sem desenho. */
   #owed: [number, number] = [0, 0];
@@ -129,43 +148,70 @@ export class Viewer {
   #list: readonly PlayEvent[] = [];
   readonly #screens: Screens;
 
-  static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
+  static async open(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; /** O estádio, se conhecido. */ venue?: Venue | null; /** Parte da lotação, de 0 a 1. */ full?: number; /** Ainda há quem assista? A tela pode fechar durante a carga. */ wanted: () => boolean }): Promise<Viewer | null> {
     const model = await load();
     if (!o.wanted()) return null;
     const v = new Viewer(canvas, label, o, model);
     // Em partes: sem placa de vídeo, ou em celular fraco, montar tudo de uma vez congelaria a página por segundos.
     canvas.style.opacity = '0';
-    for (const _ of v.#prepare()) { await breath(); if (!o.wanted()) { v.dispose(); return null; } }
+    if (v.#weak) for (const _ of v.#prepare()) { await v.#settled(); if (!o.wanted()) { v.dispose(); return null; } } else { await breath(); await v.#compile(v.#scene); if (!o.wanted()) { v.dispose(); return null; } }
     canvas.style.opacity = ''; v.#cut = true;
     v.#request = requestAnimationFrame(v.#frame);
+    // Com a bola já rolando na tela, chegam a torcida e os bancos, um pouco por quadro.
+    void v.#fill();
     return v;
   }
+  /** Traduz os programas da placa todos ao mesmo tempo e sem parar a página, para o destino em que serão usados. */
+  async #compile(what: Object3D): Promise<void> {
+    const r = this.#renderer, old = r.getRenderTarget(); r.setRenderTarget(this.#lens?.target ?? null);
+    const done = r.compileAsync(what, this.#view, this.#scene); r.setRenderTarget(old); await done;
+  }
+  /**
+   * Espera a placa terminar o que já recebeu. O desenho corre em outro processo: sem esta espera a página parece
+   * pronta e fica segundos sem responder aos cliques, enquanto a fila anda.
+   */
+  async #settled(): Promise<void> {
+    const gl = this.#renderer.getContext() as WebGL2RenderingContext, sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), begun = performance.now();
+    gl.flush(); await breath();
+    while (sync && !gl.isContextLost() && gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() - begun < 8000) await new Promise((ok) => setTimeout(ok, 15));
+    if (sync) gl.deleteSync(sync);
+  }
+  async #fill(): Promise<void> {
+    // Vários passos por quadro enquanto couberem em poucos milésimos.
+    let since = performance.now();
+    const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
+    for (const group of [this.#crowd, this.#bench]) {
+      for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
+      await this.#compile(group.mesh); if (this.#gone) return;
+      this.#scene.add(group.mesh);
+    }
+  }
   *#prepare(): Generator<void> {
-    yield; yield* this.#crowd.portraits; yield* this.#bench.portraits;
+    yield;
     // Um primeiro desenho por parte: é nele que a placa traduz os programas e recebe as texturas.
     const parts = this.#scene.children.flatMap((o) => (o.children.length && !(o instanceof Mesh) ? o.children : [o])).filter((o) => o.visible && !(o instanceof Light)), shown = parts.map((o) => o.visible);
     for (const o of parts) o.visible = false;
     for (const o of parts) { o.visible = true; this.#renderer.render(this.#scene, this.#view); o.visible = false; yield; }
     parts.forEach((o, i) => { o.visible = shown[i]!; });
   }
-  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track }, { asset, measures, maps, portraits }: Model) {
+  private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, portraits }: Model) {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
-    const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
-    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+    const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.debug.checkShaderErrors = false; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 130, 520); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
-    const roof = this.#roof = openingOf(o.pitch), turf = grass(o.pitch, roof);
-    this.#contacts = contacts(PLAYERS + 5);
+    const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, turf = grass(o.pitch, roof, land.lawn); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
+    this.#contacts = contacts(PLAYERS + 5 + MOST);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
-    this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5);
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], roof); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
-    s.add(this.#sky, turf, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
+    this.#sky = sky(); this.#streaks = streaks(PLAYERS + 5 + MOST);
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land); this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(o.pitch), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#crowd.mesh, this.#bench.mesh, this.#squad.root);
+    this.#crowd = new Crowd(r, this.#squad, asset, kits, seatsOf(land, o.full), roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -179,15 +225,17 @@ export class Viewer {
       figure.dress({ ...kits.referee, shirt: suit, trim: suit, ink: suit, edge: suit, shorts: '#191c22', socks: '#191c22' }, { ...lookOf(`${side.name}|banco`), boots: '#101114' }, plain.texture, [0, 0, 0, 0]); figure.trousers();
       return { figure, motion: new Motion(asset) };
     });
-    this.#extras = [...this.#judges, ...this.#coaches];
+    this.#leaving = Array.from({ length: MOST }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), who: '' }));
+    this.#extras = [...this.#judges, ...this.#coaches, ...this.#leaving];
     const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: p.rosterIndex + 1 }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
-    this.#dress = (i, roster) => {
+    this.#dress = (figure, i, roster) => {
       const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
-      this.#men[i]!.figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookFor(list[at] ?? { playerId: `${i}`, name: '' }, this.#sides[home ? 0 : 1].name, portraits), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper);
+      figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookFor(list[at] ?? { playerId: `${i}`, name: '' }, this.#sides[home ? 0 : 1].name, portraits), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper);
     };
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
-    if (weak) this.#level = LEVELS.length - 1;
+    if (pocket()) { this.#levels = POCKET; this.#level = 1; }
+    if (weak) { this.#levels = BARE; this.#level = 0; this.#rest = 160; }
     this.night = false;
     this.#fit();
   }
@@ -195,13 +243,13 @@ export class Viewer {
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
     this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes;
-    this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#renderer.toneMappingExposure = m.exposure;
+    this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, mood); s.environmentIntensity = m.around; }
   }
   /** Só depois de um toque da pessoa: antes disso o navegador não deixa tocar nada. */
   set sound(on: boolean) { if (on === (this.#sound !== null)) return; if (on) this.#sound = new Sound(); else { this.#sound?.dispose(); this.#sound = null; } }
-  set events(list: readonly PlayEvent[]) { this.#list = list; this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#show.goals = goals.map((e) => e.tick); this.#scored = new Map(goals.map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
+  set events(list: readonly PlayEvent[]) { this.#list = list; this.#actions.events = list; const goals = list.filter((e) => e.type === 'goal'); this.#show.goals = goals.map((e) => e.tick); this.#show.kicks = list.filter((e) => e.type === 'shootout_goal' || e.type === 'shootout_miss').map((e) => e.tick); this.#scored = new Map(list.filter((e) => e.type === 'goal' || e.type === 'shootout_goal').map((e) => [e.tick, e.side])); this.#stills = list.map(stillOf).filter((s) => s !== null); this.#reviews = reviewsOf(list); }
   /** Vai direto para um instante. */
   seek(tick: number): void { this.#show.clear(); this.#still = null; this.clock.tick = tick; this.#jump(); }
   get #hold() { return this.#show.hold; }
@@ -209,26 +257,30 @@ export class Viewer {
   #jump(): void { this.#cut = true; for (const m of [...this.#men, ...this.#extras]) m.motion.reset(); this.#officials.reset(); }
 
   #fit(): void {
-    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd } = LEVELS[this.#level]!;
+    const { clientWidth: w, clientHeight: h } = this.#renderer.domElement, { ratio, shadow, crowd, lens } = this.#levels[this.#level]!;
     if (!w || !h) return;
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
     this.#renderer.setSize(w, h, false);
+    if (lens && Lens.fits(this.#renderer)) { this.#lens ??= new Lens(); this.#lens.size(this.#renderer.domElement.width, this.#renderer.domElement.height); } else { this.#lens?.dispose(); this.#lens = null; }
+    this.#tone();
     this.#sun.castShadow = shadow; this.#crowd.share = crowd;
     this.#view.aspect = w / h;
   }
-  /** Aparelho lento perde nitidez antes de perder fluidez. */
+  /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */
+  #tone(): void { const r = this.#renderer; r.toneMapping = this.#lens ? AgXToneMapping : ACESFilmicToneMapping; r.toneMappingExposure = MOODS[this.#mood].exposure * (this.#lens ? 1.6 : 1); }
+  /** Aparelho lento perde acabamento, sombra e parte do público antes de perder fluidez. */
   #pace(ms: number): void {
     if (ms > 3000) return; // aba escondida
     this.#slow += ms; this.#count++;
     // Muito lento decide logo, para a página não ficar presa esperando a conta.
     if (this.#count < 45 && this.#slow < 1500) return;
-    const mean = this.#slow / this.#count, last = LEVELS.length - 1;
+    const mean = this.#slow / this.#count, last = this.#levels.length - 1;
     this.#slow = this.#count = 0;
-    if (mean > 30 && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
+    if (mean > (this.#levels === POCKET ? 23 : 30) && this.#level < last) { this.#level = mean > 90 ? last : this.#level + 1; this.#fit(); }
     // Sobe só no começo, para não ficar trocando.
     else if (mean < 17.5 && this.#level > 0 && this.#begun < 4) { this.#begun++; this.#level--; this.#fit(); }
     // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
-    if (this.#level === last && mean > 50) this.#rest = Math.min(400, mean * 2);
+    if (this.#level === last && mean > 50 && !this.#weak) this.#rest = Math.min(400, mean * 2);
   }
 
   readonly #frame = (at: number): void => {
@@ -257,17 +309,20 @@ export class Viewer {
     const seen = this.#now.tick, step = seen - this.#shown;
     this.#shown = seen;
     if (this.#sound) {
-      const joy = this.#hold !== null && this.#hold.again === null && this.#party !== null;
+      const joy = (!this.#hold || this.#hold.again === null) && this.#merry(seen) !== null;
       this.#sound.step(this.live || this.playing, tension(this.#now, this.#pitch.length / 2), joy, this.#still ? [] : cuesBetween(this.#list, this.track.strikes, seen - step, seen, (this.#now.ball.x - this.#look.x) / 30));
     }
-    this.#screens.show(this.#hold && this.track.sample(this.#hold.tick + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score);
+    const kicks = kicksAt(this.#list, this.#hold?.tick ?? seen);
+    this.#screens.show(this.#hold && this.track.sample(this.#hold.tick + 2 * FRAME, this.#after) ? this.#after.score : this.#now.score, kicks && [kicks.home, kicks.away].map((k) => k.filter(Boolean).length) as [number, number]);
     // Do campo parado para o lance revisto, e de volta: corte.
     if (Math.abs(step) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     this.#owed[0] += dt; this.#owed[1] += Math.min(1, Math.max(0, step) / TICKS);
-    if (at - this.#drawn < this.#rest) return;
+    if (this.#drawing || at - this.#drawn < this.#rest) return;
     const [real, game] = this.#owed;
     this.#drawn = at; this.#owed = [0, 0];
     this.#draw(real, game);
+    // Descansa tanto quanto o quadro custou.
+    if (this.#weak) { const begun = performance.now(); this.#drawing = true; void this.#settled().then(() => { this.#drawing = false; this.#drawn = performance.now(); this.#rest = Math.min(1500, Math.max(160, this.#drawn - begun)); }); }
   };
 
   /** Bola na rede, corte para o autor e, fora do ao vivo, o gol de novo por trás da rede. */
@@ -275,6 +330,10 @@ export class Viewer {
     const again = !this.live && this.speed <= CALM && this.camera !== 'goal', out = this.#show.step(dt, again ? (tick) => this.track.reach(tick) !== null : null);
     if (out === 'cut') { if (this.#hold?.again) this.#jump(); else if (this.camera === 'tv') this.#cut = true; }
     else if (out) { this.clock.tick = out.tick; this.#jump(); }
+  }
+  /** Quem festeja agora: o time do gol, ou o da cobrança que acabou de entrar. */
+  #merry(tick: number): 'home' | 'away' | null {
+    return this.#hold ? this.#party : this.#list.findLast((e) => e.type === 'shootout_goal' && tick >= e.tick && tick - e.tick < 3 * TICKS)?.side ?? null;
   }
   /** Quem fez o gol em exibição: índice em campo, ou -1. */
   #scorer(): number { return this.#hold && this.#hold.again === null ? this.#actions.scorer(this.#hold.tick) : -1; }
@@ -290,13 +349,14 @@ export class Viewer {
     const m = this.#now, b = m.ball, again = this.#hold?.again ?? null, still = (this.#hold !== null && (again === null || again >= this.#hold.tick - FRAME)) || this.#still !== null, acts = this.#actions.read(m, again !== null ? 1 : Math.min(4, Math.max(1, this.speed / 1.5)), again === null ? this.#hold : null);
     this.#gauge();
     const hold = nearest(m, 2.2), inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
+    const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
-      const man = this.#men[i]!;
-      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(i, p.roster); }
+      const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
+      if (p.roster !== man.roster) { man.roster = p.roster; man.motion.reset(); this.#dress(man.figure, i, p.roster); }
       man.figure.root.visible = p.on;
       if (!p.on) return;
-      man.motion.step({ dt, game, vx: still ? 0 : p.vx, vy: still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
-      man.figure.pose(man.motion, p.x, p.y);
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x, by: b.y - p.y, keeper: i % 11 === 0, ...acts[i]! });
+      man.figure.pose(man.motion, r?.x ?? p.x, r?.y ?? p.y);
     });
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
@@ -305,7 +365,17 @@ export class Viewer {
       j.figure.pose(j.motion, o.x, o.y);
       j.prop.root.visible = o.holds !== null; if (o.holds === 'yellow' || o.holds === 'red') j.prop.colour(o.holds === 'red' ? '#d81e2c' : '#ffd400');
     });
-    const party = this.#hold ? this.#party : null;
+    const gone = leaversAt(this.track, this.#list, m.tick, this.#pitch.width / 2);
+    this.#leaving.forEach((l, i) => {
+      const g = gone[i]; l.figure.root.visible = !!g;
+      if (!g) return;
+      const who = `${g.slot}|${g.roster}`;
+      if (l.who !== who) { l.who = who; l.motion.reset(); this.#dress(l.figure, g.slot, g.roster); }
+      // De costas para a bola, a caminho da lateral.
+      l.motion.step({ dt, game, vx: still ? 0 : g.vx, vy: still ? 0 : g.vy, bx: 0, by: Math.sign(g.y || 1) * 9, keeper: false, action: g.action, aim: null, limp: g.limp });
+      l.figure.pose(l.motion, g.x, g.y);
+    });
+    const party = this.#merry(m.tick);
     this.#glad = party ? this.#glad + dt : 0;
     this.#coaches.forEach((c, i) => {
       const x = i ? 7.5 : -7.5, y = this.#pitch.width / 2 + 2.1;
@@ -336,7 +406,13 @@ export class Viewer {
     const marks = this.#still?.of;
     this.#lines.forEach((l, i) => { l.visible = marks !== undefined; if (marks) l.position.x = i ? marks.x : marks.line; });
     this.#shoot(dt);
-    this.#renderer.render(this.#scene, this.#view);
+    // De perto o fundo sai de foco; de longe, só a arquibancada, e pouco.
+    const close = this.#hold !== null && !this.#hold.kick && this.#hold.again === null && this.#hold.for > CLOSE;
+    // Fica à frente da câmera, onde o chão está perto o bastante para se verem as folhas.
+    const lens = this.#view.position, ahead = this.#ahead.setFromMatrixColumn(this.#view.matrixWorld, 2).setY(0).normalize();
+    this.#tufts.visible = this.#lens !== null && lens.y < 4 && this.#view.fov < 80; this.#tufts.position.set(lens.x - ahead.x * 12, 0, lens.z - ahead.z * 12);
+    if (this.#lens) this.#lens.render(this.#renderer, this.#scene, this.#view, this.#eye.distanceTo(this.#look) * (close ? 1.15 : 1.45), close ? 1.6 : 0.8, dt);
+    else this.#renderer.render(this.#scene, this.#view);
     this.#tag();
   }
 
@@ -344,7 +420,7 @@ export class Viewer {
   #net(): void {
     for (const n of this.#nets) n.value[3] = 0;
     const h = this.#hold, b = this.#now.ball;
-    if (!h) return;
+    if (!h || !this.#scored.has(h.tick)) return;
     const t = h.again === null ? h.for : (h.again - (h.tick - FRAME)) / TICKS, L = this.#pitch.length / 2, fast = Math.abs(b.vx), side = b.x > 0 ? 1 : -1, r = BALL * SEEN;
     if (t <= 0 || Math.abs(b.x) < L - 2 || fast < 0.5) return;
     // O fundo da rede é inclinado: mais perto da trave no alto.
@@ -387,17 +463,17 @@ export class Viewer {
     const x = limit(b.x + limit(b.vx * 0.35, 7), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.camera) {
-      case 'tv': eye.set(x * 0.74, 17, W + 25); look.set(x * 0.97, 0.5, z * 0.8 - 1); wide = 37; break;
+      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
       case 'near': eye.set(x * 0.94, 6.5, Math.min(W + 12, z + 24)); look.set(x, 1, z); wide = 19; break;
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
     }
     if (this.#hold?.again) { const s = b.x > 0 ? 1 : -1; eye.set(s * (L + 8.5), 4.4, z * 0.3 + 3.5); look.set(s * Math.min(Math.abs(b.x) - 1, L - 5), 0.9, -b.y * 0.8); wide = 24; }
+    // Disputa de pênaltis: por trás de quem cobra. O motor a joga sempre no gol do lado positivo.
+    if (this.camera === 'tv' && kicksAt(this.#list, this.#now.tick)) { eye.set(L - 34, 5.2, 7); look.set(L - 3, 1.2, 0); wide = 19; }
     // O autor do gol de frente, com a torcida atrás.
-    const star = this.camera === 'tv' && this.#hold && this.#hold.for > CLOSE ? this.#now.players[this.#scorer()] : undefined;
-    if (star) { const near = Math.min(6.5, 4.6 + this.#hold!.for * 0.35); const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 1.6, -star.y + Math.cos(h) * near); look.set(star.x, 1.3, -star.y); wide = 5.2;
-      // Do peito para cima, na altura dos olhos de quem comemora.
-      if (this.#hold!.for > FACE) { const top = this.#men[this.#scorer()]!.figure.head(new Vector3()); eye.set(top.x + Math.sin(h - 0.2) * 2.6, top.y + 0.02, top.z + Math.cos(h - 0.2) * 2.6); look.set(top.x, top.y - 0.08, top.z); wide = 1.6; }
+    const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#revel?.get(this.#scorer()) : undefined;
+    if (star) { const near = 10.5; const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 0.95, -star.y + Math.cos(h) * near); look.set(star.x, 1.15, -star.y); wide = 6.6;
     }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
@@ -407,7 +483,7 @@ export class Viewer {
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan((wide * (0.45 + 0.55 * narrow)) / v.aspect / 2 / dist) * 180) / Math.PI);
-    const k = this.#cut ? 1 : 1 - Math.exp(-dt * (this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
+    const k = this.#cut ? 1 : 1 - Math.exp(-dt * (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2)));
     this.#eye.lerp(eye, k); this.#look.lerp(look, k); this.#fov += (fov - this.#fov) * k;
     this.#cut = false;
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld();
@@ -418,9 +494,9 @@ export class Viewer {
   cut(): void { this.#cut = true; }
 
   dispose(): void {
-    this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
+    this.#gone = true; this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
     for (const m of [...this.#men, ...this.#extras]) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
-    disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
+    disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#lens?.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
   }
 }

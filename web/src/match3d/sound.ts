@@ -3,7 +3,7 @@ import type { PlayEvent } from './actions.ts';
 import { TICKS, type Moment, type Strike } from './frames.ts';
 
 export type Cue = { kind: 'whistle'; times: 1 | 2 | 3 } | { kind: 'kick'; power: number; x: number } | { kind: 'post' } | { kind: 'gasp' };
-const WHISTLES: Record<string, 1 | 2 | 3> = { match_started: 1, foul: 1, offside: 1, penalty: 1, half_time: 2, full_time: 3 };
+const WHISTLES: Record<string, 1 | 2 | 3> = { match_started: 1, foul: 1, offside: 1, penalty: 1, half_time: 2, extra_time: 2, extra_half_time: 2, shootout_started: 1, full_time: 3 };
 /** O que se ouve entre dois instantes. Salto na barra não toca tudo que ficou no meio. */
 export function cuesBetween(events: readonly PlayEvent[], strikes: readonly Strike[], from: number, to: number, x = 0): Cue[] {
   if (to <= from || to - from > 2 * TICKS) return [];
@@ -12,7 +12,7 @@ export function cuesBetween(events: readonly PlayEvent[], strikes: readonly Stri
     const times = WHISTLES[e.type];
     if (times) out.push({ kind: 'whistle', times });
     if (e.type === 'woodwork') out.push({ kind: 'post' });
-    if (e.type === 'save' || e.type === 'woodwork') out.push({ kind: 'gasp' });
+    if (e.type === 'save' || e.type === 'woodwork' || e.type === 'shootout_miss') out.push({ kind: 'gasp' });
   }
   // Acelerada, a partida teria dezenas de chutes por segundo: fica o mais forte.
   const kick = strikes.filter(now).sort((a, b) => b.power - a.power)[0];

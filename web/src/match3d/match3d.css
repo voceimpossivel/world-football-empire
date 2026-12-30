@@ -9,17 +9,24 @@
 .pitch3d .board .team { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pitch3d .board b { flex: none; padding: 0 .5rem; border-radius: 4px; background: var(--side-hover); font-size: 1.375rem; font-weight: 850; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .pitch3d .board .time { flex: none; font-variant-numeric: tabular-nums; color: var(--side-soft); }
+.pitch3d .kicks { left: .75rem; top: 4rem; display: grid; gap: .25rem; padding: .375rem .625rem; border-radius: 6px; background: var(--side); font-weight: 700; } .pitch3d .kicks span { display: flex; align-items: center; gap: .375rem; } .pitch3d .kicks b { margin-left: auto; padding-left: .25rem; font-variant-numeric: tabular-nums; }
+.pitch3d .kicks i { width: .875rem; height: .875rem; border: 2px solid var(--side-soft); border-radius: 50%; } .pitch3d .kicks i[data-in='true'] { border-color: #2ecc71; background: #2ecc71; } .pitch3d .kicks i[data-in='false'] { border-color: #ff5a5f; background: linear-gradient(45deg, transparent 42%, #ff5a5f 42% 58%, transparent 58%); }
 .pitch3d .badge { right: .75rem; bottom: .75rem; padding: .125rem .625rem; border-radius: 4px; background: var(--side); font-size: .875rem; font-weight: 780; text-transform: uppercase; }
-.pitch3d .call { left: 50%; bottom: 12%; translate: -50% 0; display: flex; align-items: center; gap: 1rem; padding: .75rem 1.5rem; border-radius: var(--radius); border-bottom: .25rem solid var(--flag-a); background: var(--side); font-size: 1.25rem; font-weight: 700; width: max-content; max-width: calc(100% - 1rem); animation: call-in .35s ease-out; }
-.pitch3d .call strong { display: block; font-weight: 850; line-height: 1.1; text-transform: uppercase; } .pitch3d .call[data-type='goal'] strong { font-size: 2.25rem; }
+.pitch3d .call { left: 50%; bottom: .75rem; translate: -50% 0; display: flex; align-items: center; gap: .75rem; padding: .5rem 1rem; border-radius: var(--radius); border-bottom: .25rem solid var(--flag-a); background: var(--side); font-size: 1.0625rem; font-weight: 700; width: max-content; max-width: calc(100% - 1rem); animation: call-in .35s ease-out; }
+/* Faixa baixa e curta: o lance é o que importa. */
+.pitch3d .call[data-type='goal'] { animation: call-in .35s ease-out, call-out .4s 3.2s ease-in forwards; }
+.pitch3d .call strong { display: block; font-weight: 850; line-height: 1.1; text-transform: uppercase; } .pitch3d .call[data-type='goal'] strong { font-size: 1.5rem; }
 .pitch3d .call:not([data-type='goal']) { padding: .5rem 1rem; font-size: 1rem; border-bottom-width: .125rem; }
 .pitch3d .call i { width: 1.375rem; height: 1.875rem; border-radius: 3px; background: var(--flag-a); rotate: 8deg; } .pitch3d .call[data-type='red_card'] i { background: var(--flag-b); }
 .pitch3d .call em { padding: .25rem .625rem; border-radius: 4px; background: var(--flag-a); color: var(--side); font-size: 1.25rem; font-style: normal; font-weight: 850; }
 .pitch3d .legend { left: .75rem; bottom: .75rem; display: grid; gap: .125rem; padding: .375rem .625rem; border-radius: 6px; background: var(--side); font-size: .875rem; font-weight: 700; } .pitch3d .legend span { display: flex; align-items: center; gap: .5rem; }
 .pitch3d .legend i { width: 1.25rem; height: .25rem; background: #4cc9ff; } .pitch3d .legend i[data-line='ahead'] { background: #ff3b4e; }
+@keyframes call-out { to { opacity: 0; visibility: hidden; } }
 @keyframes call-in { from { opacity: 0; transform: translateY(1rem); } }
 .pitch3d .wait { left: 50%; top: 50%; translate: -50% -50%; padding: .5rem 1rem; border-radius: var(--radius); background: var(--side); white-space: nowrap; }
 .pitch3d .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+/* O que se usa pouco fica atrás de um botão na tela estreita. */
+.pitch3d .controls .more { display: none; } .pitch3d .controls .extra { display: contents; }
 .pitch3d .controls .field { gap: .25rem; margin: 0; }
 .pitch3d .seek { flex: 1 1 100%; order: -1; min-width: 0; } .pitch3d .seek input { width: 100%; }
 .pitch3d:fullscreen { grid-template-rows: minmax(0, 1fr) auto; padding: .75rem; background: var(--ground); }
@@ -28,7 +35,14 @@
 @container page (max-width: 40rem) {
   .pitch3d .scene { aspect-ratio: 4 / 5; }
   .pitch3d .board { left: .375rem; top: .375rem; gap: .375rem; max-width: calc(100% - .75rem); padding: .25rem .5rem; font-size: .8125rem; } .pitch3d .board b { font-size: 1.0625rem; }
-  .pitch3d .call { padding: .5rem 1rem; font-size: 1rem; width: max-content; max-width: calc(100% - 1rem); } .pitch3d .call[data-type='goal'] strong { font-size: 1.5rem; }
+  .pitch3d .kicks { left: .375rem; top: 3rem; }
+  .pitch3d .call { bottom: 2.5rem; padding: .375rem .75rem; font-size: .875rem; } .pitch3d .call[data-type='goal'] strong { font-size: 1.125rem; }
+  .pitch3d .badge { right: .375rem; bottom: .375rem; font-size: .75rem; }
+  .pitch3d .controls { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .pitch3d .seek { grid-column: 1 / -1; } .pitch3d .controls > * { min-width: 0; }
+  .pitch3d .seek label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pitch3d .controls > .seek { order: -2; } .pitch3d .controls > .btn { order: -1; padding-inline: .5rem; white-space: nowrap; justify-content: center; }
+  .pitch3d .controls .more { display: inline-flex; justify-content: center; } .pitch3d .controls .extra { display: none; } .pitch3d .controls .extra[data-open='true'] { display: contents; }
+  .pitch3d .controls .field label { font-size: .8125rem; } .pitch3d .controls select { width: 100%; }
 }
 /* Cantos um pouco mais escuros, como em uma lente. */
 .pitch3d .scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgb(0 0 0 / .3) 112%); } .pitch3d .overlay { z-index: 1; }
