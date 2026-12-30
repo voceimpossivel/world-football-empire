@@ -5,6 +5,7 @@ import { viewer } from '../src/modules/matches/viewer.ts';
 import { inTx } from '../src/platform/db.ts';
 import { start } from './api-support.ts';
 import { freshDb, seed } from './support.ts';
+import { RULES } from './rules.ts';
 
 const BODIES: Record<string, unknown> = {
   submitCommand: { clientKey: '7b0e2c1e-3f55-4a53-9d0e-0a4a5a0c9d11', side: 'home', type: 'set_line', value: 70 }, attendMatch: { side: 'home' },
@@ -51,7 +52,7 @@ test('universo particular: para quem não tem cargo nele, toda rota responde com
 test('o banco só aceita partida que o motor joga', async (t) => {
   const db = await freshDb(t), s = await seed(db);
   const fixture = (await db.query('INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1,$2,$3,$4) RETURNING id', [s.universe, s.teams[0], s.teams[1], '2027-02-10'])).rows[0]!.id;
-  const match = (half: number, l: number, w: number) => db.query(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,5,42,$2,5,$3,$4,'dry_grass')`, [fixture, half, l, w]);
+  const match = (half: number, l: number, w: number) => db.query(`INSERT INTO matches.match (fixture_id, engine_rules_version, seed, half_seconds, max_substitutions, pitch_length_m, pitch_width_m, surface) VALUES ($1,${RULES},42,$2,5,$3,$4,'dry_grass')`, [fixture, half, l, w]);
   for (const [half, l, w] of [[0, 105, 68], [3601, 105, 68], [2_000_000_000, 105, 68], [2700, 44, 68], [2700, 105, 41]] as const) await assert.rejects(match(half, l, w), { code: '23514' }, `${half} ${l} ${w}`);
   await match(3600, 45, 42);
   const rules = (await db.query<{ c: string }>(`SELECT pg_get_constraintdef(oid) c FROM pg_constraint WHERE conname = 'pitch_fits_engine'`)).rows[0]!.c;

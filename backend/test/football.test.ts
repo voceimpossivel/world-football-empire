@@ -44,6 +44,9 @@ test('atributos chegam ao motor, e o placar do quadro é o da partida', async ()
     assert.equal(end.hash, even.hash);
     assert.deepEqual(f.score, even.score);
     assert.equal(f.players.length, 22 - even.events.filter((e) => e.type === 'red_card').length);
+    // Regras 6: o quadro diz de quem é a bola. No fim do jogo ela pode ou não ter dono.
+    assert.ok(f.owner === null || (f.owner! >= 0 && f.owner! < 22));
+    assert.equal(decodeFrame(Buffer.from(end.snapshot, 'hex').subarray(0, -3)).owner, undefined); // motor antigo, sem o campo
   } finally { await s.close(); }
 });
 
