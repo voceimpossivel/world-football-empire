@@ -114,6 +114,9 @@ async function rich(t: TestContext, db: Db) {
     assert.equal((await settle(tx, m, await advance(tx, n, c.day, { kind: 'accept', side: 'seller', control: 'ai' }))).state, 'completed');
   });
 
+  // Um pedido de empréstimo recusado: no mundo inventado pequeno, nenhum clube menor teria lugar para os garotos dela.
+  await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until, declined_on)
+    SELECT c.universe_id, min(c.player_id), c.club_id, $2, '2027-01-13', '2027-01-19', '2027-01-14' FROM contracts.contract c WHERE c.club_id = $1 GROUP BY 1, 3`, [game.club, clubIds[2]]);
   // Uma renovação aceita e uma dispensa, pela pessoa.
   const deals = (await clubContracts(db, home, game.club)).contracts.filter((x) => x.category === 'men_first' && x.player.position !== 'GK' && x.player.age > 20 && x.player.age < 28 && !x.injured).sort((a, b) => Number(a.wageCentsMonth) - Number(b.wageCentsMonth));
   const renewed = deals.find((x) => x.endsThisSeason)!, fired = deals.find((x) => x !== renewed)!;

@@ -38,11 +38,17 @@ const BEAT = 20_000;
 function usePresence(status: 'online' | 'busy'): boolean {
   const { call } = useSession();
   const [lost, setLost] = useState(false);
+  // Um aviso por vez: atrasado na rede, o anterior chegaria depois e apagaria a escolha nova.
+  const last = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     let alive = true;
     const beat = () => {
       if (document.hidden) return;
-      call('setPresence', { body: { status } }).then(() => alive && setLost(false), (e: { code?: string }) => alive && setLost(e.code === 'offline'));
+      last.current = last.current.then(async () => {
+        if (!alive) return;
+        const e = await call('setPresence', { body: { status } }).then(() => null, (x: { code?: string }) => x);
+        if (alive) setLost(e?.code === 'offline');
+      });
     };
     beat();
     const timer = setInterval(beat, BEAT);
