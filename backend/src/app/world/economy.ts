@@ -67,6 +67,12 @@ export interface ClubEconomy {
   capacity: number | null;
   /** 1 é o país padrão. */
   market: number;
+  /** Parte da manutenção do estádio que é do clube: metade de um dividido por dois, nada de um alugado. Ausente é 1. */
+  upkeep?: number;
+  /** Parte da bilheteria que paga de aluguel em casa. Ausente é 0. */
+  rent?: number;
+  /** Receita anual esperada de shows no estádio, em reais. Ausente é 0. */
+  shows?: number;
 }
 export interface LeagueContext { clubs: number; /** Soma das receitas de referência dos participantes. */ pot: number }
 
@@ -153,7 +159,7 @@ const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1,
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
 /** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
 const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, 1.3 * (2500 + c.reputation * c.reputation * 7.5));
-export const stadiumUpkeep = (c: ClubEconomy): number => openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
+export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile];
 
@@ -161,9 +167,10 @@ export const operatingCost = (c: ClubEconomy): number => referenceRevenue(c) * R
 
 /** Receita de um ano típico na divisão atual, terminando na posição que a reputação sugere. */
 export function projectedRevenue(c: ClubEconomy, league: LeagueContext | null, expectedPosition: number): number {
-  if (!league) return sponsorship(c);
+  if (!league) return sponsorship(c) + (c.shows ?? 0);
   const spectators = attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
-  return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + spectators * ticketPrice(c) * (league.clubs - 1);
+  // Líquida de aluguel: quem joga em estádio alheio não tem manutenção, e o que paga por partida não sustenta folha.
+  return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + spectators * ticketPrice(c) * (1 - (c.rent ?? 0)) * (league.clubs - 1) + (c.shows ?? 0);
 }
 
 /** Receita que ampara crédito e folha: com um ano de história, a menor entre a realizada e a projetada; quem acabou de subir ou cair não se compromete. */

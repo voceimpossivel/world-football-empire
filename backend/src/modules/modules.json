@@ -20,7 +20,7 @@
     "discipline":     { "spec": 0,  "schema": "discipline",   "dependsOn": ["world", "clubs", "players", "competitions", "calendar", "matches", "contracts"], "publishes": ["discipline.player_suspended"], "listensTo": [] },
     "staff":          { "spec": 16, "schema": "staff",        "dependsOn": ["world", "clubs", "matches"], "publishes": ["staff.coach_dismissed"], "listensTo": [] },
     "scouting":       { "spec": 15, "schema": "scouting",     "dependsOn": ["world", "clubs", "players", "staff"], "publishes": ["scouting.report_filed"], "listensTo": [] },
-    "infrastructure": { "spec": 17, "schema": "infrastructure", "dependsOn": ["world", "clubs", "finance"], "publishes": ["infrastructure.work_completed"], "listensTo": ["world.day_advanced"] },
+    "infrastructure": { "spec": 17, "schema": "infrastructure", "dependsOn": ["world", "clubs", "finance", "calendar"], "publishes": ["infrastructure.work_completed"], "listensTo": ["world.day_advanced"] },
     "fans":           { "spec": 18, "schema": "fans",         "dependsOn": ["world", "clubs"], "publishes": ["fans.mood_changed"], "listensTo": ["matches.match_completed", "transfers.transfer_completed"] },
     "press":          { "spec": 19, "schema": "press",        "dependsOn": ["world", "clubs", "players", "competitions", "matches", "transfers", "contracts"], "publishes": [], "listensTo": [] },
     "history":        { "spec": 20, "schema": "history",      "dependsOn": ["world"], "publishes": [], "listensTo": ["matches.match_completed", "transfers.transfer_completed", "competitions.title_won"] },

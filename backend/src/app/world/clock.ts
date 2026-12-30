@@ -11,7 +11,8 @@ import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../m
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
 import { appointCoaches, benches, coachSide } from './coaches.ts';
-import { closeMonth, matchdayRevenue } from './finance.ts';
+import { closeMonth, marketSizes, matchdayRevenue } from './finance.ts';
+import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
 import { marketDay } from './market.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
@@ -53,6 +54,8 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     const clock = await lockUniverse(tx, universeId);
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await prepareMatches(tx, clock);
+    await settleStadiums(tx, clock.id); // idem, de antes dos estádios
+    await placeMatches(tx, clock);
     await also?.(tx, clock);
     return clock;
   });
@@ -87,7 +90,8 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', u.day));
     await closeLeagues(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) await closeMonth(tx, u.id, u.day);
+    await showRevenue(tx, u.id, u.day);
+    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
