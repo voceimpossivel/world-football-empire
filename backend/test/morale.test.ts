@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { ownMorale, teamMorale, type PlayedGame } from '../src/app/world/morale.ts';
+import { SHARE } from '../src/modules/squad/contract.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { squad } from '../src/app/reads.ts';
 import { Squad } from '../src/api/v1.ts';
@@ -24,9 +25,9 @@ test('moral da equipe: vale a surpresa, não o ponto ganho', () => {
 });
 
 test('moral do atleta: titular parado se frustra, reserva que joga se anima, novato não muda', () => {
-  assert.equal(ownMorale(0, 0, 2), 0);
-  assert.ok(ownMorale(0, 0, 6) <= -.3 && ownMorale(15, 1, 6) > .1);
-  assert.ok(Math.abs(ownMorale(25, 0, 6)) < .05, 'quem é o último do elenco não espera jogar');
+  assert.equal(ownMorale(SHARE.regular, 0, 2), 0);
+  assert.ok(ownMorale(SHARE.regular, 0, 6) <= -.3 && ownMorale(SHARE.rotation, 1, 6) > .1);
+  assert.ok(Math.abs(ownMorale(SHARE.backup, 0, 6)) < .05, 'quem é o último do elenco não espera jogar');
 });
 
 test('vídeo e campo neutro seguem o regulamento, fase a fase', () => {
