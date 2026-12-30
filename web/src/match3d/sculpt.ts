@@ -168,7 +168,7 @@ function hairAt({ cut }: Look, x: number, y: number, z: number, /** Quanto a pel
   const inside = grown / 8, back = smooth(0.05, -0.02, z), high = smooth(0.25, 0.8, up);
   const low = cut.side + (cut.back - cut.side) * back, length = low + (cut.top - low) * high, line = cut.recede * smooth(0.09, 0.14, z + 0.03 * smooth(0.03, 0.05, Math.abs(x))) * (0.35 + 0.65 * smooth(0.012, 0.04, Math.abs(x)));
   // Cacho não cresce com o comprimento: no cabelo cheio são só ondas na superfície.
-  const size = Math.min(1, 0.02 / (length + 0.001)), lumps = size * (cut.curl * (1 + 0.5 * smooth(0.016, 0.018, cut.top) * smooth(0.034, 0.028, cut.top)) * (0.3 * noise(x * 95, y * 95, z * 95) + 0.2 * noise(x * 190 + 9, y * 190, z * 190)) + (1 - cut.curl) * 0.16 * noise(x * 150, y * 26, z * 34));
+  const size = Math.min(1, 0.02 / (length + 0.001)), lumps = size * (cut.curl * (1 + 0.5 * smooth(0.016, 0.018, cut.top) * smooth(0.034, 0.028, cut.top)) * (0.42 * noise(x * 105, y * 105, z * 105) + 0.2 * noise(x * 190 + 9, y * 190, z * 190)) + (1 - cut.curl) * 0.16 * noise(x * 150, y * 26, z * 34));
   // Abaixo da linha a camada entra na pele e some.
   return (length * (1 + lumps) + 0.0012) * smooth(-0.004, 0.012 + 0.8 * length, inside - line) - 0.0025 * smooth(0.006, -0.004, inside - line);
 }
