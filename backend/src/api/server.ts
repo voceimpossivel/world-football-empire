@@ -14,6 +14,7 @@ import * as championships from '../app/championships.ts';
 import * as reads from '../app/reads.ts';
 import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
+import * as life from '../app/squad-life.ts';
 import * as contracts from '../app/contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as academy from '../app/academy.ts';
@@ -65,7 +66,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'claimClub', 'releaseClub', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -152,6 +153,11 @@ export function createApi(deps: Deps): Server {
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
+    getSquadLife: ({ auth, params }) => life.squadLife(db, auth.userId, params.teamId),
+    putAthleteTraining: ({ auth, params, body }) => life.putAthleteTraining(db, auth.userId, params.teamId, params.playerId, body),
+    putSquadRole: ({ auth, params, body }) => life.putRole(db, auth.userId, params.teamId, params.playerId, body.role),
+    talkToPlayer: ({ auth, params, body }) => life.talkTo(db, auth.userId, params.teamId, params.playerId, body.topic),
+    putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),
     getClubPosts: ({ auth, params }) => posts.clubPosts(db, auth.userId, params.clubId),

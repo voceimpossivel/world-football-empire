@@ -9,8 +9,8 @@ interface Entry { name: string; birth: string; file: string; author: string; lic
 const photos = JSON.parse(readFileSync(new URL('../src/app/photos.json', import.meta.url), 'utf8')) as Entry[];
 
 test('cada foto tem autor, licença livre e origem, é de um atleta do arquivo, e ninguém era menor nela', () => {
-  const real = JSON.parse(readFileSync(new URL('../../backend/src/app/universe/real-2027.json', import.meta.url), 'utf8')) as { clubs: { players: { name: string; birth?: string; wikidata?: string }[] }[] };
-  const known = new Map(real.clubs.flatMap((c) => c.players).map((p) => [`${p.name}|${p.birth}`, p.wikidata]));
+  const squads = (file: string) => (JSON.parse(readFileSync(new URL(`../../backend/src/app/universe/${file}`, import.meta.url), 'utf8')) as { clubs: { players: { name: string; birth?: string; wikidata?: string }[] }[] }).clubs;
+  const known = new Map(['real-2027.json', 'real-lower-2027.json'].flatMap(squads).flatMap((c) => c.players).map((p) => [`${p.name}|${p.birth}`, p.wikidata]));
   assert.equal(new Set(photos.map((p) => `${p.name}|${p.birth}`)).size, photos.length);
   for (const p of photos) {
     assert.equal(known.get(`${p.name}|${p.birth}`), p.file.split('.')[0], p.name);

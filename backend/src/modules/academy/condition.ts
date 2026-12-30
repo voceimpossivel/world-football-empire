@@ -18,8 +18,19 @@ export function recoveryOf(ageDays: number, stamina: number): number {
   return Math.min(RECOVERY.max, Math.max(RECOVERY.min, RECOVERY.base + Math.trunc((stamina - RECOVERY.stamina) / RECOVERY.perPoint) - Math.trunc(old / RECOVERY.perYear)));
 }
 
+/**
+ * Carga individual, em % do treino da equipe, e quanto a mais do cansaço a noite leva embora, em pontos de porcentagem. Só vale em dia de treino.
+ * auto é a comissão técnica, em todo clube: quem está com o cansaço em tiredFrom ou mais treina leve naquele dia.
+ */
+export const LOADS = { auto: { training: 100, rest: 0 }, rest: { training: 0, rest: 6 }, light: { training: 50, rest: 3 }, normal: { training: 100, rest: 0 }, extra: { training: 130, rest: 0 } } as const;
+export type Load = keyof typeof LOADS;
+export const TIRED_FROM = 3_000;
+export const loadOn = (load: Load, fatigue: number): Load => (load === 'auto' ? (fatigue >= TIRED_FROM ? 'light' : 'normal') : load);
+
 /** Cansaço ao fim do dia. processDay faz a mesma conta em SQL, com estas constantes; um teste compara as duas. */
-export function nextFatigue(fatigue: number, minutes: number, intensity: number, recovery: number, injured = false): number {
+export function nextFatigue(fatigue: number, minutes: number, intensity: number, recovery: number, injured = false, plan: Load = 'auto'): number {
+  const mine = LOADS[loadOn(plan, fatigue)], trains = !injured && minutes === 0;
+  if (trains) { intensity = Math.min(100, Math.floor((intensity * mine.training) / 100)); recovery += mine.rest; }
   const load = injured ? FATIGUE.injured : minutes > 0 ? Math.floor((minutes * FATIGUE.match) / 90) : Math.floor((intensity * FATIGUE.training) / 100);
   return Math.min(FATIGUE.max, fatigue - Math.ceil((fatigue * recovery) / 100) + load);
 }
