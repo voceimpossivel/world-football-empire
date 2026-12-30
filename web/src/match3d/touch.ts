@@ -1,0 +1,85 @@
+/** Quem tocou na bola e com o quê, visto nos quadros do servidor, e quanto o desenho se ajeita para o pé chegar nela. Só apresentação: a bola fica onde a simulação diz. */
+import { nearest } from './actions.ts';
+import { PHASE, TICKS, type Moment, type Touch, type Track } from './frames.ts';
+
+const smooth = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** O que o corpo faz por causa de um toque. */
+export interface Reach { /** Quanto o corpo se aproxima da bola, em metros do campo. */ x: number; y: number; /** Pé no ponto do toque, visto do corpo já deslocado. Nulo entre um toque e outro. */ foot: Foot | null }
+export interface Foot { x: number; y: number; z: number; /** De 0 a 1: quanto o pé já está lá. */ w: number; /** O mesmo do começo ao fim do toque, para não trocar de pé no meio. */ key: number; /** Bola na altura da coxa: quem sobe é o joelho. */ thigh?: boolean }
+
+/** Distância do meio do corpo à bola em que o pé a toca sem se esticar. O motor deixa tocar a quase um metro. */
+const NEAR = 0.34, FAR = 0.56, MOST = 0.6;
+/** Folga entre o meio do corpo e a bola que passa por ele. */
+const CLEAR = 0.3;
+/** Segundos em volta do toque em que o corpo já se ajeita, e em que o pé vai até lá. */
+const LEAN = 0.5, SWING = 0.15;
+/** Acima disto a bola é amaciada na coxa; de primeira, o pé ainda alcança até a altura do quadril. */
+const KNEE = 0.68, VOLLEY = 1.05;
+
+/** Para cada um que toca na bola perto de `tick`, para onde o corpo e o pé vão. Depende só do tick: voltar a repetição mostra o mesmo. */
+export function reaches(track: Track, tick: number): Map<number, Reach> {
+  const out = new Map<number, Reach>(), sums = new Map<number, { x: number; y: number; w: number; most: number }>();
+  const near = track.touchesNear(tick, LEAN * TICKS).filter((t) => t.kind === 'foot' || t.kind === 'body');
+  for (const t of near) {
+    const s = reach(t), d = Math.abs(t.at - tick) / TICKS, most = 1 - smooth(0.12, LEAN, d), w = most / (d * d + 0.0009), o = sums.get(t.player) ?? { x: 0, y: 0, w: 0, most: 0 };
+    o.x += s.x * w; o.y += s.y * w; o.w += w; o.most = Math.max(o.most, most); sums.set(t.player, o);
+  }
+  for (const [p, s] of sums) out.set(p, s.w > 0 ? { x: (s.x / s.w) * s.most, y: (s.y / s.w) * s.most, foot: null } : { x: 0, y: 0, foot: null });
+  for (const t of near) {
+    if (t.kind !== 'foot' || t.z > VOLLEY) continue;
+    const thigh = onThigh(t), swing = thigh ? 0.24 : SWING, d = (tick - t.at) / TICKS, w = d < 0 ? smooth(-swing, -0.01, d) : 1 - smooth(0.03, swing, d), r = out.get(t.player)!, s = reach(t);
+    if (w > (r.foot?.w ?? 0)) r.foot = { x: t.rx - s.x, y: t.ry - s.y, z: t.z, w, key: t.tick, thigh };
+  }
+  return out;
+}
+const onThigh = (t: Touch): boolean => t.kind === 'foot' && t.strike === null && t.z > KNEE;
+/** A coxa é mais curta que a perna: para ela o corpo chega mais perto. */
+const reach = (t: Touch) => shift(t.rx, t.ry, onThigh(t) ? 0.36 : FAR);
+/** Longe demais, o corpo vai até a bola; embaixo do corpo, ele sai de cima dela. */
+function shift(rx: number, ry: number, far = FAR): { x: number; y: number } {
+  const d = Math.hypot(rx, ry);
+  if (d < 0.02) return { x: 0, y: 0 };
+  const by = Math.min(MOST, d - Math.min(far, Math.max(NEAR, d)));
+  return { x: (rx / d) * by, y: (ry / d) * by };
+}
+
+/** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
+export function holder(track: Track, m: Moment): number {
+  if (m.phase === PHASE.keeperHolds) return keeperNear(m);
+  if (m.phase === PHASE.restart) return nearest(m, 1.4);
+  if (m.owner !== null) return m.owner >= 0 && m.players[m.owner]!.on ? m.owner : -1;
+  const t = track.lastTouch(m.tick), p = t && m.players[t.player];
+  if (!t || !p?.on || m.ball.z > 2.2) return -1;
+  // Passe ou chute: deixa de ser dele assim que sai do pé.
+  const kicked = t.strike !== null && Math.hypot(m.ball.vx - p.vx, m.ball.vy - p.vy) > 4.5;
+  return Math.hypot(p.x - m.ball.x, p.y - m.ball.y) < (kicked ? 0.9 : 2.2) ? t.player : -1;
+}
+/** O goleiro que tem a bola nas mãos: nunca um rival que passe mais perto dela. */
+export function keeperNear(m: Moment): number { const d = [0, 11].map((i) => (m.players[i]!.on ? Math.hypot(m.players[i]!.x - m.ball.x, m.players[i]!.y - m.ball.y) : Infinity)); return Math.min(...d) > 3 ? -1 : d[0]! < d[1]! ? 0 : 11; }
+
+/** O corpo desenhado de um jogador em relação ao ponto da simulação: perto da bola na hora do toque, e nunca com ela atravessando as pernas. */
+export class Lean {
+  x = 0; y = 0; /** Velocidade desse ajuste, para as pernas acompanharem. */ vx = 0; vy = 0;
+  foot: Foot | null = null;
+  #sx = 0; #sy = 0;
+  reset(): void { this.x = this.y = this.vx = this.vy = this.#sx = this.#sy = 0; this.foot = null; }
+  step(m: Moment, i: number, r: Reach | undefined, game: number): void {
+    const p = m.players[i]!, b = m.ball, rx = b.x - p.x - (r?.x ?? 0), ry = b.y - p.y - (r?.y ?? 0);
+    let gx = 0, gy = 0;
+    if (m.phase === PHASE.play && b.z < 1.2 && Math.hypot(rx, ry) < 1.2) {
+      // A bola vai passar por dentro do corpo: ele sai de lado, sempre para o mesmo lado do caminho dela.
+      const ux = b.vx - p.vx, uy = b.vy - p.vy, v = Math.hypot(ux, uy);
+      if (v > 0.3) {
+        const nx = -uy / v, ny = ux / v, side = rx * nx + ry * ny, along = (rx * ux + ry * uy) / v, by = Math.max(0, CLEAR - Math.abs(side)) * smooth(0.3, 1, v) * (1 - smooth(0.3, 0.9, Math.abs(along))) * (side >= 0 ? -1 : 1);
+        gx = nx * by; gy = ny * by;
+      }
+    }
+    const k = game > 0 ? 1 - Math.exp(-game * 14) : 0;
+    this.#sx += (gx - this.#sx) * k; this.#sy += (gy - this.#sy) * k;
+    const x = (r?.x ?? 0) + this.#sx, y = (r?.y ?? 0) + this.#sy;
+    if (game > 1e-4) { const f = 1 - Math.exp(-game * 12), most = (v: number) => Math.min(2.5, Math.max(-2.5, v)); this.vx += (most((x - this.x) / game) - this.vx) * f; this.vy += (most((y - this.y) / game) - this.vy) * f; }
+    this.x = x; this.y = y;
+    this.foot = r?.foot ? { ...r.foot, x: r.foot.x - this.#sx, y: r.foot.y - this.#sy } : null;
+  }
+}
