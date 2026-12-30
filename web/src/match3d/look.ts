@@ -83,11 +83,11 @@ function bodyOf(b: Build): Record<string, number> {
   const over = (b.kg / (b.cm / 100) ** 2 - 23) / 3.5, near = (v: number, most: number) => Math.max(-most, Math.min(most, v));
   return { weight: near(over, 1), muscle: near(over * 0.8, 0.8), thighs: near(over * 0.8, 0.8), arms: near(over * 0.8, 0.8) };
 }
-/** Lados mais cheios que os do corte também perdem o degradê. */
+/** O degradê segue o comprimento dos lados: rentes, raspa até a pele; cheios, quase some. */
 function trimmed(cut: Cut, trim?: readonly number[]): Cut {
   if (!trim) return cut;
-  const [tall = 1, sides = 1, sweep = 0] = trim;
-  return { ...cut, top: cut.top * tall, side: cut.side * sides, back: cut.back * sides, fade: sides > 1.4 ? cut.fade * 0.4 : cut.fade, ...(sweep ? { sweep } : {}) };
+  const [tall = 1, sides = 1, sweep = 0] = trim, side = cut.side * sides;
+  return { ...cut, top: cut.top * tall, side, back: cut.back * sides, fade: side < 0.0028 ? Math.max(cut.fade, 0.85) : side < 0.0046 ? 0.45 : 0.15, ...(sweep ? { sweep } : {}) };
 }
 export function lookFor(p: Person, club: string, known: Portraits): Look {
   const born = lookOf(p.playerId), build = known.enabled ? only(known.builds?.[p.name], club, p.name) : null, base = build ? { ...born, shape: { ...born.shape, ...bodyOf(build) } } : born, height = p.heightCm ? p.heightCm / 100 / MODEL_HEIGHT : base.height, real = portraitOf(p, club, known);
