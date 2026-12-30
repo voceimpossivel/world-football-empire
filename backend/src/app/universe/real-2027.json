@@ -392,7 +392,8 @@
       {"name": "Jandrei", "pos": "GK", "birth": "1993-03-01", "height": 186, "wikidata": "Q29224175"},
       {"name": "Gabriel Pinheiro", "pos": "DF", "birth": "1997-04-19", "wikidata": "Q142067706"},
       {"name": "Luiz Eduardo", "pos": "DF", "birth": "2005-09-03"},
-      {"name": "Thiaguinho", "pos": "FW", "birth": "2001-03-13", "wikidata": "Q81672427"}
+      {"name": "Thiaguinho", "pos": "FW", "birth": "2001-03-13", "wikidata": "Q81672427"},
+      {"name": "Vitor Bueno", "pos": "AM", "birth": "1994-09-05", "height": 183}
     ]},
     {"name": "Mirassol", "short": "MIR", "tier": 1, "city": "Mirassol", "region": "SP", "founded": 1925, "stadium": "Campos Maia", "capacity": 15000, "reputation": 66, "profile": "conservative", "colours": ["#FFD100", "#006B3F"], "squadAsOf": "2026-12-29", "players": [
       {"name": "Lucas Oliveira", "pos": "CB", "birth": "1996-02-02", "height": 187, "wikidata": "Q64009394"},
@@ -509,7 +510,6 @@
       {"name": "Davi Gomes", "pos": "FW", "birth": "2005-06-06", "height": 174, "wikidata": "Q132322855"},
       {"name": "Patrick", "pos": "MF", "birth": "2004-03-19", "wikidata": "Q132435488"},
       {"name": "Juninho Capixaba", "pos": "LB", "birth": "1997-07-06", "height": 176, "wikidata": "Q47011424"},
-      {"name": "Henry Mosquera", "pos": "RW", "country": "COL", "birth": "2001-11-15", "height": 175, "wikidata": "Q116753846"},
       {"name": "José María Herrera", "pos": "FW", "country": "ARG", "birth": "2003-02-22", "height": 185, "wikidata": "Q114773479"},
       {"name": "Andrés Hurtado", "pos": "RB", "country": "ECU", "birth": "2001-12-23", "height": 178, "wikidata": "Q106638309"},
       {"name": "Matheus Fernandes", "pos": "MF", "birth": "1998-06-30", "height": 183, "wikidata": "Q29169290"},
@@ -629,7 +629,8 @@
       {"name": "Mateus Carvalho", "pos": "CM", "birth": "2002-03-18", "height": 184, "wikidata": "Q117808437"},
       {"name": "Cauan Barros", "pos": "DM", "birth": "2004-05-06", "height": 183, "wikidata": "Q116985588"},
       {"name": "Paulo Henrique", "pos": "RB", "star": 1, "birth": "1996-07-25", "height": 175, "wikidata": "Q106925417"},
-      {"name": "Carlos Vinícius", "pos": "ST", "birth": "1995-03-25", "height": 190}
+      {"name": "Carlos Vinícius", "pos": "ST", "birth": "1995-03-25", "height": 190},
+      {"name": "Henry Mosquera", "pos": "RW", "country": "COL", "birth": "2001-11-15", "height": 175, "wikidata": "Q116753846"}
     ]},
     {"name": "Vila Nova", "short": "VIL", "tier": 1, "city": "Goiânia", "region": "GO", "founded": 1943, "stadium": "Onésio Brasileiro Alvarenga", "capacity": 6500, "reputation": 56, "profile": "conservative", "colours": ["#D2122E", "#FFFFFF"], "squadAsOf": "2026-12-27", "players": [
       {"name": "Helton Leite", "pos": "GK", "birth": "1990-11-02", "height": 196, "wikidata": "Q10294597"},
