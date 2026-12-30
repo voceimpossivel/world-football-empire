@@ -81,6 +81,9 @@ test('acordo: prazo cabe na receita, desconto não paga gastança, parcelas saem
   // Juros de 5% ao ano, salário, atraso e só então a parcela, com o que sobrou.
   assert.deepEqual(after(b, month({ installment: 394n })), { cash: 0n, payables: 0n, settlement: -13_860n, wages: 1_000n, interest: 60n });
   assert.equal(after({ ...b, cash: 50_000n }, month({ installment: 394n }))['settlement']! > -13_806n, true, 'com caixa de sobra, adianta');
+  // Defeito real: à frente do prazo, a parcela saía negativa e devolvia ao caixa o que o clube tinha adiantado no mês anterior.
+  const ahead = { ...b, cash: 1_060n, payables: 0n };
+  assert.equal(after(ahead, month({ installment: -5_000n }))['settlement'], -14_200n, 'adiantado não recebe de volta');
   assert.ok(!('loans' in after({ ...b, cash: 0n }, month())), 'em acordo ninguém empresta');
 
   const c: ClubEconomy = { reputation: 60, profile: 'traditional', tier: 1, capacity: 20_000, market: 1 }, money: Books = { cash: 0n, loans: 0n, payables: 0n };
