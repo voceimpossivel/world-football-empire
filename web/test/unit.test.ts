@@ -7,7 +7,7 @@ import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -367,4 +367,25 @@ test('campeonatos do mundo: a casa primeiro, divisões antes das copas, regionai
 test('resultado para a equipe da lista: empate decidido nos pênaltis vale o que eles disseram; jogo de volta vencido continua vitória', () => {
   const of = (venue: 'home' | 'away', score: [number, number], kicks?: [number, number]) => formOf({ venue, match: { score: { home: score[0], away: score[1] }, penalties: kicks ? { home: kicks[0], away: kicks[1] } : null } });
   assert.deepEqual([of('home', [0, 0], [0, 2]), of('away', [0, 0], [0, 2]), of('home', [1, 0], [2, 4]), of('away', [1, 1]), formOf({ venue: 'home', match: null })], ['loss', 'win', 'win', 'draw', null]);
+});
+
+test('campeonato em destaque: o que está em andamento, a liga nacional antes das outras, e sempre o da equipe principal', () => {
+  type List = NonNullable<Parameters<typeof mainLeague>[0]>;
+  const c = (name: string, state: string, tier: number | null, category = 'men_first', league = true) => ({ category, league: league ? { position: 1, played: 1, points: 1 } : null, edition: { state, competition: { name, tier } } });
+  const pick = (...l: ReturnType<typeof c>[]) => mainLeague(l as unknown as List)?.edition.competition.name;
+  assert.equal(pick(c('Série C', 'scheduled', 3), c('Goiano', 'running', null)), 'Goiano');
+  assert.equal(pick(c('Goiano', 'running', null), c('Série C', 'running', 3)), 'Série C');
+  assert.equal(pick(c('Goiano', 'finished', null), c('Série C', 'scheduled', 3)), 'Série C');
+  assert.equal(pick(c('Sub-20', 'running', 1, 'men_u20'), c('Série C', 'scheduled', 3)), 'Série C');
+  assert.equal(pick(c('Copa', 'running', null, 'men_first', false)), undefined);
+});
+
+test('alcance da busca: parte do caixa e da folha, nunca mais do que a folha ainda sustenta', () => {
+  const m = { cash: '154204300', wages: '18922800', payroll: '28922000' };
+  assert.deepEqual(capsOf(m, 'sensible'), { fee: '46261290', wage: '2892200' });
+  assert.deepEqual(capsOf(m, 'affordable'), { fee: m.cash, wage: m.wages });
+  assert.equal(capsOf(m, 'any'), null);
+  assert.equal(capsOf({ ...m, wages: '100' }, 'sensible')!.wage, '100');
+  assert.deepEqual(capsOf({ ...m, wages: null }, 'sensible'), { fee: '46261290', wage: null });
+  assert.equal(capsOf({ ...m, cash: null }, 'sensible'), null);
 });

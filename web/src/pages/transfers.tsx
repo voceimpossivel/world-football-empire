@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, usePages, useQuery } from '../app/data.ts';
-import { POSITIONS, centsOf } from '../app/game.ts';
+import { POSITIONS, SCOPES, capsOf, centsOf, type Scope } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
@@ -17,7 +17,7 @@ type Market = Routes['getTransfers']['response'];
 type Proposal = Routes['proposeTransfer']['body'];
 type Answer = Routes['answerTransfer']['body'];
 /** O que a tela da proposta precisa saber do atleta. */
-export interface Target { id: string; name: string; club: string; guide?: string }
+export interface Target { id: string; name: string; club: string; guide?: string; /** Salário que basta para ele aceitar hoje. */ wage?: string }
 
 export const SEASONS = ['1', '2', '3', '4', '5'] as const;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
@@ -35,7 +35,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [fee, setFee] = useState(target.guide ? whole(target.guide) : '');
-  const [wage, setWage] = useState('');
+  const [wage, setWage] = useState(target.wage ? whole(target.wage) : '');
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
@@ -50,7 +50,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
         <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
-        <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
+        <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
         {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
         <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
@@ -130,34 +130,51 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
   );
 }
 
-function Targets({ cash, clubId, universeId, canPropose, reload }: { /** Caixa do clube, se a pessoa pode ver. */ cash: string | null; clubId: string; universeId: string; canPropose: boolean; reload: () => Promise<void> }) {
+type Found = Routes['getTransferTargets']['response']['players'][number];
+/** A resposta que o atleta daria hoje a este clube. É conta do servidor, a mesma de quando a proposta chega. */
+function useReply(payroll: string | null): (p: Found) => { good: boolean; text: string } {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (p) => {
+    if (p.interest === 'no') return { good: false, text: t('transfers.reply.no') };
+    const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
+    return { good: key === 'likely' && p.fitsPayroll, text: `${t(`transfers.reply.${key}`, { value })}${payroll && payroll !== '0' ? ` ${t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) })}` : ''}${p.fitsPayroll ? '' : ` ${t('transfers.reply.noRoom')}`}` };
+  };
+}
+
+function Targets({ means, home, clubId, universeId, canPropose, reload }: { means: Means; /** País do clube: a busca começa por ele. */ home: string; clubId: string; universeId: string; canPropose: boolean; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
   type Position = Routes['getTransferTargets']['query']['position'];
   const [position, setPosition] = useState<Position>('ST');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(home);
   const [maxAge, setMaxAge] = useState('');
   const [minLevel, setMinLevel] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
-  // Abre no que o clube pode pagar; ver todos é um toque.
-  const [within, setWithin] = useState<'cash' | 'any'>(cash ? 'cash' : 'any'), maxFeeCents = within === 'cash' ? cash : null;
+  // Abre em quem um clube deste tamanho procuraria: uma parte do caixa e da folha. O resto está a um toque.
+  const [scope, setScope] = useState<Scope>(means.cash ? 'sensible' : 'any');
+  const caps = capsOf(means, scope), maxFeeCents = caps?.fee, maxWageCentsMonth = caps?.wage;
   const worlds = useQuery('getUniverses', {}), countries = worlds.data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }) } });
+  const reply = useReply(means.payroll);
+  const reach = (x: Scope) => { const c = capsOf(means, x); return c ? t(`transfers.scope.${x as 'sensible' | 'affordable'}`, { most: c.wage ? t('transfers.scope.both', { fee: i18n.money(c.fee), wage: i18n.money(c.wage) }) : i18n.money(c.fee) }) : t('transfers.scope.any'); };
+  // Quanto do clube este atleta leva: o preço sozinho não diz se é caro para quem compra.
+  const share = (part: string, whole: string | null) => (whole && whole !== '0' ? i18n.percent(Number(part) / Number(whole)) : null);
+  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
       {!worlds.data && <Failure error={worlds.error} retry={worlds.reload} />}
-      <Filters active={[i18n.code('position', position!), countries.find((c) => c.id === country)?.name, maxAge && `${t('transfers.maxAge')}: ${maxAge}`, minLevel && `${t('transfers.minLevel')}: ${minLevel}`, maxFeeCents && t('transfers.upTo', { value: i18n.money(maxFeeCents) })]}>
+      <Filters active={[i18n.code('position', position!), countries.find((c) => c.id === country)?.name, maxAge && `${t('transfers.maxAge')}: ${maxAge}`, minLevel && `${t('transfers.minLevel')}: ${minLevel}`, caps && reach(scope)]}>
         <Select label={t('squad.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
         <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} />
         <Select label={t('transfers.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
-        {cash && <Select label={t('transfers.guide')} value={within} options={[['cash', t('transfers.upTo', { value: i18n.money(cash) })], ['any', t('transfers.any')]] as const} onChange={setWithin} />}
+        {means.cash && <Select label={t('transfers.scope')} value={scope} options={SCOPES.map((x) => [x, reach(x)] as const)} onChange={setScope} />}
       </Filters>
-      <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <p role="status">{t(maxFeeCents ? 'transfers.noneWithin' : 'transfers.noTargets')}</p> : (
+      <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{(caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
-          <MarketCard key={p.id} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
-            action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents })}>{t('transfers.propose')}</Button>} />
+          <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+            action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>} />
         ))}</ul>
       ); }}</Loaded>
       <More list={list} />
@@ -166,12 +183,13 @@ function Targets({ cash, clubId, universeId, canPropose, reload }: { /** Caixa d
   );
 }
 
-/** O que o clube pode gastar hoje: o caixa e o que ainda cabe na folha. Sem permissão de ver o caixa, nada; `ready` evita buscar duas vezes. */
-export function useMeans(clubId: string): { ready: boolean; cash: string | null; wages: string | null } {
+/** O que o clube pode gastar hoje: o caixa, o que ainda cabe na folha e a própria folha. Sem permissão de ver o caixa, nada; `ready` evita buscar duas vezes. */
+export interface Means { ready: boolean; cash: string | null; wages: string | null; payroll: string | null }
+export function useMeans(clubId: string): Means {
   const { data, error } = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH);
-  if (!data) return { ready: !!error, cash: null, wages: null };
-  const cash = BigInt(data.accounts.find((a) => a.code === 'cash')?.balanceCents ?? 0), wages = BigInt(data.health.sustainableWagesCentsMonth) - BigInt(data.health.wagesCentsMonth);
-  return { ready: true, cash: cash > 0n ? String(cash) : null, wages: wages > 0n ? String(wages) : null };
+  if (!data) return { ready: !!error, cash: null, wages: null, payroll: null };
+  const cash = BigInt(data.accounts.find((a) => a.code === 'cash')?.balanceCents ?? 0), payroll = BigInt(data.health.wagesCentsMonth), wages = BigInt(data.health.sustainableWagesCentsMonth) - payroll;
+  return { ready: true, cash: cash > 0n ? String(cash) : null, wages: wages > 0n ? String(wages) : null, payroll: payroll > 0n ? String(payroll) : null };
 }
 
 function Window({ market: { window: w, canNegotiate } }: { market: Market }) {
@@ -181,7 +199,7 @@ function Window({ market: { window: w, canNegotiate } }: { market: Market }) {
   return <Notice kind="info"><p>{t(w.open ? 'transfers.windowOpen' : 'transfers.windowNext', { name: i18n.code('transfers.window', w.code), opens: i18n.day(w.opensOn), closes: i18n.day(w.closesOn) })}{!canNegotiate && ` ${t('transfers.readOnly')}`}</p></Notice>;
 }
 
-export function TransfersSection({ clubId, universeId }: { clubId: string; universeId: string }) {
+export function TransfersSection({ clubId, countryId, universeId }: { clubId: string; countryId: string; universeId: string }) {
   const { i18n: { t } } = useUi(), means = useMeans(clubId);
   const open = usePages('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH);
   const closed = usePages('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH);
@@ -197,8 +215,8 @@ export function TransfersSection({ clubId, universeId }: { clubId: string; unive
           <Window market={market} />
           {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
           {(others.length > 0 || open.next) && <Panel title={t('transfers.openTitle')}>{list(others)}<More list={open} /></Panel>}
-          {market.window && means.ready && <Targets cash={means.cash} clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
           {means.ready && <FreeAgents wages={means.wages} clubId={clubId} universeId={universeId} />}
+          {market.window && means.ready && <Targets means={means} home={countryId} clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
           <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
         </div>
       );

@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { meanCondition, seasonName, strongest } from '../app/game.ts';
+import { mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { Icon, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-import { EndingContracts, Headlines, MiniTable, mainLeague, useCompetitions } from './dashboard.tsx';
+import { EndingContracts, Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { PendingOffers } from './transfers.tsx';

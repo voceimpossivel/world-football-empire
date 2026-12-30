@@ -125,14 +125,14 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           <PageTitle club={club} small={section !== 'overview'} sub={<><p className="lede">{section === 'overview' ? `${where}${mine ? ` ${t('club.role')}: ${mine.roles.map((r) => i18n.code('role', r)).join(', ')}.` : ''}` : `${club.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`}</p>{section === 'overview' && club.coach && <p className="lede">{t('club.coach', { name: club.coach.name, style: i18n.code('style', club.coach.style) })}</p>}</>}>{section === 'overview' ? club.name : t(`section.${section}`)}</PageTitle>
           {section === 'overview' && <Overview club={club} mine={mine} reload={reload} />}
           {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
-          {section === 'competitions' && <CompetitionsSection clubId={clubId} />}
+          {section === 'competitions' && <CompetitionsSection club={club} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} />}
           {section === 'stadium' && <StadiumSection clubId={clubId} />}
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
               {section === 'academy' && <AcademySection club={club} mine={mine} />}
-              {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
+              {section === 'transfers' && <TransfersSection clubId={clubId} countryId={club.country.id} universeId={club.universeId} />}
               {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
               {page && stray && <Empty title={t('notFound.title')}><p><Link to={href.club(clubId, section)}>{t('club.backToTeams')}</Link></p></Empty>}
