@@ -7,14 +7,12 @@ as() { runuser -u wfe -- env HOME="$data" "$@"; } # runuser mantém o HOME do ro
 main() {
   cd "$app"
   local old new
-  old=$(as git rev-parse HEAD); as git fetch -q origin main; new=$(as git rev-parse FETCH_HEAD)
-  [ "$old" != "$new" ] || { echo "já está em dia: $old"; return 0; }
-  [ "$(cat "$data/refused" 2>/dev/null || true)" != "$new" ] || { echo "$new já falhou aqui; espero outra versão"; return 0; }
-  # Só entra o que passou em todos os testes do GitHub.
-  curl -fsS "$api/commits/$new/check-runs?per_page=100" | node -e '
-    const r = JSON.parse(require("fs").readFileSync(0, "utf8")).check_runs;
-    process.exit(r.length && r.every((c) => c.status === "completed" && ["success", "skipped", "neutral"].includes(c.conclusion)) ? 0 : 1)' \
-    || { echo "os testes de $new ainda não passaram"; return 0; }
+  old=$(as git rev-parse HEAD); as git fetch -q origin main
+  # A versão mais nova do main que passou em todos os testes do GitHub e que não falhou aqui. A última pode ainda estar em teste.
+  for c in $(as git rev-list --first-parent -n 20 "$old..FETCH_HEAD"); do
+    if [ "$(cat "$data/refused" 2>/dev/null || true)" != "$c" ] && passed "$c"; then new=$c; break; fi
+  done
+  [ -n "${new:-}" ] || { echo "nada novo aprovado depois de $old"; return 0; }
   systemctl stop wfe
   # Com o banco parado, copiar a pasta é uma cópia fiel. Guarda só a última.
   rm -rf "$data/before"; cp -a "$data/game/pg" "$data/before"
@@ -24,6 +22,11 @@ main() {
   rm -rf "$data/game/pg"; cp -a "$data/before" "$data/game/pg"; echo "$new" > "$data/refused"
   install_version "$old"; systemctl start wfe; healthy
   return 1
+}
+passed() {
+  curl -fsS "$api/commits/$1/check-runs?per_page=100" | node -e '
+    const r = JSON.parse(require("fs").readFileSync(0, "utf8")).check_runs;
+    process.exit(r.length && r.every((c) => c.status === "completed" && ["success", "skipped", "neutral"].includes(c.conclusion)) ? 0 : 1)'
 }
 install_version() { as git checkout -q --detach "$1" && (cd backend && as npm ci --loglevel=error --no-audit --no-fund) && (cd web && as npm ci --loglevel=error --no-audit --no-fund); }
 healthy() { for _ in $(seq 90); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/v1/universes)" != 401 ] || return 0; sleep 5; done; return 1; }

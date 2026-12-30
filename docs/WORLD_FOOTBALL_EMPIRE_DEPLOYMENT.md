@@ -27,12 +27,12 @@ Desenvolvimento → homologação → produção. Mesmo artefato nos três; só 
 curl -fsSL https://raw.githubusercontent.com/voceimpossivel/world-football-empire/main/scripts/server/setup.sh | bash
 ```
 
-Libere antes as portas 80 e 443 na rede da Oracle. `setup.sh` instala tudo, põe o Caddy na frente com certificado automático e publica em `https://<IP com hífens>.sslip.io`, ou em `WFE_SITE_HOST`. O jogo volta sozinho quando a máquina reinicia. Toda madrugada, às 4h de São Paulo, `update.sh` traz o main, só se todos os testes dele passaram: para o jogo, copia o banco, troca a versão e volta para a anterior se ele não abrir. A cópia fica na mesma máquina e só guarda a última: não substitui as cópias externas descritas abaixo.
+Libere antes as portas 80 e 443 na rede da Oracle. `setup.sh` instala tudo, põe o Caddy na frente com certificado automático e publica em `https://<IP com hífens>.sslip.io`, ou em `WFE_SITE_HOST`. O jogo volta sozinho quando a máquina reinicia. Toda madrugada, às 4h de São Paulo, `update.sh` traz a versão mais nova do main que passou em todos os testes: para o jogo, copia o banco, troca a versão e volta para a anterior se ele não abrir. A cópia fica na mesma máquina e só guarda a última: não substitui as cópias externas descritas abaixo.
 
 - `tunnel-token` é segredo: fica fora do repositório, legível só pelo dono.
 - `web/scripts/site.ts` serve a interface com os cabeçalhos abaixo e repassa `/v1/`. Ele confia em `CF-Connecting-IP`, por isso só pode ser alcançado pelo túnel ou por um proxy que reescreva esse cabeçalho, como o Caddy de `setup.sh`.
 - Na primeira vez, um dia do mundo dura 30 minutos (`WFE_SITE_DAY_MINUTES` muda; depois, `scripts/play.sh ritmo N`). Com a máquina desligada, o mundo para e continua de onde estava, sem dias jogados em seguida.
-- Peso medido em 30/12/2026: o universo padrão tem 9.491 jogos na temporada de 2027, até 287 em um dia, e o banco cresce perto de 4 MB por dia do mundo em janeiro.
+- Peso medido em 30/12/2026: o universo de 871 clubes tem 9.491 jogos na temporada de 2027; o de 1.349 clubes chega a 408 jogos em um dia, perto de 4 minutos de processador só de motor. Cabe no dia de 30 minutos com 2 núcleos, por conta, sem medir na máquina ARM. O banco cresce perto de 4 MB por dia do mundo em janeiro.
 - No Supabase gratuito sem servidor de e-mail próprio, a confirmação só chega a endereços da equipe do projeto. Para outras pessoas, falta configurar um.
 
 ## Configuração do backend
