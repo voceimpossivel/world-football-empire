@@ -682,7 +682,7 @@ test('carrinho recebido de pé: quem corre pula a perna do rival e volta ao gram
   const run = acts(500), slow = acts(100);
   assert.ok(run.length > 20 && run.every((x) => !x), 'pula'); assert.ok(slow.length > 20 && slow.every((x) => x), 'tropeça');
   assert.equal(acts(500, 250).length, 0, 'longe do carrinho ninguém pula');
-  const b = readFileSync(new URL('../public/match3d/player.bin', import.meta.url)), a = readPlayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const a = readPlayer(file('player.bin'));
   for (const id of ['a', 'b', 'c', 'd']) for (const trip of [false, true]) {
     const m = new Motion(a); m.manner = mannerOf(id); let px = 0, top = -9, deep = 9;
     for (let i = 0; i < 100; i++) { const v = trip ? 1 : 5; px += v * 0.02; m.step({ dt: 0.02, game: 0.02, vx: v, vy: 0, bx: 1, by: 0, px, py: 0, keeper: false, action: null, aim: null, ...(i > 30 && { dodge: { at: (i - 50) * 0.02, trip } }) }); if (i > 30) { top = Math.max(top, m.lowest()); deep = Math.min(deep, m.lowest()); } }
