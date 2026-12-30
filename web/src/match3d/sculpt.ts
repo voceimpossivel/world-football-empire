@@ -46,7 +46,7 @@ export class Sculptor {
     const { tufts, parts } = this.#asset;
     position.set(this.#asset.position);
     // Os rostos escaneados olham arregalado para a máquina: em campo, a pálpebra cobre a borda de cima da íris.
-    for (const [name, force] of Object.entries({ scan: 1, ...look.shape, smile: 0.18 + (look.shape['smile'] ?? 0), blink: 0.12 - 0.07 * look.lid[1] + (look.shape['blink'] ?? 0) })) {
+    for (const [name, force] of Object.entries({ scan: 1, ...look.shape, smile: 0.23 + (look.shape['smile'] ?? 0), blink: 0.12 - 0.07 * look.lid[1] + (look.shape['blink'] ?? 0) })) {
       const m = this.#measures[name];
       if (!m || !force) continue;
       const whole = (force * m.most) / m.full;

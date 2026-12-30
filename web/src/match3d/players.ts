@@ -93,7 +93,7 @@ if (part == 6 || part == 4) {
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(-0.001, 0.024, (f.r - 0.5) / 8.0 - recess(vRest) + 0.007 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     float thin = 0.18 + 0.85 * front - noise(vec3(q.x * 3400.0, q.y * 420.0, q.z * 420.0)); if (thin < -0.12) discard;
-    float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.1, 0.95, there)) * (jaw ? 0.85 : 1.05);
+    float need = mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.1, 0.95, there)) * (jaw ? 1.35 : 1.05);
     // Cabelo raspado à máquina: o couro cabeludo aparece entre os fios, mais em uns pontos que em outros.
     if (!jaw) need += (1.0 - smoothstep(0.004, 0.010, uLong)) * (0.10 + 0.30 * noise(vRest * 75.0 + uSeed * 9.0)) * smoothstep(0.0, 0.5, vLayer + 0.2);
     // A beirada do fio some aos poucos dentro do ponto da tela, em vez de serrilhar.
