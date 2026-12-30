@@ -236,6 +236,9 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
   assert.deepEqual(['Atlético de Farol', 'Juventude', 'Real Porto dos Mares', 'Nacional (URU)', 'Universidad Católica (ECU)', ''].map(initialsOf), ['AF', 'JU', 'RPM', 'NA', 'UC', '']);
   const looks = new Set(Array.from({ length: 200 }, (_, i) => { const x = identityOf({ name: `Clube ${i}` }); return `${x.main}${x.second}${x.pattern}${x.shape}`; }));
   assert.ok(looks.size > 150, `${looks.size} de 200`);
+  assert.deepEqual(['Virgil van Dijk', 'Alexis Mac Allister', 'Kevin De Bruyne', 'Marc-André ter Stegen', 'Micky van de Ven', 'Jan Paul van Hecke', 'Nicolás de la Cruz', 'Ben White Johnson'].map((n) => shirtName(n)),
+    ['V. van Dijk', 'A. Mac Allister', 'K. De Bruyne', 'M. ter Stegen', 'M. van de Ven', 'J. van Hecke', 'N. de la Cruz', 'B. Johnson']);
+  assert.deepEqual(['Virgil van Dijk', 'Giorgian de Arrascaeta'].map((n) => shirtName(n, 9)), ['van Dijk', 'Arrascaeta']);
   assert.deepEqual(['Emerson Royal', 'Vitão', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n, 9)), ['Royal', 'Vitão', 'Souza Júnior']);
   assert.deepEqual(['Cleclino Vatreira Nunes', 'Dico', 'Alan  Patrick', 'Giorgian de Arrascaeta', 'Carlos Alberto Souza Júnior'].map((n) => shirtName(n)), ['C. Nunes', 'Dico', 'Alan Patrick', 'G. Arrascaeta', 'C. Souza Júnior']);
 });
