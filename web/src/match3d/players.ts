@@ -146,7 +146,7 @@ if (part == 6 || part == 4) {
     skin *= mix(vec3(1.0), vec3(0.84, 0.87, 0.90), smoothstep(-0.002, 0.014, beard) * (1.0 - uDark) * (0.35 + 0.65 * fract(uSeed * 13.0)));
     tone = uSkin * mix(vec3(0.70, 0.685, 0.70), vec3(0.95, 0.93, 0.95), uDark) * skin; tone = mix(vec3(dot(tone, vec3(0.30, 0.59, 0.11))), tone, FLUSH) * vec3(1.0, 0.985, 1.04);
     float mouth = length(vec2(vRest.x / 0.0262, (vRest.y - 1.6138) / (vRest.y > 1.6138 ? 0.0098 : 0.0112))), lips = (1.0 - smoothstep(0.72, 1.12, mouth)) * smoothstep(0.13, 0.14, vRest.z);
-    tone *= mix(vec3(1.0), mix(vec3(1.02, 0.76, 0.76), vec3(1.0, 0.78, 0.8), uDark) * (0.92 + 0.22 * noise(vec3(vRest.x * 1500.0, vRest.y * 160.0, 3.0))) * (vRest.y > 1.6142 ? vec3(0.80) : vec3(0.98, 0.90, 0.90)), lips);
+    tone *= mix(vec3(1.0), mix(vec3(1.02, 0.76, 0.76), vec3(1.0, 0.78, 0.8), uDark) * (0.92 + 0.22 * noise(vec3(vRest.x * 1500.0, vRest.y * 160.0, 3.0))) * (vRest.y > 1.6142 ? vec3(0.62, 0.59, 0.59) : vec3(0.72, 0.62, 0.62)), lips);
     // Boca fechada: a linha entre os lábios fica na sombra.
     tone *= 1.0 - 0.60 * exp(-pow((vRest.y - 1.6142 - 0.0006 * cos(vRest.x * 130.0)) / 0.0007, 2.0)) * (1.0 - smoothstep(0.022, 0.028, ax)) * smoothstep(0.13, 0.14, vRest.z);
     float within = (1.0 - smoothstep(-0.0012, 0.0002, vRest.z - 0.1580 + 17.0 * vRest.x * vRest.x)) * smoothstep(1.6115, 1.6126, vRest.y) * (1.0 - smoothstep(1.6162, 1.6172, vRest.y)) * smoothstep(0.13, 0.14, vRest.z) * (1.0 - smoothstep(0.024, 0.027, ax));
@@ -186,7 +186,7 @@ if (part == 6 || part == 4) {
     float brow = (1.0 - smoothstep(0.35, 1.25, abs(slant) / thick + (hairs - 0.5) * 0.6)) * smoothstep(0.0095, 0.0150, ax + (hairs - 0.5) * 0.004) * (1.0 - smoothstep(0.0125 + 0.0385 * uArch.w, 0.0125 + 0.0420 * uArch.w, ax)) * smoothstep(0.06, 0.08, vRest.z) * mix(0.55, 1.0, smoothstep(0.0, 0.30, along)) * (0.72 + 0.45 * smoothstep(0.30, 0.62, hairs));
     tone = mix(tone, mix(uBrows, tone, 0.18) * (0.75 + 0.6 * hairs), clamp(brow, 0.0, 0.84) * mix(0.62, 1.0, near_));
     // Testa, nariz e lábios brilham mais que a bochecha, e o brilho quebra nos poros.
-    float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.5; rough = mix(mix(0.70, 0.52, clamp(oily, 0.0, 1.0)) + pore * 0.30 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
+    float oily = smoothstep(0.13, 0.17, vRest.z) * 0.7 + lips * 0.15; rough = mix(mix(0.70, 0.52, clamp(oily, 0.0, 1.0)) + pore * 0.30 - fine * 0.4 + patches * 0.08, 0.85, max(cover, brow)); float sweat = (brow_ * front_ + nose + cheek * 0.5) * smoothstep(0.42, 0.72, noise(vRest * 95.0 + uSeed * 7.0)) * (1.0 - max(cover, brow)); rough = mix(rough, 0.30, clamp(sweat, 0.0, 1.0) * 0.6); rough = mix(mix(rough, 0.52, neck * (1.0 - cover)), 1.0, within);
     // O relevo dos poros sai da textura lida um passo ao lado: medido entre pontos da tela, ele viraria quadradinhos.
     vec2 stepX = dFdx(vAtlas), stepY = dFdy(vAtlas); float deep_ = -(0.34 + 0.45 * uAge * uAge) * 2.2 * (1.0 - neck) * (1.0 - max(cover, brow) * 0.6);
     slope = vec2(texture2D(uLines, (vAtlas + stepX) * THIRD).r, texture2D(uLines, (vAtlas + stepY) * THIRD).r) * deep_ - texture2D(uLines, vAtlas * THIRD).r * deep_;
