@@ -48,6 +48,19 @@ test('finanças de abertura: o clube do catálogo abre todo mundo com o mesmo pe
   assert.ok(share('Santos') > share('Palmeiras') && share('Palmeiras') > share('Flamengo') && share('Flamengo') > share('Bahia') && share('Bahia') > share('Mirassol'));
 });
 
+test('elencos de fora: nas maiores ligas os grandes se afastam dos pequenos, e o melhor de uma liga menor não passa deles', () => {
+  const skills = ATTRIBUTES.filter((k) => k !== 'goalkeeping'), level = (x: typeof plan.players[number]) => skills.reduce((n, k) => n + x.attributes[k], 0) / skills.length;
+  const eleven = (i: number) => pros(i).map(level).sort((a, b) => b - a).slice(0, 11).reduce((a, b) => a + b, 0) / 11;
+  const of = (code: string) => plan.leagues.find((l) => l.tier === 1 && plan.countries[l.country]?.code === code && l.category === 'men_first')!.clubs.map((i) => eleven(i)).sort((a, b) => b - a);
+  const best = new Map<string, number>();
+  for (const code of ['ENG', 'ESP', 'ITA', 'GER', 'FRA']) {
+    const all = of(code), mean = all.reduce((a, b) => a + b, 0) / all.length, deviation = Math.sqrt(all.reduce((n, x) => n + (x - mean) ** 2, 0) / all.length);
+    assert.ok(deviation > 4.5 && deviation < 8, `${code}: ${deviation}`);
+    best.set(code, all[0]!);
+  }
+  for (const code of ['BEL', 'NED', 'POR', 'SCO']) assert.ok(of(code)[0]! < Math.min(...best.values()), code);
+});
+
 test('arquivo de dados: 40 clubes, 20 por divisão, sem pessoa repetida nem valor impossível', () => {
   assert.deepEqual([1, 2].map((t) => REAL.clubs.filter((c) => c.tier === t).length), [20, 20]);
   for (const key of ['name', 'short'] as const) assert.equal(new Set(REAL.clubs.map((c) => plain(c[key]))).size, 40, key);
