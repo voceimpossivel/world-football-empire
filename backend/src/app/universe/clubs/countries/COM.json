@@ -1,6 +1,6 @@
 {
   "country": "COM",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568147"
   ],
@@ -27,11 +27,11 @@
     {"id": "com-koukoule-fc", "name": "Koukoule FC", "short": "KOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "com-mbatse-club", "name": "Mbatsé Club", "short": "MBA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "com-mrango-club", "name": "Mrango Club", "short": "MRA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "com-ngazi-sport", "name": "Ngazi Sport", "short": "NGA", "region": null, "city": "Mirontsy", "founded": 1979, "stadium": "Stade de Hombo", "capacity": 1200, "colours": ["#FFF000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q48812816"},
+    {"id": "com-ngazi-sport", "name": "Ngazi Sport", "short": "NGA", "region": null, "city": "Mirontsy", "founded": 1979, "stadium": "Stade de Hombo", "capacity": 1200, "colours": ["#FFF000", "#111111"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q48812816"},
     {"id": "com-nouvel-espoir", "name": "Nouvel Espoir", "short": "NOU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "com-ouragan-club", "name": "Ouragan Club", "short": "OUR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
     {"id": "com-us-coca-bole", "name": "US Coca Bolé", "short": "UCB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "com-volcan-club", "name": "Volcan Club", "short": "VOL", "region": "G", "city": "Moroni", "founded": 1971, "stadium": "Stade de Moroni", "capacity": 4500, "colours": ["#008000", "#006600"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3562706"},
+    {"id": "com-volcan-club", "name": "Volcan Club", "short": "VOL", "region": "G", "city": "Moroni", "founded": 1971, "stadium": "Stade de Moroni", "capacity": 4500, "colours": ["#008000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 24, "wikidata": "Q3562706"},
     {"id": "com-djabal-fc", "name": "Djabal FC", "short": "DJA", "region": null, "city": "Iconi", "founded": 1979, "stadium": "Stade Zikoumbini", "capacity": 1500, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q5285183"},
     {"id": "com-elan-club", "name": "Élan Club", "short": "ELA", "region": "G", "city": "Mitsoudjé", "founded": 1962, "stadium": "Stade Mohamed Farahane", "capacity": 1000, "colours": ["#FFD100", "#D0021B"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q772392"},
     {"id": "com-fc-belle-lumiere", "name": "FC Belle Lumière", "short": "FBL", "region": null, "city": "Djoiezi", "founded": 2001, "stadium": "Stade de Djoiezi", "capacity": 1500, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q25429425"},

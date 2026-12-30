@@ -34,7 +34,7 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
   assert.ok(id, 'nenhum garoto teria lugar em outro clube');
   const looks = await audit(page, 'emprestar 390');
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/l1.png` });
-  const option = dialog.locator('.hosts label').last(), host = (await option.locator('.club-name > span').last().textContent())!, terms = (await option.locator('.hint').textContent())!, before = await cash();
+  const option = dialog.locator('.hosts label', { has: page.locator('[data-role="starter"]') }).last(), host = (await option.locator('.club-name > span').last().textContent())!, terms = (await option.locator('.hint').textContent())!, before = await cash();
   await option.click();
   await dialog.getByRole('button', { name: `Emprestar ao ${host}` }).click();
   await toast(page).getByText(new RegExp(`${name} joga pelo ${host}`)).waitFor();

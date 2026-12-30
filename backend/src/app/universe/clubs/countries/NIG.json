@@ -1,6 +1,6 @@
 {
   "country": "NIG",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568083",
     "https://www.lesahel.org/football-lancement-de-la-saison-2026-2027-de-la-ligue-nationale/"
@@ -10,10 +10,10 @@
     {"competition": "Ligue Nationale", "season": 2027, "tier": 2, "entries": {"clubes": ["nig-dileram-fc", "nig-js-ader", "nig-akokana-fc", "nig-national-dendi", "nig-jangorzo-fc", "nig-nassara-tes", "nig-zumunta-ac", "nig-rcl", "nig-as-alhery", "nig-jsd", "nig-soniantcha-fc", "nig-as-toudou", "nig-telwa-fc", "nig-entente-fc", "nig-as-bourja", "nig-as-madarounfa", "nig-olympique-fc", "nig-rcb", "nig-kandadji-sp", "nig-alkali-nc"]}}
   ],
   "clubs": [
-    {"id": "nig-as-police", "name": "AS Police", "short": "ASP", "region": "8", "city": "Niamey", "founded": 1993, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": ["#FF0000", "#008000"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2819514"},
+    {"id": "nig-as-police", "name": "AS Police", "short": "ASP", "region": "8", "city": "Niamey", "founded": 1993, "stadium": "Stade Général Seyni Kountché", "capacity": 35000, "colours": ["#FFD100", "#111111"], "tier": 1, "ranking": null, "reputation": 34, "wikidata": "Q2819514"},
     {"id": "nig-as-douanes", "name": "AS Douanes", "short": "ASD", "region": "8", "city": "Niamey", "founded": 2001, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q4654452"},
     {"id": "nig-as-gnn", "name": "AS GNN", "short": "ASG", "region": "8", "city": "Niamey", "founded": 1974, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q2307794"},
-    {"id": "nig-asn-nigelec", "name": "ASN Nigelec", "short": "ASN", "region": "8", "city": "Niamey", "founded": 2005, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16834615"},
+    {"id": "nig-asn-nigelec", "name": "ASN Nigelec", "short": "ASN", "region": "8", "city": "Niamey", "founded": 2005, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": ["#1450A0", "#FF0000"], "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16834615"},
     {"id": "nig-us-gendarmerie-nationale", "name": "US Gendarmerie nationale", "short": "UGN", "region": "8", "city": "Niamey", "founded": 1996, "stadium": "Stade Général-Seyni-Kountché", "capacity": 30000, "colours": null, "tier": 1, "ranking": null, "reputation": 33, "wikidata": "Q16948040"},
     {"id": "nig-espoir-fc", "name": "Espoir FC", "short": "ESP", "region": "7", "city": "Zinder", "founded": 1974, "stadium": "Stade de Zinder", "capacity": 10000, "colours": ["#D0021B", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 31, "wikidata": "Q1826389"},
     {"id": "nig-urana-fc", "name": "Urana FC", "short": "URA", "region": "1", "city": "Arlit", "founded": null, "stadium": "Stade d'Arlit", "capacity": 7000, "colours": ["#FFFFFF", "#FFDF00"], "tier": 1, "ranking": null, "reputation": 30, "wikidata": "Q16938659"},

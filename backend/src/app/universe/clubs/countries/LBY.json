@@ -1,6 +1,6 @@
 {
   "country": "LBY",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242673409"
   ],
@@ -8,7 +8,7 @@
     {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["lby-al-ahli-sc", "lby-al-ittihad-tripoli", "lby-al-madina", "lby-al-ahly-benghazi-sc", "lby-al-nasr-benghazi", "lby-al-tahaddy-benghazi", "lby-asswehly-sc", "lby-khaleej-syrte", "lby-al-akhdar-sc", "lby-al-hilal-benghazi", "lby-al-ta-awon-sc", "lby-al-afriqi-derna-sc", "lby-al-olympic-zaouia", "lby-darnes-sc", "lby-al-bashaer-club", "lby-al-butnan-fc", "lby-al-ittihad-misrata-sc", "lby-al-jadida-benghazi-sc", "lby-al-khums-scsc", "lby-al-majd-scc", "lby-al-malaab-el-libby", "lby-al-sadaqa-shahat-sc", "lby-al-sharara-sc", "lby-al-shomooa-sc", "lby-al-watan-club", "lby-assabah-sc", "lby-military-union-sc", "lby-shabab-al-ghar-club"]}}
   ],
   "clubs": [
-    {"id": "lby-al-ahli-sc", "name": "Al-Ahli SC", "short": "ALA", "region": "TB", "city": "Trípoli", "founded": 1950, "stadium": "Stade international de Tripoli", "capacity": 53000, "colours": ["#009000", "#007000"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q1932104"},
+    {"id": "lby-al-ahli-sc", "name": "Al-Ahli SC", "short": "ALA", "region": "TB", "city": "Trípoli", "founded": 1950, "stadium": "Stade international de Tripoli", "capacity": 53000, "colours": ["#009000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q1932104"},
     {"id": "lby-al-ittihad-tripoli", "name": "Al-Ittihad Tripoli", "short": "AIT", "region": null, "city": "Trípoli", "founded": 1944, "stadium": "Stade international de Tripoli", "capacity": 53000, "colours": ["#CC0033", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q429501"},
     {"id": "lby-al-madina", "name": "Al Madina", "short": "ALM", "region": "TB", "city": "Trípoli", "founded": 1953, "stadium": "Stade international de Tripoli", "capacity": 53000, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 47, "wikidata": "Q2217433"},
     {"id": "lby-al-ahly-benghazi-sc", "name": "Al Ahly Benghazi SC", "short": "AAB", "region": "BA", "city": "Bengasi", "founded": 1947, "stadium": "Stade du 28 Mars", "capacity": 45000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 46, "wikidata": "Q166724"},
