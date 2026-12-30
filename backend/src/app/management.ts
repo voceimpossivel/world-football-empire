@@ -5,6 +5,7 @@ import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts
 import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
 import { conductOf, type Regulation } from '../modules/competitions/contract.ts';
 import { candidates, limitForeigners, pickLineup } from './world/lineup.ts';
+import { benchedByClub } from './world/unrest.ts';
 import { unregisteredNext } from './world/registration.ts';
 import { suspendedNext } from '../modules/discipline/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
@@ -92,7 +93,8 @@ export const suggestedLineup = (db: Db, userId: string, teamId: string) => snaps
     `SELECT g.body FROM calendar.fixture f LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.regulation g ON g.id = e.regulation_id
      WHERE (f.home_team_id = $1 OR f.away_team_id = $1) AND f.world_day >= $2 ORDER BY f.world_day, f.id LIMIT 1`, [teamId, day])).rows[0];
   const conduct = conductOf(next?.body ?? null), suspended = (await suspendedNext(tx, [teamId], day)).get(teamId), late = (await unregisteredNext(tx, [teamId], day)).get(teamId);
-  const free = (await candidates(tx, [teamId], day)).get(teamId)!.filter((c) => !suspended?.has(c.playerId) && !late?.has(c.playerId));
+  const all = await candidates(tx, [teamId], day), aside = (await benchedByClub(tx, all, day)).get(teamId);
+  const free = all.get(teamId)!.filter((c) => !aside?.has(c.playerId) && !suspended?.has(c.playerId) && !late?.has(c.playerId));
   const xi = pickLineup(conduct.foreigners === undefined ? free : limitForeigners(free, conduct.foreigners), Math.min(conduct.bench, SAVED_BENCH)) ?? [];
   const traits = await traitsOf(tx, xi.map((c) => c.playerId)), named = xi.map((c) => ({ playerId: c.playerId, name: traits.get(c.playerId)!.name }));
   return { teamId, currentDay: day, starters: named.slice(0, SLOTS.length).map((p, i) => ({ position: SLOTS[i]!, ...p })), bench: named.slice(SLOTS.length) };
