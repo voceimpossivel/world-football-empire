@@ -148,6 +148,8 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
 
     const deals = (await db.query<{ d: string; p: string; t: string; f: string }>(`SELECT completed_on::text d, player_id p, to_club_id t, from_club_id f FROM transfers.transfer WHERE universe_id = $1 AND to_category = 'men_first'`, [u])).rows;
     same('transfer', deals.map((x) => [x.d, x.p, x.t, x.f]), (n) => [n.day, n.player, n.club, n.other]);
+    const loans = (await db.query<{ d: string; p: string; h: string; o: string }>(`SELECT agreed_on::text d, player_id p, host_club_id h, owner_club_id o FROM transfers.loan WHERE universe_id = $1 AND host_category IN ('men_first', 'women_first')`, [u])).rows;
+    same('loan', loans.map((x) => [x.d, x.p, x.h, x.o]), (n) => [n.day, n.player, n.club, n.other]);
     const played = new Map<string, number>();
     for (const r of (await db.query<{ p: string; n: number }>(`SELECT a.player_id p, count(*)::int n FROM academy.match_minutes a WHERE minutes > 0 AND a.match_id = ANY($1) GROUP BY 1`, [games.map((g) => g.id)])).rows) played.set(r.p, r.n);
     const gone = (await db.query<{ p: string; c: string }>(`SELECT player_id p, club_id c FROM contracts.season_decision WHERE universe_id = $1 AND kind = 'retired' AND from_category = 'men_first'`, [u])).rows.filter((r) => played.has(r.p));
@@ -157,7 +159,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   await t.test('nada além de nomes e números, e nenhum idioma gravado', () => {
     for (const n of news) {
       assert.deepEqual(Object.keys(n.params).sort(), Object.keys(PARAMS[n.code]).sort());
-      if (n.player && age(n.player, n.day) < 18) assert.ok(['youth_debut', 'transfer', 'top_scorer', 'top_scorer_shared'].includes(n.code), `menor de idade em ${n.code}`);
+      if (n.player && age(n.player, n.day) < 18) assert.ok(['youth_debut', 'transfer', 'loan', 'top_scorer', 'top_scorer_shared'].includes(n.code), `menor de idade em ${n.code}`);
     }
   });
 

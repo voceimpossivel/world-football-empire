@@ -30,6 +30,8 @@ export const ERRORS = {
   handle_taken: { status: 409, retry: false },
   /** Outra pessoa gravou antes: leia de novo antes de decidir. */
   version_conflict: { status: 409, retry: false },
+  /** Só um mundo é criado por vez na instalação. */
+  world_being_created: { status: 409, retry: false },
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },
@@ -83,7 +85,7 @@ export const ERRORS = {
   work_limit: { status: 409, retry: false },
   /** A peneira já fechou, ou o clube já assinou com quantos podia. fields: closed, signed_limit. */
   tryout_closed: { status: 409, retry: false },
-  /** O motivo vem em fields: too_late, under_18, injured, on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place. */
+  /** O motivo vem em fields: too_late, under_18, injured, contract_ending (renove antes), on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place. */
   loan_refused: { status: 409, retry: false },
   /** O cargo tem alguém sem data para sair: encerre antes. */
   post_taken: { status: 409, retry: false },
