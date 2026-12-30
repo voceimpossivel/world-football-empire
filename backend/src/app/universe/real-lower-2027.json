@@ -27,7 +27,7 @@
       {"name": "Matheus Vargas", "pos": "MF", "birth": "1996-06-18", "wikidata": "Q43266659", "height": 181},
       {"name": "Natan Costa", "pos": "MF", "birth": "1995-05-06"},
       {"name": "Igor Torres", "pos": "FW", "birth": "2000-03-11", "wikidata": "Q105429768", "height": 182},
-      {"name": "Nicolás Schiappacasse", "pos": "FW", "country": "URU", "birth": "1999-01-12", "wikidata": "Q17462459", "height": 182},
+      {"name": "Nicolás Schiappacasse", "pos": "LW", "country": "URU", "birth": "1999-01-12", "wikidata": "Q17462459", "height": 182},
       {"name": "Matheus Capixaba", "pos": "RB", "yearGuess": 2006},
       {"name": "Riquelmy", "pos": "DM", "yearGuess": 2002}
     ]},
@@ -63,7 +63,7 @@
     ]},
     {"id": "bra-londrina", "squadAsOf": "2026-08-15", "source": "https://en.wikipedia.org/wiki/Londrina_Esporte_Clube", "players": [
       {"name": "Luan Ribeiro", "pos": "GK", "birth": "1997-06-10", "wikidata": "Q132560871"},
-      {"name": "Wallace", "pos": "DF", "birth": "1987-12-26", "wikidata": "Q1190633", "height": 183},
+      {"name": "Wallace", "pos": "CB", "birth": "1987-12-26", "wikidata": "Q1190633", "height": 183},
       {"name": "Rafael Monteiro", "pos": "DF", "birth": "2004-02-14"},
       {"name": "Vitinho Mota", "pos": "FW", "birth": "2003-07-27", "wikidata": "Q131339282"},
       {"name": "Pablo Dyego", "pos": "FW", "birth": "1994-03-08", "wikidata": "Q15831134", "height": 180},
@@ -92,9 +92,9 @@
       {"name": "Renan", "pos": "GK", "birth": "1989-05-18", "wikidata": "Q1647420", "height": 189},
       {"name": "Axel Lopes", "pos": "GK", "birth": "1992-08-03", "wikidata": "Q126093721"},
       {"name": "Joílson", "pos": "DF", "birth": "1991-05-25", "wikidata": "Q10312581", "height": 188},
-      {"name": "Diego Ivo", "pos": "DF", "birth": "1989-04-06", "wikidata": "Q15830971"},
+      {"name": "Diego Ivo", "pos": "CB", "birth": "1989-04-06", "wikidata": "Q15830971"},
       {"name": "Alyson", "pos": "DF", "birth": "1996-04-05", "wikidata": "Q63405848", "height": 182},
-      {"name": "Cicinho", "pos": "DF", "birth": "1988-12-26", "wikidata": "Q10336442", "height": 168},
+      {"name": "Cicinho", "pos": "FB", "birth": "1988-12-26", "wikidata": "Q10336442", "height": 168},
       {"name": "Iury", "pos": "DF", "birth": "1992-08-20", "wikidata": "Q66618997", "byName": true},
       {"name": "Phillipe Guimarães", "pos": "MF", "birth": "1991-03-18", "wikidata": "Q25316369"},
       {"name": "Geuvânio", "pos": "FW", "birth": "1992-04-05", "wikidata": "Q5554895", "height": 178},
@@ -104,7 +104,7 @@
       {"name": "Abdourahamane Mendy", "pos": "GK", "country": "ESP", "yearGuess": 2002}
     ]},
     {"id": "bra-volta-redonda", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Volta_Redonda_FC", "players": [
-      {"name": "Wellington Silva", "pos": "DF", "birth": "1988-03-06", "wikidata": "Q7981493", "height": 177},
+      {"name": "Wellington Silva", "pos": "FB", "birth": "1988-03-06", "wikidata": "Q7981493", "height": 177},
       {"name": "Fabrício", "pos": "DF", "birth": "1990-02-20", "wikidata": "Q1390921", "height": 186},
       {"name": "Bruno Barra", "pos": "MF", "birth": "1986-04-11", "wikidata": "Q130484568"},
       {"name": "Dener", "pos": "MF", "birth": "1992-03-13", "wikidata": "Q5256896", "height": 187},
@@ -296,7 +296,7 @@
       {"name": "Romarinho", "pos": "FW", "birth": "1990-12-12", "wikidata": "Q2625566", "height": 176},
       {"name": "Caio Roque", "pos": "DF", "birth": "2002-01-09", "wikidata": "Q99317815"},
       {"name": "Eduardo Person", "pos": "MF", "birth": "1997-01-24", "wikidata": "Q117011310"},
-      {"name": "Eric Botteghin", "pos": "DF", "birth": "1987-08-31", "wikidata": "Q194066", "height": 192},
+      {"name": "Eric Botteghin", "pos": "CB", "birth": "1987-08-31", "wikidata": "Q194066", "height": 192},
       {"name": "Carlos Lima", "pos": "DF", "birth": "2001-04-06", "wikidata": "Q96374475"},
       {"name": "Gustavo Sciencia", "pos": "DF", "birth": "2004-01-01", "wikidata": "Q133797320"},
       {"name": "Tiago Gomes", "pos": "GK", "birth": "2003-01-20", "wikidata": "Q142102217"},
@@ -520,7 +520,7 @@
       {"name": "Arnaldo", "pos": "FW", "birth": "2007-01-01"},
       {"name": "Maxuel Cássio", "pos": "ST", "birth": "2000-01-31"},
       {"name": "Thallison", "pos": "MF", "birth": "2002-11-17", "height": 175},
-      {"name": "Jonathan Cafú", "pos": "FW", "birth": "1991-07-10", "wikidata": "Q18719321", "height": 173}
+      {"name": "Jonathan Cafú", "pos": "W", "birth": "1991-07-10", "wikidata": "Q18719321", "height": 173}
     ]},
     {"id": "bra-marcilio-dias", "squadAsOf": "2026-11-11", "source": "https://www.marciliodias.com.br/elenco.php", "players": [
       {"name": "Diego Almeida", "pos": "GK", "birth": "1995-09-28", "height": 195},
@@ -711,7 +711,7 @@
       {"name": "Robinho", "pos": "CB", "yearGuess": 2003},
       {"name": "Rafael Baiano", "pos": "RB", "yearGuess": 1995},
       {"name": "Dudu", "pos": "DM", "yearGuess": 1996},
-      {"name": "Léo Antônio", "pos": "MF", "birth": "1997-06-09"},
+      {"name": "Léo Antônio", "pos": "CM", "birth": "1997-06-09"},
       {"name": "Emerson Carvalho", "pos": "AM", "yearGuess": 1999},
       {"name": "Rochinha", "pos": "FW", "yearGuess": 1998},
       {"name": "Caio Henrique", "pos": "FW", "yearGuess": 1998}
