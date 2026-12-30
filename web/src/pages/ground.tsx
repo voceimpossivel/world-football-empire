@@ -36,9 +36,9 @@ export function GroundPanel({ clubId, ground: g, canInvest, reload }: { clubId: 
           {g.source && <p className="hint"><a href={g.source} target="_blank" rel="noreferrer">{t('ground.source')}</a></p>}
         </div>
       </div>
-      {g.work ? <Notice kind="info"><p>{t('ground.work', { day: i18n.day(g.work.readyOn) })}</p></Notice>
-        : !next ? <p className="hint">{t('ground.most')}</p>
-        : <div className="ground-next"><p>{t('ground.next', { price: i18n.money(next.costCents), days: next.days, from: effect(g.growth), to: effect(next.growth) })}</p>{canInvest && <Button onClick={() => ask(true)}>{t('ground.build')}</Button>}</div>}
+      {g.work && <Notice kind="info"><p>{t('ground.work', { day: i18n.day(g.work.readyOn) })}</p></Notice>}
+      {!g.work && next === null && <p className="hint">{t('ground.most')}</p>}
+      {!g.work && next && <div className="ground-next"><p>{t('ground.next', { price: i18n.money(next.costCents), days: next.days, from: effect(g.growth), to: effect(next.growth) })}</p>{canInvest && <Button onClick={() => ask(true)}>{t('ground.build')}</Button>}</div>}
       {asked && next && !g.work && <Confirm title={t('ground.ask')} action={t('ground.build')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('ground.explain', { price: i18n.price(next.costCents), days: next.days })}</p></Confirm>}
     </Panel>
   );
