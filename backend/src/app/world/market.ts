@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES } from '../../modules/players/contract.ts';
-import { replaceContract } from '../../modules/contracts/contract.ts';
+import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
 import { movePlayer } from '../../modules/academy/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
@@ -11,7 +11,7 @@ import {
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
 import { financialHealth } from './finance.ts';
 import {
-  answerOffer, answerPlayer, appraiser, compareInterest, feeRange, firstOffer, limit, lookingToday, MARKET, unfit, wageRate, wageRoom, wantedSize,
+  answerOffer, answerPlayer, appraiser, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wantedSize,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit,
 } from './market-rules.ts';
 import { compareText, levelOf, seedOf } from './season-plan.ts';
@@ -50,6 +50,8 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, pos
        AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position, clubId]);
   const open = [await currentWindow(tx, universeId, day), ...(await countryWindows(tx, universeId, day)).values()].filter((w) => w?.open);
   const moved = open.length ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), [...new Set(open.map((w) => w!.code))]) : new Set<string>(), year = Number(day.slice(0, 4));
+  // Quem chegou livre nesta janela também não troca de clube outra vez nela.
+  if (open.length) for (const id of await signedFreeSince(tx, universeId, open.map((w) => w!.opensOn).sort()[0]!)) moved.add(id);
   const out = new Map<string, MarketPlayer>();
   for (const r of rows) {
     // Inscrito em duas equipes: conta a mais alta.
@@ -250,13 +252,35 @@ async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], tr
   return n;
 }
 
-export interface MarketDay { open: boolean; answered: number; offers: number; transfers: number; expired: number }
+/** O clube contrata um atleta livre, se algum serve. Vale a partir de amanhã, e fica no mesmo registro das propostas feitas por pessoas. */
+async function signFree(tx: Tx, m: Market, club: MarketClub, free: Map<string, MarketPlayer>): Promise<boolean> {
+  const d = pickFree(buyerOf(m, club.id), free.values(), m.clubs);
+  if (!d) return false;
+  const p = d.player, until = contractEnd(m.year, d.seasons), wageCentsMonth = String(d.wage);
+  // Se uma pessoa dirigia o clube neste mês, as tentativas dela contam no mesmo limite.
+  const attempt = (await offersOf(tx, club.id, [p.id], m.day)).filter((o) => o.kind === 'free_agent').length + 1;
+  if (attempt > DEALS.offersPerMonth) return false;
+  await recordOffer(tx, {
+    universeId: m.universeId, clubId: club.id, playerId: p.id, kind: 'free_agent', madeOn: m.day, attempt, contractId: null, category: 'men_first',
+    oldWageCentsMonth: '0', wageCentsMonth, contractUntil: until, outcome: 'accepted', reason: null, askedWageCentsMonth: null, askedUntil: null,
+  });
+  await signContract(tx, { universeId: m.universeId, clubId: club.id, playerId: p.id, on: m.tomorrow, until, wageCentsMonth });
+  await movePlayer(tx, { universeId: m.universeId, playerId: p.id, teamId: club.teams.get('men_first')!, on: m.tomorrow });
+  free.delete(p.id);
+  Object.assign(p, { clubId: club.id, category: 'men_first', wage: d.wage, until, moved: true });
+  m.players.set(p.id, p);
+  m.squads.get(club.id)!.push(p);
+  m.money.get(club.id)!.payroll += d.wage;
+  return true;
+}
+
+export interface MarketDay { open: boolean; answered: number; offers: number; transfers: number; expired: number; signed: number }
 /**
  * O dia do mercado, na transação que fecha o dia do mundo. Primeiro as respostas, depois as conversas novas e por fim os prazos.
  * Fora das janelas custa uma consulta. Nada aqui depende de id: a ordem vem da chave natural e da semente do universo.
  */
 export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }): Promise<MarketDay> {
-  const out: MarketDay = { open: false, answered: 0, offers: 0, transfers: 0, expired: 0 };
+  const out: MarketDay = { open: false, answered: 0, offers: 0, transfers: 0, expired: 0, signed: 0 };
   const common = await currentWindow(tx, u.id, u.day);
   if (!common) return out;
   const own = await countryWindows(tx, u.id, u.day), opened = [common, ...own.values()].filter((w) => w.open).map((w) => w.opensOn);
@@ -284,8 +308,13 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
 
   if (looking.length) {
     const tried = await triedSince(tx, u.id, opened.sort()[0]!), asked = new Map<string, number>();
+    // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
+    const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
+    const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
     for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
     for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
+      // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
+      if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
       const n = await shop(tx, m, c, now, tried, asked);
       if (n) { now.push(n); out.offers++; }
     }
