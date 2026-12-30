@@ -99,7 +99,8 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Ficha de desenvolvimento** (`pages/development.tsx`): na página do atleta da base ou com estimativa, para quem trabalha no clube: caminho, curva do nível com a faixa estimada em cada mês, o que mais mudou e as decisões possíveis.
 - **Dia a dia** (`pages/daily.tsx`, regras de tela em `app/daily.ts`): uma equipe por vez, com quem pede atenção primeiro (risco de lesão, moral baixa, poucos minutos, adaptação de quem subiu). Tudo o que se decide sobre um atleta fica num diálogo só: conversa, treino próprio, papel e braçadeira. Risco, motivos da moral, prazos e reações vêm do servidor; a tela só ordena e escreve em palavras.
 - **Gestão na página do atleta** (`pages/manage.tsx`): o mesmo diálogo do dia a dia, o contrato, a mudança de equipe, o empréstimo e a dispensa, no mesmo lugar.
-- **Base, segunda leva** (`pages/tryouts.tsx`, `pages/investment.tsx`, `pages/loans.tsx`): peneiras, investimento e emprestados em abas. O sub-15 só aparece no clube que tem a equipe.
+- **Base, segunda leva** (`pages/tryouts.tsx`, `pages/investment.tsx`, `pages/loans.tsx`): peneiras, investimento e emprestados em abas. O sub-15 só aparece no clube que tem a equipe. A lotação de cada equipe vem de `getAcademy`; com o degrau seguinte cheio, o motivo entra no lugar do botão de subir.
+- **Estatísticas** (`pages/stats.tsx`): na página do atleta, os totais do ano ficam separados das médias por jogo, porque finalizações, passes, desarmes e nota só existem nos jogos medidos, e a tela diz em quantos. O elenco tem a mesma leitura em tabela.
 - **Até onde ele chega** (`pages/development.tsx`, `room` e `chance` em `app/academy.ts`): em palavras, só com a estimativa da comissão, que pode errar. O perfil de crescimento oculto não sai do servidor.
 - **Comissão técnica** (`pages/crew.tsx`): no fim da tela de treino, as três funções, quem está nelas, o efeito e os candidatos do mês. Candidatos, salário e efeito são do servidor.
 - **Contratos acabando:** a partir de meio ano antes da virada, o início e a visão geral avisam, com nomes, quem da equipe principal sai sem custo se ninguém renovar. A lista é a de `getSeasonPreview`, e só aparece a quem pode decidir contratos.
@@ -157,7 +158,7 @@ Um dia tem três fases, em `src/app/world/clock.ts`:
 
 `src/app/world/press.ts` é o último gancho do fechamento: lê o que o dia gravou e escreve em `press.news`. A notícia nasce na transação do fato, então uma queda desfaz os dois.
 
-- **Só fatos gravados:** títulos, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
+- **Só fatos gravados:** títulos, vices de copa, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
 - **O texto não é guardado.** Ficam o modelo e os parâmetros; `src/modules/press/catalog.ts` monta a frase em português, inglês ou espanhol. Não há IA generativa.
 - **Medido no universo padrão:** 888 notícias por ano e 72 ms por dia de rodada.
 - Faltam entrevistas, rumores, torcida e efeito das notícias no jogo.

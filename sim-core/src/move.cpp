@@ -76,14 +76,15 @@ Match::Reach Match::reachBall(int t, int i) const {
   const double extra = field_[t][i].offside ? 0.6 : 0.0;
   // Quem acabou de tocar precisa de um instante para tocar de novo.
   const double ready = static_cast<double>(field_[t][i].busyUntil - tick_) * kDt;
+  const Pace pace = paceOf(t, i);
   for (const Future& f : future_) {
     if (f.t < ready) continue;
     if (f.pos.z > (i == 0 ? 2.4 : kReach)) continue;
-    const double need = timeTo(t, i, f.pos) + extra;
+    const double need = timeTo(pace, f.pos) + extra;
     if (need <= f.t || &f == &future_.back()) return {std::max(need, f.t), f.pos, f.vel};
   }
   out.point = future_.back().pos;
-  out.time = 5.0 + timeTo(t, i, out.point);
+  out.time = 5.0 + timeTo(pace, out.point);
   return out;
 }
 
@@ -469,7 +470,8 @@ void Match::movePlayers() {
       const double dist = lengthXY(d);
       const double top = topSpeed(t, i) * r.effort;
       // Freia a tempo de chegar ao alvo na velocidade pedida: v^2 = u^2 + 2 a d.
-      double want = std::min(top, std::sqrt(r.arrive * r.arrive + 2.0 * p.accel * dist));
+      const double room = r.arrive * r.arrive + 2.0 * p.accel * dist;
+      double want = room > top * top * 1.0001 ? top : std::min(top, std::sqrt(room));  // com espaço de sobra, dispensa a raiz
       if (tick_ < r.downUntil) want = 0;
       const Vec3 dv = (dist > 1e-6 ? d * (want / dist) : Vec3{}) - r.vel;
       const double mag = lengthXY(dv);
@@ -493,19 +495,32 @@ void Match::movePlayers() {
 // Corpos não se atravessam. O mais forte cede menos.
 void Match::keepApart() {
   constexpr double kBody = 0.55;
-  for (int a = 0; a < 2 * kOnPitch; ++a)
-    for (int b = a + 1; b < 2 * kOnPitch; ++b) {
+  constexpr int kAll = 2 * kOnPitch;
+  // São 231 pares por tick, quase todos longe: a triagem lê só estas posições, que acompanham cada empurrão.
+  double x[kAll], y[kAll];
+  for (int i = 0; i < kAll; ++i) {
+    const Vec3& at = field_[i / kOnPitch][i % kOnPitch].pos;
+    x[i] = at.x;
+    y[i] = at.y;
+  }
+  for (int a = 0; a < kAll; ++a)
+    for (int b = a + 1; b < kAll; ++b) {
+      const double dx = x[b] - x[a], dy = y[b] - y[a], d2 = dx * dx + dy * dy;
+      if (d2 >= kBody * kBody) continue;
       Runner& p = field_[a / kOnPitch][a % kOnPitch];
       Runner& q = field_[b / kOnPitch][b % kOnPitch];
+      if (!p.active || !q.active) continue;
       const Vec3 d = q.pos - p.pos;
-      const double d2 = dotXY(d, d);
-      if (d2 >= kBody * kBody || !p.active || !q.active) continue;
       const double dist = std::sqrt(d2);
       const Vec3 n = dist > 1e-6 ? d * (1.0 / dist) : Vec3{0, 1, 0};
       const double sp = spec(a / kOnPitch, a % kOnPitch).strength, sq = spec(b / kOnPitch, b % kOnPitch).strength;
       const double share = clamp(0.5 + 0.4 * (sq - sp), 0.1, 0.9);
       p.pos = p.pos - n * ((kBody - dist) * share);
       q.pos = q.pos + n * ((kBody - dist) * (1 - share));
+      x[a] = p.pos.x;
+      y[a] = p.pos.y;
+      x[b] = q.pos.x;
+      y[b] = q.pos.y;
     }
 }
 
