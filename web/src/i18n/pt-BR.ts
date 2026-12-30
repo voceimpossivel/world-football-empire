@@ -393,6 +393,7 @@ export const ptBR = {
   'pitch.sound': 'Ligar o som',
   'pitch.mute': 'Desligar o som',
   'pitch.slow': 'câmera lenta',
+  'pitch.more': 'Mais opções',
   'pitch.full': 'Tela cheia',
   'pitch.exitFull': 'Sair da tela cheia',
   'pitch.again': 'Rever o último gol',
