@@ -557,6 +557,11 @@ test('quadro novo: quem tocou e quem é o dono vêm do motor, e não de quem est
   track.sample(2, m); assert.equal(m.owner, -1); assert.equal(holder(track, m), -1);
 });
 
+test('escanteio: o assistente daquele lado sai de cima de quem cobra', () => {
+  const m = emptyMoment(), L = 52.5, W = 34, at = (phase: number) => { const o = new Officials(); m.phase = phase; m.restart = RESTART.corner; Object.assign(m.ball, { x: L, y: -W, z: 0 }); o.step(m, [], 0, L, W); return o.men[1]; };
+  assert.equal(at(PHASE.play).x, L); assert.ok(at(PHASE.restart).x > L + 3);
+});
+
 test('bola parada: o anel fica com quem vai cobrar, e não com quem fez a falta ao lado', () => {
   const size = 16 + PLAYERS * 9 + 10, count = 2, bytes = new Uint8Array(size * count);
   for (let i = 0; i < count; i++) {
