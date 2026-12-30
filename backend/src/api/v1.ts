@@ -600,7 +600,7 @@ export const TryoutResult = z.strictObject({ tryout: TryoutView, replayed: z.boo
 export const CandidateSigned = z.strictObject({ playerId: id, startsOn: day, contractEndsOn: day, wageCentsMonth: cents, replayed: z.boolean() });
 
 /** O atleta jogaria no profissional do outro clube até endsOn. blocked: por que hoje não dá, com o erro que o pedido daria. subsidyCents: a parte do dono no salário, paga de uma vez. */
-const loanRole = z.enum(['starter', 'rotation']), person = z.strictObject({ id, name: z.string(), position: z.enum(POSITIONS), age: z.int() }), namedClub = z.strictObject({ id, name: z.string() });
+const loanRole = z.enum(['starter', 'rotation']), person = z.strictObject({ id, name: z.string(), position: z.enum(POSITIONS), age: z.int() }), namedClub = z.strictObject({ id, name: z.string(), shortName: z.string(), colours });
 export const LoanOptions = z.strictObject({
   currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, wageCentsMonth: cents, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
   clubs: z.array(z.strictObject({ club: namedClub, reputation: z.int(), role: loanRole, hostPaysCentsMonth: cents, subsidyCents: cents })),

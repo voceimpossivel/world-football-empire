@@ -44,7 +44,7 @@ test('configuração ou semente inválida é recusada', () => {
 });
 
 test('nomes: únicos, variados e longe dos reais', () => {
-  assert.equal(big.players.length, 6 * 28 * 64);
+  assert.equal(big.players.length, 6 * 28 * 82);
   assert.equal(new Set(big.players.map((p) => plain(p.fullName))).size, big.players.length);
   const [given, family] = [top(big.players.map((p) => p.fullName.split(' ')[0]!)), top(big.players.map((p) => p.fullName.split(' ')[1]!))];
   assert.ok(given.distinct > 1000 && given.most < big.players.length * .004, JSON.stringify(given));
@@ -82,7 +82,7 @@ test('elencos: posições, idades, alturas e atributos coerentes', () => {
     for (const position of POSITIONS) assert.ok(squad.some((p) => p.position === position));
     for (const p of squad) {
       const age = 2027 - Number(p.birthDate.slice(0, 4));
-      assert.ok({ men_first: age >= 18 && age <= 39, men_u20: age >= 17 && age <= 20, men_u17: age >= 15 && age <= 17 }[category]);
+      assert.ok({ men_first: age >= 18 && age <= 39, men_u20: age >= 17 && age <= 20, men_u17: age >= 15 && age <= 17, men_u15: age >= 14 && age <= 15 }[category]);
     }
   }
   const pro = big.players.filter((p) => p.category === 'men_first');
@@ -226,7 +226,7 @@ test('linha de comando cria o universo e explica o erro', async (t) => {
   const run = (...args: string[]) => promisify(execFile)(process.execPath, [new URL('../src/app/universe/create.ts', import.meta.url).pathname, ...args], { env: { ...process.env, WFE_DATABASE_URL: url.href } });
   const { stdout } = await run('--name', 'Aurora', '--seed', '7', '--countries', '1', '--divisions', '1', '--clubs', '2');
   assert.match(stdout, /"Aurora" criado com a semente 7/);
-  assert.match(stdout, /players\D+128/);
+  assert.match(stdout, /players\D+164/);
   await assert.rejects(run('--name', 'X', '--seed', '7', '--countries', '99'), (e) => { assert.match((e as { stderr: string }).stderr, /countries deve ser/); return true; });
   assert.deepEqual((await db.query('SELECT name FROM world.universe')).rows, [{ name: 'Aurora' }]);
 });
