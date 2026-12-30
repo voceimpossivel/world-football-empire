@@ -17,7 +17,7 @@ import { freshDb } from './support.ts';
 import { fakeEngine, runTo, today } from './world-support.ts';
 
 const count = async (db: Db, sql: string, args: unknown[] = []): Promise<number> => (await db.query(sql, args)).rowCount!;
-const CUP = `competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup'`;
+const CUP = `competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.category = 'men_first' AND c.format = 'cup'`;
 
 test('todo país que o gerador permite cabe no ano, mesmo com jogo extra em todos os confrontos', () => {
   const [first, last] = [toDay('2027-02-01'), toDay('2027-11-30')], rest = 3;
@@ -69,11 +69,12 @@ test('copa que não acaba não segura a virada, e país sem copa ganha a sua no 
   // Um universo de antes da copa: nada dela existe neste país.
   await inTx(db, async (tx) => {
     await tx.query('SET LOCAL session_replication_role = replica');
-    const e = (await tx.query<{ id: string; c: string }>(`SELECT e.id, c.id c FROM ${CUP} WHERE c.country_id = $1`, [old])).rows[0]!;
+    for (const e of (await tx.query<{ id: string; c: string }>(`SELECT e.id, c.id c FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.format = 'cup' AND c.country_id = $1`, [old])).rows) {
     await tx.query('DELETE FROM calendar.team_day WHERE fixture_id IN (SELECT id FROM calendar.fixture WHERE edition_id = $1)', [e.id]);
     for (const table of ['calendar.fixture', 'calendar.edition_window', 'competitions.tie', 'competitions.entry']) await tx.query(`DELETE FROM ${table} WHERE edition_id = $1`, [e.id]);
     await tx.query('DELETE FROM competitions.edition WHERE id = $1', [e.id]);
     await tx.query('DELETE FROM competitions.competition WHERE id = $1', [e.c]);
+    }
   });
   // No outro, uma partida anulada deixa um confronto sem resultado para sempre.
   const day = (await db.query<{ d: string }>(`SELECT min(f.world_day)::text d FROM calendar.fixture f JOIN ${CUP} ON e.id = f.edition_id`)).rows[0]!.d;
@@ -83,8 +84,13 @@ test('copa que não acaba não segura a virada, e país sem copa ganha a sua no 
   assert.equal(await today(db, u), '2028-02-10');
   assert.equal(await count(db, `SELECT 1 FROM ${CUP} WHERE e.season = '2027' AND e.state = 'running' AND c.country_id = $1`, [stuck]), 1);
   assert.equal(await count(db, 'SELECT 1 FROM competitions.season_hold'), 0);
-  assert.equal(await count(db, `SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'league' WHERE e.season = '2028'`), 8);
+  assert.equal(await count(db, `SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'league' WHERE e.season = '2028'`), 12);
   for (const country of [stuck, old]) assert.equal(await count(db, `SELECT 1 FROM ${CUP} JOIN competitions.entry n ON n.edition_id = e.id WHERE e.season = '2028' AND c.country_id = $1`, [country]), 4);
+  // As copas de base voltam nos dois países, com a base das duas divisões, e a base da segunda divisão jogou.
+  const youth = (await db.query(`SELECT c.country_id c, c.name, count(*)::int n FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.entry x ON x.edition_id = e.id WHERE e.season = '2028' AND c.format = 'cup' AND c.category <> 'men_first' GROUP BY 1, 2`)).rows;
+  assert.equal(youth.length, 4);
+  assert.ok(youth.every((y) => y.n === 4 && /^Copa Sub-(20|17) de /.test(y.name)));
+  assert.ok(await count(db, `SELECT 1 FROM competitions.result r JOIN competitions.edition e ON e.id = r.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.category = 'men_u20' AND c.tier = 2`) > 0);
   assert.equal(await count(db, `SELECT 1 FROM competitions.result r JOIN ${CUP} ON e.id = r.edition_id WHERE e.season = '2028' AND c.country_id = $1`, [old]) > 0, true, 'a copa nova já teve jogos');
   // A resposta pública de uma copa com jogos cabe no contrato: o servidor valida a saída e responderia 500.
   const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('torcedor') RETURNING id`)).rows[0]!.id;
