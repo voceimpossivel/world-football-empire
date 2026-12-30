@@ -29,7 +29,7 @@ export const MARKET = {
   /** Quanto o salário de um atleta pesa na régua, no máximo, em vezes a relação mediana entre salário e nível. Na fundação ninguém passa disso. */
   wageOutlier: 5,
   /** Em folhas de um ano que o clube sustenta: o orçamento da primeira contratação da janela e o máximo por um atleta; e a parte do empréstimo a pagar no ano. */
-  budget: .4, dearest: .8, loanDue: .12,
+  budget: .4, dearest: .4, loanDue: .12,
   /** Meses de folha em caixa a partir dos quais o primeiro reforço da janela pode passar da folha sugerida. */
   flush: 4, stretch: 1.15,
   /** Quanto menos interessa, por ano acima dos 28, quem não poderá ser vendido depois. */
