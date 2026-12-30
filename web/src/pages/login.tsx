@@ -54,17 +54,8 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
   };
 
   return (
-    <div className="login">
-      <header className="login-side">
-        <div className="brand"><Flag /><span>{t('app.name')}</span></div>
-        <svg className="pitch" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <path className="grass" d="M0 330h400v270H0z" /><path className="mown" d="M80 330h55L70 600H-60zM190 330h55l25 270H140zM300 330h55l125 270H345z" />
-          <path className="light" d="M70 150 250 600H-120zM330 150 520 600H150z" />
-          <path className="tower" d="M70 330V170M330 330V170M35 170h70M295 170h70" />
-          {[42, 56, 70, 84, 98, 302, 316, 330, 344, 358].map((x) => <g key={x}><circle cx={x} cy="142" r="5" /><circle cx={x} cy="157" r="5" /></g>)}
-          <path d="M0 330h400M200 330v270M60 465a140 48 0 1 0 280 0a140 48 0 1 0-280 0" />
-        </svg>
-      </header>
+    <div className="login night art">
+      <header className="login-top"><p className="wordmark"><Flag /><span>{t('app.name')}</span></p></header>
       <main className="login-main" id="main">
         <div className="login-box">
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
