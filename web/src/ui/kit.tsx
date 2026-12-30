@@ -46,6 +46,12 @@ export function TableWrap({ children }: { children: ReactNode }) {
   return <div ref={box} className="table-wrap" data-more={scroll.more || undefined} {...(scroll.overflows && { role: 'group', tabIndex: 0, 'aria-label': i18n.t('table.scrolls') })}>{children}</div>;
 }
 
+/** Cabeçalhos de número de uma classificação: por extenso, ou em sigla quando a tela é estreita. */
+export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference')[] }) {
+  const { i18n: { t } } = useUi();
+  return of.map((c) => <th key={c} scope="col" className="num"><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
+}
+
 /** Bandeira quadriculada do assistente: a marca do produto. */
 export const Flag = () => <span className="flag" aria-hidden="true"><i /><i /><i /><i /></span>;
 
