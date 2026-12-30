@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PROFILES, smallUniverse, squadPositions, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, MARKET, observe, pickFree, purse, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -207,8 +207,13 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(theirsView.some((q: { id: string; level: unknown }) => { const mineView = full['players'].find((y: { id: string }) => y.id === q.id); return mineView && JSON.stringify(mineView.level) !== JSON.stringify(q.level); }), 'cada clube enxerga do seu jeito');
     const young = (await get('position=ST&limit=100&minAge=18&maxAge=22&minLevel=40')).body['players'];
     assert.ok(young.length && young.length < ids.length && young.every((y: { age: number; level: { low: number; high: number } }) => y.age >= 18 && y.age <= 22 && y.level.low + y.level.high >= 80));
+    // Teto de preço: compara com a régua mostrada, inclui quem está no teto e continua valendo de uma página para a outra.
+    const fee = (y: { guideFeeCents: string }) => Number(y.guideFeeCents), cap = [...full['players']].map(fee).sort((a, b) => a - b)[ids.length >> 1]!, cheap = full['players'].filter((y: { guideFeeCents: string }) => fee(y) <= cap);
+    assert.ok(cheap.length && cheap.length < ids.length);
+    const head = (await get(`position=ST&limit=3&maxFeeCents=${cap}`)).body, two = (await get(`position=ST&limit=100&maxFeeCents=${cap}&cursor=${head['nextCursor']}`)).body;
+    assert.deepEqual([...head['players'], ...two['players']], cheap);
     for (const [who, club] of [['rival', mine], ['stranger', mine]] as const) assert.equal((await get('position=ST', who, club)).body['code'], 'forbidden');
-    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0']) assert.equal((await get(q)).status, 400, q);
+    for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=1']) assert.equal((await get(q)).status, 400, q);
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/transfers`, { token: tokens.stranger })).body['code'], 'forbidden');
     const listed = (await x.call('GET', `/v1/clubs/${mine}/transfers?state=closed&limit=2`, { token: tokens.owner })).body;
     assert.deepEqual([listed['negotiations'].length, listed['window'], listed['canNegotiate'], listed['nextCursor'] !== null], [2, { code: 'preseason', opensOn: '2027-01-05', closesOn: '2027-01-31', open: true }, true, true]);
@@ -326,6 +331,11 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
     const c = club(profile), appraise = appraiser({ ...base, club: c });
     return { profile, garoto: appraise(young, rival)?.max ?? 0, veterano: appraise(old, rival)?.max ?? 0, pede: askingPrice({ ...base, club: c, day: '2027-01-10' }, squad[21]!) };
   });
+  // Todo perfil aparece no mercado: o mais calmo, uns três dias por janela. O clube de uma pessoa nunca procura sozinho.
+  const days = (c: MarketClub): number => Array.from({ length: 2000 }, (_, i) => lookingToday('1', c, `dia${i}`)).filter(Boolean).length / 2000;
+  for (const profile of PROFILES) assert.ok(days(club(profile)) > .09, profile);
+  assert.ok(days(club('investor')) > 1.5 * days(club('conservative')));
+  assert.equal(days({ ...club('investor'), control: 'human' }), 0);
   const by = Object.fromEntries(table.map((r) => [r.profile, r])) as Record<Profile, (typeof table)[number]>;
   assert.equal(new Set(table.map(({ profile: _, ...r }) => JSON.stringify(r))).size, PROFILES.length, JSON.stringify(table));
   assert.ok(by.investor.garoto > by.buyer.garoto && by.buyer.garoto > by.conservative.garoto, JSON.stringify(table));

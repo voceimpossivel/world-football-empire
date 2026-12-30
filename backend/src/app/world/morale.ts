@@ -13,21 +13,29 @@ import { candidates, rating, type Candidate } from './lineup.ts';
 export const MORALE = {
   /** Só os últimos jogos, dentro deste prazo em dias; cada um pesa esta fração do seguinte. */
   games: 6, days: 45, fade: .8,
-  /** Vantagem de jogar em casa e escala da diferença, em pontos de reputação. */
-  home: 4, scale: 12,
+  /**
+   * Vantagem de jogar em casa e escala da diferença, em pontos de reputação: as que melhor explicam 3.269 jogos do mundo real com o motor (bench/mood-lab.ts). Quem
+   * tem 20 pontos a mais vence bem menos do que parece; esperar demais do favorito o deixaria sempre em baixa, mesmo ganhando.
+   */
+  home: 7, scale: 46,
+  /** Quanto vale vencer por um gol, por dois e por três ou mais; a derrota é o espelho. Perder por pouco abate menos. */
+  margin: [.5, .86, .95, 1],
   weight: { friendly: .25, league: 1, knockout: 1.5 },
-  team: 1.5,
+  team: 1.75,
   /** Parte de cada um: quem merece jogar e não joga se frustra, e quem joga mais do que o esperado se anima. O que cada um espera está em modules/squad. */
   own: { games: 3, down: .4, up: .25 },
 } as const;
 
 export interface PlayedGame {
-  /** 1 vitória, .5 empate, 0 derrota. */
-  result: 0 | .5 | 1;
+  /** Gols de diferença; negativo na derrota. */
+  diff: number;
   /** Reputação da equipe menos a do rival. */
   gap: number; home: 1 | 0 | -1; weight: number;
 }
 const round = (n: number): number => Math.round(Math.max(-1, Math.min(1, n)) * 100) / 100 || 0;
+
+/** De 0 a 1, .5 no empate. */
+export const worth = (diff: number): number => { const v = MORALE.margin[Math.min(3, Math.abs(diff))]!; return diff < 0 ? 1 - v : v; };
 
 /** O quanto os últimos jogos, do mais recente ao mais antigo, foram melhores ou piores do que o esperado. Poucos jogos mudam pouco. */
 export function teamMorale(games: readonly PlayedGame[]): number {
@@ -35,7 +43,7 @@ export function teamMorale(games: readonly PlayedGame[]): number {
   for (let i = 0; i < MORALE.games; i++) {
     const w = MORALE.fade ** i, g = games[i];
     full += w;
-    if (g) sum += w * g.weight * (g.result - 1 / (1 + Math.exp(-(g.gap + MORALE.home * g.home) / MORALE.scale)));
+    if (g) sum += w * g.weight * (worth(g.diff) - 1 / (1 + Math.exp(-(g.gap + MORALE.home * g.home) / MORALE.scale)));
   }
   return MORALE.team * sum / full;
 }
@@ -97,7 +105,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
   for (const [team, squad] of squads) {
     const games = rows.filter((r) => r.team === team).map((r): PlayedGame => {
       const stage = r.regulation?.stages.find((s) => s.key === r.stage);
-      return { result: r.diff > 0 ? 1 : r.diff < 0 ? 0 : .5, gap: r.gap, home: stage?.neutral ? 0 : r.home ? 1 : -1,
+      return { diff: r.diff, gap: r.gap, home: stage?.neutral ? 0 : r.home ? 1 : -1,
         weight: MORALE.weight[r.edition === null ? 'friendly' : r.format === 'cup' || stage?.kind === 'knockout' ? 'knockout' : 'league'] };
     });
     // O lugar no elenco não conta o cansaço de hoje: poupado não vira reserva.

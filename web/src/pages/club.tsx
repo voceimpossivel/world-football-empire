@@ -7,8 +7,11 @@ import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section, type TeamSection } from '../app/paths.ts';
 import { ClubColours } from '../ui/club.tsx';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
+import { AcademySection } from './academy.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
+import { CrewPanel } from './crew.tsx';
+import { DailySection } from './daily.tsx';
 import { EndingContracts, Headlines, MiniTable, Pulse } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
@@ -25,7 +28,7 @@ import { PendingOffers, TransfersSection } from './transfers.tsx';
 
 type Club = Routes['getClub']['response'];
 /** O que cada tela pede. Sem a permissão, ela nem aparece no menu; o servidor recusa de qualquer forma. */
-const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', training: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
+const NEEDS: Partial<Record<Section, string>> = { squad: 'squad.view', lineup: 'squad.view', daily: 'squad.view', training: 'squad.view', academy: 'squad.view', finance: 'finance.view', transfers: 'transfers.view', contracts: 'contracts.view' };
 export const canOpen = (mine: MyClub | undefined, s: Section): boolean => { const need = NEEDS[s]; return !need || (mine?.permissions.includes(need) ?? false); };
 
 const SPAN = 90, SHOWN = 5;
@@ -33,9 +36,9 @@ function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };
   // No dia corrente há jogos já encerrados e outros por jogar: cada um vai para a sua lista.
-  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + club.teams.length) } }, WORLD_REFRESH);
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + 1 + club.teams.length) } }, WORLD_REFRESH);
   const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: today, limit: '100' } }, WORLD_REFRESH);
-  const ahead = next.data?.fixtures.filter((f) => !ended(f)).slice(0, SHOWN);
+  const games = next.data?.fixtures.filter((f) => !ended(f)), /** O primeiro já está em cena, acima. */ ahead = games?.slice(games.length > 1 ? 1 : 0, SHOWN + 1);
   return (
     <>
       <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
@@ -113,7 +116,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
   return (
     <Loaded query={query}>{(club) => {
       const team = teamId ?? club.teams[0]?.id;
-      const page: TeamSection | null = section === 'squad' || section === 'lineup' || section === 'training' ? section : null;
+      const page: TeamSection | null = section === 'squad' || section === 'lineup' || section === 'daily' || section === 'training' ? section : null;
       // Endereço montado à mão com a equipe de outro clube.
       const stray = teamId !== null && !club.teams.some((x) => x.id === teamId);
       const where = `${club.country.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`;
@@ -128,6 +131,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>
+              {section === 'academy' && <AcademySection club={club} mine={mine} />}
               {section === 'transfers' && <TransfersSection clubId={clubId} universeId={club.universeId} />}
               {section === 'contracts' && <ContractsSection clubId={clubId} teams={club.teams} canMove={mine?.permissions.includes('squad.move') ?? false} />}
               {section === 'finance' && <FinanceSection clubId={clubId} today={club.currentDay} />}
@@ -137,7 +141,8 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
                   <TeamTabs club={club} section={page} teamId={team} />
                   {section === 'squad' && <SquadSection key={team} teamId={team} />}
                   {section === 'lineup' && <LineupSection key={team} teamId={team} deadline={club.pace?.lineups ?? null} />}
-                  {section === 'training' && <TrainingSection key={team} teamId={team} />}
+                  {section === 'daily' && <DailySection key={team} teamId={team} />}
+                  {section === 'training' && <><TrainingSection key={team} teamId={team} />{mine && <CrewPanel clubId={clubId} today={club.currentDay} />}</>}
                 </>
               ))}
             </>

@@ -90,6 +90,7 @@ const act = <T>(db: Db, userId: string, teamId: string, playerId: string, action
 const fresh = async (tx: Tx, userId: string, team: TeamHead) => lifeView(tx, team, (await readable(tx, userId, team.id, 'lineup.edit')).canEdit, (await readable(tx, userId, team.id, 'training.edit')).canEdit);
 
 export const putAthleteTraining = (db: Db, userId: string, teamId: string, playerId: string, p: AthletePlan) => act(db, userId, teamId, playerId, 'training.edit', async (tx, team) => {
+  if (p.focus === 'goalkeeping' && (await playersOn(tx, [playerId], team.currentDay))[0]?.position !== 'GK') throw new AppError('invalid_request', ['focus']);
   await setAthletePlan(tx, { ...p, universeId: team.universeId, teamId, playerId, on: shift(team.currentDay, 1) });
   return fresh(tx, userId, team);
 });

@@ -3,8 +3,10 @@ import { freshDb } from '../test/support.ts';
 import { census, liveYear, mean, world } from '../test/season-support.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 
+// Com LAB_U15=1, os clubes têm sub-15.
+const config = process.env['LAB_U15'] ? { ...smallUniverse, squads: { ...smallUniverse.squads, men_u15: 16 } } : smallUniverse;
 const seed = Number(process.argv[2] ?? 1), years = Number(process.argv[3] ?? 20), ends: (() => unknown)[] = [];
-const db = await freshDb({ after: (f: () => unknown) => ends.push(f) } as never), w = await world(db, smallUniverse, seed);
+const db = await freshDb({ after: (f: () => unknown) => ends.push(f) } as never), w = await world(db, config, seed);
 const sd = (l: number[]): number => Math.sqrt(mean(l.map((x) => (x - mean(l)) ** 2)));
 const show = async (y: number) => {
   const all = (await census(db, w.universeId, y === 2027 ? smallUniverse.startDay : `${y}-01-01`)).filter((p) => p.category === 'men_first'), l = all.map((p) => p.level).sort((a, b) => b - a);

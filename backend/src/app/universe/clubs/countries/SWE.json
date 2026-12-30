@@ -1,6 +1,6 @@
 {
   "country": "SWE",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393137955",
     "https://en.wikipedia.org/w/index.php?oldid=1393313087",
@@ -69,17 +69,17 @@
     {"id": "swe-atvidabergs-ff", "name": "Åtvidabergs FF", "short": "ATV", "region": null, "city": "Åtvidaberg", "founded": 1907, "stadium": "Kopparvallen", "capacity": 8000, "colours": ["#303090", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q271349"},
     {"id": "swe-fbk-karlstad", "name": "FBK Karlstad", "short": "FBK", "region": null, "city": "Karlstad", "founded": 1971, "stadium": "Örsholmen IP", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q5424645"},
     {"id": "swe-if-karlstad-fotboll", "name": "IF Karlstad Fotboll", "short": "IKF", "region": null, "city": "Karlstad", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
-    {"id": "swe-skovde-aik", "name": "Skövde AIK", "short": "SKO", "region": null, "city": "Skövde", "founded": 1919, "stadium": "Södermalms IP", "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1779077"},
+    {"id": "swe-skovde-aik", "name": "Skövde AIK", "short": "SKO", "region": null, "city": "Skövde", "founded": 1919, "stadium": "Södermalms IP", "capacity": 4500, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1779077"},
     {"id": "swe-skara-fc", "name": "Skara FC", "short": "SKA", "region": null, "city": "Skara", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "swe-fc-trollhattan", "name": "FC Trollhättan", "short": "FCT", "region": null, "city": "Trollhättan", "founded": 2001, "stadium": "Edsborgs IP", "capacity": 5100, "colours": ["#000000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q942443"},
     {"id": "swe-landvetter-is", "name": "Landvetter IS", "short": "LAI", "region": null, "city": "Landvetter", "founded": 1931, "stadium": "Landvetter IP", "capacity": null, "colours": ["#009F6B", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q6485271"},
-    {"id": "swe-husqvarna-ff", "name": "Husqvarna FF", "short": "HUS", "region": null, "city": "Jönköping", "founded": 1987, "stadium": "Vapenvallen", "capacity": null, "colours": ["#89C8FF", "#000080"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q935299"},
+    {"id": "swe-husqvarna-ff", "name": "Husqvarna FF", "short": "HUS", "region": null, "city": "Jönköping", "founded": 1987, "stadium": "Vapenvallen", "capacity": 4000, "colours": ["#89C8FF", "#000080"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q935299"},
     {"id": "swe-jonkopings-sodra-if", "name": "Jönköpings Södra IF", "short": "JSI", "region": null, "city": "Jönköping", "founded": 1922, "stadium": "Stadsparksvallen", "capacity": 5535, "colours": ["#337733", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q931714"},
     {"id": "swe-tvaakers-if", "name": "Tvååkers IF", "short": "TVA", "region": null, "city": "Varberg Municipality", "founded": 1920, "stadium": "Övrevi IP", "capacity": 1000, "colours": ["#FF0000", "#0000FF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q7857391"},
     {"id": "swe-fk-karlskrona", "name": "FK Karlskrona", "short": "FKK", "region": null, "city": "Karlskrona", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": null},
     {"id": "swe-hassleholms-if", "name": "Hässleholms IF", "short": "HAS", "region": null, "city": "Hässleholm", "founded": 1922, "stadium": "Österås IP", "capacity": 5500, "colours": ["#3EB489", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q744272"},
     {"id": "swe-kristianstad-fc", "name": "Kristianstad FC", "short": "KRI", "region": null, "city": "Kristianstad", "founded": 2015, "stadium": "Kristianstad Fotbollsarena", "capacity": 2500, "colours": ["#F68333", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q937278"},
-    {"id": "swe-lunds-bk", "name": "Lunds BK", "short": "LUN", "region": null, "city": "Lund", "founded": 1919, "stadium": "Klostergårdens IP", "capacity": null, "colours": ["#FFDD00", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1456427"},
+    {"id": "swe-lunds-bk", "name": "Lunds BK", "short": "LUN", "region": null, "city": "Lund", "founded": 1919, "stadium": "Klostergårdens IP", "capacity": 4300, "colours": ["#FFDD00", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1456427"},
     {"id": "swe-ariana-fc", "name": "Ariana FC", "short": "ARI", "region": null, "city": "Malmö", "founded": 2015, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q110714163"},
     {"id": "swe-bk-olympic", "name": "BK Olympic", "short": "BKO", "region": null, "city": "Malmö", "founded": 1920, "stadium": "Lindängens IP", "capacity": null, "colours": ["#009150", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q4835814"},
     {"id": "swe-fc-rosengard-1917", "name": "FC Rosengård 1917", "short": "FCR", "region": null, "city": "Malmö", "founded": 2001, "stadium": "Rosengårds Södra IP", "capacity": null, "colours": ["#FFFFFF", "#000060"], "tier": 3, "ranking": null, "reputation": 33, "wikidata": "Q1387576"}

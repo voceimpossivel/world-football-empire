@@ -204,6 +204,9 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   const free = { position: 'CB' as const, limit: 100 }, found = (await Promise.all((['CB', 'CM', 'ST', 'GK', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { ...free, position })))).flatMap((r) => r.players);
   assert.ok(found.length >= 3, `${found.length} livres`);
   assert.deepEqual(Object.keys(found[0]!).sort(), ['age', 'countryId', 'guideWageCentsMonth', 'id', 'level', 'name', 'position']);
+  // O teto de salário compara com a régua mostrada, e quem está exatamente no teto entra.
+  const cbs = (await freeAgents(db, me, mine, free)).players, wage = (p: { guideWageCentsMonth: string }) => Number(p.guideWageCentsMonth), cap = wage([...cbs].sort((a, b) => wage(a) - wage(b))[cbs.length >> 1]!);
+  assert.deepEqual((await freeAgents(db, me, mine, { ...free, maxWageCentsMonth: cap })).players, cbs.filter((p) => wage(p) <= cap));
   const sign = (user: string, club: string, p: { id: string }, wageCentsMonth: string, seasons = 1) => signFreeAgent(db, user, club, { playerId: p.id, wageCentsMonth, seasons, category: 'men_first' });
   await assert.rejects(sign(me, mine, found[0]!, '100000'), code('window_closed'));
   await walkTo(db, u, '2028-01-06');

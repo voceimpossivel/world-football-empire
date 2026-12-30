@@ -89,7 +89,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await go(page, 'Jogos');
   await page.getByRole('button', { name: 'Mês anterior' }).click();
   await visible(page, 'fevereiro de 2027');
-  const played = (await s.db.query<{ id: string; score: string }>(`SELECT m.id, m.home_score || '–' || m.away_score score FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND f.world_day < '2027-03-01' ORDER BY f.world_day, f.id`, [clubId])).rows;
+  const played = (await s.db.query<{ id: string; score: string }>(`SELECT m.id, m.home_score || '–' || m.away_score || coalesce(' (' || m.home_penalties || '–' || m.away_penalties || ' nos pênaltis)', '') score FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND f.world_day < '2027-03-01' ORDER BY f.world_day, f.id`, [clubId])).rows;
   assert.ok(played.length >= 3);
   for (const m of played) assert.equal(await page.locator(`a[href="/match/${m.id}"]`).textContent(), m.score);
   await page.locator(`a[href="/match/${played[0]!.id}"]`).click();
@@ -99,7 +99,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
 
   // Classificação.
   await go(page, 'Competições');
-  await page.locator('.comps h2 a').first().click();
+  await page.locator('.comps :is(h2, h3) a').first().click();
   await page.getByRole('row', { name: /seu clube/ }).waitFor();
   assert.equal(await page.locator('main tbody tr').count(), 4);
   // As faixas pintadas são as que o servidor manda para esta tabela.
@@ -143,7 +143,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   const save = a.getByRole('button', { name: 'Salvar escalação' });
   await visible(a, 'Vagas de titular sem atleta: 11.');
   assert.ok(await save.isDisabled());
-  await a.getByRole('button', { name: 'Preencher vagas vazias' }).click();
+  await a.getByRole('button', { name: 'Preencher titulares e reservas' }).click();
   // Vagas que a posição não cobre são escolha da pessoa.
   for (const select of await a.locator('.field-map select').all()) if (!(await select.inputValue())) {
     const taken = await a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
@@ -151,7 +151,9 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
     await select.selectOption(free[0]!);
   }
   const values = () => a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
+  const spare = async () => (await a.locator('.bench select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).filter(Boolean);
   const before = await values();
+  assert.ok((await spare()).length > 0, 'preencher também completa o banco');
   // Escolher quem já está em campo troca os dois de lugar.
   await a.getByLabel('Zagueiro 1').selectOption(before[3]!);
   assert.deepEqual(await values(), [before[0], before[1], before[3], before[2], ...before.slice(4)]);
@@ -166,7 +168,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   const mine = await values();
   await save.click();
   await toast(a).getByText('Escalação salva.').waitFor();
-  assert.deepEqual(await saved(), { version: 1, formation: 1, line: 100, players: mine });
+  assert.deepEqual(await saved(), { version: 1, formation: 1, line: 100, players: [...mine, ...await spare()] });
 
   // Outra pessoa salva no meio da edição.
   await a.getByLabel('Zagueiro 1').selectOption(mine[3]!);
@@ -202,7 +204,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   await visible(b, /não mudar a escalação/);
   assert.equal(await b.getByRole('button', { name: 'Salvar escalação' }).count(), 0);
   await b.getByRole('link', { name: 'Sub-20 masculino' }).click();
-  await b.getByRole('button', { name: 'Preencher vagas vazias' }).waitFor();
+  await b.getByRole('button', { name: 'Preencher titulares e reservas' }).waitFor();
   assert.deepEqual(s.problems, []);
   assert.deepEqual(s.logged, []);
 });

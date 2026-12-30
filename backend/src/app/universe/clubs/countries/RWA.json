@@ -1,6 +1,6 @@
 {
   "country": "RWA",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://fr.wikipedia.org/w/index.php?oldid=242568353",
     "https://www.newtimes.co.rw/article/39432/sports/football/four-teams-excluded-from-ferwafa-second-division-league"
@@ -29,12 +29,12 @@
     {"id": "rwa-intare-fc", "name": "Intare FC", "short": "INT", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "rwa-nyanza-fc", "name": "Nyanza FC", "short": "NYA", "region": null, "city": "Nyanza", "founded": null, "stadium": "Nyanza Stadium", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q16846644"},
     {"id": "rwa-ejoheza-fc", "name": "Ejoheza FC", "short": "EJO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "rwa-rutsiro-fc", "name": "Rutsiro FC", "short": "RUT", "region": null, "city": null, "founded": 2014, "stadium": "Umuganda Stadium", "capacity": 5000, "colours": ["#FFFFFF", "#FF5500"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q122174990"},
+    {"id": "rwa-rutsiro-fc", "name": "Rutsiro FC", "short": "RUT", "region": null, "city": "Gisenyi", "founded": 2014, "stadium": "Umuganda Stadium", "capacity": 5000, "colours": ["#FFFFFF", "#FF5500"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q122174990"},
     {"id": "rwa-as-muhanga", "name": "AS Muhanga", "short": "ASM", "region": null, "city": "Muhanga", "founded": null, "stadium": "Muhanga Regional Stadium", "capacity": 5000, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q16845340"},
     {"id": "rwa-sina-gerard-fc", "name": "Sina Gérard FC", "short": "SGF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "rwa-esperance-sportive-de-kigali", "name": "Espérance Sportive de Kigali", "short": "ESD", "region": null, "city": "Kigali", "founded": null, "stadium": "Stade Mumena", "capacity": 1250, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q16838786"},
     {"id": "rwa-nkombo-fc", "name": "Nkombo FC", "short": "NKO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
-    {"id": "rwa-espoir-fc", "name": "Espoir FC", "short": "ESP", "region": null, "city": "Cyangugu", "founded": 1972, "stadium": "Kamarampaka Stadium", "capacity": 4000, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q16838799"},
+    {"id": "rwa-espoir-fc", "name": "Espoir FC", "short": "ESP", "region": null, "city": "Cyangugu", "founded": 1972, "stadium": "Kamarampaka Stadium", "capacity": 4000, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 29, "wikidata": "Q16838799"},
     {"id": "rwa-ur-fc", "name": "UR FC", "short": "URF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "rwa-vision-jeunesse-nouvelle-fc", "name": "Vision Jeunesse Nouvelle FC", "short": "VJN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
     {"id": "rwa-skills-and-mind-fc", "name": "Skills and Mind FC", "short": "SAM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 29, "wikidata": null},
