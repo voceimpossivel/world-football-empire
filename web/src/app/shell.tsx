@@ -9,7 +9,7 @@ import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pag
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
 import { UniversesPage } from '../pages/universes.tsx';
-import { Crest } from '../ui/club.tsx';
+import { Crest, colours } from '../ui/club.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
 import { LiveNow } from './live-now.tsx';
@@ -18,6 +18,10 @@ import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 
 interface Destination { to: string; label: string; icon: IconName }
 const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', training: 'training', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', news: 'news', history: 'history' };
+/** Um jogo se comanda por assunto, não por uma lista corrida. */
+const GROUPS: readonly (readonly ['club' | 'team' | 'season' | 'business', readonly Section[]])[] = [
+  ['club', ['overview', 'history']], ['team', ['squad', 'lineup', 'training']], ['season', ['fixtures', 'competitions', 'news']], ['business', ['transfers', 'contracts', 'finance']],
+];
 /** No celular, o que mais se abre fica ao alcance do polegar; o resto continua no menu. */
 const QUICK: readonly Section[] = ['squad', 'lineup', 'fixtures', 'competitions'];
 /** Telas de um clube que a pessoa pode abrir. */
@@ -132,6 +136,14 @@ function Frame() {
   const [overlay, setOverlay] = useState<'palette' | 'help' | null>(null);
   const [menu, setMenu] = useState(false);
   useShortcuts(setOverlay);
+  // No celular o menu cobre a tela: Esc fecha e devolve o foco ao botão.
+  const opener = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const on = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { setMenu(false); opener.current?.focus(); } };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  }, [menu]);
 
   // O idioma da conta manda, uma vez, ao entrar.
   const synced = useRef(false);
@@ -155,7 +167,7 @@ function Frame() {
       <header className={`side ${menu ? 'open' : ''}`}>
         <div className="side-top">
           <Link to="/" className="brand"><Flag /><span>{t('app.name')}</span></Link>
-          <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="side-body" onClick={() => setMenu(!menu)}><Icon name="menu" />{t('nav.menu')}</button>
+          <button ref={opener} type="button" className="menu-btn" aria-expanded={menu} aria-controls="side-body" onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} />{t(menu ? 'nav.close' : 'nav.menu')}</button>
         </div>
         <div className="side-body" id="side-body">
           <button type="button" className="search-btn" aria-keyshortcuts="Control+K Meta+K" onClick={() => setOverlay('palette')}><Icon name="search" />{t('nav.goTo')}<kbd>{modKey} K</kbd></button>
@@ -163,12 +175,17 @@ function Frame() {
             <ul>
               {item({ to: href.home(), label: t('nav.home'), icon: 'home' })}
               {clubs.map((c) => (c === open
-                ? <li key={c.id} className="nav-club"><p><Crest club={c} size="m" /><span>{c.name}</span></p><ul>{sections(c).map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`))))}</ul></li>
+                ? <li key={c.id} className="nav-club" style={colours(c)}><p className="nav-crest"><Crest club={c} size="m" /><span>{c.name}</span></p><ul>{GROUPS.map(([group, of]) => {
+                  const shown = sections(c).filter((d) => of.some((s) => d.to === href.club(c.id, s)));
+                  return shown.length ? <li key={group}><p className="nav-group">{t(`nav.group.${group}`)}</p><ul>{shown.map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`))))}</ul></li> : null;
+                })}</ul></li>
                 : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
-              {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
-              {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
-              {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
-              {profile.operator && item({ to: href.operations(), label: t('ops.title'), icon: 'operations' }, path.startsWith(href.operations()))}
+              <li><p className="nav-group">{t('nav.group.game')}</p><ul>
+                {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
+                {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
+                {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
+                {profile.operator && item({ to: href.operations(), label: t('ops.title'), icon: 'operations' }, path.startsWith(href.operations()))}
+              </ul></li>
             </ul>
           </nav>
           <div className="me">

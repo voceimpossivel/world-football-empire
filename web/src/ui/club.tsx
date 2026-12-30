@@ -1,6 +1,6 @@
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { useUi } from '../app/context.tsx';
-import { crestOf, identityOf, lineOf, type ClubLook, type Identity } from '../app/identity.ts';
+import { contrast, crestOf, identityOf, lineOf, type ClubLook, type Identity } from '../app/identity.ts';
 
 const OUTLINE: Record<Identity['shape'], string> = {
   shield: 'M6 6H58V34C58 50 46 58 32 63 18 58 6 50 6 34Z', round: 'M32 3A29 29 0 1 1 31.990 3Z', pointed: 'M32 2 58 11V36C58 48 47 56 32 63 17 56 6 48 6 36V11Z',
@@ -18,6 +18,13 @@ function Pattern({ kind }: { kind: Identity['pattern'] }) {
     default: return null;
   }
 }
+
+/** As cores do clube, para uma peça pintar o fundo ou a borda. */
+export const colours = (club: ClubLook): object => { const { main, second } = identityOf(club); return { '--main': main, '--second': second }; };
+/** Preto some no fundo escuro: aí vale a outra cor do clube. */
+const glow = (club: ClubLook): string => { const { main, second } = identityOf(club); return contrast(main, '#060d18') < 1.6 ? second : main; };
+/** As cores dos dois lados de um jogo: mandante e visitante. */
+export const duel = (home: ClubLook, away: ClubLook): object => ({ '--a': glow(home), '--b': glow(away) });
 
 /** Sempre decorativo: o nome do clube está escrito ao lado. */
 export function Crest({ club, size = 'm' }: { club: ClubLook; size?: 's' | 'm' | 'l' | 'xl' }) {
