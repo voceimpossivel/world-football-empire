@@ -16,11 +16,11 @@ type Entry = Routes['getClubCompetitions']['response']['competitions'][number];
 const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
 
 /** A liga da equipe principal; sem equipe principal, a primeira liga que houver. */
-function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
+export function mainLeague(list: readonly Entry[] | undefined): Entry | undefined {
   const leagues = list?.filter((c) => c.league) ?? [];
   return leagues.find((c) => c.category === 'men_first') ?? leagues[0];
 }
-const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
+export const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
 
 /** Últimos resultados da equipe, do mais antigo ao mais novo. A letra diz o mesmo que a cor. */
 function Form({ fixtures }: { fixtures: Fixture[] }) {
