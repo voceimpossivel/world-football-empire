@@ -6,6 +6,7 @@ import { ATTRIBUTES, POSITIONS, PROFILES } from '../src/app/universe/generate.ts
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, LOWER, placeSquad, REAL, realUniverse, STORIES } from '../src/app/universe/real.ts';
+import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { EUROPE } from '../src/app/universe/real-europe.ts';
 import { NEIGHBOURS } from '../src/app/universe/real-neighbours.ts';
 import { clubProfile } from '../src/modules/clubs/contract.ts';
@@ -68,6 +69,21 @@ test('Europa: elencos reais da primeira divisão de sete países, todos com nasc
     assert.ok(squad.length >= 24 && squad.filter((p) => p.position === 'GK').length >= 2, c.id);
     assert.ok(invented.every((p) => p.country === at), `${c.id}: quem completa o elenco é do país do clube`);
   }
+});
+
+test('qualidades: cada ficha é de um atleta do arquivo, e quem fez mais joga mais sem mudar a força do clube', () => {
+  const listed = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((x) => `${x.name}|${x.birth ?? ''}`))), keys = QUALITY.players.map((f) => `${f.name}|${f.birth ?? ''}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual(keys.filter((k) => !listed.has(k)), []);
+  for (const f of QUALITY.players) for (const a of [f.strong, f.weak, f.judged?.strong, f.judged?.weak].flatMap((x) => x ?? [])) assert.ok((ATTRIBUTES as readonly string[]).includes(a), `${f.name}: ${a}`);
+  assert.equal(merit(undefined, 'ST'), 0);
+  const few = { name: 'x', season: [['BRA', 9, 0]] as [string, number, number][] }, many = { name: 'x', season: [['BRA', 21, 0]] as [string, number, number][] }, flat = Object.fromEntries(ATTRIBUTES.map((a) => [a, 70])) as Parameters<typeof shaped>[0];
+  assert.ok(merit(many, 'ST') > merit(few, 'ST'));
+  assert.ok(shaped(flat, many, 'ST').finishing > shaped(flat, few, 'ST').finishing);
+  const named = (club: string, name: string) => { const c = plan.clubs.findIndex((x) => x.name === club); return plan.players.find((x) => x.club === c && x.fullName === name)!; };
+  const pedro = named('Flamengo', 'Pedro'), attack = pros(REAL.clubs.findIndex((c) => c.name === 'Flamengo')).filter((x) => x.position === 'ST');
+  assert.ok(factsOf(REAL.clubs.find((c) => c.name === 'Flamengo')!.players.find((x) => x.name === 'Pedro')!)!.season![0]![1] === 21);
+  assert.equal(Math.max(...attack.map((x) => x.attributes.finishing)), pedro.attributes.finishing);
 });
 
 test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhecido nem pessoa em dois elencos', () => {

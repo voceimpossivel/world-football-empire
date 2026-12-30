@@ -35,7 +35,7 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 
 ## Elencos da Europa
 
-`real-europe-squads.json` tem 2.604 atletas de 132 clubes, com `squadAsOf` e `source` em cada clube.
+`real-europe-squads.json` tem 2.717 atletas de 132 clubes, com `squadAsOf` e `source` em cada clube.
 
 | Liga | Quem está no elenco | Data |
 |---|---|---|
@@ -47,12 +47,41 @@ O que cada regulamento simplifica está em `simplified`, em `europe.ts`, `europe
 | Eredivisie | [pouletips.nl](https://pouletips.nl/eredivisie/spelers/), lista de todos os jogadores | lida em 29/12/2026 |
 | Primeira Liga | página de cada clube na Wikipédia em inglês (só os fatos) | de junho a setembro de 2026; Braga, Gil Vicente e Casa Pia não dizem a data (`squadAsOf` é o dia da leitura) e o da Casa Pia parece ser da temporada anterior |
 
-- **Só entra quem tem nascimento** em [openfootball](https://github.com/openfootball) (domínio público, CC0): a base de jogadores ou os convocados da Copa de 2026. Dali vêm também a nacionalidade e a altura. Mais de seiscentos nomes ficaram de fora até a idade ser provada, entre eles titulares; por isso alguns clubes têm poucos reais: Santa Clara 5, Moreirense e Telstar 7, Cambuur e Estrela da Amadora 8.
+- **Só entra quem tem nascimento** em [openfootball](https://github.com/openfootball) (domínio público, CC0): a base de jogadores ou os convocados da Copa de 2026. Dali vêm também a nacionalidade e a altura. Outros 113 têm o nascimento da Wikidata (CC0), só quando ela ou a Wikipédia confirma o clube; a nacionalidade deles pode ser só a cidadania. Mais de quinhentos nomes ficaram de fora até a idade ser provada, entre eles titulares; por isso alguns clubes têm poucos reais: Santa Clara 5, Moreirense e Telstar 7, Cambuur e Estrela da Amadora 8.
 - A ligação é pelo nome. Homônimos foram separados à mão por país, posição e clube, mas algum pode ter passado.
 - Quem aparecia em dois clubes ficou num só: vale primeiro o do Brasil, depois Espanha, Alemanha, Holanda, Inglaterra, Itália, França e Portugal.
 - Posição exata e destaque (`star`) são conhecimento do assistente, sem fonte conferida. Em quem tem só o setor (`DF`, `MF`, `FW`), o jogo escolhe a posição.
 - Em 25 atletas a nacionalidade da base estava errada ou antiga e foi trocada à mão, também sem fonte conferida.
 - As seleções possíveis de quem tem mais de uma nacionalidade não foram conferidas.
+
+## Qualidades dos atletas
+
+`real-quality.json` guarda fatos públicos de 1.710 atletas, e `real-quality.ts` faz a conta. **Nenhuma nota pronta de jogo, site ou empresa foi copiada**: elas têm dono, e este repositório é público.
+
+| Fato | Fonte |
+|---|---|
+| Gols de 2025–26 na Inglaterra, Espanha, Itália, Alemanha e França | [openfootball](https://github.com/openfootball) (CC0) |
+| Gols por seleções desde julho de 2022 e força de cada seleção (Elo calculado aqui dos resultados desde 1990) | [martj42/international_results](https://github.com/martj42/international_results) (CC0) |
+| Convocados da Copa de 2026 | openfootball (CC0) |
+| Jogos pela seleção e nas cinco maiores ligas, pé preferido | Wikidata (CC0); são mínimos, porque muita ficha está desatualizada |
+| Gols da Série A de 2026 (30 maiores) | [Valor Final](https://valorfinal.com.br/brasileirao/artilharia) |
+| Assistências da Série A e gols da Série B de 2026 | Revista Oeste ([assistências](https://revistaoeste.com/esporte/jogadores-mais-assistencias-brasileirao-2026), [Série B](https://revistaoeste.com/esporte/artilheiros-serie-b-2026-ranking-final-goleadores)) |
+| Seleções da Série A (Prêmio CBF) e Bola de Prata de 2026 | [ABCdoABC](https://abcdoabc.com.br/brasileirao-2026-saiba-as-selecoes) e Wikipédia em inglês |
+| Bola de Ouro e Troféu Yashin de 2026 | [Sports Illustrated](https://www.si.com/soccer/ballon-dor-2026-winners-full-list) |
+| Seleção mundial da FIFPRO de 2026 | [MyKhel](https://www.mykhel.com/football/fifpro-world-11-2026-announced-lionel-messi-in-harry-kane-cristiano-ronaldo-out-458587.html) |
+| Prêmios da Premier League 2025–26 | [Premier League](https://www.premierleague.com/en/news/4668605/everything-thats-been-decided-in-202526-premier-league) |
+| Seleção da América de 2025 | [El Gráfico](https://www.elgrafico.com.ar/articulo/1053/96394/con-messi-y-el-bloque-del-flamengo-el-11-ideal-de-america-que-corono-a-de-arrascaeta-como-el-nuevo-rey) |
+| Jogos, prêmios e estilo de 30 atletas muito conhecidos | página de cada um na Wikipédia em inglês, em `source` (só os fatos) |
+
+A conta tem três passos:
+
+1. **Mérito** (`merit`): soma pontos de Copa e força da seleção (até 6), jogos pela seleção (3), jogos nas cinco maiores ligas (2,5), gols pela seleção (3), gols na liga acima do comum da posição (4, com pênalti valendo um terço), assistências (2,5) e prêmios (6).
+2. **Lugar no elenco**: metade do mérito, mais o destaque (`star`), vira diferença de nível entre companheiros. A média do elenco não muda: a força do clube continua vindo da reputação.
+3. **Estilo** (`shaped`): o que a página destaca sobe 7 pontos, o que critica desce 7; gols puxam finalização e assistências puxam passe. Acima de 82, cada ponto vale 0,6.
+
+Quem tem ficha é sorteado com menos ruído (30% dele nos 30 atletas de página lida, 70% nos demais), e a idade pesa menos: continuar jogando nesse nível já é prova.
+
+O que continua **estimado**: a reputação dos clubes; os pesos da conta; o destaque; e o campo `judged`, traços que o assistente acrescentou de conhecimento geral, sem fonte. Quem não tem ficha segue com sorteio em torno do nível do clube. Falta de dado vale zero, não demérito, então atletas de ligas pouco cobertas saem mais fracos do que deviam. Desarme, posicionamento e defesa de goleiro quase não têm dado livre: dependem de prêmios, seleção e clube.
 
 ## De onde vem cada coisa
 

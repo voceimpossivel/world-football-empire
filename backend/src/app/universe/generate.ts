@@ -108,17 +108,20 @@ export function squadPositions(size: number, category: Category): Position[] {
   return Array.from({ length: size }, (_, i) => (i < keepers ? 'GK' : OUTFIELD[(i - keepers) % OUTFIELD.length]!));
 }
 
-function attributes(r: Rng, p: Position, level: number, age: number, height: number): Attributes {
+/** De um atleta real de que se sabe algo: quanto do sorteio fica (1 é tudo) e quanto da perda física da idade vale. */
+export interface Known { noise: number; wear: number }
+
+function attributes(r: Rng, p: Position, level: number, age: number, height: number, { noise, wear }: Known = { noise: 1, wear: 1 }): Attributes {
   // Dois eixos de estilo dão perfis diferentes a atletas do mesmo nível e posição.
-  const physical = r.gauss() * 3.5, technical = r.gauss() * 3.5, tall = height - HEIGHT[p][0];
-  const slow = Math.max(0, age - 29), young = Math.max(0, 20 - age), wise = Math.min(5, (age - 25) * .7);
+  const physical = r.gauss() * 3.5 * noise, technical = r.gauss() * 3.5 * noise, tall = height - HEIGHT[p][0];
+  const slow = Math.max(0, age - 29) * wear, young = Math.max(0, 20 - age), wise = Math.min(5, (age - 25) * .7);
   const adjust = [
     physical - slow * 1.3, physical - slow * 1.4 - tall * .25, physical - slow * .8 - young, -physical * .5 + tall * .5 - young * 1.5,
     technical, technical - slow * .4, technical * .5, -technical * .5, wise, 0, wise,
   ];
   const out = {} as Attributes;
   for (const [i, a] of ATTRIBUTES.entries())
-    out[a] = a === 'goalkeeping' && p !== 'GK' ? r.int(3, 18) : clamp(level + SHAPE[p][i]! + adjust[i]! + r.gauss() * 3.2, 1, 99);
+    out[a] = a === 'goalkeeping' && p !== 'GK' ? r.int(3, 18) : clamp(level + SHAPE[p][i]! + adjust[i]! + r.gauss() * 3.2 * noise, 1, 99);
   return out;
 }
 
@@ -137,9 +140,9 @@ export function wageWeight(level: number, age: number): number {
 export const WAGE_FLOOR: Record<Category, number> = { men_first: 1500, men_u20: 700, men_u17: 300 };
 
 /** Um atleta com posição, idade e nível já decididos. age é a idade que completa em `year`; country é onde nasceu. */
-export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number }, year: number, names: NamePool, used: Set<string>): Draft {
+export function draftPlayer(r: Rng, a: { country: number; club: number; category: Category; position: Position; age: number; level: number; academy: number; /** Altura verdadeira, em vez da sorteada. */ height?: number; known?: Known }, year: number, names: NamePool, used: Set<string>): Draft {
   const { position, age, level } = a, [mean, deviation] = HEIGHT[position];
-  const heightCm = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206);
+  const drawn = clamp(mean + r.gauss() * deviation - (age < 18 ? [9, 6, 3, 1][age - 14]! : 0), position === 'GK' ? 178 : 160, 206), heightCm = a.height ?? drawn;
   const near = NEAR[position];
   const secondary = r.shuffle(near).slice(0, near.length ? r.weighted([[0, 45], [1, 38], [2, 17]] as const) : 0);
   const lefty = position === 'LB' || position === 'LW' ? .72 : position === 'RB' || position === 'RW' ? .08 : .22;
@@ -150,7 +153,7 @@ export function draftPlayer(r: Rng, a: { country: number; club: number; category
   return {
     country: a.country, club: a.club, category: a.category, fullName: personName(r, names, used),
     birthDate: iso(year - age, r.int(1, 365)), foot: r.chance(.06) ? 'both' : r.chance(lefty) ? 'left' : 'right', heightCm, position, secondary,
-    attributes: attributes(r, position, level, age, heightCm), level, age,
+    attributes: attributes(r, position, level, age, heightCm, a.known), level, age,
     ...(a.category === 'men_first' ? {} : { estimate: { low, high: clamp(centre + spread, low + 1, 99), confidence: clamp((.85 - spread * .035) * 100, 10, 90) / 100 } }),
   };
 }

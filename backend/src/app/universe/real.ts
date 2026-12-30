@@ -12,6 +12,7 @@ import { Rng } from './rng.ts';
 import { clubById, entrants, isListed, type ListedClub } from './clubs/index.ts';
 import { EUROPE, resultsOf, UEFA } from './real-europe.ts';
 import { GUESTS } from './real-guests.ts';
+import { factsOf, merit, shaped } from './real-quality.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
@@ -90,20 +91,28 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
   return players.map((p) => out.get(p)!);
 }
 
+/** Quanto do mérito vira nível: o melhor do mundo fica uns dez pontos acima do elenco de um clube gigante. */
+const MERIT = .5;
+
 function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, country: (code: string) => number, used: Set<string>, size?: number, /** País e nomes de quem completa o elenco; sem isto, os do Brasil. */ fill?: { country: number; pool: NamePool }): (Draft & { origin?: 'public' })[] {
   const base = clubLevel(mind.reputation, mind.profile), positions = placeSquad(players), seen = new Map<Position, number>(), scratch = new Set<string>();
-  const levelAt = (p: Position, age: number): number => {
+  const levelAt = (p: Position, age: number, noise = 4, /** Perda máxima pela idade. */ worn = 99): number => {
     const depth = seen.get(p) ?? 0;
     seen.set(p, depth + 1);
-    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? (33 - age) * .8 : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * 4;
+    return base + (age < 21 ? (age - 21) * 1.5 : age > 33 ? -Math.min(worn, (age - 33) * .8) : 0) + (depth === 0 ? 2 : depth === 1 ? -1 : -3) + r.gauss() * noise;
   };
-  const real = players.map((p, i) => {
+  // O mérito separa os atletas do elenco sem mudar a média dele, que continua vindo da reputação do clube: por isso desconta a média dos colegas.
+  const facts = players.map(factsOf), worth = players.map((p, i) => merit(facts[i], positions[i]!) * MERIT + (p.star ?? 0));
+  const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+  const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
+  const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : r.weighted(FIRST_AGES);
-    const level = Math.min(94, levelAt(position, age) + (p.star ?? 0) * 5);
+    // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida).
+    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : 4, facts[i]?.source ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
-    const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0 }, SEASON, BRAZILIAN, scratch);
-    return { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, heightCm: p.height ?? d.heightCm, origin: 'public' as const };
-  });
+    const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0, ...(p.height ? { height: p.height } : {}), ...(facts[i] ? { known: facts[i]!.source ? { noise: .3, wear: .6 } : { noise: .7, wear: .8 } } : {}) }, SEASON, BRAZILIAN, scratch);
+    return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
+  }).sort((a, b) => a.i - b.i).map((x) => x.draft);
   const missing: Position[] = Array.from({ length: Math.max(0, MINIMUM.keepers - positions.filter((p) => p === 'GK').length) }, () => 'GK');
   const count = (list: readonly Position[], x: Position): number => list.filter((p) => p === x).length, shape = squadPositions(size ?? 0, 'men_first');
   while (real.length + missing.length < (size ?? MINIMUM.players))
