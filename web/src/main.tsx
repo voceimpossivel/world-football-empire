@@ -5,6 +5,7 @@ import './ui/style.css';
 import { parseConfig, readEmailReturn, supabaseLogin, type LoginProvider } from './api/login.ts';
 import { SessionProvider, UiProvider, useSession, useUi } from './app/context.tsx';
 import { applyPrefs, loadPrefs } from './app/prefs.ts';
+import { inviteIn, keepInvite } from './app/invite.ts';
 import { Shell } from './app/shell.tsx';
 import { Login } from './pages/login.tsx';
 import { Button, Notice } from './ui/kit.tsx';
@@ -13,6 +14,9 @@ applyPrefs(loadPrefs());
 // O token do e-mail sai do endereço antes de qualquer outra coisa.
 const arrival = readEmailReturn(location.hash);
 if (arrival) history.replaceState(null, '', location.pathname);
+
+const invited = inviteIn(location.pathname);
+if (invited) keepInvite(invited);
 
 const provider: Promise<LoginProvider | null> = fetch('/config.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))

@@ -27,8 +27,8 @@ export interface Summary {
 }
 /** Universos com ritmo. lateSeconds: há quanto tempo o próximo passo passou da hora; esperar uma partida ao vivo dentro do prazo não conta. */
 export interface World { universeId: string; name: string; day: string; paused: boolean; lateSeconds: number; failures: number; lastError: string | null }
-const WORLDS = `SELECT u.id "universeId", u.name, u.current_day::text "day", p.paused, p.failures, p.last_error "lastError",
-    CASE WHEN p.paused THEN 0 ELSE greatest(0, extract(epoch FROM clock_timestamp() - CASE WHEN p.opened_day = u.current_day THEN greatest(p.day_starts_at + p.day_seconds * interval '1 s',
+const WORLDS = `SELECT u.id "universeId", u.name, u.current_day::text "day", p.paused OR (p.by_hand AND NOT coalesce(p.go_until > u.current_day, false)) paused, p.failures, p.last_error "lastError",
+    CASE WHEN p.paused OR p.by_hand THEN 0 ELSE greatest(0, extract(epoch FROM clock_timestamp() - CASE WHEN p.opened_day = u.current_day THEN greatest(p.day_starts_at + p.day_seconds * interval '1 s',
       (SELECT max(k.deadline_at) FROM matches.kickoff k JOIN matches.match m ON m.id = k.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = u.id AND f.world_day = u.current_day AND m.status = 'live'))
       ELSE p.day_starts_at + p.lineup_seconds * interval '1 s' END)) END::float8 "lateSeconds"
   FROM world.pace p JOIN world.universe u ON u.id = p.universe_id ORDER BY "lateSeconds" DESC, u.id`;

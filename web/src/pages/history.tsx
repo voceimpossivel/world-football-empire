@@ -4,6 +4,7 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { addDays } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
+import { Past } from './competitions.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { Button, Confirm, Loaded, Panel, Select } from '../ui/kit.tsx';
@@ -15,7 +16,7 @@ type Term = Post['terms'][number];
 
 function Facts({ about: a }: { about: About }) {
   const { i18n } = useUi();
-  const { t } = i18n;
+  const { t } = i18n, club = useClubLook();
   const founded = a.foundedOn ? i18n.day(a.foundedOn) : a.foundedYear, place = [a.city, a.region].filter(Boolean).join(', ');
   const facts = [
     [t('history.founded'), founded], [t('history.city'), place],
@@ -23,13 +24,13 @@ function Facts({ about: a }: { about: About }) {
   ].filter((f) => f[1]);
   return (
     <Panel title={t('history.about')}>
-      {facts.length > 0 && <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      <div className="about"><Jersey id={`club-${club.name}`} name="" club={club} keeper={false} />{facts.length > 0 && <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}</div>
       {a.history ? (
         <>
           <p className="prose" lang="pt-BR">{a.history.text}</p>
           <p className="hint">{i18n.locale !== 'pt-BR' && `${t('history.language')} `}<a href={a.history.source} target="_blank" rel="noreferrer">{t('history.source')}</a></p>
         </>
-      ) : <p className="hint">{t('history.noText')}</p>}
+      ) : <p className="hint">{t(a.idols.length ? 'history.noText' : 'history.nothing')}</p>}
     </Panel>
   );
 }
@@ -120,7 +121,8 @@ function PostsPanel({ clubId, today }: { clubId: string; today: string }) {
 export function HistorySection({ clubId, today, staff }: { clubId: string; today: string; staff: boolean }) {
   const query = useQuery('getClubAbout', { params: { clubId } });
   return <>
-    <Loaded query={query}>{(about) => <><Facts about={about} /><Idols idols={about.idols} /></>}</Loaded>
+    <Loaded query={query}>{(about) => <><Facts about={about} />{(about.idols.length > 0 || about.history) && <Idols idols={about.idols} />}</>}</Loaded>
+    <Past clubId={clubId} />
     {staff && <PostsPanel clubId={clubId} today={today} />}
   </>;
 }

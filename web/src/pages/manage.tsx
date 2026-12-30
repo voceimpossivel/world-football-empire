@@ -13,7 +13,7 @@ import { MoveButton, targets } from './move.tsx';
 type Player = Routes['getPlayer']['response'];
 
 /** O contrato de hoje e o que ele permite: renovar, emprestar e dispensar. `children` são os botões que não dependem dele. */
-function Terms({ p, clubId, reload, children }: { p: Player; clubId: string; reload: () => Promise<unknown>; children: ReactNode }) {
+function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: string; reload: () => Promise<unknown>; move: ReactNode; children: ReactNode }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH), [doing, set] = useState<'renew' | 'release' | null>(null), d = query.data;
@@ -23,8 +23,8 @@ function Terms({ p, clubId, reload, children }: { p: Player; clubId: string; rel
     <>
       {c && <dl className="facts"><div><dt>{t('contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div><div><dt>{t('transfers.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div></dl>}
       <div className="actions">
-        {children}
-        {c && d?.canManage && <>
+        {children}{!c?.loanedFrom && move}
+        {c?.loanedFrom && <p className="hint">{t('contracts.loanedFrom', { club: c.loanedFrom.name })}</p>}{c && !c.loanedFrom && d?.canManage && <>
           <Button onClick={() => set('renew')}>{t('contracts.renew')}</Button>
           {c.player.age >= LOAN_AGE && <LendButton clubId={clubId} who={{ id: p.id, name: p.name, contractId: c.contractId }} onDone={done} />}
           {c.severanceCents !== null && <Button kind="danger" onClick={() => set('release')}>{t('contracts.release')}</Button>}
@@ -41,7 +41,9 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
   const { t } = i18n;
   const life = useQuery('getSquadLife', { params: { teamId: team.id } }, WORLD_REFRESH), teams = useQuery('getClub', { params: { clubId: club.id } }).data?.teams ?? [], [caring, care] = useState(false);
   const man = life.data?.players.find((x) => x.playerId === p.id), to = targets(mine, teams, team.category), done = async () => { await Promise.all([life.reload(), reload()]); };
-  const buttons = <>{man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>}<MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category }} to={to} onDone={done} /></>;
+  const look = man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>;
+  // O servidor não muda de equipe quem está aqui emprestado: Terms esconde este botão.
+  const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category }} to={to} onDone={done} />;
   return (
     <Panel title={t('manage.title')}>
       {!man && <Failure error={life.error} retry={life.reload} />}
@@ -54,7 +56,7 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
           <div><dt>{t('daily.role')}</dt><dd>{man.role.promised ? t(`daily.role.${man.role.promised}`) : t('daily.roleNone')}</dd></div>
         </dl>
       </>}
-      {mine.permissions.includes('contracts.view') ? <Terms p={p} clubId={club.id} reload={reload}>{buttons}</Terms> : <div className="actions">{buttons}</div>}
+      {mine.permissions.includes('contracts.view') ? <Terms p={p} clubId={club.id} reload={reload} move={move}>{look}</Terms> : <div className="actions">{look}{move}</div>}
       {caring && man && <Care p={man} life={life.data!} reload={done} onClose={() => care(false)} />}
     </Panel>
   );

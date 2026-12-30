@@ -6,7 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
-import { LOAN_AGE, LendDialog, LoansPanel } from './loans.tsx';
+import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { Button, Check, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
@@ -123,6 +123,8 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
   const { t } = i18n;
   const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH);
   const club = useClubLook();
+  // Pedido aceito vira empréstimo: o quadro dos emprestados relê ao trocar de chave.
+  const [lent, relend] = useState(0);
   const [ending, setEnding] = useState(false);
   const [category, setCategory] = useState('');
   const [doing, set] = useState<Doing | null>(null);
@@ -134,12 +136,13 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
       const act = (what: Doing['what'], c: Contract) => <Button key={what} kind="quiet" aria-label={t(`contracts.${what}One`, { player: c.player.name })} onClick={() => set({ what, c })}>{t(`contracts.${what}`)}</Button>;
       return (
         <div className="stack">
+          <LoanRequests clubId={clubId} onChange={() => { relend((n) => n + 1); return query.reload(); }} />
           <Panel title={t('contracts.wages')}>
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
             <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>
           </Panel>
           <PreContractDeals quiet clubId={clubId} />
-          <LoansPanel quiet clubId={clubId} onChange={query.reload} />
+          <LoansPanel key={lent} quiet clubId={clubId} onChange={query.reload} />
           <Panel title={t('contracts.title')}>
             <p className="hint">{t('contracts.tomorrow')}</p>
             <div className="filters">
@@ -153,10 +156,10 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
                   const started = c.startsOn <= d.currentDay;
                   return (
                     <tr key={c.contractId} role="row">
-                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}</span><Will c={c} /></th>
+                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}{c.loanedFrom && `, ${t('contracts.loanedFrom', { club: c.loanedFrom.name })}`}</span><Will c={c} /></th>
                       <td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
                       <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}{Number(d.wagesCentsMonth) > 0 && <span className="hint"> {t('contracts.share', { n: i18n.percent(Number(c.wageCentsMonth) / Number(d.wagesCentsMonth)) })}</span>}</td>
-                      {acts && <td role="cell" className="acts"><div className="actions tight">{d.canManage && started && c.will !== 'gone' && act('renew', c)}{d.canManage && started && c.will !== 'gone' && c.category && c.player.age >= LOAN_AGE && act('lend', c)}{canMove && c.will !== 'gone' && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.will !== 'gone' && c.severanceCents !== null && act('release', c)}</div></td>}
+                      {acts && <td role="cell" className="acts"><div className="actions tight">{!c.loanedFrom && c.will !== 'gone' && <>{d.canManage && started && act('renew', c)}{d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c)}{canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c)}{d.canManage && c.severanceCents !== null && act('release', c)}</>}</div></td>}
                     </tr>
                   );
                 })}</tbody>

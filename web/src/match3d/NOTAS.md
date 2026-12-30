@@ -14,6 +14,11 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - [x] A partida acontece no estádio dela (`venue` de getMatch: formato, capacidade e público), também quando muda de lugar; câmera aérea `air` com nome e público.
 - [x] No carrinho, quem está de pé sai de cima de quem está no chão (`asides` em touch.ts): tempo de corpos atravessados de 6,3 s para 4,3 s em duas partidas das regras 7. O resto é posição do motor.
 - [x] Falta, escanteio, tiro de meta e pênalti: o cobrador ajeita a bola, recua 2 m e corre para bater (`runup` em touch.ts). A corrida dura 0,55 s porque, ao vivo, a tela só sabe da cobrança meio segundo antes. O recuo é desenho: o motor o mantém junto da bola
+- [x] Fluidez no celular (pedido de 30/12/2026: "A partida está bem travada, e pouco fluida"). Mudar a luz das que fazem sombra retraduzia todos os programas da placa: parada de 247 a 317 ms, num processador 4 vezes mais lento. Agora a sombra apaga por intensidade, a torcida é montada em passos menores (16 pessoas no celular) e quem não acompanha a tela desenha um quadro sim, outro não, em ritmo constante (`#steady` em `viewer.ts`). A maior conta de um quadro ficou em 44 ms, e todos os níveis do celular mantêm sombra e nitidez. Medido com a placa anulada: não vale como quadros por segundo de aparelho real.
+- [x] Celular em pé: a câmera de TV chega mais perto e a borda de baixo do quadro para na beira do campo; antes a arquibancada deste lado tapava até um quinto da imagem quando a bola ia para a lateral.
+- [x] Falta sem carrinho: quem comete agarra o rival com o braço e solta quando ele cai (`grab` em `actions.ts`).
+- [x] Sem parada no gol: as fotos da cidade (árvores, prédios, asfalto) subiam para a placa na primeira vez que ela aparecia por cima da arquibancada, quase sempre no gol. Agora sobem antes, uma por quadro. Medido na nuvem com processador 4 vezes mais lento: o pior quadro perto do gol foi de 143 a 225 ms para até 53 ms. Falta medir em aparelho real.
+- [x] Câmera de perto no celular em pé: sobe e olha para além da bola, em vez de deixar metade da tela com grama vazia. O nome acompanha o jogador desenhado também na corrida para a bola parada.
 
 ## Arquitetura
 

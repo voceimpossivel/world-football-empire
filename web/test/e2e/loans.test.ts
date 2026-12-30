@@ -28,13 +28,13 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
     assert.equal(await lend.count(), age >= 18 ? 1 : 0, `${n}, ${age} anos`);
     if (age < 18) continue;
     await lend.click();
-    await dialog.getByText(/Quem o receberia|Nenhum clube o receberia|Ele |A equipe de origem/).first().waitFor();
+    await dialog.getByText(/Quem o receberia|Nenhum clube o receberia|Ele |Renove antes|A equipe de origem/).first().waitFor();
     if (await dialog.getByRole('radio').count()) { name = n; id = path.split('/').at(-1)!; break; }
   }
   assert.ok(id, 'nenhum garoto teria lugar em outro clube');
   const looks = await audit(page, 'emprestar 390');
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/l1.png` });
-  const option = dialog.locator('.hosts label').last(), host = (await option.locator('.club-name > span').last().textContent())!, terms = (await option.locator('.hint').textContent())!, before = await cash();
+  const option = dialog.locator('.hosts label', { has: page.locator('[data-role="starter"]') }).last(), host = (await option.locator('.club-name > span').last().textContent())!, terms = (await option.locator('.hint').textContent())!, before = await cash();
   await option.click();
   await dialog.getByRole('button', { name: `Emprestar ao ${host}` }).click();
   await toast(page).getByText(new RegExp(`${name} joga pelo ${host}`)).waitFor();

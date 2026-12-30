@@ -18,6 +18,17 @@ test('história e ídolos: todos leem; o dono chama e encerra; falecido nunca é
   assert.equal(await page.getByRole('heading', { name: 'Ídolos em cargos do clube' }).count(), 0);
   looks.push(...await audit(page, 'de fora'));
 
+  // Clube sem história nem ídolos: um aviso só, e as temporadas no jogo no lugar do vazio.
+  const bare = await s.one('SELECT c.id::text v FROM clubs.club c WHERE NOT EXISTS (SELECT 1 FROM staff.idol i WHERE i.club_id = c.id) ORDER BY c.reputation, c.id LIMIT 1');
+  await page.goto(`${s.origin}/club/${bare}/history`);
+  await visible(page, 'Temporadas anteriores');
+  await visible(page, 'Nenhuma temporada encerrada ainda.');
+  assert.equal(await main.getByText('Nenhum ídolo registrado neste clube.').count() + await main.getByText('ainda não foram registrados').count(), 1);
+  looks.push(...await audit(page, 'sem história'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url);
+
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [id]);
   await s.db.query(`DELETE FROM permissions.club_role WHERE user_id = ANY($1)`, [s.s.users]);
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$3,'owner'), ($2,$3,'coach')`, [s.s.users[0], s.s.users[1], id]);

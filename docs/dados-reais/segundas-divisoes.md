@@ -2,7 +2,7 @@
 
 Estas ligas ficam fora do mundo padrão: entram com `--ligas todas` ou com a sigla do país ([como escolher](ligas-a-mais.md)).
 
-Doze países, 199 clubes, e à parte a [Liga de Expansión do México](#méxico). As ligas entram no jogo no ponto real de 30/12/2026, com os placares já jogados (`backend/src/app/universe/clubs/results/`), e seguem os regulamentos de `backend/src/modules/competitions/europe-lower.ts`. Cada um traz as fontes em `sources` e o que foi simplificado em `simplified`.
+Treze países, 227 clubes, e à parte a [Liga de Expansión do México](#méxico). As ligas entram no jogo no ponto real de 30/12/2026, com os placares já jogados (`backend/src/app/universe/clubs/results/`), e seguem os regulamentos de `backend/src/modules/competitions/europe-lower.ts`. Cada um traz as fontes em `sources` e o que foi simplificado em `simplified`.
 
 | País | Divisão | Clubes | Sobem | Caem da primeira | Repescagem entre as duas |
 | --- | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Doze países, 199 clubes, e à parte a [Liga de Expansión do México](#méxico)
 | Romênia | Liga II | 22, depois um grupo de 6 e dois de 8 | 1º e 2º | 15º e 16º | 13º e 14º contra 3º e 4º |
 | Rússia | Primeira Liga | 18 | 1º e 2º | 15º e 16º | 13º contra o 4º e 14º contra o 3º |
 | Bulgária | Segunda Liga | 18, com 2 equipes B | 1º | 14º | 12º contra o 3º e 13º contra o 2º |
+| Tunísia | Ligue 2 | 28, em dois grupos de 14 | 1º de cada grupo e o vencedor do mata-mata entre o 2º e o 3º dos dois | 14º a 16º | não há |
 
 Equipe B não sobe: a vaga passa ao clube seguinte.
 
@@ -28,8 +29,9 @@ Equipe B não sobe: a vaga passa ao clube seguinte.
 - **Ucrânia e Romênia:** quem enfrenta quem nas duas repescagens é suposição.
 - **Japão:** no mata-mata, o empate classifica o mais bem colocado, como nos anos anteriores. A regra de 2026–27 não foi achada.
 - **Bulgária:** as datas da repescagem são estimadas. As da Rússia, 2 e 5 de junho de 2027, são oficiais.
+- **Tunísia:** os dois grupos são os reais nesta temporada; de 2027–28 em diante são sorteados. A volta em 23 de janeiro, o fim da liga e o cruzamento do mata-mata são estimados. O campeão registrado é o primeiro colocado de melhor campanha, porque não há decisão entre os grupos.
 - As datas dos mata-matas são estimadas, menos onde a fonte as dá. Os critérios de desempate da segunda divisão são, em quase todos, os da primeira, sem conferência.
-- Os profissionais desses 199 clubes são inventados, e a renda deles é estimativa nossa.
+- Os profissionais desses 227 clubes são inventados, e a renda deles é estimativa nossa.
 - Um mundo criado antes disto continua só com a primeira divisão desses países.
 
 ## México

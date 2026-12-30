@@ -36,8 +36,8 @@ export interface Status { tick: number; score: [number, number] | null; /** Falt
 const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
 /** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
-/** Celular: a placa desenha por blocos, e o acabamento de câmera custa a ela mais que a cena inteira. Começa no meio e só sobe se sobrar folga. */
-const POCKET = [{ ratio: 1.75, shadow: true, crowd: 0.9, lens: false }, { ratio: 1.35, shadow: true, crowd: 0.75, lens: false }, { ratio: 1, shadow: true, crowd: 0.6, lens: false }, { ratio: 1, shadow: false, crowd: 0.45, lens: false }] as const;
+/** Celular: a placa desenha por blocos, e o acabamento de câmera custa a ela mais que a cena inteira. Começa no meio e só sobe se sobrar folga. Sombra e nitidez ficam em todos: quem não acompanha desenha metade dos quadros, em ritmo constante, em vez de perder a imagem. */
+const POCKET = [{ ratio: 2, shadow: true, crowd: 1, lens: false }, { ratio: 1.6, shadow: true, crowd: 0.95, lens: false }, { ratio: 1.3, shadow: true, crowd: 0.85, lens: false }] as const;
 /** Sem placa de vídeo quem desenha é o processador: menos pontos e descanso entre os quadros, para os botões responderem desde o começo. */
 const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
 const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
@@ -175,6 +175,9 @@ export class Viewer {
   /** Partes da arquibancada ainda por desenhar, só sem placa de vídeo. */
   #late: Object3D[] = [];
   #slow = 0;
+  /** Metade dos quadros da tela, sempre no mesmo compasso. */
+  #steady = false;
+  #easing = false;
   #count = 0;
   /** Quadros que atrasaram, quadro normal da tela em milésimos, contas boas seguidas e o melhor nível que ainda se pode tentar. */
   #hitch = 0;
@@ -247,6 +250,9 @@ export class Viewer {
     const all = town(this.#land, dressed(trees, 4), this.#rough, road, dressed(windows, 4), this.#weak || this.#levels === POCKET ? null : cars);
     await turn(); if (this.#gone) { disposeAll(all); return; }
     await this.#compile(all); if (this.#gone) { disposeAll(all); return; }
+    // A cidade só aparece por cima da arquibancada, muitas vezes no lance do gol: as fotos dela sobem antes, uma por quadro, e não todas juntas naquela hora.
+    const photos = new Set<Texture>(); all.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v instanceof Texture) photos.add(v); });
+    for (const t of photos) { this.#renderer.initTexture(t); await turn(); if (this.#gone) { disposeAll(all); return; } }
     this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
   }
   /** Carros prontos só onde sobra força; sombra do sol só de dia. */
@@ -293,7 +299,7 @@ export class Viewer {
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, weak); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, weak, true); s.add(this.#squad.root);
+    const cast = weak ? 'bare' : pocket() ? 'some' : 'all'; this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, cast); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, cast, true); s.add(this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), lean: new Lean(), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -317,7 +323,7 @@ export class Viewer {
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(canvas);
     this.#sight = new IntersectionObserver((e) => { this.#seen = e.at(-1)!.isIntersecting; }); this.#sight.observe(canvas);
     this.#rim = rimOf(land);
-    if (pocket()) { this.#levels = POCKET; this.#level = 1; }
+    if (pocket()) { this.#levels = POCKET; this.#level = 1; this.#sun.shadow.mapSize.set(1024, 1024); }
     if (weak) { this.#levels = BARE; this.#level = 0; this.#rest = 160; }
     this.night = false;
     this.#fit();
@@ -353,7 +359,9 @@ export class Viewer {
     this.#renderer.setSize(w, h, false);
     if (lens && Lens.fits(this.#renderer)) { this.#lens ??= new Lens(); this.#lens.size(this.#renderer.domElement.width, this.#renderer.domElement.height); } else { this.#lens?.dispose(); this.#lens = null; }
     this.#tone();
-    this.#sun.castShadow = shadow; this.#crowd.share = crowd;
+    // A sombra apaga por intensidade. Tirar a luz das que fazem sombra obrigaria a placa a traduzir todos os programas de novo: um tranco de décimos de segundo, justo no aparelho que já sofre.
+    if (this.#weak) this.#sun.castShadow = shadow; else { this.#sun.shadow.intensity = shadow ? 1 : 0; this.#sun.shadow.autoUpdate = shadow; }
+    this.#crowd.share = crowd;
     this.#dressTown();
     this.#view.aspect = w / h;
   }
@@ -369,12 +377,25 @@ export class Viewer {
     this.#slow = this.#count = this.#hitch = 0;
     // O ritmo da tela: 60, 90 ou 120 quadros por segundo.
     if (rough < 0.05) this.#beat = Math.min(17, Math.max(8, mean));
-    if ((mean > (this.#levels === POCKET ? 21 : 28) || rough > 0.12) && this.#level < last) { this.#level = mean > 60 ? last : this.#level + 1; this.#top = this.#level; this.#good = 0; this.#fit(); }
+    if (this.#steady) { if (mean > 50 && !this.#weak) this.#rest = Math.min(400, mean * 2); return; }
+    const heavy = mean > (this.#levels === POCKET ? 21 : 28) || (rough > 0.12 && this.filled);
+    if (heavy && this.#level < last) { this.#top = mean > (this.#levels === POCKET ? 30 : 60) ? last : this.#level + 1; this.#good = 0; void this.#ease(this.#top); }
+    // Nem o mais leve acompanha a tela: um quadro sim, outro não. Trinta por segundo sempre iguais correm mais macio que sessenta com falhas.
+    else if (heavy && !this.#weak && this.filled) { this.#steady = true; this.#rest = this.#beat * 1.5; }
     // Só sobe depois de um bom tempo sem tranco, e nunca de volta ao que já pesou.
     else if (mean < 17.5 && rough < 0.02) { if (++this.#good >= 6 && this.#level > this.#top) { this.#good = 0; this.#level--; this.#fit(); } }
     else this.#good = 0;
-    // No mínimo e ainda pesado: desenha menos vezes e deixa folga para os botões responderem.
-    if (this.#level === last && mean > 50 && !this.#weak) this.#rest = Math.min(400, mean * 2);
+    // Tela de 120 por segundo no celular: 60 bastam, e o aparelho não esquenta.
+    if (this.#levels === POCKET && !this.#steady) this.#rest = this.#beat < 9.5 ? 12 : 0;
+  }
+  /** Muda de nível. Quando o acabamento de câmera sai de cena, os programas do novo caminho são traduzidos antes, com a partida andando. */
+  async #ease(to: number): Promise<void> {
+    if (this.#easing) return;
+    this.#easing = true;
+    try {
+      if (this.#lens && this.#levels[this.#level]!.lens && !this.#levels[to]!.lens) { const r = this.#renderer, old = r.getRenderTarget(); r.setRenderTarget(null); const done = r.compileAsync(this.#scene, this.#view); r.setRenderTarget(old); await done; }
+      if (!this.#gone) { this.#level = to; this.#fit(); }
+    } finally { this.#easing = false; }
   }
 
   readonly #frame = (at: number): void => {
@@ -569,7 +590,8 @@ export class Viewer {
   #tag(): void {
     const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;
     if (!p?.on || !name) { el.hidden = true; return; }
-    const at = new Vector3(p.x, 2.15, -p.y).project(this.#view);
+    // Sobre o jogador desenhado, não sobre a posição do motor: quem recua para bater na bola levava o nome para longe dele.
+    const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.15, z).project(this.#view);
     el.hidden = this.camera === 'air' || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
     if (el.textContent !== name) el.textContent = name;
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
@@ -579,11 +601,15 @@ export class Viewer {
   #shoot(dt: number): void {
     const { ball: b } = this.#now, L = this.#pitch.length / 2, W = this.#pitch.width / 2, v = this.#view, limit = (x: number, m: number) => Math.min(m, Math.max(-m, x));
     // Um pouco à frente da bola, para onde a jogada vai.
+    /* 1 numa tela em pé, 0 numa deitada: em pé, a câmera de TV chega mais perto. */ const tall = limit(1.5 - v.aspect, 0.5) + 0.5;
     const lead = 7 * Math.min(1, v.aspect / 1.2), x = limit(b.x + limit(b.vx * 0.35, lead), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
-      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * 0.8 - 1); wide = 36; break;
-      case 'near': eye.set(x * 0.97, 4.4, Math.min(W + 7, z + 19)); look.set(x, 1.1, z); wide = 15; break;
+      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = 36 - 10 * tall; break;
+      case 'near': {
+        // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
+        eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15; break;
+      }
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
@@ -607,6 +633,8 @@ export class Viewer {
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
     const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
+    // Tela em pé: a borda de baixo do quadro não passa da beira do campo, senão a arquibancada deste lado tapa o jogo.
+    if (this.camera === 'tv' && tall > 0 && !star && eye.z > W + 20) { const low = Math.atan2(eye.y, eye.z - W - 4) - (fov * Math.PI) / 360; if (low > 0.05) look.z = Math.min(look.z, eye.z - (eye.y - look.y) / Math.tan(low)); }
     const rate = (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2));
     if (this.#cut) { this.#eye.copy(eye); this.#look.copy(look); this.#fov = fov; this.#eyeing.set(0, 0, 0); this.#looking.set(0, 0, 0); }
     else {

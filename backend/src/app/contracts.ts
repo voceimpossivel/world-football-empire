@@ -10,7 +10,7 @@ import { preferredLineups } from '../modules/matches/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { approachesOf, currentWindow, preContractsFor, type Approach } from '../modules/transfers/contract.ts';
+import { approachesOf, currentWindow, hostedBy, preContractsFor, type Approach } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, profilesOf, wageCeiling } from './world/market.ts';
@@ -286,18 +286,19 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches)]));
   const suitors = (id: string) => (gone.has(id) ? [] : approaches.filter((a) => a.playerId === id && a.fromClubId === clubId && a.outcome === 'listening' && a.decidesOn! >= me.day)
     .map((a) => ({ clubId: a.toClubId, name: clubs.get(a.toClubId)!.name, decidesOn: a.decidesOn! })));
+  const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
   const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
   return {
     currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(await payrollCeiling(tx, clubId)), debtAgreement: recovering,
     contracts: deals.map((x) => {
-      const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day;
+      const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day, loanedFrom = owners.get(guests.get(x.playerId) ?? '') ?? null;
       return {
-        contractId: x.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: category.get(x.playerId) ?? null, startsOn: x.startsOn, endsOn: shift(x.until, -1), wageCentsMonth: x.wageCentsMonth,
-        endsThisSeason: x.until <= `${me.year + 1}-01-01`, injured, severanceCents: started ? String(cost(me, x, injured)) : null,
+        contractId: x.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: category.get(x.playerId) ?? (loanedFrom && 'men_first' as const), loanedFrom, startsOn: x.startsOn, endsOn: shift(x.until, -1), wageCentsMonth: x.wageCentsMonth,
+        endsThisSeason: x.until <= `${me.year + 1}-01-01`, injured, severanceCents: started && !loanedFrom ? String(cost(me, x, injured)) : null,
         // O que ele diria hoje a uma renovação; nulo na base. gone: já assinou com nextClub para o ano que vem.
         will: gone.has(x.playerId) ? 'gone' as const : wills.get(x.playerId)?.will ?? null, willReason: gone.has(x.playerId) ? null : wills.get(x.playerId)?.reason ?? null, suitors: suitors(x.playerId),
         nextClub: gone.has(x.playerId) ? { clubId: gone.get(x.playerId)!.toClubId, name: clubs.get(gone.get(x.playerId)!.toClubId)!.name } : null,
-        offersLeft: DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
+        offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),
   };

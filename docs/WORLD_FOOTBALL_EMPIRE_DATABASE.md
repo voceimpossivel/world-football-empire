@@ -133,3 +133,6 @@ A copa não tem tabela própria: usa as de `competitions`. Universo anterior a e
 - `rule_set` é um catálogo comum a todos os universos, imutável; regulamento privado de universo personalizado fica para a etapa 58.
 - Nenhuma chave impede `academy.potential_estimate` de juntar atleta e clube de universos diferentes; a exportação recusa esse caso.
 - Particionamento de `match_event`: decidir medindo as consultas do histórico; exportar e copiar 19 milhões de linhas funcionou sem ele.
+
+## Mundos de pessoas (0130)
+`permissions.private_world` guarda modo, anfitrião, limite, convite e fechamento de cada mundo criado por uma pessoa; `permissions.world_member`, quem está nele e até que dia deixou o mundo andar (`ready_until`). `world.pace` ganha `by_hand` e `go_until`. As duas tabelas novas não entram na exportação de universo: quem importa o mundo não importa as pessoas.

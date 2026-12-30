@@ -1,6 +1,6 @@
 {
   "country": "MAR",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393702757",
     "https://en.wikipedia.org/w/index.php?oldid=1392944039"
@@ -11,7 +11,7 @@
   ],
   "clubs": [
     {"id": "mar-rs-berkane", "name": "RS Berkane", "short": "RSB", "region": "02", "city": "Berkane", "founded": 1938, "stadium": "Berkane Municipal Stadium", "capacity": 15000, "colours": ["#FF6C00", "#000000"], "tier": 1, "ranking": null, "reputation": 68, "wikidata": "Q3424751"},
-    {"id": "mar-as-far", "name": "AS FAR", "short": "ASF", "region": "04", "city": "Rabat", "founded": 1958, "stadium": "Prince Moulay Abdellah Stadium", "capacity": 69000, "colours": ["#000000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 64, "wikidata": "Q1270141"},
+    {"id": "mar-as-far", "name": "AS FAR", "short": "ASF", "region": "04", "city": "Rabat", "founded": 1958, "stadium": "Prince Moulay Abdellah Stadium", "capacity": 69000, "colours": ["#111111", "#D0021B"], "tier": 1, "ranking": null, "reputation": 64, "wikidata": "Q1270141"},
     {"id": "mar-wydad-ac", "name": "Wydad AC", "short": "WYD", "region": "06", "city": "Casablanca", "founded": 1937, "stadium": "Mohammed V Stadium", "capacity": 45891, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 62, "wikidata": "Q1139095"},
     {"id": "mar-raja-ca", "name": "Raja CA", "short": "RAJ", "region": "06", "city": "Casablanca", "founded": 1949, "stadium": "Mohammed V Stadium", "capacity": 45891, "colours": ["#0A7A36", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 58, "wikidata": "Q1051514"},
     {"id": "mar-mas-fez", "name": "MAS Fez", "short": "MAS", "region": "03", "city": "Fez", "founded": 1946, "stadium": "El Bachir Stadium", "capacity": 20000, "colours": ["#F7D54B", "#161616"], "tier": 1, "ranking": null, "reputation": 58, "wikidata": "Q1121108"},
@@ -20,7 +20,7 @@
     {"id": "mar-ir-tanger", "name": "IR Tanger", "short": "IRT", "region": "01", "city": "Tangier", "founded": 1957, "stadium": "Grand Stadium", "capacity": 75000, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 54, "wikidata": "Q1503393"},
     {"id": "mar-rca-zemamra", "name": "RCA Zemamra", "short": "RCA", "region": "06", "city": "Zemamra", "founded": 1977, "stadium": "Ahmed Choukri Stadium", "capacity": 2500, "colours": ["#1450A0", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 54, "wikidata": "Q16121558"},
     {"id": "mar-cod-meknes", "name": "COD Meknes", "short": "COD", "region": "03", "city": "Meknes", "founded": 1962, "stadium": "Honneur Stadium", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 52, "wikidata": "Q1023966"},
-    {"id": "mar-uts-rabat", "name": "UTS Rabat", "short": "UTS", "region": "04", "city": "Rabat", "founded": 1971, "stadium": "Al Medina Stadium", "capacity": 18000, "colours": ["#F0B52A", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q3550032"},
+    {"id": "mar-uts-rabat", "name": "UTS Rabat", "short": "UTS", "region": "04", "city": "Rabat", "founded": 1971, "stadium": "Al Medina Stadium", "capacity": 18000, "colours": ["#F0B52A", "#111111"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q3550032"},
     {"id": "mar-hus-agadir", "name": "HUS Agadir", "short": "HUS", "region": "09", "city": "Agadir", "founded": 1946, "stadium": "El Bachir Stadium", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q1588638"},
     {"id": "mar-kac-marrakech", "name": "KAC Marrakech", "short": "KAC", "region": "07", "city": "Marrakesh", "founded": 1947, "stadium": "El Harti Stadium", "capacity": 10000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 51, "wikidata": "Q1476115"},
     {"id": "mar-ws-temara", "name": "WS Temara", "short": "WST", "region": "04", "city": "Temara", "founded": 1993, "stadium": "Rabat Olympic Stadium", "capacity": 21000, "colours": ["#FFFFFF", "#FF0000"], "tier": 1, "ranking": null, "reputation": 48, "wikidata": "Q7998498"},
@@ -28,7 +28,7 @@
     {"id": "mar-ma-tetouan", "name": "MA Tétouan", "short": "MAT", "region": "01", "city": "Tétouan", "founded": 1922, "stadium": "Saniat Rmel Stadium", "capacity": 7000, "colours": ["#FF0000", "#0000FF"], "tier": 1, "ranking": null, "reputation": 48, "wikidata": "Q929697"},
     {"id": "mar-kenitra-ac", "name": "Kenitra AC", "short": "KEN", "region": "04", "city": "Kenitra", "founded": 1938, "stadium": "Municipal Stadium", "capacity": 28000, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 37, "wikidata": "Q1503364"},
     {"id": "mar-mc-oujda", "name": "MC Oujda", "short": "MCO", "region": "02", "city": "Oujda", "founded": 1946, "stadium": "Honor Stadium", "capacity": 30000, "colours": ["#007700", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 37, "wikidata": "Q1950256"},
-    {"id": "mar-oc-safi", "name": "OC Safi", "short": "OCS", "region": "07", "city": "Safi", "founded": 1921, "stadium": "Stade El Massira", "capacity": 15000, "colours": ["#000077", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 36, "wikidata": "Q1972015"},
+    {"id": "mar-oc-safi", "name": "OC Safi", "short": "OCS", "region": "07", "city": "Safi", "founded": 1921, "stadium": "Stade El Massira", "capacity": 15000, "colours": ["#D0021B", "#000077"], "tier": 2, "ranking": null, "reputation": 36, "wikidata": "Q1972015"},
     {"id": "mar-us-yacoub-mansour", "name": "US Yacoub Mansour", "short": "UYM", "region": "04", "city": "Rabat", "founded": 1989, "stadium": "Olympic Stadium", "capacity": 21000, "colours": ["#0046AD", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 36, "wikidata": "Q3550027"},
     {"id": "mar-ca-khenifra", "name": "CA Khenifra", "short": "CAK", "region": "05", "city": "Khenifra", "founded": 1943, "stadium": "Municipal Stadium", "capacity": 10000, "colours": ["#FFFFFF", "#FF0000"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q2947239"},
     {"id": "mar-iz-khemisset", "name": "IZ Khemisset", "short": "IZK", "region": "04", "city": "Khemisset", "founded": 1941, "stadium": "18 November Stadium", "capacity": 10000, "colours": ["#D0021B", "#0A7A36"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q1254436"},
@@ -36,7 +36,7 @@
     {"id": "mar-scc-mohammedia", "name": "SCC Mohammedia", "short": "SCC", "region": "06", "city": "Mohammedia", "founded": 1948, "stadium": "El Bachir Stadium", "capacity": 10000, "colours": ["#FF0000", "#000000"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q1058221"},
     {"id": "mar-usm-oujda", "name": "USM Oujda", "short": "USM", "region": "02", "city": "Oujda", "founded": 1958, "stadium": "Municipal Stadium", "capacity": 10000, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q3550591"},
     {"id": "mar-wydad-fez", "name": "Wydad Fez", "short": "WYF", "region": "03", "city": "Fez", "founded": 1948, "stadium": "Stade Hassan-II", "capacity": 10000, "colours": ["#111111", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 35, "wikidata": "Q2478958"},
-    {"id": "mar-js-massira", "name": "JS Massira", "short": "JSM", "region": "11", "city": "Laayoune", "founded": 1977, "stadium": "Stade Moulay Rachid", "capacity": 5000, "colours": ["#FFF000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q769827"},
+    {"id": "mar-js-massira", "name": "JS Massira", "short": "JSM", "region": "11", "city": "Laayoune", "founded": 1977, "stadium": "Stade Moulay Rachid", "capacity": 5000, "colours": ["#FFF000", "#D0021B"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q769827"},
     {"id": "mar-js-soualem", "name": "JS Soualem", "short": "JSS", "region": "06", "city": "Soualem", "founded": 1984, "stadium": "Municipal Stadium", "capacity": 5000, "colours": ["#000000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q56306030"},
     {"id": "mar-olympic-dcheira", "name": "Olympic Dcheira", "short": "OLY", "region": "09", "city": "Dcheira", "founded": 1940, "stadium": "Stade Ahmed Fana", "capacity": 5000, "colours": ["#008633", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q3351684"},
     {"id": "mar-stade-marocain", "name": "Stade Marocain", "short": "STA", "region": "04", "city": "Rabat", "founded": 1915, "stadium": "Stade Ahmed-Chhoude", "capacity": 5000, "colours": ["#009900", "#000000"], "tier": 2, "ranking": null, "reputation": 33, "wikidata": "Q3496133"},

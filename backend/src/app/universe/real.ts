@@ -1,6 +1,8 @@
 import data from './real-2027.json' with { type: 'json' };
 import lowerSquads from './real-lower-2027.json' with { type: 'json' };
 import europeSquads from './real-europe-squads.json' with { type: 'json' };
+import feet from './real-feet.json' with { type: 'json' };
+import positionsFile from './real-positions.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
 import youth from './real-u20-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
@@ -28,6 +30,13 @@ import { regulations } from '../../modules/competitions/contract.ts';
  * sorteados pela semente: não são informação sobre a pessoa. A base é inventada de propósito, porque o jogo não usa nomes de menores.
  * A exceção é o sub-20 de cinco clubes, em real-u20-2027.json: só atletas com 18 anos feitos na data da coleta.
  */
+/** Pé preferido com fonte (Wikidata ou frase do artigo na Wikipédia). Para os outros, sorteio que segue o lado da posição. */
+export const FEET = feet as { readOn: string; players: { name: string; birth: string; foot: string; source: string }[] };
+/** Segundas posições que o quadro do artigo na Wikipédia em inglês traz. Para os outros, sorteio entre as vizinhas. */
+export const SECONDARY = positionsFile as { readOn: string; players: { name: string; birth: string; secondary: Position[]; source: string }[] };
+const secondaryOf = new Map(SECONDARY.players.map((p) => [`${p.name}|${p.birth}`, p.secondary]));
+const footOf = new Map(FEET.players.map((p) => [`${p.name}|${p.birth}`, p.foot]));
+
 interface RealPlayer {
   name: string; /** Posição do jogo, ou só o setor: DF, MF, FW; '?' quando nem isso se sabe. */ pos: string;
   /** Sem país: Brasil. */ country?: string;
@@ -139,10 +148,10 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || green(a.i) - green(b.i) || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
-    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = facts[i]?.foot as Draft['foot'] | undefined;
+    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = (footOf.get(`${p.name}|${p.birth}`) ?? facts[i]?.foot) as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
     const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0, ...(p.height ? { height: p.height } : {}), ...(facts[i] ? { known: facts[i]!.source ? { noise: .3, wear: .6 } : { noise: .7, wear: .8 } } : covered ? { known: { noise: .5, wear: 1 } } : {}) }, SEASON, BRAZILIAN, scratch);
-    return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
+    return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, secondary: secondaryOf.get(`${p.name}|${p.birth}`)?.filter((x) => x !== position) ?? d.secondary, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };
   }).sort((a, b) => a.i - b.i).map((x) => x.draft);
   const missing: Position[] = Array.from({ length: Math.max(0, MINIMUM.keepers - positions.filter((p) => p === 'GK').length) }, () => 'GK');
   const count = (list: readonly Position[], x: Position): number => list.filter((p) => p === x).length, shape = squadPositions(size ?? 0, 'men_first');
@@ -370,7 +379,8 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const all = entrants(n.code, n.list ?? n.league.name, n.listSeason ?? SEASON).filter(isListed).map((c) => (n.code === 'USA' ? { ...c, region: MLS_STATE[c.id.slice(4)]! } : c));
     if (all.length !== n.league.pools['clubes']) throw new Error(`${n.league.name}: ${all.length} clubes`);
     const lower = n.second ? entrants(n.code, n.second.list, SEASON).filter(isListed) : [];
-    if (lower.length !== (n.second?.league.pools['clubes'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
+    const pools = n.second?.league.pools ?? {};
+    if (lower.length !== Object.values(pools).reduce((a, b) => a + b, 0) || lower.filter((c) => c.reserve).length !== (pools['reservas'] ?? 0)) throw new Error(`${n.code}, segunda divisão: ${lower.length} clubes`);
     return { ...n, index: country(n.code), top: all, clubs: [...all, ...lower], lower, outside: new Set<string>() };
   });
   // As de outros continentes que atravessam o ano, já em andamento.
@@ -465,7 +475,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
           underway: { played: (r?.results ?? []).map(([h, a, x, y]) => [ids.get(h)!, ids.get(a)!, x, y]), deductions: (r?.deductions ?? []).map(([c, points]) => [ids.get(c)!, points]) } };
       })),
       ...world.flatMap((n): LeaguePlan[] => [{ country: n.index, name: n.title, category: 'men_first', tier: 1, clubs: n.top.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.league },
-        ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: n.lower.map((c) => ids.get(c.id)!).sort(byStrength), regulation: n.second.league }] : [])])],
+        ...(n.second ? [{ country: n.index, name: n.secondTitle!, category: 'men_first' as const, tier: 2, clubs: [false, true].flatMap((b) => n.lower.filter((c) => (c.reserve === true) === b).map((c) => ids.get(c.id)!).sort(byStrength)), regulation: n.second.league }] : [])])],
     cups: [cup('Copa do Brasil', regulations.COPA_DO_BRASIL), cup('Supercopa Rei', regulations.SUPERCOPA),
       ...STATES.map((s) => ({ country: home, name: s.regulation.name, region: s.region, regulation: s.regulation, pools: { clubes: stateClubs(s).map((c) => place(c, s.regulation.name)).sort(byStrength) } })),
       ...abroad.flatMap((n) => n.cups.map((regulation) => ({ country: n.index, name: regulation.name, regulation, pools: { clubes: n.entrants.map((c) => ids.get(c.id)!).sort(byStrength) } }))),

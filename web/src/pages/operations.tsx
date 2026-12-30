@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, usePath, useUi } from '../app/context.tsx';
-import { countryName } from '../app/country.ts';
 import { useAction, useQuery } from '../app/data.ts';
 import { duration, matchMinute } from '../app/game.ts';
 import { href } from '../app/paths.ts';
-import { Button, Check, Failure, Field, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Button, Failure, Field, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
 type Overview = Routes['getOperations']['response'];
 type Entry = Routes['getOperationsAudit']['response']['entries'][number];
@@ -81,7 +81,6 @@ export function OperationsPage() {
 }
 
 type Worlds = Routes['getWorldRequests']['response'];
-const GROUPS = ['continental', 'league', 'more'] as const;
 /** Minutos reais de um dia do mundo; vazio, o mundo nasce parado. */
 const DAYS = ['30', '60', '120', '1440', ''] as const;
 
@@ -93,10 +92,6 @@ function NewWorld({ w, reload }: { w: Worlds; reload: () => Promise<unknown> }) 
   const [day, setDay] = useState<(typeof DAYS)[number]>('60');
   const { busy, error, run } = useAction();
   const creating = w.latest?.status === 'creating', ready = name.trim().length >= 3;
-  const label = (code: string, adds: Worlds['options'][number]['adds']) => (adds[0] === 'continental' ? i18n.code('ops.continental', code) : countryName(code, i18n.locale));
-  const groups = GROUPS.map((g) => ({ g, options: w.options.filter((o) => (o.adds.some((a) => a === 'continental') ? 'continental' : o.adds.some((a) => a === 'league') ? 'league' : 'more') === g).map((o) => ({ ...o, label: label(o.code, o.adds) })).sort((a, b) => a.label.localeCompare(b.label, i18n.locale)) }));
-  const set = (codes: string[], on: boolean) => setPicked((old) => { const s = new Set(old); for (const c of codes) if (on) s.add(c); else s.delete(c); return s; });
-  const more = w.options.filter((o) => picked.has(o.code)).reduce((n, o) => n + o.clubs, 0);
   const create = () => run(async (call) => {
     await call('requestWorld', { body: { name: name.trim(), leagues: [...picked], dayMinutes: day === '' ? null : Number(day) } });
     setName('');
@@ -116,21 +111,8 @@ function NewWorld({ w, reload }: { w: Worlds; reload: () => Promise<unknown> }) 
           <Field label={t('ops.worldName')} hint={t('ops.worldNameHint')} value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
           <Select label={t('ops.dayLength')} hint={t('ops.dayLengthHint')} value={day} options={DAYS.map((d) => [d, d === '' ? t('ops.dayStopped') : i18n.code('ops.dayLength', d)] as const)} onChange={setDay} />
           <p>{t('ops.defaultWorld', { n: i18n.number(w.defaultClubs) })}</p>
-          {groups.map(({ g, options }) => {
-            const codes = options.map((o) => o.code), all = codes.every((c) => picked.has(c));
-            return (
-              <fieldset key={g} className="choices">
-                <legend>{i18n.code('ops.group', g)}</legend>
-                <Button kind="quiet" aria-label={`${t(all ? 'ops.pickNone' : 'ops.pickAll')}: ${i18n.code('ops.group', g)}`} onClick={() => set(codes, !all)}>{t(all ? 'ops.pickNone' : 'ops.pickAll')}</Button>
-                <div className="choice-list">{options.map((o) => (
-                  <Check key={o.code} label={o.label} checked={picked.has(o.code)} onChange={(on) => set([o.code], on)}
-                    hint={[...(g === 'continental' ? [] : [o.adds.map((a) => i18n.code('ops.adds', a)).join(', ')]), ...(o.clubs ? [t('ops.moreClubs', { n: o.clubs })] : [])].join(' · ')} />
-                ))}</div>
-              </fieldset>
-            );
-          })}
-          <p role="status">{t(more ? 'ops.upTo' : 'ops.exactly', { n: i18n.number(w.defaultClubs + more) })}</p>
-          <p className="hint">{t('ops.heavier')}</p>
+          <LeaguePicker w={w} picked={picked} onPick={setPicked} />
+          <LeagueTotal w={w} picked={picked} />
           <Failure error={error} />
           <div className="actions"><Button type="submit" kind="primary" busy={busy || creating} disabled={!ready}>{t(creating ? 'ops.creating' : 'ops.create')}</Button></div>
         </form>

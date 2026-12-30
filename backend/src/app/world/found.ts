@@ -1,6 +1,6 @@
 import { inTx, type Db } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createEdition, createTableRule, markUnderway, regulations, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
+import { circles, createEdition, createTableRule, markUnderway, regulations, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition } from '../../modules/calendar/contract.ts';
 import { createGrowthProfiles, openClock } from '../../modules/academy/contract.ts';
 import { generateUniverse, type Category, type LeaguePlan, type UniverseConfig } from '../universe/generate.ts';
@@ -19,11 +19,19 @@ import { createNationalTeams } from './nationals.ts';
 import { openNations } from './nations.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 
-/** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. */
-function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway']>, seed: bigint, legs = 2): Opening {
+/** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. Com placares, cada grupo tem a tabela dele, lado a lado com as outras. */
+function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway']>, seed: bigint, legs = 2, groups = 1): Opening {
   const at = new Map(clubs.map((c, i) => [c, i + 1])), played = u.played.map(([h, a, x, y]) => [at.get(h)!, at.get(a)!, x, y] as const);
-  return { played, deductions: u.deductions.map(([c, points]) => [at.get(c)!, points] as const), rounds: played.length ? remainingRounds(clubs.length, played, seed, legs) : singleTurn(clubs.length, seed) };
+  const side = (own: readonly number[], g: number): [number, number][][] => {
+    const place = new Map(own.map((s, i) => [s, i + 1]));
+    return remainingRounds(own.length, played.filter(([h]) => place.has(h)).map(([h, a, x, y]) => [place.get(h)!, place.get(a)!, x, y] as const), seed + BigInt(g), legs).map((r) => r.map(([h, a]) => [own[h - 1]!, own[a - 1]!]));
+  };
+  // O fim é o mesmo para todos: o grupo com menos rodadas começa depois.
+  const beside = (sides: [number, number][][][]): [number, number][][] => { const n = Math.max(...sides.map((x) => x.length)); return Array.from({ length: n }, (_, r) => sides.flatMap((x) => x[r - n + x.length] ?? [])); };
+  return { played, deductions: u.deductions.map(([c, points]) => [at.get(c)!, points] as const), rounds: played.length ? (groups === 1 ? remainingRounds(clubs.length, played, seed, legs) : beside(circles(played).map(side))) : singleTurn(clubs.length, seed) };
 }
+
+const firstOf = (r: regulations.Published): [legs: number, groups: number] => { const s = r.stages[0] as { legs: number; groups: number }; return [s.legs, s.groups]; };
 
 /** Ligas de fevereiro a novembro: sobra folga para as férias e para a virada da temporada. */
 export const seasonWindow = (year: number | string) => ({ from: `${year}-02-01`, to: `${year}-11-30` });
@@ -46,7 +54,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
         const e = (await tx.query<{ rule: string }>('SELECT rule_set_id rule FROM competitions.edition WHERE id = $1', [l.editionId])).rows[0]!;
         const code = plan.countries[u.countryIds.indexOf(l.countryId)]!.code, drawSeed = BigInt(seedOf(plan.seed, 'draw', plan.season, code, l.category, l.tier)), { underway, clubs } = plan.leagues[i]!;
         const main = regulation.pools['clubes']!, pools = { clubes: l.teamIds.slice(0, main), ...(main < l.teamIds.length ? { reservas: l.teamIds.slice(main) } : {}) };
-        await openStagedSeason(tx, { competitionId: l.competitionId, season: plan.season, ruleSetId: e.rule, regulation, pools, drawSeed, ...(underway ? { opening: openingOf(clubs, underway, drawSeed, (regulation.stages[0] as { legs: number }).legs) } : {}) });
+        await openStagedSeason(tx, { competitionId: l.competitionId, season: plan.season, ruleSetId: e.rule, regulation, pools, drawSeed, ...(underway ? { opening: openingOf(clubs, underway, drawSeed, ...firstOf(regulation)) } : {}) });
         continue;
       }
       const last = Math.max(...u.leagues.filter((x) => x.countryId === l.countryId && x.category === l.category).map((x) => x.tier));

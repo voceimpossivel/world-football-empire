@@ -5,7 +5,7 @@ import { useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
-import { FORMATIONS, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { FORMATIONS, alsoPlays, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
 import { matchAlerts, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
@@ -28,7 +28,7 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
   const { i18n } = useUi();
   const { t } = i18n;
   const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubLook();
-  const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : p.secondaryPositions.includes(slot) ? 1 : 2);
+  const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : alsoPlays(p, slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
   const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}${away.has(p.id) ? `, ${t('nations.out')}` : ''}`;
@@ -125,19 +125,19 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
 
   return (
     <div className="stack">
-      {!saved.version && <Notice kind="info"><p>{t(offered ? 'lineup.offered' : 'lineup.none')}</p></Notice>}
       {!saved.canEdit && <Notice kind="info"><p>{t('lineup.readOnly')}</p></Notice>}
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
-      <Panel title={t('lineup.starters')} aside={saved.updatedAt && <p className="hint">{t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) })}</p>}>
+      <Panel title={t('lineup.starters')} aside={<p className="hint">{saved.updatedAt ? t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) }) : t('lineup.unsaved')}</p>}>
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
-          {eleven.length > 0 && <dl className="eleven-means">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         </div>
-        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}{missing < slots.length && <Button disabled={busy} onClick={() => change({ ...draft, starters: draft.starters.map(() => null), bench: draft.bench.map(() => null) })}>{t('lineup.clear')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
+        {!saved.version && <Notice kind="info"><p>{t(offered ? 'lineup.offered' : 'lineup.none')}</p></Notice>}
+        {eleven.length > 0 && <dl className="eleven-means">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
+        {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}{missing < slots.length && <Button disabled={busy} onClick={() => change({ ...draft, starters: draft.starters.map(() => null), bench: draft.bench.map(() => null) })}>{t('lineup.clear')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         {watch.length > 0 && <section className="eleven-watch"><h3>{t('daily.checkEleven')}</h3><ul>{watch.map((p) => <li key={p.playerId}><strong>{p.name}</strong><Alerts p={p} but={['sad', 'bench', 'contract']} /></li>)}</ul></section>}
         <p className="hint">{t('lineup.formationHint')}</p>
       </Panel>
@@ -153,7 +153,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
         ); })}
       </Panel>
       {saved.canEdit && (
-        <div className="save-bar">
+        <div className="save-bar" data-dirty={dirty && missing === 0 && !conflict}>
           {!conflict && <Failure error={error} />}
           {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })} {missing < slots.length && t('lineup.missingAt', { list: slots.flatMap((s, i) => (draft.starters[i] ? [] : [slotLabel(s, i)])).join(', ') })}</p>}
           <div className="actions">

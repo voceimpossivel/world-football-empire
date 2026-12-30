@@ -1,6 +1,6 @@
 {
   "country": "ZAM",
-  "readOn": "2026-12-29",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1391307493",
     "https://www.rsssf.org/tablesz/zamb2027.html"
@@ -14,7 +14,7 @@
     {"id": "zam-zesco-united", "name": "ZESCO United", "short": "ZES", "region": "08", "city": "Ndola", "founded": 1974, "stadium": "Levy Mwanawasa Stadium", "capacity": 49800, "colours": ["#FF4500", "#228B22"], "tier": 1, "ranking": null, "reputation": 42, "wikidata": "Q136056"},
     {"id": "zam-konkola-blades", "name": "Konkola Blades", "short": "KON", "region": "08", "city": "Chililabombwe", "founded": 1956, "stadium": "Konkola Stadium", "capacity": 25000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 41, "wikidata": "Q1514695"},
     {"id": "zam-kabwe-warriors", "name": "Kabwe Warriors", "short": "KAB", "region": "02", "city": "Kabwe", "founded": 1922, "stadium": "Godfrey Chitalu Stadium", "capacity": 15000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1547606"},
-    {"id": "zam-nchanga-rangers", "name": "Nchanga Rangers", "short": "NCH", "region": "08", "city": "Chingola", "founded": 1960, "stadium": "Nchanga Stadium", "capacity": 20000, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1535349"},
+    {"id": "zam-nchanga-rangers", "name": "Nchanga Rangers", "short": "NCH", "region": "08", "city": "Chingola", "founded": 1960, "stadium": "Nchanga Stadium", "capacity": 20000, "colours": ["#FFFF00", "#111111"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q1535349"},
     {"id": "zam-nkana", "name": "Nkana", "short": "NKA", "region": "08", "city": "Kitwe", "founded": 1932, "stadium": "Nkana Stadium", "capacity": 20000, "colours": ["#FF0000", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 40, "wikidata": "Q598339"},
     {"id": "zam-prison-leopards", "name": "Prison Leopards", "short": "PRI", "region": "02", "city": "Kabwe", "founded": 1974, "stadium": "Godfrey Chitalu Stadium", "capacity": 15000, "colours": ["#228B22", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 40, "wikidata": "Q114493512"},
     {"id": "zam-green-buffaloes", "name": "Green Buffaloes", "short": "GRE", "region": "09", "city": "Lusaka", "founded": 1965, "stadium": "Woodlands Stadium", "capacity": 10000, "colours": ["#228B22", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 39, "wikidata": "Q1544590"},

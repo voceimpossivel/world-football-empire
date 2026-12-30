@@ -71,12 +71,14 @@ type Membership = { teamId: string; from: string | null; ongoing: boolean };
 /** Fotografia do universo no último dia da temporada. only: só um clube e os atletas dele, sem os nomes da nova geração. */
 export async function load(tx: Tx, universeId: string, day: string, next: string, only: string | null = null) {
   const u = [universeId], nextYear = Number(next.slice(0, 4));
+  // A prévia de um clube lê só os atletas com contrato nele; a virada do universo lê todos.
+  const mine = (column: string): string => `($4::bigint IS NULL OR ${column} IN (SELECT player_id FROM contracts.contract WHERE club_id = $4 AND upper(period) > $2::date))`;
   // A folha de referência é a do primeiro fechamento do universo: sem finanças ligadas, ela evita que os salários subam ou murchem ano a ano.
   const reference = (await tx.query<{ d: string }>('SELECT coalesce(min(turned_on), $2::date)::text d FROM world.season_turn WHERE universe_id = $1', [universeId, day])).rows[0]!.d;
   const payroll = (await tx.query<{ club_id: string; category: Category; cents: string }>(
     `SELECT t.club_id, t.category, sum(c.wage_cents_month)::text cents FROM contracts.contract c
      JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> $2::date JOIN clubs.team t ON t.id = s.team_id AND t.club_id = c.club_id
-     WHERE c.universe_id = $1 AND c.period @> $2::date AND t.category = ANY($3) GROUP BY 1, 2`, [universeId, reference, CATEGORIES])).rows;
+     WHERE c.universe_id = $1 AND c.period @> $2::date AND t.category = ANY($3) AND ($4::bigint IS NULL OR t.club_id = $4) GROUP BY 1, 2`, [universeId, reference, CATEGORIES, only])).rows;
   const budgets = new Map(payroll.map((p) => [`${p.club_id}/${p.category}`, Number(p.cents)]));
   // Transferências, renovações, contratações e dispensas anteriores ao primeiro fechamento são desfeitas na conta: vender não encolhe o clube para sempre, nem comprar o engorda.
   for (const t of (await tx.query<{ club: string; category: Category; cents: string }>(
@@ -96,10 +98,10 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
   const clubRows = (await tx.query<{ id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null }>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation FROM clubs.club c JOIN world.country k ON k.id = c.country_id
      WHERE c.universe_id = $1 ORDER BY c.id`, u)).rows;
-  const clubs = clubRows.map((c): Club => ({
+  const clubs = clubRows.filter((c) => only === null || c.id === only).map((c): Club => ({
     ...c, categories: new Set(teams.filter((t) => t.club_id === c.id).map((t) => t.category)),
     budget: { men_first: budgets.get(`${c.id}/men_first`) ?? 0, men_u20: budgets.get(`${c.id}/men_u20`) ?? 0, men_u17: budgets.get(`${c.id}/men_u17`) ?? 0, men_u15: budgets.get(`${c.id}/men_u15`) ?? 0 },
-  })).filter((c) => c.categories.size > 0 && (only === null || c.id === only));
+  })).filter((c) => c.categories.size > 0);
   // A folha de referência é do clube que ele era: quem mudou de tamanho, de divisão ou de situação financeira persegue outra.
   const factors = await payrollFactors(tx, universeId, day, reference, clubs);
   for (const c of clubs) { const f = factors.get(c.id) ?? 1; c.budget = { men_first: c.budget.men_first * f, men_u20: c.budget.men_u20 * f, men_u17: c.budget.men_u17 * f, men_u15: (c.budget.men_u15 ?? 0) * f }; }
@@ -110,7 +112,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
   // Vínculos de hoje e de amanhã. Quem está em equipe fora das três categorias não é assunto desta virada.
   const squads = (await tx.query<{ player_id: string; team_id: string; from: string | null; today: boolean; ongoing: boolean }>(
     `SELECT player_id, team_id, lower(period)::text "from", period @> $2::date today, period @> $3::date ongoing FROM academy.squad_member
-     WHERE universe_id = $1 AND (period @> $2::date OR period @> $3::date) ORDER BY player_id, lower(period) DESC NULLS LAST, team_id`, [universeId, day, next])).rows;
+     WHERE universe_id = $1 AND (period @> $2::date OR period @> $3::date) AND ${mine('player_id')} ORDER BY player_id, lower(period) DESC NULLS LAST, team_id`, [universeId, day, next, only])).rows;
   const memberships = new Map<string, Membership[]>(), elsewhere = new Set<string>();
   for (const s of squads) {
     if (!teamOf.has(s.team_id)) elsewhere.add(s.player_id);
@@ -118,7 +120,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
   }
   const contracts = (await tx.query<{ player_id: string; club_id: string; today: boolean; next: boolean; until: string; wage: string }>(
     `SELECT player_id, club_id, period @> $2::date today, period @> $3::date next, upper(period)::text "until", wage_cents_month::text wage
-     FROM contracts.contract WHERE universe_id = $1 AND upper(period) > $2::date ORDER BY player_id, period`, [universeId, day, next])).rows;
+     FROM contracts.contract WHERE universe_id = $1 AND upper(period) > $2::date AND ${mine('player_id')} ORDER BY player_id, period`, [universeId, day, next, only])).rows;
   const deals = new Map<string, typeof contracts>();
   for (const c of contracts) deals.set(c.player_id, [...(deals.get(c.player_id) ?? []), c]);
 
@@ -129,19 +131,20 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= $2::date ORDER BY x.effective_on DESC LIMIT 1) h ON true
      LEFT JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= ($2::date - interval '1 year')::date ORDER BY x.effective_on DESC LIMIT 1) o ON true
      WHERE p.universe_id = $1 AND p.gender = 'men' AND NOT p.outside AND (p.retired_on IS NULL OR p.retired_on > $3::date)
-       AND ($4::bigint IS NULL OR p.id IN (SELECT player_id FROM contracts.contract WHERE club_id = $4 AND upper(period) > $2::date)) ORDER BY p.id`, [universeId, day, next, only]);
+       AND ${mine('p.id')} ORDER BY p.id`, [universeId, day, next, only]);
   const estimates = new Map((await tx.query<{ player_id: string; club_id: string; mid: number }>(
     `SELECT DISTINCT ON (e.player_id, e.club_id) e.player_id, e.club_id, ((e.low + e.high) / 2.0)::float8 mid FROM academy.potential_estimate e JOIN players.player p ON p.id = e.player_id
-     WHERE p.universe_id = $1 AND e.estimated_on BETWEEN $2::date - 400 AND $2::date ORDER BY e.player_id, e.club_id, e.estimated_on DESC`, [universeId, day])).rows
+     WHERE p.universe_id = $1 AND e.estimated_on BETWEEN $2::date - 400 AND $2::date AND ($3::bigint IS NULL OR e.club_id = $3)
+     ORDER BY e.player_id, e.club_id, e.estimated_on DESC`, [universeId, day, only])).rows
     .map((e) => [`${e.player_id}/${e.club_id}`, e.mid]));
 
   const pick = (r: Record<string, unknown>, prefix: string): AttributeValues => Object.fromEntries(ATTRIBUTES.map((a) => [a, r[prefix + a]])) as AttributeValues;
   const athletes: Athlete[] = [];
   for (const r of rows) {
     if (elsewhere.has(r.id)) continue;
-    const mine = deals.get(r.id) ?? [], ahead = mine.find((c) => c.next), now = mine.find((c) => c.today);
+    const held = deals.get(r.id) ?? [], ahead = held.find((c) => c.next), now = held.find((c) => c.today);
     // Contrato assinado que só começa depois de 1º de janeiro: já tem destino e não entra no mercado.
-    if (!ahead && mine.some((c) => !c.today)) continue;
+    if (!ahead && held.some((c) => !c.today)) continue;
     const places = (memberships.get(r.id) ?? []).map((m) => teamOf.get(m.teamId)!);
     // Contrato antigo com um clube e vínculo de elenco com outro: vale o contrato.
     const clubId = ahead?.club_id ?? now?.club_id ?? places[0]?.club_id, club = clubId === undefined ? undefined : clubOf.get(clubId);
