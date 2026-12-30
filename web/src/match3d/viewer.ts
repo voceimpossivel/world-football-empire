@@ -1,6 +1,6 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
 import { holder, keeperNear, Lean, reaches } from './touch.ts';
-import { SRGBColorSpace, ACESFilmicToneMapping, AgXToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
+import { SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { image, load, type Model } from './model.ts';
@@ -17,9 +17,9 @@ import { lookFor, lookOf } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { recapOf, reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
 import { cuesBetween, Sound, tension } from './sound.ts';
-import { Crowd } from './crowd.ts';
+import { Crowd, heatOf } from './crowd.ts';
 import { town, walkers } from './town.ts';
-import { MOODS, plainSky, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
+import { MOODS, plainSky, reveal, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import { LATER, bytes, picture } from './files.ts';
 import type { Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
@@ -271,7 +271,7 @@ export class Viewer {
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.debug.checkShaderErrors = false; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+    reveal(); r.toneMapping = CustomToneMapping; r.debug.checkShaderErrors = false; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
@@ -351,7 +351,7 @@ export class Viewer {
     this.#view.aspect = w / h;
   }
   /** A curva do filme muda com o caminho até a tela, para a luz ficar parecida nos dois. */
-  #tone(): void { const r = this.#renderer; r.toneMapping = this.#lens ? AgXToneMapping : ACESFilmicToneMapping; r.toneMappingExposure = MOODS[this.#mood].exposure * (this.#lens ? 1.6 : 1); }
+  #tone(): void { this.#renderer.toneMappingExposure = MOODS[this.#mood].exposure * 1.6; }
   /** Aparelho lento perde acabamento, sombra e parte do público antes de perder fluidez. Conta os trancos, e não a média: 60 por segundo com um tranco a cada meio segundo parece travado. */
   #pace(ms: number): void {
     if (ms > 3000) return; // aba escondida
@@ -500,7 +500,7 @@ export class Viewer {
       });
       this.#streaks.instanceMatrix.needsUpdate = true;
     }
-    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03); this.#bench.step(dt, party === 'home' ? 1 : 0, party === 'away' ? 1 : 0);
+    this.#crowd.step(dt, party === 'home' ? 0.95 : 0.03, party === 'away' ? 0.95 : 0.03, heatOf(b.x, this.#pitch.length, Math.sign(this.#men[0]!.figure.root.position.x))); this.#bench.step(dt, party === 'home' ? 1 : 0, party === 'away' ? 1 : 0);
     const from = this.#ball.position.clone();
     // Do chão para as mãos, e das mãos para o jogo, a bola faz o caminho em vez de saltar.
     const ground = new Vector3(b.x, Math.max(0, b.z - BALL) + BALL * SEEN, -b.y), held = inHands && hold >= 0;
