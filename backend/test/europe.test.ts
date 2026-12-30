@@ -91,7 +91,7 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   assert.equal(fa.length, 32);
   assert.ok(fa.every((g) => g.endsWith('2027-01-10')) && fa.includes('Chelsea x Manchester United 2027-01-10') && fa.includes('Crewe Alexandra x Notts County 2027-01-10'), fa.join('; '));
   assert.deepEqual(await drawn('EFL Cup'), ['Crystal Palace x Liverpool 2027-02-03', 'Everton x Manchester City 2027-01-13', 'Liverpool x Crystal Palace 2027-01-13', 'Manchester City x Everton 2027-02-03']);
-  assert.equal((await db.query('SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1)', [regulations.EUROPE_CUPS.map((c) => c.now.name)])).rowCount, 130);
+  assert.equal((await db.query('SELECT 1 FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = ANY($1)', [regulations.EUROPE_CUPS.map((c) => c.now.name)])).rowCount, 162);
 
   await inTx(db, async (tx) => {
     const ask = `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
@@ -102,7 +102,7 @@ test('Europa no mundo real: começa no meio da temporada, termina com acesso, qu
   });
   const open = async (day: string) => inTx(db, (tx) => openEuropeanSeasons(tx, { id: u.universeId, seed: '7', day }));
   assert.equal(await open('2027-06-20'), 0);
-  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [38, 0]);
+  assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [39, 0]);
   const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
   for (const e of EUROPE) {
     const was = [await members(e.titles[0], '2027'), await members(e.titles[1], '2027')], now = [await members(e.titles[0], '2028'), await members(e.titles[1], '2028')];

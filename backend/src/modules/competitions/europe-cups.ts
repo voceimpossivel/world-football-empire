@@ -17,9 +17,9 @@ const NEUTRAL: More = { neutral: true, pairing: 'bracket' };
 const conduct = (yellows: number, bench: number, varFrom: string, clearBefore?: string): Conduct => ({ yellows, bench, varFrom, ...(clearBefore ? { clearBefore: [clearBefore] } : {}) });
 
 const CARDS = 'o número de amarelos que suspende e a fase em que a contagem zera não foram conferidos em fonte', VAR = 'a fase em que o árbitro de vídeo começa não foi conferida em fonte';
-const FILES = 'a lista de inscritos, o prazo dela e a proibição de jogar por dois clubes não são aplicados', PLACE = 'a vaga europeia do campeão ainda não é dada';
+const FILES = 'a lista de inscritos, o prazo dela e a proibição de jogar por dois clubes não são aplicados', PLACE = 'a vaga do campeão na Liga Conferência ainda não é dada';
 const LOWER = 'só entram os clubes que existem no jogo: na vida real, clubes de divisões mais baixas disputam fases anteriores', HOST = 'o mando é sorteado, sem a preferência que o regulamento dá ao clube de divisão inferior';
-const COMMON = [CARDS, FILES, PLACE];
+const COMMON = [CARDS, FILES];
 
 export interface EuropeanCup { code: string; now: Published; next: Published }
 interface Texts { now?: string[]; next?: string[]; both?: string[] }
@@ -38,6 +38,8 @@ const EARLY = [extra('preliminar', [pool('preliminar')]), extra('fase32', [pool(
 const FA_LATE = [extra('fase4', [winners('fase3')]), extra('fase5', [winners('fase4')]), extra('quartas', [winners('fase5')]), extra('semifinal', [winners('quartas')], { neutral: true }), extra('final', [winners('semifinal')], NEUTRAL)];
 const LEAGUE_CUP_LATE = (from: Source, drawn: More = {}): KnockoutStage[] => [extra('semifinal', [from], { legs: 2, ...drawn }), extra('final', [winners('semifinal')], NEUTRAL)];
 
+const FRENCH_LATE = [straight('oitavas', [winners('fase32')]), straight('quartas', [winners('oitavas')]), straight('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)];
+
 export const EUROPE_CUPS: readonly EuropeanCup[] = [
   cup('ENG', 'FA Cup', ['https://www.thefa.com/competitions/thefacup/round-dates', 'https://footballtvguide.co.uk/features/fa-cup-third-round-draw-2026-27', 'https://www.vavel.com/en/football/2026/11/29/1279864-fa-cup-and-carabao-cup-rules-no-replays-extra-time-penalties-explained.html'],
     conduct(2, 9, 'fase5', 'quartas'),
@@ -46,7 +48,7 @@ export const EUROPE_CUPS: readonly EuropeanCup[] = [
     conduct(2, 9, 'semifinal', 'semifinal'),
     { pools: { semifinal: 4 }, stages: LEAGUE_CUP_LATE(pool('semifinal'), DRAWN) },
     { pools: { fase2: 64 }, stages: [straight('fase2', [pool('fase2')]), straight('fase3', [winners('fase2')]), straight('oitavas', [winners('fase3')]), straight('quartas', [winners('oitavas')]), ...LEAGUE_CUP_LATE(winners('quartas'))] },
-    { next: ['todos entram na segunda fase: na vida real quem joga torneio europeu entra na terceira'] }),
+    { next: ['todos entram na segunda fase: na vida real quem joga torneio europeu entra na terceira'], both: [PLACE] }),
   cup('ESP', 'Copa del Rey', ['https://www.democrata.es/deportes/sorteo-copa-rey-2026-2027-emparejamientos-octavos-final', 'https://rfef.es/es/noticias/la-temporada-202627-ya-tiene-establecidas-sus-fechas-clave'],
     conduct(3, 12, 'oitavas', 'semifinal'),
     { pools: { oitavas: 16 }, stages: [extra('oitavas', [pool('oitavas')], DRAWN), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
@@ -63,6 +65,11 @@ export const EUROPE_CUPS: readonly EuropeanCup[] = [
       straight('oitavas', [pool('cabecas'), winners('fase2')], { pairing: 'seeded', host: 'merit' }), straight('quartas', [winners('oitavas')], { pairing: 'ranked', host: 'merit' }),
       extra('semifinal', [winners('quartas')], { legs: 2 }), extra('final', [winners('semifinal')], NEUTRAL)] },
     { now: ['as oitavas que faltavam são todas no mesmo dia: Atalanta e Udinese jogariam em 26 de janeiro', 'o mando do jogo de volta da semifinal é sorteado'], next: ['quem enfrenta quem é sorteado entre fortes e fracos: na vida real a chave é fixa'], both: [VAR] }),
+  // Empate vai direto aos pênaltis até a semifinal; só a final tem prorrogação.
+  cup('FRA', 'Coupe de France', ['https://media.fff.fr/uploads/documents/reglement-de-la-coupe-de-france-20262027.pdf', 'https://tv-direct.fr/actualites/coupe-de-france-16es-finale-dates-chaines-tv'], conduct(3, 9, 'quartas'),
+    { pools: { fase32: 32 }, stages: [straight('fase32', [pool('fase32')], DRAWN), ...FRENCH_LATE] },
+    { pools: entry(47), stages: [straight('preliminar', [pool('preliminar')]), straight('fase32', [pool('principais'), winners('preliminar')]), ...FRENCH_LATE] },
+    { now: ['a fase de 32 é toda no dia 10 de janeiro: na vida real foi em dois dias'], both: ['o mando é sorteado: na vida real recebe quem sai primeiro, ou quem joga duas divisões ou mais abaixo', VAR] }),
   cup('GER', 'DFB-Pokal', ['https://www.dfb.de/', 'https://en.wikipedia.org/wiki/2026%E2%80%9327_DFB-Pokal'], conduct(5, 9, 'oitavas'),
     { pools: { quartas: 8 }, stages: [extra('quartas', [pool('quartas')], DRAWN), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
     { pools: entry(36), stages: [...EARLY, extra('oitavas', [winners('fase32')]), extra('quartas', [winners('oitavas')]), extra('semifinal', [winners('quartas')]), extra('final', [winners('semifinal')], NEUTRAL)] },
