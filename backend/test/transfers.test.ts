@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROFILES, smallUniverse, squadPositions, type Profile } from '../src/app/universe/generate.ts';
+import { createHash } from 'node:crypto';
+import { Rng } from '../src/app/universe/rng.ts';
+import { POSITIONS, PROFILES, smallUniverse, squadPositions, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, shelve, wageRoom, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -331,6 +333,32 @@ test('livre: clube em acordo de dívida, com elenco cheio ou sem folha não cont
   assert.equal(pick({ money: { ...money, suggested: 1e6 } }), null);
   assert.equal(pick({ squad: [...squad, ...squad.slice(0, 4)] }), null);
   assert.equal(pick({}, { ...star, clubId: big.id, level: 80 }), null);
+});
+
+test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora da faixa seria recusado', () => {
+  for (const [a, b] of [['', 'açaí|2001'], ['semente/observer/2027/Grêmio/', 'João|2001-02-03'], ['tudo', '']] as const) {
+    const whole = new Rng(a + b), split = Rng.under(a)(b);
+    assert.deepEqual(Array.from({ length: 8 }, () => split.u32()), Array.from({ length: 8 }, () => whole.u32()));
+    assert.equal(split.fork('x').u32(), whole.fork('x').u32());
+  }
+  const r = new Rng('comprador'), sum = createHash('md5'), nation = () => r.pick(['1', '2', '3']);
+  let wanted = 0, looked = 0, all = 0;
+  for (let w = 0; w < 48; w++) {
+    const club = (id: string): MarketClub => ({ id, name: `Clube ${id}`, control: 'ai', reputation: r.int(5, 95), profile: PROFILES[w % PROFILES.length]!, country: nation(), confederation: 'x', recovering: r.chance(.1), teams: new Map() });
+    const man = (id: string, clubId: string, level: number): MarketPlayer => { const age = r.int(16, 39); return { id, key: `${id}|${w}`, name: id, age, seasonAge: age + r.int(0, 1), position: r.pick(POSITIONS), country: nation(), confederation: 'x', level, potential: null, clubId, category: r.pick(['men_first', 'men_u20', 'men_u17'] as const), wage: r.int(200, 90_000) * 1000, until: '2029-12-31', moved: r.chance(.05) }; };
+    const me = { ...club('eu'), recovering: false }, sellers = Array.from({ length: 8 }, (_, i) => club(`v${i}`)), squad = Array.from({ length: r.int(0, 34) }, (_, i) => man(`m${i}`, 'eu', me.reputation / 2 + r.range(15, 40)));
+    const payroll = squad.reduce((n, p) => n + p.wage, 1e6), others = Array.from({ length: 1500 }, (_, i) => man(`p${i}`, `v${i % 8}`, r.range(15, 92)));
+    const appraise = appraiser({ club: me, squad, money: { cash: payroll * r.range(0, 60), loans: 0, payables: 0, payroll, suggested: payroll * r.range(.7, 3) }, rate: r.range(3e5, 3e7), seed: String(w), year: 2027 });
+    const within = new Set(appraise.within(shelve(others)));
+    others.forEach((p, i) => {
+      const got = appraise(p, sellers[i % 8]!);
+      if (got) { wanted++; assert.ok(within.has(p), `${p.key} interessa e não foi olhado`); sum.update(`${w}/${p.id}/${got.max}/${got.wage}/${got.score};`); }
+    });
+    looked += within.size; all += others.length;
+  }
+  assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
+  // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos.
+  assert.equal(sum.digest('hex'), '41298b55640705632d24a1079ec1ca82');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {

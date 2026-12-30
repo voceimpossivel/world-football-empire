@@ -115,6 +115,8 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .btn.quiet { border-color: transparent; background: none; color: var(--pitch); padding-inline: .25rem; text-decoration: underline; text-underline-offset: .2em; }
 .acts .btn.quiet { min-height: 2rem; padding: .1875rem .625rem; border-color: var(--line); background: var(--raised); color: var(--ink); font-size: .9375rem; font-stretch: 85%; text-decoration: none; white-space: nowrap; }
 .acts .btn.quiet:hover { border-color: var(--ink); } .acts .actions.tight { gap: .375rem; } .deals th[scope='row'] .hint { display: block; } .deals .with-shirt { white-space: nowrap; } .deals td.num .hint { display: block; white-space: nowrap; }
+/* Com quatro ações por atleta, a tabela passava da largura do computador e a última saía cortada. */
+@media (max-width: 90rem) { .deals .acts .actions.tight { flex-wrap: wrap; min-width: 14rem; } }
 /* Teia de atributos: o desenho do atleta de relance; os números estão na tabela ao lado. */
 .web { display: block; width: 100%; max-width: 24rem; margin: -.25rem auto 0; overflow: visible; }
 .web .ring { fill: none; stroke: var(--line); stroke-width: 1; } .web .ring:first-child { fill: var(--raised); }

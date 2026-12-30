@@ -58,6 +58,12 @@ O clube de uma pessoa paga meio mês do gasto usual da base e vê 12 garotos inv
 
 `GET /v1/clubs/{clubId}/academy` traz, para cada jovem, nível, evolução em 90 dias, estimativa, minutos no ano, prazos e um conselho com motivos: promover, subir ao sub-20, renovar, dispensar, emprestar, dar minutos ou manter. É opinião, em `adviseOn`: usa só o que o clube vê e erra junto com a estimativa dele.
 
+## Quem deixa o sub-20
+
+Na virada do ano em que faz 21, o atleta sai do sub-20: fica no profissional do clube, acha outro clube ou para. Cada clube da IA tem uma vaga de aposta, além do elenco pretendido, para um livre do país de até 22 anos que esteja até 10 pontos abaixo do nível do clube (`BET`, em `src/app/world/season-plan.ts`). De quem não acha clube aos 21 ou 22 anos e está abaixo da média do mundo, 80% param; o resto tenta mais um ano.
+
+Medido em `bench/graduates-lab.ts`, três sementes, cerca de 1.100 formados por versão, sem partidas nem mercado: com clube, de 8% para 11%; parados sem clube, de 60% para 15%; fim de carreira, de 33% para 73%. Em 20 viradas com duas sementes, a média do profissional subiu 0,2 a 0,3 ponto. **Fraco:** quem encerra a carreira some do jogo, sem outra função.
+
 ## Centro de treinamento
 
 Cada clube tem um centro com campos para a base (`academy.training_ground`, migração 0103; regras em `src/modules/academy/ground.ts`). Cada campo soma 0,75% à evolução semanal das equipes de base, até o oitavo; cinco, a média do mundo, é o neutro. De 1 a 8 campos, o efeito vai de menos 3% a mais 2,25%. Os números são supostos.

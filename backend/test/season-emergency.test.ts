@@ -137,3 +137,24 @@ test('a idade pesa aos poucos: o bom veterano renova e insiste, e aos 43 todos p
   assert.ok(alone[0]! < .35 && alone.every((p, i) => i === 0 || p > alone[i - 1]!), `sem clube, param ${alone}`);
   assert.equal(year(43).stop, 1);
 });
+
+test('quem deixa o sub-20 acha uma vaga de aposta se ainda interessa; senão, quase sempre para', () => {
+  /** Clube com o elenco pretendido completo e um livre do país: em que parte de 60 sementes ele é contratado e em que parte para. */
+  const destiny = (age: number, level: number): { signed: number; stop: number } => {
+    let signed = 0, stop = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const club: Club = { id: '1', name: 'Clube', control: 'ai', reputation: 50, profile: 'rebuilding', country: '0', confederation: '1', categories: new Set(['men_first'] as const), budget: { men_first: 24 * 1e7, men_u20: 0, men_u17: 0 } };
+      const squad = squadPositions(24, 'men_first').map((position, i): Athlete => ({
+        id: String(i), key: `a${i}`, age: 25, position, country: '0', confederation: '1', level: 60, drop: 0, potential: null, club, category: 'men_first', until: '2030-01-01', wage: 5e6, idle: false,
+      }));
+      const loose: Athlete = { id: 'livre', key: 'livre', age, position: 'CM', country: '0', confederation: '1', level, drop: 0, potential: null, club: null, category: null, until: null, wage: 1e5, idle: false };
+      const o = planSeason({ seed: String(seed), nextYear: 2028, clubs: [club], athletes: [...squad, loose], names: new Map([['0', NAMES]]), usedNames: new Set() }).outcomes.find((x) => x.athlete.id === 'livre')!;
+      signed += o.club ? 1 : 0; stop += o.retired ? 1 : 0;
+    }
+    return { signed: signed / 60, stop: stop / 60 };
+  };
+  const near = destiny(21, 55), far = destiny(21, 42), older = destiny(25, 42);
+  assert.ok(near.signed > .8, `perto do clube: ${near.signed}`);
+  assert.ok(far.signed < .05, `longe do clube: ${far.signed}`);
+  assert.ok(far.stop > .65 && older.stop < .5, `param ${far.stop} aos 21 e ${older.stop} aos 25`);
+});

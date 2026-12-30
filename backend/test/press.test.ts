@@ -122,6 +122,10 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     const editions = (await db.query<{ id: string; category: string; champion: string; format: string }>(`SELECT e.id, e.category, champion_team_id champion, format FROM competitions.edition e JOIN competitions.competition c ON c.id = competition_id WHERE e.universe_id = $1 AND season = '2027'`, [u])).rows;
     assert.equal(same('title_league', editions.filter((e) => e.format === 'league').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 6);
     assert.equal(same('title_cup', editions.filter((e) => e.format === 'cup').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 3);
+    // O vice sai da última partida da copa, e não da mesma conta que o jogo faz.
+    const lost = (await db.query<{ e: string; l: string; w: string }>(`SELECT DISTINCT ON (e.id) e.id e, l.club_id l, w.club_id w FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup' JOIN calendar.fixture f ON f.edition_id = e.id
+      JOIN clubs.team w ON w.id = e.champion_team_id JOIN clubs.team l ON l.id IN (f.home_team_id, f.away_team_id) AND l.id <> w.id WHERE e.universe_id = $1 AND e.season = '2027' ORDER BY e.id, f.world_day DESC, f.id DESC`, [u])).rows;
+    assert.equal(same('runner_up', lost.map((x) => [x.e, x.l, x.w]), (n) => [n.edition, n.club, n.other]), 3);
     assert.equal(same('season_champion', editions.filter((e) => e.category === 'men_first').map((e) => [e.id, clubOf.get(e.champion)]), (n) => [n.edition, n.club]), 3);
     // Só no profissional: a base muda de divisão junto com ele, e não pela própria tabela.
     const moved = (await db.query<{ o: string; c: string }>(`SELECT outcome o, t.club_id c FROM competitions.final_standing s JOIN clubs.team t ON t.id = s.team_id WHERE t.universe_id = $1 AND t.category = 'men_first' AND outcome IS NOT NULL`, [u])).rows;
@@ -170,6 +174,9 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     await assert.rejects(forge('big_win', win, { clubId: win.other, otherClubId: win.club }), /does not match its source/);
     const second = (await db.query<{ c: string }>(`SELECT t.club_id c FROM competitions.final_standing s JOIN clubs.team t ON t.id = s.team_id WHERE edition_id = $1 AND position = 2`, [title.edition])).rows[0]!.c;
     await assert.rejects(forge('title_league', title, { clubId: second, category: (await db.query('SELECT category c FROM competitions.edition WHERE id = $1', [title.edition])).rows[0].c }), /does not match its source/);
+    // O campeão não é vice de quem ele venceu.
+    const vice = of('runner_up')[0]!;
+    await assert.rejects(forge('runner_up', vice, { clubId: vice.other, otherClubId: vice.club, category: (await db.query('SELECT category c FROM competitions.edition WHERE id = $1', [vice.edition])).rows[0].c }), /does not match its source/);
     await assert.rejects(forge('absence', absence, { playerId: games.find((g) => g.id === absence.match)!.lines[0][0] }), /does not match its source/);
     // Zebra só com confronto de copa decidido hoje a favor de quem está em divisão inferior: nem jogo de liga, nem favorito que passou.
     const text = { club: 'A', other: 'B', competition: 'C' };

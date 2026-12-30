@@ -67,6 +67,8 @@ export interface ClubEconomy {
   reputation: number; profile: Profile;
   /** Divisão na liga nacional; nulo para quem não disputa nenhuma. */
   tier: number | null;
+  /** Disputa um campeonato nacional que o jogo não mostra: recebe por ele uma estimativa. Só para quem tem tier nulo. */
+  unseenLeague?: boolean;
   /** Nulo: estádio desconhecido, sem bilheteria nem manutenção. */
   capacity: number | null;
   /** 1 é o país padrão. */
@@ -164,6 +166,17 @@ export function prize(l: LeagueContext, position: number): number {
 export function cupPrize(pot: number, rounds: number, reached: number): number {
   return reached < 2 ? 0 : pot * RULES.cupPrizes * 2 ** (reached - 2) / (rounds * 2 ** (rounds - 1));
 }
+/** Jogos em casa por ano no campeonato que o jogo não mostra. */
+const UNSEEN_HOME_GAMES = 17;
+/**
+ * Renda anual, em reais, do campeonato nacional que o jogo não mostra: a cota e o prêmio de um clube médio do mesmo porte, e a bilheteria
+ * contra times iguais a ele. Zero para quem joga uma liga do jogo e para quem não joga nenhuma.
+ */
+export function unseenLeague(c: ClubEconomy): { tv: number; tickets: number } {
+  if (!c.unseenLeague || c.tier !== null) return { tv: 0, tickets: 0 };
+  const spectators = attendance({ home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 });
+  return { tv: referenceRevenue(c) * (RULES.tv + RULES.prizes), tickets: spectators * ticketPrice(c) * (1 - (c.rent ?? 0)) * UNSEEN_HOME_GAMES };
+}
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
 /** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
@@ -176,7 +189,7 @@ export const operatingCost = (c: ClubEconomy): number => referenceRevenue(c) * R
 
 /** Receita de um ano típico na divisão atual, terminando na posição que a reputação sugere. */
 export function projectedRevenue(c: ClubEconomy, league: LeagueContext | null, expectedPosition: number): number {
-  if (!league) return sponsorship(c) + (c.shows ?? 0);
+  if (!league) { const u = unseenLeague(c); return sponsorship(c) + u.tv + u.tickets + (c.shows ?? 0); }
   const spectators = attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
   // Líquida de aluguel: quem joga em estádio alheio não tem manutenção, e o que paga por partida não sustenta folha.
   return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + spectators * ticketPrice(c) * (1 - (c.rent ?? 0)) * (league.clubs - 1) + (c.shows ?? 0);
@@ -257,7 +270,7 @@ export function dealState(d: Terms, n: number, settlement: bigint): 'running' | 
 export interface Month {
   /** AAAA-MM */
   label: string;
-  tv: bigint; sponsorship: bigint; wages: bigint; stadium: bigint; academy: bigint; operations: bigint;
+  tv: bigint; /** Parte do mês do campeonato que o jogo não mostra. */ unseen?: { tv: bigint; tickets: bigint }; sponsorship: bigint; wages: bigint; stadium: bigint; academy: bigint; operations: bigint;
   prizes: Prize[];
   /** Ídolos em cargos do clube. */
   posts?: bigint;
@@ -287,6 +300,8 @@ export function closeBooks(b: Books, m: Month): Draft[] {
   let cash = b.cash;
   const earn = (k: string, description: string, account: string, v: bigint): void => { add(k, description, ['cash', v], [account, -v]); cash += v; };
   earn(key('broadcasting'), 'Cota de transmissão', 'broadcasting', m.tv);
+  earn(key('unseen-broadcasting'), 'Cota do campeonato nacional, fora do jogo', 'broadcasting', m.unseen?.tv ?? 0n);
+  earn(key('unseen-tickets'), 'Bilheteria do campeonato nacional, fora do jogo', 'tickets', m.unseen?.tickets ?? 0n);
   earn(key('sponsorship'), 'Patrocínio', 'sponsorship', m.sponsorship);
   for (const p of m.prizes) earn(p.key, p.description ?? 'Premiação pela classificação final', 'prizes', p.cents);
 
