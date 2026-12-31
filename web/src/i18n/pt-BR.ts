@@ -3032,11 +3032,13 @@ export const ptBR = {
   'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
   'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
   'depth.title': 'Posições',
-  'depth.short': 'Falta gente em {n} posições.',
-  'depth.full': 'Todas as posições têm reserva.',
+  'depth.full': 'Todas as posições têm reserva da própria posição.',
   'depth.noCover': 'sem reserva',
-  'depth.nobody': 'ninguém apto',
+  'depth.nobody': 'falta titular',
   'unfit.market': 'Ver o mercado',
+  'depth.missing': 'Falta titular da posição em: {positions}.',
+  'depth.noBackup': 'Sem reserva da posição: {positions}.',
+  'depth.cover': 'Quebra o galho: {names}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
