@@ -1772,6 +1772,7 @@ export const ptBR = {
   'day.drew': 'Empate com o {opponent}, {score}.',
   'day.scorers': 'Gols: {names}.',
   'day.back': 'voltou de lesão.',
+  'day.rested': 'Descanso encerrado, voltam ao treino: {names}.',
   'day.quiet': 'Nada no treino, no físico ou no ânimo pede decisão hoje.',
   'day.group.tired': 'Cansaram: {n}, de {before} para cerca de {now}.',
   'day.group.rested': 'Recuperaram: {n}, cerca de {points} pontos de condição.',
