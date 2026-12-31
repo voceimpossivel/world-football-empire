@@ -162,6 +162,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
   // Sem nada salvo, o campo já abre com o time da comissão, que vale salvar sem mexer em nada.
   await visible(a, /Este é o time que a comissão poria em campo hoje/);
   const save = a.getByRole('button', { name: 'Salvar escalação' }), staff = await a.locator('.field-map select').evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value));
+  await a.getByRole('heading', { name: 'Quem trocar hoje' }).waitFor();
   assert.equal(new Set(staff.filter(Boolean)).size, 11);
   assert.ok(await save.isEnabled());
   assert.equal(await a.getByRole('button', { name: 'Descartar mudanças' }).count(), 0);

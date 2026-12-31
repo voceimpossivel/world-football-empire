@@ -1,0 +1,16 @@
+.swaps { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.swaps li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.swaps p { margin: 0 0 .35rem; }
+.pick-two { display: grid; gap: .5rem; margin: .5rem 0; }
+.pick-two select { width: 100%; min-width: 0; }
+.face-off { margin: 0; }
+.face-off > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 .5rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.face-off dt { flex: 1 0 auto; font-weight: 600; }
+.face-off dd { margin: 0; flex: 0 0 4.5rem; text-align: center; }
+.face-off .face-names dd { font-size: .8125rem; font-weight: 700; }
+.face-off dd[data-best] { color: var(--pitch); font-weight: 800; }
+.bests { margin: .5rem 0 0; }
+.bests > div { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.bests dt { font-weight: 800; }
+.bests dd { margin: 0; display: grid; gap: .15rem; }
+.bests span[data-in] { color: var(--pitch); }
