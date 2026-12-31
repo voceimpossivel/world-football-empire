@@ -2535,4 +2535,7 @@ export const en: Messages = {
   'market.talking': 'See my offer',
   'preview.closed': 'Who would leave, move up or be renewed if nobody decided anything.',
   'preview.open': 'See player by player',
+  'academy.decide': 'Youth decisions waiting',
+  'transfers.pendingSell': '{club} offers {value} for {player}. Expires {day}.',
+  'transfers.pendingBuy': '{club} answered about {player}: {value}. Expires {day}.',
 };

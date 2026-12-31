@@ -2535,4 +2535,7 @@ export const es: Messages = {
   'market.talking': 'Ver mi oferta',
   'preview.closed': 'Quién se iría, subiría o renovaría si nadie decidiera nada.',
   'preview.open': 'Ver jugador por jugador',
+  'academy.decide': 'Por decidir en la cantera',
+  'transfers.pendingSell': 'El {club} ofrece {value} por {player}. Vence el {day}.',
+  'transfers.pendingBuy': 'El {club} respondió sobre {player}: {value}. Vence el {day}.',
 };
