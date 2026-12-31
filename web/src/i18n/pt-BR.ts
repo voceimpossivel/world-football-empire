@@ -2883,13 +2883,15 @@ export const ptBR = {
   'training.results.week': 'Últimos 7 dias',
   'training.results.month': 'Últimas 4 semanas',
   'training.results.none': 'Ainda não há com o que comparar. Volte depois de alguns dias de jogo.',
-  'training.results.summary': 'Ganharam ponto inteiro: {up}. Perderam: {down}. Elenco: {n}.',
-  'training.results.whole': 'Ninguém ganhou nem perdeu um ponto inteiro ainda. Veja quanto cada um andou.',
   'training.results.bench': 'não jogou',
-  'training.results.focus': 'No foco ({focus}): {up} subiram e {down} caíram.',
   'training.results.since': 'Pontos de atributo desde {day}, inclusive frações que ainda não viraram ponto inteiro.',
-  'training.results.still': 'Nada mudou de forma visível neste período.',
   'training.results.minutes': '{n} min em campo',
+  'training.results.best': 'Quem mais evoluiu: {name} ({n} somando os atributos).',
+  'training.results.worst': 'Quem mais caiu: {name} ({n}).',
+  'training.results.nobodyDown': 'Ninguém está caindo.',
+  'training.results.focusNow': 'Foco do treino no período: {focus}.',
+  'training.results.minutesEffect': 'Quem jogou ({played}): {a} em média. Quem não jogou ({bench}): {b}.',
+  'training.results.still': 'Nenhuma mudança grande neste período.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
