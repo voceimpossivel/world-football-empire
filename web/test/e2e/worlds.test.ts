@@ -63,6 +63,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await page.unroute('**/v1/worlds');
   await closing(true, true);
   await bar.locator('.day-score', { hasText: 'Alfa 2 × 1 Beta' }).waitFor({ timeout: 3000 });
+  await bar.locator('.day-score', { hasText: 'Ver o resumo do jogo' }).waitFor();
   looks.push(...await audit(page, 'dia fechando'));
   await shot(page, 'fechando');
   await page.unroute('**/v1/worlds');

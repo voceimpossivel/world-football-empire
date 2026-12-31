@@ -2851,6 +2851,7 @@ export const es: Messages = {
   'worlds.resultOnly': "Solo el resultado",
   'worlds.resultAndOn': 'Resultado e ir al próximo partido',
   'time.lastGame': "Último partido:",
+  'worlds.summary': 'Ver el resumen del partido',
   'worlds.stop': "Parar",
   'worlds.notReady': "Aún no estoy listo",
   'error.world_invite_not_found': "Esta invitación ya no es válida.",
