@@ -1,4 +1,4 @@
-import type { Db, Tx } from '../../platform/db.ts';
+import { overEverything, type Db, type Tx } from '../../platform/db.ts';
 
 const SKILLS = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
 type Skill = (typeof SKILLS)[number];
@@ -117,7 +117,7 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
  * from 'club': em vez do elenco, os atletas das outras equipes do clube que a categoria aceita. homeTeamId é a equipe de cada um.
  */
 export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
-  const { rows } = await db.query<Candidate & { teamId: string; homeTeamId: string }>(
+  const read = () => db.query<Candidate & { teamId: string; homeTeamId: string }>(
     `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", p.country_id <> b.country_id "foreign",
        coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
      FROM clubs.team g JOIN clubs.club b ON b.id = g.club_id JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
@@ -137,6 +137,8 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
      WHERE g.id = ANY($1) AND g.country_id IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))`}
      ORDER BY 1, 3, 2`, [teamIds, day]);
+  // A rodada inteira cruza por tabelas; poucas equipes, pelos índices.
+  const { rows } = await (teamIds.length > 100 ? overEverything(db, read) : read());
   const out = new Map<string, (Candidate & { homeTeamId: string })[]>(teamIds.map((t) => [t, []]));
   for (const { teamId, ...c } of rows) out.get(teamId)!.push(c);
   return out;

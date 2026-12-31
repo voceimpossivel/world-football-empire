@@ -87,6 +87,9 @@ export const AccountExport = z.strictObject({
   invites: z.array(z.strictObject({ clubId: id, role: z.string(), state: z.string(), createdAt: time })), activity: z.array(z.strictObject({ action: z.string(), target: z.string(), at: time })),
 });
 export const Presence = z.strictObject({ status: z.enum(['online', 'busy', 'in_match']) });
+/** publicKey: a chave com que este servidor assina os avisos; o navegador a pede para inscrever o aparelho. */
+export const PushKey = z.strictObject({ publicKey: z.string() });
+export const PushDevice = z.strictObject({ endpoint: z.url().max(1000), origin: z.url().max(200), on: z.boolean() });
 export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, handle: z.string(), status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
 
 const day = z.iso.date().refine((d) => d >= '0001'); // o PostgreSQL não tem ano zero
@@ -342,8 +345,8 @@ const table = { position: z.int().positive().nullable(), played: count, points: 
 export const ClubCompetitionsQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** clubId nulo: é uma seleção, e o nome é o do país. */
 const teamLabel = z.strictObject({ teamId: id, clubId: id.nullable(), name: z.string(), shortName: z.string(), colours });
-/** Onde a equipe foi eliminada; nulo se segue viva, foi campeã ou é liga. round nulo: caiu num grupo; by nulo: ninguém em particular, foi a tabela. */
-const cupExit = z.strictObject({ stage: z.string().nullable(), round: z.int().positive().nullable(), by: teamLabel.nullable() }).nullable();
+/** Onde a equipe foi eliminada; nulo se segue viva, foi campeã ou é liga. round nulo: caiu num grupo, e position é o lugar nele; by nulo: ninguém em particular, foi a tabela. Perder na fase final é ser vice. */
+const cupExit = z.strictObject({ stage: z.string().nullable(), round: z.int().positive().nullable(), position: z.int().positive().nullable(), by: teamLabel.nullable() }).nullable();
 export const ClubCompetitions = z.strictObject({
   /** As que têm o que mostrar, da mais nova à mais antiga. */
   seasons: z.array(z.string()),
@@ -782,6 +785,24 @@ export const DayReport = z.strictObject({
     gained: z.array(z.strictObject({ attribute: z.string(), delta: z.int() })),
   })),
 });
+const attributeName = z.enum(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure']);
+const riskLevel = z.enum(['low', 'normal', 'high', 'very_high']);
+const trainingPeriod = z.strictObject({
+  // delta e level: hoje contra o que valia em from. progress, condição e risco: contra o retrato mais antigo do período (since); sem retrato, progress 0 e o resto nulo.
+  from: day, since: day.nullable(), plans: z.array(z.strictObject({ weekStart: day, focus, intensity: pct })),
+  // focus: o que mais semanas teve. focusImproved e focusDeclined: quantos andaram 0,1 ponto ou mais nos atributos que ele puxa. improved e declined: pelo nível geral.
+  summary: z.strictObject({
+    focus, players: z.int().min(0), improved: z.int().min(0), declined: z.int().min(0), focusImproved: z.int().min(0), focusDeclined: z.int().min(0),
+    attributes: z.array(z.strictObject({ attribute: attributeName, up: z.int().min(0), down: z.int().min(0) })),
+  }),
+  // Do que mais andou nos atributos do foco ao que mais caiu neles. minutes: em campo no período, que também puxam a evolução.
+  players: z.array(z.strictObject({
+    playerId: id, name: z.string(), position: z.string(), changes: z.array(z.strictObject({ attribute: attributeName, delta: z.int(), progress: z.number() })),
+    level: change.nullable(), condition: change.nullable(), risk: z.strictObject({ before: riskLevel, now: riskLevel }).nullable(), minutes: z.int().min(0),
+  })),
+});
+/** O resultado do treino na última semana (week) e nos últimos 28 dias (month). Os atributos mudam às segundas-feiras. */
+export const TrainingResults = z.strictObject({ teamId: id, currentDay: day, week: trainingPeriod, month: trainingPeriod });
 /** O dia a dia de uma equipe. Datas nextOn e nextChangeOn nulas: pode hoje. canLead: papel, conversa e capitão; canTrain: plano individual. */
 export const SquadLife = z.strictObject({
   ...teamRef, currentDay: day, canLead: z.boolean(), canTrain: z.boolean(),
@@ -833,6 +854,8 @@ const seasonPlayed = { matches: z.int().min(0), minutes: z.int().min(0) };
 export const Academy = z.strictObject({
   /** A base que o clube sem ela pode abrir, com o custo por ano. closable: a base enxuta que se pode fechar. */
   offer: z.strictObject({ players: z.int(), wagesCentsYear: cents, runningCentsYear: cents, costCentsYear: cents, availableOn: day }).nullable(), closable: z.boolean(),
+  /** Amistosos do sub-20 no ano, do ponto de vista do clube. score: [nossos, deles]; nulo até o fim do jogo. */
+  friendlies: z.array(z.strictObject({ day, home: z.boolean(), opponent: z.string(), score: z.array(z.int().min(0)).length(2).nullable() })),
   currentDay: day, canMove: z.boolean(), canManage: z.boolean(), canInvest: z.boolean(), canScout: z.boolean(),
   investment: z.strictObject({ level: investmentLevel, next: NextInvestment, options: z.array(z.strictObject({ level: investmentLevel, costCentsMonth: cents, growth: z.number(), intake: z.number(), scoutError: z.number() })) }),
   ground: z.strictObject({
@@ -958,6 +981,8 @@ export const routes = {
   deleteMe: route('DELETE', '/v1/me', 204, none, null, null),
   exportMe: route('GET', '/v1/me/export', 200, none, null, AccountExport),
   setPresence: route('PUT', '/v1/me/presence', 204, none, Presence, null),
+  getPush: route('GET', '/v1/me/push', 200, none, null, PushKey),
+  putPush: route('PUT', '/v1/me/push', 204, none, PushDevice, null),
   getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, ClubParams, null, ClubPresence),
   getMyClubs: route('GET', '/v1/me/clubs', 200, none, null, MyClubs),
   getClub: route('GET', '/v1/clubs/{clubId}', 200, ClubParams, null, Club),
@@ -969,6 +994,7 @@ export const routes = {
   putLineup: route('PUT', '/v1/teams/{teamId}/lineup', 200, TeamParams, NewLineup, Lineup),
   getTraining: route('GET', '/v1/teams/{teamId}/training', 200, TeamParams, null, Training),
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),
+  getTrainingResults: route('GET', '/v1/teams/{teamId}/training/results', 200, TeamParams, null, TrainingResults),
   getDayReport: route('GET', '/v1/teams/{teamId}/day-report', 200, TeamParams, null, DayReport),
   getSquadLife: route('GET', '/v1/teams/{teamId}/squad-life', 200, TeamParams, null, SquadLife),
   putAthleteTraining: route('PUT', '/v1/teams/{teamId}/players/{playerId}/training', 200, TeamPlayerParams, NewAthleteTraining, SquadLife),
@@ -1058,8 +1084,8 @@ export const routes = {
   watchMatch: route('GET', '/v1/matches/{matchId}/live', 200, MatchParams, null, null, true, none, LiveStream),
   /** Mundo solo à mão: joga o resto da partida na hora. */
   finishMatch: route('POST', '/v1/matches/{matchId}/finish', 200, MatchParams, null, z.strictObject({ status: z.literal('completed') })),
-  /** Mundo solo à mão: times vezes a velocidade marcada. A transmissão avisa a nova no campo speed. */
-  setMatchSpeed: route('PUT', '/v1/matches/{matchId}/speed', 200, MatchParams, z.strictObject({ times: z.union([z.literal(1), z.literal(2), z.literal(4)]) }), z.strictObject({ speed: z.int().positive() })),
+  /** Mundo solo à mão: times vezes a velocidade marcada. A transmissão avisa a nova no campo speed. 0 para o relógio por até 120 s; 1, 2 ou 4 retomam. */
+  setMatchSpeed: route('PUT', '/v1/matches/{matchId}/speed', 200, MatchParams, z.strictObject({ times: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]) }), z.strictObject({ speed: z.int().positive() })),
   getReplay: route('GET', '/v1/matches/{matchId}/replay', 200, MatchParams, null, Replay),
   getReplayFrames: route('GET', '/v1/matches/{matchId}/replay/{fromTick}/{toTick}', 200, z.strictObject({ matchId: id, fromTick: tickText, toTick: tickText }), null, ReplayFrames),
   getOperations: route('GET', '/v1/operations', 200, none, null, Operations),

@@ -174,7 +174,7 @@ test('consumidor com defeito não para os outros', async (t) => {
   await inTx(db, (tx) => publish(tx, { type: 'identity.user_deleted', version: 1, source: 'identity', data: { userId: s.users[0] } }));
   await db.query(`CREATE FUNCTION public.boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'boom'; END $$; CREATE TRIGGER boom BEFORE DELETE ON permissions.club_role FOR EACH ROW EXECUTE FUNCTION public.boom()`);
   await assert.rejects(runConsumers(db), /boom/);
-  assert.deepEqual((await db.query('SELECT consumer FROM platform.event_consumption')).rows, [{ consumer: 'multiplayer' }]);
+  assert.deepEqual((await db.query('SELECT consumer FROM platform.event_consumption ORDER BY consumer')).rows, [{ consumer: 'multiplayer' }, { consumer: 'notifications' }]);
   await db.query('DROP TRIGGER boom ON permissions.club_role');
   assert.equal(await runConsumers(db), 1);
 });

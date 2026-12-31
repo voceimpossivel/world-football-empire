@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
+import { dropPush } from './push.ts';
 import { ApiError, createClient, watchMatch, type Call, type LiveMessage } from '../api/client.ts';
 import { createI18n, pickLocale, type I18n, type Locale } from '../i18n/index.ts';
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from './prefs.ts';
@@ -94,6 +95,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Este aparelho esquece na hora; o servidor encerra em seguida, e a pessoa fica sabendo se ele não conseguir.
       const leaving = current.current;
       forget(null);
+      dropPush();
       const old = createClient({ token: () => leaving, onUnauthenticated: () => {} });
       try { await old('deleteSession', { params: { sessionId: (await old('listSessions', {})).currentId } }); }
       catch (e) {
