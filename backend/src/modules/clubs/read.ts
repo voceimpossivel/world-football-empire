@@ -35,7 +35,7 @@ export async function clubsNamed(db: Db | Tx, universeId: string, of: { name: st
 export async function clubDetail(db: Db | Tx, id: string): Promise<ClubDetail | null> {
   const { rows } = await db.query<ClubDetail>(
     `SELECT ${HEAD}, c.control, json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) country,
-       (SELECT coalesce(json_agg(json_build_object('id', t.id::text, 'category', t.category) ORDER BY t.id), '[]') FROM clubs.team t WHERE t.club_id = c.id) teams
+       (SELECT coalesce(json_agg(json_build_object('id', t.id::text, 'category', t.category) ORDER BY t.id), '[]') FROM clubs.team t WHERE t.club_id = c.id AND t.closed_on IS NULL) teams
      FROM clubs.club c JOIN world.universe u ON u.id = c.universe_id JOIN world.country k ON k.id = c.country_id WHERE c.id = $1`, [id]);
   return rows[0] ?? null;
 }
