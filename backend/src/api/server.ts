@@ -228,6 +228,7 @@ export function createApi(deps: Deps): Server {
       const [rank, sum, id] = cursor?.split('_') ?? [];
       return preContracts.preContractTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
+    listPlayer: ({ auth, params, body }) => contracts.listPlayer(db, auth.userId, params.clubId, body),
     offerPreContract: ({ auth, params, body }) => preContracts.offerPreContract(db, auth.userId, params.clubId, body),
     getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
     getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,

@@ -109,6 +109,15 @@ export const preContracts = (db: Db, userId: string, clubId: string) => snapshot
     ...done.map((a) => ({ a, state: 'signed' as const, on: a.signedOn, until: a.contractUntil })),
     ...declined.map((a) => ({ a, state: 'declined' as const, on: a.decidesOn!, until: a.contractUntil })),
   ];
+  // O motivo da recusa: o que mudou desde a proposta, do fato mais certo à leitura mais provável.
+  const why = new Map<string, 'other_club' | 'renewed' | 'no_room' | 'smaller' | 'stays'>();
+  if (declined.length) {
+    const next = nextTurn(day), ids = declined.map((a) => a.playerId), all = await preContractsFor(tx, c.universeId, next), clubs = await marketClubs(tx, c.universeId, false);
+    const kept = new Set((await tx.query<{ p: string }>('SELECT k.player_id p FROM contracts.contract k WHERE k.player_id = ANY($1) AND k.period @> $2::date', [ids, next])).rows.map((r) => r.p));
+    const squad = await marketPlayers(tx, c.universeId, day, null, clubId);
+    for (const a of declined) why.set(a.playerId, all.some((x) => x.playerId === a.playerId) ? 'other_club' : kept.has(a.playerId) ? 'renewed'
+      : await noRoom(tx, clubId, day, squad, [], BigInt(a.wageCentsMonth)) ? 'no_room' : clubs.get(a.fromClubId)!.reputation - clubs.get(clubId)!.reputation > 4 ? 'smaller' : 'stays');
+  }
   const other = (a: { fromClubId: string; toClubId: string }): string => (a.toClubId === clubId ? a.fromClubId : a.toClubId);
   const heads = new Map((await clubHeads(tx, [...new Set(rows.map((r) => other(r.a)))])).map((x) => [x.id, x])), people = new Map((await playersOn(tx, [...new Set(rows.map((r) => r.a.playerId))], day)).map((p) => [p.id, p]));
   return {
@@ -117,6 +126,7 @@ export const preContracts = (db: Db, userId: string, clubId: string) => snapshot
       const arriving = a.toClubId === clubId, k = heads.get(other(a))!, p = people.get(a.playerId)!;
       return {
         player: { id: p.id, name: p.name, position: p.position, age: p.age }, club: { id: k.id, name: k.name, shortName: k.shortName, colours: k.colours }, direction: arriving ? 'in' as const : 'out' as const, state,
+        why: state === 'declined' ? why.get(a.playerId)! : null,
         /** Dia da decisão ou da assinatura. */
         day: on, wageCentsMonth: arriving && state !== 'declined' ? a.wageCentsMonth : null, contractEndsOn: arriving && state !== 'declined' ? shift(until, -1) : null,
       };

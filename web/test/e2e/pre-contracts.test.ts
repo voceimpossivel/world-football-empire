@@ -126,3 +126,20 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
+
+test('pré-contrato recusado diz o motivo', async (t) => {
+  const s = await world(t, '2027-08-10', CONFIG);
+  const club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  // O atleta ouve e, no prazo, o clube dele já não vai perdê-lo: a proposta da pessoa paga pouco e ele fica.
+  await s.db.query(`INSERT INTO transfers.approach (universe_id, player_id, from_club_id, to_club_id, control, made_on, month, attempt, wage_cents_month, contract_until, outcome, decides_on)
+    SELECT c.universe_id, c.player_id, c.club_id, $1, 'human', '2027-08-10', 202708, 1, 1000, '2030-01-01', 'listening', '2027-08-16' FROM contracts.contract c JOIN players.player p ON p.id = c.player_id
+    WHERE c.club_id <> $1 AND upper(c.period) = '2028-01-01' AND p.birth_date < '2005-01-01' ORDER BY c.wage_cents_month DESC, p.id LIMIT 1`, [club]);
+  for (let i = 0; i < 8; i++) await advanceDay(s.db, s.u.universeId);
+  const page = await s.signedIn('coach0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${s.origin}/club/${club}`);
+  await visible(page, /não aceitou o seu pré-contrato\. (Assinou|Renovou|Não havia|Preferiu)/);
+  if (process.env['WFE_SHOTS']) await page.getByText(/não aceitou o seu pré-contrato/).first().screenshot({ path: `${process.env['WFE_SHOTS']}/recusa-com-motivo.png` });
+});

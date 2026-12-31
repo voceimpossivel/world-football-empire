@@ -35,12 +35,12 @@ export function PreferencesPage() {
     setPrefs({ notify: ok });
   };
   // O aviso fora do jogo é deste aparelho: quem diz se está ligado é o próprio navegador.
-  const [away, setAway] = useState(false), [awayRefused, refuseAway] = useState(false), push = useAction();
+  const [away, setAway] = useState(false), [awayProblem, setAwayProblem] = useState<'refused' | 'failed'>(), push = useAction();
   useEffect(() => { void pushOn().then(setAway); }, []);
   const notifyAway = (on: boolean) => void push.run(async (call) => {
     if (!on) { await disablePush(call); setAway(false); return; }
-    const ok = await enablePush(call, locale);
-    refuseAway(!ok); setAway(ok);
+    const result = await enablePush(call, locale);
+    setAwayProblem(result === 'on' ? undefined : result); setAway(result === 'on');
   });
   return (
     <>
@@ -63,7 +63,7 @@ export function PreferencesPage() {
         <Check label={t('prefs.notify')} hint={t('prefs.notifyHint')} checked={prefs.notify} onChange={(on) => void notify(on)} />
         {canPush() && <Check label={t('prefs.away')} hint={t('prefs.awayHint')} checked={away} onChange={notifyAway} />}
         <Failure error={push.error} />
-        <div role="status">{(refused || awayRefused) && <p>{t('prefs.notifyRefused')}</p>}</div>
+        <div role="status">{(refused || awayProblem === 'refused') && <p>{t('prefs.notifyRefused')}</p>}{awayProblem === 'failed' && <p>{t('prefs.awayFailed')}</p>}</div>
       </Panel>
       <Panel title={t('prefs.crests')}>
         <p>{t('prefs.crestsNotice')}</p>
