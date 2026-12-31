@@ -434,8 +434,8 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
 
   // Passes.
   const double far = o.kind == Option::Loft ? 2.0 : 1.0;  // lançar é bem menos preciso que tocar rasteiro
-  const double turn = (0.005 + 0.060 * (1 - p.passing)) * strain * far;
-  const double weight = (0.01 + 0.10 * (1 - p.passing)) * strain * far;
+  const double turn = (0.0045 + 0.050 * (1 - p.passing)) * strain * far;
+  const double weight = (0.009 + 0.085 * (1 - p.passing)) * strain * far;
   Vec3 v;
   if (o.kind == Option::Pass) {
     v = unitXY(d, {dir(t), 0, 0}) * o.speed;
