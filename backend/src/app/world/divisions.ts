@@ -158,27 +158,28 @@ export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: t
   return openStagedSeason(tx, { competitionId, season: c.season, ruleSetId, regulation: c.regulation, drawSeed: c.drawSeed, pools: c.pools, ...(c.opening ? { opening: c.opening } : {}) });
 }
 
-/** Os países com mata-mata entre a primeira e a segunda divisão. */
+/** Os países com mata-mata entre uma divisão e a seguinte. */
 const PLAYOFFS = [
   ...regulations.EUROPE.map((e) => ({ code: e.code, first: e.first.name, second: e.second.name, playoffs: e.playoff ? [e.playoff] : [] })),
+  ...regulations.EUROPE.flatMap((e) => (e.lower?.playoff ? [{ code: e.code, first: e.second.name, second: e.lower.leagues[0]!.name, playoffs: [e.lower.playoff] }] : [])),
   ...regulations.AUTUMN_SINGLE.map((e) => ({ code: e.code, first: e.first.name, second: e.second?.league.name, playoffs: e.playoffs ?? [] })),
   ...regulations.WORLD_CALENDAR.map((e) => ({ code: e.code, first: e.league.name, second: e.second?.league.name, playoffs: e.playoffs ?? [] })),
 ];
-/** Os mata-matas entre a primeira e a segunda divisão, à espera de quem vai a eles. Chamar com as duas já abertas. Devolve quantos abriu. */
+/** Os mata-matas entre uma divisão e a seguinte, à espera de quem vai a eles. Chamar com todas já abertas. Devolve quantos abriu. */
 export async function openDecider(tx: Tx, c: { universeId: string; countryId: string; code: string; seed: string }, season: string): Promise<number> {
-  const e = PLAYOFFS.find((x) => x.code === c.code);
-  if (!e?.playoffs.length) return 0;
-  const { rows: [first, second] } = await tx.query<{ id: string }>(
-    `SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
-     WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND e.season = $3 AND r.name = ANY($4) ORDER BY c.tier`, [c.universeId, c.countryId, season, [e.first, e.second]]);
-  if (!first || !second) return 0;
   let made = 0;
-  for (const { regulation, from } of e.playoffs) {
-    const x = await openCupSeason(tx, { ...c, name: regulation.name, season, regulation, pools: {}, decider: true, drawSeed: BigInt(seedOf(c.seed, 'competitions', `${c.code}:${regulation.name}:${season}`)) });
-    if (!x.created) continue;
-    await linkAward(tx, first.id, from.primeira, x.editionId, 'primeira');
-    await linkAward(tx, second.id, from.segunda, x.editionId, 'segunda');
-    made++;
+  for (const e of PLAYOFFS.filter((x) => x.code === c.code && x.playoffs.length)) {
+    const { rows: [first, second] } = await tx.query<{ id: string }>(
+      `SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.regulation r ON r.id = e.regulation_id
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND e.season = $3 AND r.name = ANY($4) ORDER BY c.tier`, [c.universeId, c.countryId, season, [e.first, e.second]]);
+    if (!first || !second) continue;
+    for (const { regulation, from } of e.playoffs) {
+      const x = await openCupSeason(tx, { ...c, name: regulation.name, season, regulation, pools: {}, decider: true, drawSeed: BigInt(seedOf(c.seed, 'competitions', `${c.code}:${regulation.name}:${season}`)) });
+      if (!x.created) continue;
+      await linkAward(tx, first.id, from.primeira, x.editionId, 'primeira');
+      await linkAward(tx, second.id, from.segunda, x.editionId, 'segunda');
+      made++;
+    }
   }
   return made;
 }

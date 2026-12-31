@@ -73,7 +73,7 @@ test('copas da Europa: quem falta é real, e as chaves conhecidas saem como fora
 });
 
 /** O mundo padrão e o de todas as ligas: inscritos nas copas nacionais, edições que reabrem em junho e mata-matas entre divisões. */
-for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 46, deciders: 7 }, { leagues: 'all', entered: 474, reopened: 96, deciders: 22 }] as const)
+for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 46, deciders: 7 }, { leagues: 'all', entered: 474, reopened: 106, deciders: 25 }] as const)
 test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: começa no meio da temporada, termina com acesso, queda e mata-mata, e reabre em junho`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Mundo', leagues }), cups = regulations.EUROPE_CUPS.filter((c) => leagues === 'all' || EUROPE.some((e) => e.code === c.code));
   // A tabela do primeiro dia é a real de 30/12/2026, com a punição de pontos.
@@ -117,8 +117,9 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
   assert.deepEqual([await open('2027-06-21'), await open('2027-06-22')], [reopened, 0]);
   const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
   for (const e of EUROPE) {
-    const was = [await members(e.titles[0], '2027'), await members(e.titles[1], '2027')], now = [await members(e.titles[0], '2028'), await members(e.titles[1], '2028')];
-    assert.deepEqual([...now[0]!, ...now[1]!].sort(), [...was[0]!, ...was[1]!].sort(), `${e.code}: os mesmos clubes`);
+    // Com as divisões de baixo, os clubes trocam entre todas elas.
+    const names = leagues === 'all' ? e.titles : e.titles.slice(0, 2), [was, now] = await Promise.all(['2027', '2028'].map((s) => Promise.all(names.map((n) => members(n, s))))) as [string[][], string[][]];
+    assert.deepEqual(now.flat().sort(), was.flat().sort(), `${e.code}: os mesmos clubes`);
     const up = now[0]!.filter((x) => !was[0]!.includes(x)), outcome = (await db.query<{ t: string }>(`SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 AND outcome = 'promoted'`, [await edition(e.titles[1])])).rows.map((r) => r.t);
     const winner = e.playoff && (await db.query<{ t: string; pool: string }>('SELECT e.champion_team_id t, n.pool FROM competitions.edition e JOIN competitions.entry n ON n.edition_id = e.id AND n.team_id = e.champion_team_id WHERE e.id = $1', [await edition(e.playoff.regulation.name)])).rows[0]!;
     assert.deepEqual(up.sort(), [...outcome, ...(winner?.pool === 'segunda' ? [winner.t] : [])].sort(), e.code);
@@ -134,7 +135,8 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
       FROM competitions.edition e JOIN competitions.regulation r ON r.id = e.regulation_id WHERE e.id = $1`, [await edition(now.name, s)])).rows[0]!));
     assert.ok(was!.c && was!.v === 2027 && was!.n === size(now), now.name);
     assert.deepEqual([now2!.v, now2!.n, now2!.c], [2028, size(r), null], now.name);
-    assert.equal((await db.query(`SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND t.category = 'men_first'`, [code])).rowCount,
+    // Onde há terceira divisão no mundo, sobram clubes fora da copa.
+    if (leagues !== 'all' || !EUROPE.find((e) => e.code === code)?.lower) assert.equal((await db.query(`SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND t.category = 'men_first'`, [code])).rowCount,
       code === 'ENG' ? 64 : size(r) + ((EUROPE.find((e) => e.code === code)?.second ?? SINGLE.find((e) => e.code === code)?.second?.league)?.pools['reservas'] ?? 0), now.name);
   }
   // Uefa: 36 clubes em cada torneio, nenhum em dois; cada país com as mesmas vagas; a liga manda, e país sem liga no jogo repete os clubes.
