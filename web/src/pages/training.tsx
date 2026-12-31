@@ -115,14 +115,22 @@ function Results({ teamId }: { teamId: string }) {
         <Panel title={t('training.results')}>
           <div className="presets">{(['month', 'week'] as const).map((k) => <button key={k} type="button" className="btn" aria-pressed={span === k} onClick={() => { setSpan(k); setAll(false); }}>{t(`training.results.${k}`)}</button>)}</div>
           {since === null ? <p>{t('training.results.none')}</p> : <>
+            {/* Uma ideia por bloco, com o número grande; o servidor não separa o que veio do treino do que veio dos jogos. */}
+            <p className="strong">{plan ? t('training.results.chosen', { focus: t(`training.focus.${summary.focus}`), n: plan.intensity }) : t('training.results.focusNow', { focus: t(`training.focus.${summary.focus}`) })}</p>
+            <dl className="month-sums pair">
+              <div><dt>{t('training.results.up')}</dt><dd>{summary.focusImproved}</dd></div>
+              <div data-over={summary.focusDeclined > summary.focusImproved || undefined}><dt>{t('training.results.down')}</dt><dd>{summary.focusDeclined}</dd></div>
+              {played.length > 0 && bench.length > 0 && <>
+                <div><dt>{t('training.results.played', { n: played.length })}</dt><dd>{mean(played)}</dd></div>
+                <div><dt>{t('training.results.benched', { n: bench.length })}</dt><dd>{mean(bench)}</dd></div>
+              </>}
+            </dl>
+            {summary.focusDeclined > summary.focusImproved && <p className="strong">{t('training.results.advice')}</p>}
             <div className="verdict">
               {best && best.net >= SEEN && <p>{t('training.results.best', { name: best.name, n: points.format(best.net) })}</p>}
               <p>{worst && worst.net <= -SEEN ? t('training.results.worst', { name: worst.name, n: points.format(worst.net) }) : t('training.results.nobodyDown')}</p>
-              {/* A escolha ao lado do que aconteceu no período; o servidor não separa o que veio do treino do que veio dos jogos. */}
-              {plan ? <p>{t('training.results.chosen', { focus: t(`training.focus.${summary.focus}`), n: plan.intensity, up: summary.improved, down: summary.declined, focusUp: summary.focusImproved, focusDown: summary.focusDeclined })}</p> : <p>{t('training.results.focusNow', { focus: t(`training.focus.${summary.focus}`) })}</p>}
-              {played.length > 0 && bench.length > 0 && <p>{t('training.results.minutesEffect', { played: played.length, a: mean(played), bench: bench.length, b: mean(bench) })}</p>}
             </div>
-            <p className="hint">{t('training.results.since', { day: i18n.day(since) })}</p>
+            <p className="hint">{t('training.results.since', { day: i18n.day(since) })} {t('training.results.withMatches')}</p>
             {!notable.length && !all && <p>{t('training.results.still')}</p>}
             <ul className="trained">{(all ? rows : notable.slice(0, SHOWN)).map((p) => (
               <li key={p.playerId}>

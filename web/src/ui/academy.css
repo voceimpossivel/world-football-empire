@@ -215,3 +215,4 @@
 }
 [data-short] { color: var(--danger); }
 .deals td[data-ending] { color: var(--busy); font-weight: 700; }
+.month-sums.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
