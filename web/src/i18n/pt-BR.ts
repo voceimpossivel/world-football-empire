@@ -478,6 +478,7 @@ export const ptBR = {
   'competitions.position': 'Posição {n}',
   'competitions.round': 'Fase {n}',
   'competitions.cup.alive': 'na disputa',
+  'competitions.cup.runnerUp': 'Vice-campeão',
   'competitions.cup.eliminated': 'eliminado',
   'competitions.cup.champion': 'campeão',
   'competitions.withoutScore': 'Partidas encerradas sem placar, fora desta tabela: {n}.',

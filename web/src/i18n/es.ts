@@ -479,6 +479,7 @@ export const es: Messages = {
   'competitions.position': 'Posición {n}',
   'competitions.round': 'Ronda {n}',
   'competitions.cup.alive': 'en carrera',
+  'competitions.cup.runnerUp': 'Subcampeón',
   'competitions.cup.eliminated': 'eliminado',
   'competitions.cup.champion': 'campeón',
   'competitions.withoutScore': 'Partidos finalizados sin marcador, fuera de esta tabla: {n}.',
