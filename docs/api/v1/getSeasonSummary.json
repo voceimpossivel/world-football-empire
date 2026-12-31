@@ -198,6 +198,33 @@
           "additionalProperties": false
         }
       },
+      "movement": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "promoted",
+              "relegated"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "qualified": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "topScorer": {
         "anyOf": [
           {
@@ -426,6 +453,8 @@
       "season",
       "over",
       "competitions",
+      "movement",
+      "qualified",
       "topScorer",
       "topAssist",
       "prizes",

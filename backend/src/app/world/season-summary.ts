@@ -1,4 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
+import { conmebolPlacesOf } from './continental.ts';
 import { finishedSeasons } from './season-over.ts';
 
 /**
@@ -7,11 +8,12 @@ import { finishedSeasons } from './season-over.ts';
  */
 export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string, today: string, wanted: string | null, seesMoney: boolean) {
   const team = (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [clubId])).rows[0];
-  if (!team) return { season: null, over: false, competitions: [], topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  const nothing = { over: false, competitions: [], movement: null, qualified: null, topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  if (!team) return { season: null, ...nothing };
   const season = wanted ?? (await tx.query<{ season: string }>(
     `SELECT e.season FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' JOIN competitions.edition e ON e.id = f.edition_id
      WHERE f.universe_id = $1 AND $2 IN (f.home_team_id, f.away_team_id) ORDER BY e.season DESC LIMIT 1`, [universeId, team.id])).rows[0]?.season ?? null;
-  if (season === null) return { season, over: false, competitions: [], topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  if (season === null) return { season, ...nothing };
 
   const competitions = (await tx.query<{
     editionId: string; name: string; format: 'league' | 'cup' | 'staged'; tier: number | null; state: 'scheduled' | 'running' | 'finished'; champion: boolean; teams: number; position: number | null; points: number | null;
@@ -57,18 +59,28 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
     expectation = { expected, position, met: position === null ? null : position <= expected };
   }
 
-  const later = (await tx.query<{ season: string; name: string; tier: number | null; firstGameOn: string | null }>(
-    `SELECT e.season, c.name, c.tier, (SELECT min(f.world_day)::text FROM calendar.fixture f WHERE f.edition_id = e.id AND $1 IN (f.home_team_id, f.away_team_id)) "firstGameOn"
+  const later = (await tx.query<{ season: string; name: string; tier: number | null; continental: boolean; firstGameOn: string | null }>(
+    `SELECT e.season, c.name, c.tier, c.country_id IS NULL "continental", (SELECT min(f.world_day)::text FROM calendar.fixture f WHERE f.edition_id = e.id AND $1 IN (f.home_team_id, f.away_team_id)) "firstGameOn"
      FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id
      WHERE n.team_id = $1 AND e.season > $2 ORDER BY e.season, (c.tier IS NOT NULL) DESC, e.id`, [team.id, season])).rows;
   const [done] = await finishedSeasons(tx, universeId, today, clubId);
   const over = later.length > 0 || done?.season === Number(season);
   const nextSeason = later[0]?.season ?? String(Number(season) + 1);
+  const following = later.filter((l) => l.season === nextSeason);
+  // Vaga continental: o que já está inscrito; antes disso, só onde dá para calcular (Conmebol).
+  let qualified: string[] | null = null;
+  if (following.length) qualified = following.filter((l) => l.continental).map((l) => l.name);
+  else if (over) {
+    const code = (await tx.query<{ code: string }>('SELECT y.code FROM clubs.club k JOIN world.country y ON y.id = k.country_id WHERE k.id = $1', [clubId])).rows[0]!.code;
+    qualified = await conmebolPlacesOf(tx, universeId, season, team.id, code);
+  }
   return {
     season, over,
-    competitions,
+    competitions, qualified,
+    // Acesso e queda saem da liga nacional.
+    movement: competitions.find((c) => c.outcome !== null)?.outcome ?? null,
     topScorer: await best('goals'), topAssist: await best('assists'), prizes, expectation,
     // Antes de a temporada seguinte ser montada não há lista de competições: só o dia em que ela começa.
-    next: over ? { season: nextSeason, startsOn: done?.resumesOn ?? later.flatMap((l) => l.firstGameOn ?? []).sort()[0] ?? null, competitions: later.filter((l) => l.season === nextSeason).map(({ season: _, ...l }) => l) } : null,
+    next: over ? { season: nextSeason, startsOn: done?.resumesOn ?? later.flatMap((l) => l.firstGameOn ?? []).sort()[0] ?? null, competitions: following.map(({ season: _, continental: __, ...l }) => l) } : null,
   };
 }

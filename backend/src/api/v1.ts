@@ -377,6 +377,10 @@ export const SeasonSummary = z.strictObject({
     /** Em copa, a última fase de mata-mata que a equipe alcançou. */
     lastRound: z.int().positive().nullable(), played: count, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count,
   })),
+  /** Subiu ou caiu de divisão; nulo se ficou ou se a liga não acabou. */
+  movement: z.enum(['promoted', 'relegated']).nullable(),
+  /** Torneios continentais do ano seguinte; vazio se não se classificou, nulo se ainda não se sabe. */
+  qualified: z.array(z.string()).nullable(),
   topScorer: z.strictObject({ playerId: id, name: z.string(), total: count }).nullable(), topAssist: z.strictObject({ playerId: id, name: z.string(), total: count }).nullable(),
   /** Nulo para quem não vê as finanças do clube. */
   prizes: z.strictObject({ totalCents: cents, items: z.array(z.strictObject({ day, description: z.string(), cents })) }).nullable(),

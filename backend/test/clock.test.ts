@@ -63,6 +63,8 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
   const cupLine = sum.competitions.find((c) => c.editionId === won!.edition)!, league = sum.competitions.find((c) => c.tier !== null)!;
   assert.deepEqual([sum.over, cupLine.champion, cupLine.won + cupLine.drawn + cupLine.lost, sum.next!.season], [true, true, cupLine.played, '2028']);
   assert.ok(league.position !== null && sum.expectation!.position === league.position && sum.expectation!.met === (league.position <= sum.expectation!.expected));
+  // Mundo sem torneio continental: com o ano seguinte montado, a lista é vazia, não desconhecida.
+  assert.deepEqual([sum.qualified, sum.movement], [[], league.outcome]);
   assert.ok(BigInt(sum.prizes!.totalCents) > 0n && sum.next!.competitions.length > 0 && sum.next!.startsOn! >= '2028-01-01');
   assert.equal((await inTx(a, (tx) => seasonSummaryOf(tx, ua.universeId, won!.club, '2028-02-02', null, false))).prizes, null);
   assert.deepEqual(await inTx(a, (tx) => balanceDrift(tx)), []);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
-import { openNextContinental, openNextRecopa } from '../src/app/world/continental.ts';
+import { conmebolPlacesOf, openNextContinental, openNextRecopa } from '../src/app/world/continental.ts';
 import { openNextCups, openNextDivisions, windowOf } from '../src/app/world/divisions.ts';
 import { closeMonth } from '../src/app/world/finance.ts';
 import { editionStandings } from '../src/app/reads.ts';
@@ -65,6 +65,11 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
      FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id WHERE c.country_id IS NULL AND c.name NOT LIKE '%UEFA' AND c.name NOT IN (${NATIONS_SQL}) AND e.season = $1 ORDER BY c.name`, [season])).rows;
   assert.deepEqual((await cups('2027')).map((x) => [x.name, x.state, x.pools, x.feeds]), [
     ['Copa Libertadores', 'finished', { grupos: 28, fase2: 13, fase1: 6 }, 0], ['Copa Sul-Americana', 'finished', { grupos: 12, fase1: 32, libertadores_fase3: 4, libertadores_terceiros: 8 }, 2], ['Recopa Sul-Americana', 'finished', { campeoes: 2 }, 0]]);
+  // O resumo da temporada promete a vaga antes de as copas serem montadas: tem de ser a mesma que sai depois.
+  const { rows: top } = await db.query<{ team: string }>(
+    `SELECT s.team_id team FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id AND e.season = '2027' JOIN competitions.competition c ON c.id = e.competition_id AND c.tier = 1 AND c.category = 'men_first'
+     JOIN world.country k ON k.id = c.country_id WHERE k.code = 'BRA' ORDER BY s.position`);
+  const promised = await inTx(db, async (tx) => { const out: string[][] = []; for (const x of top) out.push((await conmebolPlacesOf(tx, ask.universeId, '2027', x.team, 'BRA'))!); return out; });
   assert.deepEqual([await inTx(db, (tx) => openNextContinental(tx, ask)), await inTx(db, (tx) => openNextContinental(tx, ask))], [2, 0]);
   assert.deepEqual([await inTx(db, (tx) => openNextRecopa(tx, ask)), await inTx(db, (tx) => openNextRecopa(tx, ask))], [1, 0]);
   // Brasil, sem contar os campeões das duas copas: os primeiros da Série A vão aos grupos, e o vice da Copa do Brasil começa na fase 2, a não ser que a colocação na liga já o leve aos grupos.
@@ -75,6 +80,11 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
      FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
        LEFT JOIN (competitions.final_standing s JOIN competitions.edition g ON g.id = s.edition_id AND g.season = '2027' JOIN competitions.competition l ON l.id = g.competition_id AND l.tier = 1 AND l.category = 'men_first' JOIN world.country k ON k.id = l.country_id AND k.code = 'BRA') ON s.team_id = x.team_id
      WHERE c.name = 'Copa Libertadores' AND e.season = '2028' AND x.country = 'BRA' ORDER BY s.position`);
+  const entered = await inTx(db, async (tx) => { const out: string[][] = []; for (const x of top) out.push((await tx.query<{ name: string }>(
+    `SELECT c.name FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id AND e.season = '2028' JOIN competitions.competition c ON c.id = e.competition_id AND c.country_id IS NULL
+     WHERE n.team_id = $1 AND c.name IN ('Copa Libertadores', 'Copa Sul-Americana') ORDER BY c.name`, [x.team])).rows.map((r) => r.name)); return out; });
+  assert.deepEqual(promised, entered);
+  assert.ok(promised.some((p) => p[0] === 'Copa Libertadores') && promised.some((p) => !p.length));
   assert.equal(brazil.filter((b) => b.cup).length, 1);
   t.diagnostic(JSON.stringify(brazil));
   const byPlace = brazil.filter((b) => !b.cup && !b.holder), direct = byPlace.filter((b) => b.pool === 'grupos'), early = byPlace.filter((b) => b.pool === 'fase2');
