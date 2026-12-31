@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import type { Db } from '../src/platform/db.ts';
 import { inTx } from '../src/platform/db.ts';
 import { EngineSession, type EngineInput } from '../src/modules/engine/contract.ts';
-import { completeMatch, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
+import { completeMatch, concludeNow, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
 import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { freshDb, seed } from './support.ts';
@@ -60,6 +60,28 @@ test('partida ao vivo dá o mesmo resultado que o registro refeito, e limpa o qu
   assert.deepEqual([await count(db, 'checkpoint'), await count(db, 'live')], [0, 0]);
   const applied = await db.query(`SELECT 1 FROM matches.match_event WHERE type = 'command_applied'`);
   assert.equal(applied.rowCount, 41);
+});
+
+test('terminar agora no meio dá o mesmo placar e os mesmos lances de quem vê até o fim', async (t) => {
+  const play = async (skip: boolean) => {
+    const { db, s } = await setup(t);
+    const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+    await live.advanceTo(1003);
+    await live.submit(order(s, 70));
+    await live.advanceTo(3000);
+    await live.submit(order(s, 20, 1));
+    await live.advanceTo(3700);
+    if (skip) await concludeNow(db, s.match);
+    else { await live.advanceTo(1e9); await live.finish(); }
+    await live.stop();
+    const match = (await db.query('SELECT status, final_hash, home_score, away_score FROM matches.match')).rows[0];
+    const events = (await db.query('SELECT tick, type, side, detail FROM matches.match_event ORDER BY ordinal')).rows;
+    assert.equal((await verifyReplay(db, s.match)).ok, true);
+    return { match, events };
+  };
+  const seen = await play(false), skipped = await play(true);
+  assert.equal(skipped.match.status, 'completed');
+  assert.deepEqual(skipped, seen);
 });
 
 test('servidor morto com SIGKILL: retomada não perde ordem confirmada nem reescreve o que foi mostrado', async (t) => {

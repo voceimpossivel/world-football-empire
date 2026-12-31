@@ -49,7 +49,7 @@ function Matches({ club }: { club: Club }) {
 }
 
 function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
-  const { i18n: { t }, say } = useUi();
+  const { i18n: { t, day }, say } = useUi();
   const { reloadClubs } = useMe();
   const [asking, ask] = useState(false);
   const { busy, error, run, clear } = useAction();
@@ -59,9 +59,28 @@ function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
   };
   return (
     <>
-      <div className="actions"><Button kind="primary" onClick={() => ask(true)}>{t('claim.action')}</Button></div>
+      {club.claimFrom && <p>{t('claim.wait', { day: day(club.claimFrom) })}</p>}
+      <div className="actions"><Button kind="primary" disabled={club.claimFrom !== null} onClick={() => ask(true)}>{t('claim.action')}</Button></div>
       {asking && <Confirm title={t('claim.title', { club: club.name })} action={t('claim.confirm')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('claim.explain')}</p></Confirm>}
     </>
+  );
+}
+
+/** O elenco de um clube que não é o meu: é por ele que se chega ao atleta para fazer uma proposta. */
+function Roster({ teams }: { teams: Club['teams'] }) {
+  const teamId = teams.find((x) => x.category === 'men_first')?.id;
+  return teamId ? <Players teamId={teamId} /> : null;
+}
+function Players({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH);
+  return (
+    <Panel title={t('section.squad')}>
+      <Loaded query={query}>{(d) => (
+        <ul className="club-roster">{d.players.map((p) => <li key={p.playerId}><Link to={href.player(p.playerId)}>{p.name}</Link><span className="hint">{i18n.code('position', p.position)}</span></li>)}</ul>
+      )}</Loaded>
+    </Panel>
   );
 }
 
@@ -97,6 +116,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
       {canOpen(mine, 'daily') && <RoomAsks club={club} />}
       {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
       <Pulse club={club} permissions={mine?.permissions ?? []} />
+      {!mine && <Roster teams={club.teams} />}
       <NextOf club={club} />
       <div className="dash"><div className="stack"><Matches club={club} /></div><div className="stack"><MiniTable club={club} /><Headlines club={club} /></div></div>
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}
