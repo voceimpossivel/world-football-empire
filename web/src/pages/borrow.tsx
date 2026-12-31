@@ -49,11 +49,11 @@ function Ask({ clubId, x, reload, onClose }: { clubId: string; x: Guest; reload:
 }
 
 /** O que já pedi a outras pessoas, e a resposta que veio. */
-function Sent({ asked, today }: { asked: Asked[]; today: string }) {
+function Sent({ asked, today, untitled }: { asked: Asked[]; today: string; untitled?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
-    <section className="career-part"><h3>{t('ask.sentTitle')}</h3>
+    <section className="career-part">{!untitled && <h3>{t('ask.sentTitle')}</h3>}
       <ul className="prospects">{asked.map((x) => (
         <li key={x.requestId} className="prospect">
           <div className="prospect-who">
@@ -66,6 +66,13 @@ function Sent({ asked, today }: { asked: Asked[]; today: string }) {
       ))}</ul>
     </section>
   );
+}
+
+/** Os meus pedidos de empréstimo, também junto das propostas. Sem pedido, não ocupa a tela. */
+export function LoanAsks({ clubId }: { clubId: string }) {
+  const { i18n: { t } } = useUi();
+  const d = useQuery('getLoanMarket', { params: { clubId } }, WORLD_REFRESH).data;
+  return d?.asked.length ? <Panel title={t('ask.sentTitle')}><Sent untitled asked={d.asked} today={d.currentDay} /></Panel> : null;
 }
 
 function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Guest; d: Market; reload: () => Promise<unknown>; onDone: () => Promise<unknown>; onClose: () => void }) {

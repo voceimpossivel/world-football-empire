@@ -552,6 +552,8 @@ export const Negotiation = z.strictObject({
   openedOn: day, expiresOn: day, closedOn: day.nullable(), closeReason: reason.nullable(),
   /** O vendedor não ouve propostas novas do comprador até este dia. */
   blockedUntil: day.nullable(),
+  // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O salário que o convence só o comprador vê.
+  athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
   // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
   history: z.array(z.strictObject({
     day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),

@@ -100,6 +100,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.equal(ok.status, 201);
     assert.deepEqual([ok.body['role'], ok.body['state'], ok.body['awaiting'], ok.body['version'], ok.body['expiresOn'], ok.body['contractEndsOn']], ['buyer', 'open', 'seller', 1, '2027-01-17', '2029-12-31']);
     assert.equal((await post(offer(target!))).body['code'], 'already_negotiating');
+    assert.equal(ok.body['athlete'], null, 'clube da IA responde sozinho');
     const answer = `/v1/clubs/${mine}/transfers/${ok.body['id']}/answer`, say = (body: unknown, who: keyof typeof tokens = 'owner', path = answer) => x.call('POST', path, { token: tokens[who], body });
     assert.equal((await say({ version: 1, action: 'accept' })).body['code'], 'not_your_turn');
     assert.equal((await say({ version: 1, action: 'accept' }, 'rival', `/v1/clubs/${theirs}/transfers/${ok.body['id']}/answer`)).body['code'], 'negotiation_not_found', 'quem não é parte nem sabe que ela existe');
@@ -117,6 +118,10 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const n = await proposeTransfer(db, user, mine, offer(p!, { feeCents: String(min) }));
     const seen = (await listNegotiations(db, other, theirs, { limit: 10 })).negotiations[0]!;
     assert.deepEqual([seen.id, seen.role, seen.wageCentsMonth, seen.contractEndsOn, seen.history[0]!.wageCentsMonth], [n.id, 'seller', null, null, null], 'o vendedor não vê o salário oferecido');
+    // Antes de acertar o preço, os dois sabem se o atleta iria; o salário que o convence é só do comprador, e é o da busca.
+    const asked = (await listNegotiations(db, user, mine, { limit: 1 })).negotiations[0]!.athlete!, target = (await transferTargets(db, user, mine, { name: p!.name, limit: 100 })).players.find((y) => y.id === p!.id)!;
+    assert.deepEqual([asked.interest, asked.why, asked.wageCentsMonth], [target.interest, target.why, target.guideWageCentsMonth]);
+    assert.deepEqual(seen.athlete, { interest: asked.interest, why: asked.why, wageCentsMonth: null });
     await assert.rejects(answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: '1', wageCentsMonth: '5' }), code('invalid_request', 'wageCentsMonth'));
     await assert.rejects(answerTransfer(db, other, theirs, n.id, { version: 1, action: 'withdraw' }), code('invalid_request', 'action'));
     assert.equal((await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: String(agreed) })).version, 2);

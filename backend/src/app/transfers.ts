@@ -25,8 +25,29 @@ async function viewer(tx: Tx, userId: string, clubId: string): Promise<{ univers
   return { universeId: c.universeId, day: c.currentDay, name: c.name, canNegotiate: can.includes('transfers.negotiate') };
 }
 
+/**
+ * Entre duas pessoas, o que o atleta diria hoje ao comprador, antes de os clubes perderem tempo acertando um preço. É a conta da busca do mercado.
+ * Só conversa aberta entre clubes de pessoas, com o atleta ainda no vendedor: a IA responde sozinha quando o dia fecha.
+ */
+async function athletes(tx: Tx, day: string, list: readonly Negotiation[]) {
+  const found = new Map<string, ReturnType<typeof sound>>(), open = list.filter((n) => n.state === 'open');
+  if (!open.length) return found;
+  const universeId = (await clubHeads(tx, [open[0]!.buyerClubId]))[0]!.universeId;
+  const clubs = await marketClubs(tx, universeId, false), both = open.filter((n) => clubs.get(n.buyerClubId)?.control === 'human' && clubs.get(n.sellerClubId)?.control === 'human');
+  if (!both.length) return found;
+  const all = await marketPlayers(tx, universeId, day, null, [...new Set(both.map((n) => n.sellerClubId))]);
+  const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [universeId])).rows[0]!;
+  const most = Number(await wageCeiling(tx, universeId, day)), year = Number(day.slice(0, 4));
+  for (const n of both) {
+    const p = all.find((x) => x.id === n.playerId && x.clubId === n.sellerClubId);
+    if (p) found.set(n.id, sound(seed, year, p, clubs.get(p.clubId)!, all.filter((x) => x.clubId === p.clubId && x.position === p.position), clubs.get(n.buyerClubId)!, most));
+  }
+  return found;
+}
+
 /** O que cada lado pode ver: salário e prazo oferecidos ao atleta, e o que ele pediu, são assunto só do comprador. */
 async function views(tx: Tx, clubId: string, day: string, list: readonly Negotiation[]) {
+  const answers = await athletes(tx, day, list);
   const other = (n: Negotiation) => (n.buyerClubId === clubId ? n.sellerClubId : n.buyerClubId);
   const clubs = new Map((await clubHeads(tx, [...new Set(list.map(other))])).map((c) => [c.id, c]));
   const people = new Map((await playersOn(tx, [...new Set(list.map((n) => n.playerId))], day)).map((p) => [p.id, p]));
@@ -39,6 +60,8 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
       /** O vendedor não ouve propostas novas do comprador até este dia. */
       blockedUntil: doors.get(`${n.buyerClubId}/${n.sellerClubId}`) ?? null,
+      // O salário que o convence é assunto de quem compra; se ele vai ou não, os dois sabem.
+      athlete: answers.has(n.id) ? { interest: answers.get(n.id)!.interest, why: answers.get(n.id)!.why, wageCentsMonth: buying ? String(answers.get(n.id)!.ask) : null } : null,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
       history: moves.filter((m) => m.negotiationId === n.id).map((m) => ({
         day: m.madeOn, side: m.side, kind: m.kind, feeCents: m.feeCents, wageCentsMonth: buying ? m.wageCentsMonth : null, reason: m.reason,
