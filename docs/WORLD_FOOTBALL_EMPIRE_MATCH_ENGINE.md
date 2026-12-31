@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.17.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.18.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -226,23 +226,21 @@ O acerto real fica perto de 80% (sem fonte conferida): ainda falta. As finaliza�
 | Goleadas, Premier League | 1,3% | 3,2% | 2,1% |
 | Zebra com 6 ou mais de força a menos, Premier League | 14% | 16% | 19% |
 
-**Quem goleia administra mais (regras 15).** O recuo por gol de vantagem dobrou (kEase de 0,015 para 0,03) e a diferença de força voltou a pesar como antes das regras 14 (kGap 0,66).
+**Pé preferido e passe (regras 16, estado 6).** O atleta leva à partida o pé da ficha (`foot`: -1, 1 ou 0). Com a bola rolando, baixa, e do lado do pé ruim, o erro de passe, chute e chutão cresce até 35% conforme a pressa; com tempo ele ajeita. Bola parada e cabeçada não mudam. O erro do passe caiu um quinto e o da finalização subiu um pouco, para os gols não dispararem. As regras 15 não entraram no jogo.
 
-| Medida | Regras 14 | Regras 15 |
+| Medida (± é a margem de 2 erros padrão) | No jogo (regras 14) | Regras 16 |
 |---|---|---|
-| Série A, 4 temporadas: goleadas (5 ou mais) | 1,8% | 1,2% |
-| Série A: gols por jogo | 2,50 | 2,52 |
-| Série A: favorito vence | 48,0% | 50,1% |
-| Série A: favorito com 9 pontos de força a mais | 58,6% | 62,0% |
-| Série A: campeão e lanterna (pontos) | 78 e 30 | 82 e 24 |
-| Três séries, 2 temporadas: favorito vence | 48,2% e 46,2% | 48,4% e 45,0% |
-| Série B: gols / goleadas | 2,34 e 2,44 / 2,0% e 1,5% | 2,38 e 2,25 / 0,5% e 0,0% |
-| Série D: gols / goleadas | 2,52 e 2,50 / 1,0% e 0,5% | 2,42 e 2,40 / 0,5% e 0,5% |
-| Premier League, 380 jogos: gols / goleadas | 2,46 / 2,1% | 2,38 / 1,1% |
-| Premier League: zebra com 6 ou mais de força a menos | 19% | 16% |
-| Acerto de passe | 73% | 73% (mesmo erro de passe) |
+| Acerto de passe, times iguais, 80 jogos | 73,1% | cerca de 74% |
+| Série A, 8 temporadas: gols | 2,56 ± 0,08 | 2,44 ± 0,02 |
+| Série A: goleadas (5 ou mais) | 1,7% ± 0,4 | 1,8% ± 0,5 |
+| Série A: favorito vence | 48,3% ± 1,7 | 47,4% ± 2,0 |
+| Série A: campeão / lanterna | 80 ± 5 / 29 ± 3 | 80 ± 2 / 27 ± 5 |
+| Série B, 4 temporadas: gols / goleadas / favorito | 2,34 / 1,9% / 40,4% | 2,30 / 0,9% / 43,4% |
+| Série D, 4 temporadas: gols / goleadas / favorito | 2,44 / 0,6% / 45,0% | 2,41 / 1,1% / 40,9% |
+| Premier League, 380 jogos: gols / goleadas / zebra | 2,46 / 2,1% / 19% | 2,42 / 2,4% / 16% |
+| Posse no teste do motor: parada / longa / sem corte (limites 60 / 41 / 57) | 37 / 14 / 39 | 43 / 14 / 43 |
 
-Somando as três séries, o favorito não vence mais do que antes: o ganho dele aparece só na Série A. O campeão da Série A passou um pouco da faixa de 75 a 80 pontos.
+Na medida do pé, as entradas guardadas não têm o dado: usei 73% destros, 24% canhotos e 3% dos dois, sorteados por atleta. Com poucas temporadas (séries B e D, Premier League) as diferenças são do tamanho do ruído.
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 
