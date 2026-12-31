@@ -1490,7 +1490,7 @@ export const es: Messages = {
   'live.bar.tactics': 'Táctica',
   'coach.possession': 'Posesión',
   'coach.tired': 'Sin aire',
-  'coach.legs': 'Más cansados: {names}.',
+  'coach.legs': 'Con menos aire: {names}.',
   'coach.break': 'Resumen del descanso',
   'coach.clock': 'Descanso',
   'coach.attention': 'Necesita tu atención',

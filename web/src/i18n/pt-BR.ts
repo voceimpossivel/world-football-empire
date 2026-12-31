@@ -1489,7 +1489,7 @@ export const ptBR = {
   'live.bar.tactics': 'Tática',
   'coach.possession': 'Posse de bola',
   'coach.tired': 'Sem fôlego',
-  'coach.legs': 'Mais cansados: {names}.',
+  'coach.legs': 'Com menos fôlego: {names}.',
   'coach.break': 'Resumo do intervalo',
   'coach.clock': 'Intervalo',
   'coach.attention': 'Pede sua atenção',

@@ -43,7 +43,7 @@ export function CoachCall({ match, events, stats, event, mine, stopped, hold, go
           </table>
           {stopped && <p className="hint">{t('coach.stopped')}</p>}
           {hold ? <p className="hint">{t('coach.held', { seconds: hold })}</p> : null}
-          {tired.length > 0 && <p className="hint">{t('coach.legs', { names: listed(tired.slice(0, 3)) })}</p>}
+          {tired[0] && tired[0].energy < 100 && <p className="hint">{t('coach.legs', { names: listed(tired.filter((p) => p.energy < 100).slice(0, 3)) })}</p>}
           {booked.length > 0 && <p className="hint">{t('coach.booked', { names: booked.join(', ') })}</p>}
         </>
       ) : <p className="hint">{event ? t(`coach.${event.type as (typeof ASKS)[number]}`) : listed(tired.filter((p) => p.energy < SPENT))}</p>}
