@@ -11,7 +11,7 @@ import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { renewContract, signFreeAgent } from '../src/app/contracts.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { acceptInvite, inviteMember, removeRole } from '../src/app/club-roles.ts';
-import { currentWindow, negotiation } from '../src/modules/transfers/contract.ts';
+import { currentWindow, negotiation, propose } from '../src/modules/transfers/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
 import { inTx, migrate, type Db, type Tx } from '../src/platform/db.ts';
@@ -65,7 +65,7 @@ test('ninguém fica dos dois lados de uma negociação', async (t) => {
   });
 
   await t.test('largar o clube encerra as conversas dele, e outro clube do universo só depois da carência', async () => {
-    const spare = of(third)[0]!, n = await proposeTransfer(db, me, mine, offer(spare, 'ai')), free = order[4]!;
+    const free = order[4]!, spare = of(mine)[7]!, n = await inTx(db, async (tx) => propose(tx, { universeId: u, playerId: spare.id, sellerClubId: mine, buyerClubId: order[4]!, windowCode: 'preseason', openedOn: '2027-01-10', expiresOn: '2027-01-14', toCategory: 'men_first', control: 'ai', feeCents: 100_000n, wageCentsMonth: BigInt(spare.wage), contractUntil: '2030-01-01' }));
     const among = await one<number>(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open' AND NOT (buyer_club_id = $1 OR seller_club_id = $1)`, [mine]);
     await releaseClub(db, me, mine);
     const after = (await negotiation(db, n.id))!;

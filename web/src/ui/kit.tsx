@@ -129,6 +129,8 @@ export function useErrorText(): (e: unknown) => string {
       const wage = field('wage');
       if (wage) why.push(t('error.why.wage', { value: money(wage) }));
       if (e.code === 'idol_unavailable') why.push(...e.fields.map((f) => code('error.why', f)));
+      const until = field('until');
+      if (until) why.push(t('error.why.until', { day: day(until) }));
       if (again) why.push(t('error.why.retryOn', { day: day(again) }));
       if (e.code === 'wage_limit' && most) why.push(t('error.why.upTo', { max: money(most) }));
       if (e.code === 'pair_limit' && most) why.push(t('error.why.pairs', { n: Number(most) }));
