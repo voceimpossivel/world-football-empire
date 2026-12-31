@@ -2471,6 +2471,7 @@ export const en: Messages = {
   'worlds.movesAt': 'With no answer, the day moves on {when}, real time.',
   'worlds.bar': "Progress of {name}",
   'worlds.nameAuto': 'Friends league',
+  'worlds.soloNameAuto': 'My career',
   'worlds.yourNameHint': 'This is how friends see you. 3 to 24 letters, numbers, _ or -, no spaces.',
   'worlds.yourName': 'Your name in the game',
   'time.solo': 'Solo game',
