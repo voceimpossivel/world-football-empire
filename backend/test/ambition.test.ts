@@ -45,14 +45,17 @@ test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o
   const base: LastYearFacts = { seasonAge: 26, level: 70, reputation: merit(70), rank: 8, share: .8, wageRatio: 1, morale: 0, behind: 0, calm: .5 };
   // Clube do tamanho dele, jogando e bem pago: nada pesa o bastante.
   assert.equal(lastYear(base, true).state, 'calm');
-  const sits = { ...base, share: .1 };
-  assert.deepEqual(lastYear(sits, true), { state: 'demands', gripes: ['bigger', 'bench'] });
+  // Encostado: o titular cobra com menos da metade dos minutos, o reserva só quando quase não entra.
+  assert.deepEqual(lastYear({ ...base, share: .2 }, true), { state: 'leaves', gripes: ['bigger', 'bench'] });
+  assert.equal(lastYear({ ...base, rank: 15, share: .2, level: 55, reputation: 70 }, true).state, 'calm');
+  assert.equal(lastYear({ ...base, rank: 25, share: 0, level: 55, reputation: 70, calm: .2 }, true).state, 'leaves');
+  const sits = { ...base, level: 60, reputation: 75, share: .2 };
+  assert.deepEqual(lastYear(sits, true), { state: 'demands', gripes: ['bench'] });
   assert.equal(lastYear({ ...sits, wageRatio: .5 }, true).state, 'leaves');
   // Antes de julho só recusa quem acumulou muita queixa.
   assert.equal(lastYear({ ...sits, wageRatio: .5 }, false).state, 'calm');
   assert.equal(lastYear({ ...sits, wageRatio: .5, morale: -.5, rank: LAST_YEAR.star }, false).state, 'leaves');
-  // Fora do grupo que disputa, da idade, ou sem queixa nenhuma.
-  assert.equal(lastYear({ ...sits, rank: LAST_YEAR.core + 1 }, true).state, 'calm');
+  // Fora da idade, ou sem queixa nenhuma.
   assert.equal(lastYear({ ...sits, seasonAge: 19 }, true).state, 'calm');
   assert.equal(lastYear({ ...base, reputation: 99, rank: 1, calm: 0 }, true).state, 'calm');
 });
