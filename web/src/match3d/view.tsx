@@ -95,24 +95,27 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
 }
 
 const BEFORE = 7 * TICKS, AFTER = 4 * TICKS;
+/** Lances que vale a pena rever durante a partida. */
+const MOMENTS = new Set(['goal', 'save', 'woodwork', 'yellow_card', 'red_card']);
 export function LiveView({ match, live, feed }: { match: Match; live: Live; feed: LiveFeed }) {
-  const { i18n: { t } } = useUi();
+  const { i18n } = useUi();
+  const { t } = i18n;
   const view = useViewer({ match, pitch: feed.pitch!, track: feed.track, ready: (v) => { v.live = true; v.speed = feed.speed; } });
   const { viewer, status } = view;
   const [until, setUntil] = useState<number | null>(null);
-  const goal = live.events.findLast((e) => e.type === 'goal');
+  const moment = live.events.findLast((e) => MOMENTS.has(e.type));
   const back = useCallback(() => { if (viewer) { viewer.live = true; viewer.speed = feed.speed; viewer.cut(); } setUntil(null); }, [viewer, feed]);
   useEffect(() => { if (viewer && until === null) viewer.speed = live.speed; }, [viewer, live.speed, until]);
   // Visto o gol, volta sozinho para o que está acontecendo. Também se o servidor desfez esse trecho.
   useEffect(() => { if (until !== null && (status.tick >= until || feed.track.reach(status.tick) === null)) back(); }, [until, status, feed, back]);
-  const seen = goal !== undefined && feed.track.first <= goal.tick - BEFORE / 2 && status.tick >= goal.tick;
+  const seen = moment !== undefined && feed.track.first <= moment.tick - BEFORE / 2 && status.tick >= moment.tick;
   const again = () => {
-    if (!viewer || !goal) return;
-    viewer.live = false; viewer.playing = true; viewer.speed = 1; viewer.seek(Math.max(feed.track.first, goal.tick - BEFORE));
-    setUntil(goal.tick + AFTER);
+    if (!viewer || !moment) return;
+    viewer.live = false; viewer.playing = true; viewer.speed = 1; viewer.seek(Math.max(feed.track.first, moment.tick - BEFORE));
+    setUntil(moment.tick + AFTER);
   };
   return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} controls={
-    until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={again}>{t('pitch.again')}</Button>
+    until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={again}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }
 

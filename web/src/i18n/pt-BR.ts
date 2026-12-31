@@ -409,7 +409,7 @@ export const ptBR = {
   'pitch.more': 'Mais opções',
   'pitch.full': 'Tela cheia',
   'pitch.exitFull': 'Sair da tela cheia',
-  'pitch.again': 'Rever o último gol',
+  'pitch.again': 'Rever: {lance}',
   'pitch.back': 'Voltar ao vivo',
   'pitch.replay': 'repetição',
   'pitch.play': 'Continuar',

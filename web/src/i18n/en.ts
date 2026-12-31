@@ -410,7 +410,7 @@ export const en: Messages = {
   'pitch.more': 'More options',
   'pitch.full': 'Full screen',
   'pitch.exitFull': 'Exit full screen',
-  'pitch.again': 'Replay the last goal',
+  'pitch.again': 'Watch again: {lance}',
   'pitch.back': 'Back to live',
   'pitch.replay': 'replay',
   'pitch.play': 'Play',
