@@ -12,8 +12,15 @@ type Campaign = Summary['competitions'][number];
 /** Onde o clube terminou. Sem resultado que o servidor conheça, não se inventa um. */
 function Verdict({ c }: { c: Campaign }) {
   const { i18n: { t } } = useUi();
-  const text = c.champion ? t('summary.champion') : c.position !== null ? t('summary.place', { n: c.position, total: c.teams }) : c.state !== 'finished' ? t('summary.running') : c.lastRound !== null ? t('summary.out', { n: c.lastRound }) : t('summary.played');
+  const text = c.champion ? t('summary.champion') : c.position !== null ? t('summary.place', { n: c.position, total: c.teams }) : c.state !== 'finished' ? t('summary.running') : c.lastRound === 1 ? t('summary.outFirst') : c.lastRound !== null ? t('summary.out', { n: c.lastRound }) : t('summary.played');
   return <strong className="verdict" data-champion={c.champion || undefined}>{text}{c.outcome && `, ${t(`summary.${c.outcome}`)}`}</strong>;
+}
+
+/** "6 jogos: 2 vitórias, 0 empates…", com cada palavra no singular quando é um. */
+function Record({ c }: { c: Campaign }) {
+  const { i18n: { t } } = useUi();
+  const count = (n: number, what: 'games' | 'wins' | 'draws' | 'losses') => t(n === 1 ? `summary.${what}.one` : `summary.${what}`, { n });
+  return <span className="hint">{t('summary.record', { games: count(c.played, 'games'), wins: count(c.won, 'wins'), draws: count(c.drawn, 'draws'), losses: count(c.lost, 'losses'), for: c.goalsFor, against: c.goalsAgainst })}</span>;
 }
 
 function Body({ s }: { s: Summary }) {
@@ -27,14 +34,14 @@ function Body({ s }: { s: Summary }) {
         <li key={c.editionId}>
           <Link to={href.edition(c.editionId)}>{c.name}</Link>
           <Verdict c={c} />
-          <span className="hint">{t('summary.record', { played: c.played, won: c.won, drawn: c.drawn, lost: c.lost, for: c.goalsFor, against: c.goalsAgainst })}</span>
+          <Record c={c} />
         </li>
       ))}</ul>
       <dl className="summary-facts">
         {e && e.met !== null && <div data-met={e.met}><dt>{t('summary.goal')}</dt><dd>{t(e.met ? 'summary.met' : 'summary.missed')}<span className="hint">{t('summary.goalHint', { expected: e.expected, position: e.position! })}</span></dd></div>}
         {leader(s.topScorer, t('summary.topScorer'), 'summary.goals')}
         {leader(s.topAssist, t('summary.topAssist'), 'summary.assists')}
-        {s.prizes && <div><dt>{t('summary.prizes')}</dt><dd>{i18n.money(s.prizes.totalCents)}{s.prizes.items.map((p) => <span key={`${p.day}${p.description}`} className="hint">{p.description}: {i18n.money(p.cents)}</span>)}</dd></div>}
+        {s.prizes && <div><dt>{t('summary.prizes')}</dt><dd>{i18n.money(s.prizes.totalCents)}{/* Com um prêmio só, o valor já está em cima: repeti-lo não diz nada. */s.prizes.items.map((p) => <span key={`${p.day}${p.description}`} className="hint">{p.description}{s.prizes!.items.length > 1 && `: ${i18n.money(p.cents)}`}</span>)}</dd></div>}
       </dl>
       {s.next && (
         <section className="career-part">
