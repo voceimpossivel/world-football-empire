@@ -21,6 +21,11 @@ Câmbio: PTAX de 29/12/2026 (US$ 1 = R$ 5,6797; € 1 = R$ 6,0546); libra pela p
 | Liga dos Campeões da AFC | 2026–27 | [Regulamento da AFC](https://assets.the-afc.com/downloads/tournament-regulations/Amended-ACL-Elite-26-27-Competition-Regulations-Apr28upd.pdf), artigos 52 e 53 |
 | Liga dos Campeões e Copa da Confederação da CAF | desde 2025–26 | [Pan-Africa Football](https://panafricafootball.com/article/caf-approves-new-increase-in-prize-money-for-teams-in-champions-league-and-confederation-cup) |
 | Copa Intercontinental | edição anterior (a de 2026 não foi publicada) | [MKT Esportivo](https://www.mktesportivo.com/2026/12/qual-a-premiacao-em-dinheiro-da-copa-intercontinental-2026/) |
+| Segunda Liga dos Campeões da AFC | desde 2024–25 | [Khel Now](https://khelnow.com/football/indian-football-afc-announce-afc-champions-league-two-prize-money-202406) |
+| Copa dos Campeões da Concacaf (só o título) | 2026 | [Bolavip](https://bolavip.com/en/soccer/concacaf-champions-cup-prize-money) |
+| Recopa Sul-Americana | 2026 | [Band](https://www.band.com.br/esportes/recopa-sul-americana-quanto-o-flamengo-pode-faturar-se-for-campeao-202602181918) |
+| EFL Cup (só a final) | 2025–26 | [Bolavip](https://bolavip.com/en/soccer/2026-efl-cup-prize-money-how-much-does-the-winner-of-arsenal-vs-man-city-get) |
+| Coupe de France (só os dois finalistas) | 2025–26 | [FFF](https://www.fff.fr/article/16823-la-finale-lens-nice-en-chiffres.html) |
 | Supercopa Rei | 2026 | [Band](https://www.band.com.br/esportes/cbf-aumenta-premiacao-da-supercopa-veja-quanto-o-campeao-vai-receber-202601301234) |
 | Coppa Italia | 2025–26; a página se contradiz em alguns valores, e vale a tabela dela | [Salary Leaks](https://www.salaryleaks.com/prize-money/coppa-italia) |
 | FA Cup | 2026–27 | [Compound](https://compound.ie/sport/prize-money/football/fa-cup/) |
@@ -32,7 +37,7 @@ Câmbio: PTAX de 29/12/2026 (US$ 1 = R$ 5,6797; € 1 = R$ 6,0546); libra pela p
 - As demais copas e torneios continentais também.
 - Sul-Americana: o valor da primeira fase não foi achado, e ela não paga.
 - Uefa: não há fases preliminares no jogo, e a parcela por valor de mercado de televisão não é paga.
-- Recopa, demais supercopas e os torneios da Concacaf e da Segunda Liga da AFC ainda pagam pela conta do jogo.
+- Demais supercopas, Copa del Rey, Taça de Portugal e as copas sem valor em fonte ainda pagam pela conta do jogo.
 - AFC: o auxílio de viagem das fases preliminares não se aplica, porque o jogo não as tem.
 - Temporada da Uefa pega em andamento: paga só os jogos disputados dentro do mundo, mais a vaga e a posição final.
 

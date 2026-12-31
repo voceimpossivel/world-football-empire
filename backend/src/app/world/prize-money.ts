@@ -72,6 +72,17 @@ export const PRIZE_TABLES: Readonly<Record<string, PrizeTable>> = {
   'Copa da Confederação da CAF': caf(400_000, 550_000, 750_000, 1_000_000, 4_000_000),
   'Copa Intercontinental da FIFA': { currency: 'USD', won: { final: 5_000_000 }, lost: { derbi: 1_000_000, challenger: 2_000_000, final: 4_000_000 } },
   // A cota do campeão vem da Conmebol e é anunciada já em reais junto com a da CBF.
+  'Segunda Liga dos Campeões da AFC': {
+    currency: 'USD',
+    reach: Object.fromEntries(['oeste', 'leste'].flatMap((x) => [[x, 300_000], [`oitavas_${x}`, 80_000], [`quartas_${x}`, 160_000], [`semifinal_${x}`, 240_000]])),
+    won: { final: 2_500_000 }, lost: { final: 1_000_000 },
+  },
+  // Só o prêmio do título tem valor confirmado em fonte.
+  'Copa dos Campeões da Concacaf': { currency: 'USD', won: { final: 5_000_000 } },
+  'Recopa Sul-Americana': { currency: 'USD', won: { final: 1_800_000 }, lost: { final: 900_000 } },
+  'EFL Cup': { currency: 'GBP', won: { final: 100_000 }, lost: { final: 50_000 } },
+  // Os totais acumulados dos finalistas; as fases anteriores não têm valor em fonte.
+  'Coupe de France': { currency: 'EUR', won: { final: 1_222_000 }, lost: { final: 820_000 } },
   'Supercopa Rei': { currency: 'BRL', reach: { final: 6_350_000 }, won: { final: 5_200_000 } },
   'Coppa Italia': {
     currency: 'EUR',
@@ -104,7 +115,7 @@ export interface Campaign {
 
 const PHASE: Record<string, string> = {
   preliminar: 'fase preliminar', fase1: '1ª fase', fase2: '2ª fase', fase3: '3ª fase', fase4: '4ª fase', fase5: '5ª fase', fase32: 'fase de 32',
-  oeste: 'fase de liga', leste: 'fase de liga', oitavas_oeste: 'oitavas', oitavas_leste: 'oitavas', derbi: 'Dérbi das Américas', challenger: 'Copa Challenger',
+  oeste: 'primeira fase', leste: 'primeira fase', oitavas_oeste: 'oitavas', oitavas_leste: 'oitavas', quartas_oeste: 'quartas', quartas_leste: 'quartas', semifinal_oeste: 'semifinal', semifinal_leste: 'semifinal', derbi: 'Dérbi das Américas', challenger: 'Copa Challenger',
   liga: 'fase de liga', grupos: 'fase de grupos', repescagem: 'repescagem', playoff: 'repescagem', oitavas: 'oitavas', quartas: 'quartas', semifinal: 'semifinal', final: 'final',
 };
 
