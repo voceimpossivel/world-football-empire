@@ -2698,6 +2698,10 @@ export const ptBR = {
   'daily.captainOption': '{player}, liderança {n}',
   'daily.captainChoose': 'Escolha um atleta',
   'fixtures.nextMark': 'próximo',
+  'training.overloaded': 'Quem está sobrecarregado',
+  'training.overloadedNone': 'Ninguém com risco alto de lesão hoje.',
+  'training.resting': 'já descansa amanhã',
+  'training.allResting': 'Todos os {n} já descansam no treino de amanhã.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

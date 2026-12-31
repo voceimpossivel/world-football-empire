@@ -2699,4 +2699,8 @@ export const en: Messages = {
   'daily.captainOption': '{player}, leadership {n}',
   'daily.captainChoose': 'Choose a player',
   'fixtures.nextMark': 'next',
+  'training.overloaded': 'Who is overloaded',
+  'training.overloadedNone': 'Nobody is at high injury risk today.',
+  'training.resting': 'already resting tomorrow',
+  'training.allResting': 'All {n} are already resting at tomorrow’s training.',
 };
