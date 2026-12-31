@@ -1,7 +1,7 @@
 import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
-import { patience, PRE_CONTRACT, pull, snubs, stance } from './ambition.ts';
+import { patience, PRE_CONTRACT, pull, merit, snubs, stance, waits } from './ambition.ts';
 import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
@@ -67,6 +67,8 @@ export interface MarketClub {
   teams: ReadonlyMap<Category, string>;
   /** Em acordo de dívida: não compra, e vende quem interessar. É público. */
   recovering?: boolean;
+  /** Caiu de divisão na última temporada encerrada. */
+  relegated?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -175,7 +177,9 @@ export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buy
 
 /** Está no último ano de contrato e não quer renovar: o clube prefere vendê-lo a perdê-lo de graça, e todos sabem. */
 export const leaving = (seed: string, year: number, p: MarketPlayer, club: MarketClub): boolean =>
-  p.category === 'men_first' && p.until === `${year + 1}-01-01` && stance(seed, year, p, club).will === 'refuses';
+  p.category === 'men_first' && (p.until === `${year + 1}-01-01` && stance(seed, year, p, club).will === 'refuses'
+    // Quem é do tamanho do clube rebaixado, ou maior, quer sair.
+    || !!club.relegated && p.seasonAge >= 18 && p.seasonAge <= 31 && merit(p.level) >= club.reputation - 4);
 
 // ===== comprador =====
 export interface Buyer { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number }
@@ -320,10 +324,13 @@ export interface EndingDeal { player: MarketPlayer; wage: number; until: number;
  * Quem está em fim de contrato e o clube quer para o ano que vem, sem taxa. Enxerga só a estimativa, e só procura quem teria motivo para vir.
  * Um clube com vaga de sobra não se apressa: disputar todos os que acabam contrato esvaziaria a renovação da virada.
  */
-export function pickEnding(b: Buyer, ending: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, squads: ReadonlyMap<string, readonly MarketPlayer[]>): EndingDeal | null {
+export const pickEnding = (b: Buyer, ending: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, squads: ReadonlyMap<string, readonly MarketPlayer[]>): EndingDeal | null => courting(b)(ending, clubs, squads);
+/** O mesmo, para quem pergunta muitas vezes pelo mesmo clube: as contas do elenco se fazem uma vez. */
+export function courting(b: Buyer): (ending: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, squads: ReadonlyMap<string, readonly MarketPlayer[]>) => EndingDeal | null {
   const { club, squad, money, seed, year } = b, aim = clubLevel(club.reputation, club.profile);
-  if (club.recovering || money.payables > 0) return null;
+  if (club.recovering || money.payables > 0) return () => null;
   const bar = bars(b);
+  return (ending, clubs, squads) => {
   let best: EndingDeal | null = null;
   for (const p of ending) {
     const from = clubs.get(p.clubId)!, { floor, open, room } = bar.get(p.position)!;
@@ -338,11 +345,12 @@ export function pickEnding(b: Buyer, ending: Iterable<MarketPlayer>, clubs: Read
     best = { player: p, wage, until: year + 1 + contractYears('men_first', p.seasonAge + 1)[0], score };
   }
   return best;
+  };
 }
 /** Com quem, entre os que estão em último ano, o clube da IA renova antes dos outros chegarem: o melhor que tem vaga no elenco, está à altura do clube e aceita ficar. */
 export function earlyRenewal({ club, squad, seed, year }: Buyer, ending: readonly MarketPlayer[]): MarketPlayer | null {
   const aim = clubLevel(club.reputation, club.profile), of = (p: MarketPlayer): number => worth(club.profile, p.level, p.seasonAge, p.position, p.potential);
-  return ending.filter((p) => p.age >= 18 && p.seasonAge <= 32 && of(p) >= aim - 4 && !benched(p, club, squad) && stance(seed, year, p, club).will !== 'refuses')
+  return ending.filter((p) => p.age >= 18 && p.seasonAge <= 32 && of(p) >= aim - 4 && !benched(p, club, squad) && stance(seed, year, p, club).will !== 'refuses' && !waits(seed, year, p, club))
     .sort((a, b) => of(b) - of(a) || compareText(a.key, b.key))[0] ?? null;
 }
 /** Sobra no elenco: há gente bastante na posição à frente dele. */
