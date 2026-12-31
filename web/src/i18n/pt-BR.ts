@@ -2850,7 +2850,7 @@ export const ptBR = {
   'worlds.resultOnly': "Só o resultado",
   'worlds.resultAndOn': 'Resultado e ir ao próximo jogo',
   'time.lastGame': "Último jogo:",
-  'worlds.summary': 'Ver o resumo do jogo',
+  'worlds.daySummary': 'Ver o resumo do jogo',
   'worlds.stop': "Parar",
   'worlds.notReady': "Ainda não estou pronto",
   'error.world_invite_not_found': "Este convite não vale mais.",

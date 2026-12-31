@@ -133,7 +133,7 @@ function DayScore({ mine }: { mine: NonNullable<NonNullable<World['closing']>['m
       <span><strong>{t(`worlds.arrived.${mine.outcome}`)}</strong>{mine.competition && <small>{mine.competition}</small>}</span>
       <b>{mine.home} {mine.homeScore} × {mine.awayScore} {mine.away}</b>
       {(['home', 'away'] as const).map((side) => { const names = scorers(side); return names.length > 0 && <small key={side} className="day-scorers">{mine[side]}: {names.join(', ')}</small>; })}
-      <span className="day-more">{t('worlds.summary')}</span>
+      <span className="day-more">{t('worlds.daySummary')}</span>
     </Link>
   );
 }
