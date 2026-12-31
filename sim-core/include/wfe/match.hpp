@@ -49,6 +49,7 @@ struct PlayerSpec {
   double strength{0.6}, passing{0.6}, dribbling{0.6}, finishing{0.6}, tackling{0.6};
   double positioning{0.6}, goalkeeping{0.6}, composure{0.6};
   double height{1.80};   // m
+  double foot{0};        // pé bom: -1 esquerdo, 1 direito, 0 os dois ou desconhecido
   double morale{0};      // -1 abatido .. 0 normal .. 1 confiante, como chega ao jogo
   double condition{1};   // 0 exausto .. 1 descansado: o fôlego com que entra em campo
 };
