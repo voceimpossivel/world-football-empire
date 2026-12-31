@@ -114,3 +114,6 @@
 .decide { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; } .decide p { flex-basis: 100%; margin: 0; font-weight: 680; }
 .decide button { min-height: 2.75rem; padding: .375rem .75rem; border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .decide button:hover { background: var(--raised); } .decide [aria-pressed='true'], .decide [aria-pressed='true']:hover { border-color: var(--pitch); background: var(--info-ground); box-shadow: inset 0 -.2rem 0 var(--pitch); }
+.crew-tags { display: flex; gap: .375rem; flex-wrap: wrap; } .crew-tags em { font-style: normal; font-size: .75rem; font-weight: 700; padding: .125rem .5rem; border-radius: var(--radius); background: var(--info-ground); border: var(--border) solid var(--pitch); }
+.presets { display: flex; gap: .5rem; flex-wrap: wrap; } .presets .btn { flex: 1 1 6rem; } .presets .btn[aria-pressed='true'] { border-color: var(--pitch); box-shadow: inset 0 -.25rem 0 var(--pitch); }
+.change { padding: .75rem; border-radius: var(--radius); background: var(--info-ground); box-shadow: inset .25rem 0 0 var(--pitch); } .change[data-band='hard'] { box-shadow: inset .25rem 0 0 var(--card-yellow, #e8b923); }

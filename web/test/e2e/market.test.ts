@@ -131,6 +131,13 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   const ids = await rows.locator('h3 a').evaluateAll((l) => l.map((x) => x.getAttribute('href')));
   assert.equal(new Set(ids).size, Math.min(wanted, 2 * PAGE));
   looks.push(...await audit(buyer, 'mercado'));
+  // Pelo nome: acha o atleta seja qual for a posição e o país escolhidos, e os filtros saem da frente.
+  const found = (await rows.locator('h3 a').first().textContent())!.trim();
+  await search.getByLabel('Ou procure pelo nome').fill(found);
+  await rows.filter({ hasText: found }).first().waitFor();
+  assert.equal(await search.getByLabel('Alcance').count(), 0);
+  await search.getByLabel('Ou procure pelo nome').fill('');
+  await search.getByLabel('Alcance').waitFor();
   await buyer.setViewportSize({ width: 320, height: 700 });
   looks.push(...await audit(buyer, 'mercado a 320 px'));
   assert.deepEqual(looks, []);

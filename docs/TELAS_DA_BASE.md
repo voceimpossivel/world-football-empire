@@ -12,6 +12,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Alcance da peneira: local, regional ou nacional | `pages/tryouts.tsx` | depois do PR 229 |
 | Mercado em abas (buscar, sem clube, emprestar, propostas), posição à vista e passos da negociação | `pages/transfers.tsx`, `market-tabs.tsx` | 31/12/2026 |
 | Base: o que pede decisão no alto e o conselho como botão; aviso de proposta recebida com prazo | `pages/academy.tsx`, `transfers.tsx` | 31/12/2026 |
+| Treino e comissão: o que muda em cada intensidade, atalhos, candidatos comparados | `pages/training.tsx`, `crew.tsx` | 31/12/2026 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |
