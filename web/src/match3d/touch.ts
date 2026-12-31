@@ -65,6 +65,33 @@ export function asides(track: Track, m: Moment, near: ReadonlyMap<number, Reach>
   return out;
 }
 
+/** Entre dois corpos de pé: de lado, ombro com ombro; um atrás do outro, sobra o tronco inclinado de quem corre. */
+const SHOULDER = 0.55, BEHIND = 0.8;
+/**
+ * Ninguém passa por dentro de ninguém. O motor deixa dois atletas quase no mesmo ponto; no desenho, quem marca sai
+ * para o lado em que já estava. Quem está tocando na bola fica onde está, para o pé chegar nela. Soma ao que `aside` já pede.
+ */
+export function apart(track: Track, m: Moment, near: ReadonlyMap<number, Reach>, aside: Map<number, { x: number; y: number }>): void {
+  if (m.phase !== PHASE.play && m.phase !== PHASE.restart) return;
+  const down = new Set(track.downs(m.tick).map((f) => f.player));
+  const at = m.players.map((p, i) => ({ x: p.x + (near.get(i)?.x ?? 0) + (aside.get(i)?.x ?? 0), y: p.y + (near.get(i)?.y ?? 0) + (aside.get(i)?.y ?? 0) }));
+  const held = (i: number): number => Math.max(near.get(i)?.foot?.w ?? 0, i === m.owner ? 0.7 : 0);
+  const moved = new Set<number>();
+  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) {
+    const p = m.players[i]!, q = m.players[j]!, a = at[i]!, b = at[j]!, rx = b.x - a.x, ry = b.y - a.y;
+    if (!p.on || !q.on || down.has(i) || down.has(j) || Math.abs(rx) >= BEHIND || Math.abs(ry) >= BEHIND) continue;
+    const vx = p.vx + q.vx, vy = p.vy + q.vy, v = Math.hypot(vx, vy), run = smooth(2, 4, v), d = Math.hypot(rx, ry);
+    // Correndo juntos, o afastamento é para o lado; parados, é em linha reta.
+    const ux = v > 0.1 ? vx / v : 1, uy = v > 0.1 ? vy / v : 0, along = rx * ux + ry * uy, side = ry * ux - rx * uy;
+    const wide = Math.max(0, SHOULDER * Math.sqrt(Math.max(0, 1 - (along / BEHIND) ** 2)) - Math.abs(side)) * run * (side >= 0 ? 1 : -1), out = Math.max(0, SHOULDER - d) * (1 - run);
+    const dx = -uy * wide + (d > 0.02 ? rx / d : 1) * out, dy = ux * wide + (d > 0.02 ? ry / d : 0) * out;
+    if (!dx && !dy) continue;
+    const hi = held(i), hj = held(j), share = hi + hj > 0.01 ? (1 - hj) / (2 - hi - hj || 1) : 0.5;
+    b.x += dx * (1 - share); b.y += dy * (1 - share); a.x -= dx * share; a.y -= dy * share; moved.add(i).add(j);
+  }
+  for (const i of moved) aside.set(i, { x: at[i]!.x - m.players[i]!.x - (near.get(i)?.x ?? 0), y: at[i]!.y - m.players[i]!.y - (near.get(i)?.y ?? 0) });
+}
+
 /** Recuo do cobrador, em metros; a corrida cabe na folga da transmissão ao vivo, que mostra a cobrança meio segundo depois de recebida. */
 const BACK = 2, RUN = 0.55;
 /** Falta, escanteio, tiro de meta e pênalti: ajeita a bola, recua e corre para bater. O motor só diz que ele está junto dela e quando a bola sai; o recuo é desenho. */
