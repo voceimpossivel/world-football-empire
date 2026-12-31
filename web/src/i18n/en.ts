@@ -2584,7 +2584,7 @@ export const en: Messages = {
   'borrow.title': 'Borrow a player',
   'borrow.hint': 'Starters for your team that other clubs would loan until {to}. After that, they return.',
   'borrow.none': 'No one to borrow today',
-  'borrow.noneHint': 'Only clubs with the same or a higher reputation than yours loan players to it.',
+  'borrow.noneHint': 'No spare player at the other clubs in your country would play for yours right now.',
   'borrow.theyPay': 'The owner helps with {value}, paid at once today. With that, the player costs you {net} a month.',
   'borrow.position': 'Position',
   'borrow.price': 'Wage per month',

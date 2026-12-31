@@ -102,7 +102,7 @@ export async function arrange(tx: Tx, a: { universeId: string; day: string; owne
 }
 
 /** oldest: idade que completa no ano; out e into: quantos um clube tem fora e recebe ao mesmo tempo; look: quantos garotos o clube oferece por semana. asks: pedidos à espera no clube de uma pessoa; answer: dias para responder; again: dias até alguém pedir o mesmo atleta outra vez. */
-export const LENDING = { oldest: 22, out: 2, into: 2, look: 4, asks: 2, /** Pedidos de uma pessoa a outras, à espera ao mesmo tempo. */ asking: 4, answer: 6, again: 28, /** Quanto a reputação do clube de uma pessoa pode ficar abaixo da do melhor destino do garoto. */ below: 5 } as const;
+export const LENDING = { oldest: 22, out: 2, into: 2, look: 4, asks: 2, /** Pedidos de uma pessoa a outras, à espera ao mesmo tempo. */ asking: 4, /** Para uma pessoa, o dono também cede reservas mais velhos, até esta idade, e até esta quantidade. */ reserve: 31, reserves: 2, answer: 6, again: 28, /** Quanto a reputação do clube de uma pessoa pode ficar abaixo da do melhor destino do garoto. */ below: 5 } as const;
 const largest = (cs: MarketClub[]): MarketClub[] => cs.sort((a, b) => b.reputation - a.reputation || compareText(a.name, b.name));
 /** Quem sairia e quem receberia hoje, entre os clubes dados. Todos têm profissional e janela aberta. */
 async function board(tx: Tx, universeId: string, day: string, clubs: readonly MarketClub[]) {
@@ -121,19 +121,26 @@ async function board(tx: Tx, universeId: string, day: string, clubs: readonly Ma
     return !eleven.length || eleven.some((x, i) => rating({ ...c, condition: 1 }, SLOTS[i]!) > rating(x, SLOTS[i]!));
   };
   /** Quem o clube deixaria sair: não entraria no primeiro nem no segundo time dele. Na virada a IA renova com quem voltou; a uma pessoa, só se pede quem tem contrato para o ano seguinte. */
-  const spare = (owner: MarketClub): MarketPlayer[] => {
+  const spare = (owner: MarketClub, older = false): MarketPlayer[] => {
     const squad = squads.get(owner.id) ?? [], first = rested(owner.teams.get('men_first')!);
     const best = (pickLineup(first, 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), second = (pickLineup(first.filter((c) => !best.includes(c.playerId)), 0) ?? []).slice(0, SLOTS.length).map((c) => c.playerId), needed = new Set([...best, ...second]);
     const spareKeeper = squad.filter((p) => p.position === 'GK' && p.category === 'men_first').length > 3;
-    return squad.filter((p) => (p.position !== 'GK' || p.category === 'men_u20' || spareKeeper) && p.age >= LOAN.youngest && p.seasonAge <= LENDING.oldest && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > (owner.control === 'ai' ? back : shift(back, 1)) && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
-      .sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, LENDING.look);
+    const out = squad.filter((p) => (p.position !== 'GK' || p.category === 'men_u20' || spareKeeper) && p.age >= LOAN.youngest && p.seasonAge <= (older ? LENDING.reserve : LENDING.oldest) && (p.category === 'men_u20' || p.category === 'men_first') && !p.moved && p.until > (owner.control === 'ai' ? back : shift(back, 1)) && !needed.has(p.id) && !limit(p, squad, [], p.category)?.startsWith('seller.'))
+      .sort((a, b) => b.level - a.level || compareText(a.key, b.key));
+    // Os garotos têm as vagas deles; os reservas mais velhos entram à parte, para não tomá-las.
+    const young = out.filter((p) => p.seasonAge <= LENDING.oldest).slice(0, LENDING.look);
+    return older ? [...young, ...out.filter((p) => p.seasonAge > LENDING.oldest).slice(0, LENDING.reserves)] : young;
   };
-  /** O que `host` acha de receber o atleta, se o dono também aceitar: um clube que não seja maior do que o dele, onde ele seria titular hoje. */
+  /**
+   * O que `host` acha de receber o atleta, se o dono também aceitar. Entre clubes da IA e para um clube menor: um lugar de titular hoje. Uma pessoa
+   * num clube maior do que o do dono também leva quem só entraria no rodízio: a liga mais forte já vale para o dono.
+   */
   const place = (owner: MarketClub, p: MarketPlayer, me: Candidate, host: MarketClub): HostView | null => {
-    if (host.id === owner.id || host.reputation > owner.reputation || count('hostClubId', host.id) >= LENDING.into || (squads.get(host.id) ?? []).filter((x) => x.category === 'men_first').length + count('hostClubId', host.id) >= SQUAD.men_first.max) return null;
-    if (!beats(me, host.teams.get('men_first')!)) return null;
+    const bigger = host.reputation > owner.reputation;
+    if (host.id === owner.id || (bigger && host.control !== 'human') || count('hostClubId', host.id) >= LENDING.into || (squads.get(host.id) ?? []).filter((x) => x.category === 'men_first').length + count('hostClubId', host.id) >= squadMax('men_first', host.control)) return null;
+    if (!bigger && !beats(me, host.teams.get('men_first')!)) return null;
     const view = judge(days, owner, p, me, host, squads.get(host.id) ?? [], fit.get(host.teams.get('men_first')!) ?? [], host.control === 'human');
-    return typeof view !== 'string' && view.role === 'starter' ? view : null;
+    return typeof view !== 'string' && (bigger || view.role === 'starter') ? view : null;
   };
   /** Do maior para o menor, os clubes da IA que o receberiam. */
   function* hosts(owner: MarketClub, p: MarketPlayer, me: Candidate): Generator<{ host: MarketClub; view: HostView }> {
@@ -196,15 +203,15 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
 
 export interface Offered { owner: MarketClub; player: MarketPlayer; view: HostView }
 /**
- * Atletas que os clubes da IA do país emprestariam hoje ao clube de uma pessoa, pelas regras com que emprestam entre si: garoto que sobra num clube
- * que não é menor do que o dela e que seria titular no profissional dela. O dono olha também os outros destinos: se um clube bem maior o escalaria, é
- * para lá que ele prefere mandar. Quem chama já conferiu a janela. ownerId: só os deste clube.
+ * Atletas que os clubes da IA do país emprestariam hoje ao clube de uma pessoa: quem sobra no dono (garotos e, à parte, reservas) e jogaria nela, como
+ * titular se o clube dela não é maior que o do dono, no rodízio se é. O dono olha também os outros destinos: se um clube bem maior que o dela escalaria o
+ * atleta, é para lá que ele prefere mandar. Quem chama já conferiu a janela. ownerId: só os deste clube.
  */
 export async function offeredTo(tx: Tx, u: { id: string; day: string }, me: MarketClub, clubs: ReadonlyMap<string, MarketClub>, ownerId?: string): Promise<Offered[]> {
-  const owners = largest([...clubs.values()].filter((c) => c.control === 'ai' && c.country === me.country && !c.recovering && c.teams.has('men_first') && c.reputation >= me.reputation && (!ownerId || c.id === ownerId)));
+  const owners = largest([...clubs.values()].filter((c) => c.control === 'ai' && c.country === me.country && !c.recovering && c.id !== me.id && c.teams.has('men_first') && (!ownerId || c.id === ownerId)));
   if (!owners.length || !me.teams.has('men_first') || me.recovering) return [];
   const b = await board(tx, u.id, u.day, [...clubs.values()].filter((c) => c.country === me.country && c.teams.has('men_first'))), out: Offered[] = [];
-  for (const owner of owners) if (b.count('ownerClubId', owner.id) < LENDING.out) for (const player of b.spare(owner)) {
+  for (const owner of owners) if (b.count('ownerClubId', owner.id) < LENDING.out) for (const player of b.spare(owner, true)) {
     const fit = b.fitOf(owner, player), view = fit && b.place(owner, player, fit, me);
     if (!view || (b.hosts(owner, player, fit).next().value?.host.reputation ?? 0) > me.reputation + LENDING.below) continue;
     if ((view.subsidyCents === 0n || (await balance(tx, owner.id, 'cash')) >= view.subsidyCents)) out.push({ owner, player, view });
