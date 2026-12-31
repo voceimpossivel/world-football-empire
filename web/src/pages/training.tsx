@@ -78,6 +78,43 @@ function Overloaded({ teamId }: { teamId: string }) {
   );
 }
 
+const SHOWN = 6, CHIPS = 3;
+/** Abaixo disto o número arredondado diria +0,0. */
+const SEEN = .05;
+
+/** O que o treino mudou em cada um: pontos inteiros quase não saem num mês, então vale o que andou de fato. */
+function Results({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getTrainingResults', { params: { teamId } }, WORLD_REFRESH);
+  const [span, setSpan] = useState<'week' | 'month'>('week'), [all, setAll] = useState(false);
+  const points = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  return (
+    <Loaded query={query}>{(d) => {
+      const { since, summary, players } = d[span];
+      const moved = players.map((p) => ({ ...p, seen: p.changes.filter((c) => c.delta !== 0 || Math.abs(c.progress) >= SEEN).sort((a, b) => Math.abs(b.progress) - Math.abs(a.progress)) })).filter((p) => p.seen.length);
+      return (
+        <Panel title={t('training.results')}>
+          <div className="presets">{(['week', 'month'] as const).map((k) => <button key={k} type="button" className="btn" aria-pressed={span === k} onClick={() => setSpan(k)}>{t(`training.results.${k}`)}</button>)}</div>
+          {since === null ? <p>{t('training.results.none')}</p> : <>
+            <p><strong>{summary.improved + summary.declined ? t('training.results.summary', { up: summary.improved, down: summary.declined, n: summary.players }) : t('training.results.whole')}</strong></p>
+            {summary.focus !== 'balanced' && summary.focusImproved + summary.focusDeclined > 0 && <p className="hint">{t('training.results.focus', { focus: t(`training.focus.${summary.focus}`), up: summary.focusImproved, down: summary.focusDeclined })}</p>}
+            <p className="hint">{t('training.results.since', { day: i18n.day(since) })}</p>
+            {!moved.length ? <p>{t('training.results.still')}</p> : <ul className="trained">{moved.slice(0, all ? undefined : SHOWN).map((p) => (
+              <li key={p.playerId}>
+                <Link to={href.player(p.playerId)}>{p.name}</Link>
+                <span className="hint">{p.minutes ? t('training.results.minutes', { n: p.minutes }) : t('training.results.bench')}</span>
+                <ul>{p.seen.slice(0, CHIPS).map((c) => <li key={c.attribute} data-way={c.progress < 0 || c.delta < 0 ? 'down' : 'up'}>{t(`attribute.${c.attribute}`)} <strong>{points.format(c.delta || c.progress)}</strong></li>)}</ul>
+              </li>
+            ))}</ul>}
+            {!all && moved.length > SHOWN && <div className="actions"><Button onClick={() => setAll(true)}>{t('training.all', { n: moved.length })}</Button></div>}
+          </>}
+        </Panel>
+      );
+    }}</Loaded>
+  );
+}
+
 export function TrainingSection({ teamId }: { teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -90,6 +127,7 @@ export function TrainingSection({ teamId }: { teamId: string }) {
       return (
       <div className="stack">
         <Overloaded teamId={teamId} />
+        <Results teamId={teamId} />
         <div className="columns">
         <Panel title={t('training.current', { day: i18n.day(d.current.weekStart) })} aside={<p className="hint">{t(`training.source.${d.current.source}`)}</p>}>
           <dl className="facts"><div><dt>{t('training.focus')}</dt><dd>{t(`training.focus.${d.current.focus}`)}</dd></div><div><dt>{t('training.intensity')}</dt><dd>{d.current.intensity}</dd></div></dl>
