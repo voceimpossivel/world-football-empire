@@ -163,7 +163,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
         ); })}
       </Panel>
       {saved.canEdit && (
-        <div className="save-bar" data-dirty={dirty && missing === 0 && !conflict}>
+        <div className="save-bar" data-dirty={(dirty || offered) && missing === 0 && !conflict}>
           {!conflict && <Failure error={error} />}
           {missing > 0 && <p id="lineup-missing">{t('lineup.missing', { n: missing })} {missing < slots.length && t('lineup.missingAt', { list: slots.flatMap((s, i) => (draft.starters[i] ? [] : [slotLabel(s, i)])).join(', ') })}</p>}
           <div className="actions">
