@@ -232,6 +232,22 @@
             "listed": {
               "type": "boolean"
             },
+            "starter": {
+              "type": "boolean"
+            },
+            "gripes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "bigger",
+                  "bench",
+                  "results",
+                  "wage",
+                  "unhappy"
+                ]
+              }
+            },
             "keepWageCentsMonth": {
               "anyOf": [
                 {
@@ -331,6 +347,8 @@
             "willReason",
             "suitors",
             "listed",
+            "starter",
+            "gripes",
             "keepWageCentsMonth",
             "nextClub",
             "loanedFrom"

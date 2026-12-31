@@ -4,7 +4,7 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { clubContracts, renewContract, seasonPreview } from '../src/app/contracts.ts';
 import { offerPreContract, preContracts, preContractTargets } from '../src/app/pre-contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
-import { AMBITION, merit, pull, snubs, stance } from '../src/app/world/ambition.ts';
+import { AMBITION, LAST_YEAR, lastYear, merit, pull, snubs, stance, type LastYearFacts } from '../src/app/world/ambition.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { decisionDay, preContractDay, seekingOn } from '../src/app/world/pre-contracts.ts';
 import { renewalDay } from '../src/app/world/early-renewals.ts';
@@ -37,6 +37,25 @@ test('renovação: quem ficou grande demais recusa, a paciência varia de um par
   assert.equal(of(85, 40, 0, 34), 0, 'veterano fica');
   assert.ok(of(50, 60, AMBITION.unhappy) > .4, 'infeliz, nem quem está no clube certo quer ficar');
   assert.deepEqual(stance('s', 2027, p('x'), { reputation: 60 }), stance('s', 2027, p('x'), { reputation: 60 }));
+});
+
+test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o garoto não', () => {
+  const base: LastYearFacts = { seasonAge: 26, level: 70, reputation: merit(70), rank: 8, share: .8, wageRatio: 1, morale: 0, behind: 0, calm: .5 };
+  // Clube do tamanho dele, jogando e bem pago: nada pesa o bastante.
+  assert.equal(lastYear(base, true).state, 'calm');
+  // Encostado: o titular cobra com menos da metade dos minutos, o reserva só quando quase não entra.
+  assert.deepEqual(lastYear({ ...base, share: .2 }, true), { state: 'leaves', gripes: ['bigger', 'bench'] });
+  assert.equal(lastYear({ ...base, rank: 15, share: .2, level: 55, reputation: 70 }, true).state, 'calm');
+  assert.equal(lastYear({ ...base, rank: 25, share: 0, level: 55, reputation: 70, calm: .2 }, true).state, 'leaves');
+  const sits = { ...base, level: 60, reputation: 75, share: .2 };
+  assert.deepEqual(lastYear(sits, true), { state: 'demands', gripes: ['bench'] });
+  assert.equal(lastYear({ ...sits, wageRatio: .5 }, true).state, 'leaves');
+  // Antes de julho só recusa quem acumulou muita queixa.
+  assert.equal(lastYear({ ...sits, wageRatio: .5 }, false).state, 'calm');
+  assert.equal(lastYear({ ...sits, wageRatio: .5, morale: -.5, rank: LAST_YEAR.star }, false).state, 'leaves');
+  // Fora da idade, ou sem queixa nenhuma.
+  assert.equal(lastYear({ ...sits, seasonAge: 19 }, true).state, 'calm');
+  assert.equal(lastYear({ ...base, reputation: 99, rank: 1, calm: 0 }, true).state, 'calm');
 });
 
 test('proposta de fora: clube maior, salário melhor e banco puxam; clube igual não', () => {

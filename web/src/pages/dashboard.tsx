@@ -17,7 +17,7 @@ import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
 export type DashClub = ClubLook & { id: string; universeId: string; currentDay: string };
-const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, NAMED = 4;
+const SPAN = 90, FORM = 5, NEWS = 3, WARN = 184, URGENT = 60, NAMED = 4;
 
 export const useCompetitions = (clubId: string) => useQuery('getClubCompetitions', { params: { clubId }, query: {} }, WORLD_REFRESH).data?.competitions;
 
@@ -115,20 +115,38 @@ function Slice({ editionId, name, teamId }: { editionId: string; name: string; t
   );
 }
 
-/** Quem sai sem render nada na virada do ano, se ninguém decidir. A conta é do servidor, com o elenco de hoje; antes do meio do ano ainda é cedo para avisar. */
+/**
+ * Quem sai sem render nada na virada do ano, se ninguém decidir: titulares primeiro, cada um com o que pesa e a renovação a um toque. Nos últimos
+ * sessenta dias o aviso muda de tom. A lista é do servidor, com o elenco de hoje; antes do meio do ano ainda é cedo para avisar.
+ */
 export function EndingContracts({ club }: { club: DashClub }) {
-  const { i18n: { t, day, names } } = useUi();
+  const { i18n } = useUi(), { t, day, names } = i18n;
   const d = useQuery('getSeasonPreview', { params: { clubId: club.id } }, WORLD_REFRESH).data;
-  if (!d?.canManage || d.currentDay < addDays(d.turnsOn, -WARN)) return null;
-  const wage = (p: (typeof d.players)[number]) => Number(p.contract?.wageCentsMonth ?? 0);
-  const going = d.players.filter((p) => p.outcome === 'not_renewed' && p.category === 'men_first').sort((a, b) => wage(b) - wage(a));
+  const query = useQuery('getClubContracts', { params: { clubId: club.id } }, WORLD_REFRESH), [renewing, setRenewing] = useState<string | null>(null);
+  const c = query.data;
+  if (!d?.canManage || !c || d.currentDay < addDays(d.turnsOn, -WARN)) return null;
+  const going = c.contracts.filter((x) => x.endsThisSeason && !x.loanedFrom && x.will !== 'gone' && x.category === 'men_first')
+    .sort((a, b) => Number(b.starter) - Number(a.starter) || Number(b.wageCentsMonth) - Number(a.wageCentsMonth));
   // Para completar o mínimo, o clube renova sozinho na virada quem ninguém decidiu: a pessoa sabe antes.
   const kept = d.players.filter((p) => p.outcome === 'renewed' && p.reason === 'minimum_squad' && p.category === 'men_first').map((p) => p.player.name);
   if (!going.length && !kept.length) return null;
   const alone = kept.length ? <p>{t('dash.autoRenew', { day: day(d.turnsOn), names: names(kept.length > NAMED ? [...kept.slice(0, NAMED), t('dash.more', { n: kept.length - NAMED })] : kept) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.autoRenewGo')}</Link></p> : null;
   if (!going.length) return <Notice kind="info">{alone}</Notice>;
-  const shown = going.slice(0, NAMED).map((p) => p.player.name), more = going.length - shown.length;
-  return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p>{alone}</Notice>;
+  const urgent = d.currentDay >= addDays(d.turnsOn, -URGENT), at = going.find((x) => x.contractId === renewing);
+  return (
+    <Notice kind={urgent ? 'error' : 'info'}>
+      <p>{t(urgent ? 'dash.endingUrgent' : 'dash.ending', { club: club.name, day: day(d.turnsOn), n: going.length })}</p>
+      <ul className="ending">{going.slice(0, NAMED).map((x) => (
+        <li key={x.contractId}>
+          <p><strong>{x.player.name}</strong>{x.starter && ` (${t('dash.starter')})`}. {x.will === 'refuses' ? `${t('contracts.risk.refuses')}.` : x.renewal && `${t('academy.renewalAsk', { value: i18n.money(x.renewal.wageCentsMonth), n: x.renewal.seasons })}.`}{x.gripes.length > 0 && ` ${t('contracts.gripes', { list: names(x.gripes.map((g) => t(`gripe.${g}`))) })}`}</p>
+          {x.renewal && x.startsOn <= d.currentDay && <Button aria-label={t('contracts.renewOne', { player: x.player.name })} onClick={() => setRenewing(x.contractId)}>{t('contracts.renew')}</Button>}
+        </li>
+      ))}</ul>
+      <p><Link to={href.club(club.id, 'contracts')}>{going.length > NAMED ? t('dash.endingAll', { n: going.length }) : t('dash.endingSee')}</Link></p>
+      {alone}
+      {at && <Renew clubId={club.id} c={at} today={d.currentDay} reload={query.reload} onClose={() => setRenewing(null)} />}
+    </Notice>
+  );
 }
 
 /** Pedido de empréstimo tem prazo e ainda não vira notícia: sem este aviso, venceria sem ninguém ver. */

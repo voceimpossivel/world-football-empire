@@ -18,6 +18,10 @@ Regras em `backend/src/app/world/ambition.ts` (puras) e `backend/src/app/world/p
 - A pessoa vê em Contratos quem a procura, quem não quer renovar e por quê; em Transferências, quem pode contratar.
 - Na virada, atleta de clube da IA que não quer ficar vai ao mercado de livres. Se ninguém o contrata, sete em cada dez voltam atrás.
 
+## A disputa do último ano
+
+Só em clube de pessoa (`lastYear` em `ambition.ts`, fatos em `world/dispute.ts`). No profissional, de 20 a 34 anos, no último ano de contrato, contam pontos de queixa: clube menor do que ele merece (só os 18 melhores), poucos minutos (menos de 45% para os 11 melhores, menos de 10% para os outros; vale 3 pontos), time abaixo do esperado na liga, salário abaixo de 88% do usual, moral baixa; os cinco primeiros e o temperamento também pesam. De julho em diante, 3 pontos viram pedido (30% a mais para renovar) e 4 viram recusa; antes disso só recusa quem soma 7. Quem cobra algo passa a ser procurado, e quem recusa aceita a melhor proposta. As contas são do dia: escalar, subir na tabela ou levantar a moral muda a resposta. O Início mostra quem está no último ano, titulares primeiro, com o que pesa e a renovação a um toque, e muda de tom nos últimos 60 dias.
+
 O prazo de seis meses segue o costume do futebol. Não confirmamos o texto do regulamento da FIFA em fonte oficial.
 
 ## Vestiário
