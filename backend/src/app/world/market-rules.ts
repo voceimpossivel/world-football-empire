@@ -1,7 +1,7 @@
 import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
-import { patience, PRE_CONTRACT, pull, snubs } from './ambition.ts';
+import { patience, PRE_CONTRACT, pull, snubs, stance } from './ambition.ts';
 import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
@@ -37,6 +37,8 @@ export const MARKET = {
   resale: 1.2,
   /** Quanto a mais os clubes procuram, em pontos de interesse, quem precisa vender por causa de um acordo de dívida. */
   recoveringAppeal: 4,
+  /** O mesmo para quem está no último ano de contrato e não quer renovar: o clube dele o oferece, para não o perder de graça. */
+  leavingAppeal: 4,
   /** Parte do empréstimo em aberto que o clube guarda em caixa antes de comprar: um ano de amortização mínima e folga para os juros. */
   loanSetAside: .3,
   /** Até quantas vezes o salário que ofereceu um clube da IA paga, na mesma conversa, a quem pede mais. */
@@ -171,6 +173,10 @@ export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buy
   return buyerSquad.filter((x) => x.category === to).length >= SQUAD[to].max ? 'buyer.maximum' : null;
 }
 
+/** Está no último ano de contrato e não quer renovar: o clube prefere vendê-lo a perdê-lo de graça, e todos sabem. */
+export const leaving = (seed: string, year: number, p: MarketPlayer, club: MarketClub): boolean =>
+  p.category === 'men_first' && p.until === `${year + 1}-01-01` && stance(seed, year, p, club).will === 'refuses';
+
 // ===== comprador =====
 export interface Buyer { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number }
 export interface Interest { player: MarketPlayer; /** Até quanto paga, em centavos. */ max: number; wage: number; score: number }
@@ -263,7 +269,7 @@ export function appraiser(b: Buyer): Appraiser {
     const wage = pay(seen, p.seasonAge, mood.range(.97, 1.12));
     if (wage > room) return null;
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2;
-    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : 0) - far - MARKET.resale * Math.max(0, p.seasonAge - 28) - 6 * max / cash + 2 * mood.gauss() };
+    return { player: p, max: round(max), wage, score: gain + (open ? 4 : 0) + (seller.recovering ? MARKET.recoveringAppeal : leaving(seed, year, p, seller) ? MARKET.leavingAppeal : 0) - far - MARKET.resale * Math.max(0, p.seasonAge - 28) - 6 * max / cash + 2 * mood.gauss() };
   };
   function* within(shelves: Shelves): Generator<MarketPlayer> {
     if (cash <= 0) return;
@@ -333,6 +339,12 @@ export function pickEnding(b: Buyer, ending: Iterable<MarketPlayer>, clubs: Read
   }
   return best;
 }
+/** Com quem, entre os que estão em último ano, o clube da IA renova antes dos outros chegarem: o melhor que tem vaga no elenco, está à altura do clube e aceita ficar. */
+export function earlyRenewal({ club, squad, seed, year }: Buyer, ending: readonly MarketPlayer[]): MarketPlayer | null {
+  const aim = clubLevel(club.reputation, club.profile), of = (p: MarketPlayer): number => worth(club.profile, p.level, p.seasonAge, p.position, p.potential);
+  return ending.filter((p) => p.age >= 18 && p.seasonAge <= 32 && of(p) >= aim - 4 && !benched(p, club, squad) && stance(seed, year, p, club).will !== 'refuses')
+    .sort((a, b) => of(b) - of(a) || compareText(a.key, b.key))[0] ?? null;
+}
 /** Sobra no elenco: há gente bastante na posição à frente dele. */
 export const benched = (p: MarketPlayer, club: MarketClub, squad: readonly MarketPlayer[]): boolean => depth(club, squad, p.position).indexOf(p) >= need(wantedSize(club), p.position);
 /** O quanto a proposta de outro clube puxa um atleta em fim de contrato. morale: só se conhece a de quem é de uma pessoa. */
@@ -363,8 +375,8 @@ export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } |
 /** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
 export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
-  // Ficar sem cobertura na posição só por uma oferta fora do comum, ou para pagar um acordo de dívida.
-  if (p.category === 'men_first' && !s.club.recovering && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
+  // Ficar sem cobertura na posição só por uma oferta fora do comum, para pagar um acordo de dívida, ou por quem sairia de graça no fim do ano.
+  if (p.category === 'men_first' && !s.club.recovering && !leaving(s.seed, s.year, p, s.club) && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
   if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
   return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
 }
