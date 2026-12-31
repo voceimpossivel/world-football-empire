@@ -1,5 +1,5 @@
 import type { Db, Tx } from '../platform/db.ts';
-import { exactOn, rating, squadOn, type Focus } from '../modules/academy/contract.ts';
+import { conditionCost, exactOn, planDays, preparation, PREPARATION, rating, squadOn, type DayPlan, type Focus } from '../modules/academy/contract.ts';
 import { ATTRIBUTES, playersOn, type Attribute } from '../modules/players/contract.ts';
 import type { Outlook } from '../modules/medical/contract.ts';
 import { readable } from './management.ts';
@@ -52,6 +52,18 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
     'SELECT player_id player, counts_on::text "day", minutes FROM academy.match_minutes WHERE player_id = ANY($1::bigint[]) AND counts_on > $2::date - $3::int AND counts_on <= $2::date',
     [ids, day, PERIODS.month])).rows;
 
+  // O que o treino levou para cada jogo: a conta usa os sete dias antes dele, os mesmos que o relógio do mundo usou.
+  const trained = (await planDays(tx, [team.id], shift(day, -PERIODS.month - PREPARATION.days), day)).get(team.id) ?? [];
+  const effect = (on: string) => {
+    const week: DayPlan[] = trained.filter((d) => d.day >= shift(on, -PREPARATION.days) && d.day < on);
+    return { ...preparation(week), condition: conditionCost(week) };
+  };
+  const games = (await tx.query<{ fixtureId: string; day: string; opponent: string }>(
+    `SELECT f.id "fixtureId", d.world_day::text "day", c.name opponent FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id
+     JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' AND m.home_score IS NOT NULL
+     JOIN clubs.team o ON o.id = CASE WHEN f.home_team_id = $1 THEN f.away_team_id ELSE f.home_team_id END JOIN clubs.club c ON c.id = o.club_id
+     WHERE d.team_id = $1 AND d.world_day > $2::date - $3::int AND d.world_day < $2::date ORDER BY d.world_day`, [team.id, day, PERIODS.month])).rows;
+
   const period = async (days: number) => {
     const from = shift(day, -days), before = await valuesOn(tx, ids, from);
     // O retrato mais antigo de cada um dentro do período: num mundo novo há menos dias que o pedido.
@@ -84,6 +96,7 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
     const moved = (x: (typeof players)[number], list: readonly Attribute[]): number => x.changes.reduce((sum, c) => sum + (list.includes(c.attribute) ? c.progress : 0), 0);
     return {
       from, since: notes.find((n) => n.day >= from)?.day ?? null, plans: weeks,
+      matches: games.filter((g) => g.day >= from).map((g) => ({ ...g, ...effect(g.day) })),
       summary: {
         focus, players: players.length,
         improved: count((x) => !!x.level && x.level.now > x.level.before), declined: count((x) => !!x.level && x.level.now < x.level.before),
@@ -95,6 +108,6 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
       players: players.sort((x, y) => moved(y, FOCUSED[focus]) - moved(x, FOCUSED[focus]) || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)),
     };
   };
-  return { teamId: team.id, currentDay: day, week: await period(PERIODS.week), month: await period(PERIODS.month) };
+  return { teamId: team.id, currentDay: day, ready: effect(day), week: await period(PERIODS.week), month: await period(PERIODS.month) };
 });
 export type TrainingResults = Awaited<ReturnType<typeof trainingResults>>;

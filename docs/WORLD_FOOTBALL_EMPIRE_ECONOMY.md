@@ -44,7 +44,7 @@ Compra e venda definitivas entre clubes, em duas janelas por ano: 5 a 31 de jane
 - No fechamento, o jogo confere de novo caixa, tamanho mínimo e máximo dos elencos, goleiros e se o comprador não tem contas atrasadas nem acordo de dívida. Um atleta muda de clube no máximo uma vez por janela.
 - **Clube com pessoa no comando nunca responde sozinho.** Sem resposta, a proposta vence.
 - **Preço com limite para pessoas:** entre dois clubes de pessoas, de 0,4 a 2,5 vezes a avaliação do mercado; comprando da IA, até 6 vezes. Fora disso, `price_out_of_range`, com os limites. O motivo está em SECURITY.
-- **Teto de folha para pessoas:** 85% da receita de um ano típico, ou mais se as contas sustentam; em acordo, só o que elas sustentam. Acima disso, `payroll_limit`. Vale para compra, renovação e contratação de livre.
+- **Teto de folha para pessoas:** 85% da receita de um ano típico, ou mais se as contas sustentam; em acordo, só o que elas sustentam. Na temporada em que o clube caiu de divisão, o teto é o que ele sustenta com a receita nova, e quem já gasta mais mantém a folha sem aumentar (nunca fica acima do teto comum). Contratos em vigor não mudam. Acima disso, `payroll_limit`. Vale para compra, renovação e contratação de livre.
 - **Sigilo:** o comprador vê faixa de nível, não o valor real; o vendedor não vê o salário nem o prazo oferecidos ao atleta.
 - A IA só compra para o profissional, atletas de 18 anos ou mais, e decide conforme o perfil do clube.
 - **Dívida em dia não impede a IA de comprar:** ela separa 30% do que deve e gasta parte do que sobra. Conta atrasada ou acordo ainda impedem.

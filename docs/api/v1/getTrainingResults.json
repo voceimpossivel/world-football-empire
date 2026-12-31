@@ -37,6 +37,26 @@
         "format": "date",
         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
       },
+      "ready": {
+        "type": "object",
+        "properties": {
+          "sharpness": {
+            "type": "number"
+          },
+          "head": {
+            "type": "number"
+          },
+          "condition": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sharpness",
+          "head",
+          "condition"
+        ],
+        "additionalProperties": false
+      },
       "week": {
         "type": "object",
         "properties": {
@@ -87,6 +107,44 @@
                 "weekStart",
                 "focus",
                 "intensity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fixtureId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "day": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "opponent": {
+                  "type": "string"
+                },
+                "sharpness": {
+                  "type": "number"
+                },
+                "head": {
+                  "type": "number"
+                },
+                "condition": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "fixtureId",
+                "day",
+                "opponent",
+                "sharpness",
+                "head",
+                "condition"
               ],
               "additionalProperties": false
             }
@@ -339,6 +397,7 @@
           "from",
           "since",
           "plans",
+          "matches",
           "summary",
           "players"
         ],
@@ -398,6 +457,44 @@
               "additionalProperties": false
             }
           },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fixtureId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "day": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "opponent": {
+                  "type": "string"
+                },
+                "sharpness": {
+                  "type": "number"
+                },
+                "head": {
+                  "type": "number"
+                },
+                "condition": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "fixtureId",
+                "day",
+                "opponent",
+                "sharpness",
+                "head",
+                "condition"
+              ],
+              "additionalProperties": false
+            }
+          },
           "summary": {
             "type": "object",
             "properties": {
@@ -646,6 +743,7 @@
           "from",
           "since",
           "plans",
+          "matches",
           "summary",
           "players"
         ],
@@ -655,6 +753,7 @@
     "required": [
       "teamId",
       "currentDay",
+      "ready",
       "week",
       "month"
     ],

@@ -151,11 +151,23 @@ export async function wageCeiling(tx: Tx, universeId: string, day: string): Prom
 /**
  * Folha mensal até a qual uma pessoa ainda assume salário novo. Conta em atraso não derruba ninguém: sem este teto, ela contrataria todo mundo a
  * qualquer salário. Em acordo de dívida vale só o que as contas sustentam.
+ * Na temporada em que caiu de divisão, o teto é o que o clube sustenta com a receita nova; quem já gasta mais mantém a folha, sem aumentar.
  */
 export async function payrollCeiling(tx: Tx, clubId: string): Promise<bigint> {
   const h = (await financialHealth(tx, [clubId])).get(clubId)!, typical = h.projectedRevenueCents * BigInt(MARKET.humanPayrollPct) / 1200n;
-  return h.recovery || h.suggestedPayrollCents > typical ? h.suggestedPayrollCents : typical;
+  const usual = h.recovery || h.suggestedPayrollCents > typical ? h.suggestedPayrollCents : typical;
+  if (h.recovery || !await relegated(tx, clubId)) return usual;
+  const held = h.payrollCents > h.suggestedPayrollCents ? h.payrollCents : h.suggestedPayrollCents;
+  return held < usual ? held : usual;
 }
+
+/** A liga nacional do profissional nesta temporada é de divisão mais baixa que a da anterior. Estadual não conta. */
+const relegated = async (tx: Tx, clubId: string): Promise<boolean> => (await tx.query<{ down: boolean | null }>(
+  `WITH s AS (SELECT e.season::int season, min(k.tier) tier FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id
+     JOIN competitions.competition k ON k.id = e.competition_id JOIN world.universe u ON u.id = k.universe_id
+     WHERE t.club_id = $1 AND t.category = 'men_first' AND k.region IS NULL AND k.tier IS NOT NULL AND e.season::int >= extract(year FROM u.current_day)::int - 1
+       AND e.season::int <= extract(year FROM u.current_day)::int GROUP BY 1)
+   SELECT (SELECT tier FROM s ORDER BY season DESC LIMIT 1) > (SELECT tier FROM s ORDER BY season LIMIT 1) down`, [clubId])).rows[0]!.down === true;
 
 const CLOSES: Record<Obstacle, Reason> = {
   no_cash: 'no_cash', recovering: 'no_cash', payroll: 'payroll_limit', wage: 'payroll_limit', pair: 'window_closed', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',

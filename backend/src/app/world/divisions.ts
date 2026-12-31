@@ -55,6 +55,9 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
   'Campeonato Amazonense': () => ({ liga: state2027('01-10', '01-17', '01-20', '01-24', '01-31', '02-07', '02-14'), quartas: [F21, F28], semifinal: [M7, M10], final: [M14] }),
   'Campeonato Acreano': () => ({ liga: state2027('01-10', '01-17', '01-24', '01-31', '02-14', '02-21', '02-27'), semifinal: ['2027-03-06', '2027-03-13'], final: ['2027-03-22'] }),
   'Campeonato Sergipano': () => ({ grupos: [...SIX.slice(0, 5), ...state2027('01-31', '02-07', '02-14', '02-17', '02-21')], quartas: [F28], semifinal: [M3, M7], final: [M14, '2027-03-21'] }),
+  // Copas do 2º semestre, às quartas; as datas seguem a época de 2026.
+  'Copa Santa Catarina': () => ({ liga: weekly('2027-09-01', 7), semifinal: ['2027-10-27', '2027-11-03'], final: ['2027-11-17', '2027-11-24'] }),
+  'Copa Paulista': () => ({ liga: weekly('2027-07-21', 10), semifinal: ['2027-10-06', '2027-10-13'], final: ['2027-10-27', '2027-11-03'] }),
 };
 
 /**
