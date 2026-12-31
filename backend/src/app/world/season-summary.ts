@@ -1,5 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
+import { teamLabels, type TeamLabel } from '../../modules/clubs/contract.ts';
 import { conmebolPlacesOf } from './continental.ts';
+import { cupExitOf } from './cup-exit.ts';
 import { finishedSeasons } from './season-over.ts';
 
 /**
@@ -31,6 +33,12 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
              FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' AND m.home_score IS NOT NULL
              WHERE f.edition_id = e.id AND n.team_id IN (f.home_team_id, f.away_team_id)) x) g
      WHERE n.team_id = $2 AND c.universe_id = $1 ORDER BY (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [universeId, team.id, season])).rows;
+
+  const exits = new Map<string, { stage: string | null; round: number | null; by: TeamLabel | null }>();
+  for (const c of competitions) {
+    const exit = await cupExitOf(tx, { id: c.editionId, format: c.format, championTeamId: c.champion ? team.id : null, finished: c.state === 'finished' }, team.id);
+    if (exit) exits.set(c.editionId, { stage: exit.stage, round: exit.round, by: exit.byTeamId === null ? null : (await teamLabels(tx, [exit.byTeamId])).get(exit.byTeamId)! });
+  }
 
   const best = async (column: 'goals' | 'assists') => (await tx.query<{ playerId: string; name: string; total: number }>(
     `SELECT p.id "playerId", p.full_name name, sum(s.${column})::int total FROM calendar.fixture f
@@ -76,7 +84,7 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
   }
   return {
     season, over,
-    competitions, qualified,
+    competitions: competitions.map((c) => ({ ...c, eliminated: exits.get(c.editionId) ?? null })), qualified,
     // Acesso e queda saem da liga nacional.
     movement: competitions.find((c) => c.outcome !== null)?.outcome ?? null,
     topScorer: await best('goals'), topAssist: await best('assists'), prizes, expectation,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
+import { cupExitOf } from '../src/app/world/cup-exit.ts';
 import { conmebolPlacesOf, openNextContinental, openNextRecopa } from '../src/app/world/continental.ts';
 import { openNextCups, openNextDivisions, windowOf } from '../src/app/world/divisions.ts';
 import { closeMonth } from '../src/app/world/finance.ts';
@@ -65,6 +66,19 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
      FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id WHERE c.country_id IS NULL AND c.name NOT LIKE '%UEFA' AND c.name NOT IN (${NATIONS_SQL}) AND e.season = $1 ORDER BY c.name`, [season])).rows;
   assert.deepEqual((await cups('2027')).map((x) => [x.name, x.state, x.pools, x.feeds]), [
     ['Copa Libertadores', 'finished', { grupos: 28, fase2: 13, fase1: 6 }, 0], ['Copa Sul-Americana', 'finished', { grupos: 12, fase1: 32, libertadores_fase3: 4, libertadores_terceiros: 8 }, 2], ['Recopa Sul-Americana', 'finished', { campeoes: 2 }, 0]]);
+  // Numa copa terminada todos menos o campeão foram eliminados, cada um numa fase do regulamento; quem perdeu confronto tem o nome de quem o tirou.
+  const exits = await inTx(db, async (tx) => {
+    const { rows } = await tx.query<{ id: string; format: string; champion: string; team: string; name: string }>(
+      `SELECT e.id, c.format, e.champion_team_id champion, n.team_id team, c.name FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.entry n ON n.edition_id = e.id
+       WHERE e.season = '2027' AND e.state = 'finished' AND c.format <> 'league' AND c.name IN ('Copa Libertadores', 'Copa do Brasil') ORDER BY c.name, n.team_id`);
+    const out = [];
+    for (const r of rows) out.push({ ...r, exit: await cupExitOf(tx, { id: r.id, format: r.format, championTeamId: r.champion, finished: true }, r.team) });
+    return out;
+  });
+  assert.ok(exits.length > 100);
+  assert.deepEqual(exits.filter((x) => (x.exit === null) !== (x.team === x.champion)).map((x) => [x.name, x.team]), []);
+  const lib = exits.filter((x) => x.name === 'Copa Libertadores' && x.exit);
+  assert.ok(lib.some((x) => x.exit!.round === null && x.exit!.stage === 'grupos') && lib.some((x) => x.exit!.byTeamId !== null && x.exit!.stage === 'final'), JSON.stringify(lib.map((x) => x.exit!.stage)));
   // O resumo da temporada promete a vaga antes de as copas serem montadas: tem de ser a mesma que sai depois.
   const { rows: top } = await db.query<{ team: string }>(
     `SELECT s.team_id team FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id AND e.season = '2027' JOIN competitions.competition c ON c.id = e.competition_id AND c.tier = 1 AND c.category = 'men_first'
