@@ -40,6 +40,11 @@ export class Broadcast {
   static visible(e: LiveEvent, mask: Mask): boolean { return e.type !== 'command_skipped' && (!e.type.startsWith('command_') || (e.team >= 0 && (mask & (1 << e.team)) !== 0)); }
   #note(events: readonly LiveEvent[]): Record<Mask, LiveEvent[]> {
     const fresh = {} as Record<Mask, LiveEvent[]>;
+    // O aceite sai dizendo qual ordem valeu: a súmula de quem mandou precisa disso.
+    events = events.map((e) => {
+      const o = e.type === 'command_applied' ? this.#orders.get(`${e.team}.${e.seq}`) : undefined;
+      return o && FIELDS[o.type] ? { ...e, detail: `order=${o.type} value=${o.a}` } : e;
+    });
     for (const e of events) {
       const o = e.type === 'command_applied' ? this.#orders.get(`${e.team}.${e.seq}`) : undefined, field = o && FIELDS[o.type];
       if (!field) continue;

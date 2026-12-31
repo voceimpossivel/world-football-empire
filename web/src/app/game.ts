@@ -114,6 +114,15 @@ export function varSide(detail: string, side: 'home' | 'away'): 'home' | 'away' 
   return reason === 'red_card' ? side : reason === 'penalty' ? (side === 'home' ? 'away' : 'home') : null;
 }
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
+const ORDERS = ['formation', 'line', 'width', 'intensity'] as const;
+const SHAPES = ['4-4-2', '4-3-3', '3-5-2'] as const; // na ordem do motor
+/** A ordem que um aceite carrega: o que mudou e para quanto. */
+export function orderOf(e: { type: string; detail: string }): { field: (typeof ORDERS)[number]; value: string } | null {
+  if (e.type !== 'command_applied') return null;
+  const d = parseDetail(e.detail), field = ORDERS[d('order') ?? -1], v = d('value');
+  if (!field || v === null) return null;
+  return { field, value: field === 'formation' ? (SHAPES[v] ?? String(v)) : String(v) };
+}
 export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'injury', 'withdrawn', 'half_time', 'full_time', 'command_applied', 'command_rejected', 'var_decision', 'stoppage_time', 'extra_time', 'extra_half_time', 'shootout_started', 'shootout_goal', 'shootout_miss']);
 /** Números da partida contados pelos lances da súmula. */
 export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
