@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { ASKS, callKey, coachCall, onPitch, scoreOf, type Live } from '../app/broadcast.ts';
+import { ASKS, onPitch, scoreOf, type Live } from '../app/broadcast.ts';
 import { useUi } from '../app/context.tsx';
 import { countEvents, parseDetail } from '../app/game.ts';
 import { shirtName } from '../app/identity.ts';
@@ -16,12 +15,8 @@ const NUMBERS = ['shot', 'corner', 'foul', 'yellow_card'] as const;
  * O que pede o treinador agora: o intervalo, com os números até ali, ou um atleta machucado ou expulso do time dele.
  * O jogo não para: o cartão fica até a pessoa seguir, e as decisões abrem as mesmas ordens da barra.
  */
-export function CoachCall({ match, live, mine, open }: { match: Match; live: Live; mine: readonly Side[]; open: (sheet: 'swap' | 'tactics') => void }) {
+export function CoachCall({ match, events, event, mine, close, open }: { match: Match; events: Live['events']; event: Live['events'][number]; mine: readonly Side[]; close: () => void; open: (sheet: 'swap' | 'tactics') => void }) {
   const { i18n: { t, ...i18n } } = useUi();
-  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
-  const events = live.events, event = coachCall(events, live.tick, mine, done);
-  if (!event) return null;
-  const close = () => setDone(new Set([...done, callKey(event)]));
   const decide = (sheet: 'swap' | 'tactics') => { close(); open(sheet); };
   const name = (side: Side, i: number) => shirtName(match[side].lineup.find((p) => p.rosterIndex === i)?.name ?? String(i), 18);
   const pause = event.side === null;

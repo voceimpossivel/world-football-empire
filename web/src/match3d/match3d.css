@@ -97,7 +97,9 @@
 .coach-call .acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
 .coach-call .acts .btn { min-height: 2.75rem; }
 /* No celular o cartão sobe por cima, junto da barra, sem empurrar o campo. */
-@media (max-width: 50rem) { .coach-call { position: fixed; z-index: 5; inset-inline: .5rem; bottom: 7.5rem; max-height: 55vh; overflow: auto; box-shadow: 0 -.5rem 1.5rem rgb(0 0 0 / .5); } }
+@media (max-width: 50rem) { .coach-call { position: fixed; z-index: 5; inset-inline: .5rem; bottom: 4.25rem; max-height: 60vh; overflow: auto; box-shadow: 0 -.5rem 1.5rem rgb(0 0 0 / .5); }
+  /* O cartão já traz as decisões: a barra sai para não repetir os botões. */
+  .live-match:has(.coach-call) .live-bar { display: none; } }
 /* Deitado, o campo ocupa a altura da tela. */
 @media (max-height: 32rem) and (orientation: landscape) { .live-match .pitch3d .scene { aspect-ratio: auto; height: 72vh; } }
 .pitch3d .pace { position: absolute; left: .75rem; bottom: .75rem; z-index: 1; }
