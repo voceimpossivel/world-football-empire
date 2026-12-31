@@ -163,7 +163,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
         <ClubColours club={club}>
           <PageTitle club={club} small={section !== 'overview'} sub={<><p className="lede">{section === 'overview' ? `${where}${mine ? ` ${t('club.role')}: ${mine.roles.map((r) => i18n.code('role', r)).join(', ')}.` : ''}` : `${club.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`}</p>{section === 'overview' && club.coach && <p className="lede">{t('club.coach', { name: club.coach.name, style: i18n.code('style', club.coach.style) })}</p>}</>}>{section === 'overview' ? club.name : t(`section.${section}`)}</PageTitle>
           {section === 'overview' && <Overview club={club} mine={mine} reload={reload} />}
-          {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
+          {section === 'fixtures' && <FixturesSection club={club} />}
           {section === 'competitions' && <CompetitionsSection club={club} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} today={club.currentDay} />}
           {section === 'stadium' && <StadiumSection clubId={clubId} />}

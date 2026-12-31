@@ -918,3 +918,11 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 }
 .risk .urgent { border-left: .25rem solid var(--danger); padding-left: .75rem; }
 @media (max-width: 30rem) { .scores.by-team li { grid-template-columns: minmax(0, 1fr) auto auto; } .scores.by-team li > .hint { grid-column: 1 / -1; max-width: none; } }
+
+/* Em que faixa a equipe está, logo abaixo da tabela curta. */
+.race { display: grid; gap: .125rem; padding-top: .75rem; }
+.league.mini tr[data-tone] > :first-child { box-shadow: inset .3125rem 0 0 var(--tone); }
+/* As equipes da base, fechadas, na tela de competições. */
+.comps-team.fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .875rem; min-height: 2.75rem; cursor: pointer; }
+.comps-team.fold > summary h2 { display: inline; font-stretch: 85%; }
+.comps-team.fold[open] > .comps { margin-top: .75rem; }

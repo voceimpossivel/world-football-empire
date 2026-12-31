@@ -96,7 +96,8 @@ function NoFixtures({ clubId, today, team, from, onGo }: { clubId: string; today
   return <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p>{month && month !== from && <div className="actions"><Button onClick={() => onGo(month)}>{t('fixtures.goNext')}</Button></div>}</Empty>;
 }
 
-export function FixturesSection({ clubId, today, teams }: { clubId: string; today: string; teams: { id: string; category: string }[] }) {
+export function FixturesSection({ club }: { club: ClubLook & { id: string; currentDay: string; teams: { id: string; category: string }[] } }) {
+  const { id: clubId, currentDay: today, teams } = club;
   const { i18n } = useUi();
   const { t } = i18n;
   const [from, setFrom] = useState(() => monthStart(today));
@@ -106,6 +107,7 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
   const shown = list.pages.flatMap((p) => p.fixtures);
   return (
     <>
+      <NextOf club={club} />
       <div className="filters">
         <div className="month"><Button onClick={() => setFrom(monthStart(from, -1))} aria-label={t('fixtures.previous')}>←</Button><h2 aria-live="polite">{i18n.month(from)}</h2><Button onClick={() => setFrom(monthStart(from, 1))} aria-label={t('fixtures.next')}>→</Button></div>
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
