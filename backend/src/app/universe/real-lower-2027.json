@@ -101,7 +101,8 @@
       {"name": "Ronaldo", "pos": "FW", "birth": "1991-04-10", "wikidata": "Q17219331", "height": 185},
       {"name": "Ezequiel", "pos": "FW", "seenPro": "2024-11-22"},
       {"name": "Bruno Pará", "pos": "AM", "yearGuess": 2002},
-      {"name": "Abdourahamane Mendy", "pos": "GK", "country": "ESP", "yearGuess": 2002}
+      {"name": "Abdourahamane Mendy", "pos": "GK", "country": "ESP", "yearGuess": 2002},
+      {"name": "Bryan Christian", "pos": "CB", "yearGuess": 2002}
     ]},
     {"id": "bra-volta-redonda", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Volta_Redonda_FC", "players": [
       {"name": "Wellington Silva", "pos": "RB", "birth": "1988-03-06", "wikidata": "Q7981493", "height": 177},
@@ -112,7 +113,11 @@
       {"name": "Lucas Rocha", "pos": "CB", "birth": "1995-06-19", "wikidata": "Q63283662"},
       {"name": "Henrique Silva", "pos": "MF", "seenPro": "2024-11-28"},
       {"name": "Guty", "pos": "AM", "yearGuess": 2003},
-      {"name": "Guilherme Pires", "pos": "FW", "yearGuess": 2002}
+      {"name": "Guilherme Pires", "pos": "FW", "yearGuess": 2002},
+      {"name": "Vitinho Lopes", "pos": "FW", "yearGuess": 2001},
+      {"name": "Adriano", "pos": "DM", "yearGuess": 2005},
+      {"name": "Jean Victor", "pos": "LB", "seenPro": "2024-09-28"},
+      {"name": "Lucas Adell", "pos": "CB", "seenPro": "2024-04-22"}
     ]},
     {"id": "bra-brusque", "squadAsOf": "2026-08-20", "source": "https://en.wikipedia.org/wiki/Brusque_Futebol_Clube", "players": [
       {"name": "Matheus Nogueira", "pos": "GK", "birth": "1986-08-08", "wikidata": "Q28813070"},
@@ -163,7 +168,9 @@
       {"name": "Gustavo Fagundes", "pos": "CB", "yearGuess": 2001},
       {"name": "Igor Pereira", "pos": "DM", "yearGuess": 2001},
       {"name": "Kewen", "pos": "FW", "birth": "2005-01-07"},
-      {"name": "Fabrício Dias", "pos": "DM", "birth": "2004-08-26"}
+      {"name": "Fabrício Dias", "pos": "DM", "birth": "2004-08-26"},
+      {"name": "Júnior Todinho", "pos": "FW", "yearGuess": 1993},
+      {"name": "Emerson Vagalume", "pos": "AM", "seenPro": "2024-02-09"}
     ]},
     {"id": "bra-ypiranga-de-erechim", "squadAsOf": "2026-12-28", "source": "https://www.peleiafc.com/post/gauch%C3%A3o-2027-brasil-guarany-s%C3%A3o-luiz-e-ypiranga-come%C3%A7am-suas-pr%C3%A9-temporadas-saiba-os-elencos-de", "players": [
       {"name": "Edu Araújo", "pos": "GK", "birth": "2002-02-09"},
@@ -279,7 +286,8 @@
       {"name": "Gui Campana", "pos": "AM", "birth": "1995-11-13"},
       {"name": "Mauri", "pos": "AM", "birth": "1993-03-06"},
       {"name": "Jupi", "pos": "FW", "yearGuess": 2003},
-      {"name": "Nuno", "pos": "CB", "birth": "1998-05-18"}
+      {"name": "Nuno", "pos": "CB", "birth": "1998-05-18"},
+      {"name": "Jeffinho", "pos": "RB", "yearGuess": 2003}
     ]},
     {"id": "bra-portuguesa", "squadAsOf": "2026-12-27", "source": "https://en.wikipedia.org/wiki/Associação_Portuguesa_de_Desportos", "players": [
       {"name": "Ricardo Friedrich", "pos": "GK", "birth": "1993-02-18", "wikidata": "Q20379238", "height": 188},
@@ -872,7 +880,10 @@
       {"name": "Lucas Kallyel", "pos": "DM", "yearGuess": 2004, "height": 171},
       {"name": "Jô Santos", "pos": "FW", "birth": "1991-03-31"},
       {"name": "Talisson", "pos": "FW", "yearGuess": 1994, "height": 176},
-      {"name": "Guilherme Costa", "pos": "FW", "yearGuess": 2005}
+      {"name": "Guilherme Costa", "pos": "FW", "yearGuess": 2005},
+      {"name": "Rafael Jansen", "pos": "CB", "yearGuess": 1988, "height": 185},
+      {"name": "Tiago Marques", "pos": "CB", "yearGuess": 2003, "height": 192},
+      {"name": "Pedro Manoel", "pos": "DM", "yearGuess": 2005, "height": 183}
     ]},
     {"id": "bra-manauara", "squadAsOf": "2026-12-22", "source": "https://www.acritica.com/", "players": [
       {"name": "Matheus Vinícius", "pos": "GK", "yearGuess": 2000},
