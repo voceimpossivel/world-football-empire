@@ -68,6 +68,13 @@ function Sent({ asked, today }: { asked: Asked[]; today: string }) {
   );
 }
 
+/** Os meus pedidos de empréstimo, também junto das propostas. Sem pedido, não ocupa a tela. */
+export function LoanAsks({ clubId }: { clubId: string }) {
+  const { i18n: { t } } = useUi();
+  const d = useQuery('getLoanMarket', { params: { clubId } }, WORLD_REFRESH).data;
+  return d?.asked.length ? <Panel title={t('ask.panel')}><Sent asked={d.asked} today={d.currentDay} /></Panel> : null;
+}
+
 function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Guest; d: Market; reload: () => Promise<unknown>; onDone: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
