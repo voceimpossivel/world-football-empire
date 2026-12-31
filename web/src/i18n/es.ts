@@ -1785,6 +1785,7 @@ export const es: Messages = {
   'day.assistant.back': 'El ayudante devolvió al entrenamiento normal: {names}.',
   'day.quiet': 'Nada en el entrenamiento, el físico o el ánimo pide una decisión hoy.',
   'day.group.tired': 'Cansados: {n}, de {before} a cerca de {now}.',
+  'day.group.training': 'Viene del entrenamiento: una carga más ligera o descanso devuelven la condición.',
   'day.group.recovers': 'Es normal después de un partido: en 3 días vuelven a cerca del 90%.',
   'day.group.passes': 'Pasa con uno o dos buenos resultados y pesa poco en el campo.',
   'day.group.rested': 'Recuperados: {n}, unos {points} puntos de condición.',

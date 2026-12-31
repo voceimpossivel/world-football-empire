@@ -29,7 +29,9 @@ function useGroup(players: Man[]): string[] {
   const lines: string[] = [];
   const moved = (down: boolean) => players.flatMap((p) => (p.condition && p.condition.now < p.condition.before === down ? [p.condition] : []));
   const tired = moved(true), rested = moved(false);
-  if (tired.length) lines.push(`${t('day.group.tired', { n: tired.length, before: i18n.percent(middle(tired.map((c) => c.before))), now: i18n.percent(middle(tired.map((c) => c.now))) })} ${t('day.group.recovers')}`);
+  // O motivo dito é o da maioria: quem cansou e jogou ontem, ou quem cansou só treinando.
+  const played = players.filter((p) => p.condition && p.condition.now < p.condition.before && p.match?.minutes).length;
+  if (tired.length) lines.push(`${t('day.group.tired', { n: tired.length, before: i18n.percent(middle(tired.map((c) => c.before))), now: i18n.percent(middle(tired.map((c) => c.now))) })} ${t(2 * played >= tired.length ? 'day.group.recovers' : 'day.group.training')}`);
   if (rested.length) lines.push(t('day.group.rested', { n: rested.length, points: Math.round(100 * middle(rested.map((c) => c.now - c.before))) }));
   for (const down of [true, false]) {
     const who = players.filter((p) => p.morale && p.morale.now < p.morale.before === down);
