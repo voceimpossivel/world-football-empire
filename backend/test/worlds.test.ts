@@ -6,6 +6,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { paceFor } from '../src/app/universe/requests.ts';
 import { runConsumers } from '../src/app/consumers.ts';
+import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
 import { moveOn, registerWorld, type WorldMode } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
@@ -284,4 +285,20 @@ test('quem pede um atleta fica sabendo que o dono aceitou, e quem largou um club
   assert.equal((await as('ana', 'GET', `/v1/clubs/${clubs[2]}`)).body['claimFrom'], null);
   assert.equal((await as('ana', 'DELETE', `/v1/clubs/${clubs[1]}/claim`)).status, 204);
   assert.match((await as('ana', 'GET', `/v1/clubs/${clubs[2]}`)).body['claimFrom'], /^2027-/);
+});
+
+test('o avanço à mão para quando surge algo que pede decisão, e conta o que surgiu', async (t) => {
+  const { db, as, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const me = () => as('coach0', 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  const universe = (await me()).universeId, today = (await me()).currentDay;
+  await watchAdvance(db, universe);
+  await haltOnNews(db, { id: universe });
+  assert.notEqual((await me()).goingTo, null, 'sem novidade, segue');
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1`, [clubs[0], today]);
+  await haltOnNews(db, { id: universe });
+  const w = await me();
+  assert.equal(w.goingTo, null);
+  assert.equal(w.members[0].readyUntil, null);
 });
