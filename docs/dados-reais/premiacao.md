@@ -47,3 +47,14 @@ Somando todas as fases, a Liga dos Campeões distribui no jogo cerca de R$ 1,5 b
 a Libertadores R$ 140 milhões e a Sul-Americana R$ 45 milhões (as da Ásia e da África somam bem menos que a Libertadores) (contas aproximadas sobre os valores das fontes, na escala). Antes, cada copa pagava cerca de 1% da
 receita de referência dos participantes. É dinheiro novo no mundo e concentrado nos clubes de torneio continental, como na vida real. O efeito em muitas
 temporadas com o motor real **não foi medido**.
+
+## Prêmio por posição nas ligas
+
+Nas ligas o total pago continua o do jogo (4% da receita de referência da divisão); o que vem da vida real é a parte de cada posição.
+
+| Liga | Desenho | Fonte |
+|---|---|---|
+| Série A do Brasil | cotas de 2026 do 1º ao 16º; os quatro rebaixados não recebem | [Um Dois Esportes](https://www.umdoisesportes.com.br/campeonatos/brasileirao/brasileirao-2026-quanto-cada-clube-recebera-premiacao/) |
+| Premier League | uma cota por posição, 20 para o campeão e 1 para o último (2025–26) | [The Esk](https://theesk.org/2026/11/29/the-analysis-series-premier-league-central-payments-2025-26-merit-facility-fees-efl/) |
+
+As demais ligas seguem a curva própria do jogo.

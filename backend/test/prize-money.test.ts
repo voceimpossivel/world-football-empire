@@ -4,7 +4,7 @@ import { AFC_2027, AFC_CHAMPIONS, AFC_TWO_2027 } from '../src/modules/competitio
 import { CONCACAF_CHAMPIONS } from '../src/modules/competitions/concacaf.ts';
 import { CAF_CHAMPIONS, CAF_CUP } from '../src/modules/competitions/caf.ts';
 import { INTERCONTINENTAL_2027 } from '../src/modules/competitions/intercontinental.ts';
-import { earnings, PRIZE_SCALE, PRIZE_TABLES, type Campaign } from '../src/app/world/prize-money.ts';
+import { earnings, leagueShare, LEAGUE_SHAPES, PRIZE_SCALE, PRIZE_TABLES, type Campaign } from '../src/app/world/prize-money.ts';
 import { EUROPE_CUPS } from '../src/modules/competitions/europe-cups.ts';
 import * as regulations from '../src/modules/competitions/regulations.ts';
 import { UEFA } from '../src/modules/competitions/uefa.ts';
@@ -45,4 +45,14 @@ test('o total por colocação da CAF sai igual ao anunciado, pago fase a fase', 
   const champion = total('Liga dos Campeões da CAF', { reached: new Set(path), ties: new Map(path.slice(1).map((s) => [s, true])) });
   const out = total('Liga dos Campeões da CAF', { reached: new Set(path.slice(0, 2)), ties: new Map([['quartas', false]]) });
   assert.deepEqual([champion, out].map((x) => Math.round(x / usd)), [6_000_000, 900_000]);
+});
+
+test('o prêmio da liga muda só de desenho: as partes somam o bolo e o campeão leva a maior', () => {
+  for (const name of Object.keys(LEAGUE_SHAPES)) {
+    const shares = Array.from({ length: 20 }, (_, i) => leagueShare(name, i + 1, 20)!);
+    assert.ok(Math.abs(shares.reduce((a, b) => a + b, 0) - 1) < 1e-9, name);
+    assert.ok(shares.every((x, i) => i === 0 || x <= shares[i - 1]!), name);
+  }
+  assert.equal(leagueShare('Série A do Brasil', 17, 20), 0);
+  assert.equal(leagueShare('Série B do Brasil', 1, 20), null);
 });

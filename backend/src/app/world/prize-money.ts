@@ -45,6 +45,25 @@ const caf = (group: number, quarter: number, semi: number, runnerUp: number, cha
   won: { final: champion - semi }, lost: { final: runnerUp - semi },
 });
 
+/**
+ * Como a liga real divide o prêmio por posição. Só o desenho vem de fora: o total continua o do jogo, e o que muda é a parte de cada um.
+ * Série A: cotas anunciadas do 1º ao 16º, os quatro rebaixados sem nada. Premier League: uma cota por posição, 20 para o campeão e 1 para o último.
+ */
+const SERIE_A_2026 = [48.1, 45.7, 43.3, 40.9, 38.5, 36.1, 33.7, 31.3, 28.8, 26.4, 20.7, 19.2, 17.8, 17.3, 16.8, 16.3];
+export const LEAGUE_SHAPES: Record<string, (position: number, clubs: number) => number> = {
+  'Série A do Brasil': (position) => SERIE_A_2026[position - 1] ?? 0,
+  'Premier League': (position, clubs) => clubs - position + 1,
+};
+
+/** Fração do bolo de prêmios que cabe à posição; null se a liga não tem desenho real. */
+export function leagueShare(name: string, position: number, clubs: number): number | null {
+  const shape = LEAGUE_SHAPES[name];
+  if (!shape) return null;
+  let all = 0;
+  for (let p = 1; p <= clubs; p++) all += shape(p, clubs);
+  return shape(position, clubs) / all;
+}
+
 export const PRIZE_TABLES: Readonly<Record<string, PrizeTable>> = {
   'Liga dos Campeões da UEFA': uefa(18_620_000, 2_100_000, 275_000, 2_000_000, 1_000_000, 1_000_000, 11_000_000, 12_500_000, 15_000_000, 18_500_000, 6_500_000),
   'Liga Europa da UEFA': uefa(4_310_000, 450_000, 75_000, 600_000, 300_000, 300_000, 1_750_000, 2_500_000, 4_200_000, 7_000_000, 6_000_000),

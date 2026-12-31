@@ -15,7 +15,7 @@ import {
   unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
-import { earnings, PRIZE_TABLES } from './prize-money.ts';
+import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
 
 /** Divisões nacionais de um país que o jogo mostra por inteiro. */
 const PYRAMID = 4;
@@ -233,15 +233,15 @@ const fullYear = (first: string | null, day: string): boolean => first !== null 
 
 /** Prêmios de ligas profissionais encerradas e ainda não pagos. A temporada anterior entra para o caso de uma liga que terminou atrasada. */
 async function leaguePrizes(tx: Tx, universeId: string, year: number, clubs: Map<string, Club>, byTeam: Map<string | null, Club>): Promise<Map<string, Prize[]>> {
-  const { rows } = await tx.query<{ e: string; team: string; tier: number; k: string }>(
-    `SELECT e.id e, e.season || ':' || c.name k, s.team_id team, c.tier FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.final_standing s ON s.edition_id = e.id
+  const { rows } = await tx.query<{ e: string; team: string; tier: number; k: string; name: string }>(
+    `SELECT e.id e, e.season || ':' || c.name k, c.name, s.team_id team, c.tier FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN competitions.final_standing s ON s.edition_id = e.id
      WHERE e.universe_id = $1 AND e.season = ANY($2) AND e.state = 'finished' AND e.category = 'men_first' AND c.tier IS NOT NULL ORDER BY e.id, s.position`, [universeId, [String(year - 1), String(year)]]);
   const key = (editionId: string): string => `prize:${rows.find((r) => r.e === editionId)!.k}`, editions = [...new Set(rows.map((r) => r.e))];
   const paid = await postedKeys(tx, [...clubs.keys()], editions.map(key));
   const out = new Map<string, Prize[]>();
   for (const e of editions.filter((x) => !paid.has(key(x)))) {
-    const table = rows.filter((r) => r.e === e).map((r) => ({ ...byTeam.get(r.team)!, tier: r.tier })), context = leagueContext(table);
-    for (const [i, c] of table.entries()) out.set(c.id, [...(out.get(c.id) ?? []), { key: key(e), cents: cents(prize(context, i + 1)) }]);
+    const table = rows.filter((r) => r.e === e).map((r) => ({ ...byTeam.get(r.team)!, tier: r.tier })), context = leagueContext(table), name = rows.find((r) => r.e === e)!.name;
+    for (const [i, c] of table.entries()) out.set(c.id, [...(out.get(c.id) ?? []), { key: key(e), cents: cents(leagueShare(name, i + 1, table.length) === null ? prize(context, i + 1) : context.pot * RULES.prizes * leagueShare(name, i + 1, table.length)!) }]);
   }
   return out;
 }
