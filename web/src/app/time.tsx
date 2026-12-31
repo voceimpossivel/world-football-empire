@@ -4,15 +4,17 @@ import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
-import { useWorlds, WorldControls, type World } from './worlds.tsx';
+import { useWaitingWorlds, useWorlds, WorldControls, type World } from './worlds.tsx';
 
 /**
  * O tempo do mundo e quem está nele. No início, um bloco para cada mundo em que a pessoa tem clube, os que ela manda primeiro;
  * na visão geral, o do clube em cena. Nas outras telas fica só o que a pessoa pode fazer, para não empurrar o trabalho para baixo.
  */
 export function TimeBar({ open, home, overview }: { open: MyClub; home: boolean; overview: boolean }) {
-  const { clubs } = useMe(), worlds = useWorlds().data?.worlds;
+  const { clubs } = useMe(), worlds = useWorlds().data?.worlds, waiting = useWaitingWorlds();
   if (!worlds) return null;
+  // No início de quem ainda escolhe o clube num mundo de amigos, o tempo de outro mundo só confundiria.
+  if (home && waiting.length) return null;
   const byHand = (c: MyClub) => worlds.find((w) => w.universeId === c.universeId)?.dayMinutes === null;
   const shown = home ? [...new Map(clubs.map((c) => [c.universeId, c])).values()].sort((a, b) => Number(byHand(b)) - Number(byHand(a))) : [open];
   return <>{(home || overview || byHand(open) ? shown : []).map((c) => <WorldTime key={c.universeId} club={c} full={home || overview} />)}</>;
