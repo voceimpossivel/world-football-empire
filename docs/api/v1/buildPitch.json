@@ -1,0 +1,65 @@
+{
+  "method": "POST",
+  "path": "/v1/clubs/{clubId}/academy/pitches",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "pitches": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "costCents": {
+        "type": "string",
+        "pattern": "^(0|-?[1-9][0-9]*)$"
+      }
+    },
+    "required": [
+      "pitches",
+      "costCents"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "readyOn": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "replayed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "readyOn",
+      "replayed"
+    ],
+    "additionalProperties": false
+  }
+}

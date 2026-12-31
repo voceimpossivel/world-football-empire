@@ -18,6 +18,7 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - [x] Celular em pé: a câmera de TV chega mais perto e a borda de baixo do quadro para na beira do campo; antes a arquibancada deste lado tapava até um quinto da imagem quando a bola ia para a lateral.
 - [x] Falta sem carrinho: quem comete agarra o rival com o braço e solta quando ele cai (`grab` em `actions.ts`).
 - [x] Sem parada no gol: as fotos da cidade (árvores, prédios, asfalto) subiam para a placa na primeira vez que ela aparecia por cima da arquibancada, quase sempre no gol. Agora sobem antes, uma por quadro. Medido na nuvem com processador 4 vezes mais lento: o pior quadro perto do gol foi de 143 a 225 ms para até 53 ms. Falta medir em aparelho real.
+- [x] Câmera de perto no celular em pé: sobe e olha para além da bola, em vez de deixar metade da tela com grama vazia. O nome acompanha o jogador desenhado também na corrida para a bola parada.
 
 ## Arquitetura
 

@@ -2,6 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { concludeOverdue, scheduleKickOff } from '../../modules/matches/contract.ts';
 import { lockUniverse, markOpened, pacedUniverses, paceFailed, paceHealthy, paceState, skipMissed, type UniverseClock } from '../../modules/world/contract.ts';
+import { lockWorld, moveOn, overdueWorlds } from '../../modules/permissions/contract.ts';
 import { closeDay, openDay, playDay } from './clock.ts';
 
 export interface PacerOptions {
@@ -91,6 +92,8 @@ export class Pacer {
     if (this.#polling || this.#stopped) return;
     this.#polling = true;
     try {
+      // Acabou a espera por quem não respondeu: o mundo segue com quem está.
+      for (const id of await overdueWorlds(this.db)) await inTx(this.db, async (tx) => { if (await lockWorld(tx, id)) await moveOn(tx, id); }).catch((e: unknown) => this.#o.onError?.(`espera do universo ${id}`, e));
       for (const id of await pacedUniverses(this.db)) {
         if (this.#busy.has(id)) continue;
         while (this.#busy.size >= (this.#o.universes ?? 2)) await Promise.race(this.#busy.values());

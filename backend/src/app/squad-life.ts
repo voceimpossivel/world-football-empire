@@ -28,7 +28,7 @@ const two = (n: number): number => Math.round(100 * n) / 100 || 0;
 const AUTO: AthletePlan = { load: 'auto', focus: null };
 
 /** As partes da moral que aparecem de fato, da que mais pesa à que menos pesa. */
-const reasons = (m: Mood) => (['team', 'captain', 'minutes', 'role', 'talks', 'armband'] as const)
+const reasons = (m: Mood) => (['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row'] as const)
   .map((code) => ({ code, effect: two(m[code]) })).filter((r) => r.effect !== 0).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
 
 const guides = (age: number, lead: number | null): boolean => age >= LIFE.mentor.age && lead !== null && lead >= LIFE.mentor.leadership;

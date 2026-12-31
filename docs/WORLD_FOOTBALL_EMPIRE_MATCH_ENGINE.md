@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.11.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.12.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -90,7 +90,7 @@ Quem passa também demora mais a perceber o companheiro adiantado. Escanteios fo
 
 \* No começo desta etapa, antes de a condução ter custo. O que mudou:
 
-- **Corte.** O rival estica a perna até 0,85 m. Quem está a até 5 m da linha do passe e chega antes do destinatário vai nela em 0,24 s, sem esperar a leitura do lance e sem frear. Se o dono adianta demais, quem chega antes fica com a bola.
+- **Corte.** O rival estica a perna até 1,05 m. Quem está a até 5 m da linha do passe e chega antes do destinatário vai nela em 0,24 s, sem esperar a leitura do lance e sem frear. Se o dono adianta demais, quem chega antes fica com a bola.
 - **Condução.** Um toque a cada 0,38 s, no pé, e a bola leva parte do embalo de quem muda de rumo.
 - **Escolha.** Conduzir custa um pouco, e virar custa mais; passar deixou de perder para um drible que não leva a nada.
 - **Passe.** Como o rival corta mais, quem passa erra menos e exige um pouco mais de folga. Sem isso o acerto caía a 64%.
@@ -171,7 +171,18 @@ A mesma conta existe em `sim-core/tests/possession.hpp`, e o teste `possessionLi
 
 São elencos iguais, em 80 a 120 partidas; a posse, em 16 (32 nas regras 8), pela conta do teste do motor.
 
-**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 44% dos jogos e perderia 32% (400 partidas, regras 9; nas regras 7, 43% e 28%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
+**Passes pelo alto, cartões e impedimento (regras 10).** Quatro em cada dez passes iam pelo alto. O lançamento curto agora custa mais que o passe rasteiro, menos nas bolas paradas e nas bolas para a área, e quem recebe marcado vale menos na escolha. Quem já tem amarelo segura e dá o bote menos vezes. Quem passa deixa mais folga na linha do impedimento, e o atacante erra menos a saída.
+
+| Medida, por partida, elencos iguais | Regras 9 | Regras 10 |
+|---|---|---|
+| Passes rasteiros | 704 | 920 |
+| Passes pelo alto | 458 | 301 |
+| Acerto de passe | 72% | 72% |
+| Dribles sem necessidade | 42 | 41 |
+
+São 16 partidas nos passes e nos dribles e 80 no acerto. O drible à toa não mudou. Com mais passe rasteiro, o passe sem corte perto do rival subiu de 35 para 50 por 90 minutos na medida da tela 3D; o rival passou a esticar a perna até 1,05 m, e voltou a 35.
+
+**Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 
 - **Quinta calibração:** o chutão só sai no próprio campo e em apuro, a perda da bola pesa mais, finalizar pressionado erra mais e um segundo homem cobre perto da área.
 - **Sexta calibração:** o lançamento era quase tão seguro quanto o passe curto. Agora tem o dobro do erro do passe rasteiro e é mais difícil de dominar. O rival passou a alcançar a bola rasteira a 0,50 m do corpo; as regras 6 voltaram a 0,85 m, com o passe mais certeiro.
@@ -180,21 +191,21 @@ Não existe ordem de treinador que peça esse jogo, mas isso precisa ser resolvi
 
 ## Comparação com o futebol real
 
-Turno e returno da Série A com os elencos, o cansaço, a moral e a torcida guardados do mundo, regras 9: média de duas temporadas de 380 partidas (`backend/bench/season-lab.ts`). As linhas com * são das regras 9, em 80 a 120 partidas; as com †, das regras 7, em 200 partidas, entre elencos fictícios iguais (`wfe_lab`).
+Turno e returno da Série A com os elencos, o cansaço, a moral e a torcida guardados do mundo, regras 10: média de duas temporadas de 380 partidas (`backend/bench/season-lab.ts`). As linhas com * são das regras 10, em 80 a 120 partidas entre elencos iguais; as com †, das regras 7, em 200 partidas, entre elencos fictícios iguais (`wfe_lab`).
 
 | Medida | Motor | Futebol real | Fonte |
 |---|---|---|---|
-| Gols | 2,48 | 2,85 a 3,28 na Premier League | [1] |
-| Vitória do mandante, empate, visitante | 43%, 24%, 33% | sem fonte conferida | |
+| Gols | 2,42 | 2,85 a 3,28 na Premier League | [1] |
+| Vitória do mandante, empate, visitante | 40%, 26%, 33% | sem fonte conferida | |
 | Finalizações | 25,7 | cerca de 25 | sem fonte conferida |
 | No alvo | 36% † | cerca de um terço | sem fonte conferida |
-| Passes | 1.166 * | 849 a 941 | [2] |
-| Acerto de passe | 71% * | 78% a 85% | sem fonte conferida |
-| Faltas | 23,6 * | 25,9 na La Liga | [1] |
-| Amarelos | 3,6 * | 3,2 a 5,1 | [1] [3] |
-| Vermelhos | 0,32 | menos | sem fonte conferida |
-| Escanteios | 10,8 | cerca de 10 | sem fonte conferida |
-| Impedimentos | 3,6 | 3 a 4 | sem fonte conferida |
+| Passes | 1.207 * | 849 a 941 | [2] |
+| Acerto de passe | 72% * | 78% a 85% | sem fonte conferida |
+| Faltas | 23,0 | 25,9 na La Liga | [1] |
+| Amarelos | 3,3 * | 3,2 a 5,1 | [1] [3] |
+| Vermelhos | 0,17 | menos | sem fonte conferida |
+| Escanteios | 11,2 | cerca de 10 | sem fonte conferida |
+| Impedimentos | 2,6 | 3 a 4 | sem fonte conferida |
 | Bola em jogo | 54,4 min † | cerca de 55 min | [1] |
 | Distância por jogador de linha | 10,2 km † | 9,6 a 10,3 km | [4] |
 
@@ -224,7 +235,7 @@ Outro turno e returno, com outro universo e já com o main de 29/12, deu 2,72 go
 
 Sem as ordens dos treinadores saem menos gols que no mundo. Ainda há alguma subida com o nível.
 
-**Quanto o favorito vence.** Chegam ao campo 66% da diferença entre os elencos (88% nas regras 7, 75% nas 6, 55% nas 5): com a bola mais colada ao pé, o melhor passou a render mais, e 88% faria o favorito vencer demais. Nas regras 8 o saldo por ponto de força ficou em 0,109 e 0,113; nas regras 9, em 0,097 e 0,089. Duas temporadas guardadas das Séries A, B e D, 1.560 partidas; força é a média dos atributos dos onze titulares, de 0 a 100:
+**Quanto o favorito vence.** Chegam ao campo 66% da diferença entre os elencos (88% nas regras 7, 75% nas 6, 55% nas 5): com a bola mais colada ao pé, o melhor passou a render mais, e 88% faria o favorito vencer demais. Nas regras 8 o saldo por ponto de força ficou em 0,109 e 0,113; nas regras 9, em 0,097 e 0,089; nas regras 10, em 0,085 e 0,073. Duas temporadas guardadas das Séries A, B e D, 1.560 partidas; força é a média dos atributos dos onze titulares, de 0 a 100:
 
 | Força a mais (regras 7) | Partidas | Vence | Perde |
 |---|---|---|---|
