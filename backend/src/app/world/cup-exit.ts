@@ -1,8 +1,12 @@
 import type { Tx } from '../../platform/db.ts';
 import { bracket, stagedProgress } from '../../modules/competitions/contract.ts';
+import { cupCalendar } from '../../modules/calendar/contract.ts';
 
-/** Onde a equipe parou: a fase (nula em copa sem fases com nome), a rodada de mata-mata (nula se caiu em grupo) e quem a tirou (nulo se foi a tabela). */
-export interface CupExit { stage: string | null; round: number | null; byTeamId: string | null }
+/** Onde a equipe parou: a fase, a rodada de mata-mata (nula se caiu em grupo), quem a tirou (nulo se foi a tabela) e, caindo na tabela, o lugar no grupo. */
+export interface CupExit { stage: string | null; round: number | null; byTeamId: string | null; position: number | null }
+
+/** Em copa simples o nome da fase sai de quantas faltam até a final; antes das oitavas fica só o número. */
+const LAST_STAGES = ['final', 'semifinal', 'quartas', 'oitavas'];
 
 /**
  * Eliminação de uma copa ou torneio em fases. Nula enquanto a equipe segue viva, se foi campeã, ou em liga.
@@ -20,9 +24,13 @@ export async function cupExitOf(tx: Tx, e: { id: string; format: string; champio
   // A fase mais adiantada em que a equipe esteve, em grupo ou em confronto.
   const reached = Math.max(last ? stageOfRound(last.round) : -1, stages.findLastIndex((s) => s.groups.some((g) => g.some((r) => r.teamId === teamId))));
   const lostThere = lost && (reached < 0 || stageOfRound(last.round) === reached);
-  if (lostThere) return { stage: stages[reached]?.key ?? null, round: last.round, byTeamId: last.winnerTeamId };
+  if (lostThere) {
+    const rounds = e.format === 'cup' ? (await cupCalendar(tx, e.id)).rounds : null;
+    return { stage: stages[reached]?.key ?? (rounds === null ? null : LAST_STAGES[rounds - last.round] ?? null), round: last.round, byTeamId: last.winnerTeamId, position: null };
+  }
   if (reached < 0) return null;
   // Caiu na tabela: a fase acabou e a seguinte já foi montada sem ela, ou o torneio terminou.
   const stage = stages[reached]!, drawn = stages.slice(reached + 1).some((s) => s.groups.some((g) => g.length) || ties.some((t) => t.round >= s.firstRound && t.round < s.firstRound + s.rounds));
-  return stage.done && (drawn || e.finished) ? { stage: stage.key, round: null, byTeamId: null } : null;
+  const position = stage.groups.flatMap((g) => g).find((r) => r.teamId === teamId)?.position ?? null;
+  return stage.done && (drawn || e.finished) ? { stage: stage.key, round: null, byTeamId: null, position } : null;
 }

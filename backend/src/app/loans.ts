@@ -14,7 +14,7 @@ import type { Attributes, Category, Position } from './universe/generate.ts';
 import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn, type HostView } from './world/lending.ts';
 import { candidates } from './world/lineup.ts';
 import { marketClubs, marketPlayers, profilesOf } from './world/market.ts';
-import { limit, observe, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
+import { limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, SQUAD, squadMax } from './world/season-plan.ts';
 
 /**
@@ -136,7 +136,7 @@ export const loanMarket = (db: Db, userId: string, clubId: string) => snapshot(d
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
   const clubs = await marketClubs(tx, c.universeId, false), me = clubs.get(clubId)!, no = await closed(tx, c.universeId, day, me, back);
   const seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
-  const levels = (p: MarketPlayer) => { const { low, high } = observe(seed, me, p, Number(day.slice(0, 4))); return { low, high }; };
+  const levels = (p: MarketPlayer) => { const { low, high } = sighted(seed, me, p, Number(day.slice(0, 4))); return { low, high }; };
   const best = <T extends { player: MarketPlayer }>(list: T[]) => list.map((x) => ({ ...x, level: levels(x.player) }))
     .sort((a, b) => b.level.low + b.level.high - a.level.low - a.level.high || compareText(a.player.key, b.player.key)).slice(0, 40);
   const found = best(no ? [] : await offeredTo(tx, { id: c.universeId, day }, me, clubs));
