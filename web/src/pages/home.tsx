@@ -13,7 +13,7 @@ import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
 import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
-import { NextUp, ended, type Fixture } from './fixtures.tsx';
+import { NEXT_SEARCH, NextUp, nextGame, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { Guide, Today } from './today.tsx';
 
@@ -85,7 +85,7 @@ function HistoryTile({ club }: { club: MyClub }) {
 function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /** O ciclo do jogo aparece uma vez, logo depois das pendências do primeiro clube. */ guide: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const next = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((f) => !ended(f));
+  const next = nextGame(useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: NEXT_SEARCH } }, WORLD_REFRESH).data?.fixtures);
   const league = mainLeague(useCompetitions(club.id));
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
