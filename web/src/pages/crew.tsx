@@ -53,12 +53,12 @@ function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; toda
           {canManage && !x.endsOn && <Button aria-label={t('crew.endOne', { who: x.name })} onClick={() => { clear(); set({ kind: 'end', term: x }); }}>{t('posts.end')}</Button>}
         </div>
       ))}
-      {!open && (j.candidates.length > 0 ? j.candidates.map((c) => (
+      {!open && (j.candidates.length > 0 ? <details className="more"><summary>{t('crew.candidates', { n: j.candidates.length })}</summary>{j.candidates.map((c) => (
         <div key={c.name} className="crew-row">
           <div><strong>{c.name}</strong><Level n={c.level} /><p>{effect(j.job, c.effect)}</p><p className="hint">{t('posts.wage', { value: i18n.money(c.wageCentsMonth) })}</p></div>
           {canManage && <Button aria-label={t('crew.hireOne', { who: c.name })} onClick={() => { clear(); set({ kind: 'hire', name: c.name }); }}>{t('crew.hire')}</Button>}
         </div>
-      )) : <p className="hint">{t('crew.nobody')}</p>)}
+      ))}</details> : <p className="hint">{t('crew.nobody')}</p>)}
       {chosen && <Confirm title={t('crew.hireTitle', { who: chosen.name })} action={t('crew.hire')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{name}. {effect(j.job, chosen.effect)}</p><p>{t('posts.callHint', { day: i18n.day(starts), value: i18n.price(chosen.wageCentsMonth) })}</p></Confirm>}
       {doing?.kind === 'hire' && !chosen && <Confirm title={t('crew.hireTitle', { who: doing.name })} action={t('app.close')} busy={false} error={error} onConfirm={close} onClose={close}><p>{t('error.candidate_gone')}</p></Confirm>}
       {doing?.kind === 'end' && <Confirm danger title={t('crew.endTitle', { who: doing.term.name })} action={t('posts.end')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{t('crew.endHint')}</p></Confirm>}

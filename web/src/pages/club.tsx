@@ -12,7 +12,7 @@ import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
-import { EndingContracts, Headlines, LoanAsks, MiniTable, Pulse } from './dashboard.tsx';
+import { EndingContracts, Headlines, LoanAsks, MiniTable, Pulse, RoomAsks } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
@@ -87,6 +87,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+      {canOpen(mine, 'daily') && <RoomAsks club={club} />}
       {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
       <Pulse club={club} permissions={mine?.permissions ?? []} />
       <NextOf club={club} />
@@ -126,7 +127,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'overview' && <Overview club={club} mine={mine} reload={reload} />}
           {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
           {section === 'competitions' && <CompetitionsSection club={club} />}
-          {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} />}
+          {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} today={club.currentDay} />}
           {section === 'stadium' && <StadiumSection clubId={clubId} />}
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
