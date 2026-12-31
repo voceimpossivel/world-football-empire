@@ -63,3 +63,11 @@ test('schemas e chaves estrangeiras respeitam o manifesto', async (t) => {
   assert.ok(fks.rows.length > 0);
   for (const { a, b, name } of fks.rows) assert.ok(mods[owner.get(a)!]!.dependsOn.includes(owner.get(b)!), `${name}: ${a} referencia ${b} sem declarar`);
 });
+
+test('migração nova não repete o número de outra', () => {
+  const byNumber = new Map<string, string[]>();
+  for (const f of readdirSync(resolve(import.meta.dirname, '../migrations')).filter((f) => f.endsWith('.sql')))
+    byNumber.set(f.split('_')[0]!, [...(byNumber.get(f.split('_')[0]!) ?? []), f]);
+  // As duas 0093 já foram aplicadas e não mudam de nome. São independentes, e a ordem entre elas é a do nome do arquivo.
+  assert.deepEqual([...byNumber.values()].filter((v) => v.length > 1).map((v) => v.sort()), [['0093_mentor.sql', '0093_runner_up_news.sql']]);
+});

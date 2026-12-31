@@ -97,8 +97,8 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
     AND NOT EXISTS (SELECT 1 FROM competitions.entry x JOIN competitions.edition f ON f.id = x.edition_id JOIN competitions.competition d ON d.id = f.competition_id WHERE d.name = 'Copa Libertadores' AND f.season = '2028' AND x.team_id = e.champion_team_id)`), 0);
   // Prêmios das duas copas: pagos no fechamento do mês, uma vez só, a quem chegou a cada fase, e o título ao campeão.
   const paid = async () => (await db.query<{ cup: string; posts: number; titles: number; clubs: number; champion: boolean }>(
-    `SELECT split_part(t.idempotency_key, ':', 3) cup, count(*)::int posts, count(*) FILTER (WHERE t.idempotency_key LIKE '%:champion')::int titles, count(DISTINCT t.club_id)::int clubs,
-       bool_or(t.idempotency_key LIKE '%:champion' AND t.club_id = (SELECT m.club_id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team m ON m.id = e.champion_team_id
+    `SELECT split_part(t.idempotency_key, ':', 3) cup, count(*)::int posts, count(*) FILTER (WHERE t.idempotency_key LIKE '%:final:passou:%')::int titles, count(DISTINCT t.club_id)::int clubs,
+       bool_or(t.idempotency_key LIKE '%:final:passou:%' AND t.club_id = (SELECT m.club_id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team m ON m.id = e.champion_team_id
          WHERE c.country_id IS NULL AND e.season = '2027' AND c.name = split_part(t.idempotency_key, ':', 3))) champion
      FROM finance.transaction t WHERE t.idempotency_key LIKE 'prize:2027:Copa Libertadores:%' OR t.idempotency_key LIKE 'prize:2027:Copa Sul-Americana:%' GROUP BY 1 ORDER BY 1`)).rows;
   await inTx(db, (tx) => closeMonth(tx, u.universeId, '2027-12-31'));

@@ -6,7 +6,7 @@ import type { Zone } from './tournament.ts';
 import { AFC_CHAMPIONS, AFC_TWO, CAF_CHAMPIONS, CAF_CUP, EUROPE, EUROPE_CUPS, AUTUMN_SINGLE, MLS_SPRINT, UEFA } from './regulations.ts';
 
 /** Regulamentos de temporadas que atravessam o ano: a de 2027 começou em 2026. A temporada curta da MLS é a exceção: coube em 2027. */
-const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.playoff ? [e.playoff.regulation] : [])]), ...AUTUMN_SINGLE.flatMap((e) => [e.first, ...(e.second ? [e.second.league] : []), ...(e.playoffs ?? []).map((p) => p.regulation)]), ...EUROPE_CUPS.map((c) => c.now), ...UEFA, AFC_CHAMPIONS, AFC_TWO, CAF_CHAMPIONS, CAF_CUP].map((r) => r.name);
+const AUTUMN = [...EUROPE.flatMap((e) => [e.first, e.second, ...(e.lower ? [...e.lower.leagues, ...(e.lower.playoff ? [e.lower.playoff.regulation] : [])] : []), ...(e.playoff ? [e.playoff.regulation] : [])]), ...AUTUMN_SINGLE.flatMap((e) => [e.first, ...(e.second ? [e.second.league] : []), ...(e.playoffs ?? []).map((p) => p.regulation)]), ...EUROPE_CUPS.map((c) => c.now), ...UEFA, AFC_CHAMPIONS, AFC_TWO, CAF_CHAMPIONS, CAF_CUP].map((r) => r.name);
 const startsYear = (names: string): string => `e.season::int - (SELECT count(*)::int FROM competitions.regulation r WHERE r.id = e.regulation_id AND r.name = ANY(${names}) AND NOT (r.name = '${MLS_SPRINT.name}' AND e.season = '${MLS_SPRINT.version}'))`;
 
 export interface EditionHead {
@@ -82,6 +82,18 @@ export async function divisionsOf(db: Db | Tx, clubIds: readonly string[]): Prom
      JOIN competitions.competition c ON c.id = e.competition_id
      WHERE t.club_id = ANY($1) AND t.category = 'men_first' AND c.tier IS NOT NULL ORDER BY t.club_id, e.id DESC`, [clubIds]);
   return new Map(rows.map(({ clubId, ...d }) => [clubId, d]));
+}
+
+/** Os clubes que hoje estão numa divisão, pela mesma inscrição que divisionsOf mostra. */
+export async function clubsInTier(db: Db | Tx, universeId: string, tier: number): Promise<string[]> {
+  const { rows } = await db.query<{ clubId: string }>(
+    `SELECT club_id "clubId" FROM (
+       SELECT DISTINCT ON (t.club_id) t.club_id, c.tier
+       FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id
+       JOIN competitions.competition c ON c.id = e.competition_id
+       WHERE c.universe_id = $1 AND t.category = 'men_first' AND c.tier IS NOT NULL ORDER BY t.club_id, e.id DESC) x
+     WHERE tier = $2`, [universeId, tier]);
+  return rows.map((r) => r.clubId);
 }
 
 export type TableRow = Omit<Standing, 'position'> & { position: number | null };

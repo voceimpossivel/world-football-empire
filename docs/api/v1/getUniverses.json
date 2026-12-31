@@ -51,12 +51,25 @@
                   },
                   "name": {
                     "type": "string"
+                  },
+                  "continent": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "clubs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
                   "id",
                   "code",
-                  "name"
+                  "name",
+                  "continent",
+                  "clubs"
                 ],
                 "additionalProperties": false
               }

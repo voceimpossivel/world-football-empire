@@ -22,7 +22,11 @@ export function site(root: string, api: string): Server {
     if (path.startsWith('/v1/')) {
       // O backend cobra os limites de uso pelo endereço de quem pede. O túnel o informa; de fora ninguém chega aqui sem passar por ele.
       const from = req.headers['cf-connecting-ip']?.toString() ?? req.socket.remoteAddress ?? '';
-      const up = request({ hostname, port, method: req.method, path: req.url, headers: { ...req.headers, 'x-forwarded-for': from } }, (r) => {
+      // Pelo túnel sorteado a tela pede a partida ao vivo por POST (ver liveMethod em src/api/client.ts); o backend a conhece por GET.
+      const live = req.method === 'POST' && /^\/v1\/matches\/[^/]+\/live$/.test(path);
+      const headers = { ...req.headers, 'x-forwarded-for': from };
+      if (live) delete headers['content-length'];
+      const up = request({ hostname, port, method: live ? 'GET' : req.method, path: req.url, headers }, (r) => {
         res.writeHead(r.statusCode!, r.headers);
         pipeline(r, res, () => {});
       });

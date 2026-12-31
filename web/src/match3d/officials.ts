@@ -1,6 +1,6 @@
 /** Árbitro e assistentes. O motor decide as marcações, mas não manda onde eles estão: a posição aqui é só imagem, tirada da bola e da linha de defesa. Sem Three.js. */
 import type { PlayEvent } from './actions.ts';
-import { TICKS, type Moment } from './frames.ts';
+import { PHASE, RESTART, TICKS, type Moment } from './frames.ts';
 import type { Action } from './motion.ts';
 
 export interface Official { x: number; y: number; vx: number; vy: number; action: Action | null; /** O que leva na mão direita. */ holds: 'flag' | 'yellow' | 'red' | null }
@@ -24,8 +24,10 @@ export class Officials {
     // Longe da linha do chute: a menos de seis metros da bola, afasta-se.
     const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1, push = Math.max(0, 6 - d);
     this.#go(referee, x + (dx / d) * push, y + (dy / d) * push, game);
-    this.#go(near, clamp(lineOf(m, 1), 0, L), -W - 0.9, game);
-    this.#go(far, -clamp(lineOf(m, -1), 0, L), W + 0.9, game);
+    // Escanteio do lado dele: fica atrás da bandeira, para não ficar colado em quem cobra.
+    const back = (end: 1 | -1): number => (m.phase === PHASE.restart && m.restart === RESTART.corner && b.x * end > 0 && b.y * end < 0 ? 3.5 : 0);
+    this.#go(near, clamp(lineOf(m, 1), 0, L) + back(1), -W - 0.9, game);
+    this.#go(far, -clamp(lineOf(m, -1), 0, L) - back(-1), W + 0.9, game);
     this.#fresh = false;
     for (const o of this.men) { o.action = null; o.holds = o === referee ? null : 'flag'; }
     for (const e of events) {

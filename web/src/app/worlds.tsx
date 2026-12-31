@@ -49,10 +49,11 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const { busy, error, run } = useAction();
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
   const say = (to: 'day' | 'match' | null) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to } }); await reload(); });
-  const late = owners.filter((m) => !m.readyUntil && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
+  const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
   const going = w.goingTo !== null, mine = me.club?.owner ?? false;
   const text = going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
     : !mine ? t('worlds.ownersDecide')
+    : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
     : early.length ? t('worlds.waitingYou', { names: i18n.names(early) })
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
@@ -62,6 +63,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
       <p className="world-now"><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {mine && <div className="actions">
+        {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
         {going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
           : w.matchToday ? <Button kind="primary" busy={busy} onClick={() => say('day')}>{t('worlds.play')}</Button>
           : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}

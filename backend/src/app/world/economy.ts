@@ -1,6 +1,7 @@
 // Regras econômicas dos clubes. Funções puras, usadas pelo relógio do mundo e pelo laboratório.
 // Só + - * / sobre números: o mesmo resultado em qualquer máquina. Preços constantes: ainda não há inflação.
 import { createHash } from 'node:crypto';
+import type { Sectors } from '../../modules/infrastructure/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 
 /** Tudo que se calibra está aqui. Valores em reais ou frações. */
@@ -81,6 +82,8 @@ export interface ClubEconomy {
   rent?: number;
   /** Receita anual esperada de shows no estádio, em reais. Ausente é 0. */
   shows?: number;
+  /** Divisão dos lugares, serviços e piso do estádio. Ausentes: a divisão de costume, nenhum serviço além do básico e grama. */
+  sectors?: Sectors | null; services?: number; synthetic?: boolean;
   /** Quanto o clube gasta na base, sobre o usual do porte dele. Ausente: 1, como em todo clube da IA. */
   academy?: number;
 }
@@ -125,6 +128,34 @@ export const SEATS_NEEDED = 1.3;
 /** Lugares que o clube mantém abertos: quem encolheu fecha setores, em vez de pagar para sempre pelo estádio de quando era grande. */
 const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, SEATS_NEEDED * fanBase(c.reputation));
 
+/**
+ * Setores. space: quanto da arquibancada cada lugar ocupa; price: preço sobre a cadeira comum; fill: procura sobre a dela; demand: compradores, sobre a torcida do clube.
+ * O popular cabe mais gente e enche antes, mas rende menos com a casa cheia; premium e camarote rendem muito até acabar quem compra. Estimativas; fontes em docs/ESTADIOS_REAIS.md.
+ */
+export const SECTORS = {
+  popular: { space: .75, price: .6, fill: 1.3, demand: Infinity }, standard: { space: 1, price: 1, fill: 1, demand: Infinity },
+  premium: { space: 1.4, price: 2.2, fill: 1, demand: .12 }, box: { space: 2.5, price: 6, fill: 1, demand: .03 },
+} as const;
+export type Sector = keyof typeof SECTORS;
+export const SECTOR_NAMES = Object.keys(SECTORS) as Sector[];
+/** A divisão de costume. Com ela a bilheteria é exatamente a que o preço médio do clube dá. */
+export const USUAL_SECTORS: Sectors = { popular: 200, premium: 80, box: 20 };
+export const permille = (s: Sectors): Record<Sector, number> => ({ popular: s.popular, standard: 1000 - s.popular - s.premium - s.box, premium: s.premium, box: s.box });
+/** Gente e dinheiro (em ingressos comuns) por lugar da casa, com a ocupação dada. */
+function filled(s: Sectors, capacity: number, occupancy: number, reputation: number): { people: number; money: number } {
+  const share = permille(s);
+  let people = 0, money = 0;
+  for (const k of SECTOR_NAMES) {
+    const r = SECTORS[k], n = Math.min(share[k] / 1000, r.demand * fanBase(reputation) / Math.max(1, capacity)) * Math.min(1, occupancy * r.fill);
+    people += n; money += n * r.price;
+  }
+  return { people, money };
+}
+/** Cada nível de serviços (bares, lojas, estacionamento) rende esta parte a mais da bilheteria, já descontado o que custa manter. */
+export const SERVICE_GAIN = .05;
+/** Manutenção do estádio com gramado sintético, sobre a comum. */
+const SYNTHETIC_UPKEEP = .85;
+
 export interface Gate {
   home: ClubEconomy; awayReputation: number;
   /** Aproveitamento do mandante e do visitante, de 0 a 1; nulo sem jogos na temporada. */
@@ -134,11 +165,55 @@ export interface Gate {
   luck: number;
   /** Multiplicador do embaixador; ausente é 1. Não passa da lotação. */
   crowd?: number;
+  /** Quanto o jogo atrai, sobre um de liga comum: campeonato e fase (appealOf). Ausente é 1. */
+  appeal?: number;
+  /** O que a chuva deixa do público. Ausente é 1. */
+  weather?: number;
+  /** Preço que o clube cobra, sobre o de costume. Ausente é 1. */
+  price?: number;
 }
-export function attendance({ home, awayReputation, homeForm, awayForm, friendly, luck, crowd = 1 }: Gate): number {
-  const capacity = home.capacity ?? 0;
+/**
+ * Quanto cada jogo atrai, e quanto o preço pesa. A média de um ano comum fica perto de 1. Estimativas; o que se achou publicado está em docs/ESTADIOS_REAIS.md.
+ * priceWeight: com preço p num jogo de atração a, a procura cai como 1 + w(1 - p/a): o mesmo aumento espanta menos gente numa final do que no estadual.
+ */
+export const DEMAND = {
+  kind: { regional: .85, league: 1, cup: .95, continental: 1.1 },
+  stage: { oitavas: 1.05, quartas: 1.12, semifinal: 1.25, acesso: 1.25, final: 1.4 },
+  /** A liga atrai mais perto do fim: da primeira à última rodada. */
+  round: [.95, 1.05],
+  rain: { none: 1, light: .97, heavy: .88, storm: .75 },
+  priceWeight: .8,
+} as const;
+export interface Occasion { kind: keyof typeof DEMAND.kind; stage: string | null; /** De 0 a 1, na liga. */ progress: number }
+const stageOf = (stage: string | null): keyof typeof DEMAND.stage | null => (['oitavas', 'quartas', 'semifinal', 'acesso', 'final'] as const).find((s) => stage !== null && new RegExp(`(^|_)${s}(_|$)`).test(stage)) ?? null;
+/** De quartas de final em diante. */
+export const decisive = (o: Occasion): boolean => ![null, 'oitavas'].includes(stageOf(o.stage));
+/** Preço que o clube da IA cobra, em porcento do de costume: só sobe quando a procura aguenta. */
+export const aiPercent = (appeal: number): number => (appeal >= 1.2 ? 130 : 100);
+export function appealOf(o: Occasion): number {
+  const s = stageOf(o.stage);
+  return DEMAND.kind[o.kind] * (s ? DEMAND.stage[s] : 1) * (o.kind === 'league' && !s ? DEMAND.round[0] + (DEMAND.round[1] - DEMAND.round[0]) * o.progress : 1);
+}
+/** Procura com o preço cobrado, sobre a do preço de costume. */
+function priced(price: number, appeal: number): number {
+  const w = DEMAND.priceWeight;
+  return Math.max(.05, 1 + w * (1 - price / appeal)) / (1 + w * (1 - 1 / appeal));
+}
+/** Preço médio cobrado no jogo, em reais inteiros. */
+export const gatePrice = (g: Gate): number => (g.price === undefined ? ticketPrice(g.home, g.friendly) : Math.max(1, Math.round(ticketPrice(g.home, g.friendly) * g.price)));
+function occupancyOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1, price = 1 }: Gate): number {
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
-  return Math.floor(capacity * Math.min(clamp(occupancy, .05, 1) * crowd, 1) * (friendly ? .5 : 1));
+  return Math.min(clamp(occupancy, .05, 1) * crowd * appeal * weather * priced(price, appeal), 1);
+}
+export function attendance(g: Gate): number {
+  const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), half = g.friendly ? .5 : 1;
+  if (!c.sectors) return Math.floor(capacity * x * half);
+  return Math.floor(capacity * Math.min(1, x * filled(c.sectors, capacity, x, c.reputation).people / filled(USUAL_SECTORS, capacity, x, c.reputation).people) * half);
+}
+/** Bilheteria do jogo na casa, em reais inteiros: público vezes preço médio, mais o que a divisão dos lugares e os serviços mudam. */
+export function gateMoney(g: Gate): number {
+  const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
+  return Math.round(base * more * (c.sectors ? filled(c.sectors, capacity, x, c.reputation).money / filled(USUAL_SECTORS, capacity, x, c.reputation).money : 1));
 }
 /** Os últimos cinco jogos pesam mais que a temporada. */
 export const form = (season: { points: number; played: number }, recent: { points: number; played: number }): number | null =>
@@ -183,12 +258,12 @@ const UNSEEN_HOME_GAMES = 17;
  */
 export function unseenLeague(c: ClubEconomy): { tv: number; tickets: number } {
   if (!c.unseenLeague || c.tier !== null) return { tv: 0, tickets: 0 };
-  const spectators = attendance({ home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 });
-  return { tv: referenceRevenue(c) * (RULES.tv + RULES.prizes), tickets: spectators * ticketPrice(c) * (1 - (c.rent ?? 0)) * UNSEEN_HOME_GAMES };
+  const gate = gateMoney({ home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 });
+  return { tv: referenceRevenue(c) * (RULES.tv + RULES.prizes), tickets: gate * (1 - (c.rent ?? 0)) * UNSEEN_HOME_GAMES };
 }
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
-export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
+export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * (c.synthetic ? SYNTHETIC_UPKEEP : 1) * openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 
@@ -197,9 +272,9 @@ export const operatingCost = (c: ClubEconomy): number => referenceRevenue(c) * R
 /** Receita de um ano típico na divisão atual, terminando na posição que a reputação sugere. */
 export function projectedRevenue(c: ClubEconomy, league: LeagueContext | null, expectedPosition: number): number {
   if (!league) { const u = unseenLeague(c); return sponsorship(c) + u.tv + u.tickets + (c.shows ?? 0); }
-  const spectators = attendance({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
+  const gate = gateMoney({ home: c, awayReputation: 50, homeForm: null, awayForm: null, friendly: false, luck: .5 });
   // Líquida de aluguel: quem joga em estádio alheio não tem manutenção, e o que paga por partida não sustenta folha.
-  return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + spectators * ticketPrice(c) * (1 - (c.rent ?? 0)) * (league.clubs - 1) + (c.shows ?? 0);
+  return sponsorship(c) + tvShare(league, expectedPosition) + prize(league, expectedPosition) + gate * (1 - (c.rent ?? 0)) * (league.clubs - 1) + (c.shows ?? 0);
 }
 
 /** Receita que ampara crédito e folha: com um ano de história, a menor entre a realizada e a projetada; quem acabou de subir ou cair não se compromete. */
@@ -252,6 +327,11 @@ export function academyChoice(profile: Profile, costs: readonly number[], usual:
   let best = usual;
   for (let i = usual + 1; i < costs.length; i++) if ((costs[i]! - costs[usual]!) * 12 <= spare) best = i;
   return best;
+}
+/** Comissão que um clube da IA contrata no ano: só quem tem dinheiro em caixa e nada atrasado, e melhor quanto maior o nome. */
+export function aiCrewLevel(reputation: number, money: { base: number; cash: number; troubled: boolean }): 0 | 1 | 2 | 3 {
+  if (money.troubled || money.cash < money.base * RULES.ambitionReserve) return 0;
+  return reputation >= 70 ? 3 : reputation >= 45 ? 2 : 1;
 }
 export const creditLimit = (base: bigint): bigint => base * BigInt(Math.round(RULES.creditLimit * 1000)) / 1000n;
 
