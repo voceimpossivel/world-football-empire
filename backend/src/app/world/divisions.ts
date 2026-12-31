@@ -57,6 +57,7 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
   'Campeonato Sergipano': () => ({ grupos: [...SIX.slice(0, 5), ...state2027('01-31', '02-07', '02-14', '02-17', '02-21')], quartas: [F28], semifinal: [M3, M7], final: [M14, '2027-03-21'] }),
   // Copas do 2º semestre, às quartas; as datas seguem a época de 2026.
   'Copa Santa Catarina': () => ({ liga: weekly('2027-09-01', 7), semifinal: ['2027-10-27', '2027-11-03'], final: ['2027-11-17', '2027-11-24'] }),
+  'Copa Paraíba': () => ({ liga: ['2027-11-07', '2027-11-10', '2027-11-14', '2027-11-17', '2027-11-21'], semifinal: ['2027-11-24'], final: ['2027-11-28', '2027-12-05'] }),
   'Copa Paulista': () => ({ liga: weekly('2027-07-21', 10), semifinal: ['2027-10-06', '2027-10-13'], final: ['2027-10-27', '2027-11-03'] }),
 };
 
