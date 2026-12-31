@@ -2741,6 +2741,13 @@ export const ptBR = {
   'training.overloadedNone': 'Ninguém com risco alto de lesão hoje.',
   'training.resting': 'já descansa amanhã',
   'training.allResting': 'Todos os {n} já descansam no treino de amanhã.',
+  'contracts.risk.title': 'Renovações em risco ({n})',
+  'contracts.risk.refuses': 'Não quer renovar',
+  'contracts.risk.hesitant': 'Em dúvida sobre renovar',
+  'contracts.risk.now': 'Contrato acaba este ano',
+  'contracts.risk.later': 'Ainda com contrato depois deste ano: {n}',
+  'contracts.risk.talk': 'Conversar no Dia a dia',
+  'contracts.risk.plusHesitant': 'O grupo soma quem recusa e quem está em dúvida ({n} em dúvida).',
   'daily.groupSad': '{n} dos {total} estão abatidos.',
   'daily.groupWhy': 'O que mais pesa no grupo: {why}. Nas fichas abaixo, só aparece o motivo de quem tem outro.',
 };

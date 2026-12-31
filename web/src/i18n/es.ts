@@ -2742,6 +2742,13 @@ export const es: Messages = {
   'training.overloadedNone': 'Nadie con riesgo alto de lesión hoy.',
   'training.resting': 'ya descansa mañana',
   'training.allResting': 'Los {n} ya descansan en el entrenamiento de mañana.',
+  'contracts.risk.title': 'Renovaciones en riesgo ({n})',
+  'contracts.risk.refuses': 'No quiere renovar',
+  'contracts.risk.hesitant': 'Duda en renovar',
+  'contracts.risk.now': 'El contrato acaba este año',
+  'contracts.risk.later': 'Con contrato después de este año: {n}',
+  'contracts.risk.talk': 'Hablar en el Día a día',
+  'contracts.risk.plusHesitant': 'El grupo incluye a los que dudan ({n}).',
   'daily.groupSad': '{n} de {total} están decaídos.',
   'daily.groupWhy': 'Lo que más pesa: {why}. Abajo solo aparecen los motivos distintos.',
 };
