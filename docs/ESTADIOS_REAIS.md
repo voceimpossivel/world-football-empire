@@ -86,6 +86,26 @@ Desde 31/12/2026 o clube da IA cobra 130% em jogo de muita procura (a partir de 
 
 Futebol com chuva, motor real, turno e returno da Série A duas vezes (760 jogos, `bench/league-lab.ts --rounds=2 --surface=wet_grass`): 2,50 gols na grama seca e 2,62 na molhada; amarelos 3,63 e 4,28 por jogo. Chove em cerca de 3 jogos em 10, então o efeito na temporada é pequeno.
 
+## Obras que se pagam (31/12/2026, migração 0085)
+
+Quem jogou meia temporada com o Brusque viu uma obra de 1.500 lugares custar 14,4 milhões e render 60 mil por ano. O que mudou:
+
+- **Custo por lugar pelo tamanho da casa**: 2.000 até 8 mil lugares, subindo até 10.000 a partir de 40 mil (antes, 10.000 para todos). Serviços, de 200 a 600 por lugar; setores seguem a mesma escala. Estimativas do jogo: não achamos fonte de custo por lugar para clubes das Séries B a D.
+- **Lugar novo enche conforme a procura** (`NEW_SEATS` em `economy.ts`): com torcida do dobro da casa, 1,8 vez a ocupação comum (no máximo 95%); com a casa do tamanho da torcida, um quarto dela. Pede 40% da manutenção de um lugar antigo.
+- **Serviços** rendem 10% da bilheteria por nível (antes 5%).
+- A tela diz em quantos anos a obra se paga, ou que não se paga em 40.
+
+`bench/works-return.ts`, mundo real, anos para pagar (mediana dos clubes donos do estádio):
+
+| Divisão | Ampliar 25%, torcida maior que a casa: antes → depois | Ampliar, casa sobrando | Serviços: antes → depois | Camarotes: antes → depois |
+| --- | --- | --- | --- | --- |
+| A | 33 → 11 | 32 → mais de 100 | 20 → 8 | 23 → 15 |
+| B | 59 → 9 | 58 → mais de 100 | 34 → 11 | 43 → 24 |
+| C | mais de 100 → 7 | mais de 100 → mais de 100 | 61 → 18 | 61 → 35 |
+| D | mais de 100 → 41 | mais de 100 → mais de 100 | mais de 100 → 33 | mais de 100 → 22 |
+
+Brusque, 1.500 lugares: de 14,4 milhões e 234 anos para 2,9 milhões e cerca de 7 anos. **Aberto:** na Série D, com cerca de dez jogos em casa por ano, ampliar continua sem se pagar.
+
 ## Registro desta frente
 
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.

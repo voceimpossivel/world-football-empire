@@ -1747,6 +1747,8 @@ export const es: Messages = {
   'stadium.work.size': '{n} lugares más, {total} en total',
   'stadium.work.until': 'Lista el {day}, con {closed} lugares cerrados hasta entonces.',
   'stadium.work.gain': 'Rinde cerca de {value} más por año, ya con el nuevo mantenimiento. Es una estimación.',
+  'stadium.work.payback': 'Se paga en unos {n} años.',
+  'stadium.work.neverPays': 'No se paga en {n} años con el público de hoy.',
   'stadium.work.noGain': 'La afición del club hoy no llena esos lugares: la obra no traería más ingresos.',
   'stadium.work.start': 'Empezar la obra',
   'stadium.work.noMoney': 'El club no tiene ese dinero en caja.',

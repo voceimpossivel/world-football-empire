@@ -26,6 +26,8 @@ export const STADIUM = {
   acceptedNights: .85,
   /** Obra: custo por lugar novo, em reais, antes do tamanho do mercado. Escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o Liverpool previa para o Anfield. */
   seatCost: 10_000,
+  /** Arquibancada simples de estádio pequeno é bem mais barata: o preço por lugar vai do menor ao maior conforme o tamanho da casa. */
+  smallSeatCost: 2000, smallHouse: 8000, bigHouse: 40_000,
   /** Lugares de uma obra: o mínimo, a maior parte da casa e o teto do estádio. */
   minWork: 500, maxWork: .5, maxCapacity: 120_000,
   /** Dias de obra: um tanto fixo e mais um dia a cada tantos lugares. */
@@ -40,7 +42,7 @@ export const STADIUM = {
   sectorCost: { popular: 1000, standard: 3000, premium: 10_000, box: 40_000 } satisfies Record<Sector, number>,
   sectorMost: { popular: 600, premium: 250, box: 100 }, sectorChange: .4, sectorDays: 60, sectorSeatsPerDay: 100,
   /** Serviços: custo de um nível por lugar da casa, dias e parte da casa fechada. */
-  serviceCost: 600, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
+  serviceCost: 600, smallServiceCost: 200, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
   /** Gramado e drenagem: uma parte fixa e outra por lugar da casa (campo de estádio grande é mais caro de fazer), em reais, e os dias sem jogo. Conferido com a imprensa: sintético de R$ 4 a 12 milhões, em cerca de dois meses. */
   pitch: { synthetic: { fixed: 3_000_000, seat: 80, days: 60 }, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
   /** Noites de show a mais em gramado sintético, que não morre debaixo do palco. */
@@ -78,14 +80,18 @@ export const distance = (from: Omit<Place, 'capacity' | 'cityPeople' | 'surface'
 /** Público do mandante em estádio que não é a casa: vai quem iria à casa ou, se ela é pequena para a torcida, mais gente; nem todos viajam. */
 export function attendanceAway(g: Gate, venueCapacity: number, d: Distance): number {
   const fans = Math.max(g.home.capacity ?? 0, fanBase(g.home.reputation));
-  return Math.min(venueCapacity, Math.floor(attendance({ ...g, home: { ...g.home, capacity: Math.round(fans), sectors: null } }) * STADIUM.follow[d]));
+  return Math.min(venueCapacity, Math.floor(attendance({ ...g, home: { ...g.home, capacity: Math.round(fans), sectors: null, added: 0 } }) * STADIUM.follow[d]));
 }
 
+/** De 0 na casa pequena a 1 na grande. */
+const bigness = (capacity: number): number => Math.min(1, Math.max(0, (capacity - STADIUM.smallHouse) / (STADIUM.bigHouse - STADIUM.smallHouse)));
+export const seatCost = (capacity: number): number => Math.round(STADIUM.smallSeatCost + (STADIUM.seatCost - STADIUM.smallSeatCost) * bigness(capacity));
+const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity));
 export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
 /** O que custa e quanto demora ter mais lugares. */
 export const workPlan = (capacity: number, seats: number, market: number): WorkPlan => ({
   seats, closedSeats: Math.floor(Math.min(seats * STADIUM.closedPerSeat, capacity * STADIUM.maxClosed)), days: STADIUM.workDays + Math.ceil(seats / STADIUM.seatsPerDay),
-  costCents: BigInt(Math.max(1, Math.round(seats * STADIUM.seatCost * market / 1000))) * 100_000n,
+  costCents: BigInt(Math.max(1, Math.round(seats * seatCost(capacity) * market / 1000))) * 100_000n,
 });
 /** Maior obra que o estádio aceita, em centenas de lugares, sem passar do que a torcida do clube pede; 0 quando nem a menor cabe. */
 export const biggestWork = (capacity: number, reputation: number): number => {
@@ -98,7 +104,7 @@ export function yearChange(c: ClubEconomy, change: Partial<ClubEconomy>, homeGam
   return year({ ...c, ...change }) - year(c);
 }
 /** Quanto rendem por ano mais estes lugares. */
-export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): number => yearChange(c, { capacity: (c.capacity ?? 0) + seats }, homeGames);
+export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): number => yearChange(c, { capacity: (c.capacity ?? 0) + seats, added: (c.added ?? 0) + seats }, homeGames);
 /** Obra que a direção da IA quer, em centenas de lugares: até onde a torcida enche, um quarto da casa por vez. 0: nenhuma compensa. */
 export function wantedWork(c: ClubEconomy, homeGames: number): number {
   const room = Math.floor(Math.min(Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0, c.reputation)) / 100) * 100;
@@ -139,10 +145,10 @@ export function refit(capacity: number, from: Sectors | null, to: Sectors, marke
   const old = from ?? USUAL_SECTORS, after = Math.floor(capacity * spaceOf(old) / spaceOf(to)), was = seatsBySector(capacity, old), will = seatsBySector(after, to);
   const gone = SECTOR_NAMES.reduce((n, k) => n + Math.max(0, was[k] - will[k]), 0), cost = SECTOR_NAMES.reduce((n, k) => n + Math.max(0, will[k] - was[k]) * STADIUM.sectorCost[k], 0);
   if (!cost || gone > capacity * STADIUM.sectorChange || after > Math.max(capacity, STADIUM.maxCapacity)) return null;
-  return { ...PLAIN, kind: 'sectors', sectors: to, seats: after - capacity, closedSeats: gone, days: STADIUM.sectorDays + Math.ceil(gone / STADIUM.sectorSeatsPerDay), costCents: price(cost * market) };
+  return { ...PLAIN, kind: 'sectors', sectors: to, seats: after - capacity, closedSeats: gone, days: STADIUM.sectorDays + Math.ceil(gone / STADIUM.sectorSeatsPerDay), costCents: price(cost * seatCost(capacity) / STADIUM.seatCost * market) };
 }
 export const moreServices = (capacity: number, level: number, market: number): Evolution | null => (level >= STADIUM.serviceLevels ? null
-  : { ...PLAIN, kind: 'services', level: level + 1, closedSeats: Math.floor(capacity * STADIUM.serviceClosed), days: STADIUM.serviceDays, costCents: price(capacity * STADIUM.serviceCost * market) });
+  : { ...PLAIN, kind: 'services', level: level + 1, closedSeats: Math.floor(capacity * STADIUM.serviceClosed), days: STADIUM.serviceDays, costCents: price(capacity * serviceCost(capacity) * market) });
 export const newPitch = (capacity: number, surface: 'grass' | 'synthetic', market: number): Evolution =>
   ({ ...PLAIN, kind: 'pitch', surface, closed: true, days: STADIUM.pitch[surface].days, costCents: price((STADIUM.pitch[surface].fixed + capacity * STADIUM.pitch[surface].seat) * market) });
 export const betterDrainage = (capacity: number, level: number, market: number): Evolution | null => (level >= STADIUM.drainageLevels ? null
@@ -152,5 +158,5 @@ export function evolutionReturn(c: ClubEconomy, e: Evolution, homeGames: number)
   if (e.kind === 'drainage') return 0;
   if (e.kind === 'services') return yearChange(c, { services: e.level! }, homeGames);
   if (e.kind === 'pitch') return yearChange(c, { synthetic: e.surface === 'synthetic' }, homeGames) + (c.shows ?? 0) * ((e.surface === 'synthetic' ? STADIUM.syntheticShows : 1 / STADIUM.syntheticShows) - 1);
-  return yearChange(c, { capacity: (c.capacity ?? 0) + e.seats, sectors: e.sectors ?? c.sectors ?? null }, homeGames);
+  return yearChange(c, { capacity: (c.capacity ?? 0) + e.seats, added: (c.added ?? 0) + (e.kind === 'expand' ? e.seats : 0), sectors: e.sectors ?? c.sectors ?? null }, homeGames);
 }
