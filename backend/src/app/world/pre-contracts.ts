@@ -7,7 +7,7 @@ import { candidates } from './lineup.ts';
 import { marketClubs, openMarket, payrollCeiling, study, type Market } from './market.ts';
 import { pickEnding, pullOf, STYLE, type MarketClub, type MarketPlayer } from './market-rules.ts';
 import { moraleOn } from './morale.ts';
-import { compareText, SQUAD } from './season-plan.ts';
+import { compareText, squadMax } from './season-plan.ts';
 
 /**
  * A disputa por quem está em fim de contrato, uma vez por semana. O outro clube procura, o atleta pensa por duas semanas e então assina para o ano que
@@ -31,7 +31,8 @@ export async function noRoom(tx: Tx, clubId: string, day: string, squad: readonl
   const next = nextTurn(day), deals = await clubDeals(tx, clubId, next), here = new Map(squad.map((p) => [p.id, p]));
   // Quem tem contrato para o ano que vem e não está no elenco de hoje assinou pré-contrato: vem para o profissional.
   const men = deals.filter((d) => (here.get(d.playerId)?.category ?? 'men_first') === 'men_first').length;
-  if (men + pending.length >= SQUAD.men_first.max) return 'squad';
+  // Só o clube de uma pessoa passa por aqui: a IA planeja o próprio elenco.
+  if (men + pending.length >= squadMax('men_first', 'human')) return 'squad';
   const sum = [...deals, ...pending].reduce((n, d) => n + BigInt(d.wageCentsMonth), 0n);
   return sum + wage > await payrollCeiling(tx, clubId) ? 'payroll' : null;
 }

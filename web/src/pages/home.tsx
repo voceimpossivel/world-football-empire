@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
@@ -9,10 +9,10 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-import { EndingContracts, Headlines, LoanAsks, MiniTable, RoomAsks, useCompetitions } from './dashboard.tsx';
+import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
-import { PendingOffers } from './transfers.tsx';
+import { Guide, Today } from './today.tsx';
 
 const SPAN = 60;
 
@@ -79,7 +79,7 @@ function HistoryTile({ club }: { club: MyClub }) {
 }
 
 /** O menu do jogo: o próximo jogo em cena e uma porta para cada parte do clube. */
-function ClubMenu({ club }: { club: MyClub }) {
+function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /** O ciclo do jogo aparece uma vez, logo depois das pendências do primeiro clube. */ guide: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const next = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((f) => !ended(f));
@@ -87,6 +87,8 @@ function ClubMenu({ club }: { club: MyClub }) {
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
       {next && <NextUp club={club} f={next} />}
+      <Today club={club} teamId={league?.teamId} next={next} several={several} />
+      {guide && <Guide club={club} />}
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>
         {canOpen(club, 'lineup') && <TeamTiles club={club} teamId={league?.teamId} />}
         {league ? <FixturesTile club={club} teamId={league.teamId} next={next} /> : <Tile club={club} section="fixtures">{next?.opponent.name}</Tile>}
@@ -170,15 +172,12 @@ export function HomePage() {
             <li key={c.id}><OnStage club={c} /></li>
           ))}</ul>
         ) : (
-          <div className="stage-empty"><p className="stage-title">{t('home.empty')}</p><p>{t('home.emptyHint')}</p><p className="actions"><Link className="btn primary" to={href.universes()}>{t('home.choose')}</Link> <Link className="btn plain" to={href.worlds()}>{t('home.worlds')}</Link></p></div>
+          <div className="stage-empty"><p className="stage-title">{t('home.empty')}</p><p>{t('home.emptyHint')}</p><p className="actions"><Link className="btn primary" to={href.newWorld('solo')}>{t('home.solo')}</Link> <Link className="btn plain" to={href.newWorld('shared')}>{t('home.shared')}</Link> <Link className="btn plain" to={href.universes()}>{t('home.choose')}</Link></p></div>
         )}
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
       <MyInvites />
-      {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
-      {clubs.filter((c) => c.permissions.includes('squad.view')).map((c) => <RoomAsks key={c.id} club={c} />)}
-      {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <Fragment key={c.id}><LoanAsks club={c} /><EndingContracts club={c} /></Fragment>)}
-      {clubs.map((c) => <ClubMenu key={c.id} club={c} />)}
+      {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
     </>
   );
