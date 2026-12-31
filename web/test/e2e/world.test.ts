@@ -23,6 +23,9 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   assert.equal(await table.getByRole('row').count(), 17, '16 clubes e o cabeçalho');
   const country = await s.one('SELECT name v FROM world.country WHERE id = $1', [s.u.countryIds[1]]);
   await page.getByLabel('País').selectOption({ label: country });
+  // O país abre na primeira divisão; "Todos" mostra o país inteiro.
+  await page.waitForFunction(() => document.querySelectorAll('main tbody tr').length === 4);
+  await page.getByRole('group', { name: 'Divisão' }).getByRole('button', { name: 'Todos' }).click();
   await page.waitForFunction(() => document.querySelectorAll('main tbody tr').length === 8);
   const club = (await table.getByRole('row').nth(1).locator('.club-name > span').textContent())!;
   await table.getByRole('link', { name: club }).click();

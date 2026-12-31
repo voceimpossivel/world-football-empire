@@ -141,6 +141,8 @@ test('folha: igual à conta feita contrato por contrato, inclusive os que começ
   await db.query(`UPDATE contracts.contract SET period = '[2027-04-20,2029-01-01)' WHERE player_id = $1`, [players[1]]);
   await db.query(`UPDATE contracts.contract SET period = daterange(lower(period), '2027-04-16'), wage_cents_month = 3000001 WHERE player_id = $1`, [players[2]]);
   await db.query(`INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,'[2027-04-16,2030-01-01)',7000003)`, [s.universeId, club, players[2]]);
+  // A comissão dos clubes da IA entra na mesma conta da folha: aqui nenhum contrata.
+  await db.query('INSERT INTO staff.ai_crew (universe_id, club_id, year, level) SELECT universe_id, id, 2027, 0 FROM clubs.club');
   await inTx(db, (tx) => closeMonth(tx, s.universeId, '2027-04-30'));
   // Outro caminho: conta dia a dia, não por interseção de períodos.
   const expected = await rows<{ c: string; v: string }>(db, `SELECT c, sum(v)::text v FROM (
