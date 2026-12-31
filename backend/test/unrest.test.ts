@@ -177,6 +177,8 @@ test('o pedido tem teto, e a contraproposta custa menos que o pedido', () => {
   assert.equal(raiseAsk('valued', 1_000_000, 9_000_000, 1_200_000), 1_440_000, 'nem muito acima do maior salário do elenco');
   assert.equal(raiseAsk('offer', 1_000_000, 500_000, 5_000_000), 1_300_000);
   assert.deepEqual(counterTerms('middle', '1000000', '2000000'), { wageCentsMonth: '1500000', bonusCents: null });
+  for (const [now, asked] of [[121_574_000, 121_774_000], [121_574_000, 158_047_000], [500_000, 500_002]] as const)
+    for (const kind of ['middle', 'longer'] as const) assert.equal(counterTerms(kind, String(now), String(asked)).wageCentsMonth, String((now + asked) / 2), `${kind}: a média do salário de hoje e do pedido`);
   assert.deepEqual(counterTerms('bonus', '1000000', '2000000'), { wageCentsMonth: '1000000', bonusCents: '6000000' });
 });
 
@@ -185,8 +187,9 @@ test('contraproposta: o empresário responde na hora, uma vez, e o contrato e o 
   const men = (await db.query<{ id: string; w: string }>(`SELECT c.player_id id, c.wage_cents_month::text w FROM contracts.contract c JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> '2027-03-01'::date
     JOIN clubs.team t ON t.id = s.team_id AND t.category = 'men_first' WHERE c.club_id = $1 AND c.period @> (SELECT current_day FROM world.universe WHERE id = $2) ORDER BY c.wage_cents_month LIMIT 3`, [club, u])).rows;
   const contract = async (id: string) => (await db.query<{ w: string; until: string }>(`SELECT wage_cents_month::text w, upper(period)::text until FROM contracts.contract WHERE club_id = $1 AND player_id = $2 ORDER BY lower(period) DESC LIMIT 1`, [club, id])).rows[0]!;
+  const cashOf = () => inTx(db, (tx) => balance(tx, club, 'cash'));
   for (const [n, kind] of (['middle', 'longer', 'bonus'] as const).entries()) {
-    const p = men[n]!, asked = String(Number(p.w) + 2000), was = await contract(p.id), cash = await balance(db, club, 'cash');
+    const p = men[n]!, asked = String(Number(p.w) + 2000), was = await contract(p.id), cash = await cashOf();
     const id = (await db.query<{ id: string }>(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month)
       SELECT id, $2, $3, current_day, 'valued', $4 FROM world.universe WHERE id = $1 RETURNING id`, [u, club, p.id, asked])).rows[0]!.id;
     const terms = (await dressingRoom(db, who, club)).raises.find((r) => r.id === id)!.counters.find((x) => x.kind === kind)!;
@@ -195,7 +198,7 @@ test('contraproposta: o empresário responde na hora, uma vez, e o contrato e o 
     const now = await contract(p.id);
     assert.equal(now.w, r.accepted ? terms.wageCentsMonth : was.w, kind);
     assert.equal(now.until > was.until, r.accepted === true && kind === 'longer', kind);
-    assert.equal(cash - await balance(db, club, 'cash'), r.accepted && kind === 'bonus' ? BigInt(terms.bonusCents!) : 0n, kind);
+    assert.equal(cash - await cashOf(), r.accepted && kind === 'bonus' ? BigInt(terms.bonusCents!) : 0n, kind);
     await answerRaise(db, who, club, id, { accept: true, wageCentsMonth: asked, counter: kind });
     await assert.rejects(answerRaise(db, who, club, id, { accept: true, wageCentsMonth: asked }), code('version_conflict'));
   }

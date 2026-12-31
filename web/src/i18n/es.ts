@@ -2011,6 +2011,7 @@ export const es: Messages = {
   'room.counterText.middle': 'Sueldo de {value} al mes. El agente responde en el acto y puede rechazar.',
   'room.counterText.longer': 'Sueldo de {value} al mes y un año más de contrato. Es lo que más suele aceptar.',
   'room.counterText.bonus': '{bonus} de una vez, y el sueldo sigue en {value} al mes. El agente puede rechazar.',
+  'room.counterNow': 'Hoy: {now}. Pedido: {value}.',
   'room.counterSend': 'Ofrecer',
   'room.counterAccepted': 'El agente de {player} aceptó la contraoferta.',
   'room.counterRefused': 'El agente de {player} rechazó la contraoferta.',

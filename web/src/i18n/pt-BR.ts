@@ -2010,6 +2010,7 @@ export const ptBR = {
   'room.counterText.middle': 'Salário de {value} por mês. O empresário responde na hora e pode recusar.',
   'room.counterText.longer': 'Salário de {value} por mês e um ano a mais de contrato. É o que ele mais costuma aceitar.',
   'room.counterText.bonus': '{bonus} de uma vez, e o salário continua em {value} por mês. O empresário pode recusar.',
+  'room.counterNow': 'Hoje: {now}. Pedido: {value}.',
   'room.counterSend': 'Propor',
   'room.counterAccepted': 'O empresário de {player} aceitou a contraproposta.',
   'room.counterRefused': 'O empresário de {player} recusou a contraproposta.',

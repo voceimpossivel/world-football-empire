@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { raiseAsk } from '../../../backend/src/modules/squad/contract.ts';
 import { audit, toast, visible, world } from './stack.ts';
 
 test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no banco, no computador e no celular', async (t) => {
@@ -15,7 +16,10 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   const uni = await s.one('SELECT universe_id::text v FROM clubs.club WHERE id = $1', [club]);
   await s.db.query(`INSERT INTO squad.unrest VALUES ($1,$2,$3,'2027-02-08',90,'wants_out','{offer,ambition}'), ($1,$2,$4,'2027-02-08',55,'complains','{minutes}')`, [uni, club, men[0].id, men[1].id]);
   await s.db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,'2027-02-01'), ($1,$2,$5,NULL,'2027-02-08')`, [uni, club, men[1].id, men[2].id, men[3].id]);
-  await s.db.query(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,'2027-02-05','valued',(SELECT wage_cents_month + 200000 FROM contracts.contract WHERE club_id = $2 AND player_id = $3 ORDER BY lower(period) DESC LIMIT 1))`, [uni, club, men[2].id]);
+  // O valor do pedido sai da conta do próprio jogo (depois de uma proposta de fora), não de um número posto à mão.
+  const pay = await s.one(`SELECT wage_cents_month::text v FROM contracts.contract WHERE club_id = $1 AND player_id = $2 ORDER BY lower(period) DESC LIMIT 1`, [club, men[2].id]);
+  const top = await s.one(`SELECT max(wage_cents_month)::text v FROM contracts.contract WHERE club_id = $1 AND period @> '2027-02-10'::date`, [club]);
+  await s.db.query(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,'2027-02-05','offer',$4)`, [uni, club, men[2].id, raiseAsk('offer', Number(pay), 0, Number(top))]);
   await s.db.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,'2027-02-06','statement')`, [uni, club, men[0].id]);
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto(`${s.origin}/club/${club}`);
@@ -36,6 +40,7 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await page.getByRole('button', { name: `Fazer uma contraproposta por ${men[2].name}` }).click();
   await dialog.getByLabel('O que propor').selectOption({ label: 'Valor do meio e mais um ano' });
+  await visible(page, /Hoje: .+ Pedido: /);
   const counterLooks = await audit(page, 'contraproposta 390');
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/contraproposta.png` });
   await dialog.getByRole('button', { name: 'Propor', exact: true }).click();

@@ -2011,6 +2011,7 @@ export const en: Messages = {
   'room.counterText.middle': 'A wage of {value} a month. The agent answers at once and may turn it down.',
   'room.counterText.longer': 'A wage of {value} a month and one more year of contract. Agents accept this one most often.',
   'room.counterText.bonus': '{bonus} as a one-off, and the wage stays at {value} a month. The agent may turn it down.',
+  'room.counterNow': 'Now: {now}. Asked: {value}.',
   'room.counterSend': 'Offer',
   'room.counterAccepted': '{player}’s agent accepted the counter-offer.',
   'room.counterRefused': '{player}’s agent turned down the counter-offer.',

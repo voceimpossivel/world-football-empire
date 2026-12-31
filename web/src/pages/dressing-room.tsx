@@ -90,7 +90,7 @@ function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask | Choice) =
     done: t(accept ? 'room.raiseAccepted' : 'room.raiseRefused', { player }), send: (call) => call('answerRaise', { params, body: { accept, wageCentsMonth: r.wageCentsMonth } }),
   });
   const counter = () => ask({ label: t('room.counterWhat'), of: r.counters.map((c) => ({ id: c.kind, name: t(`room.counter.${c.kind}`), ask: {
-    title: t('room.counterOne', { player }), text: t(`room.counterText.${c.kind}`, { value: i18n.money(c.wageCentsMonth), bonus: i18n.money(c.bonusCents ?? '0') }), yes: t('room.counterSend'),
+    title: t('room.counterOne', { player }), text: `${t('room.counterNow', { now, value: wage })} ${t(`room.counterText.${c.kind}`, { value: i18n.money(c.wageCentsMonth), bonus: i18n.money(c.bonusCents ?? '0') })}`, yes: t('room.counterSend'),
     done: (after: Room) => t(after.raises.find((x) => x.id === r.id)?.accepted ? 'room.counterAccepted' : 'room.counterRefused', { player }),
     send: (call: Call) => call('answerRaise', { params, body: { accept: true, wageCentsMonth: r.wageCentsMonth, counter: c.kind } }) } })) });
   const closed = r.offer && r.offer !== 'full' ? (r.accepted ? 'room.counterAccepted' : 'room.counterRefused') : r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused';
