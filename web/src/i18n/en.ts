@@ -3183,6 +3183,8 @@ export const en: Messages = {
   'compare.outside': 'Outside your club you only see what scouts estimate: attributes, condition and contract have no data, and wage and value are guides.',
   'compare.positions': 'Different positions: {a} against {b}. What matters changes; the order below is the one for {name}.',
   'loan.opensOn': 'The window opens on {day}. Come back then to arrange the loan.',
-  'finance.yearCovered': "Wages alone until {day} come to {due}. Today's cash covers it with {gap} to spare, not counting new income or other costs.",
-  'finance.yearShort': "Wages alone until {day} come to {due}. Today's cash is {gap} short: that much has to come in, before other costs.",
+  'finance.yearCovered': 'At this pace the club ends the year with {left} in cash, income and costs included.',
+  'finance.yearShort': 'At this pace the cash runs out around {day}. The year closes {gap} short, income at this pace included.',
+  'finance.roomLosing': 'Not the time to raise wages: the month is running at a loss.',
+  'finance.roomWhy': 'For a club this size there is room for {value} more in monthly wages. That figure uses a full year of expected income and part of the saved cash; the monthly result above is what actually came in and went out lately.',
 };

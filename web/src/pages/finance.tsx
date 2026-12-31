@@ -2,7 +2,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { usePages } from '../app/data.ts';
-import { cashHistory, monthlyCash, natural, sum } from '../app/game.ts';
+import { addDays, cashHistory, monthlyCash, natural, sum } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
 import { HealthPanel } from './health.tsx';
@@ -29,13 +29,17 @@ function Accounts({ kind, list }: { kind: (typeof KINDS)[number]; list: Account[
   );
 }
 
+const losing = (list: Finance['transactions'], today: string): boolean => { const m = monthlyCash(list, today); return !!m && m.in < m.out; };
+
 /** O que a pessoa pode fazer com o dinheiro hoje, com o caminho para cada tela. */
-function Decide({ clubId, health: h }: { clubId: string; health: Finance['health'] }) {
+function Decide({ clubId, health: h, losing }: { clubId: string; health: Finance['health']; losing: boolean }) {
   const { i18n: { t, money } } = useUi();
   const room = BigInt(h.sustainableWagesCentsMonth) - BigInt(h.wagesCentsMonth);
   return (
     <Panel title={t('finance.decide')}>
-      <p className="strong">{t(room < 0n ? 'finance.over' : 'finance.room', { value: money(String(room < 0n ? -room : room)) })}</p>
+      {/* Folha sustentável é conta de um ano inteiro; o mês é o que de fato entrou e saiu. Quando discordam, a tela diz por quê. */}
+      <p className="strong">{losing && room >= 0n ? t('finance.roomLosing') : t(room < 0n ? 'finance.over' : 'finance.room', { value: money(String(room < 0n ? -room : room)) })}</p>
+      {losing && room >= 0n && <p className="hint">{t('finance.roomWhy', { value: money(String(room)) })}</p>}
       <div className="actions">
         <Link className="btn" to={href.club(clubId, 'contracts')}>{t(room < 0n ? 'finance.cut' : 'finance.wages')}</Link>
         <Link className="btn" to={href.club(clubId, 'stadium')}>{t('finance.tickets')}</Link>
@@ -89,15 +93,18 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
   const m = monthlyCash(list, today);
   if (!m) return <Panel title={t('finance.month')}><p className="hint">{t('finance.monthShort')}</p></Panel>;
   const net = m.in - m.out, months = net < 0n ? BigInt(cash) / -net : null;
+  // O fim do ano no ritmo atual, já com a receita que esse ritmo traz; a média é a mesma que dá os meses de fôlego.
+  const end = `${today.slice(0, 4)}-12-31`, left = BigInt(Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000));
+  const at = BigInt(cash) + net * left / 30n;
+  const short = left > 0n && at < 0n;
   // Um veredito só, que junta o mês com a regra de folha do servidor: senão a tela diz que sobra e, logo abaixo, que a folha não cabe.
   const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
   const verdict = h.status !== 'normal' ? t('finance.verdict.debt')
-    : months !== null ? `${t('finance.verdict.bad', { value: money(String(-net)) })} ${months < 1n ? t('finance.runwayNow') : t('finance.runway', { n: Number(months) })}`
+    : months !== null ? `${t('finance.verdict.bad', { value: money(String(-net)) })} ${months < 1n ? t('finance.runwayNow') : short ? '' : t('finance.runway', { n: Number(months) })}`
       : over > 0n ? t(regular < 0n ? 'finance.verdict.wagesLucky' : 'finance.verdict.wages', { value: money(String(over)) })
         : regular < 0n ? t('finance.verdict.lucky', { value: money(String(-regular)) }) : t('finance.verdict.ok');
-  // O que já está contratado até o fim do ano: a folha de hoje pelos dias que faltam. Receita não entra, porque pode parar com o calendário.
-  const end = `${today.slice(0, 4)}-12-31`, left = BigInt(Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000));
-  const due = BigInt(h.wagesCentsMonth) * left * 12n / 365n, gap = due - BigInt(cash);
+  const year = left <= 0n ? null : at >= 0n ? t('finance.yearCovered', { left: money(String(at)) })
+    : t('finance.yearShort', { day: day(addDays(today, BigInt(cash) > 0n ? Number(BigInt(cash) * 30n / -net) : 0)), gap: money(String(-at)) });
   return (
     <Panel title={t('finance.month')}>
       <dl className="month-sums">
@@ -106,7 +113,7 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
         <div data-over={net < 0n || undefined}><dt>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</dt><dd>{money(String(net < 0n ? -net : net))}</dd></div>
       </dl>
       <p className="strong">{verdict}</p>
-      {due > 0n && <p data-short={gap > 0n || undefined}>{t(gap > 0n ? 'finance.yearShort' : 'finance.yearCovered', { day: day(end), due: money(String(due)), gap: money(String(gap > 0n ? gap : -gap)) })}</p>}
+      {year && <p data-short={short || undefined}>{year}</p>}
       <p className="hint">{t('finance.monthHint', { n: m.days })}</p>
     </Panel>
   );
@@ -125,7 +132,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
           {cash && <Month cash={cash.balanceCents} list={list.pages.flatMap((p) => p.transactions)} today={today} health={health} />}
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
-          <Decide clubId={clubId} health={health} />
+          <Decide clubId={clubId} health={health} losing={losing(list.pages.flatMap((p) => p.transactions), today)} />
           <HealthPanel health={health} />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
           <details className="more"><summary>{t('finance.books')}</summary><div className="books">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div></details>

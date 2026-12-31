@@ -3182,8 +3182,10 @@ export const ptBR = {
   'compare.outside': 'De fora do clube só se vê o que os observadores estimam: atributos, condição e contrato ficam sem dado, e salário e valor são referências.',
   'compare.positions': 'Posições diferentes: {a} contra {b}. O que pesa muda de uma para outra; a ordem abaixo é a de {name}.',
   'loan.opensOn': 'A janela abre em {day}. Volte nesse dia para emprestar.',
-  'finance.yearCovered': 'Só a folha até {day} soma {due}. O caixa de hoje cobre e sobram {gap}, sem contar o que ainda entrar ou outras despesas.',
-  'finance.yearShort': 'Só a folha até {day} soma {due}. Faltam {gap} no caixa de hoje: é o que precisa entrar, fora as outras despesas.',
+  'finance.yearCovered': 'Se o ritmo continuar, o clube fecha o ano com {left} em caixa, já contando a receita e as despesas desse ritmo.',
+  'finance.yearShort': 'Se o ritmo continuar, o caixa zera por volta de {day}. Para fechar o ano faltam {gap}, já contando a receita desse ritmo.',
+  'finance.roomLosing': 'Não é hora de aumentar a folha: o mês está fechando no vermelho.',
+  'finance.roomWhy': 'Pelo porte do clube caberiam mais {value} de folha por mês. Essa conta usa a receita esperada de um ano inteiro e parte do caixa guardado; o resultado do mês, no alto, é o que de fato entrou e saiu nos últimos dias.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
