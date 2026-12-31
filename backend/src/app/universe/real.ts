@@ -77,7 +77,7 @@ const STARS = 14;
 function keepStars(signed: PlayerPlan[]): PlayerPlan[] {
   const best = signed.filter((p) => p.origin === 'public').sort((a, b) => Number(b.contract.wageCents - a.contract.wageCents) || a.fullName.localeCompare(b.fullName, 'en')).slice(0, STARS);
   for (const p of best) {
-    const age = SEASON - Number(p.birthDate.slice(0, 4)), until = `${SEASON + (age <= 28 ? 3 : age <= 31 ? 2 : 1)}-01-01`;
+    const age = SEASON - Number(p.birthDate.slice(0, 4)), until = `${SEASON + (age <= 28 ? 2 + p.fullName.length % 2 : age <= 31 ? 2 : 1)}-01-01`;
     if (p.contract.until < until) p.contract.until = until;
   }
   return signed;
