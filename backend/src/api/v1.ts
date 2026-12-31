@@ -941,12 +941,13 @@ export const LoanResult = z.strictObject({ loanId: id, playerId: id, hostClubId:
 const roomPlayer = { id, name: z.string(), position: z.string() };
 /** O vestiário do profissional. causes: do que mais pesa ao que menos pesa. sidelinedUntil: o primeiro dia em que volta a poder jogar. fineCents: a multa que answerQuarrel espera. */
 export const DressingRoom = z.strictObject({
-  clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(),
+  clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(), promiseDays: z.int(),
   players: z.array(z.strictObject({
-    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise'])),
+    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise', 'fined'])),
     exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
+    promisedUntil: day.nullable(), canPromise: z.boolean(), brokeTrust: z.boolean(),
   })),
-  outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']) })),
+  outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']), fineCents: cents.nullable(), fined: z.strictObject({ cents, worked: z.boolean() }).nullable() })),
   raises: z.array(z.strictObject({
     id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(), offer: z.enum(['full', 'middle', 'longer', 'bonus']).nullable(),
     counters: z.array(z.strictObject({ kind: z.enum(['middle', 'longer', 'bonus']), wageCentsMonth: cents, bonusCents: cents.nullable(), seasons: n })),
@@ -956,6 +957,8 @@ export const DressingRoom = z.strictObject({
     ruling: z.strictObject({ on: day, kind: z.enum(['mediate', 'fine']), worked: z.boolean().nullable(), blamedId: id.nullable(), fineCents: cents.nullable() }).nullable(),
   })),
 });
+/** fineCents: a multa que a pessoa leu. */
+export const NewOutburstFine = z.strictObject({ happenedOn: day, fineCents: cents });
 /** Com fine, blamedId e fineCents são obrigatórios. */
 /** counter: em vez de pagar o pedido, propõe outra coisa (com accept verdadeiro); o empresário aceita ou não na hora. */
 export const NewRaiseAnswer = z.strictObject({ accept: z.boolean(), wageCentsMonth: cents, counter: z.enum(['middle', 'longer', 'bonus']).optional() });
@@ -1043,6 +1046,8 @@ export const routes = {
   signCandidate: route('POST', '/v1/clubs/{clubId}/tryouts/{tryoutId}/candidates/{number}/sign', 200, z.strictObject({ clubId: id, tryoutId: id, number: z.string().regex(/^[1-9][0-9]?$/) }), null, CandidateSigned),
   getDressingRoom: route('GET', '/v1/clubs/{clubId}/dressing-room', 200, ClubParams, null, DressingRoom),
   promiseExit: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/exit-promise', 200, ClubPlayerParams, null, DressingRoom),
+  promiseGames: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/play-promise', 200, ClubPlayerParams, null, DressingRoom),
+  fineOutburst: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/outburst-fine', 200, ClubPlayerParams, NewOutburstFine, DressingRoom),
   setSidelined: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/sidelined', 200, ClubPlayerParams, NewSideline, DressingRoom),
   answerQuarrel: route('PUT', '/v1/clubs/{clubId}/quarrels/{quarrelId}', 200, z.strictObject({ clubId: id, quarrelId: id }), NewRuling, DressingRoom),
   answerRaise: route('PUT', '/v1/clubs/{clubId}/raises/{raiseId}', 200, z.strictObject({ clubId: id, raiseId: id }), NewRaiseAnswer, DressingRoom),

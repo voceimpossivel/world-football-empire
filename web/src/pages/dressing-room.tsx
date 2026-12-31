@@ -37,7 +37,7 @@ export function DressingRoom({ clubId, talk, changed }: { clubId: string; /** Ab
           <div className="stack">
             {upset.length > 0 && <ul className="room">{upset.map((p) => <Complaint key={p.player.id} p={p} room={room} ask={start} talk={talk} />)}</ul>}
             {room.raises.length > 0 && <section className="stack"><h3>{t('room.raises')}</h3><ul className="room">{room.raises.map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
-            {room.outbursts.length > 0 && <section className="stack"><h3>{t('room.outbursts')}</h3><ul className="room">{room.outbursts.map((o) => <li key={`${o.player.id}/${o.on}`} data-stage="complains"><p>{t(`room.outburst.${o.kind}`, { player: o.player.name, day: i18n.day(o.on) })}</p></li>)}</ul><p className="hint">{t('room.outburstHint')}</p></section>}
+            {room.outbursts.length > 0 && <section className="stack"><h3>{t('room.outbursts')}</h3><ul className="room">{room.outbursts.map((o) => <Burst key={`${o.player.id}/${o.on}`} o={o} room={room} ask={start} />)}</ul><p className="hint">{t('room.outburstHint')}</p></section>}
             {room.quarrels.length > 0 && <section className="stack"><h3>{t('room.quarrels')}</h3><ul className="room">{room.quarrels.map((q) => <Row key={q.id} q={q} room={room} ask={start} />)}</ul></section>}
           </div>
         );
@@ -68,7 +68,11 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
       {p.stage !== 'calm' && <p>{t(`room.stage.${p.stage}`)}{why && ` ${t('room.why', { why })}`}</p>}
       {p.exitPromisedUntil && <p className="hint">{t('room.exitUntil', { day: i18n.day(p.exitPromisedUntil) })}</p>}
       {p.sidelinedUntil && <p className="hint">{t('room.asideUntil', { day: i18n.day(p.sidelinedUntil) })}</p>}
+      {p.promisedUntil && <p className="hint">{t('room.promisedUntil', { day: i18n.day(p.promisedUntil) })}</p>}
+      {p.brokeTrust && <p className="hint">{t('room.brokeTrust')}</p>}
       <div className="actions">
+        {p.canPromise && <Button aria-label={t('room.promiseOne', { player })} onClick={() => ask({ title: t('room.promiseOne', { player }), text: t('room.promiseText', { n: room.promiseDays }), yes: t('room.promise'), done: t('room.promiseDone', { player }), send: (call) => call('promiseGames', { params }) })}>{t('room.promise')}</Button>}
+        {room.canManage && p.causes.includes('wage') && <Link className="btn" to={href.club(room.clubId, 'contracts')}>{t('room.raiseNow')}</Link>}
         {room.canLead && p.stage !== 'calm' && <Button aria-label={`${t('room.mediate')}: ${player}`} onClick={() => talk(p.player.id)}>{t('room.mediate')}</Button>}
         {room.canManage && p.stage === 'wants_out' && !p.exitPromisedUntil && !p.causes.includes('exit') && <Button aria-label={t('room.letGoOne', { player })} onClick={() => ask({ title: t('room.letGoOne', { player }), text: t('room.letGoText', { n: room.exitDays }), yes: t('room.letGo'), done: t('room.letGoDone', { player }), send: (call) => call('promiseExit', { params }) })}>{t('room.letGo')}</Button>}
         {p.canSideline && <Aside player={p.player} room={room} ask={ask} />}
@@ -80,6 +84,18 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
 function Aside({ player: p, room, ask }: { player: Upset['player']; room: Room; ask: (a: Ask) => void }) {
   const { i18n: { t } } = useUi(), player = p.name;
   return <Button aria-label={t('room.asideOne', { player })} onClick={() => ask({ title: t('room.asideOne', { player }), text: t('room.asideText', { n: room.sidelineDays }), yes: t('room.aside'), danger: true, done: t('room.asideDone', { player }), send: (call) => call('setSidelined', { params: { clubId: room.clubId, playerId: p.id }, body: { sidelined: true } }) })}>{t('room.aside')}</Button>;
+}
+
+function Burst({ o, room, ask }: { o: Room['outbursts'][number]; room: Room; ask: (a: Ask) => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n, player = o.player.name;
+  return (
+    <li data-stage="complains">
+      <p>{t(`room.outburst.${o.kind}`, { player, day: i18n.day(o.on) })}</p>
+      {o.fined && <p className="hint">{t(o.fined.worked ? 'room.outburstWorked' : 'room.outburstBackfired', { value: i18n.money(o.fined.cents) })}</p>}
+      {o.fineCents && <div className="actions"><Button aria-label={`${t('room.fine')}: ${player}`} onClick={() => ask({ title: t('room.fineOne', { player }), text: t('room.outburstFineText', { value: i18n.money(o.fineCents!) }), yes: t('room.fine'), danger: true, done: t('room.fineDone', { player }), send: (call) => call('fineOutburst', { params: { clubId: room.clubId, playerId: o.player.id }, body: { happenedOn: o.on, fineCents: o.fineCents! } }) })}>{t('room.fine')}</Button></div>}
+    </li>
+  );
 }
 
 function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask | Choice) => void }) {
