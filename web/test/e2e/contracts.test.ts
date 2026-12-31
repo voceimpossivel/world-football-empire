@@ -194,22 +194,28 @@ test('atletas sem clube com a janela fechada: a tela diz por que não há como c
   assert.deepEqual(s.problems, []);
 });
 
-test('contratos acabando: o início avisa, com nomes, quem sai sem custo na virada, e só perto dela', async (t) => {
+test('contratos acabando: o início avisa quem sai sem custo na virada, titulares primeiro, com renovar a um toque', async (t) => {
   const s = await world(t, '2027-11-20', CONFIG), club = s.u.clubIds[0]!;
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
   for (const [i, role] of ['owner', 'finance_director'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
-  const page = await s.signedIn('coach0'), notice = page.locator('.notice', { hasText: 'saem sem custo em 31 de dez. de 2027' });
+  const page = await s.signedIn('coach0'), notice = page.locator('.notice', { hasText: 'Contratos que acabam em 31 de dez. de 2027' });
+  await page.setViewportSize({ width: 390, height: 844 });
   await notice.waitFor();
-  const text = (await notice.textContent())!;
+  // A menos de sessenta dias o aviso muda de tom.
+  assert.match((await notice.textContent())!, /último aviso/);
   // Todo nome citado tem mesmo contrato que acaba na virada e nenhum contrato seguinte.
   const ending = (await s.db.query<{ name: string }>(`SELECT p.full_name name FROM contracts.contract c JOIN players.player p ON p.id = c.player_id WHERE c.club_id = $1 GROUP BY p.id, p.full_name HAVING max(upper(c.period)) = '2028-01-01'`, [club])).rows.map((r) => r.name);
-  const named = ending.filter((n) => text.includes(n));
-  assert.ok(named.length > 0, text);
-  assert.equal(text.split(/2027: /)[1]!.split(/, | e /).filter((x) => !/^mais \d/.test(x)).length, named.length, text);
-  await notice.getByRole('link', { name: 'Ver contratos' }).click();
+  const named = await notice.locator('.ending strong').allTextContents();
+  assert.ok(named.length > 0 && named.every((n) => ending.includes(n)), named.join());
+  assert.deepEqual(await audit(page, 'aviso de contratos'), []);
+  if (process.env['WFE_SHOTS']) await notice.screenshot({ path: `${process.env['WFE_SHOTS']}/aviso-ultimo-ano.png` });
+  await notice.getByRole('button', { name: /^Renovar com / }).first().click();
+  await page.getByLabel('Salário por mês').waitFor();
+  await page.keyboard.press('Escape');
+  await notice.getByRole('link', { name: /^Ver (contratos|os )/ }).click();
   await visible(page, 'Contratos do clube');
   // Quem não pode renovar não recebe o aviso.
   const reader = await s.signedIn('coach1');
   await reader.locator('.doors strong').first().waitFor();
-  assert.equal(await reader.getByText('saem sem custo').count(), 0);
+  assert.equal(await reader.getByText('sai sem custo').count(), 0);
 });

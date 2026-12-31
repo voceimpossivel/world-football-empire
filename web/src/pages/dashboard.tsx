@@ -138,7 +138,7 @@ export function EndingContracts({ club }: { club: DashClub }) {
       <p>{t(urgent ? 'dash.endingUrgent' : 'dash.ending', { club: club.name, day: day(d.turnsOn), n: going.length })}</p>
       <ul className="ending">{going.slice(0, NAMED).map((x) => (
         <li key={x.contractId}>
-          <p><strong>{x.player.name}</strong>{x.starter && ` (${t('dash.starter')})`}. {x.will === 'refuses' ? t('contracts.risk.refuses') : x.renewal && t('academy.renewalAsk', { value: i18n.money(x.renewal.wageCentsMonth), n: x.renewal.seasons })}{x.gripes.length > 0 && ` ${t('contracts.gripes', { list: names(x.gripes.map((g) => t(`gripe.${g}`))) })}`}</p>
+          <p><strong>{x.player.name}</strong>{x.starter && ` (${t('dash.starter')})`}. {x.will === 'refuses' ? `${t('contracts.risk.refuses')}.` : x.renewal && `${t('academy.renewalAsk', { value: i18n.money(x.renewal.wageCentsMonth), n: x.renewal.seasons })}.`}{x.gripes.length > 0 && ` ${t('contracts.gripes', { list: names(x.gripes.map((g) => t(`gripe.${g}`))) })}`}</p>
           {x.renewal && x.startsOn <= d.currentDay && <Button aria-label={t('contracts.renewOne', { player: x.player.name })} onClick={() => setRenewing(x.contractId)}>{t('contracts.renew')}</Button>}
         </li>
       ))}</ul>

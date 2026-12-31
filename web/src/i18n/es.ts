@@ -2104,7 +2104,7 @@ export const es: Messages = {
   'dash.autoRenew': 'Para completar la plantilla mínima, el {day} el club renueva solo, con sueldo nuevo: {names}.',
   'dash.autoRenewGo': 'Decidir antes',
   'dash.ending': '{club}: contratos que terminan el {day}: {n}. Quien no renueve se va sin coste.',
-  'dash.endingUrgent': '{club}: último aviso. Contratos que terminan el {day}: {n}.',
+  'dash.endingUrgent': '{club}: último aviso. Contratos que terminan el {day}: {n}. Quien no renueve se va sin coste.',
   'dash.starter': 'titular',
   'dash.endingAll': 'Ver los {n}',
   'contracts.gripes': 'Qué pesa: {list}.',
