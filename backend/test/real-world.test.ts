@@ -19,7 +19,7 @@ import { fakeEngine, runTo } from './world-support.ts';
 test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
-  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1348, 72]);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1367, 72]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   // Mundo novo já tem quem contratar de graça: sem estes, a lista de atletas sem clube nascia vazia.
   assert.equal((await one(`SELECT count(*) n FROM players.player p WHERE NOT p.outside AND p.birth_date < '2009-01-01' AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = p.id)`))[0], '320');
@@ -30,7 +30,7 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   // Recopa nas datas da Conmebol, com a volta na casa do campeão da Libertadores; são os outros jogos dos dois que mudam de dia.
   assert.deepEqual(await one(`SELECT x.world_day || ' ' || h.name || ' x ' || a.name n FROM calendar.fixture x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id
     JOIN clubs.team s ON s.id = x.home_team_id JOIN clubs.club h ON h.id = s.club_id JOIN clubs.team v ON v.id = x.away_team_id JOIN clubs.club a ON a.id = v.club_id WHERE c.name = 'Recopa Sul-Americana' ORDER BY x.world_day`), ['2027-02-18 Boca Juniors x Palmeiras', '2027-02-25 Palmeiras x Boca Juniors']);
-  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '1348');
+  assert.equal((await one('SELECT count(DISTINCT name) n FROM staff.coach'))[0], '1367');
   assert.deepEqual((await db.query(`SELECT c.name club, s.name FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'public' ORDER BY c.id`)).rows, COACHES.map(({ club, name }) => ({ club, name })));
   assert.deepEqual(await one(`SELECT c.name n FROM staff.coach s JOIN clubs.club c ON c.id = s.club_id WHERE s.content_origin = 'procedural' AND c.name = ANY('{${REAL.clubs.map((c) => `"${c.name}"`).join()}}')`), ['Athletic']);
   const fla = u.clubIds[REAL.clubs.findIndex((c) => c.name === 'Flamengo')]!, about = (await clubProfile(db, fla))!;

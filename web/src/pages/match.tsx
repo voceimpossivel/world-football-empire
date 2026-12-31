@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useNow, useQuery } from '../app/data.ts';
+import { useAction, useNow, useQuery } from '../app/data.ts';
 import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
@@ -14,7 +14,7 @@ import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
 import { LanceMark } from '../ui/lance.tsx';
-import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
+import { Button, Check, Empty, Failure, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 import { useWorlds } from '../app/worlds.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -152,11 +152,22 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const ordering = started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.length > 0;
   const who = useWho(match);
   const lance = live.events.findLast((e) => KEY_EVENTS.has(e.type) && e.type !== 'command_applied');
+  // Terminar agora: só o dono, num mundo solo que anda à mão. O servidor confere a mesma coisa.
+  const worlds = useWorlds().data?.worlds ?? [];
+  const finishable = started && live.phase !== 'ended' && live.phase !== 'replaced' && clubs.some((c) => (c.id === match.home.clubId || c.id === match.away.clubId) && c.roles.includes('owner')
+    && worlds.some((w) => w.universeId === c.universeId && w.mode === 'solo' && w.dayMinutes === null));
+  // Não dá para desfazer: o primeiro toque só pergunta.
+  const [sure, setSure] = useState(false);
+  const finish = useAction();
+  const end = () => { if (!sure) { setSure(true); return; } void finish.run(async (call) => { await call('finishMatch', { params: { matchId: match.id } }); reload(); }); };
+  const finisher = (place: string) => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : 'live.finish')}</Button>;
   return (
     <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
+      {finisher('finish-wide')}
+      {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
@@ -168,9 +179,10 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       )}
       {started && <Report match={match} events={live.events} live />}
       <Lineups match={match} events={live.events} />
-      {ordering && (
+      {(ordering || finishable) && (
         <div className="live-bar">
-          {(['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
+          {ordering && (['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
+          {finisher('finish-bar')}
         </div>
       )}
     </div>
