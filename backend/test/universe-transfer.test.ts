@@ -81,6 +81,9 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO squad.sideline (universe_id, club_id, player_id, period) VALUES ($1,$2,$3,'[2027-01-11,2027-01-13)')`, [u, at.clubId, at.playerId]);
     await tx.query(`WITH q AS (INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,$5) RETURNING *)
       INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, blamed_id, fine_cents) SELECT id, happened_on, 'fine', player_id, 5000 FROM q`, [u, at.clubId, at.playerId, best[1]!.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,$4,'slack')`, [u, at.clubId, at.playerId, at.day]);
+    await tx.query(`WITH r AS (INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,$4,'valued',200000) RETURNING *)
+      INSERT INTO squad.raise_answer (request_id, answered_on, accepted) SELECT id, made_on, false FROM r`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.captain (universe_id, team_id, player_id, named_on) VALUES ($1,$2,$3,$4)`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.mentor (universe_id, team_id, player_id, mentor_id, chosen_on) VALUES ($1,$2,$3,$4,$5)`, [u, at.teamId, at.playerId, best[1]!.playerId, at.day]);
     await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
