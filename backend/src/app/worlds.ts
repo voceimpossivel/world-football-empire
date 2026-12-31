@@ -159,8 +159,8 @@ export async function finishMatch(db: Db, userId: string, matchId: string): Prom
   return { status: 'completed' };
 }
 
-/** Passa a partida em andamento mais depressa, ou de volta à velocidade marcada. O resultado não muda. */
-export async function matchSpeed(db: Db, userId: string, matchId: string, times: 1 | 2 | 4): Promise<{ speed: number }> {
+/** Passa a partida em andamento mais depressa, de volta à velocidade marcada, ou a para (0) por até dois minutos. O resultado não muda. */
+export async function matchSpeed(db: Db, userId: string, matchId: string, times: 0 | 1 | 2 | 4): Promise<{ speed: number }> {
   await ownClock(db, userId, matchId);
   return { speed: await setLiveSpeed(db, matchId, times) };
 }
