@@ -544,7 +544,7 @@ export class Viewer {
     this.#gauge();
     const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
     const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), spread = near && asides(this.track, m, near), taker = near && runup(this.track, m);
-    if (near) apart(this.track, m, near, spread!);
+    const room = near && apart(this.track, m, near, spread!);
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
       const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
@@ -552,7 +552,7 @@ export class Viewer {
       man.figure.root.visible = p.on;
       if (!p.on) return;
       const lean = man.lean;
-      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined);
+      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined, room!.get(i));
       const { x: dx, y: dy } = lean, step = near && !r;
       man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
