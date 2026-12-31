@@ -13,6 +13,8 @@ import { useWorlds, WorldControls, type World } from './worlds.tsx';
 export function TimeBar({ open, home, overview }: { open: MyClub; home: boolean; overview: boolean }) {
   const { clubs } = useMe(), worlds = useWorlds().data?.worlds;
   if (!worlds) return null;
+  // No início de quem ainda escolhe o clube num mundo de amigos, o tempo de outro mundo só confundiria.
+  if (home && worlds.some((w) => w.mode === 'shared' && !clubs.some((c) => c.universeId === w.universeId))) return null;
   const byHand = (c: MyClub) => worlds.find((w) => w.universeId === c.universeId)?.dayMinutes === null;
   const shown = home ? [...new Map(clubs.map((c) => [c.universeId, c])).values()].sort((a, b) => Number(byHand(b)) - Number(byHand(a))) : [open];
   return <>{(home || overview || byHand(open) ? shown : []).map((c) => <WorldTime key={c.universeId} club={c} full={home || overview} />)}</>;

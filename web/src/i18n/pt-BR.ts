@@ -192,6 +192,7 @@ export const ptBR = {
   'app.none': 'Nenhuma',
   'home.empty': 'Você ainda não comanda nenhum clube',
   'home.emptyHint': 'Assuma um clube que hoje está com a inteligência artificial, ou peça um cargo ao proprietário de um clube.',
+  'home.elsewhere': 'Seus clubes em outros mundos',
   'home.emptyIn': 'Você está no mundo {world}. Escolha um clube para jogar.',
   'home.choose': 'Escolher um clube',
   'home.others': 'Ver os clubes do mundo',

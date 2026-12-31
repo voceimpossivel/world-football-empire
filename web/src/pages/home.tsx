@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
@@ -168,7 +168,9 @@ export function HomePage() {
   const { clubs } = useMe();
   // Quem entrou num mundo de amigos e ainda não tem clube nele precisa ver onde está e quem está lá, mesmo tendo clube em outro mundo.
   const waiting = useWorlds().data?.worlds.filter((w) => w.mode === 'shared' && !clubs.some((c) => c.universeId === w.universeId)) ?? [];
-  return (
+  // Recém-chegado a um mundo de amigos: a primeira tela é só o mundo, quem está nele e o botão de escolher o clube.
+  const [first] = waiting;
+  const home = (
     <>
       <div className={`stage night art${clubs.length === 1 ? ' own' : ''}`} style={clubs[0] && colours(clubs[0])}>
         <PageTitle>{t('home.title')}</PageTitle>
@@ -181,16 +183,26 @@ export function HomePage() {
         )}
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
-      {waiting.map((w) => (
-        <section key={w.universeId} className="stack" aria-label={w.name}>
-          <p>{t('home.emptyIn', { world: w.name })} <Link to={href.universe(w.universeId)}>{t('home.choose')}</Link></p>
-          <Who w={w} />
-        </section>
-      ))}
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
+    </>
+  );
+  if (!first) return home;
+  return (
+    <>
+      {waiting.map((w, i) => (
+        <Fragment key={w.universeId}>
+          <div className="stage night art">
+            {i === 0 && <PageTitle>{t('home.title')}</PageTitle>}
+            <div className="stage-empty"><p className="stage-title">{w.name}</p><p>{t('home.emptyIn', { world: w.name })}</p><p className="actions"><Link className="btn primary big" to={href.universe(w.universeId)}>{t('home.choose')}</Link></p></div>
+          </div>
+          <Who w={w} />
+        </Fragment>
+      ))}
+      <MyInvites />
+      {clubs.length > 0 && <details className="elsewhere"><summary>{t('home.elsewhere')}</summary>{home}</details>}
     </>
   );
 }

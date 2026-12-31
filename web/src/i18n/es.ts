@@ -193,6 +193,7 @@ export const es: Messages = {
   'app.none': 'Ninguna',
   'home.empty': 'Todavía no diriges ningún club',
   'home.emptyHint': 'Toma un club que hoy dirige la inteligencia artificial, o pide un cargo al propietario de un club.',
+  'home.elsewhere': 'Tus clubes en otros mundos',
   'home.emptyIn': 'Estás en el mundo {world}. Elige un club para jugar.',
   'home.choose': 'Elegir un club',
   'home.others': 'Ver los clubes del mundo',
