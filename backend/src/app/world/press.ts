@@ -19,7 +19,7 @@ const FIRST = `('men_first', 'women_first')`;
  * Sem rivalidade no banco, não há clássico; aperto financeiro é segredo do clube, e não vira notícia.
  */
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
-  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u)];
+  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u), ...await seasonOver(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
   if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first), ...await moved(tx, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
@@ -27,6 +27,17 @@ export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
   const keyed = list.map((n) => ({ n, key: JSON.stringify([n.code, Object.values(n.params)]) }));
   keyed.sort((a, b) => a.n.importance - b.n.importance || compareText(a.key, b.key));
   return recordNews(tx, u.id, u.day, keyed.map((k) => k.n));
+}
+
+/** Dias sem jogo marcado depois do último para dizer que a agenda acabou: até lá o sorteio de uma fase seguinte já saiu. */
+const QUIET = 7;
+
+/** Só para clube de pessoa: os outros encheriam a imprensa do mundo de centenas de avisos no mesmo dia. */
+async function seasonOver(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ clubId: string; club: string; season: string }>(
+    `SELECT k.id "clubId", k.name club, to_char($2::date - $3::int, 'YYYY') season FROM clubs.club k JOIN clubs.team t ON t.club_id = k.id AND t.category = 'men_first'
+     WHERE k.universe_id = $1 AND k.control = 'human' AND (SELECT max(d.world_day) FROM calendar.team_day d WHERE d.team_id = t.id) = $2::date - $3::int ORDER BY k.name`, [u.id, u.day, QUIET]);
+  return rows.map((r) => ({ code: 'season_over', importance: 2, category: 'men_first', clubId: r.clubId, params: { club: r.club, season: r.season } }));
 }
 
 interface Side { teamId: string; clubId: string; club: string; goals: number }
