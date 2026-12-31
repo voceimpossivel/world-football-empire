@@ -2497,7 +2497,7 @@ export const en: Messages = {
   'worlds.copyByHand': "Could not copy. Select the link and copy it.",
   'worlds.newCode': "Change code",
   'worlds.closeInvite': "Close invite",
-  'worlds.validUntil': "Valid until {when}.",
+  'worlds.validUntil': 'Expires {when}, real time.',
   'worlds.full': "The world is full. Raise the limit in settings to invite more people.",
   'worlds.settings': "World settings",
   'worlds.saved': "Settings saved.",

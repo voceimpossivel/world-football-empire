@@ -87,6 +87,7 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await host.getByRole('button', { name: 'Criar convite' }).click();
   const link = await host.locator('.invite-link').innerText();
   assert.match(link, /\/join\/[2-9A-Z]{8}$/);
+  await visible(host, /Vence em \d+ dias, no relógio de verdade/);
   looks.push(...await audit(host, 'convite aberto'));
   await shot(host, 'convite');
 
