@@ -2,7 +2,7 @@
 
 Parte de [Clubes e atletas reais](../DADOS_REAIS.md). As contagens desta página são só destas duas divisões.
 
-São 1.066 atletas de 87 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
+São 1066 atletas de 87 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|

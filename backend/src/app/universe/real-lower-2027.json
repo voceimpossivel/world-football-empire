@@ -125,7 +125,7 @@
       {"name": "Alisson Cassiano", "pos": "CB", "birth": "1994-05-28", "wikidata": "Q126935781"},
       {"name": "Bruno Boca", "pos": "LB", "yearGuess": 1999},
       {"name": "Lucas Eduardo", "pos": "DM", "yearGuess": 2004},
-      {"name": "Cauari", "pos": "FW", "birth": "2002-09-23"},
+      {"name": "Cauari", "pos": "W", "birth": "2002-09-23"},
       {"name": "Brenno Pereira", "pos": "FW", "yearGuess": 2005}
     ]},
     {"id": "bra-ituano", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Ituano_FC", "players": [
@@ -1013,7 +1013,7 @@
       {"name": "Diego Porfírio", "pos": "LB", "birth": "1999-08-01", "height": 182},
       {"name": "Dener", "pos": "DM", "birth": "1995-04-12"},
       {"name": "Jhonatan Kauan", "pos": "FW", "birth": "2004-08-23"},
-      {"name": "Ryuta", "pos": "FW", "country": "JPN", "birth": "2004-10-30"}
+      {"name": "Ryuta", "pos": "RW", "country": "JPN", "birth": "2004-10-30"}
     ]},
     {"id": "bra-tuna-luso", "squadAsOf": "2026-12-19", "source": "https://radioclube.dol.com.br/tuna-apresenta-elenco-para-2027-com-mira-no-parazao-e-na-serie-d/", "players": [
       {"name": "Christian Fiel", "pos": "AM", "yearGuess": 1989},
