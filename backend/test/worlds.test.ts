@@ -238,17 +238,17 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   for (const [i, who] of ['coach0', 'ana'].entries()) { if (i) await as(who, 'POST', `/v1/world-invites/${code}/join`); await as(who, 'POST', `/v1/clubs/${clubs[i]}/claim`); }
   const tick = async () => { const p = new Pacer(db); await p.poll(); await p.stop(); };
   const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
-  const age = (hours: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(hours => $1)', [hours]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(hours => $1)', [hours]));
-  assert.deepEqual([(await mine()).waitMinutes, (await mine()).movesAt], [1440, null], 'ninguém pronto, ninguém esperando');
+  const age = (minutes: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(mins => $1)', [minutes]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(mins => $1)', [minutes]));
+  assert.deepEqual([(await mine()).waitMinutes, (await mine()).movesAt], [30, null], 'ninguém pronto, ninguém esperando');
   const first = await today(db, u);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
-  const left = (Date.parse((await mine()).movesAt) - Date.now()) / 3_600_000;
-  assert.ok(left > 23.9 && left <= 24, String(left));
-  await age(23); await tick();
+  const left = (Date.parse((await mine()).movesAt) - Date.now()) / 60_000;
+  assert.ok(left > 29 && left <= 30, String(left));
+  await age(29); await tick();
   assert.equal(await today(db, u), first);
   // Ela aparece e pede para esperar: o prazo recomeça.
   await as('ana', 'PUT', `${world}/ready`, { to: null });
-  await age(23); await tick();
+  await age(29); await tick();
   assert.equal(await today(db, u), first);
   await age(2); await tick();
   assert.ok((await today(db, u)) > first, 'vencido o prazo, o dia anda sem ela');
@@ -279,7 +279,7 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   await as('coach0', 'PUT', `${world}/ready`, { to: null });
   // Vencido o prazo no meio do caminho, a volta dela segura o mundo de novo.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
-  await age(25);
+  await age(31);
   await inTx(db, (tx) => moveOn(tx, u));
   assert.notEqual((await mine()).goingTo, null);
   await as('ana', 'PUT', `${world}/ready`, { to: null });
@@ -288,7 +288,7 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   assert.equal((await as('ana', 'PATCH', world, { waitMinutes: 60 })).status, 403);
   assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: null })).status, 400);
   assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: 4320 })).body['waitMinutes'], 4320);
-  await age(30); await tick();
+  await age(90); await tick();
   assert.equal((await mine()).goingTo, null);
   assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: 60 })).body['waitMinutes'], 60);
   assert.notEqual((await mine()).goingTo, null, 'prazo menor que a espera já feita vale na hora');

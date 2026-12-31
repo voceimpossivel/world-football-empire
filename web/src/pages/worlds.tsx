@@ -6,7 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { dropInvite, inviteIn } from '../app/invite.ts';
 import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { useWorlds, Departures, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
+import { useWorlds, Departures, WorldControls, type MyWorlds, type World, waitLabel } from '../app/worlds.tsx';
 import { Button, Check, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
 import { validHandle } from './account.tsx';
 import { LeaguePicker, LeagueTotal } from './leagues.tsx';
@@ -123,7 +123,7 @@ function Settings({ w, reload }: { w: World; reload: () => Promise<void> }) {
       <PaceSelect solo={w.mode === 'solo'} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
       {w.mode === 'shared' && <SizeSelect value={String(w.maxMembers)} min={w.members.length} onChange={(v) => change({ maxMembers: Number(v) })} />}
       {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={String(w.waitMinutes)} onChange={(v) => change({ waitMinutes: Number(v) })}
-        options={[...new Set<number>([...WAITS, w.waitMinutes])].sort((a, b) => a - b).map((m) => [String(m), m === 60 ? t('worlds.waitHour') : m % 60 ? t('worlds.waitMins', { n: m }) : t('worlds.waitHours', { n: m / 60 })] as const)} />}
+        options={[...new Set<number>([...WAITS, w.waitMinutes])].sort((a, b) => a - b).map((m) => [String(m), waitLabel(t, m)] as const)} />}
       {w.dayMinutes !== null && <div className="actions"><Button busy={busy} onClick={() => change({ paused: !w.paused })}>{t(w.paused ? 'worlds.resume' : 'worlds.pause')}</Button></div>}
       <Check label={t('worlds.summary')} hint={t('worlds.summaryHint')} checked={w.summaryMatches} onChange={(v) => change({ summaryMatches: v })} />
       <Failure error={error} />

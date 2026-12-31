@@ -2746,6 +2746,7 @@ export const es: Messages = {
   'worlds.wait': 'Tiempo límite del día',
   'worlds.waitHint': 'El día avanza en cuanto todos están listos. Si alguien no responde, avanza cuando acaba este tiempo, contado desde el primero en estar listo; su club sigue con la última alineación.',
   'worlds.waitMins': '{n} minutos',
+  'worlds.limit': 'Con alguien listo, el día espera a los demás como máximo {time}.',
   'worlds.readyCount': '{r} de {n} listos.',
   'worlds.waitHour': "1 hora",
   'worlds.waitHours': "{n} horas",

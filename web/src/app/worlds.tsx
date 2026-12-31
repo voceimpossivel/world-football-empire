@@ -137,6 +137,9 @@ export const useNarrow = (): boolean => useSyncExternalStore((changed) => {
   return () => m.removeEventListener('change', changed);
 }, () => matchMedia(NARROW).matches);
 
+/** O tempo limite do dia, em horas quando dá número redondo. */
+export const waitLabel = (t: ReturnType<typeof useUi>['i18n']['t'], m: number): string => (m === 60 ? t('worlds.waitHour') : m % 60 ? t('worlds.waitMins', { n: m }) : t('worlds.waitHours', { n: m / 60 }));
+
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
 export function WorldControls({ w, reload, compact = false }: { w: World; reload: () => Promise<void>; compact?: boolean }) {
   const { i18n } = useUi();
@@ -160,7 +163,10 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
   // Entre amigos, quantos já disseram que o dia pode andar; com todos, ele anda na hora.
   const waited = owners.filter((m) => !m.absent);
-  const count = w.mode === 'shared' && waited.length > 1 ? t('worlds.readyCount', { r: waited.filter((m) => m.readyUntil).length, n: waited.length }) : null;
+  const shared = w.mode === 'shared' && waited.length > 1;
+  const count = shared ? t('worlds.readyCount', { r: waited.filter((m) => m.readyUntil).length, n: waited.length }) : null;
+  // Antes de alguém ficar pronto não há relógio correndo: diz-se de quanto ele é.
+  const limit = shared && !going && !w.movesAt ? t('worlds.limit', { time: waitLabel(t, w.waitMinutes) }) : null;
   const skip = skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />;
   if (short) {
     const status = going ? t('worlds.short.going') : !mine ? '' : me.absent ? t('worlds.isAway') : me.readyUntil ? t('worlds.short.waiting') : early.length ? t('worlds.short.yourTurn')
@@ -173,7 +179,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
       : <Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.short.toMatch' : 'worlds.ahead')}</Button>;
     return (
       <section className={`world-bar compact${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
-        <button type="button" className="world-line" aria-expanded="false" onClick={() => setOpenAt(path)}><strong>{i18n.day(w.currentDay)}</strong><span>{[count?.replace(/\.$/, ''), status || w.name].filter(Boolean).join(' · ')} ▾</span></button>
+        <button type="button" className="world-line" aria-expanded="false" onClick={() => setOpenAt(path)}><strong>{i18n.day(w.currentDay)}</strong><span>{[count?.replace(/\.$/, ''), status || w.name, !going && w.movesAt && i18n.left(w.movesAt)].filter(Boolean).join(' · ')} ▾</span></button>
         {main}
         {skip}
         <Failure error={error} />
@@ -183,7 +189,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><span className="world-kind">{t(w.mode === 'solo' ? 'time.solo' : 'time.friends')}</span><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
-      <p className="world-say" role="status">{count && <><strong>{count}</strong> </>}{text}{until && ` ${until}`}</p>
+      <p className="world-say" role="status">{count && <><strong>{count}</strong> </>}{text}{until && ` ${until}`}{limit && ` ${limit}`}</p>
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
       {mine && <div className="actions">
         {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}

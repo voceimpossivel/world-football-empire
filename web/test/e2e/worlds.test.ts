@@ -132,6 +132,8 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   assert.ok((await friend.getByRole('navigation').getByRole('link', { name: 'Elenco' }).last().getAttribute('href'))!.startsWith(theirs), 'volta ao último clube usado');
   const day = async () => (await s.db.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [u])).rows[0]!.day, before = await day();
   const go = (page: typeof host) => page.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida/ });
+  await host.locator('.world-bar').getByText('0 de 2 prontos.').waitFor();
+  await visible(host, /o dia espera os outros por no máximo 30 minutos/);
   await shot(host, 'antes');
   // Quem está no mundo, quem está conectado e de quem se espera aparecem junto do botão de avançar.
   await visible(host, '2 de 2 online.');
@@ -140,7 +142,11 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();
   await friend.locator('.world-bar').getByText(/Esperando você\. Já prontos: coach0/).waitFor({ timeout: 15_000 });
-  await visible(friend, /Sem resposta, o dia anda em/);
+  await visible(friend, /Se alguém não responder, o dia anda em \d+ minutos/);
+  await visible(host, /Se alguém não responder, o dia anda em \d+ minutos/);
+  await friend.locator('.world-bar').getByText('1 de 2 prontos.').waitFor();
+  await host.setViewportSize({ width: 390, height: 844 });
+  await shot(host, 'esperando-quem-pediu');
   await shot(friend, 'esperando');
   assert.equal(await day(), before);
   await go(friend).click();

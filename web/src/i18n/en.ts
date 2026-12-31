@@ -2746,6 +2746,7 @@ export const en: Messages = {
   'worlds.wait': 'Time limit for the day',
   'worlds.waitHint': 'The day moves as soon as everyone is ready. If someone does not answer, it moves when this time is up, counted from the first one ready; their club keeps its last line-up.',
   'worlds.waitMins': '{n} minutes',
+  'worlds.limit': 'Once someone is ready, the day waits for the others for at most {time}.',
   'worlds.readyCount': '{r} of {n} ready.',
   'worlds.waitHour': "1 hour",
   'worlds.waitHours': "{n} hours",

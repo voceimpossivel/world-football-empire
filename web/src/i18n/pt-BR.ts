@@ -2745,6 +2745,7 @@ export const ptBR = {
   'worlds.wait': 'Tempo limite do dia',
   'worlds.waitHint': 'O dia anda assim que todos ficam prontos. Se alguém não responder, anda quando esse tempo acabar, contado desde o primeiro pronto; o clube de quem faltou segue com a última escalação.',
   'worlds.waitMins': '{n} minutos',
+  'worlds.limit': 'Com alguém pronto, o dia espera os outros por no máximo {time}.',
   'worlds.readyCount': '{r} de {n} prontos.',
   'worlds.waitHour': "1 hora",
   'worlds.waitHours': "{n} horas",

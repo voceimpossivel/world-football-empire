@@ -114,9 +114,9 @@ Qualquer pessoa logada cria o próprio mundo em `/worlds` (`POST /v1/worlds`), p
 - **Saída:** o clube volta à inteligência artificial. Se sai o anfitrião, assume o membro mais antigo; se sai o último, o mundo fecha. Tirar alguém troca o código. Fechar não apaga os dados do banco.
 - **Limites:** 2 mundos abertos por anfitrião, 5 pedidos em 7 dias e 10 mundos abertos por servidor (`WFE_MAX_WORLDS`). Os números são escolha nossa, não medida de capacidade.
 
-- **Quem some:** no ritmo à mão, o mundo espera por um dono de clube até 24 horas (o anfitrião escolhe de 1 a 168, ou sempre), contadas do primeiro que ficou pronto. Vencido o prazo, ele anda até onde os prontos pediram, e o clube continua da pessoa, com a última escalação salva ou a da comissão. Quem responde, mesmo para dizer que ainda não está pronto, ganha o prazo inteiro. Quem deixa o prazo vencer fica ausente: os avanços seguintes não esperam por essa pessoa, até ela responder, assumir um clube ou o anfitrião escolher esperar sempre.
+- **Quem some:** no ritmo à mão, o dia anda assim que todos os donos de clube ficam prontos; senão, o mundo espera até 30 minutos (o anfitrião escolhe de 5 minutos a 7 dias, e sempre há um limite), contados do primeiro que ficou pronto. Vencido o prazo, ele anda até onde os prontos pediram, e o clube continua da pessoa, com a última escalação salva ou a da comissão. Quem responde, mesmo para dizer que ainda não está pronto, ganha o prazo inteiro. Quem deixa o prazo vencer fica ausente: os avanços seguintes não esperam por essa pessoa, até ela responder, ou assumir um clube.
 
-As 24 horas são escolha inicial, sem teste com pessoas.
+Os 30 minutos são escolha inicial, sem teste com pessoas.
 
 ## Espectadores
 
