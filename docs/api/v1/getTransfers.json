@@ -284,6 +284,58 @@
                 }
               ]
             },
+            "athlete": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "interest": {
+                      "type": "string",
+                      "enum": [
+                        "likely",
+                        "unlikely",
+                        "no"
+                      ]
+                    },
+                    "why": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ambition",
+                            "club_level",
+                            "money"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "wageCentsMonth": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|-?[1-9][0-9]*)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "interest",
+                    "why",
+                    "wageCentsMonth"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "history": {
               "type": "array",
               "items": {
@@ -390,6 +442,7 @@
             "expiresOn",
             "closedOn",
             "closeReason",
+            "athlete",
             "history"
           ],
           "additionalProperties": false
