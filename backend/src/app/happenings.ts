@@ -3,7 +3,7 @@ import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { haltWorld, lockWorld, setWatch, watchOf } from '../modules/permissions/contract.ts';
 import { paceOf, universesNamed, type UniverseClock } from '../modules/world/contract.ts';
 
-export const HAPPENINGS = ['offer', 'counter', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'injury', 'contract', 'window'] as const;
+export const HAPPENINGS = ['offer', 'counter', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'injury', 'contract', 'window', 'result'] as const;
 export interface Happening { key: string; kind: (typeof HAPPENINGS)[number]; day: string; clubId: string; playerId: string | null }
 
 /** Quanto para trás se olha: o bastante para a mesma coisa ter a mesma chave na saída e na chegada. */
@@ -29,6 +29,14 @@ export async function happenings(db: Db | Tx, universeId: string, clubIds: strin
        UNION ALL SELECT 'window:' || w.code || ':' || extract(year FROM u.today) || ':' || c.club_id, 'window', w.day, c.club_id, NULL FROM c, u,
          LATERAL (SELECT code, make_date(extract(year FROM u.today)::int, left(closes, 2)::int, right(closes, 2)::int) "day" FROM transfers.season_window WHERE universe_id = $1) w WHERE w.day - u.today BETWEEN 0 AND ${WINDOW_DAYS}
      ) x ORDER BY day, key`, [universeId, clubIds, from])).rows;
+}
+
+/** Placares da equipe principal do clube de `from` em diante. Não param o avanço: servem para quem ficou fora. */
+export async function resultsSince(db: Db | Tx, universeId: string, clubId: string, from: string) {
+  return (await db.query<{ id: string; day: string; home: string; away: string; homeScore: number; awayScore: number }>(
+    `SELECT m.id, f.world_day::text "day", h.name home, a.name away, m.home_score "homeScore", m.away_score "awayScore"
+     FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN clubs.team th ON th.id = f.home_team_id JOIN clubs.club h ON h.id = th.club_id JOIN clubs.team ta ON ta.id = f.away_team_id JOIN clubs.club a ON a.id = ta.club_id
+     WHERE f.universe_id = $1 AND f.world_day >= $3 AND m.home_score IS NOT NULL AND (th.club_id = $2 AND th.category = 'men_first' OR ta.club_id = $2 AND ta.category = 'men_first') ORDER BY f.world_day, m.id`, [universeId, clubId, from])).rows;
 }
 
 const owned = async (db: Db | Tx, universeId: string): Promise<string[]> =>

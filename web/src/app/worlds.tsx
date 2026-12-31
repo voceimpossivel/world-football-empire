@@ -55,14 +55,16 @@ export function useUniverseName(): (u: { id: string; name: string }) => string {
 }
 
 const SECTION = { offer: 'transfers', counter: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers' } as const;
+type Item = NonNullable<World['arrived']>['items'][number];
 
 /** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
 function Arrived({ clubId, news }: { clubId: string; news: NonNullable<World['arrived']> }) {
   const { i18n: { t, day } } = useUi();
+  const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]));
   return (
     <details className="arrived" open={news.items.length <= 4}>
       <summary>{t('worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
-      <ul>{news.items.map((x, i) => <li key={i}><Link to={href.club(clubId, SECTION[x.kind])}>{t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' })}</Link><span className="hint">{day(x.day)}</span></li>)}</ul>
+      <ul>{news.items.map((x, i) => <li key={i}><Link to={to(x)}>{x.match ? `${x.match.home} ${x.match.homeScore} × ${x.match.awayScore} ${x.match.away}` : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' })}</Link><span className="hint">{day(x.day)}</span></li>)}</ul>
     </details>
   );
 }

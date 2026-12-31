@@ -6,6 +6,7 @@ import { useAction, usePages, useQuery } from '../app/data.ts';
 import { SCOPES, capsOf, centsOf, type Scope } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { useWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { LoanMarket } from './borrow.tsx';
@@ -258,6 +259,19 @@ export function TransfersSection({ clubId, countryId, universeId }: { clubId: st
       );
     }}</Loaded>
   );
+}
+
+/** Por quantos dias do mundo um negócio fechado é novidade. */
+const DONE_DAYS = 3;
+
+/** Negócio com um amigo que acabou de ter fim: fechado, recusado ou vencido. Quem fez a última oferta não viu a resposta: sem isto, ela some sem explicação. */
+export function DoneDeals({ clubId, club, universeId }: { clubId: string; club: string; universeId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const d = useQuery('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH).data;
+  const friends = new Set(useWorlds().data?.worlds.find((w) => w.universeId === universeId)?.members.flatMap((m) => (!m.you && m.club ? [m.club.id] : [])));
+  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && friends.has(n.counterpart.clubId) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
+  return <>{done.map((n) => <Notice key={n.id} kind="info"><p>{t(n.state === 'completed' ? (n.role === 'seller' ? 'transfers.doneSell' : 'transfers.doneBuy') : `transfers.done.${n.state as 'rejected' | 'expired' | 'withdrawn'}`, { club, player: n.player.name, other: n.counterpart.name, value: i18n.money(n.feeCents) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>)}</>;
 }
 
 /** Aviso das propostas que só andam se a pessoa responder: vencem sozinhas, e o clube nunca responde por ela. */

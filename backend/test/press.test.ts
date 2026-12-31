@@ -10,6 +10,7 @@ import { inTx, type Db, type Tx } from '../src/platform/db.ts';
 import { start } from './api-support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 import { freshDb } from './support.ts';
+import { seasonResumesOn } from '../src/app/world/season-over.ts';
 
 const CODES = Object.keys(PARAMS) as Code[];
 
@@ -262,5 +263,8 @@ test('clube de pessoa é avisado uma vez, no dia em que acaba a fase do último 
   const [n, ...more] = await notices(club!.due);
   assert.deepEqual([more.length, n!.params['next']], [0, String(Number(club!.due.slice(0, 4)) + 1)]);
   assert.equal((await notices(club!.due)).length, 1);
+  // O mesmo corte serve ao "ir até a pré-temporada": nada antes do fim, a virada depois, e nada quando ela já passou.
+  const resumes = `${Number(club!.due.slice(0, 4)) + 1}-01-01`;
+  assert.deepEqual(await inTx(db, async (tx) => [await seasonResumesOn(tx, universeId, club!.id, club!.early), await seasonResumesOn(tx, universeId, club!.id, club!.due), await seasonResumesOn(tx, universeId, club!.id, resumes)]), [null, resumes, null]);
   t.diagnostic(`${render('pt-BR', n!.code as any, n!.params as any).headline} | ${render('pt-BR', n!.code as any, n!.params as any).body}`);
 });

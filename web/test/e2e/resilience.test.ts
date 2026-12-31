@@ -59,7 +59,7 @@ test('treino: a tela segue a mudança de outra pessoa e não a desfaz; equipe de
   await s.enter(page, 'coach0');
   await visible(page, 'Seus clubes');
   await page.goto(`${s.origin}/club/${s.club}/training`);
-  const focus = page.getByLabel('Foco');
+  const focus = page.getByRole('group', { name: 'Foco' });
   await focus.waitFor();
   const token = await page.evaluate(() => sessionStorage.getItem('wfe.session'));
   const url = `${s.origin}/v1/teams/${s.team}/training`, headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
@@ -67,10 +67,10 @@ test('treino: a tela segue a mudança de outra pessoa e não a desfaz; equipe de
   const before = await next();
   assert.equal((await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ weekStart: before.weekStart, focus: 'physical', intensity: 90 }) })).status, 200);
   await page.clock.runFor(61_000);
-  await page.waitForFunction(() => [...document.querySelectorAll('main select')].some((e) => (e as HTMLSelectElement).value === 'physical'));
+  await page.waitForFunction(() => document.querySelector('main input[name=focus][value=physical]:checked') !== null);
   assert.equal(await page.getByLabel('Intensidade').inputValue(), '90');
   assert.equal(await page.getByRole('button', { name: 'Salvar' }).isEnabled(), false, 'ninguém mexeu aqui');
-  await focus.selectOption('tactical');
+  await focus.getByRole('radio', { name: /^Tático/ }).check();
   await page.getByRole('button', { name: 'Salvar' }).click();
   await toast(page).getByText(/./).waitFor();
   assert.deepEqual([(await next()).focus, (await next()).intensity], ['tactical', 90], 'só o que foi tocado muda');
