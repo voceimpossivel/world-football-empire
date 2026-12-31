@@ -5,7 +5,7 @@ import { Rng } from '../src/app/universe/rng.ts';
 import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, shelve, wageRoom, value, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
@@ -214,7 +214,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.equal((await get('position=ST&sort=age&cursor=0_100_5')).status, 400);
     // Atleta barato não pode aparecer valendo zero: a proposta nasce com a régua no campo de valor, e zero não se envia.
     assert.ok(full['players'].every((y: { guideFeeCents: string }) => Number(y.guideFeeCents) > 0));
-    const p = full['players'][0], real = now.players.get(p.id)!, seen = observe(now.seed, now.clubs.get(mine)!, real, 2027);
+    const p = full['players'][0], real = now.players.get(p.id)!, seen = sighted(now.seed, now.clubs.get(mine)!, real, 2027);
     assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preContract', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
     // Pé, altura, posições e jogos do ano são os da página do atleta.
     for (const y of full['players'].slice(0, 3)) {
