@@ -298,6 +298,12 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   const done = await x.call('POST', `/v1/clubs/${mine}/players/${a.player.id}/loan`, { token, body: { contractId: r.contractId, hostClubId: theirs, subsidyCents: r.subsidyCents } });
   assert.deepEqual([done.status, done.body['hostClubId']], [200, theirs], JSON.stringify(done.body));
   assert.deepEqual([(await page())['requests'], (await market())['asked'].map((y: { player: { id: string } }) => y.player.id)], [[], [b.player.id]]);
+  // Sem resposta no prazo: o pedido não some, fica vencido para quem pediu.
+  const c = (await market())['askable'][0];
+  const sentC = await ask(db, them, theirs, c.player.id, body);
+  await runTo(db, u, '2027-01-20');
+  const late = await market(), gone = late['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
+  assert.deepEqual([gone.requestId, gone.declined, gone.answerUntil < late['currentDay']], [sentC.requestId, false, true]);
   await runTo(db, u, '2027-03-01');
   assert.ok((await db.query('SELECT sum(minutes)::int n FROM academy.match_minutes WHERE player_id = $1', [a.player.id])).rows[0].n > 0, 'jogou no clube do amigo');
   assert.deepEqual(await balanceDrift(db), []);

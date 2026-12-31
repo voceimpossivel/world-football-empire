@@ -150,7 +150,7 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
 function Targets({ means, home, clubId, universeId, canPropose, reload, talking, follow }: { means: Means; /** País do clube: a busca começa por ele. */ home: string; clubId: string; universeId: string; canPropose: boolean; /** Atletas por quem já há conversa aberta: em vez de outra proposta, o caminho até ela. */ talking: ReadonlySet<string>; follow: () => void; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  type Position = Routes['getTransferTargets']['query']['position'];
+  type Position = NonNullable<Routes['getTransferTargets']['query']['position']>;
   const [position, setPosition] = useState<Position>('ST');
   const [country, setCountry] = useState(home);
   const [maxAge, setMaxAge] = useState('');
@@ -164,19 +164,22 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
   const reach = (x: Scope) => { const c = capsOf(means, x); return c ? t(`transfers.scope.${x as 'sensible' | 'affordable'}`, { most: c.wage ? t('transfers.scope.both', { fee: i18n.money(c.fee), wage: i18n.money(c.wage) }) : i18n.money(c.fee) }) : t('transfers.scope.any'); };
   // Quanto do clube este atleta leva: o preço sozinho não diz se é caro para quem compra.
   const share = (part: string, whole: string | null) => (whole && whole !== '0' ? i18n.percent(Number(part) / Number(whole)) : null);
-  const list = usePages('getTransferTargets', { params: { clubId }, query: { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
+  // Quem digita um nome quer aquele atleta: posição, país, idade, nível e teto de gasto não escondem ninguém.
+  const [name, setName] = useState(''), byName = name.trim().length >= 3;
+  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12' } : { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
       {!worlds.data && <Failure error={worlds.error} retry={worlds.reload} />}
-      <PositionChips label={t('squad.position')} value={position!} onChange={setPosition} />
+      <Field label={t('transfers.byName')} hint={t('transfers.byNameHint')} type="search" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+      {!byName && <><PositionChips label={t('squad.position')} value={position} onChange={setPosition} />
       <Filters active={[countries.find((c) => c.id === country)?.name, maxAge && `${t('transfers.maxAge')}: ${maxAge}`, minLevel && `${t('transfers.minLevel')}: ${minLevel}`, caps && reach(scope)]}>
         <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} />
         <Select label={t('transfers.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
         {means.cash && <Select label={t('transfers.scope')} value={scope} options={SCOPES.map((x) => [x, reach(x)] as const)} onChange={setScope} />}
-      </Filters>
-      <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{(caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
+      </Filters></>}
+      <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
             action={talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)} />
@@ -259,7 +262,15 @@ export function PendingOffers({ clubId, club }: { clubId: string; club: string }
   if (!query.data) return <Failure error={query.error} retry={query.reload} />;
   if (!waiting.length) return null;
   const first = waiting.map((n) => n.expiresOn).sort()[0]!;
-  return <Notice kind="info"><p>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>;
+  // Cada proposta com quem, quanto e até quando: um aviso só com a contagem passava batido, e a proposta vencia.
+  const soon = [...waiting].sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
+  return (
+    <Notice kind="info">
+      <p><strong>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })}</strong></p>
+      <ul>{soon.slice(0, 3).map((n) => <li key={n.id}>{t(n.role === 'seller' ? 'transfers.pendingSell' : 'transfers.pendingBuy', { player: n.player.name, club: n.counterpart.name, value: i18n.money(n.feeCents), day: i18n.day(n.expiresOn) })}</li>)}</ul>
+      <Link className="btn primary" to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link>
+    </Notice>
+  );
 }
 
 /** Na ficha de um atleta de outro clube do mesmo universo, para quem pode negociar. Fora da janela diz quando abre. */
