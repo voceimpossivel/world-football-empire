@@ -2826,6 +2826,7 @@ export const ptBR = {
   'error.world_invite_not_found': "Este convite não vale mais.",
   'error.world_limit': "Não dá para criar outro mundo agora: um limite foi atingido.",
   'error.world_full': "Este mundo está cheio.",
+  'error.day_closing': "O dia está fechando. Tente de novo quando ele virar.",
   'error.not_your_pace': "Só donos de clube avançam o dia, e só em mundo sem hora marcada.",
   'ops.action.worlds.update': "Mudou as configurações do próprio mundo",
   'ops.action.worlds.invite_opened': "Criou convite para o mundo",
