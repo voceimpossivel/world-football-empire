@@ -4,7 +4,7 @@ import type { Db, Tx } from '../../platform/db.ts';
 export const PENDING_FRIENDLY = `EXISTS (SELECT 1 FROM calendar.friendly b WHERE b.fixture_id = f.id) AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id)`;
 
 /** Regras, em dias: antecedência e horizonte; distância de jogo oficial (do clube e do convidado) e entre dois amistosos do clube. */
-export const FRIENDLY_RULES = { lead: 3, ahead: 60, official: 7, opponentRest: 3, spacing: 7, reach: 15, options: 12 } as const;
+export const FRIENDLY_RULES = { lead: 3, ahead: 60, official: 10, opponentRest: 3, spacing: 7, reach: 15, options: 12 } as const;
 
 export interface BookedFriendly { fixtureId: string; day: string; home: boolean; opponentTeamId: string; open: boolean }
 
