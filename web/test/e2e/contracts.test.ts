@@ -41,6 +41,24 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   await row.getByText(i18n.money(now.wage)).waitFor();
   assert.equal(await row.getByRole('button', { name: /Renovar/ }).count(), 0, 'o contrato novo só começa amanhã');
 
+  // No Elenco, na visão de contratos, a venda se pede na linha.
+  await page.goto(`${s.origin}/club/${club}/squad`);
+  await page.getByLabel('Mostrar').selectOption('contracts');
+  const sell = page.getByRole('button', { name: /^Pôr à venda:/ }).first();
+  await sell.waitFor();
+  const who = (await sell.getAttribute('aria-label'))!.slice('Pôr à venda: '.length);
+  await sell.click();
+  await page.getByRole('button', { name: `Tirar da venda: ${who}`, exact: true }).click();
+  await page.getByRole('button', { name: `Pôr à venda: ${who}`, exact: true }).waitFor();
+  if (process.env['WFE_SHOTS']) {
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sell.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/elenco-vender.png` });
+    await page.setViewportSize(before);
+  }
+  await page.goto(`${s.origin}/club/${club}/contracts`);
+
   // A multa que a tela mostra é a que sai do caixa.
   const cash = () => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]);
   const gone = (await people('men_first', 'c.wage_cents_month, p.id')).find((p) => p.id !== first.id)!, before = BigInt(await cash());
