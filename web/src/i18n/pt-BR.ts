@@ -2430,6 +2430,7 @@ export const ptBR = {
   'worlds.toMatch': "Ir até o próximo jogo",
   'worlds.ahead': "Avançar duas semanas",
   'worlds.oneDay': "Avançar um dia",
+  'worlds.resultOnly': "Só o resultado",
   'worlds.stop': "Parar",
   'worlds.notReady': "Ainda não estou pronto",
   'error.world_invite_not_found': "Este convite não vale mais.",
