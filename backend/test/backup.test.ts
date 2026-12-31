@@ -1,10 +1,10 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { backup, restore } from '../src/app/backup.ts';
+import { backup, restore, rotate } from '../src/app/backup.ts';
 import { connect, inTx, migrate, type Db } from '../src/platform/db.ts';
 import { completeMatch, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
 import { postTransaction } from '../src/modules/finance/contract.ts';
@@ -83,4 +83,16 @@ test('falha no meio não deixa cópia com nome final', async (t) => {
   t.after(() => { if (old === undefined) delete process.env['WFE_PG_BIN']; else process.env['WFE_PG_BIN'] = old; });
   await assert.rejects(backup(urlOf(await nameOf(db)), dir));
   assert.equal(existsSync(dir), false);
+});
+
+test('cópia automática: guarda só as mais novas e não mexe no que não é dela', async (t) => {
+  const db = await freshDb(t);
+  const url = urlOf(await nameOf(db)), root = folder(t);
+  mkdirSync(join(root, 'fotos'), { recursive: true });
+  mkdirSync(join(root, 'copia-2027-01-01T000000-000Z.partial'));
+  const made: string[] = [];
+  for (const day of [10, 11, 12]) made.push(await rotate(url, root, 2, new Date(Date.UTC(2027, 0, day))));
+  assert.deepEqual(readdirSync(root).sort(), ['copia-2027-01-11T000000-000Z', 'copia-2027-01-12T000000-000Z', 'fotos']);
+  await restore(made[2]!, await empty(t));
+  await assert.rejects(rotate(url, root, 0), /a partir de 1/);
 });

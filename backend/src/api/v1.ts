@@ -788,15 +788,21 @@ export const LoanOptions = z.strictObject({
   clubs: z.array(z.strictObject({ club: namedClub, reputation: z.int(), role: loanRole, hostPaysCentsMonth: cents, subsidyCents: cents })),
 });
 export const NewLoan = z.strictObject({ contractId: id, hostClubId: id, subsidyCents: cents });
+const offered = z.strictObject({
+  player: person, owner: namedClub, reputation: z.int(), level: z.strictObject({ low: z.number(), high: z.number() }), role: loanRole, ...profile,
+  wageCentsMonth: cents, wePayCentsMonth: cents, theyPayCents: cents,
+});
 /** Quem os clubes da IA emprestariam hoje a este clube. Do caixa de quem recebe sai wageCentsMonth por mês, e é ele que entra na folha; theyPayCents entra de uma vez no dia do acordo. wePayCentsMonth: quanto o salário custa por mês, descontada essa parte. */
 export const LoanMarket = z.strictObject({
   currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
-  athletes: z.array(z.strictObject({
-    player: person, owner: namedClub, reputation: z.int(), level: z.strictObject({ low: z.number(), high: z.number() }), role: loanRole, ...profile,
-    wageCentsMonth: cents, wePayCentsMonth: cents, theyPayCents: cents,
-  })),
+  athletes: z.array(offered),
+  // De clubes de outras pessoas: pedir é askLoan, e nada muda até o dono aceitar. asked: os seus pedidos à espera e os recusados.
+  askable: z.array(offered),
+  asked: z.array(z.strictObject({ requestId: id, player: person, owner: namedClub, askedOn: day, answerUntil: day, declined: z.boolean() })),
 });
 export const Borrow = z.strictObject({ ownerClubId: id, theyPayCents: cents });
+export const AskLoan = z.strictObject({ ownerClubId: id });
+export const LoanAsked = z.strictObject({ requestId: id, answerUntil: day, replayed: z.boolean() });
 export const Recall = z.strictObject({ loanId: id });
 export const DeclineLoan = z.strictObject({ requestId: id });
 export const LoanDeclined = z.strictObject({ requestId: id, replayed: z.boolean() });
@@ -820,7 +826,7 @@ export const NewRuling = z.strictObject({ kind: z.enum(['mediate', 'fine']), bla
 export const NewSideline = z.strictObject({ sidelined: z.boolean() });
 export const ClubLoans = z.strictObject({
   currentDay: day, canManage: z.boolean(), window: window.nullable(),
-  // Pedidos de clubes da IA que dá para aceitar hoje: aceitar é lendPlayer com contractId, host.id e subsidyCents daqui. answerUntil: último dia.
+  // Pedidos de outros clubes, da IA ou de pessoas, que dá para aceitar hoje: aceitar é lendPlayer com contractId, host.id e subsidyCents daqui. answerUntil: último dia.
   requests: z.array(z.strictObject({
     requestId: id, contractId: id, player: person, category: z.enum(CATEGORIES), host: namedClub, reputation: z.int(), askedOn: day, answerUntil: day,
     role: loanRole, startsOn: day, endsOn: day, hostPaysCentsMonth: cents, subsidyCents: cents,
@@ -896,6 +902,7 @@ export const routes = {
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),
   declineLoan: route('POST', '/v1/clubs/{clubId}/players/{playerId}/decline-loan', 200, ClubPlayerParams, DeclineLoan, LoanDeclined),
   getLoanMarket: route('GET', '/v1/clubs/{clubId}/loan-market', 200, ClubParams, null, LoanMarket),
+  askLoan: route('POST', '/v1/clubs/{clubId}/players/{playerId}/ask-loan', 200, ClubPlayerParams, AskLoan, LoanAsked),
   borrowPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/borrow', 200, ClubPlayerParams, Borrow, LoanResult),
   recallPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/recall', 200, ClubPlayerParams, Recall, LoanResult),
   getClubHistory: route('GET', '/v1/clubs/{clubId}/history', 200, ClubParams, null, ClubHistory),

@@ -202,6 +202,8 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
   return { replayed: false };
 }
 
+/** Até que idade (em dias) quem está sem clube treina por conta própria, e com quanta carga (a de um clube vai de 0 a 100). */
+const SOLO = { until: 24 * 365, intensity: 15 };
 type WeekRow = { player_id: string; age_days: number; team_id: string | null; focus: Focus | null; intensity: number | null; share: number; minutes: number } & Record<string, unknown>;
 
 function modifier(map: ReadonlyMap<string, number> | undefined, key: string | null): number {
@@ -253,7 +255,8 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
       const out = advanceWeek(athlete, {
         ageDays: r.age_days, week, minutes: r.minutes, senior: r['senior'] === true,
         focus: r.focus ?? DEFAULT_PLAN.focus, // Semana toda parado e sem jogo: o modelo já tira um pouco do físico, e é por aí que a lesão longa cobra.
-        intensity: r.team_id === null ? 0 : (Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share) * (7 - missed)) / 7,
+        // Garoto sem clube treina por conta própria, mais leve; do adulto sem clube o modelo continua tirando.
+        intensity: r.team_id === null ? (r.age_days < SOLO.until ? SOLO.intensity : 0) : (Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share) * (7 - missed)) / 7,
         environment: modifier(modifiers.environmentByTeam, r.team_id), motivation: modifier(modifiers.motivationByPlayer, r.player_id),
       }, values, pick(r, 'r_'));
       ids.push(r.player_id); carries.push(out.carry);
