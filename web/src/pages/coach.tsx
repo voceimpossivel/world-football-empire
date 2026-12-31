@@ -38,7 +38,7 @@ export function CoachCall({ match, events, stats, event, mine, stopped, close, o
       {pause ? (
         <>
           <table>
-            <thead><tr><th scope="col">{match.home.shortName}</th><th className="num">{score.home}–{score.away}</th><th scope="col">{match.away.shortName}</th></tr></thead>
+            <thead><tr><th scope="col">{match.home.name}</th><th className="num">{score.home}–{score.away}</th><th scope="col">{match.away.name}</th></tr></thead>
             <tbody>{share !== null && <tr><td className="num">{share}%</td><th scope="row">{t('coach.possession')}</th><td className="num">{100 - share}%</td></tr>}{NUMBERS.map((type) => { const r = numbers.find((n) => n.type === type); return <tr key={type}><td className="num">{r?.home ?? 0}</td><th scope="row">{t(`match.count.${type}`)}</th><td className="num">{r?.away ?? 0}</td></tr>; })}</tbody>
           </table>
           {stopped && <p className="hint">{t('coach.stopped')}</p>}

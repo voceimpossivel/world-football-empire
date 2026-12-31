@@ -24,7 +24,7 @@ test('pedido de empréstimo de outro clube: aviso, condições, recusar e aceita
   await visible(page, 'Pedidos de empréstimo');
   const cards = page.locator('.prospect');
   assert.match((await cards.nth(0).locator('.prospect-say').textContent())!, /Eles pagam todo o salário\.$/);
-  assert.match((await cards.nth(1).locator('.prospect-say').textContent())!.replaceAll('\u00a0', ' '), /Eles pagam 5\.000 por mês do salário\. Seu clube paga 12\.345 agora/);
+  assert.match((await cards.nth(1).locator('.prospect-say').textContent())!.replaceAll('\u00a0', ' '), /O clube economiza 5\.000 por mês na folha\. Seu clube paga 12\.345 agora/);
   const looks = await audit(page, 'pedidos 390');
   if (process.env['WFE_SHOTS']) { await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env['WFE_SHOTS']}/pedidos.png` }); }
 

@@ -2660,7 +2660,6 @@ export const ptBR = {
   'ops.action.worlds.close': "Fechou o mundo",
   'loan.requests': 'Pedidos de empréstimo',
   'loan.wants': 'Querem o atleta de {from} a {to}.',
-  'loan.hostPays': 'Eles pagam {value} por mês do salário.',
   'loan.answerBy': 'Responda até {day}.',
   'loan.accept': 'Aceitar',
   'loan.decline': 'Recusar',
@@ -2782,15 +2781,17 @@ export const ptBR = {
   'contracts.risk.title': 'Renovações em risco ({n})',
   'contracts.risk.refuses': 'Não quer renovar',
   'contracts.risk.hesitant': 'Em dúvida sobre renovar',
-  'contracts.risk.now': 'Contrato acaba este ano',
+  'contracts.risk.now': 'Acabam este ano: {n}',
   'contracts.risk.later': 'Ainda com contrato depois deste ano: {n}',
   'contracts.risk.talk': 'Conversar no Dia a dia',
-  'contracts.risk.plusHesitant': 'O grupo soma quem recusa e quem está em dúvida ({n} em dúvida).',
+  'contracts.risk.plusHesitant': 'Recusam: {refuse}. Em dúvida: {n}.',
   'daily.groupSad': '{n} dos {total} estão abatidos.',
   'daily.groupWhy': 'O que mais pesa no grupo: {why}.',
   'transfers.openCard': 'Ver a ficha de {player}',
   'daily.groupDo': 'O que ajuda: vencer, dar minutos a quem espera jogar e usar as conversas da semana (no botão Cuidar) com os mais importantes.',
   'daily.ownWhy': 'Também pesa: {why}.',
+  'contracts.risk.noneNow': 'Nenhum deles sai no fim deste ano.',
+  'loan.saves': 'O clube economiza {value} por mês na folha.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
