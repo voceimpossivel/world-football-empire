@@ -159,6 +159,13 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
     : early.length ? t('worlds.waitingYou', { names: i18n.names(early) })
     : w.resumesOn ? t('worlds.seasonOver', { day: i18n.day(w.resumesOn) })
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
+  // O tempo que resta anda sozinho na tela, sem esperar a próxima releitura do mundo.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!w.movesAt) return;
+    const timer = setInterval(() => tick((n) => n + 1), 10_000);
+    return () => clearInterval(timer);
+  }, [w.movesAt]);
   // A data do mundo é de 2027 e o prazo é no relógio de verdade: dito como quanto falta, um não se confunde com o outro.
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
   // Entre amigos, quantos já disseram que o dia pode andar; com todos, ele anda na hora.
