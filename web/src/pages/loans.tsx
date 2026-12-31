@@ -24,7 +24,7 @@ function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; wh
   const text = useErrorText(), [picked, pick] = useState(''), { busy, error, run, clear } = useAction();
   // A lista pode ter mudado com o diálogo aberto: vale sempre a última leitura.
   const host = d.clubs.find((x) => x.club.id === picked);
-  if (d.blocked) return <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p></Notice>;
+  if (d.blocked) return <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p>{d.blocked.code === 'window_closed' && <WindowOpens clubId={clubId} />}</Notice>;
   if (!d.clubs.length) return <Empty title={t('loan.nobody')}><p>{t('loan.nobodyHint')}</p></Empty>;
   const send = async () => {
     const ok = await run(async (call) => {
@@ -38,6 +38,7 @@ function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; wh
   return (
     <>
       <p>{t('loan.explain', { from: i18n.day(d.startsOn), to: i18n.day(d.endsOn) })}</p>
+      <SquadFloor clubId={clubId} contractId={who.contractId} />
       <fieldset className="hosts"><legend>{t('loan.where')}</legend>{d.clubs.map((x) => (
         <label key={x.club.id}>
           <input type="radio" name="host" value={x.club.id} checked={picked === x.club.id} disabled={!d.canManage} onChange={() => { pick(x.club.id); clear(); }} />
@@ -49,6 +50,28 @@ function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; wh
       {d.canManage && <div className="actions"><Button kind="primary" busy={busy} disabled={!host} onClick={() => void send()}>{host ? t('loan.confirm', { club: host.club.name }) : t('loan.choose')}</Button></div>}
     </>
   );
+}
+
+/** O servidor recusa quem deixaria a equipe abaixo do mínimo: dito antes de confirmar, com os dois números. */
+export function SquadFloor({ clubId, contractId }: { clubId: string; contractId: string }) {
+  const { i18n: { t } } = useUi();
+  const squad = useQuery('getClubContracts', { params: { clubId } }).data, floors = useQuery('getSeasonPreview', { params: { clubId } }).data;
+  const me = squad?.contracts.find((c) => c.contractId === contractId), floor = floors?.teams.find((x) => x.category === me?.category);
+  if (!squad || !me || !floor || me.loanedFrom) return null;
+  const own = squad.contracts.filter((c) => c.category === me.category && !c.loanedFrom && c.startsOn <= squad.currentDay);
+  // Quantos goleiros a equipe exige: a regra é a mesma do servidor, que só o número de atletas publica.
+  const keepers = own.filter((c) => c.player.position === 'GK').length;
+  if (own.length <= floor.minimum) return <Notice kind="info"><p>{t('floor.squad', { min: floor.minimum, n: own.length })}</p></Notice>;
+  if (me.player.position === 'GK' && keepers <= KEEPERS) return <Notice kind="info"><p>{t('floor.keepers', { min: KEEPERS, n: keepers })}</p></Notice>;
+  return null;
+}
+const KEEPERS = 2;
+
+/** Fora da janela, o que falta saber é quando ela abre. */
+function WindowOpens({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const window = useQuery('getTransfers', { params: { clubId }, query: { limit: '1' } }).data?.window;
+  return window && !window.open ? <p>{i18n.t('floor.windowOpens', { day: i18n.day(window.opensOn) })}</p> : null;
 }
 
 /** Clubes que receberiam o atleta, com o papel e a parte do salário que cada um deixa para o dono. */

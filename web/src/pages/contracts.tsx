@@ -6,7 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
-import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
+import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel, SquadFloor } from './loans.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { Button, Check, Confirm, Empty, Failure, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
@@ -34,6 +34,7 @@ export function Release({ clubId, c, reload, onClose }: { clubId: string; c: Con
   };
   return (
     <Confirm danger title={t('contracts.releaseTitle', { player: c.player.name })} action={t('contracts.release')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
+      <SquadFloor clubId={clubId} contractId={c.contractId} />
       <p>{t('contracts.releaseText', { value: i18n.price(c.severanceCents!) })}</p>{c.injured && <p>{t('contracts.releaseInjured')}</p>}
     </Confirm>
   );

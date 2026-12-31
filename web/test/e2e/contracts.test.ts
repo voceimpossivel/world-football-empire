@@ -44,6 +44,18 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   // A multa que a tela mostra é a que sai do caixa.
   const cash = () => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]);
   const gone = (await people('men_first', 'c.wage_cents_month, p.id')).find((p) => p.id !== first.id)!, before = BigInt(await cash());
+  // No mínimo da equipe, o aviso vem antes de confirmar, com os dois números. Aqui o mínimo é forçado.
+  await page.route('**/season-preview', async (route) => {
+    const answer = await route.fetch(), body = await answer.json() as { teams: { minimum: number }[] };
+    for (const team of body.teams) team.minimum = 99;
+    await route.fulfill({ response: answer, json: body });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: `Dispensar ${gone.name}`, exact: true }).click();
+  await page.getByRole('dialog').getByText(/pelo menos 99 atletas e hoje tem \d+/).waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await page.unroute('**/season-preview');
+  await page.reload();
   await page.getByRole('button', { name: `Dispensar ${gone.name}`, exact: true }).click();
   const text = (await page.getByText(/de multa hoje/).textContent())!;
   await page.getByRole('dialog').getByRole('button', { name: 'Dispensar', exact: true }).click();
