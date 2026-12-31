@@ -195,8 +195,8 @@ export function HomePage() {
       {waiting.map((w, i) => (
         <Fragment key={w.universeId}>
           <div className="stage night art">
-            {i === 0 && <PageTitle>{t('home.title')}</PageTitle>}
-            <div className="stage-empty"><p className="stage-title">{w.name}</p><p>{t('home.emptyIn', { world: w.name })}</p><p className="actions"><Link className="btn primary big" to={href.universe(w.universeId)}>{t('home.choose')}</Link></p></div>
+            {i === 0 ? <PageTitle>{w.name}</PageTitle> : <h2>{w.name}</h2>}
+            <div className="stage-empty"><p>{t('home.emptyIn', { world: w.name })}</p><p className="actions"><Link className="btn primary big" to={href.universe(w.universeId)}>{t('home.choose')}</Link></p></div>
           </div>
           <Who w={w} />
         </Fragment>
