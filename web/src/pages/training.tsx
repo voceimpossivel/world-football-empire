@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
+import { risky } from '../app/daily.ts';
 import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { Fresh } from '../ui/fresh.tsx';
-import { Button, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit.tsx';
+import { Button, Failure, Loaded, Notice, Panel, Range } from '../ui/kit.tsx';
 import '../ui/academy.css';
+import { RestRisky } from './daily.tsx';
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
@@ -35,7 +37,12 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
     <Panel title={t('training.next', { day: i18n.day(next.weekStart) })} aside={<p className="hint">{t(`training.source.${next.source}`)}</p>}>
       {!data.canEdit && <Notice kind="info"><p>{t('training.readOnly')}</p></Notice>}
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Select label={t('training.focus')} hint={t(`training.focusHint.${focus}`)} value={focus} disabled={!data.canEdit} options={FOCUS.map((f) => [f, t(`training.focus.${f}`)] as const)} onChange={(f) => touch({ ...touched, focus: f })} />
+        <fieldset className="plans" disabled={!data.canEdit}>
+          <legend>{t('training.focus')}</legend>
+          {FOCUS.map((f) => (
+            <label key={f}><input type="radio" name="focus" value={f} checked={focus === f} onChange={() => touch({ ...touched, focus: f })} /><span><strong>{t(`training.focus.${f}`)}</strong><span>{t(`training.focusHint.${f}`)}</span></span></label>
+          ))}
+        </fieldset>
         <Range label={t('training.intensity')} hint={t('training.intensityHint')} value={intensity} disabled={!data.canEdit} onChange={(n) => touch({ ...touched, intensity: n })} />
         {data.canEdit && <div className="presets">{PRESETS.map(([key, n]) => <button key={key} type="button" className="btn" aria-pressed={intensity === n} onClick={() => touch({ ...touched, intensity: n })}>{t(`training.preset.${key}`, { n })}</button>)}</div>}
         <p className="change" data-band={band(intensity)}>{t(`training.band.${band(intensity)}`)}</p>
@@ -43,6 +50,31 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
         {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty}>{t('app.save')}</Button></div>}
       </form>
     </Panel>
+  );
+}
+
+/** Quem o departamento médico não deixaria treinar forte amanhã, com o descanso a um toque. */
+function Overloaded({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH);
+  return (
+    <Loaded query={query}>{(life) => {
+      const list = life.players.filter((p) => risky(p) && !p.injured);
+      const resting = list.every((p) => p.training.tomorrow.load === 'rest');
+      return (
+        <Panel title={t('training.overloaded')}>
+          {!list.length ? <p>{t('training.overloadedNone')}</p> : <>
+            {resting && <p>{t('training.allResting', { n: list.length })}</p>}
+            <ul className="overloaded">{list.map((p) => (
+              <li key={p.playerId}><Link to={href.player(p.playerId)}>{p.name}</Link>
+                <span className="hint">{[...p.risk!.reasons.map((r) => t(`daily.riskWhy.${r}`)), ...(!resting && p.training.tomorrow.load === 'rest' ? [t('training.resting')] : [])].join(' · ')}</span></li>
+            ))}</ul>
+            <RestRisky life={life} reload={query.reload} />
+          </>}
+        </Panel>
+      );
+    }}</Loaded>
   );
 }
 
@@ -57,6 +89,7 @@ export function TrainingSection({ teamId }: { teamId: string }) {
       const rested = !open && d.players.every((p) => p.condition !== null && p.condition >= RESTED);
       return (
       <div className="stack">
+        <Overloaded teamId={teamId} />
         <div className="columns">
         <Panel title={t('training.current', { day: i18n.day(d.current.weekStart) })} aside={<p className="hint">{t(`training.source.${d.current.source}`)}</p>}>
           <dl className="facts"><div><dt>{t('training.focus')}</dt><dd>{t(`training.focus.${d.current.focus}`)}</dd></div><div><dt>{t('training.intensity')}</dt><dd>{d.current.intensity}</dd></div></dl>

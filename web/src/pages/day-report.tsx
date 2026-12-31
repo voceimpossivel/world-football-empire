@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import { useAction, useQuery } from '../app/data.ts';
 import { mainLeague } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { Panel } from '../ui/kit.tsx';
+import { Button, Failure, Panel } from '../ui/kit.tsx';
 import '../ui/daily.css';
 import { useCompetitions, type DashClub } from './dashboard.tsx';
 
@@ -75,7 +75,35 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
     <Panel title={t('day.title')}>
       {d.match && <p><strong>{t(d.match.goalsFor > d.match.goalsAgainst ? 'day.won' : d.match.goalsFor < d.match.goalsAgainst ? 'day.lost' : 'day.drew', { opponent: d.match.opponent, score: `${d.match.goalsFor}–${d.match.goalsAgainst}` })}</strong>{scorers.length > 0 && ` ${t('day.scorers', { names: i18n.names(scorers) })}`}</p>}
       {group.map((line) => <p key={line}>{line}</p>)}
-      {alerts.length > 0 ? <ul className="day-news">{alerts}</ul> : <p className="hint">{t('day.quiet')}</p>}
+      <Meeting teamId={teamId} />
+      {alerts.length > 0 ? <ul className="day-news">{alerts}</ul> : <p className="hint quiet">{t('day.quiet')}</p>}
     </Panel>
+  );
+}
+
+/** A resposta à queda de ânimo do grupo: só aparece com a equipe em baixa, ou no dia em que a reunião aconteceu. */
+function Meeting({ teamId }: { teamId: string }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH), life = query.data;
+  const { busy, error, run } = useAction();
+  if (!life) return null;
+  const { low, last, nextOn } = life.meeting, today = last?.on === life.currentDay;
+  if (!today && !(low && life.canLead)) return null;
+  const hold = (tone: 'support' | 'demand') => void run(async (call) => {
+    try { const r = await call('holdSquadMeeting', { params: { teamId }, body: { tone } }); say(t(`meeting.${r.reaction}`)); } finally { await query.reload(); }
+  });
+  return (
+    <div className="meeting" data-reaction={today ? last!.reaction : undefined}>
+      <Failure error={error} />
+      {today && <p><strong>{t(`meeting.${last!.reaction}`)}</strong></p>}
+      {!today && nextOn && <p className="hint">{t('meeting.again', { day: i18n.day(nextOn) })}</p>}
+      {!nextOn && <>
+        <p>{t('meeting.ask')}</p>
+        <div className="actions"><Button kind="primary" disabled={busy} onClick={() => hold('support')}>{t('meeting.support')}</Button><Button disabled={busy} onClick={() => hold('demand')}>{t('meeting.demand')}</Button></div>
+        <p className="hint">{t('meeting.risk')}</p>
+        <p className="hint">{t('meeting.chance', { support: i18n.percent(life.meeting.chance.support), demand: i18n.percent(life.meeting.chance.demand) })}</p>
+      </>}
+    </div>
   );
 }

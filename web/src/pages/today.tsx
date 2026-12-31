@@ -7,7 +7,7 @@ import { href } from '../app/paths.ts';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
 import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
-import { PendingOffers } from './transfers.tsx';
+import { DoneDeals, PendingOffers } from './transfers.tsx';
 
 /** Moral abaixo disto pede uma conversa: o mesmo corte dos avisos do Dia a dia. */
 const SAD = -.15;
@@ -20,6 +20,8 @@ function Task({ to, icon, title, hint, urgent }: { to: string; icon: IconName; t
 function MatchTask({ club, teamId, next }: { club: MyClub; teamId: string; next: Fixture }) {
   const { i18n: { t } } = useUi();
   const d = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data;
+  // Com a bola rolando não há o que escalar: o que importa é ver o jogo.
+  if (next.match?.status === 'live') return <Task to={href.match(next.match.id)} icon="fixtures" urgent title={t('today.matchLive', { team: next.opponent.name })} hint={t('today.matchLiveHint')} />;
   if (!d) return null;
   const days = daysBetween(club.currentDay, next.day), out = d.starters.filter((p) => p.problem).length, staff = d.updatedAt === null;
   const title = days <= 0 ? t('today.matchToday', { team: next.opponent.name }) : days === 1 ? t('today.matchTomorrow', { team: next.opponent.name }) : t('today.matchIn', { n: days, team: next.opponent.name });
@@ -54,6 +56,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
       <div className="asks">
         {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {may('transfers.view') && <DoneDeals clubId={club.id} club={club.name} universeId={club.universeId} />}
         {may('contracts.view') && <ContractAsks club={club} />}
         {may('squad.view') && <RoomAsks club={club} />}
         {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}

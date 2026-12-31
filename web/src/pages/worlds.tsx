@@ -108,7 +108,7 @@ function Invite({ w, reload }: { w: World; reload: () => Promise<void> }) {
         <Button kind={'share' in navigator ? 'plain' : 'primary'} onClick={copy}>{t('worlds.copy')}</Button>
         <Button kind="quiet" busy={busy} onClick={open}>{t('worlds.newCode')}</Button><Button kind="quiet" busy={busy} onClick={shut}>{t('worlds.closeInvite')}</Button>
       </div>
-      <p className="hint">{t('worlds.validUntil', { when: i18n.dateTime(w.invite.expiresAt) })}</p>
+      <p className="hint">{t('worlds.validUntil', { when: i18n.left(w.invite.expiresAt) })}</p>
       <Failure error={error} />
     </div>
   );

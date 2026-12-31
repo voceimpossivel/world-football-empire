@@ -167,6 +167,7 @@ export function createApi(deps: Deps): Server {
     getSquadLife: ({ auth, params }) => life.squadLife(db, auth.userId, params.teamId),
     putAthleteTraining: ({ auth, params, body }) => life.putAthleteTraining(db, auth.userId, params.teamId, params.playerId, body),
     putSquadRole: ({ auth, params, body }) => life.putRole(db, auth.userId, params.teamId, params.playerId, body.role),
+    holdSquadMeeting: ({ auth, params, body }) => life.holdMeeting(db, auth.userId, params.teamId, body.tone),
     talkToPlayer: ({ auth, params, body }) => life.talkTo(db, auth.userId, params.teamId, params.playerId, body.topic),
     putMentor: ({ auth, params, body }) => life.putMentor(db, auth.userId, params.teamId, params.playerId, body.mentorId),
     putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
@@ -258,6 +259,7 @@ export function createApi(deps: Deps): Server {
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
     finishMatch: ({ auth, params }) => worlds.finishMatch(db, auth.userId, params.matchId),
+    setMatchSpeed: ({ auth, params, body }) => worlds.matchSpeed(db, auth.userId, params.matchId, body.times),
     getReplay: async ({ auth, params }) => { const r = await getReplay(db, params.matchId, auth.userId); return { ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }; },
     getOperations: async ({ auth }) => wire({
       ...await overview(db, auth.userId),
