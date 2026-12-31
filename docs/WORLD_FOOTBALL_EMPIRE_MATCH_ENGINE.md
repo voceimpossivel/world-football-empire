@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.12.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.13.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -181,6 +181,14 @@ São elencos iguais, em 80 a 120 partidas; a posse, em 16 (32 nas regras 8), pel
 | Dribles sem necessidade | 42 | 41 |
 
 São 16 partidas nos passes e nos dribles e 80 no acerto. O drible à toa não mudou. Com mais passe rasteiro, o passe sem corte perto do rival subiu de 35 para 50 por 90 minutos na medida da tela 3D; o rival passou a esticar a perna até 1,05 m, e voltou a 35.
+
+**Expulsões (regras 11).** Nas regras 10 quase ninguém levava o segundo amarelo. Quem já tem amarelo agora se contém menos, e o último homem, mais. Série A guardada, 380 partidas, vermelhos por jogo:
+
+| Motivo | Regras 9 | Regras 10 | Regras 11 |
+|---|---|---|---|
+| Gol evitado | 0,16 | 0,14 | 0,09 |
+| Segundo amarelo | 0,12 | 0,01 | 0,10 |
+| Total | 0,29 | 0,15 | 0,20 |
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 
