@@ -47,6 +47,17 @@
       "debtAgreement": {
         "type": "boolean"
       },
+      "wagesLimitBeforeRelegationCentsMonth": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "contracts": {
         "type": "array",
         "items": {
@@ -307,6 +318,7 @@
       "wagesCentsMonth",
       "wagesLimitCentsMonth",
       "debtAgreement",
+      "wagesLimitBeforeRelegationCentsMonth",
       "contracts"
     ],
     "additionalProperties": false

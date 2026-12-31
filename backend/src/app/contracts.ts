@@ -14,7 +14,7 @@ import { unrestOf } from '../modules/squad/contract.ts';
 import { approachesOf, currentWindow, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
-import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, profilesOf, wageCeiling } from './world/market.ts';
+import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
@@ -303,9 +303,10 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const suitors = (id: string) => (gone.has(id) ? [] : approaches.filter((a) => a.playerId === id && a.fromClubId === clubId && a.outcome === 'listening' && a.decidesOn! >= me.day)
     .map((a) => ({ clubId: a.toClubId, name: clubs.get(a.toClubId)!.name, decidesOn: a.decidesOn! })));
   const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
-  const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
+  const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0, ceiling = await payrollLimit(tx, clubId);
   return {
-    currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(await payrollCeiling(tx, clubId)), debtAgreement: recovering,
+    currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(ceiling.limit), debtAgreement: recovering,
+    wagesLimitBeforeRelegationCentsMonth: ceiling.beforeRelegation === null ? null : String(ceiling.beforeRelegation),
     contracts: deals.map((x) => {
       const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day, loanedFrom = owners.get(guests.get(x.playerId) ?? '') ?? null;
       return {
