@@ -1637,6 +1637,8 @@ export const es: Messages = {
   'finance.debtHint': 'Préstamos, acuerdo y cuentas atrasadas.',
   'finance.payroll': 'Masa salarial usada',
   'finance.payrollHint': 'De lo que el club sostiene por mes.',
+  'dash.autoRenew': 'Para completar la plantilla mínima, el {day} el club renueva solo, con sueldo nuevo: {names}.',
+  'dash.autoRenewGo': 'Decidir antes',
   'dash.ending': '{club}: si nadie renueva, se van gratis el {day}: {names}.',
   'dash.more': '{n} más',
   'dash.endingSee': 'Ver contratos',

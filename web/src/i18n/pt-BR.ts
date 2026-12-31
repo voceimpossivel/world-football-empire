@@ -1636,6 +1636,8 @@ export const ptBR = {
   'finance.debtHint': 'Empréstimos, acordo e contas em atraso.',
   'finance.payroll': 'Folha usada',
   'finance.payrollHint': 'Do que o clube sustenta por mês.',
+  'dash.autoRenew': 'Para completar o elenco mínimo, em {day} o clube renova sozinho, com salário novo: {names}.',
+  'dash.autoRenewGo': 'Decidir antes',
   'dash.ending': '{club}: se ninguém renovar, saem sem custo em {day}: {names}.',
   'dash.more': 'mais {n}',
   'dash.endingSee': 'Ver contratos',
