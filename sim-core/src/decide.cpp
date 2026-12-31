@@ -12,7 +12,7 @@ constexpr double kBackSeen = 1.0, kBackError = 1.0;  // finalizar de costas: qua
 constexpr double kMarked = 0.8;  // parte do valor que o marcador colado tira
 constexpr double kShort = 0.8;  // com rival perto o toque encurta
 constexpr double kPushOn = 1.0, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
-constexpr double kDare = 0.025;  // em gols: driblar com risco só compensa quando leva a algum lugar
+constexpr double kDare = 0.027;  // em gols: driblar com risco só compensa quando leva a algum lugar; quem dribla bem arrisca mais
 constexpr double kThrough = 0.003;  // em gols: passe para trás com a bola à frente do corpo pede um toque para arrumá-la antes
 constexpr double kLob = 0.008, kLobFar = 32.0;  // em gols: levantar uma bola curta é difícil para quem passa e para quem domina
 constexpr double kNextTouch = 0.7;  // s
@@ -327,7 +327,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     safe *= grip * 0.985 * (1.0 - 0.22 * pressure);
     // Mudar de rumo custa tempo e deixa a bola para trás; seguir a corrida, não.
     const double turn = lengthXY(running) > 1.0 ? 1.0 - dotXY(unitXY(running, {}), way) : 0.5;
-    const double cost = kCarryCost + kTurnCost * turn + linger + kDare * (1.0 - safe), win = worth(to) - cost, lose = std::min(lost(at), lost(to)) - cost;
+    const double cost = kCarryCost + kTurnCost * turn + linger + kDare * (2.2 - 2.0 * p.dribbling) * (1.0 - safe), win = worth(to) - cost, lose = std::min(lost(at), lost(to)) - cost;
     offer({Option::Carry, safe * win + (1 - safe) * lose, own(t, to), 0, -1, safe, win, lose});
   }
 
