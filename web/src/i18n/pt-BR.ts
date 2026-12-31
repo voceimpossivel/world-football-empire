@@ -2912,6 +2912,7 @@ export const ptBR = {
   'market.sort.wage': 'Menor salário',
   'market.sort.age': 'Mais novos',
   'market.also': 'ou {positions}',
+  'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

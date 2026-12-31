@@ -2913,4 +2913,5 @@ export const en: Messages = {
   'market.sort.wage': 'Lowest wage',
   'market.sort.age': 'Youngest',
   'market.also': 'or {positions}',
+  'academy.minutesRule': 'Players who play improve more. Without minutes, a youngster barely keeps what he has.',
 };

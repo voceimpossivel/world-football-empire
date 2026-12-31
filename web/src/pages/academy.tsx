@@ -122,6 +122,7 @@ function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals 
   const list = among.filter((x) => !advice || x.notes?.advice?.action === advice).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
   return (
     <Panel title={t('academy.talents')} aside={<p className="hint" role="status">{t('squad.count', { n: list.length, total: all.length })}</p>}>
+      <p>{t('academy.minutesRule')}</p>
       {ADVICE.some((a) => a !== 'keep' && says(a) > 0) && (
         <div className="decide" role="group" aria-label={t('academy.decide')}>
           <p>{t('academy.decide')}</p>
