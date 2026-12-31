@@ -6,7 +6,7 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds } from '../app/worlds.tsx';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
-import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks, PledgeAsks } from './dashboard.tsx';
+import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks, PledgeAsks, StayOffers } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
 import { TurnTask } from './summary.tsx';
 import { DoneDeals, PendingOffers } from './transfers.tsx';
@@ -67,6 +67,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
         {may('contracts.view') && <ContractAsks club={club} />}
         {may('squad.view') && <RoomAsks club={club} />}
         {may('squad.view') && <PledgeAsks club={club} />}
+        {may('squad.view') && <StayOffers club={club} />}
         {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
       </div>
       <ul className="todo">

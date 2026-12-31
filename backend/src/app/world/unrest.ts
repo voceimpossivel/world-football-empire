@@ -35,15 +35,17 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
   for (const c of clubs) {
     const team = c.teams.get('men_first')!, squad = players.filter((p) => p.clubId === c.id), men = squad.filter((p) => p.category === 'men_first').sort((a, b) => compareText(a.key, b.key)), stages = new Map<string, string>();
     const top = men.reduce((n, p) => Math.max(n, p.wage), 0);
-    let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r)).length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
+    // A oferta de ficar não ocupa o lugar de um pedido do empresário.
+    let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r) && r.reason !== 'loyal').length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
     // Quem não responde não pode levar um pedido e um incidente toda semana: há um intervalo por clube.
-    let pestered = asked.some((r) => r.clubId === c.id && r.days < RAISE.apart), flared = bursts.some((b) => b.clubId === c.id && b.days < OUTBURST.apart);
+    let pestered = asked.some((r) => r.clubId === c.id && r.days < RAISE.apart && r.reason !== 'loyal'), flared = bursts.some((b) => b.clubId === c.id && b.days < OUTBURST.apart);
     // Do grupo da semana passada: quem está satisfeito e tem perfil de líder segura o vestiário.
     const led = men.some((p) => { const m = morale.mood(team, p.id); return !!m && (morale.leadership(team, p.id) ?? 0) >= LEADER.min && satisfied(m, before.get(`${c.id}/${p.id}`)?.stage ?? 'calm'); });
     for (const p of men) {
       const key = `${c.id}/${p.id}`, mood = morale.mood(team, p.id), was = before.get(key) ?? null, exit = exits.get(key), promise = promises.get(`${team}/${p.id}`);
       if (!mood) { if (was) await recordUnrest(tx, { ...was, universeId: u.id, week: u.day }); continue; }
-      const denied = asked.find((r) => r.clubId === c.id && r.playerId === p.id && !openRaise(r)), paid = p.wage / usualWage(squad, 'men_first', p.level, p.seasonAge);
+      // Quem ofereceu ficar não cobra: recusar ou deixar passar não magoa.
+      const denied = asked.find((r) => r.clubId === c.id && r.playerId === p.id && !openRaise(r) && r.reason !== 'loyal'), paid = p.wage / usualWage(squad, 'men_first', p.level, p.seasonAge);
       const pledge = pledges.get(pledgeKey(c.id, p.id)), fined = fines.find((f) => f.clubId === c.id && f.playerId === p.id);
       const now = grow(was, {
         // Vencido o prazo sem a meta, a promessa fica quebrada por um tempo, mesmo que ele não esperasse muito.
@@ -58,11 +60,11 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
       const loyal = paid >= UNREST.underpaid && paid <= RAISE.over && Number(p.until.slice(0, 4)) <= year + 1 && p.age >= LOYAL.ages[0] && p.age <= LOYAL.ages[1]
         && satisfied(mood, now.stage) && stance(u.seed, year, p, c).reason !== 'ambition';
       const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : loyal ? 'loyal' as const : null;
-      if (reason && !pestered && p.age >= 18 && waiting < RAISE.open && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
+      if (reason && (reason === 'loyal' || (!pestered && waiting < RAISE.open)) && p.age >= 18 && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
         && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(reason === 'loyal' ? LOYAL.chance : RAISE.chance)) {
         const wage = raiseAsk(reason, p.wage, usualWage(squad, 'men_first', p.level, p.seasonAge), top);
         await recordRaise(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, reason, wageCentsMonth: String(wage) });
-        waiting++; done.raises++; pestered = true;
+        done.raises++; if (reason !== 'loyal') { waiting++; pestered = true; }
       }
       if (!now.heat) continue;
       await recordUnrest(tx, { universeId: u.id, clubId: c.id, playerId: p.id, week: u.day, ...now });
