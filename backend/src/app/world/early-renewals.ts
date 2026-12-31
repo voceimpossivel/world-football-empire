@@ -34,7 +34,7 @@ export async function renewalDay(tx: Tx, u: { id: string; day: string; seed: str
     const wage = a.ok ? offer : a.asks?.wage ?? Infinity;
     // A folha só cresce até onde o clube aguenta; quem não cabe espera a virada, como antes.
     if (wage > 1.15 * offer || money.payroll - p.wage + wage > Math.max(money.payroll, money.suggested)) continue;
-    const old = (await tx.query<{ id: string }>('SELECT id FROM contracts.contract WHERE player_id = $1 AND club_id = $2 AND period @> $3::date', [p.id, club.id, m.tomorrow])).rows[0];
+    const old = (await tx.query<{ id: string }>('SELECT id FROM contracts.contract WHERE player_id = $1 AND club_id = $2 AND period @> $3::date AND lower(period) < $3::date', [p.id, club.id, m.tomorrow])).rows[0];
     const past = (await offersOf(tx, club.id, [p.id], u.day)).filter((o) => o.kind === 'renewal');
     if (!old || past.length >= DEALS.offersPerMonth || past.some((o) => o.outcome === 'accepted')) continue;
     const until = contractEnd(year + 1, years), wageCentsMonth = String(wage);
