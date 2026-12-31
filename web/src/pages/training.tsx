@@ -70,8 +70,8 @@ function Overloaded({ teamId }: { teamId: string }) {
               <li key={p.playerId}><Link to={href.player(p.playerId)}>{p.name}</Link>
                 <span className="hint">{[...p.risk!.reasons.map((r) => t(`daily.riskWhy.${r}`)), ...(!resting && p.training.tomorrow.load === 'rest' ? [t('training.resting')] : [])].join(' · ')}</span></li>
             ))}</ul>
-            <RestRisky life={life} reload={query.reload} />
           </>}
+          <RestRisky life={life} reload={query.reload} />
         </Panel>
       );
     }}</Loaded>

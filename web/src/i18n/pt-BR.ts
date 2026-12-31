@@ -2898,9 +2898,9 @@ export const ptBR = {
   'academy.results': 'Últimos jogos da base',
   'move.makeRoom': 'Emprestar ou dispensar um profissional para abrir vaga',
   'invest.columns': 'Nível dos novos: quanto os garotos da peneira chegam acima (+) ou abaixo (−) do normal. Erro nas peneiras: quanto a estimativa da comissão pode errar; quanto menor, melhor.',
-  'daily.restRisky': 'Poupar no treino de amanhã quem está em risco ({n})',
-  'daily.restRiskyHint': 'Só muda a carga de treino para descanso. Quem joga continua sendo a sua escalação.',
-  'daily.rested': 'Descanso no treino de amanhã para {n} atletas.',
+  'daily.restRisky': 'Pôr em descanso quem está em risco ({n})',
+  'daily.restRiskyHint': 'Ficam sem treinar e sem evoluir até você devolver ao treino. A escalação continua sendo a sua.',
+  'daily.rested': 'Em descanso: {n}.',
   'daily.who': 'Ver quem são os {n}',
   'daily.pickCaptain': 'Escolher o capitão',
   'daily.captainOption': '{player}, liderança {n}',
@@ -2970,6 +2970,9 @@ export const ptBR = {
   'academy.friendlies': 'Amistosos do sub-20',
   'academy.toPlay': 'a jogar',
   'academy.allFriendlies': 'Ver os outros amistosos ({n} no total)',
+  'daily.restingNow': 'Em descanso ({n}), sem treinar e caindo de rendimento com o tempo: {names}.',
+  'daily.back': 'Devolver ao treino ({n})',
+  'daily.backDone': 'De volta ao treino: {n}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

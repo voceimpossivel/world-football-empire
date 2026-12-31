@@ -80,8 +80,13 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   assert.equal(await dialog.getByLabel('Carga').inputValue(), 'light');
 
   // Quem só vê o elenco lê tudo e não muda nada.
+  assert.equal(await s.one("UPDATE academy.athlete_plan SET load = 'rest' WHERE player_id = $1 RETURNING load v", [id]), 'rest');
   await page.goto(`${s.origin}/club/${club}/training`);
   await page.getByText('O que o treino mudou').waitFor();
+  // Quem ficou em descanso aparece pelo nome e volta ao treino num toque: o descanso não vence sozinho.
+  await page.getByRole('button', { name: /^Devolver ao treino/ }).click();
+  await page.getByText(/^De volta ao treino:/).waitFor();
+  await page.getByRole('button', { name: /^Devolver ao treino/ }).waitFor({ state: 'detached' });
   const reader = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
   await reader.goto(`${s.origin}/club/${club}/daily`);
   await reader.getByRole('button', { name: 'Mostrar mais' }).click();
