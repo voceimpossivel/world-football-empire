@@ -138,7 +138,7 @@ void main() {
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.74);
   // Um em cada três está de agasalho: branco, preto, cinza ou jeans por cima da camisa. Sem isso cada setor é um bloco de uma cor só.
-  float coat = step(vCoat, 0.34) * step(0.42, vTall) * step(vTall, 0.74);
+  float coat = step(vCoat, 0.34) * step(0.42, vTall) * step(vTall, 0.69);
   vec3 cloth = vCoat < 0.09 ? vec3(0.62, 0.62, 0.60) : vCoat < 0.18 ? vec3(0.025, 0.027, 0.032) : vCoat < 0.26 ? vec3(0.17, 0.18, 0.19) : vec3(0.05, 0.09, 0.17);
   k = mix(k, cloth * (0.35 + 1.6 * dot(k, vec3(0.3, 0.6, 0.1))), coat * 0.85);
   k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), mix(openSky(vGround), 1.0 - uNight, vOut) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
