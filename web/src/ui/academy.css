@@ -143,3 +143,4 @@
 .for-sale { margin: 0 0 .25rem; font-size: .875rem; }
 .sale-cell .btn { white-space: nowrap; }
 @media (max-width: 48rem) { .squad.stacked tbody td.sale-cell { grid-column: 1 / -1; } .sale-cell .btn { width: 100%; justify-content: center; } }
+.for-sale a { display: inline-block; min-height: 2.75rem; line-height: 2.75rem; font-weight: 700; text-decoration: underline !important; color: var(--pitch); }

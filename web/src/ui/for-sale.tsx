@@ -19,7 +19,7 @@ function Offers({ clubId, playerId }: { clubId: string; playerId: string }) {
   if (!offer) return <p className="hint for-sale">{t('sale.none')}</p>;
   return (
     <p className="for-sale">
-      {t(offer.awaiting === 'seller' ? 'sale.waiting' : 'sale.running', { value: i18n.money(offer.feeCents), club: offer.counterpart.shortName, day: i18n.day(offer.expiresOn) })}{' '}
+      {t(offer.awaiting === 'seller' ? 'sale.waiting' : 'sale.running', { value: i18n.money(offer.feeCents), club: offer.counterpart.name, day: i18n.day(offer.expiresOn) })}{' '}
       <Link to={href.club(clubId, 'transfers')}>{t('sale.see')}</Link>
     </p>
   );
