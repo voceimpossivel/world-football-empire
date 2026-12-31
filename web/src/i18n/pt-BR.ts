@@ -2496,7 +2496,7 @@ export const ptBR = {
   'worlds.copyByHand': "Não foi possível copiar. Selecione o link e copie.",
   'worlds.newCode': "Trocar código",
   'worlds.closeInvite': "Fechar convite",
-  'worlds.validUntil': "Vale até {when}.",
+  'worlds.validUntil': 'Vence {when}, no relógio de verdade.',
   'worlds.full': "O mundo está cheio. Aumente o limite nas configurações para convidar mais gente.",
   'worlds.settings': "Configurações do mundo",
   'worlds.saved': "Configuração salva.",
