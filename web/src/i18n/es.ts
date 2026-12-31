@@ -342,6 +342,7 @@ export const es: Messages = {
   'training.intensity': 'Intensidad',
   'training.intensityHint': 'Un entrenamiento más fuerte desarrolla más y deja a los jugadores más cansados para los partidos.',
   'training.saved': 'Entrenamiento de la próxima semana guardado.',
+  'training.all': 'Ver los {n} de la plantilla',
   'training.condition': 'Condición física',
   'training.conditionHint': 'Del más cansado al más descansado.',
   'training.noCondition': 'Sin medición',
@@ -2105,6 +2106,7 @@ export const es: Messages = {
   'contracts.lendOne': 'Ceder a {player}',
   // ----- comissão técnica -----
   'crew.title': 'Cuerpo técnico',
+  'crew.candidates': 'Candidatos ({n})',
   'crew.hint': 'Vale para todo el club. Son personas inventadas, contratadas por mes. Los candidatos cambian el día 1.',
   'crew.readOnly': 'Quien gestiona los cargos del club contrata al cuerpo técnico.',
   'crew.job.fitness_coach': 'Preparador físico',

@@ -11,6 +11,7 @@ import { Button, Failure, Loaded, Notice, Panel, Range, Select } from '../ui/kit
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
+const TIRED = 8;
 const FOCUS = ['balanced', 'physical', 'technical', 'tactical', 'goalkeeping'] as const;
 
 function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; reload: () => Promise<void> }) {
@@ -42,6 +43,8 @@ export function TrainingSection({ teamId }: { teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH), club = useClubLook();
+  // O elenco inteiro passa de trinta: o que pede atenção vem primeiro, e o resto a um toque.
+  const [all, setAll] = useState(false);
   return (
     <Loaded query={query}>{(d) => (
       <div className="stack">
@@ -53,9 +56,10 @@ export function TrainingSection({ teamId }: { teamId: string }) {
         </div>
         <Panel title={t('training.condition')}>
           <p className="hint">{t('training.conditionHint')}</p>
-          <ul className="fit">{[...d.players].sort((a, b) => (a.condition ?? 2) - (b.condition ?? 2) || a.name.localeCompare(b.name, i18n.locale)).map((p) => (
+          <ul className="fit">{[...d.players].sort((a, b) => (a.condition ?? 2) - (b.condition ?? 2) || a.name.localeCompare(b.name, i18n.locale)).slice(0, all ? undefined : TIRED).map((p) => (
             <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={club} keeper={false} /><span><Link to={href.player(p.playerId)}>{p.name}</Link>{p.condition !== null && <Fresh value={p.condition} />}</span>{p.condition === null ? <span className="hint">{t('training.noCondition')}</span> : <strong>{i18n.percent(p.condition)}</strong>}</li>
           ))}</ul>
+          {!all && d.players.length > TIRED && <div className="actions"><Button onClick={() => setAll(true)}>{t('training.all', { n: d.players.length })}</Button></div>}
         </Panel>
       </div>
     )}</Loaded>

@@ -732,7 +732,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .idols .num { text-align: left; }
 .idols strong { overflow-wrap: anywhere; }
 .posts { list-style: none; display: grid; gap: 1.25rem; }
-.posts > li { display: grid; gap: .5rem; }
+.posts > li { display: grid; gap: .5rem; } .posts > li details > :not(summary) + * { margin-top: .5rem; }
 .posts > li + li { padding-top: 1.25rem; border-top: var(--border) solid var(--line); }
 .term { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
 
