@@ -19,6 +19,7 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
   const [position, setPosition] = useState<Position>('ST');
   const [maxAge, setMaxAge] = useState('');
   const [target, setTarget] = useState<Free | null>(null);
+  const [offered, setOffered] = useState('0');
   const [category, setCategory] = useState<Category>('men_first');
   const [within, setWithin] = useState<'wages' | 'any'>(wages ? 'wages' : 'any'), maxWageCentsMonth = within === 'wages' ? wages : null;
   const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
@@ -47,8 +48,8 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
       <More list={list} />
       {target && <Deal title={t('free.signTitle', { player: target.name })} wage={target.askWageCentsMonth ?? target.guideWageCentsMonth} seasons={1} offersLeft={null} onClose={() => setTarget(null)}
         extra={<Select label={t('transfers.team')} value={category} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />}
-        send={(call, terms) => call('signFreeAgent', { params: { clubId }, body: { ...terms, playerId: target.id, category } })}
-        onSigned={(a) => { say(t('free.signed', { player: target.name, day: i18n.day(a.contractEndsOn) })); setTarget(null); void list.first.reload(); }} />}
+        send={(call, terms) => { setOffered(terms.wageCentsMonth); return call('signFreeAgent', { params: { clubId }, body: { ...terms, playerId: target.id, category } }); }}
+        onSigned={(a) => { say(t('free.signed', { player: target.name, day: i18n.day(a.contractEndsOn), wage: i18n.price(offered) })); setTarget(null); void list.first.reload(); }} />}
     </Panel>
   );
 }
