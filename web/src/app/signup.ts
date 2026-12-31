@@ -6,6 +6,16 @@ const KEY = 'wfe.signup', VALID_MS = 24 * 3600 * 1000;
 export function keepSignUp(email: string, remember: boolean, now = Date.now()): void {
   try { localStorage.setItem(KEY, JSON.stringify({ email, remember, at: now })); } catch { /* sem armazenamento, a pessoa entra com a senha */ }
 }
+/** Ao abrir o site: o registro vencido, ou que não se lê, não fica no aparelho. */
+export function dropOldSignUp(now = Date.now()): void {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw === null) return;
+    let at: unknown = null;
+    try { at = (JSON.parse(raw) as { at?: unknown } | null)?.at; } catch { /* ilegível: sai */ }
+    if (typeof at !== 'number' || now - at > VALID_MS) localStorage.removeItem(KEY);
+  } catch { /* sem armazenamento, nada foi guardado */ }
+}
 /** Se o link é deste cadastro, devolve a escolha de continuar conectado e esquece o cadastro: vale uma vez. */
 export function takeSignUp(email: string | null, now = Date.now()): { remember: boolean } | null {
   try {

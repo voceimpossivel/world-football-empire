@@ -104,5 +104,12 @@ test('confirmar o e-mail: no navegador do cadastro entra direto no convite; em o
   await page.goto(`${s.origin}${link('novo-nova@teste.local', 'nova@teste.local')}`);
   await page.getByRole('heading', { level: 1, name: 'Convite para um mundo' }).waitFor();
   assert.equal(await sessions(), 1);
+  assert.equal(new URL(page.url()).hash, '', 'o token sai do endereço');
+  const kept = () => page.evaluate(() => localStorage.getItem('wfe.signup'));
+  assert.equal(await kept(), null, 'usado, some');
+  await page.evaluate(() => localStorage.setItem('wfe.signup', JSON.stringify({ email: 'x@y.z', remember: false, at: Date.now() - 25 * 3600 * 1000 })));
+  await page.reload();
+  await page.getByRole('heading', { level: 1, name: 'Convite para um mundo' }).waitFor();
+  assert.equal(await kept(), null, 'vencido, some ao abrir o site');
   assert.deepEqual(s.problems, []);
 });
