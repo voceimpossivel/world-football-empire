@@ -226,7 +226,7 @@ export const Finance = z.strictObject({
 });
 const MatchSide = z.strictObject({
   ...teamRef, name: z.string(), shortName: z.string(), colours,
-  lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string(), heightCm: z.int() })),
+  lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string(), heightCm: z.int(), rating: z.number().nullable() })),
 });
 // Formato do estádio, para desenhar. Nulo é o que a fonte não diz. main: lado dos bancos; left e right: atrás dos gols. tiers 0: lado sem arquibancada.
 const stand = z.strictObject({ tiers: z.int().min(0).nullable(), roof: z.enum(['none', 'partial', 'full']).nullable() });
@@ -294,7 +294,7 @@ export const WorkStarted = z.strictObject({ kind: z.enum(WORKS), seats: z.int(),
 export const VenueChoice = z.strictObject({ stadiumId: id.nullable() });
 export const VenueChosen = z.strictObject({ fixtureId: id, chosen: z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']) }).nullable() });
 export const Match = z.strictObject({
-  id, fixtureId: id, day, status: matchStatus, score, penalties: score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
+  id, fixtureId: id, editionId: id.nullable(), day, status: matchStatus, score, penalties: score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
   home: MatchSide, away: MatchSide,
   // Decidido na abertura do dia; nulo antes disso, na base e em estádio desconhecido. attendance: pagantes, conhecidos depois que o dia fecha.
   venue: z.strictObject({ ...ground, plan: shape, reason: z.enum(REASONS),

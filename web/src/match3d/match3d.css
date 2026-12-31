@@ -110,3 +110,8 @@
 .pitch3d .order-note { position: absolute; left: .75rem; right: .75rem; top: 3.75rem; margin: 0; padding: .375rem .625rem; border-left: 4px solid #f5c518; border-radius: 6px; background: var(--side); color: var(--side-ink); font-weight: 750; }
 .pitch3d .order-note:empty { display: none; }
 @media (max-width: 40rem) { .pitch3d .order-note { left: .375rem; right: .375rem; top: 3rem; font-size: .875rem; } }
+
+.ratings { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-block: .75rem; }
+.ratings th[scope="row"] { text-align: start; font-weight: 400; }
+.best { font-weight: 600; }
+.next { display: flex; justify-content: center; }

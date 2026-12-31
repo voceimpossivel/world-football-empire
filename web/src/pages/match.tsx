@@ -14,6 +14,7 @@ import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
+import { BeforeTable, FullTime } from './full-time.tsx';
 import { LanceMark } from '../ui/lance.tsx';
 import { Button, Check, Empty, Failure, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 import { useWorlds } from '../app/worlds.tsx';
@@ -188,6 +189,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
     <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{call && call.side === null && live.tick - call.tick < KICK_AGAIN ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
+      {match.editionId && <BeforeTable match={{ ...match, editionId: match.editionId }} />}
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} />}
       {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
@@ -267,6 +269,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
             <span className="match-over" hidden />
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
+            {m.status === 'completed' && <FullTime match={m} />}
             {m.status === 'completed' && <ReplayPitch match={m} />}
             <Report match={m} events={m.events} />
           </>

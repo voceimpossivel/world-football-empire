@@ -36,6 +36,17 @@
         "type": "string",
         "pattern": "^[1-9][0-9]{0,17}$"
       },
+      "editionId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "day": {
         "type": "string",
         "format": "date",
@@ -203,13 +214,20 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "rating": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "rosterIndex",
                 "playerId",
                 "name",
-                "heightCm"
+                "heightCm",
+                "rating"
               ],
               "additionalProperties": false
             }
@@ -285,13 +303,20 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "rating": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "rosterIndex",
                 "playerId",
                 "name",
-                "heightCm"
+                "heightCm",
+                "rating"
               ],
               "additionalProperties": false
             }
@@ -717,6 +742,7 @@
     "required": [
       "id",
       "fixtureId",
+      "editionId",
       "day",
       "status",
       "score",
