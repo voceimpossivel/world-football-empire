@@ -180,6 +180,8 @@ export class LiveMatch {
     this.speed = speed;
     this.#o = { ...this.#o, checkpointEvery: this.#base.checkpointEvery * speed, horizonTicks: this.#base.horizonTicks * speed };
   }
+  /** Esperando as telas para apitar: quem roda a partida confere mais vezes, para não somar espera à de quem joga. */
+  get beforeKickoff(): boolean { return this.paused && this.#horizon === 0; }
   /** Aplica a velocidade e a parada gravadas, se alguém as mudou. Devolve true quando algo mudou. */
   async syncSpeed(): Promise<boolean> {
     const row = (await this.db.query<{ speed: number | null; paused: boolean }>(

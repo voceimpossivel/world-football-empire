@@ -43,7 +43,7 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
 }
 
 /** O quadro da imagem com o placar. O que está escrito aqui também está em texto na página, então o leitor de tela ouve só o nome da cena. */
-function Stage({ match, view, events, speed, badge, corner, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; corner?: ReactNode; controls: ReactNode }) {
+function Stage({ match, view, events, speed, badge, unstarted, corner, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; /** Antes do apito: o relógio do placar fica em zero. */ unstarted?: boolean; corner?: ReactNode; controls: ReactNode }) {
   const { i18n, prefs, setPrefs } = useUi();
   const { t } = i18n;
   const box = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ function Stage({ match, view, events, speed, badge, corner, controls }: { match:
         <canvas ref={view.canvas} role="img" aria-label={t('pitch.scene', { home: match.home.name, away: match.away.name })} />
         <div className="overlay" aria-hidden="true">
           <span className="who" ref={view.label} hidden />
-          {score && <p className="board"><Crest club={match.home} size="s" /><span className="team">{match.home.name}</span><b>{score[0]}–{score[1]}</b><span className="team">{match.away.name}</span><Crest club={match.away} size="s" /><span className="time">{minute(clockAt(tick, events.filter((e) => e.tick <= tick), match.halfSeconds))}</span></p>}
+          {score && <p className="board"><Crest club={match.home} size="s" /><span className="team">{match.home.name}</span><b>{score[0]}–{score[1]}</b><span className="team">{match.away.name}</span><Crest club={match.away} size="s" /><span className="time">{unstarted ? t('match.minute', { n: '0' }) : minute(clockAt(tick, events.filter((e) => e.tick <= tick), match.halfSeconds))}</span></p>}
           {kicks && <p className="kicks">{(['home', 'away'] as const).map((s) => <span key={s}><Crest club={match[s]} size="s" />{Array.from({ length: Math.max(5, kicks.home.length, kicks.away.length) }, (_, i) => <i key={i} data-in={kicks[s][i]} />)}<b>{kicks[s].filter(Boolean).length}</b></span>)}</p>}
           {(badge || again) && <p className="badge">{again ? t('pitch.slow') : badge}</p>}
           {call && !(again && call.type === 'goal') && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : null}{side && !call.type.startsWith('var_') && !call.type.endsWith('_card') && <Crest club={match[side]} size="m" />}{added && <em>{added}</em>}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? (side && match[side].name)}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
@@ -179,7 +179,7 @@ export function LiveView({ match, live, feed, pace, drawn }: { match: Match; liv
     const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
     return () => clearTimeout(id);
   }, [due, viewer, play]);
-  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until !== null ? t('pitch.replay') : live.timeOuts?.by || live.hold || live.kickoff ? t('live.stopped') : t('live.mark')} corner={<><OrderNote match={match} events={live.events} tick={status.tick} />{pace && until === null && <Pace matchId={match.id} times={live.times} />}</>} controls={
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until !== null ? t('pitch.replay') : live.kickoff ? t('live.kickoff.clock') : live.timeOuts?.by || live.hold ? t('live.stopped') : t('live.mark')} unstarted={until === null && live.kickoff !== undefined} corner={<><OrderNote match={match} events={live.events} tick={status.tick} />{pace && until === null && <Pace matchId={match.id} times={live.times} />}</>} controls={
     until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }

@@ -101,8 +101,10 @@ export class Viewer {
   readonly #scene = new Scene();
   readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
   readonly #sun = sun();
-  readonly #crowd: Crowd;
-  readonly #bench: Crowd;
+  #crowd: Crowd;
+  #bench: Crowd;
+  /** No celular o jogo começa com a torcida simples; esta monta a detalhada para a troca, já com a bola rolando. */
+  #richer: (() => Crowd)[] | null = null;
   readonly #contacts: InstancedMesh;
   readonly #weak: boolean;
   readonly #roof: Opening;
@@ -253,10 +255,11 @@ export class Viewer {
     // Vários passos por quadro enquanto couberem em poucos milésimos.
     let since = performance.now();
     for (const o of this.#late) { if (o !== this.#halo || this.#mood !== 'day') o.visible = true; await this.#settled(); await breath(); if (this.#gone) return; }
-    await this.#sharpen(); if (this.#gone) return;
+    if (!this.#richer) { await this.#sharpen(); if (this.#gone) return; }
     // Antes do apito ninguém vê a bola rolar: cada quadro pode trabalhar bem mais, e o campo fica pronto antes.
-    const turn = async () => { if (performance.now() - since < (this.clock.tick < 2 * TICKS ? 32 : 6)) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
-    for (const group of [this.#crowd, this.#bench]) {
+    const turn = async () => { if (performance.now() - since < (!this.filled && this.clock.tick < 2 * TICKS ? 32 : 6)) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
+    // O banco fica para a troca: no celular, só a torcida simples entra antes do apito.
+    for (const group of this.#richer ? [this.#crowd] : [this.#crowd, this.#bench]) {
       for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
       await this.#compile(group.mesh); if (this.#gone) return;
       this.#scene.add(group.mesh);
@@ -271,6 +274,17 @@ export class Viewer {
     const photos = new Set<Texture>(); all.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v instanceof Texture) photos.add(v); });
     for (const t of photos) { this.#renderer.initTexture(t); await turn(); if (this.#gone) { disposeAll(all); return; } }
     this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
+    if (!this.#richer) return;
+    await this.#sharpen(); if (this.#gone) return;
+    for (const [i, make] of this.#richer.entries()) {
+      await turn(); if (this.#gone) return;
+      const group = make();
+      for (const wait of group.portraits) { await wait; await turn(); if (this.#gone) return group.dispose(); }
+      await this.#compile(group.mesh); if (this.#gone) return group.dispose();
+      const old = i ? this.#bench : this.#crowd;
+      if (i) this.#bench = group; else { group.share = this.#levels[this.#level]!.crowd; this.#crowd = group; }
+      this.#scene.add(group.mesh); this.#scene.remove(old.mesh); disposeAll(old.mesh); old.dispose();
+    }
   }
   /** Carros prontos só onde sobra força; sombra do sol só de dia. */
   #dressTown(): void {
@@ -317,7 +331,8 @@ export class Viewer {
     const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    const cast = weak ? 'bare' : pocket() ? 'some' : 'all'; this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, cast); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, cast, true); s.add(this.#squad.root);
+    const phone = !weak && pocket(), crowd = (i: number, cast: 'all' | 'some' | 'bare') => new Crowd(r, this.#squad, asset, kits, i ? benchSeats(o.pitch) : [...seatsOf(land, o.full), ...walkers(land)], roof, cast, i === 1);
+    const first = weak || phone ? 'bare' : 'all'; this.#crowd = crowd(0, first); this.#bench = crowd(1, first); if (phone) this.#richer = [0, 1].map((i) => () => crowd(i, 'some')); s.add(this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), lean: new Lean(), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {

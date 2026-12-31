@@ -24,6 +24,8 @@ test('antes do apito, cada um vê as duas escalações e quando o outro está pr
   await card.getByText('Pronto').waitFor({ timeout: 20_000 });
   assert.equal(await card.getByText('Preparando o campo').count(), 1);
   assert.equal(await card.locator('li').count(), 22);
+  const board = home.locator('.pitch3d .board');
+  if (await board.count()) { assert.match(await board.innerText(), /0’$/); assert.match(await home.locator('.pitch3d .badge').innerText(), /já vai começar/i); }
   if (shots) await home.screenshot({ path: `${shots}/espera.png` });
   await away.getByRole('link', { name: 'Ir para a partida' }).click();
   await card.waitFor({ state: 'detached', timeout: 25_000 });
