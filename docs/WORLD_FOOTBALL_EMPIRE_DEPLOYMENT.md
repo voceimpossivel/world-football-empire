@@ -77,7 +77,9 @@ Limiares provisórios. Sem `WFE_ALERT_WEBHOOK`, os alertas só vão para o log, 
 
 ## Cópias de segurança
 
-Os comandos existem e são testados, mas **nenhuma cópia automática está agendada**, porque não há ambiente publicado. Antes do primeiro usuário real:
+**No computador que roda o jogo** (`scripts/play.sh`): a cada abertura, antes de o servidor aplicar mudanças no banco, e a cada 24 horas aberto, é feita uma cópia em `copias/`, na pasta dos dados; ficam as 7 mais novas (`WFE_BACKUP_DIR` troca a pasta, e `copias.log` registra as diárias). Para voltar a uma delas, feche o jogo e rode `scripts/play.sh restaurar PASTA`: a restauração é conferida tabela por tabela, o banco de antes fica guardado em `pg/data.antes-…`, e, se algo falhar, nada muda. As cópias ficam **no mesmo disco**: protegem de erro, atualização ruim ou banco corrompido, não de disco perdido. Elas têm os e-mails das contas: não guarde em pasta compartilhada.
+
+**Em um servidor** (`scripts/server/`), nada disso é agendado sozinho. Antes de abrir para muita gente:
 
 - agendar cópias, guardar fora do servidor do banco, com criptografia, e definir por quanto tempo;
 - ligar a recuperação para um instante no banco gerenciado; só com cópias periódicas, perde-se o que veio depois da última;
@@ -113,6 +115,8 @@ O comando de aprovação confere se o usuário existe, não se ele pode aprovar:
 - Integração contínua: executar `scripts/check.sh` a cada mudança, no GitHub Actions.
 
 ## Dez pessoas com todas as ligas ligadas
+
+**Medida mais nova** (30/12/2026, motor 0.11.0, 2.239 clubes e 56.312 atletas, dia de 590 jogos, dez ao vivo, 2 núcleos): jogos da IA em cerca de 6 min; telas com o mundo andando, mediana 52 ms, 95% em até 275 ms, pior 597 ms, nenhuma falha; cerca de 1 GB de memória entre servidor, mundo e banco; banco de 540 MB após três meses de mundo. Não medido no computador que roda o jogo nem na virada de temporada. A tabela abaixo é a medida anterior.
 
 Medido em 30/12/2026 com o motor 0.10.0, em mundo de 1.870 clubes e 47.455 atletas, no dia mais cheio do ano (492 jogos, dez deles ao vivo). Banco, servidor e mundo dividiram 2 núcleos x86 de 2,3 GHz; quem gerava a carga ficou em outros 2.
 

@@ -11,7 +11,7 @@ constexpr double kSlip = 2.0;  // m/s
 constexpr double kAim = 0.72, kSlide = 5.0, kStretched = 1.15, kCut = 14.0, kBump = 0.0;
 constexpr int kStumble = 26;
 constexpr double kFoot = 0.50;  // m do centro do corpo ao pé que domina
-constexpr double kStretch = 0.95;  // m que o rival alcança com a perna
+constexpr double kStretch = 1.05;  // m que o rival alcança com a perna
 constexpr double kLoose = 0.25;  // m: quanto mais perto da bola que o dono ele precisa estar
 constexpr double kBody = 0.36;  // m: a bola passa ao lado, não por dentro
 

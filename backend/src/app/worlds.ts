@@ -5,7 +5,7 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setWait, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
 import { quitWorld } from './claims.ts';
@@ -32,7 +32,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
   return {
-    universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers,
+    universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers, waitHours: w.waitHours, movesAt: w.movesAt,
     dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, goingTo: pace?.goingTo ?? null,
     members: members.map((m) => {
       const r = at.get(m.userId);
@@ -59,13 +59,15 @@ async function open(tx: Tx, userId: string, universeId: string, as: 'host' | 'me
 }
 const again = async (tx: Tx, userId: string, universeId: string): Promise<WorldView> => view(tx, userId, (await privateWorld(tx, universeId))!);
 
-export function updateWorld(db: Db, userId: string, universeId: string, p: { dayMinutes?: number | null | undefined; maxMembers?: number | undefined; paused?: boolean | undefined }): Promise<WorldView> {
+export function updateWorld(db: Db, userId: string, universeId: string, p: { dayMinutes?: number | null | undefined; maxMembers?: number | undefined; waitHours?: number | null | undefined; paused?: boolean | undefined }): Promise<WorldView> {
   return inShortTx(db, async (tx) => {
     if (!(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
     await lockDay(tx, universeId); // o universo antes do mundo, como quem larga um clube
     const w = await open(tx, userId, universeId, 'host');
     if (p.maxMembers !== undefined) await setMaxMembers(tx, w, p.maxMembers);
-    if (p.dayMinutes !== undefined) { await setPace(tx, universeId, paceFor(p.dayMinutes)); await moveOn(tx, universeId); }
+    if (p.waitHours !== undefined) await setWait(tx, universeId, p.waitHours);
+    if (p.dayMinutes !== undefined) await setPace(tx, universeId, paceFor(p.dayMinutes));
+    if (p.dayMinutes !== undefined || p.waitHours !== undefined) await moveOn(tx, universeId);
     if (p.paused !== undefined) {
       if ((await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
       await pausePace(tx, universeId, p.paused);

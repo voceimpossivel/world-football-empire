@@ -4,13 +4,14 @@ import {
 } from '../universe/generate.ts';
 import type { NamePool } from '../universe/names.ts';
 import { Rng } from '../universe/rng.ts';
+import { stance } from './ambition.ts';
 
 /**
  * Decisões da virada de temporada. Puro: a mesma fotografia do mundo dá o mesmo plano, sem depender de ids nem da ordem das linhas.
  * Os clubes só usam o que veem: nível de hoje, idade e a própria estimativa de potencial. O perfil de crescimento não entra aqui.
  */
 export type Kind = 'renewed' | 'not_renewed' | 'released' | 'promoted' | 'signed' | 'recruited' | 'retired';
-export type Reason = 'level' | 'potential' | 'position_need' | 'payroll' | 'squad_full' | 'squad_limit' | 'age_limit' | 'minimum_squad' | 'no_human_decision' | 'new_generation' | 'career_end';
+export type Reason = 'level' | 'potential' | 'position_need' | 'payroll' | 'squad_full' | 'squad_limit' | 'age_limit' | 'minimum_squad' | 'no_human_decision' | 'player_choice' | 'new_generation' | 'career_end';
 /** Contrato novo, sempre a partir do primeiro dia da temporada; wage em centavos por mês. */
 export interface Deal { until: string; wage: number }
 
@@ -109,6 +110,8 @@ export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(
  */
 interface Terms { below: number; pay: number; cut: number; extra: number }
 const CHOICE: Terms = { below: 4, pay: .2, cut: .6, extra: 0 }, LATE: Terms = { below: 8, pay: .2, cut: .3, extra: 2 }, ABROAD = 12;
+/** Parte dos que se negaram a renovar, e não acharam outro clube, que acaba aceitando ficar. */
+const SECOND_THOUGHTS = .7;
 /** Inteiro de 0 a 2^53 - 1. */
 export const seedOf = (seed: string, topic: string, key: string): number => Number(digest(seed, topic, key).readBigUInt64BE() >> 11n);
 /** Ordem fixa em qualquer máquina: nada de collation do banco nem de localeCompare. */
@@ -206,11 +209,15 @@ export function planSeason(w: World): SeasonPlan {
     return affordable(s, wageOf(s, c, m)) ? null : 'payroll';
   };
   const praise = (s: Squads, c: Category, m: Member): Reason => (promising(m) ? 'potential' : count(s.roster[c], m.position) < need(c, size(s, c), m.position) ? 'position_need' : 'level');
+  // Quem ficou grande demais para o clube não renova com ele e vai ver quem o quer. Só com a IA: na equipe de uma pessoa, ela ouve a recusa antes.
+  const restless = new Map<Member, Squads>();
+  const refuses = (s: Squads, m: Member): boolean => !w.preview && s.club.control === 'ai' && stance(seed, nextYear - 1, { key: m.key, level: m.level, seasonAge: m.age - 1, position: m.position }, s.club).will === 'refuses';
   for (const s of squads) for (const c of categories) {
     const own = [...s.roster[c]], lower = BELOW[c] && has(s, c) ? [...s.roster[BELOW[c]]] : [];
     const over = own.filter((m) => m.age > MAX_AGE[c]); // só se a categoria de cima não existe
     for (const m of over) leave(m, 'age_limit');
-    const ending = own.filter((m) => m.until === null && !over.includes(m)), graduates = lower.filter((m) => m.age > MAX_AGE[BELOW[c]!]);
+    if (c === 'men_first') for (const m of own) if (m.until === null && refuses(s, m)) { leave(m, 'player_choice'); restless.set(m, s); }
+    const ending = own.filter((m) => m.until === null && m.at !== null && !over.includes(m)), graduates = lower.filter((m) => m.age > MAX_AGE[BELOW[c]!]);
     for (const m of ending) leave(m, 'squad_full');
     if (s.club.control === 'human') {
       // Provisório: a pessoa não é substituída em silêncio. Contrato em vigor é respeitado; os que vencem só são renovados até o mínimo para jogar.
@@ -292,6 +299,8 @@ export function planSeason(w: World): SeasonPlan {
     }
   }
   choose(LATE, world);
+  // Sem proposta melhor, a maioria volta atrás e renova; os outros começam o ano sem clube, à espera da janela.
+  for (const [m, s] of restless) if (!m.at && !refusal(s, 'men_first', m, SQUAD.men_first.max) && rngOf(seed, `second-thoughts-${nextYear}`, m.key).chance(SECOND_THOUGHTS)) sign(s, 'men_first', m, 'level');
   // Uma aposta por clube, dos fortes aos fracos: quem deixa o sub-20 ainda acha um elenco menor, e dali pode ser emprestado para jogar.
   for (const s of strongest) if (s.club.control === 'ai' && has(s, 'men_first') && s.roster.men_first.length < Math.min(SQUAD.men_first.max, size(s, 'men_first') + BET.extra)) {
     const m = top(s, [...free].flatMap(([p, set]) => (p === 'GK' ? [] : [...set])), (x) => {

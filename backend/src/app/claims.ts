@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { lockUser } from '../modules/identity/contract.ts';
 import { clubControl, setControl } from '../modules/clubs/contract.ts';
-import { actingAs, cancelInvites, dropMember, dropRoles, grantRole, isWorldMember, lockClubRoles, lockWorld, moveOn, ownedClubs, recordDeparture, removeUser, revokeRole, rolesInUniverse, seesUniverse, waitsUntil, worldsOf, type PrivateWorld } from '../modules/permissions/contract.ts';
+import { actingAs, cancelInvites, dropMember, dropRoles, grantRole, isWorldMember, lockClubRoles, lockWorld, moveOn, ownedClubs, recordDeparture, removeUser, revokeRole, rolesInUniverse, seesUniverse, setReady, waitsUntil, worldsOf, type PrivateWorld } from '../modules/permissions/contract.ts';
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
@@ -31,7 +31,8 @@ export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clu
     await setControl(tx, clubId, 'human');
     await actingAs(tx, userId, 'claimed');
     await grantRole(tx, c.universeId, clubId, userId, 'owner');
-    await moveOn(tx, c.universeId); // quem acabou de chegar ainda não disse que está pronto
+    await setReady(tx, c.universeId, userId, null); // quem acabou de chegar ainda não disse que está pronto, e tem o prazo inteiro para dizer
+    await moveOn(tx, c.universeId);
     await audit(tx, userId, 'clubs.claim', `club:${clubId}`, { universeId: c.universeId });
     return { clubId, replayed: false };
   });

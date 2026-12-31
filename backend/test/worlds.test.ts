@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { stepUniverse } from '../src/app/world/pacer.ts';
+import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { paceFor } from '../src/app/universe/requests.ts';
 import { runConsumers } from '../src/app/consumers.ts';
-import { registerWorld, type WorldMode } from '../src/modules/permissions/contract.ts';
+import { moveOn, registerWorld, type WorldMode } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
 import { fakeEngine, today } from './world-support.ts';
@@ -181,4 +181,42 @@ test('qualquer pessoa cria o próprio mundo, dentro dos limites, sem virar mundo
   await db.query(`INSERT INTO platform.audit (actor_user_id, action, target, detail) SELECT host_user_id, 'operations.world_requested', 'request:' || n, '{"owned":{}}' FROM permissions.private_world, generate_series(1,4) n WHERE closed_at IS NULL`);
   await db.query(`INSERT INTO platform.audit (action, target) SELECT 'operations.world_created', 'request:' || n FROM generate_series(1,4) n`);
   assert.deepEqual(failure(await ask()), [409, 'world_limit', ['week']]);
+});
+
+test('amigo que some segura o mundo só até o prazo; quem responde ganha o prazo inteiro', async (t) => {
+  const { db, as, u, world, clubs, s } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  for (const [i, who] of ['coach0', 'ana'].entries()) { if (i) await as(who, 'POST', `/v1/world-invites/${code}/join`); await as(who, 'POST', `/v1/clubs/${clubs[i]}/claim`); }
+  const tick = async () => { const p = new Pacer(db); await p.poll(); await p.stop(); };
+  const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  const age = (hours: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(hours => $1)', [hours]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(hours => $1)', [hours]));
+  assert.deepEqual([(await mine()).waitHours, (await mine()).movesAt], [24, null], 'ninguém pronto, ninguém esperando');
+  const first = await today(db, u);
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  const left = (Date.parse((await mine()).movesAt) - Date.now()) / 3_600_000;
+  assert.ok(left > 23.9 && left <= 24, String(left));
+  await age(23); await tick();
+  assert.equal(await today(db, u), first);
+  // Ela aparece e pede para esperar: o prazo recomeça.
+  await as('ana', 'PUT', `${world}/ready`, { to: null });
+  await age(23); await tick();
+  assert.equal(await today(db, u), first);
+  await age(2); await tick();
+  assert.ok((await today(db, u)) > first, 'vencido o prazo, o dia anda sem ela');
+  assert.deepEqual([(await mine()).goingTo, (await mine()).movesAt], [null, null], 'e só até onde quem ficou pediu');
+  assert.equal(await one(db, 'SELECT count(*)::int FROM permissions.club_role WHERE user_id <> $1 AND club_id = $2', [s.users[0], clubs[1]]), 1, 'o clube continua dela');
+  // Vencido o prazo no meio do caminho, a volta dela segura o mundo de novo.
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await age(25);
+  await inTx(db, (tx) => moveOn(tx, u));
+  assert.notEqual((await mine()).goingTo, null);
+  await as('ana', 'PUT', `${world}/ready`, { to: null });
+  assert.equal((await mine()).goingTo, null);
+  // Sem prazo, espera sempre; só o anfitrião escolhe.
+  assert.equal((await as('ana', 'PATCH', world, { waitHours: 1 })).status, 403);
+  assert.equal((await as('coach0', 'PATCH', world, { waitHours: null })).body['movesAt'], null);
+  await age(1000); await tick();
+  assert.equal((await mine()).goingTo, null);
+  assert.equal((await as('coach0', 'PATCH', world, { waitHours: 1 })).body['waitHours'], 1);
+  assert.notEqual((await mine()).goingTo, null, 'prazo menor que a espera já feita vale na hora');
 });
