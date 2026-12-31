@@ -686,11 +686,11 @@ static void videoReferee(int matches) {
   // "reviews", e não "checks": CHECK soma no contador de mesmo nome e inflaria este.
   int reviews = 0, resumed = 0;
   std::array<int, 4> kinds{};
-  // A amostra cresce, até quatro vezes, enquanto faltar o que se quer ver: uma revisão de pênalti (rara, uma em dezenas de
-  // partidas) no conjunto inteiro, ou uma revisão qualquer retomada nas poucas partidas do conjunto rápido.
+  // A amostra cresce, até quatro vezes, enquanto faltar o que se quer ver: oito revisões, seis retomadas e uma de pênalti (rara)
+  // no conjunto inteiro, ou uma revisão qualquer retomada nas poucas partidas do conjunto rápido.
   const auto more = [&](std::uint64_t seed) {
     return seed <= static_cast<std::uint64_t>(matches) ||
-           (seed <= static_cast<std::uint64_t>(4 * matches) && (matches >= 24 ? !kinds[2] : !resumed));
+           (seed <= static_cast<std::uint64_t>(4 * matches) && (matches >= 24 ? reviews < 8 || resumed < 6 || !kinds[2] : !resumed));
   };
   for (std::uint64_t seed = 1; more(seed); ++seed) {
     MatchConfig c = MatchTest::config(seed);
@@ -952,7 +952,7 @@ static void possession() {
   CHECK(strikers / all < 0.85);  // eram 0,90 até as regras 6: ninguém mais chegava à área
   CHECK(missed / 4 < 60);    // eram 125 nas regras 5 e 46 nas 6
   CHECK(far / 4 < 65);       // eram 115
-  CHECK(needless / 4 < 75);  // eram 171 nas mesmas contas, antes de conduzir ter custo
+  CHECK(needless / 4 < 50);  // eram 171 antes de conduzir ter custo e perto de 43 nas regras 11
   CHECK(crossings / 4 < 145);  // antes das regras 6 eram 495; nas 7, 118
   CHECK(reached / touches < 0.66);  // eram 0,75 m
   CHECK(wrong == 0 && owned / playing > 0.3 && owned / playing < 0.95);

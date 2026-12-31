@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
-import { REASONS, SHOWS, TENURES } from '../modules/infrastructure/contract.ts';
+import { GAMES, REASONS, SHOWS, TENURES, WORKS } from '../modules/infrastructure/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
-import { TRYOUT_FOCUS } from '../modules/academy/contract.ts';
+import { TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
 import { SQUAD_ROLES, TOPICS } from '../modules/squad/contract.ts';
@@ -230,6 +230,11 @@ const shape = z.strictObject({
   seats: z.array(z.string()).optional(), sideGap: z.number().optional(), endGap: z.number().optional(),
 }).nullable();
 const ground = { id, name: z.string(), city: z.string().nullable(), capacity: z.int().positive() };
+const seatsIn = z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() });
+const offer = { closedSeats: z.int(), closed: z.boolean(), readyOn: day, costCents: cents, yearCents: cents, affordable: z.boolean() };
+const evolution = z.strictObject({ ...offer, surface: z.enum(['grass', 'synthetic']).nullable(), level: z.int().nullable() });
+/** Por cento dos lugares; o resto são cadeiras comuns. */
+const percents = { popular: z.int().min(0).max(60), premium: z.int().min(0).max(25), box: z.int().min(0).max(10) };
 const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().positive(), /** Da montagem à limpeza: nestes dias não há jogo ali. */ closedFrom: day, closedTo: day };
 /**
  * Estádio onde o clube joga. home nulo: nenhum estádio conhecido. tenure: owner, dele; concession, administra o de outro; tenant, paga rentPercent da bilheteria.
@@ -238,29 +243,47 @@ const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().posi
 export const ClubStadium = z.strictObject({
   currentDay: day, canManage: z.boolean(),
   home: z.strictObject({
-    ...ground, region: z.string().nullable(), openedYear: z.int().nullable(), plan: shape, surface: z.enum(['grass', 'synthetic']), source: z.string().nullable(),
+    ...ground, region: z.string().nullable(), openedYear: z.int().nullable(), plan: shape, surface: z.enum(['grass', 'synthetic']),
+    // Lugares de cada setor. sectorsKnown falso: a divisão de costume, que nenhuma fonte confirma. services de 0 a 3, drainage de 1 a 3; floodPercent: chance de um jogo encontrar o campo alagado.
+    sectors: seatsIn, sectorsKnown: z.boolean(), services: z.int(), drainage: z.int(), floodPercent: z.number(), source: z.string().nullable(),
     owner: z.strictObject({ kind: z.enum(['club', 'public', 'private']), name: z.string() }).nullable(), tenure: z.enum(TENURES), rentPercent: z.number(),
     others: z.array(z.strictObject({ clubId: id, name: z.string(), tenure: z.enum(TENURES) })),
   }).nullable(),
   shows: z.array(z.strictObject(showDates)),
-  /** Obra em andamento: qualquer um vê. closedSeats: lugares fechados até a entrega. */
-  work: z.strictObject({ seats: z.int(), closedSeats: z.int(), startedOn: day, readyOn: day }).nullable(),
+  /** Obra em andamento: qualquer um vê. closedSeats: lugares fechados até a entrega. closed: sem jogo nem show até lá. surface e level: o que ela traz. */
+  work: z.strictObject({ kind: z.enum(WORKS), surface: z.enum(['grass', 'synthetic']).nullable(), level: z.int().nullable(), closed: z.boolean(), seats: z.int(), closedSeats: z.int(), startedOn: day, readyOn: day }).nullable(),
   inside: z.strictObject({
     // Obras que o clube pode fazer hoje. yearCents: quanto um ano comum rende a mais, já com a manutenção nova; é estimativa, e negativo quando a torcida não enche os lugares novos.
     works: z.array(z.strictObject({ seats: z.int(), closedSeats: z.int(), readyOn: day, costCents: cents, yearCents: cents, affordable: z.boolean() })),
+    // Outras evoluções; nulo: não há o que melhorar, ou o clube não pode agora. sectors: pode pedir preço de outra divisão dos lugares. drainageFloodPercent: a chance depois da próxima drenagem.
+    evolve: z.strictObject({ sectors: z.boolean(), services: evolution.nullable(), drainage: evolution.nullable(), pitch: evolution.nullable(), drainageFloodPercent: z.number().nullable() }),
     nightsPerYear: z.int(), year: z.strictObject({ showsCents: cents, rentalCents: cents, rentCents: cents }),
     offers: z.array(z.strictObject({ ...showDates, feeCents: cents, answerBy: day, /** Jogos em casa que teriam de ir para outro estádio. */ games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string() })) })),
     // busy: estádios de options tomados por show naquele dia.
-    games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
+    games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
+    // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.
+    tickets: z.array(z.strictObject({ kind: z.enum(GAMES), percent: z.int(), options: z.array(z.strictObject({ percent: z.int(), priceCents: cents, crowd: z.int(), netCents: cents })) })),
     usual: z.strictObject({ crowd: z.int(), netCents: cents }),
     options: z.array(z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']), rentPercent: z.number(), crowd: z.int(), netCents: cents })),
   }).nullable(),
 });
+const ticketPercent = z.int().min(50).max(200).multipleOf(10);
+export const TicketPrices = z.strictObject({ prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });
 /** costCents: o preço que a pessoa viu; se mudou, ela decide de novo. */
-export const NewWork = z.strictObject({ seats: z.int().positive(), costCents: cents });
-export const WorkStarted = z.strictObject({ seats: z.int(), readyOn: day, costCents: cents, replayed: z.boolean() });
+export const NewWork = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('expand'), seats: z.int().positive(), costCents: cents }),
+  z.strictObject({ kind: z.literal('sectors'), ...percents, costCents: cents }),
+  z.strictObject({ kind: z.literal('services'), costCents: cents }),
+  z.strictObject({ kind: z.literal('pitch'), surface: z.enum(['grass', 'synthetic']), costCents: cents }),
+  z.strictObject({ kind: z.literal('drainage'), costCents: cents }),
+]);
+/** Preço de outra divisão dos lugares. option nulo: nada muda, ou é mais do que se mexe de uma vez. */
+const percentText = z.string().regex(/^(0|[1-9][0-9]?)$/).transform(Number);
+export const SectorsQuery = z.strictObject({ popular: percentText, premium: percentText, box: percentText });
+export const SectorQuote = z.strictObject({ option: z.strictObject({ ...offer, capacity: z.int(), seats: seatsIn }).nullable() });
+export const WorkStarted = z.strictObject({ kind: z.enum(WORKS), seats: z.int(), readyOn: day, costCents: cents, replayed: z.boolean() });
 /** stadiumId nulo volta para a casa. */
 export const VenueChoice = z.strictObject({ stadiumId: id.nullable() });
 export const VenueChosen = z.strictObject({ fixtureId: id, chosen: z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']) }).nullable() });
@@ -268,7 +291,9 @@ export const Match = z.strictObject({
   id, fixtureId: id, day, status: matchStatus, score, penalties: score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
   home: MatchSide, away: MatchSide,
   // Decidido na abertura do dia; nulo antes disso, na base e em estádio desconhecido. attendance: pagantes, conhecidos depois que o dia fecha.
-  venue: z.strictObject({ ...ground, plan: shape, reason: z.enum(REASONS) }).nullable(), attendance: z.int().nullable(),
+  venue: z.strictObject({ ...ground, plan: shape, reason: z.enum(REASONS),
+    // Chuva e campo. stop: campo alagado; at 0 é atraso no começo, depois disso o minuto em que o jogo parou.
+    weather: z.strictObject({ rain: z.enum(['none', 'light', 'heavy', 'storm']), pitch: z.enum(['dry', 'wet', 'flooded']), stop: z.strictObject({ at: z.int(), minutes: z.int() }).nullable() }) }).nullable(), attendance: z.int().nullable(),
   // A súmula só existe depois da partida concluída. Eventos command_* são só os do próprio lado.
   events: z.array(z.strictObject({ tick: z.int().min(0), type: z.string(), side: side.nullable(), commandSeq: z.int().positive().nullable(), detail: z.string() })),
 });
@@ -652,7 +677,7 @@ export const NewWorld = z.strictObject({ name: z.string().trim().min(3).max(40),
 const World = z.strictObject({
   universeId: id, name: text, mode: z.enum(['solo', 'shared']), currentDay: day, host: z.boolean(), maxMembers: n, /** Nulo: anda quando as pessoas mandam. */ dayMinutes: z.number().nullable(), paused: z.boolean(), goingTo: day.nullable(),
   /** Em mundo que anda quando as pessoas mandam: quanto se espera por quem não responde, nulo para sempre, e a hora em que o mundo segue sem quem falta. */ waitHours: n.nullable(), movesAt: when.nullable(),
-  members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable() })),
+  members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean() })),
   /** Só para o anfitrião de mundo com amigos. Nulo: ninguém entra. */ invite: z.strictObject({ code: text, expiresAt: when }).nullable(),
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
 });
@@ -745,15 +770,18 @@ export const NewPitch = z.strictObject({ pitches: z.int().min(1), costCents: cen
 export const PitchOrdered = z.strictObject({ readyOn: day, replayed: z.boolean() });
 /** Garotos inventados, nunca pessoas reais. level e potential são o que os observadores enxergaram, e podem errar. playerId: nulo até assinar. */
 const TryoutView = z.strictObject({
-  id, heldOn: day, closesOn: day, focus: z.enum(TRYOUT_FOCUS), costCents: cents, signsLeft: z.int().min(0),
+  id, heldOn: day, closesOn: day, focus: z.enum(TRYOUT_FOCUS), reach: z.enum(TRYOUT_REACH), costCents: cents, signsLeft: z.int().min(0),
   candidates: z.array(z.strictObject({
     number: z.int().positive(), name: z.string(), birthDate: day, age: z.int(), position: z.enum(POSITIONS), secondaryPositions: z.array(z.string()), preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(),
     level: z.strictObject({ low: rating, high: rating }), potential: z.strictObject({ low: rating, high: rating, confidence: z.number() }), wageCentsMonth: cents, playerId: id.nullable(),
   })),
 });
 /** nextOn: primeiro dia em que o clube pode fazer outra; se é hoje, já pode. */
-export const Tryouts = z.strictObject({ currentDay: day, canScout: z.boolean(), costCents: cents, nextOn: day, tryouts: z.array(TryoutView) });
-export const NewTryout = z.strictObject({ focus: z.enum(TRYOUT_FOCUS), costCents: cents });
+export const Tryouts = z.strictObject({ currentDay: day, canScout: z.boolean(), costCents: cents, nextOn: day, tryouts: z.array(TryoutView),
+  // Até onde procurar: costCents acima é o da regional, a usual.
+  reaches: z.array(z.strictObject({ reach: z.enum(TRYOUT_REACH), costCents: cents, group: z.int().min(1) })),
+});
+export const NewTryout = z.strictObject({ focus: z.enum(TRYOUT_FOCUS), reach: z.enum(TRYOUT_REACH).optional(), costCents: cents });
 export const TryoutResult = z.strictObject({ tryout: TryoutView, replayed: z.boolean() });
 export const CandidateSigned = z.strictObject({ playerId: id, startsOn: day, contractEndsOn: day, wageCentsMonth: cents, replayed: z.boolean() });
 
@@ -859,6 +887,8 @@ export const routes = {
   getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
+  putTicketPrices: route('PUT', '/v1/clubs/{clubId}/stadium/tickets', 200, ClubParams, TicketPrices, TicketPrices),
+  quoteSectors: route('GET', '/v1/clubs/{clubId}/stadium/sectors', 200, ClubParams, null, SectorQuote, true, SectorsQuery),
   startWork: route('POST', '/v1/clubs/{clubId}/stadium/works', 200, ClubParams, NewWork, WorkStarted),
   chooseVenue: route('PUT', '/v1/clubs/{clubId}/fixtures/{fixtureId}/venue', 200, z.strictObject({ clubId: id, fixtureId: id }), VenueChoice, VenueChosen),
   getAcademy: route('GET', '/v1/clubs/{clubId}/academy', 200, ClubParams, null, Academy),

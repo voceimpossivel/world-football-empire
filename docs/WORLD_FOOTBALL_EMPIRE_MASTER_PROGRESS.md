@@ -197,6 +197,8 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
+- 31/12/2026: motor 0.15.0 (regras 13): passe mais certo (73%) e gols na Série A perto de 2,6 por jogo.
+- 31/12/2026: motor 0.14.0 (regras 12): drible à toa de 43 para 30 por partida; quem dribla bem arrisca mais.
 - 30/12/2026: motor 0.13.0 (regras 11): menos expulsão por gol evitado e segundo amarelo de volta (0,2 vermelho por jogo na Série A).
 - 30/12/2026: motor 0.12.0 (regras 10): passes pelo alto de 458 para 300 por partida, amarelado se contém (vermelhos de 0,3 para 0,2), menos impedimentos e posse dentro dos três limites.
 - 30/12/2026: motor 0.11.0 (regras 9): marcador batido na corrida pode segurar o rival; faltas de 10 para 24 por jogo e amarelos de 2,6 para 3,6, com a posse dentro dos três limites.

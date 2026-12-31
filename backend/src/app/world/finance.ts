@@ -8,11 +8,11 @@ import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts'
 import { aiCrewOf, aiCrewUndecided, clubsWithPost, decideAiCrew, JOBS, LEVELS, monthlyCrew, monthlyPosts, POST_EFFECT, POSTS, type Level, type Post } from '../../modules/staff/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
-import { venuesOf } from '../../modules/infrastructure/contract.ts';
+import { ticketPricesOf, venuesOf } from '../../modules/infrastructure/contract.ts';
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import { aiCrewLevel,
-  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
@@ -48,7 +48,8 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
     if (c.tier === null && c.teamId !== null) c.unseenLeague = depth.get(c.countryId)! < PYRAMID;
     c.market = sizes.get(c.countryId)!;
     const { upkeep, rent } = groundOf(grounds, c.id);
-    Object.assign(c, { upkeep, rent, shows: showIncome(grounds, c.id, c.market) });
+    const at = grounds.stadiums.get(grounds.homes.get(c.id)?.stadiumId ?? '');
+    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, services: at?.services ?? 0, synthetic: at?.surface === 'synthetic', shows: showIncome(grounds, c.id, c.market) });
   }
   const groups = new Map<string, Club[]>();
   for (const c of all) if (c.editionId) groups.set(c.editionId, [...(groups.get(c.editionId) ?? []), c]);
@@ -68,6 +69,7 @@ function projected(c: Club, leagues: Map<string, League>): bigint {
 }
 
 interface Fixture {
+  format: string | null; region: string | null; tier: number | null; country: string | null; stage: string | null; round: number | null; rounds: number | null;
   matchId: string; fixtureId: string; home: string; away: string; friendly: boolean;
   hPoints: number; hPlayed: number; hRecent: number; hLast: number; aPoints: number; aPlayed: number; aRecent: number; aLast: number;
 }
@@ -84,18 +86,20 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
       SELECT CASE WHEN r.home_score = r.away_score THEN 1 WHEN (r.home_score > r.away_score) = (r.home_team_id = ${team}) THEN 3 ELSE 0 END pts, row_number() OVER (ORDER BY r.round DESC, r.attempt DESC) n
       FROM competitions.result r WHERE r.edition_id = f.edition_id AND r.round < f.round AND ${team} IN (r.home_team_id, r.away_team_id)) x) ${p}`;
   const { rows: games } = await tx.query<Fixture>(
-    `SELECT m.id "matchId", f.id "fixtureId", th.club_id home, ta.club_id away, f.edition_id IS NULL friendly, h.*, a.* FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed'
+    `SELECT m.id "matchId", f.id "fixtureId", th.club_id home, ta.club_id away, f.edition_id IS NULL friendly, f.stage, f.round, k.format, k.region, k.tier, k.country_id country, (SELECT max(x.round) FROM calendar.fixture x WHERE x.edition_id = f.edition_id) rounds, h.*, a.* FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed'
      JOIN clubs.team th ON th.id = f.home_team_id AND th.category = 'men_first' AND th.club_id IS NOT NULL JOIN clubs.team ta ON ta.id = f.away_team_id
+     LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.competition k ON k.id = e.competition_id
      ${side('f.home_team_id', 'h')} ${side('f.away_team_id', 'a')}
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
   if (!games.length) return none;
-  const seed = await seedOf(tx, universeId), { clubs, grounds } = await economy(tx, universeId, day, true), venues = await venuesOf(tx, games.map((g) => g.fixtureId)), ambassadors = await clubsWithPost(tx, universeId, 'ambassador', day, day);
+  const seed = await seedOf(tx, universeId), { clubs, grounds } = await economy(tx, universeId, day, true), venues = await venuesOf(tx, games.map((g) => g.fixtureId)), ambassadors = await clubsWithPost(tx, universeId, 'ambassador', day, day), prices = await ticketPricesOf(tx, games.map((g) => g.home));
   const crowds: Crowd[] = [], postings: Posting[] = [];
   for (const g of games) {
     const home = clubs.get(g.home)!, away = clubs.get(g.away)!;
     if (!home.capacity) continue;
     // Onde foi jogado ficou decidido na abertura do dia. Sem registro, a casa.
     const own = grounds.homes.get(home.id), venue = venues.get(g.fixtureId), moved = venue && own && venue.stadium.id !== own.stadiumId ? grounds.stadiums.get(venue.stadium.id)! : null;
+    const what = occasionOf(g), charged = what && (prices.get(home.id)?.[decisive(what) ? 'decisive' : what.kind] ?? (own?.control === 'ai' ? aiPercent(appealOf(what)) : 100));
     const gateOf: Gate = {
       home, awayReputation: away.reputation, friendly: g.friendly,
       homeForm: form({ points: g.hPoints, played: g.hPlayed }, { points: g.hRecent, played: g.hLast }),
@@ -103,10 +107,11 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
       luck: draw(`${seed}:publico:${day}:${home.name}`),
       crowd: ambassadors.has(home.id) ? POST_EFFECT.ambassador : 1,
+      ...(what ? { appeal: appealOf(what) } : {}), ...(venue ? { weather: DEMAND.rain[venue.weather.rain] } : {}), ...(charged && charged !== 100 ? { price: charged / 100 } : {}),
     };
     const spectators = moved ? attendanceAway(gateOf, moved.capacity, distance(grounds.stadiums.get(own!.stadiumId)!, moved)) : attendance(gateOf);
     crowds.push({ matchId: g.matchId, capacity: moved?.capacity ?? home.capacity, spectators });
-    const gate = BigInt(spectators) * BigInt(ticketPrice(home, g.friendly)) * 100n;
+    const gate = (moved ? BigInt(spectators) * BigInt(gatePrice(gateOf)) : BigInt(gateMoney(gateOf))) * 100n;
     if (gate > 0n) postings.push({
       clubId: home.id, worldDay: day, description: `Bilheteria: ${spectators.toLocaleString('pt-BR')} pagantes contra ${away.name}`, idempotencyKey: `gate:${g.matchId}`,
       entries: [{ account: 'cash', cents: gate }, { account: 'tickets', cents: -gate }],
@@ -124,6 +129,12 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
   await recordAttendance(tx, crowds);
   await postMany(tx, postings);
   return { matches: crowds.length, spectators: crowds.reduce((n, c) => n + c.spectators, 0) };
+}
+
+/** Que jogo é este para a torcida; nulo no amistoso. Torneio sem país é continental ou mundial. */
+export function occasionOf(f: { friendly: boolean; format: string | null; region: string | null; tier: number | null; country: string | null; stage: string | null; round: number | null; rounds: number | null }): Occasion | null {
+  if (f.friendly) return null;
+  return { kind: f.region !== null ? 'regional' : f.country === null ? 'continental' : f.tier !== null || f.format === 'league' ? 'league' : 'cup', stage: f.stage, progress: f.rounds && f.round && f.rounds > 1 ? (f.round - 1) / (f.rounds - 1) : .5 };
 }
 
 async function seedOf(tx: Tx, universeId: string): Promise<string> {

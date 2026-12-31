@@ -108,6 +108,19 @@ export const LOWER: Readonly<Record<string, Lower>> = {
       [TIES, DAYS, BREAK, NO_VAR, 'a divisão dos dezesseis de baixo em dois grupos é a do jogo'], { champion: at('titulo', 1), order: [at('titulo', 1, 6), at('permanencia', 1, 8)] }),
     playoffs: pair('Repescagem da Liga I da Romênia', ROMANIA, [CROSS]),
   },
+  // Sobem os dois primeiros e o vencedor do mata-mata do 3º ao 6º; caem três da primeira.
+  THA: {
+    list: 'Thai League 2', fall: { relegated: [first(14, 16)] },
+    league: second('Thai League 2', { clubes: 18 }, [league(table('head_to_head', 'goal_difference', 'goals_for'), 2), ko('semifinal', [first(3, 6)], 2), ko('final', [winners('semifinal')], 2)],
+      { promoted: [first(1, 2), winners('final')] }, [wiki('Thai_League_2')],
+      ['o mata-mata do 3º ao 6º em semifinal e final de ida e volta é suposição: a fonte não descreve os jogos', 'os placares têm um jogo ou um gol de diferença da tabela publicada em três clubes', 'a data do fim é estimada', NO_VAR]),
+  },
+  // Começou com onze; o Mohammedan desistiu e teve os jogos anulados.
+  IND: {
+    list: 'Football League', fall: { relegated: [first(13)] },
+    league: second('Football League da Índia', { clubes: 10 }, [league(table('head_to_head', 'goal_difference', 'goals_for'), 2)], { promoted: [first(1)] }, [wiki('Indian_Football_League')],
+      ['turno e returno é suposição: o número de turnos não está publicado', NO_VAR]),
+  },
   // 13º contra o 4º e 14º contra o 3º.
   RUS: {
     list: 'Primeira Liga', fall: { relegated: [first(15, 16)], permanencia: [first(13)], permanencia2: [first(14)] },
