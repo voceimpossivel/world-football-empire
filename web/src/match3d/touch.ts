@@ -94,6 +94,29 @@ export function tuck(track: Track, m: Moment): void {
   m.ball.x = p.x + x * k; m.ball.y = p.y + y * k;
 }
 
+/** Folga entre o eixo de um corpo e a bola desenhada que passa por ele sem toque: cobre a perna em plena passada. */
+const AROUND = 0.45;
+/**
+ * A bola que o motor faz cruzar alguém sem toque contorna as pernas dele no desenho. Só enquanto passa, poucos
+ * palmos, e nunca em quem a toca ali: o lance continua o do servidor.
+ */
+export function skirt(track: Track, m: Moment, off: readonly { x: number; y: number }[]): void {
+  const b = m.ball;
+  if (m.phase !== PHASE.play || b.z > 1.2) return;
+  const near = track.touchesNear(m.tick, TICKS);
+  m.players.forEach((p, i) => {
+    if (!p.on || i === m.owner) return;
+    const rx = b.x - p.x - off[i]!.x, ry = b.y - p.y - off[i]!.y;
+    if (Math.abs(rx) > 1.5 || Math.abs(ry) > 1.5) return;
+    const ux = b.vx - p.vx, uy = b.vy - p.vy, v = Math.hypot(ux, uy);
+    if (v <= 2.2) return;
+    const nx = -uy / v, ny = ux / v, side = rx * nx + ry * ny, along = (rx * ux + ry * uy) / v;
+    let by = Math.max(0, AROUND - Math.abs(side)) * smooth(2.2, 3.4, v) * (1 - smooth(0.4, 1.1, Math.abs(along))) * (side >= 0 ? 1 : -1);
+    for (const t of near) if (t.player === i) by *= smooth(0.2, 0.45, Math.abs(t.at - m.tick) / TICKS);
+    b.x += nx * by; b.y += ny * by;
+  });
+}
+
 /** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
 export function holder(track: Track, m: Moment): number {
   if (m.phase === PHASE.keeperHolds) return keeperNear(m);

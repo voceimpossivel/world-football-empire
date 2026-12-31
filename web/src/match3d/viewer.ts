@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { asides, holder, keeperNear, Lean, reaches, runup, tuck } from './touch.ts';
+import { asides, holder, keeperNear, Lean, reaches, runup, skirt, tuck } from './touch.ts';
 import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
@@ -556,6 +556,7 @@ export class Viewer {
       man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
+    if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
       const j = this.#judges[i]!;
