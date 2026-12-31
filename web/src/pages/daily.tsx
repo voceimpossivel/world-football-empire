@@ -165,10 +165,20 @@ export function Care({ p, life, reload, onClose }: { p: Man; life: Life; reload:
   );
 }
 
-function Card({ p, captain, open }: { p: Man; captain: boolean; open: () => void }) {
+const weighs = (p: Man) => p.reasons.filter((r) => r.effect < 0).slice(0, 2).map((r) => r.code);
+/** Quando o abatimento é da maioria, ele é dito uma vez no alto, com o que mais pesa em quase todos. */
+function groupMood(players: readonly Man[]) {
+  const sad = players.filter((p) => alerts(p).includes('sad'));
+  if (sad.length < 4 || sad.length * 2 < players.length) return null;
+  const codes = sad.flatMap(weighs), count = (c: string) => codes.filter((x) => x === c).length;
+  return { n: sad.length, total: players.length, why: [...new Set(codes)].sort((a, b) => count(b) - count(a)).slice(0, 2) };
+}
+
+function Card({ p, captain, common, open }: { p: Man; captain: boolean; common: readonly string[] | null; open: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const look = useClubLook();
+  const own = common && alerts(p).includes('sad') ? p.reasons.filter((r) => r.effect < 0 && !common.includes(r.code)).slice(0, 2).map((r) => r.code) : [];
   return (
     <li className="man">
       <div className="man-who">
@@ -177,9 +187,11 @@ function Card({ p, captain, open }: { p: Man; captain: boolean; open: () => void
       </div>
       <Button aria-label={`${t('daily.care')}: ${p.name}`} onClick={open}>{t('daily.care')}</Button>
       {p.injured && <p className="hint out">{t('daily.injured')}</p>}
-      <Alerts p={p} />
+      <Alerts p={p} but={common ? ['sad'] : []} />
+      {/* O abatimento é do grupo: aqui fica só o que é deste atleta. */}
+      {own.length > 0 && <p className="hint">{t('daily.ownWhy', { why: i18n.names(own.map((c) => t(`daily.mood.${c}`).toLocaleLowerCase(i18n.locale))) })}</p>}
       <dl className="man-facts">
-        <div><dt className="sr">{t('squad.morale')}</dt><dd>{p.morale === null ? '–' : <Morale value={p.morale} />}</dd></div>
+        <div><dt className="sr">{t('squad.morale')}</dt><dd>{p.morale === null ? '–' : common && p.morale < -.15 ? null : <Morale value={p.morale} />}</dd></div>
         <div><dt className="sr">{t('daily.minutes7')}</dt><dd>{t('daily.week', { n: i18n.number(p.load.minutes7) })}</dd></div>
         <div><dt className="sr">{t('squad.condition')}</dt><dd>{p.condition === null ? '–' : t('daily.condition', { n: i18n.percent(p.condition) })}</dd></div>
       </dl>
@@ -242,6 +254,7 @@ function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
   const { t } = i18n;
   const look = useClubLook(), [order, setOrder] = useState<Order>('urgent'), [open, setOpen] = useState<string | null>(null), [many, setMany] = useState(PAGE);
   const captain = life.players.find((p) => p.playerId === life.captain?.playerId), at = life.players.find((p) => p.playerId === open), risk = life.players.filter(risky).length;
+  const mood = groupMood(life.players);
   const list = [...life.players].sort((a, b) => compare[order](a, b) || a.name.localeCompare(b.name, i18n.locale));
   return (
     <div className="stack">
@@ -251,6 +264,7 @@ function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
           <div><span className="day-n">{life.talks.left}</span><div><strong>{t('daily.talksLeft')}</strong><p>{t('daily.talksRenew', { day: i18n.day(life.talks.renewOn) })}</p></div></div>
           <div><span className="day-n">{risk}</span><div><strong>{t('daily.atRisk')}</strong><p>{t('daily.atRiskHint')}</p></div></div>
         </div>
+        {mood && <p className="group-mood"><strong>{t('daily.groupSad', { n: mood.n, total: mood.total })}</strong> {t('daily.groupWhy', { why: i18n.names(mood.why.map((c) => t(`daily.mood.${c}`).toLocaleLowerCase(i18n.locale))) || t('daily.mood.none') })} {t('daily.groupDo')}</p>}
         {risk > 0 && <details className="more"><summary>{t('daily.who', { n: risk })}</summary><ul className="who-risk">{life.players.filter(risky).map((p) => <li key={p.playerId}><button type="button" className="btn plain" onClick={() => setOpen(p.playerId)}>{p.name}</button></li>)}</ul></details>}
         <RestRisky life={life} reload={reload} />
         <PickCaptain life={life} reload={reload} />
@@ -258,7 +272,7 @@ function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
       {life.category === 'men_first' && <DressingRoom clubId={life.clubId} talk={setOpen} changed={reload} />}
       <Panel title={t('daily.squad')}>
         <div className="filters"><Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`daily.order.${o}`)] as const)} onChange={setOrder} /></div>
-        {!list.length ? <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty> : <ul className="men">{list.slice(0, many).map((p) => <Card key={p.playerId} p={p} captain={p === captain} open={() => setOpen(p.playerId)} />)}</ul>}
+        {!list.length ? <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty> : <ul className="men">{list.slice(0, many).map((p) => <Card key={p.playerId} p={p} captain={p === captain} common={mood?.why ?? null} open={() => setOpen(p.playerId)} />)}</ul>}
         {list.length > many && <div className="actions"><button type="button" className="btn plain" onClick={() => setMany(many + PAGE)}>{t('app.more')}</button></div>}
       </Panel>
       {at && <Care key={at.playerId} p={at} life={life} reload={reload} onClose={() => setOpen(null)} />}
