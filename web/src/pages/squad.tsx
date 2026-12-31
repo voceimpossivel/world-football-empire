@@ -158,7 +158,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
                   <td role="cell" className="num" data-label={t('squad.wage')}>{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
                   <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td>
                   {sale.size > 0 && <td role="cell" className="sale-cell">{sale.has(p.id) && <>
-                    {sale.get(p.id) && <ForSale clubId={clubId} playerId={p.id} />}
+                    {sale.get(p.id) && <ForSale clubId={clubId} playerId={p.id} since={contracts!.data.contracts.find((c) => c.player.id === p.id && c.listed)?.listedOn ?? null} today={contracts!.data.currentDay} />}
                     <button type="button" className="btn plain" disabled={selling.busy} aria-label={t(sale.get(p.id) ? 'contracts.unlistOne' : 'contracts.listOne', { player: p.name })} onClick={() => void sell(p.id, p.name, !sale.get(p.id))}>{t(sale.get(p.id) ? 'contracts.unlist' : 'contracts.list')}</button></>}</td>}</>}
                 <td role="cell" className="brief flags">{flags.map((f) => <span key={f} data-flag={f}>{f === 'yellows' ? t('squad.flag.yellows', { n: booked!.yellows, limit: booked!.limit }) : t(`squad.flag.${f}`)}</span>)}</td>
               </tr>
