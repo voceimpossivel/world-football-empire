@@ -144,7 +144,10 @@ export const loanMarket = (db: Db, userId: string, clubId: string) => snapshot(d
   const sent = (await loanRequestsBy(tx, clubId, shift(day, -LENDING.again))).filter((r) => r.byPerson), here = await hostedBy(tx, clubId, day), taken = new Set<string>();
   const people = no ? [] : await askable(tx, c.universeId, day, me, clubs);
   for (const owner of new Set(people.map((x) => x.owner.id))) for (const r of await loanRequestsOf(tx, owner, shift(day, -LENDING.again))) if (r.validUntil >= day || (r.declined && r.hostClubId === clubId)) taken.add(r.playerId);
-  const toAsk = best(people.filter((x) => !taken.has(x.player.id))), waiting = sent.filter((r) => !here.has(r.playerId) && (r.declined || r.validUntil >= day));
+  const toAsk = best(people.filter((x) => !taken.has(x.player.id)));
+  // Pedido que venceu sem resposta continua na lista, para quem pediu saber o que houve. Só o último de cada atleta, e nunca o que virou empréstimo.
+  const lent = new Set((await Promise.all(sent.filter((r) => !r.declined && r.validUntil < day).map(async (r) => (await loansOf(tx, r.ownerClubId, r.askedOn)).some((l) => l.playerId === r.playerId && l.hostClubId === clubId) ? r.id : null))));
+  const waiting = sent.filter((r, i) => !here.has(r.playerId) && !lent.has(r.id) && sent.findIndex((o) => o.playerId === r.playerId) === i);
   const players = new Map((await playersOn(tx, waiting.map((r) => r.playerId), day)).map((p) => [p.id, p]));
   const profiles = await profilesOf(tx, [...found, ...toAsk].map((x) => x.player.id), day), named = await labels(tx, [...new Set([...found, ...toAsk].map((x) => x.owner.id).concat(waiting.map((r) => r.ownerClubId)))]);
   const athlete = ({ owner, player: p, view: v, level }: (typeof found)[number]) => ({

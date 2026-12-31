@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Notice } from '../ui/kit.tsx';
-import { Link, usePath, useUi } from './context.tsx';
+import { Link, navigate, usePath, useUi } from './context.tsx';
 import { useNow, useQuery } from './data.ts';
 import { addDays, instant, upcoming } from './game.ts';
 import { useMe, type MyClub } from './me.tsx';
@@ -12,6 +12,10 @@ import { setMark } from './title.ts';
 const REFRESH = 10_000;
 /** Mandante primeiro, como no placar. */
 const sides = (club: MyClub, f: Fixture) => (f.venue === 'home' ? { home: club.name, away: f.opponent.name } : { home: f.opponent.name, away: club.name });
+
+/** Quem tocou em "Jogar a partida" vai para ela assim que o servidor a marca, sem procurar o aviso. */
+let wanted: string | null = null;
+export const watchNext = (clubId: string | null): void => { wanted = clubId; };
 
 function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n: number) => void }) {
   const { i18n, prefs } = useUi();
@@ -26,6 +30,12 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
   // Com hora marcada, a partida existe antes do apito: até lá é um lembrete, não um aviso de jogo em andamento.
   const live = open.filter((f) => !upcoming(f.match!, now)), soon = open.filter((f) => upcoming(f.match!, now)), count = live.length;
   useEffect(() => { onCount(club.id, count); return () => onCount(club.id, 0); }, [club.id, count, onCount]);
+  const mine = open.find((f) => f.category === 'men_first')?.match?.id;
+  useEffect(() => {
+    if (wanted !== club.id || !mine) return;
+    wanted = null;
+    navigate(href.match(mine));
+  }, [mine, club.id]);
   useEffect(() => {
     for (const f of data?.fixtures ?? []) {
       if (f.match?.status !== 'live' || instant(f.match) || upcoming(f.match, now) || known.current.has(f.match.id)) continue;

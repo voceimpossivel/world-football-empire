@@ -3,10 +3,10 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { contractsOn, dealOn, offersOf, recordOffer, replaceContract } from '../modules/contracts/contract.ts';
-import { openAccounts, postTransaction } from '../modules/finance/contract.ts';
+import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel } from '../modules/squad/contract.ts';
+import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel } from '../modules/squad/contract.ts';
 import { act, affordable, manages, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { Rng } from './universe/rng.ts';
@@ -29,7 +29,12 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
   const people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, { id: p.id, name: p.name, position: p.position }])), deals = new Map((await contractsOn(tx, clubId, ids, day)).map((c) => [c.playerId, c]));
   const mine = new Set((await tx.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND s.period @> $2::date`, [clubId, day])).rows.map((r) => r.id));
   const canAside = (id: string): boolean => leads(can) && mine.has(id) && !aside.some((a) => a.playerId === id) && aside.length < SIDELINE.perClub;
-  const wages = new Map((await tx.query<{ id: string; w: string }>('SELECT player_id id, wage_cents_month::text w FROM contracts.contract WHERE club_id = $1 AND player_id = ANY($2::bigint[]) AND period @> $3::date', [clubId, ids, day])).rows.map((r) => [r.id, r.w]));
+  const wages = new Map((await tx.query<{ id: string; w: string; until: string }>('SELECT player_id id, wage_cents_month::text w, upper(period)::text until FROM contracts.contract WHERE club_id = $1 AND player_id = ANY($2::bigint[]) AND period @> $3::date', [clubId, ids, day])).rows.map((r) => [r.id, r]));
+  // O que dá para propor em troca, com o contrato de hoje. Mais um ano só para quem não tem contrato longo.
+  const countersOf = (r: { playerId: string; wageCentsMonth: string }) => {
+    const c = wages.get(r.playerId)!, long = Number(c.until.slice(0, 4)) - Number(day.slice(0, 4)) >= COUNTER.longest;
+    return (['middle', 'longer', 'bonus'] as const).filter((k) => k !== 'longer' || !long).map((kind) => ({ kind, ...counterTerms(kind, c.w, r.wageCentsMonth), seasons: kind === 'longer' ? 1 : 0 }));
+  };
   return {
     clubId, currentDay: day, canLead: leads(can), canManage: manages(can), sidelineDays: SIDELINE.days, exitDays: UNREST.exitDays,
     players: ids.filter((id) => mine.has(id) && deals.has(id)).map((id) => {
@@ -39,13 +44,13 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
     outbursts: bursts.filter((b) => mine.has(b.playerId)).map((b) => ({ player: people.get(b.playerId)!, on: b.on, kind: b.kind })),
     // Só quem ainda é do clube. answerUntil nulo: respondido, ou o prazo passou e valeu como não.
     raises: raises.filter((r) => mine.has(r.playerId) && wages.has(r.playerId)).map((r) => ({
-      id: r.id, player: people.get(r.playerId)!, on: r.madeOn, reason: r.reason, wageCentsMonth: r.wageCentsMonth, currentCentsMonth: wages.get(r.playerId)!,
-      answerUntil: openRaise(r) ? shift(r.madeOn, RAISE.answer - 1) : null, accepted: r.accepted,
+      id: r.id, player: people.get(r.playerId)!, on: r.madeOn, reason: r.reason, wageCentsMonth: r.wageCentsMonth, currentCentsMonth: wages.get(r.playerId)!.w,
+      answerUntil: openRaise(r) ? shift(r.madeOn, RAISE.answer - 1) : null, accepted: r.accepted, offer: r.offer, counters: openRaise(r) ? countersOf(r) : [],
     })),
     quarrels: quarrels.map((q) => ({
       id: q.id, on: q.happenedOn, kind: q.otherId ? 'teammates' as const : 'coach' as const, answerUntil: open(q) ? shift(q.happenedOn, QUARREL.answer - 1) : null,
       // Só multa quem ainda é do clube. fineCents: quanto sai do salário dele.
-      players: [q.playerId, ...(q.otherId ? [q.otherId] : [])].map((id) => ({ ...people.get(id)!, fineCents: open(q) && wages.has(id) && mine.has(id) ? fineOf(wages.get(id)!) : null })),
+      players: [q.playerId, ...(q.otherId ? [q.otherId] : [])].map((id) => ({ ...people.get(id)!, fineCents: open(q) && wages.has(id) && mine.has(id) ? fineOf(wages.get(id)!.w) : null })),
       ruling: q.kind && { on: q.ruledOn!, kind: q.kind, worked: q.worked, blamedId: q.blamedId, fineCents: q.fineCents },
     })),
   };
@@ -125,29 +130,45 @@ export const setSidelined = (db: Db, userId: string, clubId: string, playerId: s
  * A resposta ao empresário, uma por pedido. Aceitar troca o salário a partir de amanhã, com o mesmo prazo, dentro dos tetos de uma renovação.
  * wageCentsMonth é o que a pessoa leu.
  */
-export const answerRaise = async (db: Db, userId: string, clubId: string, raiseId: string, r: { accept: boolean; wageCentsMonth: string }) => {
+export const answerRaise = async (db: Db, userId: string, clubId: string, raiseId: string, r: { accept: boolean; wageCentsMonth: string; counter?: Counter | undefined }) => {
   const who = (await db.query<{ p: string }>('SELECT player_id p FROM squad.raise_request WHERE id = $1 AND club_id = $2', [raiseId, clubId])).rows[0]?.p ?? '0';
   return act(db, userId, clubId, who, manages, async (d) => {
     const q = (await raisesOf(d.tx, [clubId], d.day, RAISE.every)).find((x) => x.id === raiseId);
     if (!q) throw new AppError('invalid_request', ['raise']);
-    if (q.accepted !== null) { if (q.accepted === r.accept) return fresh(d); throw new AppError('version_conflict'); }
+    const offer = r.counter ?? 'full';
+    if (q.accepted !== null) { if (q.offer === offer && (r.counter !== undefined || q.accepted === r.accept)) return fresh(d); throw new AppError('version_conflict'); }
     if (!openRaise(q)) throw new AppError('invalid_request', ['raise']);
     if (q.wageCentsMonth !== r.wageCentsMonth) throw new AppError('version_conflict');
+    let accepted = r.accept;
     if (r.accept) {
       const { p, deal } = await own(d, who, (await dealOn(d.tx, who, d.tomorrow))?.id ?? '0');
-      if (BigInt(q.wageCentsMonth) > BigInt(deal.wageCentsMonth)) {
-        await affordable(d, BigInt(deal.wageCentsMonth), BigInt(q.wageCentsMonth));
+      const terms = r.counter ? counterTerms(r.counter, deal.wageCentsMonth, q.wageCentsMonth) : { wageCentsMonth: q.wageCentsMonth, bonusCents: null };
+      if (r.counter === 'longer' && Number(deal.until.slice(0, 4)) - Number(d.day.slice(0, 4)) >= COUNTER.longest) throw new AppError('invalid_request', ['counter']);
+      // O empresário responde na hora, e cada pedido tem uma resposta só: não dá para tentar de novo.
+      if (r.counter) accepted = new Rng(`${d.seed}/raise-counter/${q.madeOn}/${p.key}/${r.counter}`).chance(COUNTER[r.counter]);
+      const until = r.counter === 'longer' ? `${Number(deal.until.slice(0, 4)) + 1}${deal.until.slice(4)}` : deal.until;
+      const bonus = BigInt(terms.bonusCents ?? 0);
+      if (bonus > 0n) {
+        await openAccounts(d.tx, [clubId]);
+        await lockAccounts(d.tx, [clubId]);
+        if ((await balance(d.tx, clubId, 'cash')) < bonus) throw new AppError('insufficient_funds');
+        if (accepted) await postTransaction(d.tx, { clubId, worldDay: d.day, description: `Bônus ao atleta no lugar de aumento`, idempotencyKey: `raise-bonus:${q.madeOn}:${p.key}`, entries: [{ account: 'cash', cents: -bonus }, { account: 'wages', cents: bonus }] });
+      }
+      const raised = BigInt(terms.wageCentsMonth) > BigInt(deal.wageCentsMonth);
+      if (raised) await affordable(d, BigInt(deal.wageCentsMonth), BigInt(terms.wageCentsMonth));
+      if (accepted && (raised || until !== deal.until)) {
         const past = (await offersOf(d.tx, clubId, [who], d.day)).filter((o) => o.kind === 'renewal');
         if (past.length >= 3) throw new AppError('offer_limit', ['retry_on:next_month']);
+        const wage = raised ? terms.wageCentsMonth : deal.wageCentsMonth;
         await recordOffer(d.tx, {
           universeId: d.universeId, clubId, playerId: who, kind: 'renewal', madeOn: d.day, attempt: past.length + 1, contractId: deal.id, category: p.category,
-          oldWageCentsMonth: deal.wageCentsMonth, wageCentsMonth: q.wageCentsMonth, contractUntil: deal.until, outcome: 'accepted', reason: null, askedWageCentsMonth: null, askedUntil: null,
+          oldWageCentsMonth: deal.wageCentsMonth, wageCentsMonth: wage, contractUntil: until, outcome: 'accepted', reason: null, askedWageCentsMonth: null, askedUntil: null,
         });
-        await replaceContract(d.tx, { universeId: d.universeId, playerId: who, from: clubId, to: clubId, on: d.tomorrow, until: deal.until, wageCentsMonth: q.wageCentsMonth });
+        await replaceContract(d.tx, { universeId: d.universeId, playerId: who, from: clubId, to: clubId, on: d.tomorrow, until, wageCentsMonth: wage });
       }
     }
-    await answerRaiseRow(d.tx, raiseId, d.day, r.accept);
-    await audit(d.tx, userId, 'squad.raise', `player:${who}`, { clubId, accept: r.accept });
+    await answerRaiseRow(d.tx, raiseId, d.day, accepted, offer);
+    await audit(d.tx, userId, 'squad.raise', `player:${who}`, { clubId, accept: r.accept, ...(r.counter ? { counter: r.counter, accepted } : {}) });
     return fresh(d);
   });
 };

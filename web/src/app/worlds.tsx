@@ -3,6 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
 import { Link, useUi } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
+import { watchNext } from './live-now.tsx';
 import { useMe } from './me.tsx';
 import { href } from './paths.ts';
 
@@ -51,15 +52,17 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
     : early.length ? t('worlds.waitingYou', { names: i18n.names(early) })
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
-  const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.dateTime(w.movesAt) }) : null;
+  // A data do mundo é de 2027 e o prazo é no relógio de verdade: dito como quanto falta, um não se confunde com o outro.
+  const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><span className="world-kind">{t(w.mode === 'solo' ? 'time.solo' : 'time.friends')}</span><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {mine && <div className="actions">
         {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
-        {going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
-          : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => say('day')}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
+        {/* Com a partida do dia em campo, não há o que parar: ela vai até o fim. */}
+        {going && w.matchToday ? null : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
+          : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
           : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       <Failure error={error} />

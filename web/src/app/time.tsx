@@ -1,4 +1,6 @@
+import { ended, Score } from '../pages/fixtures.tsx';
 import { useNow, useQuery } from './data.ts';
+import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
@@ -21,8 +23,23 @@ function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
   return (
     <div className="time-block">
       {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : <Clock club={club} world={w} />}
+      {full && <LastResult club={club} />}
       {full && w?.mode === 'shared' && <Who w={w} />}
     </div>
+  );
+}
+
+/** O placar de ontem do time principal: quem pediu só o resultado, ou não assistiu, vê sem procurar. */
+function LastResult({ club }: { club: MyClub }) {
+  const { i18n: { t } } = useUi();
+  const yesterday = addDays(club.currentDay, -1);
+  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: yesterday, to: yesterday, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((x) => x.category === 'men_first' && ended(x));
+  if (!f) return null;
+  const sides = f.venue === 'home' ? [club.name, f.opponent.name] : [f.opponent.name, club.name];
+  return (
+    <p className="last-result" data-is={formOf(f) ?? undefined}>
+      <span>{t('time.lastGame')}</span> <strong>{sides[0]}</strong> <Score match={f.match} /> <strong>{sides[1]}</strong>
+    </p>
   );
 }
 
@@ -46,21 +63,23 @@ function Clock({ club, world }: { club: MyClub; world: World | undefined }) {
   );
 }
 
-/** Quem está no mundo, quem está conectado agora e de quem se espera o próximo avanço. */
+/** Quem está no mundo, uma linha por pessoa: o clube, se está conectado e de quem se espera o próximo avanço. Com muita gente, começa fechado. */
 function Who({ w }: { w: World }) {
   const { i18n: { t } } = useUi();
-  const state = (m: World['members'][number]) => !m.club ? t('worlds.noClub')
-    : w.dayMinutes !== null || !m.club.owner || w.goingTo !== null ? null
+  const state = (m: World['members'][number]) => w.dayMinutes !== null || !m.club?.owner || w.goingTo !== null ? null
     : m.absent ? t('worlds.isAway') : t(m.readyUntil ? 'time.ready' : 'time.missing');
+  const others = w.members.filter((m) => !m.you);
   return (
-    <div className="who">
-      <p className="hint">{t('time.people', { on: w.members.filter((m) => m.status !== 'offline').length, all: w.members.length })} <Link to={href.worlds()}>{t(w.members.length < 2 ? 'time.invite' : 'time.seeWorld')}</Link></p>
-      <ul>{w.members.map((m) => (
+    <details className="who" open={others.length <= 4}>
+      <summary>{t('time.people', { on: w.members.filter((m) => m.status !== 'offline').length, all: w.members.length })}</summary>
+      <ul>{others.map((m) => (
         <li key={m.userId}>
-          <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.you ? t('time.you') : m.handle}</strong></span>
+          <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong></span>
+          {m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : <span className="hint">{t('worlds.noClub')}</span>}
           <span className="hint">{[t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
         </li>
       ))}</ul>
-    </div>
+      <Link to={href.worlds()}>{t(w.members.length < 2 ? 'time.invite' : 'time.seeWorld')}</Link>
+    </details>
   );
 }

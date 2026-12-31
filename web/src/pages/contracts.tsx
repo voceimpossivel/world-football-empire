@@ -86,6 +86,15 @@ function Will({ c }: { c: Contract }) {
 function Preview({ clubId }: { clubId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
+  // Recolhido: é uma linha por atleta, e no celular escondia o resto da tela.
+  const [opened, openIt] = useState(false);
+  if (!opened) return <Panel title={t('preview.title')}><p className="hint">{t('preview.closed')}</p><div className="actions"><Button onClick={() => openIt(true)}>{t('preview.open')}</Button></div></Panel>;
+  return <Outcomes clubId={clubId} />;
+}
+
+function Outcomes({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
   const [shown, show] = useState<'leaving' | 'all'>('leaving');
   const query = useQuery('getSeasonPreview', { params: { clubId } }, WORLD_REFRESH);
   return (

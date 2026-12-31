@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { audit, visible, world } from './stack.ts';
+
+test('Início: o que fazer agora a um toque, e o ciclo do jogo no primeiro acesso', async (t) => {
+  const s = await world(t, '2027-03-02'), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[1], club]);
+  await s.db.query(`DELETE FROM permissions.club_role WHERE user_id = $1 AND club_id <> $2`, [s.s.users[1], club]);
+  const page = await s.signedIn('coach1', { viewport: { width: 390, height: 844 } });
+  const guide = page.locator('.panel', { has: page.getByRole('heading', { name: 'Como se joga' }) });
+  await guide.getByRole('link', { name: 'Escale o time' }).waitFor();
+  assert.equal(await guide.locator('li').count(), 5);
+  const todo = page.locator('.todo');
+  await todo.getByRole('link', { name: /contra .+A comissão escolhe o time/ }).waitFor();
+  await todo.getByRole('link', { name: /treino da próxima semana/ }).waitFor();
+  const looks = await audit(page, 'início 390');
+  await guide.getByRole('button', { name: 'Entendi' }).click();
+  await guide.waitFor({ state: 'detached' });
+  await page.reload();
+  await todo.waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Como se joga' }).count(), 0, 'o guia dispensado não volta sozinho');
+  await page.getByRole('button', { name: 'Como se joga' }).click();
+  await page.getByRole('heading', { name: 'Como se joga' }).waitFor();
+  await todo.getByRole('link', { name: /contra / }).click();
+  await page.getByRole('heading', { level: 1, name: 'Escalação' }).waitFor();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(s.origin);
+  await visible(page, 'O que fazer agora');
+  assert.deepEqual([...looks, ...await audit(page, 'início 320')], []);
+  assert.deepEqual(s.problems, []);
+});

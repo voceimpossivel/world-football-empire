@@ -135,15 +135,32 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const mine = (['home', 'away'] as const).filter((s) => clubs.some((c) => c.id === match[s].clubId && c.permissions.includes('match.command')));
   const started = live.control !== null, clock = clockAt(live.tick, live.events, match.halfSeconds);
   const pilots = started ? (['home', 'away'] as const).filter((s) => live.control![s] === 'autopilot') : [];
+  // No celular, as ordens ficam guardadas e sobem numa gaveta, com o campo ainda à vista.
+  const [sheet, open] = useState<'swap' | 'tactics' | null>(null);
+  const ordering = started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.length > 0;
+  const who = useWho(match);
+  const lance = live.events.findLast((e) => KEY_EVENTS.has(e.type) && e.type !== 'command_applied');
   return (
-    <>
+    <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
+      {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
+      {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
-      {started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.map((s) => <Orders key={s} match={match} side={s} live={live} beats={beats} />)}
+      {ordering && (
+        <div className="live-orders" data-open={sheet ?? undefined}>
+          <Button kind="quiet" className="close" onClick={() => open(null)}>{t('live.close')}</Button>
+          {mine.map((s) => <Orders key={s} match={match} side={s} live={live} beats={beats} />)}
+        </div>
+      )}
       {started && <Report match={match} events={live.events} live />}
-    </>
+      {ordering && (
+        <div className="live-bar">
+          {(['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
+        </div>
+      )}
+    </div>
   );
 }
 function Phase({ live, resume }: { live: Live; resume: () => void }) {

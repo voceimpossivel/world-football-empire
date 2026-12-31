@@ -6,6 +6,8 @@ import positionsFile from './real-positions.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
 import youth from './real-u20-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
+import regionalStories from './real-history-regional.json' with { type: 'json' };
+import worldStories from './real-history-world.json' with { type: 'json' };
 import {
   academyBonus, CATEGORIES, clubLevel, DEBT, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
@@ -204,8 +206,16 @@ function under20(r: Rng, invented: readonly Draft[], real: (typeof REAL_U20)[num
     left.splice(left.indexOf(spare.reduce((a, b) => (crowd(b) > crowd(a) ? b : a))), 1);
   }
 }
+// Clubes das divisões estaduais, fora das Séries A a D: só história e fundação.
+export const REGIONAL_STORIES = regionalStories as typeof STORIES;
+// Clubes de fora do Brasil: ligados pelo id do catálogo, porque nomes se repetem entre países.
+export const WORLD_STORIES = worldStories as { id: string; foundedOn: string | null; source: string; history: string }[];
+const worldStoryOf = (id: string): Pick<ClubPlan, 'foundedOn' | 'history'> => {
+  const s = WORLD_STORIES.find((x) => x.id === id);
+  return s ? { ...(s.foundedOn ? { foundedOn: s.foundedOn } : {}), history: { text: s.history, source: s.source } } : {};
+};
 const storyOf = (club: string): Pick<ClubPlan, 'foundedOn' | 'history' | 'idols'> => {
-  const s = STORIES.find((x) => x.club === club);
+  const s = STORIES.find((x) => x.club === club) ?? REGIONAL_STORIES.find((x) => x.club === club);
   return s ? { ...(s.foundedOn ? { foundedOn: s.foundedOn } : {}), history: { text: s.history, source: s.source }, idols: s.idols } : {};
 };
 
@@ -335,7 +345,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       country: at.country, name: at.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: main!, secondaryColor: second!, categories: ['men_first'],
       stadium: c.stadium, capacity: c.stadium === null ? null : capacity, opening: openingEntries(q, mind, capacity, signed.reduce((n, p) => n + p.contract.wageCents, 0n), owed), origin: 'public',
       // História e treinador são ligados pelo nome, e só os brasileiros têm: há clubes de mesmo nome em outros países.
-      ...(c.region ? { region: c.region } : {}), ...(at.country === home ? { ...storyOf(c.name), ...coachOf(c.name) } : {}),
+      ...(c.region ? { region: c.region } : {}), ...(at.country === home ? { ...storyOf(c.name), ...coachOf(c.name) } : worldStoryOf(c.id)),
     });
   };
   // Divisões nacionais abaixo da segunda e, sem divisão, quem só disputa a Copa do Brasil ou o estadual.
