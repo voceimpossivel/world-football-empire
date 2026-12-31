@@ -1423,7 +1423,7 @@ export const en: Messages = {
   'contracts.wages': 'Wage bill',
   'contracts.total': 'Monthly wages from tomorrow',
   'contracts.limit': 'Ceiling for new wages',
-  'contracts.limitHint': 'Above the ceiling, only what does not raise the wage bill is accepted.',
+  'contracts.limitHint': 'Above the ceiling, only what does not raise the wage bill is accepted. The ceiling is the most the game accepts, not what the club can afford: the wage bill the club can sustain is in Finances.',
   'contracts.debt': 'The recovery agreement does not allow signings.',
   'contracts.actionsOf': 'Actions for {name}',
   'contracts.title': 'Club contracts',
