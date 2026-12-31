@@ -146,6 +146,11 @@ export function LiveView({ match, live, feed, pace, drawn }: { match: Match; liv
     const timer = setInterval(() => { if (viewer.filled) { clearInterval(timer); told.current?.(); } }, 250);
     return () => clearInterval(timer);
   }, [viewer]);
+  // No celular a torcida detalhada entra só com o jogo parado: no intervalo, num tempo pedido ou no fim.
+  const half = live.events.findLast((e) => e.type === 'half_time')?.tick;
+  const stopped = live.phase === 'ended' || !!live.hold || !!live.timeOuts?.by || (half !== undefined && live.tick - half < 10 * TICKS);
+  useEffect(() => { if (viewer) viewer.holdCrowd(); }, [viewer]);
+  useEffect(() => { if (viewer && stopped) viewer.rest(); }, [viewer, stopped]);
   const moment = live.events.findLast((e) => MOMENTS.has(e.type));
   const back = useCallback(() => { if (viewer) { viewer.live = true; viewer.speed = feed.speed; viewer.cut(); } setUntil(null); }, [viewer, feed]);
   useEffect(() => { if (viewer && until === null) viewer.speed = live.speed; }, [viewer, live.speed, until]);

@@ -105,6 +105,11 @@ export class Viewer {
   #bench: Crowd;
   /** No celular o jogo começa com a torcida simples; esta monta a detalhada para a troca, já com a bola rolando. */
   #richer: (() => Crowd)[] | null = null;
+  /** Ao vivo, a troca espera a bola parar de vez (intervalo, tempo pedido, fim): montar a torcida trava o quadro. */
+  #stopped: Promise<void> | null = null;
+  #resume = (): void => {};
+  holdCrowd(): void { this.#stopped ??= new Promise((ok) => { this.#resume = ok; }); }
+  rest(): void { this.holdCrowd(); this.#resume(); }
   readonly #contacts: InstancedMesh;
   readonly #weak: boolean;
   readonly #roof: Opening;
@@ -258,8 +263,7 @@ export class Viewer {
     if (!this.#richer) { await this.#sharpen(); if (this.#gone) return; }
     // Antes do apito ninguém vê a bola rolar: cada quadro pode trabalhar bem mais, e o campo fica pronto antes.
     const turn = async () => { if (performance.now() - since < (!this.filled && this.clock.tick < 2 * TICKS ? 32 : 6)) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
-    // O banco fica para a troca: no celular, só a torcida simples entra antes do apito.
-    for (const group of this.#richer ? [this.#crowd] : [this.#crowd, this.#bench]) {
+    for (const group of [this.#crowd, this.#bench]) {
       for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
       await this.#compile(group.mesh); if (this.#gone) return;
       this.#scene.add(group.mesh);
@@ -275,6 +279,7 @@ export class Viewer {
     for (const t of photos) { this.#renderer.initTexture(t); await turn(); if (this.#gone) { disposeAll(all); return; } }
     this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
     if (!this.#richer) return;
+    await this.#stopped; if (this.#gone) return;
     await this.#sharpen(); if (this.#gone) return;
     for (const [i, make] of this.#richer.entries()) {
       await turn(); if (this.#gone) return;
