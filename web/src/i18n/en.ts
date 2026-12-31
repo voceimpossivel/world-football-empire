@@ -2857,4 +2857,7 @@ export const en: Messages = {
   'contracts.risk.noneNow': 'None of them leaves at the end of this year.',
   'loan.saves': 'The club saves {value} a month on wages.',
   'transfers.worth': 'Worth {value}',
+  'academy.canReach': 'could reach {low} to {high}',
+  'academy.levelNow': 'Level {n}',
+  'academy.earns': 'Earns {value}',
 };
