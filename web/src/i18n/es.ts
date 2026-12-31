@@ -2932,4 +2932,5 @@ export const es: Messages = {
   'academy.minutesRule': 'Quien juega mejora más. Sin minutos, el juvenil casi solo mantiene lo que tiene.',
   'academy.friendlies': 'Amistosos sub-20',
   'academy.toPlay': 'por jugar',
+  'academy.allFriendlies': 'Ver los demás amistosos ({n} en total)',
 };

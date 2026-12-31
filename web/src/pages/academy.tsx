@@ -211,13 +211,19 @@ function YouthResults({ clubId, today }: { clubId: string; today: string }) {
 function Friendlies({ list }: { list: Routes['getAcademy']['response']['friendlies'] }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  return list.length ? (
+  // Só o próximo fica à vista: a lista inteira empurrava os atletas para fora da tela.
+  const next = list.find((f) => !f.score) ?? list.at(-1), rest = list.filter((f) => f !== next);
+  if (!next) return null;
+  const row = (f: (typeof list)[number]) => {
+    const [ours = 0, theirs = 0] = f.score ?? [], is = f.score && (ours > theirs ? 'win' : ours < theirs ? 'loss' : 'draw');
+    return <li key={f.day}><span className="hint">{i18n.day(f.day)}</span><span>{f.opponent} ({t(`fixtures.${f.home ? 'home' : 'away'}`)})</span><strong>{f.score ? `${f.score[0]}–${f.score[1]}` : t('academy.toPlay')}</strong>{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</li>;
+  };
+  return (
     <Panel title={t('academy.friendlies')}>
-      <ul className="scores by-team">{list.map((f) => { const [ours = 0, theirs = 0] = f.score ?? [], is = f.score && (ours > theirs ? 'win' : ours < theirs ? 'loss' : 'draw'); return (
-        <li key={f.day}><span className="hint">{i18n.day(f.day)}</span><span>{f.opponent} ({t(`fixtures.${f.home ? 'home' : 'away'}`)})</span><strong>{f.score ? `${f.score[0]}–${f.score[1]}` : t('academy.toPlay')}</strong>{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</li>
-      ); })}</ul>
+      <ul className="scores by-team">{row(next)}</ul>
+      {rest.length > 0 && <details><summary>{t('academy.allFriendlies', { n: list.length })}</summary><ul className="scores by-team">{rest.map(row)}</ul></details>}
     </Panel>
-  ) : null;
+  );
 }
 
 const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;

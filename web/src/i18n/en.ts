@@ -2932,4 +2932,5 @@ export const en: Messages = {
   'academy.minutesRule': 'Players who play improve more. Without minutes, a youngster barely keeps what he has.',
   'academy.friendlies': 'Under-20 friendlies',
   'academy.toPlay': 'to play',
+  'academy.allFriendlies': 'See the other friendlies ({n} in total)',
 };
