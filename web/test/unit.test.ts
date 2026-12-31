@@ -434,7 +434,7 @@ test('fôlego: só de quem o treinador comanda e está em campo, do mais cansado
 test('conta do mês: média do que aconteceu, sem abertura nem empréstimo, e nada antes de quatro semanas', () => {
   const tx = (worldDay: string, code: string, cents: string) => ({ id: code + worldDay, code, worldDay, description: '', postedAt: '', entries: [{ account: 'cash', cents }] });
   const list = [tx('2027-03-01', 'wages', '-600'), tx('2027-02-20', 'loan', '5000'), tx('2027-02-10', 'gate', '300'), tx('2027-01-01', 'opening_balance', '90000')];
-  assert.deepEqual(monthlyCash(list, '2027-03-02'), { days: 60, in: 150n, out: 300n });
+  assert.deepEqual(monthlyCash(list, '2027-03-02'), { days: 60, in: 150n, out: 300n, once: 0n });
   assert.equal(monthlyCash([tx('2027-02-20', 'wages', '-600')], '2027-03-02'), null);
   assert.equal(monthlyCash([], '2027-03-02'), null);
 });

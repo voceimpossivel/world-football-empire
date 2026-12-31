@@ -48,8 +48,8 @@ function Matches({ club }: { club: Club }) {
   const ahead = first.filter((f) => f !== featured || first.length === 1).slice(0, SHOWN), others = main.length ? games!.filter((f) => f.category !== 'men_first').slice(0, SHOWN) : [];
   return (
     <>
-      <Panel title={t('club.next')}><Loaded query={next}>{() => (<>{ahead.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>}{others.length > 0 && <details><summary>{t('club.youthNext')}</summary><FixtureList fixtures={others} /></details>}</>)}</Loaded></Panel>
-      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureList fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
+      <Panel title={t('club.next')}><Loaded query={next}>{() => (<>{ahead.length ? <FixtureList fixtures={ahead} us={club.name} /> : <p className="hint">{t('club.noNext')}</p>}{others.length > 0 && <details><summary>{t('club.youthNext')}</summary><FixtureList fixtures={others} us={club.name} /></details>}</>)}</Loaded></Panel>
+      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureList fixtures={played} us={club.name} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
     </>
   );
 }

@@ -24,7 +24,8 @@ export function Score({ match }: { match: Fixture['match'] }) {
 }
 
 /** O placar é sempre mandante primeiro; a etiqueta diz o que ele significou para a equipe desta lista. */
-export function FixtureList({ fixtures }: { fixtures: Fixture[] }) {
+/** us: o nome do clube da lista. O placar é mandante primeiro, e sem os dois nomes não se sabe de quem é cada número. */
+export function FixtureList({ fixtures, us }: { fixtures: Fixture[]; us: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
@@ -35,6 +36,7 @@ export function FixtureList({ fixtures }: { fixtures: Fixture[] }) {
         <div className="game-who">
           <p><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></p>
           <p className="hint">{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.stage && f.competition.stage !== 'liga' ? `, ${i18n.code('stage', f.competition.stage)}` : f.competition?.format === 'cup' && `, ${t('competitions.round', { n: f.competition.round })}`}{f.competition?.replay && `, ${t('fixtures.replay')}`}<br />{i18n.code('category', f.category)}</p>
+          {f.match?.status === 'completed' && f.match.score && <p className="game-line">{f.venue === 'home' ? <strong>{us}</strong> : f.opponent.name} {f.match.score.home}–{f.match.score.away} {f.venue === 'home' ? f.opponent.name : <strong>{us}</strong>}</p>}
         </div>
         <p className="game-score"><Score match={f.match} />{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</p>
       </li>
@@ -114,9 +116,9 @@ export function FixturesSection({ club }: { club: ClubLook & { id: string; curre
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
         <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
       </div>
-      <Loaded query={list.first}>{() => (shown.length ? (wide ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} /></>
+      <Loaded query={list.first}>{() => (shown.length ? (wide ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} us={club.name} /></>
         // No celular a lista vem primeiro; o desenho do mês fica a um toque.
-        : <><FixtureList fixtures={shown} /><details className="more"><summary>{t('fixtures.calendar')}</summary><Month month={from} today={today} fixtures={shown} /></details></>) : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
+        : <><FixtureList fixtures={shown} us={club.name} /><details className="more"><summary>{t('fixtures.calendar')}</summary><Month month={from} today={today} fixtures={shown} /></details></>) : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
       <More list={list} />
     </>
   );

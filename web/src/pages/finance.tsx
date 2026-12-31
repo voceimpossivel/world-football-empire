@@ -70,23 +70,31 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
   const { i18n } = useUi();
   const { t } = i18n;
   const total = (kind: 'revenue' | 'expense' | 'liability') => BigInt(sum(accounts.filter((a) => a.kind === kind).map((a) => natural(kind, a.balanceCents))));
+  // Só o que o clube deve de fato, pelo nome.
+  const owed = accounts.filter((a) => a.kind === 'liability' && BigInt(a.balanceCents) !== 0n).map((a) => i18n.code('account.code', a.code));
   const result = total('revenue') - total('expense'), limit = BigInt(h.sustainableWagesCentsMonth), used = limit > 0n ? Number(BigInt(h.wagesCentsMonth) * 1000n / limit) / 1000 : null;
   return (
     <dl className="pulse sums">
       {cash && <div className="figure"><dt>{t('finance.cash')}</dt><dd><strong>{i18n.money(cash.balanceCents)}</strong></dd><dd className="hint" data-is={h.status}>{t(`dash.health.${h.status}`)}</dd></div>}
       <div><dt>{t('finance.result')}</dt><dd>{result > 0n && '+'}{i18n.money(String(result))}</dd><dd className="hint">{t('finance.resultHint')}</dd></div>
-      <div><dt>{t('finance.kind.liability')}</dt><dd>{i18n.money(String(total('liability')))}</dd><dd className="hint">{t('finance.debtHint')}</dd></div>
+      <div><dt>{t('finance.kind.liability')}</dt><dd>{i18n.money(String(total('liability')))}</dd><dd className="hint">{owed.length ? owed.join(', ') : t('finance.noDebt')}</dd></div>
       {used !== null && <div data-over={used > 1 || undefined}><dt>{t('finance.payroll')}</dt><dd>{i18n.percent(used)}<Bar value={Math.min(100, used * 100)} /></dd><dd className="hint">{t('finance.payrollHint')}</dd></div>}
     </dl>
   );
 }
 
 /** A conta do mês, no alto: quanto entra, quanto sai, o que sobra e por quanto tempo o caixa aguenta nesse ritmo. */
-function Month({ cash, list, today }: { cash: string; list: Finance['transactions']; today: string }) {
+function Month({ cash, list, today, health: h }: { cash: string; list: Finance['transactions']; today: string; health: Finance['health'] }) {
   const { i18n: { t, money } } = useUi();
   const m = monthlyCash(list, today);
   if (!m) return <Panel title={t('finance.month')}><p className="hint">{t('finance.monthShort')}</p></Panel>;
   const net = m.in - m.out, months = net < 0n ? BigInt(cash) / -net : null;
+  // Um veredito só, que junta o mês com a regra de folha do servidor: senão a tela diz que sobra e, logo abaixo, que a folha não cabe.
+  const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
+  const verdict = h.status !== 'normal' ? t('finance.verdict.debt')
+    : months !== null ? `${t('finance.verdict.bad', { value: money(String(-net)) })} ${months < 1n ? t('finance.runwayNow') : t('finance.runway', { n: Number(months) })}`
+      : over > 0n ? t(regular < 0n ? 'finance.verdict.wagesLucky' : 'finance.verdict.wages', { value: money(String(over)) })
+        : regular < 0n ? t('finance.verdict.lucky', { value: money(String(-regular)) }) : t('finance.verdict.ok');
   return (
     <Panel title={t('finance.month')}>
       <dl className="month-sums">
@@ -94,7 +102,7 @@ function Month({ cash, list, today }: { cash: string; list: Finance['transaction
         <div><dt>{t('finance.monthOut')}</dt><dd>{money(String(m.out))}</dd></div>
         <div data-over={net < 0n || undefined}><dt>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</dt><dd>{money(String(net < 0n ? -net : net))}</dd></div>
       </dl>
-      <p className="strong">{months === null ? t('finance.runwayFine') : months < 1n ? t('finance.runwayNow') : t('finance.runway', { n: Number(months) })}</p>
+      <p className="strong">{verdict}</p>
       <p className="hint">{t('finance.monthHint', { n: m.days })}</p>
     </Panel>
   );
@@ -110,7 +118,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
       const history = cash ? cashHistory(cash.balanceCents, list.pages.flatMap((p) => p.transactions)) : [];
       return (
         <div className="stack">
-          {cash && <Month cash={cash.balanceCents} list={list.pages.flatMap((p) => p.transactions)} today={today} />}
+          {cash && <Month cash={cash.balanceCents} list={list.pages.flatMap((p) => p.transactions)} today={today} health={health} />}
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
           <Decide clubId={clubId} health={health} />
