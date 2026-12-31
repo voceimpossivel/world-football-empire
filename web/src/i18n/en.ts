@@ -1775,7 +1775,7 @@ export const en: Messages = {
   'stadium.flood.once': 'about one flooded match a season',
   'stadium.flood.every': 'about one flooded match every {n} seasons',
   'stadium.pitch.synthetic': 'Switch to artificial turf',
-  'stadium.pitch.synthetic.hint': 'Cheaper upkeep and more show nights. The ball runs differently.',
+  'stadium.pitch.synthetic.hint': 'Cheaper day-to-day upkeep and a few more show nights. The carpet is replaced every 8 years (already counted in the gain), injury risk goes up 10% and some players dislike the surface.',
   'stadium.pitch.grass': 'Go back to natural grass',
   'stadium.pitch.grass.hint': 'Dearer upkeep and fewer show nights.',
   'stadium.work.shut': 'Ready on {day}. Until then there are no matches or shows at the stadium: games move elsewhere.',

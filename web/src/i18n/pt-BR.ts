@@ -1774,7 +1774,7 @@ export const ptBR = {
   'stadium.flood.once': 'cerca de um jogo alagado por temporada',
   'stadium.flood.every': 'cerca de um jogo alagado a cada {n} temporadas',
   'stadium.pitch.synthetic': 'Trocar para gramado sintético',
-  'stadium.pitch.synthetic.hint': 'Manutenção mais barata e mais noites de show. A bola corre de outro jeito.',
+  'stadium.pitch.synthetic.hint': 'Manutenção diária mais barata e um pouco mais de noites de show. O tapete é trocado a cada 8 anos (essa conta já está no ganho), o risco de lesão sobe 10% e parte dos jogadores reclama do piso.',
   'stadium.pitch.grass': 'Voltar para a grama natural',
   'stadium.pitch.grass.hint': 'Manutenção mais cara e menos noites de show.',
   'stadium.work.shut': 'Pronta em {day}. Até lá não há jogo nem show no estádio: os jogos vão para outro.',

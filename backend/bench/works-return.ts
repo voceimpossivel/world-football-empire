@@ -41,7 +41,7 @@ await inTx(db, async (tx) => {
     console.log(`Série ${'ABCD'[tier - 1]}: ${of.length} donos; capacidade mediana ${median(of.map((r) => r.capacity))}; custo mediano ${show(median(of.map((r) => r.costMi)))} mi, ganho ${show(median(of.map((r) => r.gainMi)))} mi/ano`);
     console.log(`  ampliar: todos ${show(median(of.map((r) => r.expand)))} anos; casa pequena para a torcida (${full.length}) ${show(median(full.map((r) => r.expand)))}; casa sobrando (${slack.length}) ${show(median(slack.map((r) => r.expand)))}; serviços ${show(median(of.map((r) => r.services)))}; camarotes ${show(median(of.map((r) => r.boxes)))}`);
   }
-  for (const tier of [3, 4]) for (const k of ['bares', 'camarotes', 'sintetico', 'drenagem']) {
+  for (const tier of [1, 2, 3, 4]) for (const k of ['bares', 'camarotes', 'sintetico', 'drenagem']) {
     const v = rows.filter((r) => r.tier === tier && r.owner).map((r) => ({ games: r.games, x: r.small.find((s) => s?.k === k) })).filter((r) => r.x);
     console.log(`Série ${'ABCD'[tier - 1]} ${k} (${v.length}): custo ${show(median(v.map((r) => r.x!.cost / 1e6)))} mi; ganho por jogo ${median(v.map((r) => Math.round(r.x!.year / r.games)))}; temporadas ${show(median(v.map((r) => (r.x!.year > 0 ? r.x!.cost / r.x!.year : Infinity))))}`);
   }

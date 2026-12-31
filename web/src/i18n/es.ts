@@ -1775,7 +1775,7 @@ export const es: Messages = {
   'stadium.flood.once': 'un partido anegado por temporada, más o menos',
   'stadium.flood.every': 'un partido anegado cada {n} temporadas, más o menos',
   'stadium.pitch.synthetic': 'Cambiar a césped sintético',
-  'stadium.pitch.synthetic.hint': 'Mantenimiento más barato y más noches de espectáculo. El balón corre de otra forma.',
+  'stadium.pitch.synthetic.hint': 'Mantenimiento diario más barato y algunas noches más de espectáculo. El tapete se cambia cada 8 años (ya está en la ganancia), el riesgo de lesión sube un 10% y parte de los jugadores se queja del piso.',
   'stadium.pitch.grass': 'Volver al césped natural',
   'stadium.pitch.grass.hint': 'Mantenimiento más caro y menos noches de espectáculo.',
   'stadium.work.shut': 'Lista el {day}. Hasta entonces no hay partidos ni espectáculos en el estadio: los juegos van a otro.',

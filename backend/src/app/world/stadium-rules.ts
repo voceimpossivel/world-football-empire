@@ -1,5 +1,5 @@
 // Regras de estádio: shows, aluguel e público fora de casa. Funções puras; só contas exatas em qualquer máquina (raiz quadrada é uma delas).
-import { attendance, fanBase, gateMoney, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
+import { attendance, fanBase, gateMoney, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, SYNTHETIC_PITCH, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
 import type { Sectors, ShowKind, WorkKind } from '../../modules/infrastructure/contract.ts';
 
 /** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
@@ -44,9 +44,9 @@ export const STADIUM = {
   /** Serviços: custo de um nível por lugar da casa, dias e parte da casa fechada. */
   serviceCost: 600, smallServiceCost: 100, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
   /** Gramado e drenagem: uma parte fixa e outra por lugar da casa (campo de estádio grande é mais caro de fazer), em reais, e os dias sem jogo. Conferido com a imprensa: sintético de R$ 4 a 12 milhões, em cerca de dois meses. */
-  pitch: { synthetic: { fixed: 3_000_000, seat: 80, days: 60 }, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
+  pitch: { synthetic: SYNTHETIC_PITCH, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
   /** Noites de show a mais em gramado sintético, que não morre debaixo do palco. */
-  syntheticShows: 1.25,
+  syntheticShows: 1.1,
 } as const;
 
 
