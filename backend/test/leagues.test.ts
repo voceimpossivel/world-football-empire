@@ -13,7 +13,7 @@ test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro q
 });
 
 test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum clube do padrão sai', () => {
-  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1349, 72, 2058, 113]);
+  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1348, 72, 2057, 113]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
   assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));
@@ -36,7 +36,7 @@ test('cada sigla sozinha traz o país dela e mais nada, com os clubes anunciados
 test('a copa da Concacaf traz só os clubes que faltam, sem liga nova, e com o Canadá escolhido não repete os canadenses', () => {
   const codes = (p: typeof base): string[] => p.clubs.map((c) => p.countries[c.country]!.code), extra = ['CAN', 'CRC', 'HAI', 'HON', 'JAM'];
   assert.equal(base.concacaf, undefined);
-  for (const [leagues, clubs, canadians] of [[['CONCACAF'], 1361, 3], [['CONCACAF', 'CAN'], 1366, 8]] as const) {
+  for (const [leagues, clubs, canadians] of [[['CONCACAF'], 1360, 3], [['CONCACAF', 'CAN'], 1365, 8]] as const) {
     const p = realUniverse(7, leagues), teams = [...p.concacaf!.fase1, ...p.concacaf!.oitavas];
     assert.deepEqual([p.clubs.length, codes(p).filter((c) => c === 'CAN').length, new Set(teams).size], [clubs, canadians, 27]);
     assert.deepEqual(teams.map((i) => codes(p)[i]!).reduce<Record<string, number>>((o, c) => ({ ...o, [c]: (o[c] ?? 0) + 1 }), {}), { USA: 6, CRC: 3, HON: 3, MEX: 9, CAN: 3, JAM: 2, HAI: 1 });

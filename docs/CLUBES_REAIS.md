@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11382 clubes em 203 países e 529 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11384 clubes em 203 países e 532 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -73,11 +73,11 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Espanha (`ESP`) | 496 | 100 | 78 | 100 | 97 | 95 | La Liga (20); Segunda División (22); Primera Federación (40); Segunda Federación (90); Tercera Federación (324) |
 | Essuatíni (`SWZ`) | 98 | 11 | 10 | 16 | 10 | 8 | Premier League (16); First Division (16, 2026); Super Leagues regionais (68, 2026) |
 | Estados Unidos (`USA`) | 260 | 100 | 55 | 99 | 100 | 76 | Major League Soccer (30); USL Championship (25, 2026); USL League One (17, 2026); MLS Next Pro (30, 2026); USL League Two (158, 2026) |
-| Estônia (`EST`) | 46 | 67 | 58 | 100 | 63 | 78 | Meistriliiga (10); II liiga (16, 2026); Esiliiga (10, 2026); Esiliiga B (10, 2026) |
+| Estônia (`EST`) | 46 | 67 | 58 | 100 | 63 | 78 | Meistriliiga (10); II liiga (16, 2026); Esiliiga (10); Esiliiga (10, 2026); Esiliiga B (10, 2026) |
 | Etiópia (`ETH`) | 18 | 88 | 83 | 100 | 77 | 77 | Premier League (18) |
 | Fiji (`FIJ`) | 20 | 70 | 65 | 60 | 100 | 95 | Premier League (10, 2026); Senior League (10, 2026) |
 | Filipinas (`PHI`) | 10 | 80 | 80 | 100 | 90 | 90 | Philippines Football League (10) |
-| Finlândia (`FIN`) | 34 | 97 | 94 | 100 | 94 | 94 | Veikkausliiga (12); Ykkösliiga (10, 2026); Ykkönen (12, 2026) |
+| Finlândia (`FIN`) | 34 | 97 | 94 | 100 | 94 | 94 | Veikkausliiga (12); Ykkösliiga (10); Ykkösliiga (10, 2026); Ykkönen (12, 2026) |
 | França (`FRA`) | 216 | 95 | 84 | 98 | 75 | 87 | Ligue 1 (18); Ligue 2 (18); Ligue 3 (18); National 1 (49); National 2 (111) |
 | Gabão (`GAB`) | 20 | 75 | 60 | 90 | 50 | 40 | National Foot 1 (14); National Foot 2 (8, 2026) |
 | Gâmbia (`GAM`) | 32 | 34 | 31 | 65 | 31 | 21 | GFA League (16); GFA League Second Division (18, 2026) |
@@ -108,7 +108,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Inglaterra (`ENG`) | 428 | 100 | 100 | 100 | 99 | 92 | Premier League (20); EFL Championship (24); EFL League One (24); EFL League Two (24); National League (24); National League Norte e Sul (48); Northern Premier League, Premier Division (22); Southern League, Premier Division Central (22); Southern League, Premier Division South (22); Isthmian League, Premier Division (22); Northern Premier League, Division One East (22); Northern Premier League, Division One Midlands (22); Northern Premier League, Division One West (22); Southern League, Division One Central (22); Southern League, Division One South (22); Isthmian League, North Division (22); Isthmian League, South Central Division (22); Isthmian League, South East Division (22) |
 | Irã (`IRN`) | 34 | 100 | 100 | 100 | 91 | 91 | Pro League (18); Azadegan League (16) |
 | Iraque (`IRQ`) | 40 | 72 | 72 | 60 | 100 | 97 | Stars League (20); Premier Division League (20) |
-| Irlanda (`IRL`) | 18 | 100 | 100 | 100 | 100 | 100 | Premier Division (10); First Division (10, 2026) |
+| Irlanda (`IRL`) | 20 | 100 | 100 | 100 | 100 | 100 | Premier Division (10); First Division (10); First Division (10, 2026) |
 | Irlanda do Norte (`NIR`) | 28 | 100 | 100 | 100 | 100 | 96 | NIFL Premiership (12); NIFL Championship (16) |
 | Islândia (`ISL`) | 58 | 72 | 60 | 100 | 72 | 67 | Besta deild (12); 1. deild (12); 3. deild (12, 2026); 4. deild (10, 2026); 2. deild (12, 2026) |
 | Israel (`ISR`) | 30 | 100 | 100 | 100 | 100 | 93 | Ligat ha’Al (14); Liga Leumit (16) |
@@ -330,6 +330,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - **Cores.** O par vinha do uniforme desenhado na ficha da Wikipédia, que nos clubes de camisa listrada ou quadriculada só guarda a cor de fundo (o Milan saía preto e branco). Nas três primeiras divisões, manda agora a frase de cores da ficha em francês ou espanhol, e o tom do uniforme fica quando já batia. Quinze clubes que a frase não resolvia foram conferidos um a um na Wikipédia em inglês ou francês (Sunderland, Sheffield United, Estudiantes, Roma, Parma, Venezia, Palermo, Lens, Lorient, Motherwell, América do México, Rio Ave, Rizespor, Eyüpspor e Kocaelispor). O par guarda só duas cores: clube de três perde uma. Quando a fonte dá uma cor só, a segunda é branco, ou preto se a primeira já é branca: uma aproximação.
 
 - **Artigo achado pelo nome.** 219 clubes sem ficha ganharam o artigo certo da Wikipédia procurando pelo título. Só valeu o artigo de clube de futebol do mesmo país: pela Wikidata, ou lendo a abertura do texto quando ela não diz o país. Homônimos de outros países, clubes extintos, equipe feminina e nomes em dúvida ficaram de fora. Vários estádios são o campo comum da ilha ou da cidade, usado por todos os clubes de lá.
+
+- **Murici.** O Murici Futebol Clube foi extinto em 17/11/2025; quem joga a Série D de 2027 é o Murici Sport Clube (antigo Guarany Alagoano, que absorveu o extinto), com o treinador, o elenco, a reputação e o ranking. O antigo fica só no Alagoano de 2025.
 
 ## Acrescentar um país
 
