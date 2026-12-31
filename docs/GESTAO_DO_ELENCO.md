@@ -62,6 +62,8 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra.
 
 As referências vieram dos resumos da busca, não dos textos completos. Dia e jogo não são a mesma medida na última linha.
 
+**Tamanho do elenco.** No profissional, clube de pessoa vai até 40 contratos; clube de IA, até 28. Há clube real que começa com 37, e com o teto único quem o assumisse só contratava ou pegava emprestado depois de cortar, além de perder o excedente na virada. A inscrição de cada campeonato continua limitando quem joga, e o teto de folha continua valendo.
+
 ## Banco
 
 Migrações 0090 a 0099 são desta frente.

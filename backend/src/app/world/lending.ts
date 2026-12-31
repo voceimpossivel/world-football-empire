@@ -7,7 +7,7 @@ import { askLoan, countryWindows, currentWindow, loanRequestsOf, loansOn, record
 import { candidates, pickLineup, rating, SLOTS, type Candidate } from './lineup.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { limit, usualWage, type MarketClub, type MarketPlayer } from './market-rules.ts';
-import { compareText, SQUAD } from './season-plan.ts';
+import { compareText, SQUAD, squadMax } from './season-plan.ts';
 
 /** Empréstimo: o que é comum ao clube de uma pessoa (../loans.ts) e aos clubes da IA, que emprestam entre si aqui. */
 const DAY = 86_400_000;
@@ -37,7 +37,7 @@ export function judge(days: number, owner: MarketClub, p: MarketPlayer, me: Cand
   if (host.country !== owner.country) return 'host_abroad';
   if (host.recovering) return 'host_debt';
   const first = squad.filter((x) => x.category === 'men_first');
-  if (first.length >= SQUAD.men_first.max) return 'host_full';
+  if (first.length >= squadMax('men_first', host.control)) return 'host_full';
   const role = placeIn(p, me, fit);
   if (!role) return 'host_no_place';
   const wage = BigInt(p.wage), usual = BigInt(Math.round(usualWage(squad, 'men_first', p.level, p.seasonAge))), hostPays = usual < wage ? usual : wage;

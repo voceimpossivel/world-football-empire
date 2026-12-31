@@ -163,12 +163,12 @@ export const unfit = (p: MarketPlayer, sellerCountry: string, buyerCountry: stri
 
 export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age';
 /** O que a transferência estragaria nos elencos; nulo se cabe. */
-export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buyerSquad: readonly MarketPlayer[], to: Category): Limit | null {
+export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buyerSquad: readonly MarketPlayer[], to: Category, room = SQUAD[to].max): Limit | null {
   const from = sellerSquad.filter((x) => x.category === p.category), rule = SQUAD[p.category];
   if (from.length <= rule.min) return 'seller.minimum';
   if (p.position === 'GK' && from.filter((x) => x.position === 'GK').length <= rule.keepers) return 'seller.goalkeepers';
   if (p.seasonAge > MAX_AGE[to]) return 'buyer.over_age';
-  return buyerSquad.filter((x) => x.category === to).length >= SQUAD[to].max ? 'buyer.maximum' : null;
+  return buyerSquad.filter((x) => x.category === to).length >= room ? 'buyer.maximum' : null;
 }
 
 // ===== comprador =====
