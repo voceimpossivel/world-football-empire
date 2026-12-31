@@ -78,7 +78,7 @@ function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) 
     <>
       <p>{until}</p>
       {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents) }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
-      {kind !== 'drainage' && BigInt(o.yearCents) > 0n && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t('stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
+      {kind !== 'drainage' && BigInt(o.yearCents) > 0n && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t(paybackYears(o) === 1 ? 'stadium.work.payback.one' : 'stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
     </>
   );
 }

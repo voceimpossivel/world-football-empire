@@ -1853,6 +1853,7 @@ export const en: Messages = {
   'stadium.work.until': 'Ready on {day}, with {closed} seats closed until then.',
   'stadium.work.gain': 'Brings in about {value} more a year, with the new upkeep already counted. This is an estimate.',
   'stadium.work.payback': 'Pays for itself in about {n} years.',
+  'stadium.work.payback.one': 'Pays for itself in about {n} year.',
   'stadium.work.neverPays': 'Would not pay for itself within {n} years with today’s crowds.',
   'stadium.work.noGain': 'The club’s support does not fill these seats today: the works would bring no extra income.',
   'stadium.work.start': 'Start the works',
