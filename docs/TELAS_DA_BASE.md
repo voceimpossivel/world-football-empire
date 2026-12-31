@@ -45,3 +45,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 | Contratos: renovações em risco agrupadas pelo motivo, com o que fazer | testes why, accessibility, market e loan-requests no navegador |
 | Dia a dia: o abatimento do grupo dito uma vez | testes daily, accessibility e season no navegador |
 | Transferências: fichas mais baixas no celular | testes market e accessibility no navegador |
+| Transferências: busca em uma linha por atleta no celular, que abre ao toque | testes market, pre-contracts e accessibility no navegador |

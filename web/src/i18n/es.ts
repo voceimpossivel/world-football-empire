@@ -2750,5 +2750,8 @@ export const es: Messages = {
   'contracts.risk.talk': 'Hablar en el Día a día',
   'contracts.risk.plusHesitant': 'El grupo incluye a los que dudan ({n}).',
   'daily.groupSad': '{n} de {total} están decaídos.',
-  'daily.groupWhy': 'Lo que más pesa: {why}. Abajo solo aparecen los motivos distintos.',
+  'daily.groupWhy': 'Lo que más pesa: {why}.',
+  'transfers.openCard': 'Ver la ficha de {player}',
+  'daily.groupDo': 'Lo que ayuda: ganar, dar minutos a quien espera jugar y usar las charlas de la semana (botón Cuidar) con los más importantes.',
+  'daily.ownWhy': 'También pesa: {why}.',
 };

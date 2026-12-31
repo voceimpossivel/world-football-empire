@@ -2749,7 +2749,10 @@ export const ptBR = {
   'contracts.risk.talk': 'Conversar no Dia a dia',
   'contracts.risk.plusHesitant': 'O grupo soma quem recusa e quem está em dúvida ({n} em dúvida).',
   'daily.groupSad': '{n} dos {total} estão abatidos.',
-  'daily.groupWhy': 'O que mais pesa no grupo: {why}. Nas fichas abaixo, só aparece o motivo de quem tem outro.',
+  'daily.groupWhy': 'O que mais pesa no grupo: {why}.',
+  'transfers.openCard': 'Ver a ficha de {player}',
+  'daily.groupDo': 'O que ajuda: vencer, dar minutos a quem espera jogar e usar as conversas da semana (no botão Cuidar) com os mais importantes.',
+  'daily.ownWhy': 'Também pesa: {why}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

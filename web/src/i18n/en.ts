@@ -2750,5 +2750,8 @@ export const en: Messages = {
   'contracts.risk.talk': 'Talk in Day to day',
   'contracts.risk.plusHesitant': 'This includes those still unsure ({n}).',
   'daily.groupSad': '{n} of {total} are low on morale.',
-  'daily.groupWhy': 'What weighs most: {why}. Below, only different reasons are shown.',
+  'daily.groupWhy': 'What weighs most: {why}.',
+  'transfers.openCard': 'See {player}’s card',
+  'daily.groupDo': 'What helps: winning, giving minutes to those who expect to play, and using this week’s talks (the Care button) with key players.',
+  'daily.ownWhy': 'Also weighs: {why}.',
 };
