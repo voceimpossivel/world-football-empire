@@ -9,5 +9,6 @@ CREATE TABLE matches.gate_report (
   rent_cents bigint NOT NULL CHECK (rent_cents >= 0),
   usual_spectators int NOT NULL CHECK (usual_spectators >= 0),
   usual_revenue_cents bigint NOT NULL CHECK (usual_revenue_cents >= 0),
-  popular int CHECK (popular >= 0), standard int CHECK (standard >= 0), premium int CHECK (premium >= 0), box int CHECK (box >= 0)
+  popular int CHECK (popular >= 0), standard int CHECK (standard >= 0), premium int CHECK (premium >= 0), box int CHECK (box >= 0),
+  popular_seats int, standard_seats int, premium_seats int, box_seats int
 );

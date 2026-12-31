@@ -229,7 +229,10 @@ test('borderô: quem cuida do mandante vê renda, público por setor e o que o p
   await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
   const id = (await db.query<{ id: string }>('SELECT id FROM matches.match WHERE fixture_id = $1', [game.fixtureId])).rows[0]!.id;
   const m = await match(db, me, id), g = m.gate!;
-  assert.equal(g.sectors!.popular + g.sectors!.standard + g.sectors!.premium + g.sectors!.box, m.attendance);
+  const sectors = Object.values(g.sectors!);
+  assert.equal(sectors.reduce((n, x) => n + x.sold, 0), m.attendance);
+  assert.equal(sectors.reduce((n, x) => n + x.seats, 0), g.capacity);
+  assert.ok(sectors.every((x) => x.sold <= x.seats));
   assert.ok(g.pricePercent === 200 && g.usualSpectators > m.attendance!, `preço dobrado afasta: ${m.attendance} de ${g.usualSpectators}`);
   const booked = (await db.query<{ c: string }>(`SELECT e.amount_cents::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id WHERE x.idempotency_key = $1 AND a.code = 'cash'`, [`gate:${id}`])).rows[0]!.c;
   assert.equal(g.revenueCents, booked);

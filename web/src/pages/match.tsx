@@ -261,15 +261,17 @@ function Gate({ match }: { match: Match }) {
     <Panel title={t('gate.title')}>
       <p><strong>{t('gate.crowd', { n: i18n.number(crowd), of: i18n.number(g.capacity), share: i18n.percent(crowd / g.capacity) })}</strong></p>
       <p>{t('gate.revenue', { value: i18n.money(g.revenueCents), price: i18n.money(g.priceCents) })}</p>
-      {g.rentCents !== '0' && <p>{t('gate.rent', { value: i18n.money(g.rentCents), net: i18n.money(String(BigInt(g.revenueCents) - BigInt(g.rentCents))) })}</p>}
+      {g.rentCents !== '0' && <p>{t('gate.rent', { value: i18n.money(g.rentCents) })}</p>}
       {g.pricePercent === 100 ? <p>{t('gate.usualPrice')}</p>
         : <p>{t('gate.price', { percent: i18n.percent(g.pricePercent / 100), n: i18n.number(g.usualSpectators), value: i18n.money(g.usualRevenueCents) })} {t(change < 0n ? 'gate.lost' : 'gate.won', { value: i18n.money(String(change < 0n ? -change : change)) })}</p>}
       {g.sectors ? (
         <table>
-          <thead><tr><th scope="col">{t('gate.sector')}</th><th scope="col" className="num">{t('gate.paying')}</th></tr></thead>
-          <tbody>{(['popular', 'standard', 'premium', 'box'] as const).map((k) => <tr key={k}><th scope="row">{t(`stadium.sector.${k}`)}</th><td className="num">{i18n.number(g.sectors![k])}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">{t('gate.sector')}</th><th scope="col" className="num">{t('gate.paying')}</th><th scope="col" className="num">{t('gate.seats')}</th><th scope="col" className="num">{t('gate.filled')}</th></tr></thead>
+          <tbody>{(['popular', 'standard', 'premium', 'box'] as const).map((k) => { const s = g.sectors![k]; return <tr key={k}><th scope="row">{t(`stadium.sector.${k}`)}</th><td className="num">{i18n.number(s.sold)}</td><td className="num">{i18n.number(s.seats)}</td><td className="num">{s.seats ? i18n.percent(s.sold / s.seats) : '-'}</td></tr>; })}</tbody>
         </table>
       ) : <p className="hint">{t('gate.moved')}</p>}
+      <p><strong>{t('gate.net', { value: i18n.money(String(BigInt(g.revenueCents) - BigInt(g.rentCents))) })}</strong></p>
+      <p><Link to={`/club/${match.home.clubId}/stadium`}>{t('gate.change')}</Link></p>
     </Panel>
   );
 }

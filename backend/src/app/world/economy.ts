@@ -231,12 +231,19 @@ export function gateMoney(g: Gate): number {
   const c = g.home, capacity = c.capacity ?? 0, x = withNewSeats(c, capacity, occupancyOf(g)), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
   return Math.round(base * more * (c.sectors ? filled(c.sectors, capacity, x, c.reputation).money / filled(USUAL_SECTORS, capacity, x, c.reputation).money : 1));
 }
-/** O público do jogo em casa repartido pelos setores; a arquibancada comum fica com o resto da divisão inteira. */
-export function crowdBySector(g: Gate, spectators: number): Record<Sector, number> {
-  const c = g.home, capacity = c.capacity ?? 0, { by, people } = filled(c.sectors ?? USUAL_SECTORS, capacity, withNewSeats(c, capacity, occupancyOf(g)), c.reputation);
-  const of = (k: Sector): number => (people > 0 ? Math.floor(spectators * by[k] / people) : 0);
-  const popular = of('popular'), premium = of('premium'), box = of('box');
-  return { popular, premium, box, standard: spectators - popular - premium - box };
+/**
+ * Lugares e pagantes de cada setor no jogo em casa; a arquibancada comum fica com o resto da divisão inteira.
+ * Setor não vende mais do que tem: o excedente vai para onde ainda há lugar, a começar pelas cadeiras.
+ */
+export function crowdBySector(g: Gate, spectators: number): Record<Sector, { seats: number; sold: number }> {
+  const c = g.home, capacity = c.capacity ?? 0, s = c.sectors ?? USUAL_SECTORS, { by, people } = filled(s, capacity, withNewSeats(c, capacity, occupancyOf(g)), c.reputation);
+  const share = permille(s), seats = {} as Record<Sector, number>, sold = {} as Record<Sector, number>;
+  for (const k of SECTOR_NAMES) seats[k] = Math.floor(capacity * share[k] / 1000);
+  seats.standard += capacity - SECTOR_NAMES.reduce((n, k) => n + seats[k], 0);
+  for (const k of SECTOR_NAMES) sold[k] = Math.min(seats[k], people > 0 ? Math.floor(spectators * by[k] / people) : 0);
+  let left = spectators - SECTOR_NAMES.reduce((n, k) => n + sold[k], 0);
+  for (const k of ['standard', 'popular', 'premium', 'box'] as const) { const more = Math.min(left, seats[k] - sold[k]); sold[k] += more; left -= more; }
+  return { popular: { seats: seats.popular, sold: sold.popular }, standard: { seats: seats.standard, sold: sold.standard }, premium: { seats: seats.premium, sold: sold.premium }, box: { seats: seats.box, sold: sold.box } };
 }
 /** Os últimos cinco jogos pesam mais que a temporada. */
 export const form = (season: { points: number; played: number }, recent: { points: number; played: number }): number | null =>
