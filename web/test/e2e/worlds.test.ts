@@ -121,6 +121,15 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
     await page.locator('.world-bar').waitFor();
   };
   await take(host, 0); await take(friend, 1);
+  // No celular, fora do Início, a faixa é uma linha: abre no toque. E a barra de baixo volta ao último clube, mesmo depois de recarregar.
+  const theirs = friend.url().match(/\/club\/\d+/)?.[0] ?? (await friend.getByRole('navigation').getByRole('link', { name: 'Elenco' }).last().getAttribute('href'))!.replace(/\/squad.*$/, '');
+  await friend.goto(`${s.origin}${theirs}/squad`);
+  await friend.locator('.world-bar.compact .world-line').click();
+  await friend.getByRole('button', { name: /Recolher/ }).click();
+  await friend.locator('.world-bar.compact').waitFor();
+  await friend.goto(`${s.origin}/`);
+  await friend.locator('.world-bar').first().waitFor();
+  assert.ok((await friend.getByRole('navigation').getByRole('link', { name: 'Elenco' }).last().getAttribute('href'))!.startsWith(theirs), 'volta ao último clube usado');
   const day = async () => (await s.db.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [u])).rows[0]!.day, before = await day();
   const go = (page: typeof host) => page.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida/ });
   await shot(host, 'antes');
