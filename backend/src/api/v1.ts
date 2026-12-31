@@ -597,6 +597,8 @@ export const ClubContracts = z.strictObject({
   contracts: z.array(z.strictObject({
     contractId: id, player: athlete, category: category.nullable(), startsOn: day, endsOn: day, wageCentsMonth: cents, endsThisSeason: z.boolean(), injured: z.boolean(),
     severanceCents: cents.nullable(), offersLeft: z.int().min(0),
+    /** O menor salário mensal que ele assinaria hoje numa renovação, e por quantas temporadas (contando a atual). Nulo: não renova. Não gasta proposta. */
+    renewal: z.strictObject({ wageCentsMonth: cents, seasons: z.int().min(2) }).nullable(),
     will: z.enum(['stays', 'hesitant', 'refuses', 'gone']).nullable(), willReason: z.enum(['ambition', 'unhappy', 'outside_offer']).nullable(),
     suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), keepWageCentsMonth: cents.nullable(), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
     // Dono do atleta, se ele está aqui emprestado: quem o recebe não renova, dispensa, muda de equipe nem empresta.
