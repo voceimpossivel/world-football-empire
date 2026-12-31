@@ -75,11 +75,15 @@ function Will({ c }: { c: Contract }) {
   const open = c.will === 'hesitant' || c.will === 'refuses';
   if (!open && !c.suitors.length) return null;
   return (
-    <p className="will" data-will={open ? c.will! : 'courted'}>
-      {open && t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })}
-      {open && <span className="hint"> {c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>}
+    <div className="will" data-will={open ? c.will! : 'courted'}>
+      {open && (
+        <details>
+          <summary>{t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })}</summary>
+          <span className="hint">{c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>
+        </details>
+      )}
       {c.suitors.map((s) => <span key={s.clubId}> {t('contracts.will.suitor', { club: s.name, day: i18n.day(s.decidesOn) })}</span>)}
-    </p>
+    </div>
   );
 }
 
