@@ -139,8 +139,14 @@ async function manage<T>(db: Db, userId: string, clubId: string, permission: str
   });
 }
 
+/** Clube só com o profissional não tem base para investir nem centro de treinamento dela. */
+async function needsYouth(tx: Tx, clubId: string): Promise<void> {
+  if (!(await tx.query(`SELECT 1 FROM clubs.team WHERE club_id = $1 AND category <> 'men_first' LIMIT 1`, [clubId])).rowCount) throw new AppError('team_not_found');
+}
+
 /** Encomenda mais um campo no centro de treinamento. pitches: quantos a pessoa viu prontos. Repetir no mesmo dia não cobra de novo. */
 export const buildPitch = (db: Db, userId: string, clubId: string, p: { pitches: number; costCents: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {
+  await needsYouth(tx, clubId);
   const ground = await groundOf(tx, clubId, day), readyOn = shift(day, GROUND.days);
   if (!ground) throw new AppError('version_conflict');
   if (ground.pitches !== p.pitches) throw new AppError('version_conflict', [`pitches:${ground.pitches}`]);
@@ -162,6 +168,7 @@ export const buildPitch = (db: Db, userId: string, clubId: string, p: { pitches:
 
 /** Vale do primeiro dia do mês seguinte em diante. costCentsMonth é o custo que a pessoa leu. */
 export const setAcademyInvestment = (db: Db, userId: string, clubId: string, p: { level: number; costCentsMonth: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {
+  await needsYouth(tx, clubId);
   const now = await investmentOf(tx, clubId, day), startsOn = monthAfter(day);
   if ((now.next?.level ?? now.level) === p.level) return { ...now, replayed: true };
   const cost = (await academyCosts(tx, universeId, clubId, day))[p.level - 1]!;

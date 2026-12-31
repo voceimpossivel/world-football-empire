@@ -1807,7 +1807,7 @@ export const ptBR = {
   'academy.fate.not_renewed': 'saem no fim do contrato',
   'academy.fate.released': 'são dispensados',
   'academy.none': 'Este clube não tem equipes de base',
-  'academy.noneHint': 'O elenco tem só a equipe principal.',
+  'academy.noneHint': 'O elenco tem só a equipe principal, e o clube não gasta nada com base.',
   'development.title': 'Desenvolvimento',
   'development.level': 'Nível',
   'development.range': 'Aonde a comissão acha que ele chega',
