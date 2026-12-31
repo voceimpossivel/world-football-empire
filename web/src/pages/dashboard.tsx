@@ -119,7 +119,7 @@ export function LoanAsks({ club }: { club: DashClub }) {
 }
 
 /** O que no vestiário ainda espera resposta: pedido de aumento, saída pedida e briga. */
-function useRoomAsks(clubId: string): number {
+export function useRoomAsks(clubId: string): number {
   const d = useQuery('getDressingRoom', { params: { clubId } }, WORLD_REFRESH).data;
   if (!d || (!d.canManage && !d.canLead)) return 0;
   return (d.canManage ? d.raises.filter((r) => r.answerUntil).length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;

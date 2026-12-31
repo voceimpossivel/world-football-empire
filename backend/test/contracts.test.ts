@@ -219,6 +219,19 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   // O teto de salário compara com a régua mostrada, e quem está exatamente no teto entra.
   const cbs = (await freeAgents(db, me, mine, free)).players, wage = (p: { guideWageCentsMonth: string }) => Number(p.guideWageCentsMonth), cap = wage([...cbs].sort((a, b) => wage(a) - wage(b))[cbs.length >> 1]!);
   assert.deepEqual((await freeAgents(db, me, mine, { ...free, maxWageCentsMonth: cap })).players, cbs.filter((p) => wage(p) <= cap));
+  // A ordem pedida vale sobre a lista inteira: página a página sai a mesma sequência, sem repetir nem pular.
+  for (const sort of ['level', 'wage', 'age'] as const) {
+    const whole = (await freeAgents(db, me, mine, { ...free, sort })).players, paged: typeof whole = [];
+    for (let after: string | undefined, n = 0; n < 200; n++) {
+      const got = await freeAgents(db, me, mine, { ...free, sort, after, limit: 3 });
+      paged.push(...got.players);
+      if (!(after = got.nextCursor ?? undefined)) break;
+    }
+    assert.deepEqual(paged.map((p) => p.id), whole.map((p) => p.id), sort);
+    assert.deepEqual(whole.map((p) => p.id).sort(), cbs.map((p) => p.id).sort(), sort);
+    if (sort === 'age') assert.deepEqual(whole.map((p) => p.age), whole.map((p) => p.age).sort((a, b) => a - b));
+    if (sort === 'wage') assert.deepEqual(whole.map(wage), whole.map(wage).sort((a, b) => a - b));
+  }
   const sign = (user: string, club: string, p: { id: string }, wageCentsMonth: string, seasons = 1) => signFreeAgent(db, user, club, { playerId: p.id, wageCentsMonth, seasons, category: 'men_first' });
   await assert.rejects(sign(me, mine, found[0]!, '100000'), code('window_closed'));
   await walkTo(db, u, '2028-01-06');
