@@ -1356,6 +1356,8 @@ export const es: Messages = {
   'fixtures.replay': 'partido extra',
   'live.soon': '{home} x {away} empieza a las {at}.',
   'live.speed': 'El tiempo del partido corre {n} veces más rápido que el reloj.',
+  'live.finish': 'Terminar ahora',
+  'live.finishSure': 'Confirmar fin',
   'live.close': 'Cerrar',
   'live.bar.swap': 'Hacer un cambio',
   'live.bar.tactics': 'Cambiar la táctica',
