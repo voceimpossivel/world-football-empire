@@ -4,7 +4,7 @@ import { ApiError, type FailureCode } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
-import { WORLD_REFRESH } from '../app/me.tsx';
+import { useMe, WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
@@ -19,13 +19,23 @@ type Ask = Loans['requests'][number];
 export const LOAN_AGE = 18;
 export interface Lent { id: string; name: string; contractId: string }
 
+function Opens({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const d = useQuery('getTransfers', { params: { clubId }, query: { limit: '1' } }).data;
+  return d?.window && d.window.opensOn > d.currentDay ? <p>{i18n.t('loan.opensOn', { day: i18n.day(d.window.opensOn) })}</p> : null;
+}
 function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; who: Lent; d: Options; reload: () => Promise<void>; onDone: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const text = useErrorText(), [picked, pick] = useState(''), { busy, error, run, clear } = useAction();
+  const sees = useMe().clubs.find((c) => c.id === clubId)?.permissions.includes('transfers.view');
   // A lista pode ter mudado com o diálogo aberto: vale sempre a última leitura.
   const host = d.clubs.find((x) => x.club.id === picked);
-  if (d.blocked) return <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p></Notice>;
+  if (d.blocked) {
+    const why = <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p></Notice>;
+    // Janela fechada no meio do ano: diz quando abre, para a pessoa saber quando voltar.
+    return d.blocked.code === 'window_closed' && !d.blocked.fields.includes('season_turn') && sees ? <>{why}<Opens clubId={clubId} /></> : why;
+  }
   if (!d.clubs.length) return <Empty title={t('loan.nobody')}><p>{t('loan.nobodyHint')}</p></Empty>;
   const send = async () => {
     const ok = await run(async (call) => {

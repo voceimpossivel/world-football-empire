@@ -3182,4 +3182,5 @@ export const en: Messages = {
   'compare.key': '▲ marks who is better in the row. Overlapping ranges have no winner.',
   'compare.outside': 'Outside your club you only see what scouts estimate: attributes, condition and contract have no data, and wage and value are guides.',
   'compare.positions': 'Different positions: {a} against {b}. What matters changes; the order below is the one for {name}.',
+  'loan.opensOn': 'The window opens on {day}. Come back then to arrange the loan.',
 };

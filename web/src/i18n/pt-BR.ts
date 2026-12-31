@@ -3181,6 +3181,7 @@ export const ptBR = {
   'compare.key': '▲ marca quem é melhor na linha. Faixas que se cruzam não têm vencedor.',
   'compare.outside': 'De fora do clube só se vê o que os observadores estimam: atributos, condição e contrato ficam sem dado, e salário e valor são referências.',
   'compare.positions': 'Posições diferentes: {a} contra {b}. O que pesa muda de uma para outra; a ordem abaixo é a de {name}.',
+  'loan.opensOn': 'A janela abre em {day}. Volte nesse dia para emprestar.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

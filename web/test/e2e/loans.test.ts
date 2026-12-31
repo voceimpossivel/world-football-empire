@@ -85,3 +85,15 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
+
+test('empréstimo com a janela fechada: a tela diz quando ela abre', async (t) => {
+  const s = await world(t, '2027-03-01', { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 22, men_u17: 20 } }), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  for (const [i, role] of ['owner', 'sporting_director'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
+  const man = await s.one(`SELECT p.id::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_first' AND m.period @> '2027-03-01'::date AND p.birth_date < '2000-01-01' ORDER BY p.id LIMIT 1`, [club]);
+  const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await page.goto(`${s.origin}/player/${man}`);
+  await page.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await dialog.getByText(/A janela abre em \d+ de jul\. de 2027/).waitFor();
+  assert.deepEqual(await audit(page, 'emprestar com a janela fechada'), []);
+});
