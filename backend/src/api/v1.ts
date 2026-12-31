@@ -250,6 +250,7 @@ const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().posi
  * Estádio onde o clube joga. home nulo: nenhum estádio conhecido. tenure: owner, dele; concession, administra o de outro; tenant, paga rentPercent da bilheteria.
  * owner nulo: nenhuma fonte diz de quem é. inside: só para quem vê as finanças do clube. netCents: bilheteria de um jogo comum, já sem o aluguel; compara estádios, não prevê jogo.
  */
+const sectorCounts = z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() });
 export const ClubStadium = z.strictObject({
   currentDay: day, canManage: z.boolean(),
   home: z.strictObject({
@@ -278,6 +279,7 @@ export const ClubStadium = z.strictObject({
     games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
     // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.
     sectorPrices: z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() }),
+    recent: z.strictObject({ games: z.int(), sold: sectorCounts, seats: sectorCounts }).nullable(),
     sectorQuotes: z.array(z.strictObject({ sector: z.enum(['popular', 'standard', 'premium', 'box']), options: z.array(z.strictObject({ percent: z.int(), priceCents: cents, crowd: z.int(), seats: z.int(), netCents: cents })) })),
     tickets: z.array(z.strictObject({ kind: z.enum(GAMES), percent: z.int(), options: z.array(z.strictObject({ percent: z.int(), priceCents: cents, crowd: z.int(), netCents: cents })) })),
     usual: z.strictObject({ crowd: z.int(), netCents: cents }),

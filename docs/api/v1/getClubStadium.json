@@ -1279,6 +1279,93 @@
                 ],
                 "additionalProperties": false
               },
+              "recent": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "sold": {
+                        "type": "object",
+                        "properties": {
+                          "popular": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "standard": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "premium": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "box": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "popular",
+                          "standard",
+                          "premium",
+                          "box"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "seats": {
+                        "type": "object",
+                        "properties": {
+                          "popular": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "standard": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "premium": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "box": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "popular",
+                          "standard",
+                          "premium",
+                          "box"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "sold",
+                      "seats"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "sectorQuotes": {
                 "type": "array",
                 "items": {
@@ -1492,6 +1579,7 @@
               "noticeDays",
               "games",
               "sectorPrices",
+              "recent",
               "sectorQuotes",
               "tickets",
               "usual",

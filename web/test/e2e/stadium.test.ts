@@ -154,6 +154,8 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
     await coach.goto(`${s.origin}/club/${tenant}/stadium`);
     const prices = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Preço do ingresso' }) });
     await prices.getByRole('combobox', { name: 'Camarotes' }).waitFor();
+    await prices.getByText(/lugares vazios no/).waitFor();
+    await prices.getByText(/o preço por setor muda pouco|o melhor preço em cada setor rende/).waitFor();
     await coach.setViewportSize({ width: 390, height: 3200 });
     await prices.screenshot({ path: `${SHOTS}/preco-por-setor-celular.png` });
     await coach.goto(`${s.origin}/match/${await s.one('SELECT id::text v FROM matches.match WHERE fixture_id = $1', [home!.id])}`);

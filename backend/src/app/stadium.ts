@@ -4,6 +4,7 @@ import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { balance, earned, lockAccounts, openAccounts, recoveries } from '../modules/finance/contract.ts';
 import { answerShow, GAMES, sectorPricesOf, setSectorPrices, setTicketPrices, ticketPricesOf, USUAL_SECTOR_PRICES, type SectorPercents, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, orderTenancyEnd, tenancyEnds, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
+import { recentSectors } from '../modules/matches/contract.ts';
 import { isNeutral, type Regulation } from '../modules/competitions/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
@@ -92,6 +93,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
       })),
       tickets: pricesOf(gate, (await ticketPricesOf(tx, [clubId])).get(clubId) ?? USUAL_PRICES, (reais) => net(reais, stadium.id)),
       sectorPrices: (await sectorPricesOf(tx, c.universeId)).get(clubId) ?? USUAL_SECTOR_PRICES,
+      recent: await recentSectors(tx, clubId, 3),
       sectorQuotes: sectorQuotes(gate, (await ticketPricesOf(tx, [clubId])).get(clubId)?.league ?? 100, (await sectorPricesOf(tx, c.universeId)).get(clubId) ?? USUAL_SECTOR_PRICES, (reais) => net(reais, stadium.id)),
       usual: { crowd: usual, netCents: net(gateMoney(gate), stadium.id) },
       options: options.map((o) => { const crowd = attendanceAway(gate, o.stadium.capacity, o.distance); return { ...brief(o.stadium), distance: o.distance, rentPercent: rentFor(g, clubId, o.stadium.id) / 10, crowd, netCents: net(crowd * price, o.stadium.id) }; }),

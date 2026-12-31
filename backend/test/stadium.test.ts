@@ -250,6 +250,8 @@ test('borderô: quem cuida do mandante vê renda, público por setor e o que o p
   assert.ok(g.pricePercent === 200 && g.usualSpectators > m.attendance!, `preço dobrado afasta: ${m.attendance} de ${g.usualSpectators}`);
   const booked = (await db.query<{ c: string }>(`SELECT e.amount_cents::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id WHERE x.idempotency_key = $1 AND a.code = 'cash'`, [`gate:${id}`])).rows[0]!.c;
   assert.equal(g.revenueCents, booked);
+  const recent = (await clubStadium(db, me, mine)).inside!.recent!;
+  assert.ok(recent.games >= 1 && recent.games <= 3 && (['popular', 'standard', 'premium', 'box'] as const).every((k) => recent.sold[k] <= recent.seats[k]));
   const other = (await db.query<{ id: string }>(`SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team a ON a.id = f.away_team_id WHERE a.club_id = $1 AND m.status = 'completed' LIMIT 1`, [mine])).rows[0];
   if (other) assert.equal((await match(db, me, other.id)).gate, null);
 });

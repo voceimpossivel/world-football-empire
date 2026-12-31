@@ -264,6 +264,24 @@ function SectorPlan({ clubId, home, canManage, choose }: { clubId: string; home:
   );
 }
 
+/** O que os últimos jogos mostraram e quanto vale mexer, sem prometer o que o preço não entrega. */
+function SectorTip({ inside }: { inside: Inside }) {
+  const { i18n } = useUi(), { t } = i18n, r = inside.recent;
+  const empty = r && (['popular', 'standard', 'premium', 'box'] as const).filter((k) => r.seats[k] > 0).map((k) => ({ k, share: 1 - r.sold[k] / r.seats[k] })).sort((a, b) => b.share - a.share)[0];
+  let now = 0n, best = 0n;
+  for (const { sector, options } of inside.sectorQuotes) {
+    now += BigInt((options.find((o) => o.percent === inside.sectorPrices[sector]) ?? options[0]!).netCents);
+    best += options.reduce((m, o) => (BigInt(o.netCents) > m ? BigInt(o.netCents) : m), 0n);
+  }
+  const gain = now > 0n ? Number(best - now) / Number(now) : 0;
+  return (
+    <>
+      {empty && empty.share >= .2 && <p className="strong">{t(r!.games === 1 ? 'stadium.tickets.empty.one' : 'stadium.tickets.empty', { sector: t(`stadium.sector.${empty.k}`), share: i18n.percent(empty.share), n: r!.games })}</p>}
+      <p>{gain < .03 ? t('stadium.tickets.little') : t('stadium.tickets.worth', { value: i18n.money(String(best - now)) })}</p>
+    </>
+  );
+}
+
 function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside: Inside; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
@@ -296,6 +314,7 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
       })}</ul>
       <h3>{t('stadium.tickets.bySector')}</h3>
       <p className="hint">{t('stadium.tickets.bySectorHint')}</p>
+      <SectorTip inside={inside} />
       <ul className="posts">{inside.sectorQuotes.map(({ sector: k, options }) => {
         const usual = options.find((y) => y.percent === 100)!, o = options.find((y) => y.percent === sectorAt(k)) ?? usual, name = t(`stadium.sector.${k}`);
         const label = (y: typeof o) => `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ` (${i18n.percent(y.percent / 100)})`}`;
