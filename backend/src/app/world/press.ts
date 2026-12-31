@@ -1,3 +1,4 @@
+import { autumnCountries } from './europe-season.ts';
 import type { Tx } from '../../platform/db.ts';
 import type { UniverseClock } from '../../modules/world/contract.ts';
 import { recordNews, type NewNews } from '../../modules/press/contract.ts';
@@ -29,15 +30,23 @@ export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
   return recordNews(tx, u.id, u.day, keyed.map((k) => k.n));
 }
 
-/** Dias sem jogo marcado depois do último para dizer que a agenda acabou: até lá o sorteio de uma fase seguinte já saiu. */
-const QUIET = 7;
-
-/** Só para clube de pessoa: os outros encheriam a imprensa do mundo de centenas de avisos no mesmo dia. */
+/**
+ * No dia em que fecha a fase do último jogo marcado do clube: se ele seguisse adiante, o sorteio deste mesmo dia já teria marcado o próximo.
+ * Só para clube de pessoa: os outros encheriam a imprensa do mundo de centenas de avisos no mesmo dia.
+ */
 async function seasonOver(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
-  const { rows } = await tx.query<{ clubId: string; club: string; season: string }>(
-    `SELECT k.id "clubId", k.name club, to_char($2::date - $3::int, 'YYYY') season FROM clubs.club k JOIN clubs.team t ON t.club_id = k.id AND t.category = 'men_first'
-     WHERE k.universe_id = $1 AND k.control = 'human' AND (SELECT max(d.world_day) FROM calendar.team_day d WHERE d.team_id = t.id) = $2::date - $3::int ORDER BY k.name`, [u.id, u.day, QUIET]);
-  return rows.map((r) => ({ code: 'season_over', importance: 2, category: 'men_first', clubId: r.clubId, params: { club: r.club, season: r.season } }));
+  const { rows } = await tx.query<{ clubId: string; countryId: string; club: string; last: string }>(
+    `SELECT k.id "clubId", k.country_id "countryId", k.name club, x.world_day::text last FROM clubs.club k JOIN clubs.team t ON t.club_id = k.id AND t.category = 'men_first'
+     JOIN LATERAL (SELECT f.edition_id, f.stage, f.world_day FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id WHERE d.team_id = t.id ORDER BY d.world_day DESC LIMIT 1) x ON true
+     WHERE k.universe_id = $1 AND k.control = 'human' AND x.world_day <= $2
+       AND $2::date = (SELECT max(f.world_day) FROM calendar.fixture f WHERE f.edition_id = x.edition_id AND f.stage IS NOT DISTINCT FROM x.stage) ORDER BY k.name`, [u.id, u.day]);
+  if (!rows.length) return [];
+  const autumn = await autumnCountries(tx, u.id);
+  return rows.map((r): NewNews => {
+    const year = Number(r.last.slice(0, 4)), cross = autumn.has(r.countryId), season = cross && r.last.slice(5) > '07' ? year + 1 : year;
+    // Calendário que vira no meio do ano: a temporada leva o ano em que termina, e a seguinte começa nele.
+    return { code: cross ? 'season_over_autumn' : 'season_over', importance: 2, category: 'men_first', clubId: r.clubId, params: { club: r.club, season: String(season), next: String(cross ? season : season + 1) } };
+  });
 }
 
 interface Side { teamId: string; clubId: string; club: string; goals: number }
