@@ -22,6 +22,8 @@ test('comparar no celular: pela ficha com um da casa e do mercado, e pela linha 
   await table.getByText('Salário por mês').waitFor();
   await table.getByText(second.name).waitFor();
   assert.ok(await table.locator('dd[data-best]').count() > 0, 'alguém é melhor em alguma linha');
+  const position = async (id: string) => (await s.db.query<{ p: string }>('SELECT position p FROM players.player WHERE id = $1', [id])).rows[0]!.p;
+  assert.equal(await dialog.getByText('Posições diferentes').count(), (await position(first.id)) === (await position(second.id)) ? 0 : 1);
   const looks = await audit(page, 'comparar 390');
   if (shots) await page.screenshot({ path: `${shots}/comparar-casa.png` });
 

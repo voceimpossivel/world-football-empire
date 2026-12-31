@@ -6,7 +6,7 @@ import { useQuery } from '../app/data.ts';
 import type { Attribute } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { ordered } from './advice.tsx';
-import { Button, Dialog, Field, Select } from './kit.tsx';
+import { Button, Dialog, Field, Notice, Select } from './kit.tsx';
 import './advice.css';
 
 interface Span { low: number; high: number }
@@ -134,6 +134,7 @@ function Table({ a, b }: { a: Side; b: Side }) {
   ];
   return (
     <>
+      {a.position !== b.position && <Notice kind="info"><p>{t('compare.positions', { a: i18n.code('position', a.position), b: i18n.code('position', b.position), name: a.name })}</p></Notice>}
       <dl className="face-off">
         <div className="face-names"><dt><span className="sr">{t('player.attribute')}</span></dt><dd>{a.name}</dd><dd>{b.name}</dd></div>
         {rows.map(([label, show, better]) => <div key={label}><dt>{label}</dt>{([[a, b], [b, a]] as const).map(([x, y]) => <dd key={x.id} data-best={better(x, y) || undefined}>{show(x) ?? '–'}{better(x, y) && <span className="sr"> {t('compare.better')}</span>}</dd>)}</div>)}

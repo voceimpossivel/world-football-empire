@@ -3129,4 +3129,5 @@ export const es: Messages = {
   'compare.better': '(mejor)',
   'compare.key': '▲ marca quién es mejor en la fila. Si los rangos se cruzan no hay ganador.',
   'compare.outside': 'Fuera del club solo se ve lo que estiman los ojeadores: atributos, condición y contrato quedan sin dato, y sueldo y valor son referencias.',
+  'compare.positions': 'Posiciones distintas: {a} contra {b}. Lo que pesa cambia; el orden de abajo es el de {name}.',
 };
