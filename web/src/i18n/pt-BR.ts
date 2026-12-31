@@ -2650,6 +2650,9 @@ export const ptBR = {
   'daily.restRisky': 'Poupar no treino de amanhã quem está em risco ({n})',
   'daily.restRiskyHint': 'Só muda a carga de treino para descanso. Quem joga continua sendo a sua escalação.',
   'daily.rested': 'Descanso no treino de amanhã para {n} atletas.',
+  'daily.who': 'Ver quem são os {n}',
+  'daily.pickCaptain': 'Escolher o capitão',
+  'daily.captainOption': '{player}, liderança {n}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
