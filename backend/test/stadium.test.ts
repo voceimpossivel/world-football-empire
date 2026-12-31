@@ -183,8 +183,8 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
 
 test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a torcida enche', () => {
   const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
-  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 2_812_500_000n });
-  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [3000, 5625, 10_000, 10_000], 'arquibancada de estádio pequeno é mais barata');
+  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 1_500_000_000n });
+  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [1200, 3000, 6000, 6000], 'arquibancada de estádio pequeno é mais barata');
   assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
   assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
@@ -197,7 +197,7 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.equal(wantedUpgrade({ ...club(90, 90_000), services: 3 }, 22, 1, 1e12)?.kind, 'drainage');
   // A obra bem escolhida (torcida bem maior que a casa) se paga; a mal escolhida não.
   const years = (c: ClubEconomy, seats: number) => Number(workPlan(c.capacity!, seats, 1).costCents) / 100 / workReturn(c, seats, 22);
-  for (const [r, n] of [[90, 30_000], [60, 12_000], [45, 6000]] as const) assert.ok(years(club(r, n), 1500) > 3 && years(club(r, n), 1500) < 15, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
+  for (const [r, n] of [[90, 30_000], [60, 12_000], [45, 6000]] as const) assert.ok(years(club(r, n), 1500) > 1.5 && years(club(r, n), 1500) < 9, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
   for (const [r, n] of [[60, 30_000], [45, 20_000]] as const) assert.ok(years(club(r, n), 3000) > 40 || years(club(r, n), 3000) < 0, `casa sobrando ${n}`);
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
@@ -348,7 +348,7 @@ test('regras: nova divisão ocupa o mesmo espaço, custa pelo que entra e fecha 
   assert.equal(Object.values(seats).reduce((a, b) => a + b, 0), 48_000 + p.seats);
   assert.equal(Number(p.costCents), Math.round(((seats.premium - was.premium) * STADIUM.sectorCost.premium + (seats.box - was.box) * STADIUM.sectorCost.box) / 1000) * 100_000);
   const years = Number(p.costCents) / 100 / evolutionReturn(club(85, 48_000), p, 28);
-  assert.ok(years > 5 && years < 18, `paga-se em ${years} anos`);
+  assert.ok(years > 4 && years < 7, `paga-se em ${years} anos`);
   assert.equal(refit(48_000, null, USUAL_SECTORS, 1), null, 'nada muda');
   assert.equal(refit(48_000, { popular: 0, premium: 0, box: 0 }, { popular: 600, premium: 0, box: 0 }, 1), null, 'é demais de uma vez');
   assert.ok(!sectorsAllowed({ popular: 700, premium: 0, box: 0 }) && sectorsAllowed(to));
