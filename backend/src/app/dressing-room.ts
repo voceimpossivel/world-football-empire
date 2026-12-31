@@ -2,12 +2,12 @@ import type { Db, Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
-import { contractsOn } from '../modules/contracts/contract.ts';
+import { contractsOn, dealOn, offersOf, recordOffer, replaceContract } from '../modules/contracts/contract.ts';
 import { openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { exitPromisesOf, promiseExit, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel } from '../modules/squad/contract.ts';
-import { act, manages, type Desk } from './contracts.ts';
+import { answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel } from '../modules/squad/contract.ts';
+import { act, affordable, manages, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { Rng } from './universe/rng.ts';
 import { candidates } from './world/lineup.ts';
@@ -24,7 +24,8 @@ const fineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(
 
 async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
   const [felt, exits, quarrels, aside] = [await unrestOf(tx, [clubId], day), await exitPromisesOf(tx, [clubId], day), await quarrelsOf(tx, [clubId], day, 60), await sidelinedOn(tx, [clubId], shift(day, 1))];
-  const ids = [...new Set([...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
+  const [bursts, raises] = [await outburstsOf(tx, [clubId], day), await raisesOf(tx, [clubId], day, RAISE.shown)];
+  const ids = [...new Set([...bursts.map((b) => b.playerId), ...raises.map((r) => r.playerId), ...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
   const people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, { id: p.id, name: p.name, position: p.position }])), deals = new Map((await contractsOn(tx, clubId, ids, day)).map((c) => [c.playerId, c]));
   const mine = new Set((await tx.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND s.period @> $2::date`, [clubId, day])).rows.map((r) => r.id));
   const canAside = (id: string): boolean => leads(can) && mine.has(id) && !aside.some((a) => a.playerId === id) && aside.length < SIDELINE.perClub;
@@ -35,6 +36,12 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
       const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id);
       return { player: people.get(id)!, stage: f?.stage ?? 'calm' as const, causes: f?.causes ?? [], exitPromisedUntil: exit && exit.until > day ? exit.until : null, sidelinedUntil: a?.until ?? null, canSideline: canAside(id), heat: f?.heat ?? 0 };
     }).sort((a, b) => b.heat - a.heat || (BigInt(a.player.id) < BigInt(b.player.id) ? -1 : 1)).map(({ heat: _, ...x }) => x),
+    outbursts: bursts.filter((b) => mine.has(b.playerId)).map((b) => ({ player: people.get(b.playerId)!, on: b.on, kind: b.kind })),
+    // Só quem ainda é do clube. answerUntil nulo: respondido, ou o prazo passou e valeu como não.
+    raises: raises.filter((r) => mine.has(r.playerId) && wages.has(r.playerId)).map((r) => ({
+      id: r.id, player: people.get(r.playerId)!, on: r.madeOn, reason: r.reason, wageCentsMonth: r.wageCentsMonth, currentCentsMonth: wages.get(r.playerId)!,
+      answerUntil: openRaise(r) ? shift(r.madeOn, RAISE.answer - 1) : null, accepted: r.accepted,
+    })),
     quarrels: quarrels.map((q) => ({
       id: q.id, on: q.happenedOn, kind: q.otherId ? 'teammates' as const : 'coach' as const, answerUntil: open(q) ? shift(q.happenedOn, QUARREL.answer - 1) : null,
       // Só multa quem ainda é do clube. fineCents: quanto sai do salário dele.
@@ -112,3 +119,35 @@ export const setSidelined = (db: Db, userId: string, clubId: string, playerId: s
   await audit(d.tx, userId, 'squad.sideline', `player:${playerId}`, { clubId, on });
   return fresh(d);
 });
+
+
+/**
+ * A resposta ao empresário, uma por pedido. Aceitar troca o salário a partir de amanhã, com o mesmo prazo, dentro dos tetos de uma renovação.
+ * wageCentsMonth é o que a pessoa leu.
+ */
+export const answerRaise = async (db: Db, userId: string, clubId: string, raiseId: string, r: { accept: boolean; wageCentsMonth: string }) => {
+  const who = (await db.query<{ p: string }>('SELECT player_id p FROM squad.raise_request WHERE id = $1 AND club_id = $2', [raiseId, clubId])).rows[0]?.p ?? '0';
+  return act(db, userId, clubId, who, manages, async (d) => {
+    const q = (await raisesOf(d.tx, [clubId], d.day, RAISE.every)).find((x) => x.id === raiseId);
+    if (!q) throw new AppError('invalid_request', ['raise']);
+    if (q.accepted !== null) { if (q.accepted === r.accept) return fresh(d); throw new AppError('version_conflict'); }
+    if (!openRaise(q)) throw new AppError('invalid_request', ['raise']);
+    if (q.wageCentsMonth !== r.wageCentsMonth) throw new AppError('version_conflict');
+    if (r.accept) {
+      const { p, deal } = await own(d, who, (await dealOn(d.tx, who, d.tomorrow))?.id ?? '0');
+      if (BigInt(q.wageCentsMonth) > BigInt(deal.wageCentsMonth)) {
+        await affordable(d, BigInt(deal.wageCentsMonth), BigInt(q.wageCentsMonth));
+        const past = (await offersOf(d.tx, clubId, [who], d.day)).filter((o) => o.kind === 'renewal');
+        if (past.length >= 3) throw new AppError('offer_limit', ['retry_on:next_month']);
+        await recordOffer(d.tx, {
+          universeId: d.universeId, clubId, playerId: who, kind: 'renewal', madeOn: d.day, attempt: past.length + 1, contractId: deal.id, category: p.category,
+          oldWageCentsMonth: deal.wageCentsMonth, wageCentsMonth: q.wageCentsMonth, contractUntil: deal.until, outcome: 'accepted', reason: null, askedWageCentsMonth: null, askedUntil: null,
+        });
+        await replaceContract(d.tx, { universeId: d.universeId, playerId: who, from: clubId, to: clubId, on: d.tomorrow, until: deal.until, wageCentsMonth: q.wageCentsMonth });
+      }
+    }
+    await answerRaiseRow(d.tx, raiseId, d.day, r.accept);
+    await audit(d.tx, userId, 'squad.raise', `player:${who}`, { clubId, accept: r.accept });
+    return fresh(d);
+  });
+};

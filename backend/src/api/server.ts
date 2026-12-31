@@ -192,6 +192,7 @@ export function createApi(deps: Deps): Server {
     promiseExit: ({ auth, params }) => room.letGo(db, auth.userId, params.clubId, params.playerId),
     setSidelined: ({ auth, params, body }) => room.setSidelined(db, auth.userId, params.clubId, params.playerId, body.sidelined),
     answerQuarrel: ({ auth, params, body }) => room.answerQuarrel(db, auth.userId, params.clubId, params.quarrelId, body),
+    answerRaise: ({ auth, params, body }) => room.answerRaise(db, auth.userId, params.clubId, params.raiseId, body),
     getClubLoans: ({ auth, params }) => loans.clubLoans(db, auth.userId, params.clubId),
     getLoanOptions: ({ auth, params }) => loans.loanOptions(db, auth.userId, params.clubId, params.playerId),
     lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
