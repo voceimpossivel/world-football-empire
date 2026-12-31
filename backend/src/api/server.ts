@@ -188,6 +188,8 @@ export function createApi(deps: Deps): Server {
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
     putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
     buildPitch: ({ auth, params, body }) => academy.buildPitch(db, auth.userId, params.clubId, body),
+    openAcademy: ({ auth, params, body }) => academy.openAcademy(db, auth.userId, params.clubId, body),
+    closeAcademy: ({ auth, params }) => academy.shutAcademy(db, auth.userId, params.clubId),
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
