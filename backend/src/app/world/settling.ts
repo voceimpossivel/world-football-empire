@@ -1,4 +1,5 @@
 import type { Db, Tx } from '../../platform/db.ts';
+import { planDays, PREPARATION } from '../../modules/academy/contract.ts';
 import { LIFE, mentorsOf } from '../../modules/squad/contract.ts';
 
 /**
@@ -30,8 +31,11 @@ export async function settlingOn(db: Db | Tx, teamIds: readonly string[], day: s
        WHERE s.team_id = ANY($1::bigint[]) AND s.period @> $2::date AND lower(s.period) > $2::date - $3::int) x
      WHERE x.kind IS NOT NULL ORDER BY x.team, x.player`, [teamIds, day, SETTLING.academy.days, SETTLING.maxAge]);
   const mentored = new Map(rows.length ? (await mentorsOf(db, teamIds, day)).map((m) => [`${m.teamId}:${m.playerId}`, m.days]) : []);
+  // Semana de treino tático adianta o entrosamento de quem chegou.
+  const plans = rows.length ? await planDays(db, teamIds, rows.reduce((min, r) => (r.since < min ? r.since : min), day), day) : new Map<string, never[]>();
   return new Map(rows.flatMap((r) => {
-    const key = `${r.team}:${r.player}`, progress = settled(r.days + LIFE.mentor.settling * Math.min(r.days, mentored.get(key) ?? 0), r.minutes, r.kind), { from } = SETTLING[r.kind];
+    const key = `${r.team}:${r.player}`, tactical = (plans.get(r.team) ?? []).filter((d) => d.day >= r.since && d.focus === 'tactical').length,
+      progress = settled(r.days + PREPARATION.settle * tactical + LIFE.mentor.settling * Math.min(r.days, mentored.get(key) ?? 0), r.minutes, r.kind), { from } = SETTLING[r.kind];
     return progress < 1 ? [[key, { since: r.since, kind: r.kind, progress, ready: from + (1 - from) * progress }] as const] : [];
   }));
 }

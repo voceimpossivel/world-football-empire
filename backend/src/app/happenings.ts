@@ -62,9 +62,12 @@ export async function resultsSince(db: Db | Tx, universeId: string, clubId: stri
 
 /** O jogo da equipe principal que está no ar, ou o último acabado: é por ele que um membro do mundo vê o amigo jogar. */
 export async function clubGames(db: Db | Tx, universeId: string, clubIds: string[]) {
-  const { rows } = await db.query<{ clubId: string; id: string; live: boolean; home: string; away: string; homeScore: number | null; awayScore: number | null }>(
-    `SELECT DISTINCT ON (t.club_id) t.club_id "clubId", m.id, m.status = 'live' live, h.name home, a.name away, m.home_score "homeScore", m.away_score "awayScore"
+  const { rows } = await db.query<{ clubId: string; id: string; live: boolean; home: string; away: string; homeScore: number | null; awayScore: number | null; minutesLeft: number | null }>(
+    `SELECT DISTINCT ON (t.club_id) t.club_id "clubId", m.id, m.status = 'live' live, h.name home, a.name away, m.home_score "homeScore", m.away_score "awayScore",
+       -- Estimativa: os 90 minutos na velocidade de agora, sem contar acréscimos nem prorrogação. Nunca menos de um.
+       CASE WHEN m.status = 'live' THEN greatest(1, ceil((2 * m.half_seconds / coalesce(l.speed, k.speed)::numeric - extract(epoch FROM clock_timestamp() - k.kickoff_at)) / 60))::int END "minutesLeft"
      FROM clubs.team t JOIN calendar.fixture f ON t.id IN (f.home_team_id, f.away_team_id) JOIN matches.match m ON m.fixture_id = f.id LEFT JOIN matches.kickoff k ON k.match_id = m.id
+     LEFT JOIN matches.live l ON l.match_id = m.id
      JOIN clubs.team th ON th.id = f.home_team_id JOIN clubs.club h ON h.id = th.club_id JOIN clubs.team ta ON ta.id = f.away_team_id JOIN clubs.club a ON a.id = ta.club_id
      WHERE f.universe_id = $1 AND t.club_id = ANY($2::bigint[]) AND t.category = 'men_first' AND (m.status = 'completed' AND m.home_score IS NOT NULL OR m.status = 'live' AND k.kickoff_at <= clock_timestamp())
      ORDER BY t.club_id, (m.status = 'live') DESC, f.world_day DESC, m.id DESC`, [universeId, clubIds]);

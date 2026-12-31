@@ -2709,6 +2709,7 @@ export const ptBR = {
   'time.watchGo': 'Assistir',
   'time.teamPlaying': 'Fora do jogo agora; o time está em campo',
   'worlds.myMatch': 'Ir para a sua partida',
+  'time.dayWaits': 'O dia vira quando ele acabar: falta cerca de {n} min.',
   'time.watch': 'Jogando agora: {home} x {away}.',
   'time.played': 'Último jogo: {score}. Ver',
   'time.invite': 'Convidar um amigo',
@@ -2968,6 +2969,7 @@ export const ptBR = {
   'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
   'academy.friendlies': 'Amistosos do sub-20',
   'academy.toPlay': 'a jogar',
+  'academy.allFriendlies': 'Ver os outros amistosos ({n} no total)',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

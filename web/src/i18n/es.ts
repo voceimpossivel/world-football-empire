@@ -2710,6 +2710,7 @@ export const es: Messages = {
   'time.watchGo': 'Mirar',
   'time.teamPlaying': 'Fuera del juego ahora; el equipo está en la cancha',
   'worlds.myMatch': 'Ir a tu partido',
+  'time.dayWaits': 'El día cambia cuando termine: faltan unos {n} min.',
   'time.watch': 'Jugando ahora: {home} - {away}.',
   'time.played': 'Último partido: {score}. Ver',
   'time.invite': 'Invitar a un amigo',
@@ -2969,4 +2970,5 @@ export const es: Messages = {
   'academy.minutesRule': 'Quien juega mejora más. Sin minutos, el juvenil casi solo mantiene lo que tiene.',
   'academy.friendlies': 'Amistosos sub-20',
   'academy.toPlay': 'por jugar',
+  'academy.allFriendlies': 'Ver los demás amistosos ({n} en total)',
 };
