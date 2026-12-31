@@ -80,8 +80,8 @@ function Race({ table, teamId, known, at }: { table: NonNullable<ReturnType<type
   const mine = at(own.position), here = own.position;
   const bad = (z: (typeof known)[number]) => z.tone === 'down' || z.tone === 'risk';
   const fixed = known.filter((z) => z.best === null && z.worst === null);
-  // A faixa boa mais próxima acima, só para quem não está em nenhuma boa; a ruim mais próxima abaixo, só para quem está fora dela.
-  const above = mine.some((z) => !bad(z)) ? undefined : fixed.filter((z) => !bad(z) && z.to < here).sort((a, b) => b.to - a.to)[0];
+  // A faixa boa mais próxima acima; a ruim mais próxima abaixo, só para quem está fora dela.
+  const above = fixed.filter((z) => !bad(z) && z.to < here).sort((a, b) => b.to - a.to)[0];
   const below = mine.some(bad) ? undefined : fixed.filter((z) => bad(z) && z.from > here).sort((a, b) => a.from - b.from)[0];
   const points = (position: number) => table.find((r) => r.position === position)?.points;
   const up = above && points(above.to), down = below && points(below.from);
