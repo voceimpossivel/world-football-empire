@@ -6,6 +6,7 @@ import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Pr
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
 import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, shelve, wageRoom, value, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -174,10 +175,10 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     // Do outro lado: elenco cheio não compra.
     const full = await one(db, `SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [theirs]);
     const youth = (await db.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id JOIN players.player p ON p.id = s.player_id
-      WHERE t.club_id = $1 AND category = 'men_u20' AND s.period @> $2::date + 1 AND p.position <> 'GK' ORDER BY player_id LIMIT 10`, [theirs, day])).rows.map((r) => r.id);
+      WHERE t.club_id = $1 AND category IN ('men_u20', 'men_u17') AND s.period @> $2::date + 1 AND p.position <> 'GK' ORDER BY player_id LIMIT 20`, [theirs, day])).rows.map((r) => r.id);
     await db.query('UPDATE academy.squad_member SET period = daterange(lower(period), $2::date) WHERE player_id = ANY($1)', [youth, day]);
     await db.query('INSERT INTO academy.squad_member (universe_id, team_id, player_id, period) SELECT $1, $2, p, daterange($3::date, NULL) FROM unnest($4::bigint[]) p', [u, full, day, youth]);
-    assert.ok((await photo(db, u)).squads.get(theirs)!.filter((x) => x.category === 'men_first').length >= 30);
+    assert.ok((await photo(db, u)).squads.get(theirs)!.filter((x) => x.category === 'men_first').length >= HUMAN_ROOM); // clube de pessoa cabe até aqui
     await assert.rejects(proposeTransfer(db, other, theirs, offer(of(ai)[2]!)), code('squad_limit', 'buyer.maximum'));
   });
 

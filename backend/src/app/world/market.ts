@@ -15,7 +15,7 @@ import {
   answerOffer, answerPlayer, appraiser, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wantedSize,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
-import { compareText, levelOf, seedOf } from './season-plan.ts';
+import { compareText, levelOf, seedOf, squadMax } from './season-plan.ts';
 
 /** O mercado no dia corrente, em memória. O que se conclui aqui vale nos elencos e contratos a partir de amanhã. */
 export interface Market {
@@ -116,7 +116,7 @@ export type Obstacle = Limit | Unfit | 'no_cash' | 'recovering' | 'player_gone' 
 export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint }): Promise<Obstacle | null> {
   const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
   if (!p || p.clubId !== n.sellerClubId) return 'player_gone';
-  const found = unfit(p, seller.country, buyer.country) ?? limit(p, m.squads.get(seller.id)!, m.squads.get(buyer.id)!, n.toCategory as Category);
+  const found = unfit(p, seller.country, buyer.country) ?? limit(p, m.squads.get(seller.id)!, m.squads.get(buyer.id)!, n.toCategory as Category, squadMax(n.toCategory as Category, buyer.control));
   if (found) return found;
   if (buyer.recovering) return 'recovering';
   await lockAccounts(tx, [buyer.id]);

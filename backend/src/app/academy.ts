@@ -21,7 +21,7 @@ import { insert, reserve } from './universe/save.ts';
 import { academyCosts, pitchPrice } from './world/finance.ts';
 import { marketClubs, marketPlayers, payrollCeiling } from './world/market.ts';
 import { usualWage } from './world/market-rules.ts';
-import { compareText, levelOf, MAX_AGE, SQUAD } from './world/season-plan.ts';
+import { compareText, levelOf, MAX_AGE, SQUAD, squadMax } from './world/season-plan.ts';
 import { drawCandidates, enrol, homeOf, localNames, REACH, TRYOUT } from './world/tryout.ts';
 
 /** Gestão da base por uma pessoa: investimento, peneiras e o retrato de cada jovem. A peneira dos clubes da IA está em world/tryout.ts. */
@@ -105,7 +105,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
     currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
     investment: { level, next, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError })) },
     ground: ground && { ...ground, growth: groundGrowth(ground.pitches), next: ground.pitches >= GROUND.most ? null : { growth: groundGrowth(ground.pitches + 1), costCents: String(pitchPrice(costs)), days: GROUND.days } },
-    teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: SQUAD[t.category].max, level: typical(t.category), played: t.played })),
+    teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: squadMax(t.category, 'human'), level: typical(t.category), played: t.played })),
     players: young.map((r) => {
       const now = levelOf(r, r.position), seen = shown(r, r.position), growth = r.before && seen - shown(r.before, r.position), base = r.category !== 'men_first', until = base ? yearOf(r.birthDate) + MAX_AGE[r.category] : null;
       const played = teams.find((t) => t.id === r.teamId)?.played ?? 0, hurt = injured.has(r.id), same = levels('men_first', r.position);
@@ -247,7 +247,7 @@ export const signCandidate = (db: Db, userId: string, clubId: string, tryoutId: 
   const club = (await marketClubs(tx, universeId, false)).get(clubId)!, squad = await marketPlayers(tx, universeId, day, null, clubId);
   if (club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   const home = homeOf(club, yearOf(day) - yearOf(c.draft.birthDate));
-  if (squad.filter((x) => x.category === home).length >= SQUAD[home].max) throw new AppError('squad_limit', ['to.maximum']);
+  if (squad.filter((x) => x.category === home).length >= squadMax(home, club.control)) throw new AppError('squad_limit', ['to.maximum']);
   if (squad.reduce((n, x) => n + BigInt(x.wage), BigInt(c.wageCentsMonth)) > (await payrollCeiling(tx, clubId))) throw new AppError('payroll_limit', ['wageCentsMonth']);
   const playerId = await enrol(tx, { universeId, seed, day, club, home, candidate: c, until });
   await markSigned(tx, tryoutId, number, playerId, day);
