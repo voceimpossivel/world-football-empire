@@ -146,3 +146,9 @@ Não há número real confiável sobre queixas e brigas para comparar; o julgame
 - Quem força a saída pode ser multado em 10% do salário do mês. Chance de baixar a cabeça por quatro semanas: 20% mais 60% vezes a paciência; senão, a queixa sobe (12, sumindo em 56 dias). Números em `UNREST.play`, `UNREST.fined` e `DISCIPLINE`; todos suposições.
 - Medido (`bench/unrest-lab.ts --press`, 16 clubes, um ano, apertando todo botão sem escalar quem recebeu a promessa): pedidos para sair sobem de 0,4 para 0,9 por clube. Só multando, 0,4 para 0,4. Nenhum botão resolve sozinho.
 - Acompanhamento: o vestiário mostra em quantos jogos ele entrou desde a promessa, quantos faltam da meta, se ainda dá tempo; a duas semanas do prazo o aviso aparece no Início.
+
+## O atleta satisfeito (31/12/2026)
+
+- Titular (espera jogar metade ou mais) que joga o que esperava, sem queixa, de 21 a 33 anos, contrato acabando neste ano ou no próximo e salário na faixa pode pedir para ficar: aceita 5% a mais por até 2 temporadas a mais (`LOYAL`, migração 0117). Quem sonha com clube maior não pede. Sem contraproposta. Recusar ou não responder magoa como um aumento negado.
+- Liderança: satisfeito com perfil de líder (`LEADER.min` 0,6) faz as queixas dos outros crescerem 20% menos. O vestiário mostra até dois.
+- Medido (`bench/unrest-lab.ts`, 16 clubes, um ano), antes e depois: atletas que reclamaram por clube 2,06 e 1,56; querem sair por mês 0,13 e 0,10; pedidos para sair 0,38 e 0,38; brigas entre atletas 0,44 e 0,56; pedidos de salário 1,44 e 1,62 (0,19 para ficar). Só clubes de pessoa. Números são suposições.

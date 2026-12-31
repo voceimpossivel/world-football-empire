@@ -88,6 +88,30 @@
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "leaders": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "position"
+          ],
+          "additionalProperties": false
+        }
+      },
       "players": {
         "type": "array",
         "items": {
@@ -396,8 +420,14 @@
               "type": "string",
               "enum": [
                 "valued",
-                "offer"
+                "offer",
+                "loyal"
               ]
+            },
+            "seasons": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             },
             "wageCentsMonth": {
               "type": "string",
@@ -490,6 +520,7 @@
             "player",
             "on",
             "reason",
+            "seasons",
             "wageCentsMonth",
             "currentCentsMonth",
             "answerUntil",
@@ -650,6 +681,7 @@
       "sidelineDays",
       "exitDays",
       "promiseDays",
+      "leaders",
       "players",
       "outbursts",
       "raises",

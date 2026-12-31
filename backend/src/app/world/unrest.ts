@@ -1,5 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
-import { DISCIPLINE, exitPromisesOf, grow, outburstFinesOf, playPromisesOf, openRaise, OUTBURST, outburstsOf, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf, UNREST } from '../../modules/squad/contract.ts';
+import { DISCIPLINE, exitPromisesOf, grow, outburstFinesOf, playPromisesOf, openRaise, OUTBURST, outburstsOf, LOYAL, LEADER, satisfied, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf, UNREST } from '../../modules/squad/contract.ts';
 import { talksOf } from '../../modules/squad/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { patience, stance } from './ambition.ts';
@@ -38,6 +38,8 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
     let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r)).length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
     // Quem não responde não pode levar um pedido e um incidente toda semana: há um intervalo por clube.
     let pestered = asked.some((r) => r.clubId === c.id && r.days < RAISE.apart), flared = bursts.some((b) => b.clubId === c.id && b.days < OUTBURST.apart);
+    // Do grupo da semana passada: quem está satisfeito e tem perfil de líder segura o vestiário.
+    const led = men.some((p) => { const m = morale.mood(team, p.id); return !!m && (morale.leadership(team, p.id) ?? 0) >= LEADER.min && satisfied(m, before.get(`${c.id}/${p.id}`)?.stage ?? 'calm'); });
     for (const p of men) {
       const key = `${c.id}/${p.id}`, mood = morale.mood(team, p.id), was = before.get(key) ?? null, exit = exits.get(key), promise = promises.get(`${team}/${p.id}`);
       if (!mood) { if (was) await recordUnrest(tx, { ...was, universeId: u.id, week: u.day }); continue; }
@@ -49,12 +51,15 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
         finedDays: fined && !fined.worked ? fined.days : null,
         gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
         paid, raiseDays: denied && !denied.accepted ? Math.max(0, denied.days - (denied.answeredOn ? 0 : RAISE.answer)) : null, ambition: stance(u.seed, year, p, c).reason === 'ambition', sidelined: aside.has(key),
-        exit: exit ? (exit.until > u.day ? 'waiting' : 'broken') : null, calm: patience(u.seed, year, p.key),
+        exit: exit ? (exit.until > u.day ? 'waiting' : 'broken') : null, calm: patience(u.seed, year, p.key), led,
       });
       // O empresário aproveita a valorização ou a proposta de fora, uma vez a cada meio ano. Perto da virada ninguém pede.
-      const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : null;
+      // Sem motivo de dinheiro, o titular satisfeito com contrato acabando oferece ficar. Quem sonha com clube maior não faz isso.
+      const loyal = paid >= UNREST.underpaid && paid <= RAISE.over && Number(p.until.slice(0, 4)) <= year + 1 && p.age >= LOYAL.ages[0] && p.age <= LOYAL.ages[1]
+        && satisfied(mood, now.stage) && stance(u.seed, year, p, c).reason !== 'ambition';
+      const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : loyal ? 'loyal' as const : null;
       if (reason && !pestered && p.age >= 18 && waiting < RAISE.open && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
-        && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(RAISE.chance)) {
+        && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(reason === 'loyal' ? LOYAL.chance : RAISE.chance)) {
         const wage = raiseAsk(reason, p.wage, usualWage(squad, 'men_first', p.level, p.seasonAge), top);
         await recordRaise(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, reason, wageCentsMonth: String(wage) });
         waiting++; done.raises++; pestered = true;

@@ -52,6 +52,6 @@ try {
     "por clube": await rows(`SELECT c.reputation::int fama, (SELECT count(DISTINCT player_id) FROM squad.unrest r WHERE r.club_id = c.id AND stage <> 'calm')::int reclamaram, (SELECT count(DISTINCT player_id) FROM squad.unrest r WHERE r.club_id = c.id AND stage = 'wants_out')::int "pediram para sair",
       (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NOT NULL)::int "brigas entre atletas", (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NULL)::int "com o treinador" ,
       (SELECT count(*)::int FROM squad.outburst b WHERE b.club_id = c.id AND kind = 'slack') "treinos ruins", (SELECT count(*)::int FROM squad.outburst b WHERE b.club_id = c.id AND kind = 'statement') "declarações",
-      (SELECT count(*)::int FROM squad.raise_request p WHERE p.club_id = c.id) "pedidos de aumento" FROM clubs.club c WHERE c.universe_id = ANY($1) AND control = 'human' ORDER BY 1 DESC`),
+      (SELECT count(*)::int FROM squad.raise_request p WHERE p.club_id = c.id) "pedidos de aumento", (SELECT count(*)::int FROM squad.raise_request p WHERE p.club_id = c.id AND reason = 'loyal') "para ficar" FROM clubs.club c WHERE c.universe_id = ANY($1) AND control = 'human' ORDER BY 1 DESC`),
   }, null, 0).replaceAll('},{', '},\n {').replaceAll('],"', '],\n"'));
 } finally { await db.end(); for (const c of cleanups) await c(); }

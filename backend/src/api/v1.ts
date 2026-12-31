@@ -945,14 +945,14 @@ const roomPlayer = { id, name: z.string(), position: z.string() };
 /** O vestiário do profissional. causes: do que mais pesa ao que menos pesa. sidelinedUntil: o primeiro dia em que volta a poder jogar. fineCents: a multa que answerQuarrel espera. */
 export const DressingRoom = z.strictObject({
   clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(), promiseDays: z.int(),
-  players: z.array(z.strictObject({
+  leaders: z.array(z.strictObject(roomPlayer)), players: z.array(z.strictObject({
     player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise', 'fined'])),
     exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
     promisedUntil: day.nullable(), pledge: z.object({ until: day, games: z.number().int(), played: z.number().int(), left: z.number().int(), need: z.number().int() }).strict().nullable(), canPromise: z.boolean(), promiseGoal: z.object({ need: z.number().int(), games: z.number().int() }).strict().nullable(), brokeTrust: z.boolean(),
   })),
   outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']), fineCents: cents.nullable(), fined: z.strictObject({ cents, worked: z.boolean() }).nullable() })),
   raises: z.array(z.strictObject({
-    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(), offer: z.enum(['full', 'middle', 'longer', 'bonus']).nullable(),
+    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer', 'loyal']), seasons: z.number().int(), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(), offer: z.enum(['full', 'middle', 'longer', 'bonus']).nullable(),
     counters: z.array(z.strictObject({ kind: z.enum(['middle', 'longer', 'bonus']), wageCentsMonth: cents, bonusCents: cents.nullable(), seasons: n })),
   })),
   quarrels: z.array(z.strictObject({
