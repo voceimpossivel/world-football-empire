@@ -301,6 +301,11 @@ test('o avanço à mão para quando surge algo que pede decisão, e conta o que 
   await watchAdvance(db, universe);
   await haltOnNews(db, { id: universe });
   assert.notEqual((await me()).goingTo, null, 'sem novidade, segue');
+  // Lesão na base não para o avanço.
+  const kid = await one(db, `SELECT s.player_id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id AND t.category = 'men_u20' JOIN contracts.contract k ON k.player_id = s.player_id AND k.club_id = t.club_id AND k.period @> $2::date WHERE t.club_id = $1 AND s.period @> $2::date LIMIT 1`, [clubs[0], today]);
+  await db.query(`INSERT INTO medical.injury (universe_id, player_id, origin, type, severity, recurrence, injured_on, expected_from, expected_to, heals_on) SELECT $1, $2, 'training', 'muscle_strain', 'moderate', false, $3::date, $3::date + 10, $3::date + 20, $3::date + 15`, [universe, kid, today]);
+  await haltOnNews(db, { id: universe });
+  assert.notEqual((await me()).goingTo, null, 'lesão na base não para');
   await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1`, [clubs[0], today]);
   await haltOnNews(db, { id: universe });
   const w = await me();
