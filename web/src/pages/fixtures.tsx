@@ -93,7 +93,8 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
   const { i18n } = useUi();
   const { t } = i18n;
   const [from, setFrom] = useState(() => monthStart(today));
-  const [team, setTeam] = useState('');
+  // O calendário abre no time principal: com a base junto, o mês vira um amontoado. "Todas" continua a um toque.
+  const [team, setTeam] = useState(() => teams.find((x) => x.category === 'men_first')?.id ?? '');
   const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100', ...(team && { teamId: team }) } }, WORLD_REFRESH);
   const shown = list.pages.flatMap((p) => p.fixtures);
   return (
