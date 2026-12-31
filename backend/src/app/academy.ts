@@ -97,6 +97,13 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
     `SELECT t.id, t.category, (SELECT count(*)::int FROM calendar.fixture f JOIN matches.match g ON g.fixture_id = f.id AND g.status = 'completed'
          WHERE t.id IN (f.home_team_id, f.away_team_id) AND f.world_day BETWEEN make_date($3, 1, 1) AND $2::date) played
      FROM clubs.team t WHERE t.club_id = $1 AND t.closed_on IS NULL AND t.category = ANY($4) ORDER BY array_position($4::text[], t.category)`, [clubId, day, year, CATEGORIES])).rows;
+  const friendlies = (await tx.query<{ day: string; home: boolean; opponent: string; score: number[] | null }>(
+    `SELECT f.world_day::text "day", (f.home_team_id = t.id) home, c.name opponent,
+       CASE WHEN m.home_score IS NULL THEN NULL WHEN f.home_team_id = t.id THEN ARRAY[m.home_score, m.away_score]::int[] ELSE ARRAY[m.away_score, m.home_score]::int[] END score
+     FROM clubs.team t JOIN calendar.fixture f ON f.edition_id IS NULL AND t.id IN (f.home_team_id, f.away_team_id)
+     JOIN clubs.team o ON o.id = CASE WHEN f.home_team_id = t.id THEN f.away_team_id ELSE f.home_team_id END JOIN clubs.club c ON c.id = o.club_id
+     LEFT JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed'
+     WHERE t.club_id = $1 AND t.category = 'men_u20' AND t.closed_on IS NULL AND f.world_day BETWEEN make_date($2, 1, 1) AND make_date($2, 12, 31) ORDER BY f.world_day`, [clubId, year])).rows;
   const young = rows.filter((r) => r.category !== 'men_first' || year - yearOf(r.birthDate) <= 21), ids = young.map((r) => r.id);
   const condition = await conditionsOf(tx, ids), injured = await injuriesOn(tx, ids, day);
   const levels = (of: Category, position?: Position): number[] => rows.filter((r) => r.category === of && (!position || r.position === position)).map((r) => levelOf(r, r.position)).sort((a, b) => b - a);
@@ -104,7 +111,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
   const first = middle(levels('men_first')), u20 = middle(levels('men_u20')), { level, next } = await investmentOf(tx, clubId, day), costs = await academyCosts(tx, c.universeId, clubId, day), ground = await groundOf(tx, clubId, day);
   const academy = await academyState(tx, c.universeId, clubId, day);
   return {
-    ...academy, currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
+    ...academy, friendlies, currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
     investment: { level, next, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError })) },
     ground: ground && { ...ground, growth: groundGrowth(ground.pitches), next: ground.pitches >= GROUND.most ? null : { growth: groundGrowth(ground.pitches + 1), costCents: String(pitchPrice(costs)), days: GROUND.days } },
     teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: squadMax(t.category, 'human'), level: typical(t.category), played: t.played })),
