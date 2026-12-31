@@ -60,6 +60,16 @@ const rimOf = (o: Layout): Vector3[] => o.bowl.parts.flatMap((s, i) => { const p
 
 /** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
 const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
+const bits = (from: CanvasImageSource): Promise<ImageBitmap> => createImageBitmap(from, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+let turns: Promise<boolean> | null = null;
+/** A foto já virada, onde o navegador vira de verdade (os antigos ignoram o pedido e ela sairia de cabeça para baixo). Senão, a própria foto. */
+async function flipped(full: HTMLImageElement): Promise<HTMLImageElement | ImageBitmap> {
+  turns ??= (async () => {
+    const c = document.createElement('canvas'); c.width = 1; c.height = 2; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillRect(0, 1, 1, 1);
+    const b = await bits(c); g.clearRect(0, 0, 1, 2); g.drawImage(b, 0, 0); b.close(); return g.getImageData(0, 0, 1, 1).data[0]! < 128;
+  })().catch(() => false);
+  return (await turns) ? bits(full).catch(() => full) : full;
+}
 
 /** Leva `at` até `to` como uma mola amortecida, que chega sem passar do ponto. */
 const PULL = new Vector3();
@@ -226,12 +236,16 @@ export class Viewer {
   }
   /** Troca as miniaturas do rosto, do gramado e do concreto pelas fotos inteiras. Sem elas a partida segue com as miniaturas. */
   async #sharpen(): Promise<void> {
-    await Promise.all(LATER.map(async (name) => {
-      const full = await picture(name).catch(() => null), t = this.#small[name];
-      if (!full || this.#gone) return;
-      await full.decode().catch(() => {}); if (this.#gone) return;
-      t.dispose(); t.source = new Source(full); t.needsUpdate = true;
-    }));
+    // Já desembrulhada fora da linha do jogo (e virada, porque a placa não vira este formato): subir custa bem menos.
+    const ready = LATER.map(async (name) => { const full = await picture(name).catch(() => null); return full && await flipped(full); });
+    // Uma foto por quadro: subir as três juntas parava o celular por quase meio segundo com a bola rolando.
+    for (const [i, name] of LATER.entries()) {
+      const full = await ready[i]!, t = this.#small[name];
+      if (this.#gone) return;
+      if (!full) continue;
+      t.dispose(); t.source = new Source(full); t.flipY = !('close' in full); t.needsUpdate = true; this.#renderer.initTexture(t);
+      await new Promise<void>((ok) => { setTimeout(ok, 60); });
+    }
   }
   async #fill(): Promise<void> {
     // Vários passos por quadro enquanto couberem em poucos milésimos.
