@@ -2517,6 +2517,8 @@ export const ptBR = {
   'market.noOffers': 'Nenhuma proposta em aberto',
   'market.noOffersHint': 'Procure um atleta e faça a primeira proposta. A resposta aparece aqui.',
   'market.talking': 'Ver a minha proposta',
+  'preview.closed': 'Quem sairia, subiria ou renovaria se ninguém decidisse nada.',
+  'preview.open': 'Ver atleta por atleta',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

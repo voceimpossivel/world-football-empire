@@ -2518,4 +2518,6 @@ export const es: Messages = {
   'market.noOffers': 'Ninguna oferta abierta',
   'market.noOffersHint': 'Busca un jugador y haz la primera oferta. La respuesta aparece aquí.',
   'market.talking': 'Ver mi oferta',
+  'preview.closed': 'Quién se iría, subiría o renovaría si nadie decidiera nada.',
+  'preview.open': 'Ver jugador por jugador',
 };
