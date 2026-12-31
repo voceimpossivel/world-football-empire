@@ -171,7 +171,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} />}
       {n.state === 'open' && !mine(n) && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
       {n.athlete && <p className={n.athlete.interest === 'likely' ? 'hint' : 'hint out'}>{athleteSays(n.athlete)}</p>}
-      {/* Depois da segunda contraproposta, o clube do computador só diz sim ou não. */}
+      {/* Diz em que rodada a conversa está: depois da terceira contraproposta, o clube do computador só diz sim ou não. */}
       {!friend && buying && n.state === 'open' && mine(n) && n.history.filter((h) => h.side === 'seller' && h.kind === 'counter').length > 0 && <p className="hint out">{rounds(n) < 3 ? t('transfers.round', { n: rounds(n) }) : t('transfers.lastWord')}</p>}
       {n.blockedUntil && <p className="hint out">{t(buying ? 'transfers.blocked' : 'transfers.blockedByYou', { club: n.counterpart.name, day: i18n.day(n.blockedUntil) })}</p>}
       <History n={n} />
