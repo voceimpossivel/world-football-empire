@@ -1,0 +1,21 @@
+name: noturno
+# Outras plataformas precisam reproduzir as mesmas partidas de referência. Uma vez por noite, ou à mão, e não a cada envio.
+on:
+  schedule: [{ cron: '23 6 * * *' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  windows-golden:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -S sim-core -B build
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --verbose
+  arm-golden:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./scripts/determinism.sh
