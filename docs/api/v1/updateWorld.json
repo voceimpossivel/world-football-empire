@@ -204,6 +204,9 @@
                   "type": "null"
                 }
               ]
+            },
+            "absent": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -213,7 +216,8 @@
             "you",
             "status",
             "club",
-            "readyUntil"
+            "readyUntil",
+            "absent"
           ],
           "additionalProperties": false
         }

@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
 import {
-  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutDraft, type TryoutFocus,
+  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, TRYOUT_REACH, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutReach, type TryoutDraft, type TryoutFocus,
   seenPotential,
 } from '../modules/academy/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
@@ -21,25 +21,14 @@ import { insert, reserve } from './universe/save.ts';
 import { academyCosts, pitchPrice } from './world/finance.ts';
 import { marketClubs, marketPlayers, payrollCeiling } from './world/market.ts';
 import { usualWage } from './world/market-rules.ts';
-import { compareText, levelOf, MAX_AGE, PRODIGY, rngOf, rookieLevel, seedOf, SQUAD } from './world/season-plan.ts';
-import { tally } from './world/season.ts';
+import { compareText, levelOf, MAX_AGE, SQUAD } from './world/season-plan.ts';
+import { drawCandidates, enrol, homeOf, localNames, REACH, TRYOUT } from './world/tryout.ts';
 
-/** Gestão da base por uma pessoa: investimento, peneiras e o retrato de cada jovem. O clube da IA segue só as regras da virada. */
+/** Gestão da base por uma pessoa: investimento, peneiras e o retrato de cada jovem. A peneira dos clubes da IA está em world/tryout.ts. */
+export { grown, OPEN_DOOR, TRYOUT, walkIn } from './world/tryout.ts';
 const DAY = 86_400_000;
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const yearOf = (day: string): number => Number(day.slice(0, 4));
-
-/** every: dias entre peneiras; open: dias para decidir; group: garotos vistos; signs: quantos o clube pode levar de cada uma. */
-export const TRYOUT = { every: 90, open: 21, group: 12, signs: 3, } as const;
-/** O vínculo de formação começa aos 14 anos completos: quem ainda não fez aniversário no ano nasceu no ano anterior. */
-export const grown = (birthDate: string, day: string): string => (yearOf(day) - yearOf(birthDate) > 14 || birthDate.slice(5) <= day.slice(5) ? birthDate : `${yearOf(birthDate) - 1}${birthDate.slice(4).replace('-02-29', '-02-28')}`);
-/** Quem aparece em uma peneira aberta é, em média, um pouco mais fraco do que a safra que o clube já acompanhava, e a chance de um achado é menor. */
-export const OPEN_DOOR = { below: 4, prodigy: .05 };
-/** Quem bate à porta não sabe do nível do clube: o que a safra dos fortes ganha a mais (rookieLevel) não vale aqui, ou uma peneira deles traria quase sempre alguém melhor do que o sub-20. */
-export const walkIn = (aim: number, age: number): number => rookieLevel(aim, age) - OPEN_DOOR.below - .6 * Math.max(0, aim - 60);
-const FOCUS: Record<TryoutFocus, readonly Position[]> = {
-  any: ['GK', 'CB', 'ST', 'CM', 'RB', 'LW', 'DM', 'LB', 'AM', 'RW', 'ST', 'CB'], goalkeeper: ['GK'], defence: ['CB', 'RB', 'LB', 'CB'], midfield: ['CM', 'DM', 'AM'], attack: ['ST', 'RW', 'LW', 'ST'],
-};
 
 // ===== retrato da base =====
 export const ADVICE = ['promote', 'move_up', 'renew', 'release', 'loan', 'play', 'keep'] as const;
@@ -194,6 +183,11 @@ const ageOn = (birth: string, day: string): number => yearOf(day) - yearOf(birth
 const tryoutView = ({ candidates, ...t }: Tryout, day: string) => ({ ...t, signsLeft: day > t.closesOn ? 0 : TRYOUT.signs - candidates.filter((c) => c.playerId).length, candidates: candidates.map((c) => person(c, t.heldOn)) });
 /** Meio mês do gasto usual da base, seja qual for o investimento. */
 const priceOf = async (tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint> => (await academyCosts(tx, universeId, clubId, day))[USUAL_LEVEL - 1]! / 2n;
+const reachPrice = (regional: bigint, reach: TryoutReach): bigint => regional * REACH[reach].cost / 100n;
+const reaches = async (tx: Tx, universeId: string, clubId: string, day: string) => {
+  const regional = await priceOf(tx, universeId, clubId, day);
+  return TRYOUT_REACH.map((reach) => ({ reach, costCents: String(reachPrice(regional, reach)), group: REACH[reach].group }));
+};
 /** Peneira em dezembro teria de ser decidida antes da virada, que refaz os elencos. */
 const nextOn = (last: string | undefined, day: string): string => {
   const free = last && shift(last, TRYOUT.every) > day ? shift(last, TRYOUT.every) : day;
@@ -207,17 +201,18 @@ export const clubTryouts = (db: Db, userId: string, clubId: string) => snapshot(
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('squad.view')) throw new AppError('forbidden');
   const past = await tryoutsOf(tx, clubId, 4);
-  return { currentDay: c.currentDay, canScout: can.includes('academy.scout'), costCents: String(await priceOf(tx, c.universeId, clubId, c.currentDay)), nextOn: nextOn(past[0]?.heldOn, c.currentDay), tryouts: past.map((t) => tryoutView(t, c.currentDay)) };
+  return { currentDay: c.currentDay, canScout: can.includes('academy.scout'), costCents: String(await priceOf(tx, c.universeId, clubId, c.currentDay)), reaches: await reaches(tx, c.universeId, clubId, c.currentDay), nextOn: nextOn(past[0]?.heldOn, c.currentDay), tryouts: past.map((t) => tryoutView(t, c.currentDay)) };
 });
 
 /** Faz a peneira hoje e devolve quem apareceu. Repetir no mesmo dia devolve a mesma, sem cobrar de novo. */
-export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: TryoutFocus; costCents: string }) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
+export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: TryoutFocus; reach?: TryoutReach | undefined; costCents: string }) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
   const last = (await tryoutsOf(tx, clubId, 1))[0], free = nextOn(last?.heldOn, day);
-  if (last?.heldOn === day && last.focus === p.focus) return { tryout: tryoutView(last, day), replayed: true };
+  const reach = p.reach ?? 'regional';
+  if (last?.heldOn === day && last.focus === p.focus && last.reach === reach) return { tryout: tryoutView(last, day), replayed: true };
   if (free > day) throw new AppError('tryout_limit', [`retry_on:${free}`]);
   const club = (await marketClubs(tx, universeId, false)).get(clubId)!;
   if (!club.teams.has('men_u17')) throw new AppError('team_not_found');
-  const cost = await priceOf(tx, universeId, clubId, day);
+  const cost = reachPrice(await priceOf(tx, universeId, clubId, day), reach);
   if (cost !== BigInt(p.costCents)) throw new AppError('version_conflict', [`cost:${cost}`]);
   if (club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   await openAccounts(tx, [clubId]);
@@ -226,40 +221,13 @@ export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: T
   const paid = await postTransaction(tx, { clubId, worldDay: day, description: 'Peneira da base', idempotencyKey: `tryout:${day}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
   if (paid.replayed) throw new Error(`tryout of club ${clubId} on ${day} was already paid`);
 
-  const { level } = await investmentOf(tx, clubId, day), { scoutError: error, intake } = investmentAt(level), squad = await marketPlayers(tx, universeId, day, null, clubId);
-  const { names, used } = await localNames(tx, universeId, club.country), year = yearOf(day), r = rngOf(seed, `tryout-${day}`, `${club.name}:${p.focus}`), bonus = academyBonus(club.profile), aim = clubLevel(club.reputation, club.profile);
-  // Abaixo de 16 anos é bolsa de formação, não salário de profissional: um achado não custa muito mais do que os colegas.
-  const pay = (home: Category, level: number, age: number, minor: boolean): number => {
-    const usual = usualWage(squad, home, Math.max(1, level), age), mates = squad.filter((x) => x.category === home).map((x) => x.wage);
-    return minor && mates.length ? Math.min(usual, Math.max(WAGE_FLOOR[home] * 100, STIPEND * middle(mates))) : usual;
-  };
-  const candidates = Array.from({ length: TRYOUT.group }, (_, i) => {
-    const position = FOCUS[p.focus][i % FOCUS[p.focus].length]!, age = r.weighted([[14, 3], [15, 4], [16, 3]] as const);
-    const truth = walkIn(aim, age) + bonus + intake + 5.5 * r.gauss() + (r.chance(OPEN_DOOR.prodigy) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
-    const { fullName, birthDate: drawn, foot, heightCm, secondary, attributes, estimate } = draftPlayer(r, { country: 0, club: 0, category: 'men_u17', position, age, level: truth, academy: bonus }, year, names, used);
-    const birthDate = grown(drawn, day);
-    // O observador erra o nível de hoje, e o erro passa inteiro para o palpite de futuro.
-    const miss = error * r.gauss(), seen = levelOf(attributes, position) + miss, scale = shown(attributes, position) - levelOf(attributes, position), clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(n)));
-    const levelLow = clamp(seen + scale - 1.5 * error, 1, 98), potentialLow = clamp(estimate!.low + scale + miss, 1, 97);
-    return {
-      number: i + 1, draft: { fullName, birthDate, foot, heightCm, position, secondary, attributes } satisfies TryoutDraft, levelLow, levelHigh: clamp(seen + scale + 1.5 * error, levelLow + 1, 99),
-      potentialLow, potentialHigh: clamp(estimate!.high + scale + miss, potentialLow + 1, 99), confidence: estimate!.confidence, wageCentsMonth: String(Math.round(pay(homeOf(club, year - yearOf(birthDate)), seen, age, birthDate > `${year - 16}${day.slice(4)}`) / 1000) * 1000),
-    };
-  });
-  const closes = shift(day, TRYOUT.open), last30 = `${year}-12-30`;
-  await recordTryout(tx, universeId, clubId, { heldOn: day, closesOn: closes < last30 ? closes : last30, focus: p.focus, costCents: String(cost) }, candidates);
+  const { level } = await investmentOf(tx, clubId, day), squad = await marketPlayers(tx, universeId, day, null, clubId);
+  const candidates = drawCandidates({ seed, day, club, squad, investment: level, focus: p.focus, reach, ...await localNames(tx, universeId, club.country) });
+  const closes = shift(day, TRYOUT.open), last30 = `${yearOf(day)}-12-30`;
+  await recordTryout(tx, universeId, clubId, { heldOn: day, closesOn: closes < last30 ? closes : last30, focus: p.focus, reach, costCents: String(cost) }, candidates);
   await audit(tx, userId, 'academy.tryout', `club:${clubId}`, { focus: p.focus, costCents: String(cost) });
   return { tryout: tryoutView((await tryoutsOf(tx, clubId, 1))[0]!, day), replayed: false };
 });
-
-async function localNames(tx: Tx, universeId: string, country: string): Promise<{ names: NamePool; used: Set<string> }> {
-  const people = (await tx.query<{ name: string; country: string }>('SELECT full_name name, country_id country FROM players.player WHERE universe_id = $1 ORDER BY id', [universeId])).rows;
-  const local = tally(people.filter((p) => p.country === country).map((p) => p.name));
-  return { names: local.given.length >= 20 && local.family.length >= 20 ? local : tally(people.map((p) => p.name)), used: new Set([...people.map((p) => p.name), ...await tryoutNames(tx, universeId)].map(plain)) };
-}
-
-/** Equipe em que entra um garoto da peneira: o sub-15, se o clube o tem e a idade cabe; senão, o sub-17. */
-const homeOf = (club: { teams: ReadonlyMap<Category, string> }, age: number): Category => (age <= MAX_AGE.men_u15 && club.teams.has('men_u15') ? 'men_u15' : 'men_u17');
 
 /** O garoto entra na base amanhã, com o primeiro contrato: três temporadas, contando a atual, pelo salário mostrado. */
 export const signCandidate = (db: Db, userId: string, clubId: string, tryoutId: string, number: number) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
@@ -274,17 +242,8 @@ export const signCandidate = (db: Db, userId: string, clubId: string, tryoutId: 
   const home = homeOf(club, yearOf(day) - yearOf(c.draft.birthDate));
   if (squad.filter((x) => x.category === home).length >= SQUAD[home].max) throw new AppError('squad_limit', ['to.maximum']);
   if (squad.reduce((n, x) => n + BigInt(x.wage), BigInt(c.wageCentsMonth)) > (await payrollCeiling(tx, clubId))) throw new AppError('payroll_limit', ['wageCentsMonth']);
-  const [playerId] = await reserve(tx, 'players.player', 1), d = c.draft, startsOn = shift(day, 1);
-  await insert(tx, 'players.player', [{
-    id: playerId, universe_id: universeId, country_id: club.country, full_name: d.fullName, birth_date: d.birthDate, gender: 'men', preferred_foot: d.foot, height_cm: d.heightCm, content_origin: 'procedural', position: d.position, secondary_positions: d.secondary,
-  }]);
-  await insert(tx, 'players.attribute_history', [{ player_id: playerId, effective_on: day, ...d.attributes }]);
-  await insert(tx, 'academy.potential_estimate', [{ player_id: playerId, club_id: clubId, estimated_on: day, low: c.potentialLow, high: c.potentialHigh, confidence: c.confidence }]);
-  await createGrowthProfiles(tx, universeId, startsOn, [{ playerId: playerId!, seed: seedOf(seed, 'growth', `${d.fullName}|${d.birthDate}`), goalkeeper: d.position === 'GK' }]);
-  await signContract(tx, { universeId, clubId, playerId: playerId!, on: startsOn, until, wageCentsMonth: c.wageCentsMonth });
-  await movePlayer(tx, { universeId, playerId: playerId!, teamId: club.teams.get(home)!, on: startsOn });
-  await markSigned(tx, tryoutId, number, playerId!, day);
-  await publish(tx, { type: 'players.player_created', version: 1, source: 'players', universeId, data: { playerId, clubId, reason: 'tryout' }, dedupeKey: `player-created:${playerId}` });
+  const playerId = await enrol(tx, { universeId, seed, day, club, home, candidate: c, until });
+  await markSigned(tx, tryoutId, number, playerId, day);
   await audit(tx, userId, 'academy.sign', `player:${playerId}`, { clubId, tryoutId, wageCentsMonth: c.wageCentsMonth });
-  return view(playerId!, false);
+  return view(playerId, false);
 });

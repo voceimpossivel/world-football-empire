@@ -98,6 +98,8 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Primeira Liga da Rússia': { from: '2026-07-11', to: '2027-05-29', resume: '2027-03-06', pause: ['2026-12-07', '2027-03-05'] },
   'Ligue 2 da Tunísia': { from: '2026-09-19', to: '2027-05-09', resume: '2027-01-23', pause: ['2026-12-23', '2027-01-22'], knockout: { semifinal: ['2027-05-16'], final: ['2027-05-22'] } },
   'Segunda Liga da Bulgária': { from: '2026-07-24', to: '2027-05-29', resume: '2027-02-20', pause: ['2026-12-14', '2027-02-19'] },
+  'Thai League 2': { from: '2026-09-04', to: '2027-05-23', knockout: { semifinal: ['2027-05-29', '2027-06-02'], final: ['2027-06-06', '2027-06-12'] } },
+  'Football League da Índia': { from: '2026-10-30', to: '2027-05-30' },
   'Eerste Divisie': { from: '2026-08-07', to: '2027-05-14', winter: true, knockout: { playoff1: ['2027-05-18', '2027-05-22'] } },
 };
 const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {

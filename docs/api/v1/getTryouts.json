@@ -74,6 +74,14 @@
                 "attack"
               ]
             },
+            "reach": {
+              "type": "string",
+              "enum": [
+                "local",
+                "regional",
+                "national"
+              ]
+            },
             "costCents": {
               "type": "string",
               "pattern": "^(0|-?[1-9][0-9]*)$"
@@ -223,9 +231,41 @@
             "heldOn",
             "closesOn",
             "focus",
+            "reach",
             "costCents",
             "signsLeft",
             "candidates"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "reaches": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "reach": {
+              "type": "string",
+              "enum": [
+                "local",
+                "regional",
+                "national"
+              ]
+            },
+            "costCents": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$"
+            },
+            "group": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "reach",
+            "costCents",
+            "group"
           ],
           "additionalProperties": false
         }
@@ -236,7 +276,8 @@
       "canScout",
       "costCents",
       "nextOn",
-      "tryouts"
+      "tryouts",
+      "reaches"
     ],
     "additionalProperties": false
   }
