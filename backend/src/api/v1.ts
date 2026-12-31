@@ -9,7 +9,7 @@ import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
 import { TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
-import { SQUAD_ROLES, TOPICS } from '../modules/squad/contract.ts';
+import { SQUAD_ROLES, TONES, TOPICS } from '../modules/squad/contract.ts';
 import { TERMS_REASONS } from '../modules/transfers/contract.ts';
 import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
 import { MARKET } from '../app/world/market-rules.ts';
@@ -730,6 +730,8 @@ export const NewSquadRole = z.strictObject({ role: z.enum(SQUAD_ROLES) });
 export const NewTalk = z.strictObject({ topic: z.enum(TOPICS) });
 /** Nulo: fica sem mentor. */
 export const NewMentor = z.strictObject({ mentorId: id.nullable() });
+export const NewMeeting = z.strictObject({ tone: z.enum(TONES) });
+const meetingSaid = { tone: z.enum(TONES), reaction: z.enum(['good', 'neutral', 'bad']) };
 export const NewCaptain = z.strictObject({ playerId: id });
 const talkResult = { topic: z.enum(TOPICS), reaction: z.enum(['good', 'neutral', 'bad']), reason: z.enum(['fits', 'not_now', 'too_low', 'going_well', 'bad_day']) };
 /** O que mudou no elenco desde ontem, e por quê. Condição, moral e nota: antes é o retrato de ontem à noite. */
@@ -744,7 +746,7 @@ export const DayReport = z.strictObject({
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), condition: change.nullable(),
     // why: quanto cada parte da moral mudou desde ontem, da que mais mexeu à que menos mexeu.
-    morale: change.extend({ why: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row']), change: z.number() })) }).nullable(),
+    morale: change.extend({ why: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'meeting', 'armband', 'unrest', 'row']), change: z.number() })) }).nullable(),
     injury: z.enum(['new', 'back']).nullable(),
     hurt: z.strictObject({ type: z.enum(['muscle_strain', 'bruise', 'ankle_sprain', 'tendon_overload', 'back_pain', 'knee_ligament', 'fracture', 'head_knock']), severity: z.enum(['mild', 'moderate', 'severe', 'long_term']), expectedFrom: day, expectedTo: day }).nullable(),
     // O último jogo, se foi ontem: condition e morale são as de quando entrou em campo.
@@ -758,6 +760,8 @@ export const SquadLife = z.strictObject({
   // Conversas que a equipe ainda pode ter até renewOn.
   talks: z.strictObject({ left: z.int().min(0), renewOn: day }),
   // chosen false: ninguém escolheu, e o grupo segue o mais indicado. O capitão segura parte da moral coletiva quando ela cai.
+  // Reunião com o elenco todo. low: a equipe rende abaixo do esperado. nextOn nulo: pode hoje.
+  meeting: z.strictObject({ low: z.boolean(), chance: z.strictObject({ support: share, demand: share }), last: z.strictObject({ on: day, ...meetingSaid }).nullable(), nextOn: day.nullable() }),
   captain: z.strictObject({ playerId: id, chosen: z.boolean(), leadership: share, nextChangeOn: day.nullable() }).nullable(),
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), age: z.int(), condition: share.nullable(), injured: z.boolean(),
@@ -773,7 +777,7 @@ export const SquadLife = z.strictObject({
       expectedShare: share.nullable(), playedShare: share.nullable(), games: z.int().min(0),
     }),
     // reasons: as partes da moral, da maior para a menor; a soma pode passar um pouco do total, que tem limites.
-    morale: mood.nullable(), reasons: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row']), effect: z.number() })), leadership: share.nullable(),
+    morale: mood.nullable(), reasons: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'meeting', 'armband', 'unrest', 'row']), effect: z.number() })), leadership: share.nullable(),
     // Garoto que subiu da base e ainda não rende tudo no profissional.
     /** Rende menos por enquanto. academy: subiu da base. signing: chegou de fora. */
     settling: z.strictObject({ since: day, kind: z.enum(['academy', 'signing']), percent: pct }).nullable(),
@@ -787,6 +791,7 @@ export const SquadLife = z.strictObject({
     talk: z.strictObject({ last: z.strictObject({ on: day, ...talkResult }).nullable(), nextOn: day.nullable(), prefers: z.enum(TOPICS).nullable() }),
   })),
 });
+export const MeetingResult = z.strictObject({ ...meetingSaid, replayed: z.boolean(), squad: SquadLife });
 export const TalkResult = z.strictObject({ playerId: id, ...talkResult, replayed: z.boolean(), squad: SquadLife });
 /** growth da opção: multiplicador da evolução semanal da base. intake: pontos de nível somados à nova geração. scoutError: erro típico, em pontos, de quem avalia uma peneira. */
 const investmentLevel = z.int().min(1).max(5);
@@ -935,6 +940,7 @@ export const routes = {
   getSquadLife: route('GET', '/v1/teams/{teamId}/squad-life', 200, TeamParams, null, SquadLife),
   putAthleteTraining: route('PUT', '/v1/teams/{teamId}/players/{playerId}/training', 200, TeamPlayerParams, NewAthleteTraining, SquadLife),
   putSquadRole: route('PUT', '/v1/teams/{teamId}/players/{playerId}/role', 200, TeamPlayerParams, NewSquadRole, SquadLife),
+  holdSquadMeeting: route('POST', '/v1/teams/{teamId}/meetings', 200, TeamParams, NewMeeting, MeetingResult),
   talkToPlayer: route('POST', '/v1/teams/{teamId}/players/{playerId}/talks', 200, TeamPlayerParams, NewTalk, TalkResult),
   putMentor: route('PUT', '/v1/teams/{teamId}/players/{playerId}/mentor', 200, TeamPlayerParams, NewMentor, SquadLife),
   putCaptain: route('PUT', '/v1/teams/{teamId}/captain', 200, TeamParams, NewCaptain, SquadLife),
