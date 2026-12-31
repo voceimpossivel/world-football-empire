@@ -163,7 +163,7 @@ test('só o resultado: no dia do jogo, o mundo joga na hora e fecha o dia, sem p
   assert.ok(await playResultsFirst(db, u, (tx, clock) => resultOnlyClubs(tx, clock.id, clock.day)) >= 1);
   w = (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
   assert.equal(await today(db, u), before);
-  assert.ok(w.closing.mine && w.closing.played >= 1 && w.closing.played <= w.closing.total, 'placar do meu jogo com o dia fechando');
+  assert.ok(w.closing.locked && w.closing.mine && w.closing.played >= 1 && w.closing.played <= w.closing.total, 'placar do meu jogo com o dia fechando');
   const early = w.closing.mine;
   assert.equal(await stepUniverse(db, u), 'closed');
   assert.ok((await today(db, u)) > before);
@@ -186,6 +186,7 @@ test('terminar agora: no solo, a partida ao vivo é jogada até o fim na hora e 
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.equal(await stepUniverse(db, u), 'waiting');
   const match = await one<string>(db, 'SELECT match_id::text FROM matches.kickoff');
+  assert.equal((await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0].closing.locked, false, 'esperar a partida ao vivo não tranca o clube');
   assert.deepEqual(failure(await as('ana', 'POST', `/v1/matches/${match}/finish`)), [404, 'match_not_found'], 'de fora, a partida não existe');
   assert.deepEqual(failure(await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })), [404, 'match_not_found']);
   const booked = await one<number>(db, 'SELECT speed FROM matches.kickoff WHERE match_id = $1', [match]);
@@ -527,4 +528,28 @@ test('no dia de jogo, um toque dá o resultado e segue até o próximo jogo', as
   for (let n = 0; n < 60 && (await today(db, u)) < next; n++) await stepUniverse(db, u);
   assert.equal(await today(db, u), next, 'chegou ao próximo jogo sem outro toque');
   assert.equal(await one<number>(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND t.category = 'men_first' AND f.world_day = $2::date AND m.status = 'completed'`, [clubs[0], first]), 1);
+});
+
+test('entre amigos, enquanto o dia fecha ninguém decide no clube nem pede outro avanço; depois volta tudo', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  const both = (to: string | null, live = false) => Promise.all(['ana', 'coach0'].map((who) => as(who, 'PUT', `${world}/ready`, { to, live })));
+  for (let n = 0; n < 60 && !(await of('ana')).matchToday; n++) { await both('day'); await stepUniverse(db, u); }
+  const before = await today(db, u);
+  await both('day');
+  assert.ok(await playResultsFirst(db, u, (tx, clock) => resultOnlyClubs(tx, clock.id, clock.day)) >= 1);
+  // As duas agem no mesmo instante, com o placar de uma já na tela.
+  const acts = await Promise.all([
+    as('ana', 'DELETE', `/v1/clubs/${clubs[0]}/claim`), as('coach0', 'DELETE', `/v1/clubs/${clubs[1]}/claim`),
+    as('ana', 'PUT', `${world}/ready`, { to: 'match' }), as('coach0', 'PUT', `${world}/ready`, { to: 'day' }),
+  ]);
+  assert.deepEqual(acts.map(failure), Array(4).fill([409, 'day_closing']));
+  assert.equal((await as('nobody', 'DELETE', `/v1/clubs/${clubs[0]}/claim`)).body['code'] === 'day_closing', false, 'de fora, nada muda');
+  assert.equal(await stepUniverse(db, u), 'closed');
+  assert.ok((await today(db, u)) > before);
+  assert.equal((await of('ana')).closing, null);
+  assert.equal((await as('coach0', 'DELETE', `/v1/clubs/${clubs[1]}/claim`)).status, 204);
 });

@@ -31,16 +31,36 @@ async function matchDays(tx: Tx, clubId: string, today: string): Promise<{ match
 }
 
 /**
- * O dia que está fechando: há jogo de hoje criado e o dia ainda não virou. O placar do meu clube já vale; tabela, lesões, cartões, cansaço e dinheiro
- * só depois que o dia vira.
+ * O mundo à mão está calculando o dia: ele foi aberto, ou o jogo de quem pediu só o resultado já saiu e o resto vem atrás. Esperar uma partida ao
+ * vivo não conta, e um dia que falhou também não: ninguém fica preso.
  */
+async function dayLocked(db: Db | Tx, universeId: string): Promise<boolean> {
+  return (await db.query<{ locked: boolean }>(
+    `SELECT p.by_hand AND p.failures = 0 AND (p.opened_day IS NOT DISTINCT FROM u.current_day
+         OR coalesce(p.go_until > u.current_day, false) AND EXISTS (SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id WHERE f.universe_id = u.id AND f.world_day = u.current_day))
+       AND NOT EXISTS (SELECT 1 FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN matches.kickoff k ON k.match_id = m.id
+         WHERE f.universe_id = u.id AND f.world_day = u.current_day AND m.status = 'live') locked
+     FROM world.pace p JOIN world.universe u ON u.id = p.universe_id WHERE p.universe_id = $1`, [universeId])).rows[0]?.locked ?? false;
+}
+
+/** Recusa a ação de quem joga neste mundo enquanto o dia fecha. Quem não joga nele recebe a resposta de sempre. */
+export async function refuseWhileClosing(db: Db, userId: string, at: { clubId?: string; teamId?: string; universeId?: string }): Promise<void> {
+  const universeId = (await db.query<{ id: string }>(
+    `SELECT u.id FROM world.universe u WHERE u.id = coalesce($2::bigint, (SELECT c.universe_id FROM clubs.club c
+       WHERE c.id = coalesce($3::bigint, (SELECT t.club_id FROM clubs.team t WHERE t.id = $4::bigint))))
+       AND EXISTS (SELECT 1 FROM permissions.world_member w WHERE w.universe_id = u.id AND w.user_id = $1)`, [userId, at.universeId ?? null, at.clubId ?? null, at.teamId ?? null])).rows[0]?.id;
+  if (universeId && await dayLocked(db, universeId)) throw new AppError('day_closing');
+}
+
+/** O dia que está fechando. O placar do meu clube já vale; tabela, lesões, cartões, cansaço e dinheiro só depois que o dia vira. */
 async function closingDay(tx: Tx, universeId: string, today: string, clubId: string | undefined) {
   const r = (await tx.query<{ total: number; started: number; played: number }>(
     `SELECT count(*)::int total, count(m.id)::int started, count(*) FILTER (WHERE m.status = 'completed')::int played
      FROM calendar.fixture f LEFT JOIN matches.match m ON m.fixture_id = f.id WHERE f.universe_id = $1 AND f.world_day = $2`, [universeId, today])).rows[0]!;
-  if (!r.started) return null;
+  const locked = await dayLocked(tx, universeId);
+  if (!r.started && !locked) return null;
   const mine = clubId ? (await resultsSince(tx, universeId, clubId, today))[0] : undefined;
-  return { played: r.played, total: r.total, mine: mine ? { id: mine.id, home: mine.home, away: mine.away, homeScore: mine.homeScore, awayScore: mine.awayScore, outcome: mine.outcome, competition: mine.competition } : null };
+  return { locked, played: r.played, total: r.total, mine: mine ? { id: mine.id, home: mine.home, away: mine.away, homeScore: mine.homeScore, awayScore: mine.awayScore, outcome: mine.outcome, competition: mine.competition } : null };
 }
 
 async function view(tx: Tx, userId: string, w: PrivateWorld) {

@@ -2827,6 +2827,7 @@ export const es: Messages = {
   'error.world_invite_not_found': "Esta invitación ya no es válida.",
   'error.world_limit': "No se puede crear otro mundo ahora: se alcanzó un límite.",
   'error.world_full': "Este mundo está lleno.",
+  'error.day_closing': "El día se está cerrando. Inténtalo de nuevo cuando cambie.",
   'error.not_your_pace': "Solo los dueños de clubes avanzan el día, y solo en un mundo sin horario.",
   'ops.action.worlds.update': "Cambió la configuración de su mundo",
   'ops.action.worlds.invite_opened': "Creó una invitación al mundo",

@@ -552,6 +552,9 @@
           {
             "type": "object",
             "properties": {
+              "locked": {
+                "type": "boolean"
+              },
               "played": {
                 "type": "integer",
                 "minimum": 0,
@@ -620,6 +623,7 @@
               }
             },
             "required": [
+              "locked",
               "played",
               "total",
               "mine"
