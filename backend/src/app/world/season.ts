@@ -294,7 +294,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     }
     // País com divisões em fases não tem liga profissional de pontos corridos, e a copa é aberta logo abaixo.
     const made = staged !== null ? [] : await openNextSeason(tx, {
-      universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow,
+      universeId, countryId: g.country, category: g.category, season: g.season, nextSeason, follow, ...(youth.length ? { cup: youth } : {}),
       drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:${g.category}:${nextSeason}`)),
       from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}`, minRestDays: WINDOW.minRestDays,
     });

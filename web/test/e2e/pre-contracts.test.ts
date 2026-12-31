@@ -110,10 +110,11 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   }
   assert.ok(found, 'a busca oferece o pré-contrato');
   const card = page.locator('.market .card', { hasText: found }).first();
+  await card.getByRole('button', { name: `Ver a ficha de ${found}` }).click();
   await card.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/busca-fim-de-contrato.png` });
   looks.push(...await audit(page, 'busca 360'));
-  await sign.first().click();
+  await card.locator('.btn.primary', { hasText: 'Assinar para janeiro' }).click();
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
   await toast(page).getByText(/decide em/).or(dialog.locator('.notice')).first().waitFor();
   await page.goto(`${s.origin}/club/${club}`);

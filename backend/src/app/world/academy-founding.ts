@@ -15,7 +15,7 @@ const AGES = [[16, 3], [17, 5], [18, 6], [19, 4]] as const;
 /** O que a pessoa lê antes de decidir, por ano: salário mínimo do sub-20 e um quarto da despesa de uma base inteira. */
 export async function academyState(tx: Tx, universeId: string, clubId: string, day: string) {
   const teams = (await tx.query<{ category: string; closed: string | null }>(
-    `SELECT category, closed_on::text closed FROM clubs.team WHERE club_id = $1 AND category <> 'men_first'`, [clubId])).rows;
+    `SELECT category, closed_on::text closed FROM clubs.team WHERE club_id = $1 AND category <> 'men_first' ORDER BY closed_on DESC NULLS LAST, id`, [clubId])).rows;
   const open = teams.filter((t) => !t.closed);
   // Só se fecha a base enxuta: um sub-20 sozinho.
   if (open.length) return { offer: null, closable: open.length === 1 && open[0]!.category === 'men_u20' };

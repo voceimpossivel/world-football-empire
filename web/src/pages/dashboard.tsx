@@ -95,9 +95,13 @@ export function EndingContracts({ club }: { club: DashClub }) {
   if (!d?.canManage || d.currentDay < addDays(d.turnsOn, -WARN)) return null;
   const wage = (p: (typeof d.players)[number]) => Number(p.contract?.wageCentsMonth ?? 0);
   const going = d.players.filter((p) => p.outcome === 'not_renewed' && p.category === 'men_first').sort((a, b) => wage(b) - wage(a));
-  if (!going.length) return null;
+  // Para completar o mínimo, o clube renova sozinho na virada quem ninguém decidiu: a pessoa sabe antes.
+  const kept = d.players.filter((p) => p.outcome === 'renewed' && p.reason === 'minimum_squad' && p.category === 'men_first').map((p) => p.player.name);
+  if (!going.length && !kept.length) return null;
+  const alone = kept.length ? <p>{t('dash.autoRenew', { day: day(d.turnsOn), names: names(kept.length > NAMED ? [...kept.slice(0, NAMED), t('dash.more', { n: kept.length - NAMED })] : kept) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.autoRenewGo')}</Link></p> : null;
+  if (!going.length) return <Notice kind="info">{alone}</Notice>;
   const shown = going.slice(0, NAMED).map((p) => p.player.name), more = going.length - shown.length;
-  return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p></Notice>;
+  return <Notice kind="info"><p>{t('dash.ending', { club: club.name, day: day(d.turnsOn), names: names(more ? [...shown, t('dash.more', { n: more })] : shown) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p>{alone}</Notice>;
 }
 
 /** Pedido de empréstimo tem prazo e ainda não vira notícia: sem este aviso, venceria sem ninguém ver. */
@@ -115,7 +119,7 @@ export function LoanAsks({ club }: { club: DashClub }) {
 }
 
 /** O que no vestiário ainda espera resposta: pedido de aumento, saída pedida e briga. */
-function useRoomAsks(clubId: string): number {
+export function useRoomAsks(clubId: string): number {
   const d = useQuery('getDressingRoom', { params: { clubId } }, WORLD_REFRESH).data;
   if (!d || (!d.canManage && !d.canLead)) return 0;
   return (d.canManage ? d.raises.filter((r) => r.answerUntil).length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;

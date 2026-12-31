@@ -42,3 +42,9 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 - Nos jogos de antes da contagem não há finalizações, passes, desarmes nem nota; a tela diz em quantos jogos cada média foi medida.
 - O número de campos de muitos centros é suposto, e a tela avisa.
 | Treino: quem está sobrecarregado, com o descanso a um toque; cada foco em uma linha | testes resilience, world, accessibility, season e daily no navegador |
+| Contratos: renovações em risco agrupadas pelo motivo, com o que fazer | testes why, accessibility, market e loan-requests no navegador |
+| Dia a dia: o abatimento do grupo dito uma vez | testes daily, accessibility e season no navegador |
+| Transferências: fichas mais baixas no celular | testes market e accessibility no navegador |
+| Transferências: busca em uma linha por atleta no celular, que abre ao toque | testes market, pre-contracts e accessibility no navegador |
+| Contratos: quem pode sair este ano no alto; empréstimo diz quanto a folha economiza | testes why, loan-requests, loans, market e accessibility no navegador |
+| Transferências: valor de referência na linha da busca | testes market, pre-contracts, why e accessibility no navegador |

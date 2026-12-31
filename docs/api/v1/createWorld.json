@@ -55,6 +55,9 @@
         "type": "integer",
         "minimum": 1,
         "maximum": 20
+      },
+      "summaryMatches": {
+        "type": "boolean"
       }
     },
     "required": [
