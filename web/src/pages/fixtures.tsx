@@ -56,10 +56,15 @@ export function NextUp({ club, f }: { club: ClubLook; f: Fixture }) {
   );
 }
 
-/** Na tela inicial, um por clube. Os jogos já encerrados de hoje não são o próximo; cada equipe joga no máximo um por dia. */
+/** O próximo compromisso do time principal; a base só entra em destaque quando o principal não tem jogo à vista. Encerrados de hoje não contam. */
+export const nextGame = (list: readonly Fixture[] | undefined): Fixture | undefined => { const open = list?.filter((x) => !ended(x)); return open?.find((x) => x.category === 'men_first') ?? open?.[0]; };
+/** Jogos pedidos para achar o do principal: a base tem três equipes e pode encher vários dias antes dele. */
+export const NEXT_SEARCH = '30';
+
+/** Na tela inicial, um por clube; cada equipe joga no máximo um por dia. */
 export function NextOf({ club }: { club: ClubLook & { id: string; currentDay: string } }) {
-  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((x) => !ended(x));
-  return f ? <NextUp club={club} f={f} /> : null;
+  const next = nextGame(useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: NEXT_SEARCH } }, WORLD_REFRESH).data?.fixtures);
+  return next ? <NextUp club={club} f={next} /> : null;
 }
 
 const PER_DAY = 2;

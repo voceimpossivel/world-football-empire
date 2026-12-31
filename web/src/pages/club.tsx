@@ -16,7 +16,7 @@ import { DailySection } from './daily.tsx';
 import { DayNews } from './day-report.tsx';
 import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks, Pulse, RoomAsks } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
-import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
+import { FixtureList, FixturesSection, NextOf, ended, NEXT_SEARCH, nextGame } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
@@ -38,9 +38,9 @@ function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };
   // No dia corrente há jogos já encerrados e outros por jogar: cada um vai para a sua lista.
-  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + 1 + club.teams.length) } }, WORLD_REFRESH);
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: NEXT_SEARCH } }, WORLD_REFRESH);
   const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: today, limit: '100' } }, WORLD_REFRESH);
-  const games = next.data?.fixtures.filter((f) => !ended(f)), /** O primeiro já está em cena, acima. */ ahead = games?.slice(games.length > 1 ? 1 : 0, SHOWN + 1);
+  const games = next.data?.fixtures.filter((f) => !ended(f)), featured = nextGame(games), /** O que está em cena, acima, não se repete. */ ahead = games?.filter((f) => f !== featured || games.length === 1).slice(0, SHOWN);
   return (
     <>
       <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
