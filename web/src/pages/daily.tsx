@@ -215,7 +215,7 @@ export function RestRisky({ life, reload }: { life: Life; reload: () => Promise<
   const { i18n: { t }, say } = useUi();
   const { busy, error, run } = useAction();
   const due = life.players.filter((p) => risky(p) && !p.injured && p.training.tomorrow.load !== 'rest');
-  // O descanso não vence sozinho: quem a pessoa esquece lá para de treinar e cai.
+  // Quem descansa não treina; o servidor devolve ao treino com 95% de condição ou em 7 dias, e daqui dá para devolver antes.
   const resting = life.players.filter((p) => !p.injured && p.training.tomorrow.load === 'rest');
   if (!life.canTrain || (!due.length && !resting.length)) return null;
   const set = async (who: typeof due, load: 'rest' | 'auto', done: string) => {
