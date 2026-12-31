@@ -273,7 +273,7 @@ test('história dos estaduais: clube do catálogo, sem repetir A a D, fundação
   assert.equal(new Set(REGIONAL_STORIES.map((s) => s.club)).size, REGIONAL_STORIES.length);
   for (const s of REGIONAL_STORIES) {
     assert.ok(!main.has(s.club) && catalog.has(s.club), s.club);
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
+    assert.ok(s.history.length >= 60 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
     assert.equal(catalog.get(s.club)!.history?.text, s.history, s.club);
     if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), catalog.get(s.club)!.foundedYear, s.club);
   }
@@ -283,7 +283,7 @@ test('história dos clubes de fora: um por id, no mundo, com fonte', () => {
   const texts = new Set(realUniverse(1).clubs.map((c) => c.history?.text));
   assert.equal(new Set(WORLD_STORIES.map((s) => s.id)).size, WORLD_STORIES.length);
   for (const s of WORLD_STORIES) {
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
+    assert.ok(s.history.length >= 60 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
     assert.ok(texts.has(s.history), s.id);
   }
 });

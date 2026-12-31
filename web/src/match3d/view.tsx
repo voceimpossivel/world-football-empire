@@ -148,24 +148,25 @@ export function ReplayView({ match, query }: { match: Match; query: Query<Replay
 }
 
 const SPEEDS = ['1', '2', '4', '8'] as const;
+type Mode = 'best' | 'goals' | 'whole';
 function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   const { i18n: { t } } = useUi();
   const { call } = useSession();
   const [error, setError] = useState<unknown>(null);
-  const [clips] = useState(() => highlights(replay.events)), [reel] = useState(() => new Reel(replay.totalTicks, (from, to) => call('getReplayFrames', { params: { matchId: replay.matchId, fromTick: String(from), toTick: String(to) } })));
-  const [mode, setMode] = useState<'best' | 'whole'>(clips.length ? 'best' : 'whole'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState<(typeof SPEEDS)[number]>('1');
-  const begin = clips[0]?.fromTick ?? 0;
+  const [moments] = useState(() => highlights(replay.events)), [scored] = useState(() => highlights(replay.events.filter((e) => e.type === 'goal'))), [reel] = useState(() => new Reel(replay.totalTicks, (from, to) => call('getReplayFrames', { params: { matchId: replay.matchId, fromTick: String(from), toTick: String(to) } })));
+  const [mode, setMode] = useState<Mode>(moments.length ? 'best' : 'whole'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState<(typeof SPEEDS)[number]>('1');
+  const clips = mode === 'goals' ? scored : moments, begin = clips[0]?.fromTick ?? 0;
   // O efeito dos melhores momentos pode rodar depois do toque e antes do desenho novo: ele olha aqui, e não o modo do desenho antigo, para não desfazer o salto.
-  const best = useRef(mode === 'best'), pick = (m: 'best' | 'whole') => { best.current = m === 'best'; setMode(m); };
+  const best = useRef(mode !== 'whole'), pick = (m: Mode) => { best.current = m !== 'whole'; setMode(m); };
   const view = useViewer({ match, pitch: replay.pitch, track: reel.track, ready: (v) => v.seek(begin) });
-  const { viewer, status } = view, at = viewer ? viewer.clock.tick : begin, over = at >= replay.totalTicks - 2 || (mode === 'best' && clipAt(clips, at) === null);
+  const { viewer, status } = view, at = viewer ? viewer.clock.tick : begin, over = at >= replay.totalTicks - 2 || (mode !== 'whole' && clipAt(clips, at) === null);
   useEffect(() => { reel.onError = setError; }, [reel]);
   useEffect(() => { if (viewer) viewer.playing = playing && !over; }, [viewer, playing, over]);
   useEffect(() => { if (viewer) viewer.speed = Number(speed); }, [viewer, speed]);
   // A cada aviso da cena: pede o que falta e, nos melhores momentos, pula para o próximo.
   useEffect(() => {
     if (error) return;
-    const tick = viewer ? viewer.clock.tick : begin, clip = mode === 'best' && best.current ? clipAt(clips, tick) : null;
+    const tick = viewer ? viewer.clock.tick : begin, clip = mode !== 'whole' && best.current ? clipAt(clips, tick) : null;
     if (viewer && clip && tick < clip.fromTick - 1) viewer.seek(clip.fromTick);
     reel.need(clip ? Math.max(tick, clip.fromTick) : tick, clip ? (clipAt(clips, clip.toTick)?.fromTick ?? null) : null);
   }, [viewer, status, mode, clips, reel, begin, error]);
@@ -173,7 +174,7 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   const [, redraw] = useState(0);
   const jump = (tick: number) => { viewer?.seek(tick); redraw((n) => n + 1); };
   const go = (tick: number) => { jump(tick); setPlaying(true); };
-  const choose = (m: 'best' | 'whole') => { pick(m); go(m === 'best' ? begin : 0); };
+  const choose = (m: Mode) => { pick(m); go(m === 'whole' ? 0 : (m === 'goals' ? scored : moments)[0]?.fromTick ?? 0); };
   const seek = (tick: number) => { pick('whole'); jump(tick); };
   const minute = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
   const [clocks] = useState(() => clocksOf(replay.events, match.halfSeconds)), goals = replay.events.map((e, i) => ({ ...e, clock: clocks[i]! })).filter((e) => e.type === 'goal' && e.side);
@@ -182,12 +183,12 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
     <>
       <Stage match={match} view={view} events={replay.events} speed={Number(speed)} badge={t('pitch.replay')} controls={
         <>
-          <Button kind="primary" onClick={() => (over ? go(mode === 'best' ? begin : 0) : setPlaying(!playing))}>{t(over ? 'pitch.restart' : playing ? 'pitch.pause' : 'pitch.play')}</Button>
+          <Button kind="primary" onClick={() => (over ? go(mode === 'whole' ? 0 : begin) : setPlaying(!playing))}>{t(over ? 'pitch.restart' : playing ? 'pitch.pause' : 'pitch.play')}</Button>
           <div className="field seek">
             <label htmlFor="pitch-seek">{t('pitch.moment')}</label>
             <input id="pitch-seek" type="range" min={0} max={replay.totalTicks - 1} step={TICKS} value={Math.round(at)} aria-valuetext={minute(clockAt(at, replay.events.filter((e) => e.tick <= at), match.halfSeconds))} onChange={(e) => seek(Number(e.target.value))} />
           </div>
-          {clips.length > 0 && <Select label={t('pitch.mode')} value={mode} options={[['best', t('pitch.mode.best')], ['whole', t('pitch.mode.whole')]]} onChange={choose} />}
+          {moments.length > 0 && <Select label={t('pitch.mode')} value={mode} options={[['best', t('pitch.mode.best')], ...(scored.length ? [['goals', t('pitch.mode.goals')] as const] : []), ['whole', t('pitch.mode.whole')]]} onChange={choose} />}
           <Select label={t('pitch.speed')} value={speed} options={SPEEDS.map((s) => [s, t('pitch.times', { n: Number(s) })])} onChange={setSpeed} />
         </>
       } />
