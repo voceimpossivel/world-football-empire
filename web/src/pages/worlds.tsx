@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { Call } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, navigate, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
@@ -7,6 +8,7 @@ import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
 import { Button, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
+import { validHandle } from './account.tsx';
 import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
 /** Minutos reais de um dia do mundo; vazio, ele anda quando as pessoas mandam. */
@@ -27,6 +29,21 @@ function SizeSelect({ value, onChange, min = 2 }: { value: string; onChange: (v:
 
 /** Horas de espera por quem não responde; vazio, sempre. */
 const WAITS = ['1', '6', '24', '72', ''] as const;
+
+const autoHandle = (h: string): boolean => /^treinador-/i.test(h);
+
+/** Quem ainda tem o apelido automático escolhe um antes de aparecer para os amigos. */
+function useNickname() {
+  const { i18n: { t } } = useUi();
+  const { profile, reload } = useMe();
+  const [handle, setHandle] = useState('');
+  const needed = autoHandle(profile.handle);
+  return {
+    ready: !needed || validHandle(handle.trim()),
+    field: needed ? <Field label={t('worlds.yourName')} hint={t('worlds.yourNameHint')} value={handle} maxLength={24} autoComplete="off" onChange={(e) => setHandle(e.target.value)} /> : null,
+    save: async (call: Call): Promise<void> => { if (needed) { await call('updateMe', { body: { handle: handle.trim() } }); await reload(); } },
+  };
+}
 
 /** Aceita o código sozinho ou o link inteiro colado. */
 const codeFrom = (text: string): string => (/\/join\/[^/?#\s]+/.exec(text) ? inviteIn(/\/join\/[^/?#\s]+/.exec(text)![0]) : null) ?? text.replace(/\s/g, '');
@@ -182,16 +199,18 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const { i18n } = useUi();
   const { t } = i18n;
   const { profile } = useMe();
-  const [name, setName] = useState(() => t('worlds.nameOf', { name: profile.handle }).slice(0, 40));
+  const [name, setName] = useState(() => (autoHandle(profile.handle) ? t('worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
+  const nick = useNickname();
   const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const { busy, error, run } = useAction();
-  const ready = name.trim().length >= 3;
+  const ready = name.trim().length >= 3 && (mode === 'solo' || nick.ready);
   const create = (e: FormEvent) => {
     e.preventDefault();
     if (!ready || busy) return;
     void run(async (call) => {
+      if (mode === 'shared') await nick.save(call);
       await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: day === '' ? null : Number(day) } });
       await reload();
     }).then((ok) => { if (ok) navigate(href.worlds()); });
@@ -199,6 +218,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   return (
     <form className="new-world panel" onSubmit={create}>
       <Field label={t('ops.worldName')} hint={t('ops.worldNameHint')} value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
+      {mode === 'shared' && nick.field}
       {mode === 'shared' && <SizeSelect value={size} onChange={setSize} />}
       <PaceSelect solo={mode === 'solo'} value={day} onChange={setDay} />
       <p>{t('worlds.default', { n: i18n.number(d.defaultClubs) })}</p>
@@ -229,7 +249,8 @@ export function JoinPage({ code }: { code: string }) {
   const query = useQuery('getWorldInvite', { params: { code } }), worlds = useWorlds();
   const { busy, error, run } = useAction();
   useEffect(dropInvite, []);
-  const join = (universeId: string) => void run(async (call) => { await call('joinWorld', { params: { code } }); await worlds.reload(); }).then((ok) => { if (ok) { say(t('worlds.joined')); navigate(href.universe(universeId)); } });
+  const nick = useNickname();
+  const join = (universeId: string) => void run(async (call) => { await nick.save(call); await call('joinWorld', { params: { code } }); await worlds.reload(); }).then((ok) => { if (ok) { say(t('worlds.joined')); navigate(href.universe(universeId)); } });
   return (
     <>
       <PageTitle scene>{t('worlds.inviteTo')}</PageTitle>
@@ -246,7 +267,7 @@ export function JoinPage({ code }: { code: string }) {
             <Failure error={error} />
             {w.joined ? <><p>{t('worlds.already')}</p><p><Link className="btn primary" to={href.worlds()}>{t('worlds.title')}</Link></p></>
               : w.members >= w.maxMembers ? <p>{t('error.world_full')}</p>
-              : <div className="actions"><Button kind="primary" busy={busy} onClick={() => join(w.universeId)}>{t('worlds.join')}</Button></div>}
+              : <form className="stack" onSubmit={(e) => { e.preventDefault(); if (nick.ready) join(w.universeId); }}>{nick.field}<div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!nick.ready}>{t('worlds.join')}</Button></div></form>}
           </Panel>
         )}</Loaded>}
     </>
