@@ -7,6 +7,7 @@ import { href } from '../app/paths.ts';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
 import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
+import { TurnTask } from './summary.tsx';
 import { DoneDeals, PendingOffers } from './transfers.tsx';
 
 /** Moral abaixo disto pede uma conversa: o mesmo corte dos avisos do Dia a dia. */
@@ -66,6 +67,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
         {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
       </div>
       <ul className="todo">
+        <TurnTask clubId={club.id} today={club.currentDay} />
         {teamId && may('squad.view') && next && <MatchTask club={club} teamId={teamId} next={next} />}
         {teamId && may('squad.view') && <SquadTasks club={club} teamId={teamId} />}
         {may('finance.view') && <MoneyTask club={club} />}
