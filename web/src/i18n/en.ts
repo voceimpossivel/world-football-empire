@@ -479,6 +479,7 @@ export const en: Messages = {
   'competitions.position': 'Position {n}',
   'competitions.round': 'Round {n}',
   'competitions.cup.alive': 'still in',
+  'competitions.cup.runnerUp': 'Runners-up',
   'competitions.cup.eliminated': 'eliminated',
   'competitions.cup.champion': 'champion',
   'competitions.withoutScore': 'Finished matches without a score, left out of this table: {n}.',

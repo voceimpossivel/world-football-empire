@@ -16,7 +16,7 @@ function Verdict({ c }: { c: Campaign }) {
   // Em que fase caiu: o nome da fase quando há, senão a rodada.
   const stage = out?.stage && out.stage !== 'liga' ? i18n.code('stage', out.stage) : null, round = out?.round ?? c.lastRound;
   const where = stage ?? (round === 1 ? t('summary.firstRound') : round !== null ? t('summary.round', { n: round }) : null);
-  const text = c.champion ? t('summary.champion') : c.position !== null && !out ? t('summary.place', { n: c.position, total: c.teams })
+  const text = c.champion ? t('summary.champion') : out?.stage === 'final' && c.position === null ? t('competitions.cup.runnerUp') : c.position !== null && !out ? t('summary.place', { n: c.position, total: c.teams })
     : c.state !== 'finished' && !out ? t('summary.running') : where === null ? t('summary.played') : out?.by ? t('summary.outBy', { club: out.by.name, where }) : t('summary.out', { where });
   return <strong className="verdict" data-champion={c.champion || undefined}>{text}{c.outcome && `, ${t(`summary.${c.outcome}`)}`}</strong>;
 }
