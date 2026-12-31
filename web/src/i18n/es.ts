@@ -3037,4 +3037,7 @@ export const es: Messages = {
   'unfit.nobody': 'No hay sustituto disponible en la plantilla.',
   'unfit.swap': 'Cambiar ahora ({n})',
   'unfit.done': 'Alineación corregida y guardada.',
+  'unfit.improvised': 'Improvisado en la posición.',
+  'unfit.none': 'No hay otro jugador de {position} disponible.',
+  'unfit.market': 'Ver el mercado',
 };

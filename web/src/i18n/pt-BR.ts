@@ -3036,6 +3036,9 @@ export const ptBR = {
   'unfit.nobody': 'Não há substituto disponível no elenco.',
   'unfit.swap': 'Trocar agora ({n})',
   'unfit.done': 'Escalação corrigida e salva.',
+  'unfit.improvised': 'Improvisado na posição.',
+  'unfit.none': 'Não há outro jogador de {position} disponível.',
+  'unfit.market': 'Ver o mercado',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

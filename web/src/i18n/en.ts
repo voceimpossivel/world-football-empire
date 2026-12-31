@@ -3037,4 +3037,7 @@ export const en: Messages = {
   'unfit.nobody': 'No one in the squad is available to replace them.',
   'unfit.swap': 'Swap now ({n})',
   'unfit.done': 'Lineup fixed and saved.',
+  'unfit.improvised': 'Out of position.',
+  'unfit.none': 'No other {position} available.',
+  'unfit.market': 'Go to the market',
 };

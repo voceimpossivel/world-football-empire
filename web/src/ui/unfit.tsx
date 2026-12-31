@@ -10,6 +10,9 @@ import './advice.css';
 
 type Saved = Routes['getLineup']['response'];
 const level = (p: SquadPlayer) => levelOf(p) ?? 0;
+const fits = (p: SquadPlayer, slot: string) => p.position === slot || alsoPlays(p, slot);
+/** Até quantos pontos abaixo quem é da posição ainda vale mais que um improvisado. */
+const NEAR = 8;
 /** Sem ninguém da posição, vale quem joga perto dela antes de quem joga do outro lado do campo. */
 const near = (position: string): readonly string[] => (['RB', 'CB', 'LB'].includes(position) ? ['RB', 'CB', 'LB'] : ['RW', 'LW', 'ST', 'CM']);
 
@@ -24,10 +27,12 @@ export function Unfit({ saved, squad, onDone }: { saved: Saved; squad: readonly 
   const swaps = saved.starters.flatMap((s, at) => {
     if (!s.problem) return [];
     const free = squad.filter((p) => !p.injury && !taken.has(p.id) && (p.position === 'GK') === (s.position === 'GK'));
-    const best = [(p: SquadPlayer) => p.position === s.position, (p: SquadPlayer) => alsoPlays(p, s.position), (p: SquadPlayer) => near(s.position).includes(p.position), () => true]
-      .map((fits) => free.filter(fits).sort((a, b) => level(b) - level(a))[0]).find(Boolean);
-    if (best) taken.add(best.id);
-    return [{ at, out: s, into: best }];
+    // O melhor de perto; quem é da posição leva a vaga se o nível for próximo do dele.
+    const best = [(p: SquadPlayer) => fits(p, s.position) || near(s.position).includes(p.position), () => true].map((f) => free.filter(f).sort((a, b) => level(b) - level(a))[0]).find(Boolean);
+    const natural = [(p: SquadPlayer) => p.position === s.position, (p: SquadPlayer) => alsoPlays(p, s.position)].map((f) => free.filter(f).sort((a, b) => level(b) - level(a))[0]).find(Boolean);
+    const into = natural && best && level(best) - level(natural) <= NEAR ? natural : best;
+    if (into) taken.add(into.id);
+    return [{ at, out: s, into, improvised: !!into && !fits(into, s.position), none: !natural }];
   });
   if (!swaps.length) return null;
   const ready = swaps.every((s) => s.into);
@@ -42,7 +47,8 @@ export function Unfit({ saved, squad, onDone }: { saved: Saved; squad: readonly 
       <ul className="swaps">{swaps.map((s) => (
         <li key={s.at}>
           <p><strong>{i18n.code('position.short', s.out.position)}</strong> <Link to={href.player(s.out.playerId)}>{s.out.name}</Link>: {i18n.code('lineup.problem', s.out.problem!).toLocaleLowerCase()}</p>
-          <p className="hint">{s.into ? t('unfit.into', { name: s.into.name, position: i18n.code('position.short', s.into.position), n: Math.round(level(s.into)) }) : t('unfit.nobody')}</p>
+          <p className="hint">{s.into ? t('unfit.into', { name: s.into.name, position: i18n.code('position.short', s.into.position), n: Math.round(level(s.into)) }) : t('unfit.nobody')}{s.improvised && ` ${t('unfit.improvised')}`}</p>
+          {s.none && <p className="hint">{t('unfit.none', { position: i18n.code('position', s.out.position).toLocaleLowerCase() })} <Link to={href.club(saved.clubId, 'transfers')}>{t('unfit.market')}</Link></p>}
         </li>
       ))}</ul>
       <Failure error={error} />
