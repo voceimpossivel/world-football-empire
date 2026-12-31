@@ -1961,7 +1961,7 @@ export const en: Messages = {
   'stadium.tickets.usual': 'usual',
   'stadium.tickets.result': 'About {crowd} paying fans, {net} to the club.',
   'stadium.tickets.bySector': 'Price by section',
-  'stadium.tickets.bySectorHint': 'A section price is the match ticket (above) times the section weight (standing end cheaper, boxes far dearer), times the percentage you choose. Below, for a league match. The standing end feels an increase most; premium and boxes less.',
+  'stadium.tickets.bySectorHint': 'On top of the match ticket: a box costs far more than the standing end. Example: 130% charges 30% more in that section. Figures for a league match.',
   'stadium.tickets.sectorResult': '{crowd} paying fans in {seats} seats, {net} to the club.',
   'stadium.tickets.save': 'Save prices',
   'stadium.tickets.saved': 'Prices saved.',

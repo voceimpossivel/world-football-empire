@@ -1960,7 +1960,7 @@ export const ptBR = {
   'stadium.tickets.usual': 'de costume',
   'stadium.tickets.result': 'Cerca de {crowd} pagantes, {net} para o clube.',
   'stadium.tickets.bySector': 'Preço por setor',
-  'stadium.tickets.bySectorHint': 'O preço do setor é o ingresso do jogo (em cima) vezes o peso dele (popular mais barato, camarote bem mais caro), e o percentual que você escolher. Abaixo, num jogo de liga. A popular sente mais o aumento; premium e camarote, menos.',
+  'stadium.tickets.bySectorHint': 'Sobre o ingresso do jogo: camarote custa bem mais que a popular. Exemplo: 130% cobra 30% a mais nesse setor. Valores de um jogo de liga.',
   'stadium.tickets.sectorResult': '{crowd} pagantes em {seats} lugares, {net} para o clube.',
   'stadium.tickets.save': 'Salvar os preços',
   'stadium.tickets.saved': 'Preços salvos.',

@@ -1961,7 +1961,7 @@ export const es: Messages = {
   'stadium.tickets.usual': 'habitual',
   'stadium.tickets.result': 'Cerca de {crowd} espectadores de pago, {net} para el club.',
   'stadium.tickets.bySector': 'Precio por sector',
-  'stadium.tickets.bySectorHint': 'El precio del sector es la entrada del partido (arriba) por el peso del sector (la popular más barata, los palcos mucho más caros), y el porcentaje que elijas. Abajo, en un partido de liga. La popular nota más una subida; premium y palcos, menos.',
+  'stadium.tickets.bySectorHint': 'Sobre la entrada del partido: un palco cuesta mucho más que la popular. Ejemplo: 130% cobra un 30% más en ese sector. Cifras de un partido de liga.',
   'stadium.tickets.sectorResult': '{crowd} de pago en {seats} plazas, {net} para el club.',
   'stadium.tickets.save': 'Guardar los precios',
   'stadium.tickets.saved': 'Precios guardados.',
