@@ -41,7 +41,7 @@ function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; wh
       <fieldset className="hosts"><legend>{t('loan.where')}</legend>{d.clubs.map((x) => (
         <label key={x.club.id}>
           <input type="radio" name="host" value={x.club.id} checked={picked === x.club.id} disabled={!d.canManage} onChange={() => { pick(x.club.id); clear(); }} />
-          <span><ClubName club={x.club} /><strong data-role={x.role}>{t(`loan.role.${x.role}`)}</strong><span className="hint">{x.subsidyCents === '0' ? t('loan.free') : t('loan.pays', { value: i18n.price(x.subsidyCents) })}</span></span>
+          <span><ClubName club={x.club} /><strong data-role={x.role}>{t(`loan.role.${x.role}`)}</strong><span className="hint">{x.subsidyCents === '0' ? t('loan.free') : t('loan.pays', { value: i18n.money(x.subsidyCents) })}</span></span>
         </label>
       ))}</fieldset>
       <Failure error={error} />
@@ -122,7 +122,7 @@ function Answer({ clubId, x, yes, onDone, onClose }: { clubId: string; x: Ask; y
   };
   return (
     <Confirm title={t(yes ? 'loan.acceptTitle' : 'loan.declineTitle', who)} action={t(yes ? 'loan.accept' : 'loan.decline')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
-      {yes ? <><p>{t('loan.explain', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })}</p>{x.subsidyCents !== '0' && <p>{t('loan.pays', { value: i18n.price(x.subsidyCents) })} {t('loan.noRefund')}</p>}<p>{t('loan.recallHint')}</p></> : <p>{t('loan.declineText')}</p>}
+      {yes ? <><p>{t('loan.explain', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })}</p>{x.subsidyCents !== '0' && <p>{t('loan.pays', { value: i18n.money(x.subsidyCents) })} {t('loan.noRefund')}</p>}<p>{t('loan.recallHint')}</p></> : <p>{t('loan.declineText')}</p>}
     </Confirm>
   );
 }
@@ -143,7 +143,7 @@ export function LoanRequests({ clubId, onChange }: { clubId: string; onChange?: 
             <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('academy.who', { age: x.player.age, team: i18n.code('academy.step', x.category) })}</p></div>
           </div>
           <p className="loan-at"><ClubName club={x.host} /> <span className="hint">{t(`loan.role.${x.role}`)}</span></p>
-          <p className="prospect-say">{t('loan.wants', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })} {x.subsidyCents === '0' ? t('loan.free') : `${t('loan.saves', { value: i18n.money(x.hostPaysCentsMonth) })} ${t('loan.pays', { value: i18n.price(x.subsidyCents) })}`}</p>
+          <p className="prospect-say">{t('loan.wants', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })} {x.subsidyCents === '0' ? t('loan.free') : `${t('loan.saves', { value: i18n.money(x.hostPaysCentsMonth) })} ${t('loan.pays', { value: i18n.money(x.subsidyCents) })}`}</p>
           <p className="hint">{t('loan.answerBy', { day: i18n.day(x.answerUntil) })}</p>
           {d.canManage && <div className="actions"><Button kind="primary" aria-label={`${t('loan.accept')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: true })}>{t('loan.accept')}</Button><Button aria-label={`${t('loan.decline')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: false })}>{t('loan.decline')}</Button></div>}
         </li>
