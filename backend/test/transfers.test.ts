@@ -371,7 +371,7 @@ test('livre bom sem último clube pede o salário do nível e não vai para um c
   const big = ask(80, 200_000);
   assert.ok(!big.ok && big.asks!.wage >= 800_000, 'no patamar dele, pede ao menos 80% do mercado');
   assert.ok(ask(80, 2_000_000).ok);
-  const near = ask(62, 200_000, 67);
+  const near = ask(62, 200_000, 70); // 70: acima do corte mesmo na estimativa do observador
   assert.ok(!near.ok && near.reason === 'wage' && near.asks!.wage > 800_000, 'um pouco abaixo do patamar ele vem, pedindo mais');
   assert.ok(ask(56, 200_000, 50).ok, 'quem não é de nível de titular segue como antes');
 });
