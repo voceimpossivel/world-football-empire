@@ -132,6 +132,20 @@ export function RoomCount({ clubId }: { clubId: string }) {
   return n ? <span className="count"><span aria-hidden="true">{n}</span><span className="sr">{t('dash.roomCount', { n })}</span></span> : null;
 }
 
+/** A resposta às propostas de pré-contrato do clube: quem ainda pensa, quem assinou e quem não aceitou, por duas semanas. */
+export function PreAsks({ club }: { club: DashClub }) {
+  const { i18n: { t, day } } = useUi();
+  const d = useQuery('getPreContracts', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  const mine = d?.deals.filter((x) => x.direction === 'in' && (x.state !== 'signed' || x.day >= addDays(d.currentDay, -14))) ?? [];
+  if (!d || !mine.length) return null;
+  return (
+    <Notice kind="info">
+      {mine.slice(0, NAMED).map((x) => <p key={x.player.id}>{t(`dash.pre.${x.state}`, { player: x.player.name, day: day(x.state === 'signed' ? d.startsOn : x.day) })}</p>)}
+      <p><Link to={href.club(club.id, 'transfers')}>{t('transfers.see')}</Link></p>
+    </Notice>
+  );
+}
+
 /** Atleta que outro clube procura, ou que já assinou para o ano que vem. Renovar tem prazo, e o botão abre a renovação aqui mesmo. */
 export function ContractAsks({ club }: { club: DashClub }) {
   const { i18n: { t, day } } = useUi();
