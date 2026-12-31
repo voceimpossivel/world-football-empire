@@ -234,21 +234,22 @@ O passe parava em 73% porque 36% dos passes eram arriscados (acertavam 48%): sem
 - Com espaço ele conduz mais e vira menos; drible com risco custa mais.
 - Passar ou chutar de primeira, sem ajeitar, só quando compensa; ele domina antes.
 - Erro de passe e de chute menores, goleiro um pouco menos acima dos jogadores de linha e a diferença de nível entre os times contando um pouco mais.
+- Em divisões fracas, o ganho de técnica que os dois times recebem caiu e o goleiro ganhou parte dele: sem isso o passe mais certo levava a Série D a 2,75 gols e 2,4% de goleadas.
 
 Proteger a bola parado e mandar companheiros se aproximarem também foram testados e não mudaram o acerto; não entraram.
 
 | Medida (± é a margem de 2 erros padrão) | No jogo (regras 14) | Regras 16 |
 |---|---|---|
 | Acerto de passe, times iguais, 24 jogos | 73% | 81% |
-| Passes por time, times iguais | cerca de 620 | 589 |
-| Série A, 8 temporadas: gols | 2,56 ± 0,08 | 2,59 ± 0,03 |
-| Série A: goleadas (5 ou mais) | 1,7% ± 0,4 | 1,4% ± 0,3 |
-| Série A: favorito vence | 48,3% ± 1,7 | 47,7% ± 1,6 |
-| Série A: campeão / lanterna | 80 ± 5 / 29 ± 3 | 77 ± 5 / 29 ± 3 |
-| Série B, 4 temporadas: gols / goleadas / favorito | 2,34 / 1,9% / 40,4% | 2,56 / 1,9% / 44,2% |
-| Série D, 4 temporadas: gols / goleadas / favorito | 2,44 / 0,6% / 45,0% | 2,75 / 2,4% / 43,8% |
-| Premier League, 380 jogos: gols / goleadas / zebra | 2,46 / 2,1% / 19% | 2,54 / 2,6% / 23% |
-| Posse no teste do motor: parada / longa / sem corte (limites 60 / 41 / 57) | 37 / 14 / 39 | 36 / 14 / 29 |
+| Passes por time, times iguais | cerca de 620 | 579 |
+| Série A, 8 temporadas: gols | 2,56 ± 0,08 | 2,60 ± 0,06 |
+| Série A: goleadas (5 ou mais) | 1,7% ± 0,4 | 1,8% ± 0,4 |
+| Série A: favorito vence | 48,3% ± 1,7 | 47,8% ± 2,8 |
+| Série A: campeão / lanterna | 80 ± 5 / 29 ± 3 | 79 ± 4 / 27 ± 3 |
+| Série B, 4 temporadas: gols / goleadas / favorito | 2,34 / 1,9% / 40,4% | 2,40 / 1,5% / 46,0% |
+| Série D: gols / goleadas / favorito (4 e 8 temporadas) | 2,44 / 0,6% / 45,0% | 2,47 / 1,2% ± 0,5 / 42,8% |
+| Premier League, 380 jogos: gols / goleadas / zebra | 2,46 / 2,1% / 19% | 2,64 / 2,1% / 22% |
+| Posse no teste do motor: parada / longa / sem corte (limites 60 / 41 / 57) | 37 / 14 / 39 | 38 / 12 / 32 |
 
 Na medida do pé, as entradas guardadas não têm o dado: usei 73% destros, 24% canhotos e 3% dos dois, sorteados por atleta. Nas cinco grandes ligas europeias o passe acerta perto de 79% (FBref, 2023/24); o número de passes por time ainda está acima do real.
 
