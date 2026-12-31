@@ -619,6 +619,7 @@ export const ptBR = {
   'player.height': 'Altura',
   'player.cm': '{n} cm',
   'player.estimatedValue': '{value} (estimativa do jogo)',
+  'player.estimatedTag': 'posição estimada',
   'player.positionGuess': 'Posição estimada',
   'player.positionGuessValue': '{position}, escolhida pelo jogo: a fonte não informa a posição exata',
   'player.secondary': 'Também joga como',

@@ -620,6 +620,7 @@ export const es: Messages = {
   'player.height': 'Altura',
   'player.cm': '{n} cm',
   'player.estimatedValue': '{value} (estimación del juego)',
+  'player.estimatedTag': 'posición estimada',
   'player.positionGuess': 'Posición estimada',
   'player.positionGuessValue': '{position}, elegida por el juego: la fuente no indica la posición exacta',
   'player.secondary': 'También juega de',
