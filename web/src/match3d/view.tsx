@@ -97,17 +97,11 @@ function Stage({ match, view, events, speed, badge, corner, controls }: { match:
 
 const BEFORE = 7 * TICKS, AFTER = 4 * TICKS;
 const PACES = [1, 2, 4] as const;
-/** 1x, 2x, 4x sobre o campo. A transmissão só diz a velocidade final: a escolhida fica guardada no aparelho. */
-function Pace({ matchId }: { matchId: string }) {
+/** 1x, 2x, 4x sobre o campo. O marcado é o que a transmissão diz, em qualquer aparelho. */
+function Pace({ matchId, times }: { matchId: string; times: number }) {
   const { i18n: { t } } = useUi();
-  const key = `wfe.pace.${matchId}`;
-  const [times, setTimes] = useState(() => Number(sessionStorage.getItem(key)) || 1);
   const action = useAction();
-  const choose = (n: (typeof PACES)[number]) => void action.run(async (call) => {
-    await call('setMatchSpeed', { params: { matchId }, body: { times: n } });
-    sessionStorage.setItem(key, String(n));
-    setTimes(n);
-  });
+  const choose = (n: (typeof PACES)[number]) => void action.run((call) => call('setMatchSpeed', { params: { matchId }, body: { times: n } }));
   return (
     <div className="pace">
       {action.error ? <Failure error={action.error} /> : null}
@@ -158,7 +152,7 @@ export function LiveView({ match, live, feed, pace }: { match: Match; live: Live
     const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
     return () => clearTimeout(id);
   }, [due, viewer, play]);
-  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} corner={pace && until === null && <Pace matchId={match.id} />} controls={
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} corner={pace && until === null && <Pace matchId={match.id} times={live.times} />} controls={
     until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }
@@ -194,7 +188,8 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   const [, redraw] = useState(0);
   const jump = (tick: number) => { viewer?.seek(tick); redraw((n) => n + 1); };
   const go = (tick: number) => { jump(tick); setPlaying(true); };
-  const choose = (m: Mode) => { pick(m); go(m === 'whole' ? 0 : (m === 'goals' ? scored : moments)[0]?.fromTick ?? 0); };
+  // No celular os seletores ficam abaixo do campo: escolhido o que ver, o campo volta à vista.
+  const choose = (m: Mode) => { view.canvas.current?.scrollIntoView({ block: 'center' }); pick(m); go(m === 'whole' ? 0 : (m === 'goals' ? scored : moments)[0]?.fromTick ?? 0); };
   const seek = (tick: number) => { pick('whole'); jump(tick); };
   const minute = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
   const [clocks] = useState(() => clocksOf(replay.events, match.halfSeconds)), goals = replay.events.map((e, i) => ({ ...e, clock: clocks[i]! })).filter((e) => e.type === 'goal' && e.side);
