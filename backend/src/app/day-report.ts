@@ -13,6 +13,8 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 const two = (n: number): number => Math.round(100 * n) / 100 || 0;
 /** Abaixo disto a mudança não aparece na tela. */
 export const WORTH = { condition: .03, morale: .03 };
+/** Jogo a até tantos dias: quem está abaixo desta condição entra no aviso. */
+export const SOON = { days: 3, condition: .75 };
 
 export const dayReport = (db: Db, userId: string, teamId: string) => snapshot(db, async (tx) => {
   const { team } = await readable(tx, userId, teamId, 'lineup.edit');
@@ -35,6 +37,10 @@ export const dayReport = (db: Db, userId: string, teamId: string) => snapshot(db
      JOIN LATERAL (SELECT * FROM players.attribute_history x WHERE x.player_id = h.player_id AND x.effective_on < h.effective_on ORDER BY x.effective_on DESC LIMIT 1) p ON true
      WHERE h.player_id = ANY($1::bigint[]) AND h.effective_on BETWEEN $2::date AND $3::date ORDER BY h.effective_on`, [ids, since, day])).rows.map((r) => [r.player,
     ATTRIBUTES.map((attribute) => ({ attribute, delta: r.now[attribute]! - r.before[attribute]! })).filter((x) => x.delta !== 0)]));
+  const next = (await tx.query<{ day: string; opponent: string }>(
+    `SELECT d.world_day::text "day", c.name opponent FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id
+     JOIN clubs.team o ON o.id = CASE WHEN f.home_team_id = $1 THEN f.away_team_id ELSE f.home_team_id END JOIN clubs.club c ON c.id = o.club_id
+     WHERE d.team_id = $1 AND d.world_day >= $2::date AND d.world_day <= $2::date + $3::int ORDER BY d.world_day LIMIT 1`, [team.id, day, SOON.days])).rows[0] ?? null;
   const injuries = await injuriesOn(tx, ids, day), people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, p]));
 
   const players = now.flatMap((s) => {
@@ -60,6 +66,8 @@ export const dayReport = (db: Db, userId: string, teamId: string) => snapshot(db
   // Primeiro o que pede decisão: lesão, depois quem perdeu ânimo ou condição.
   const loss = (p: (typeof players)[number]): number => (p.injury === 'new' ? 10 : 0) + Math.max(0, (p.morale?.before ?? 0) - (p.morale?.now ?? 0)) + Math.max(0, (p.condition?.before ?? 0) - (p.condition?.now ?? 0));
   players.sort((a, b) => loss(b) - loss(a) || (b.match?.minutes ?? 0) - (a.match?.minutes ?? 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  return { teamId: team.id, currentDay: day, since, compared: before.size > 0, match: match && { fixtureId: match.fixtureId, opponent: match.opponent, home: match.home, goalsFor: match.goalsFor, goalsAgainst: match.goalsAgainst }, players };
+  const low = !next ? [] : now.filter((s) => !s.injured && s.condition !== null && s.condition < SOON.condition)
+    .sort((a, b) => a.condition! - b.condition!).map((s) => ({ playerId: s.playerId, name: people.get(s.playerId)!.name, condition: two(s.condition!) }));
+  return { teamId: team.id, currentDay: day, next, low, since, compared: before.size > 0, match: match && { fixtureId: match.fixtureId, opponent: match.opponent, home: match.home, goalsFor: match.goalsFor, goalsAgainst: match.goalsAgainst }, players };
 });
 export type DayReport = Awaited<ReturnType<typeof dayReport>>;

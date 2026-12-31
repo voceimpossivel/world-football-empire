@@ -709,6 +709,8 @@ export const DayReport = z.strictObject({
   teamId: id, currentDay: day, since: day,
   // false: não há retrato de ontem (primeiro dia do mundo ou da equipe); vêm só o jogo e a evolução.
   compared: z.boolean(),
+  // O próximo jogo, se for em até 3 dias, e quem está abaixo de 75% de condição para ele.
+  next: z.strictObject({ day, opponent: z.string() }).nullable(), low: z.array(z.strictObject({ playerId: id, name: z.string(), condition: z.number() })),
   match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), condition: change.nullable(),

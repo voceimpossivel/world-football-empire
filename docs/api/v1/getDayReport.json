@@ -45,6 +45,55 @@
       "compared": {
         "type": "boolean"
       },
+      "next": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "opponent": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "day",
+              "opponent"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "low": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "playerId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "condition": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "playerId",
+            "name",
+            "condition"
+          ],
+          "additionalProperties": false
+        }
+      },
       "match": {
         "anyOf": [
           {
@@ -341,6 +390,8 @@
       "currentDay",
       "since",
       "compared",
+      "next",
+      "low",
       "match",
       "players"
     ],
