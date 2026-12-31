@@ -1,5 +1,5 @@
 /** Os 22 jogadores em campo: uma malha só, com a cor de cada parte decidida no desenho, e o corpo e o rosto de cada um esculpidos na hora de vestir. */
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform, Vector2 } from 'three';
 import type { Measure, PlayerAsset } from './asset.ts';
 import { hasLocks, Locks } from './locks.ts';
 import type { Kit } from './kit.ts';
@@ -18,7 +18,7 @@ const FRAGMENT = /* glsl */ `
 #define RELIEF -1.0
 // Quanto da cor da pele fica: medido em peles escaneadas, menos laranja que a paleta.
 #define FLUSH mix(0.70, 0.60, uDark)
-uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows, uTips, uJaw; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong, uSweep; uniform vec4 uLid, uArch;
+uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows, uTips, uJaw; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong, uSweep; uniform vec4 uLid, uArch; uniform vec2 uLine;
 // A barba pode ter cor própria (quem descolore só o cabelo).
 vec3 maneAt(vec3 p) { return mix(uHair, uJaw, (1.0 - smoothstep(1.650, 1.680, p.y)) * smoothstep(0.0, 0.03, p.z)); }
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas; varying vec2 vHollow;
@@ -35,7 +35,7 @@ vec3 throat(vec3 p) {
   c *= mix(vec3(0.93, 0.95, 1.0), vec3(1.0), uDark);
   return c * mix(vec3(1.0), vec3(0.70, 0.62, 0.60), smoothstep(1.50, 1.56, p.y) * (1.0 - smoothstep(1.62, 1.66, p.y)) * smoothstep(0.0, 0.05, p.z) * (1.0 - smoothstep(0.05, 0.10, abs(p.x))) * 0.7);
 }
-float recess(vec3 p) { return (uCut.x + 0.0045) * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.75, 1.0, smoothstep(0.012, 0.040, abs(p.x))) + 0.0055 * smoothstep(0.070, 0.095, p.z) * smoothstep(0.036, 0.052, abs(p.x)) * (1.0 - smoothstep(0.062, 0.072, abs(p.x))) + (0.0055 * (noise(vec3(p.x * 95.0, uSeed * 7.3, 7.0)) - 0.5) + 0.0060 * (noise(vec3(p.x * 34.0 + 3.0, uSeed * 5.1, 2.0)) - 0.5)) * smoothstep(0.09, 0.11, p.z); }
+float recess(vec3 p) { return mix(uLine.x, uLine.y, smoothstep(0.012, 0.045, abs(p.x))) * smoothstep(0.09, 0.11, p.z) + (uCut.x + 0.0045) * smoothstep(0.09, 0.14, p.z + 0.03 * smoothstep(0.03, 0.05, abs(p.x))) * mix(0.75, 1.0, smoothstep(0.012, 0.040, abs(p.x))) + 0.0055 * smoothstep(0.070, 0.095, p.z) * smoothstep(0.036, 0.052, abs(p.x)) * (1.0 - smoothstep(0.062, 0.072, abs(p.x))) + (0.0055 * (noise(vec3(p.x * 95.0, uSeed * 7.3, 7.0)) - 0.5) + 0.0060 * (noise(vec3(p.x * 34.0 + 3.0, uSeed * 5.1, 2.0)) - 0.5)) * smoothstep(0.09, 0.11, p.z); }
 /** Quanto cabelo há no ponto, de 0 a 1: fields.r é a distância da linha; uCut traz recuo, degradê, cobertura e crespo. */
 float hairiness(vec3 p, float line) {
   float inside = (line - 0.5) / 8.0 - recess(p) + 0.005 * (noise(p * vec3(110.0, 60.0, 60.0)) - 0.5), high = fadeAt(p.y);
@@ -425,7 +425,7 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uTips: colour(), uJaw: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uSweep: { value: 0 }, /** Com mechas por cima, a camada de baixo encolhe. */ uUnder: { value: 1 }, uLid: { value: new Vector4() }, uArch: { value: new Vector4() }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
+    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uTips: colour(), uJaw: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uLine: { value: new Vector2() }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uSweep: { value: 0 }, /** Com mechas por cima, a camada de baixo encolhe. */ uUnder: { value: 1 }, uLid: { value: new Vector4() }, uArch: { value: new Vector4() }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
     const material = this.#material(roof, false);
     this.#mesh = new SkinnedMesh(this.#geometry.play, material);
     this.#mesh.boundingSphere = REACH;
@@ -452,7 +452,7 @@ export class Figure {
     u['uPattern']!.value = kit.pattern; u['uNames']!.value = names; (u['uName']!.value as Vector4).set(...cell);
     set('uGlove', GLOVES); u['uKeeper']!.value = keeper ? 1 : 0; 
     set('uEye', look.eyes); set('uBrows', look.brows ?? look.hair); set('uTips', look.tips ?? look.hair); const { cut, beard } = look, tone = luminance(u['uSkin']!.value as Color);
-    u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; u['uBrow']!.value = look.brow; u['uRows']!.value = cut.rows ? 1 : 0; u['uSeed']!.value = look.seed; u['uAge']!.value = look.age; u['uLong']!.value = Math.min(0.022, cut.top); u['uSweep']!.value = cut.sweep ?? 0; (u['uLid']!.value as Vector4).set(...look.lid); (u['uArch']!.value as Vector4).set(...look.arch);
+    u['uDark']!.value = 0.8 * Math.min(1, Math.max(0, (PALE - tone) / (PALE - DEEP))) ** 2; (u['uLine']!.value as Vector2).set(cut.line?.[0] ?? 0, cut.line?.[1] ?? 0); u['uBrow']!.value = look.brow; u['uRows']!.value = cut.rows ? 1 : 0; u['uSeed']!.value = look.seed; u['uAge']!.value = look.age; u['uLong']!.value = Math.min(0.022, cut.top); u['uSweep']!.value = cut.sweep ?? 0; (u['uLid']!.value as Vector4).set(...look.lid); (u['uArch']!.value as Vector4).set(...look.arch);
     (u['uCut']!.value as Vector4).set(cut.recede, cut.fade, cut.cover, cut.curl); (u['uBeard']!.value as Vector4).set(beard.density, beard.length, beard.goatee ? 1 : 0, beard.moustache);
     this.#cast.sculptor.carve(look, this.#position.array as Float32Array, this.#normal.array as Int8Array, this.#root.array as Float32Array); if (!this.#cast.lite) { this.#cast.sculptor.hollows(this.#root.array as Float32Array, this.#normal.array as Int8Array, this.#hollow.array as Int8Array); this.#hollow.needsUpdate = true; } this.#root.needsUpdate = true; this.#position.needsUpdate = this.#normal.needsUpdate = true;
     // Cabelo de até 1,5 mm é só cor na pele.

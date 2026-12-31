@@ -2,7 +2,7 @@
 
 /** Corte de cabelo, em metros de comprimento a partir do couro cabeludo. */
 export type Lid = readonly [number, number, number, number];
-export interface Cut { /** Penteado de lado, com risca: quanto a ponta cai para um lado. */ sweep?: number; top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number; /** Metros que o cabelo desce pela nuca. */ drop?: number; /** Metros do coque. */ bun?: number; /** 0 a 1: topete em pé na testa. */ lift?: number; /** 0 a 1: franja penteada para a frente. */ fringe?: number; /** Trançado rente, em fileiras da testa para trás. */ rows?: boolean }
+export interface Cut { /** Penteado de lado, com risca: quanto a ponta cai para um lado. */ sweep?: number; top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** Meio e têmporas: quanto a linha da foto fica acima (ou abaixo) da comum, em metros. */ line?: readonly number[]; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number; /** Metros que o cabelo desce pela nuca. */ drop?: number; /** Metros do coque. */ bun?: number; /** 0 a 1: topete em pé na testa. */ lift?: number; /** 0 a 1: franja penteada para a frente. */ fringe?: number; /** Trançado rente, em fileiras da testa para trás. */ rows?: boolean }
 export interface Beard { /** 0 a 1. */ density: number; /** Metros. */ length: number; /** Só em volta da boca. */ goatee: boolean; moustache: number }
 export interface Look {
   skin: string; hair: string; eyes: string; boots: string;
@@ -68,7 +68,7 @@ export function lookOf(playerId: string): Look {
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
-  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; whiskers?: string; tips?: string; /** Altura do topo, comprimento dos lados e caimento para o lado vistos na foto, em relação ao corte. */ trim?: readonly number[]; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** 0 a 1: linhas da pele, pela idade real. */ age?: number; /** Desvios da cabeça medidos na foto, na ordem de `MAN`. */ head?: readonly number[];
+  /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; whiskers?: string; tips?: string; /** Linha do cabelo medida na foto. */ line?: readonly number[]; /** Altura do topo, comprimento dos lados e caimento para o lado vistos na foto, em relação ao corte. */ trim?: readonly number[]; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; lid?: Lid; arch?: Lid; curl?: number; shape: Readonly<Record<string, number>>; /** 0 a 1: linhas da pele, pela idade real. */ age?: number; /** Desvios da cabeça medidos na foto, na ordem de `MAN`. */ head?: readonly number[];
 }
 /** looks.json: `enabled` falso desliga todas as aparências reais de uma vez, e cada atleta volta a um rosto inventado. */
 export interface Build { club: string; /** Há homônimo em outro clube. */ only?: boolean; kg: number; cm: number }
@@ -94,7 +94,7 @@ export function lookFor(p: Person, club: string, known: Portraits): Look {
   if (!real) return { ...base, height };
   const cut = CUTS[real.cut];
   return {
-    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, age: real.age ?? base.age, ...(real.tips ? { tips: real.tips } : {}), ...(real.whiskers ? { whiskers: real.whiskers } : {}), cut: trimmed({ ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede }, real.trim), beard: BEARDS[real.beard],
+    ...base, height, skin: real.skin, hair: real.hair, eyes: real.eyes ?? '#2e1b10', brow: real.brow ?? 0.6, lid: real.lid ?? base.lid, arch: real.arch ?? base.arch, brows: real.brows ?? real.hair, age: real.age ?? base.age, ...(real.tips ? { tips: real.tips } : {}), ...(real.whiskers ? { whiskers: real.whiskers } : {}), cut: trimmed({ ...cut, curl: real.curl ?? cut.curl, recede: real.recede ?? cut.recede, ...(real.line && cut.top > 0.002 ? { line: real.line } : {}) }, real.trim), beard: BEARDS[real.beard],
     shape: { ...base.shape, ...(real.head ? headOf(real.head) : {}), ...real.shape },
   };
 }
