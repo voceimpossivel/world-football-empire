@@ -59,11 +59,14 @@ const Control = z.strictObject({ home: z.enum(['human', 'autopilot']), away: z.e
 const Tactics = z.strictObject({ formation: z.enum(['4-4-2', '4-3-3', '3-5-2']), line: z.int(), width: z.int(), intensity: z.int() });
 const InForce = z.strictObject({ home: Tactics.nullable(), away: Tactics.nullable() });
 const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string(), order: z.string().optional() }));
+const Energy = z.array(z.array(z.int().min(0)).length(2)).nullable();
+/** possession: ticks com a bola de cada lado. energy: índice no elenco e fôlego (0 a 100) de quem está em cada vaga, só do lado em que há cargo. */
+const Stats = z.strictObject({ possession: z.array(tick).length(2), energy: z.strictObject({ home: Energy, away: Energy }) });
 export const LiveStream = z.strictObject({
   /** orders: ordens em vigor, só do lado em que a pessoa tem cargo. */
   // tickRate: ticks por segundo de jogo. speed: quantos segundos de jogo cabem em um segundo real.
-  state: z.strictObject({ matchId: id, tickRate: z.int(), speed: z.int().positive(), /** quantas vezes a velocidade marcada: 1, 2 ou 4 */ times: z.int().positive(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents }),
-  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, /** nulo quando nada mudou */ orders: InForce.nullable(), events: LiveEvents, /** só quando a velocidade acabou de mudar */ speed: z.int().positive().optional(), times: z.int().positive().optional() }),
+  state: z.strictObject({ matchId: id, tickRate: z.int(), speed: z.int().positive(), /** quantas vezes a velocidade marcada: 1, 2 ou 4 */ times: z.int().positive(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents, stats: Stats.optional() }),
+  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, /** nulo quando nada mudou */ orders: InForce.nullable(), events: LiveEvents, /** só quando a velocidade acabou de mudar */ speed: z.int().positive().optional(), times: z.int().positive().optional(), /** a cada 10 s de jogo */ stats: Stats.optional() }),
   /** replaced: a mesma pessoa abriu transmissões demais; não reconectar sozinho. */
   end: z.strictObject({ status: z.enum(['completed', 'void', 'replaced']), hash: z.string().nullable() }),
 });

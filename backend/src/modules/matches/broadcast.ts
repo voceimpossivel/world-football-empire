@@ -27,12 +27,20 @@ export class Broadcast {
   readonly #watchers = new Map<Watcher, Mask>();
   readonly #seen: Record<Mask, LiveEvent[]> = { 0: [], 1: [], 2: [], 3: [] };
   #epoch: string;
+  /** Último trecho de 10 s de jogo em que posse e fôlego foram mandados. */
+  #benched = -1;
   /** Cada ordem registrada, por `lado.sequência`: o aceite do motor diz qual valeu, não o que ela pedia. */
   readonly #orders: ReadonlyMap<string, Order>;
   /** Como toda equipe começa no motor (Tactics em match.hpp). */
   readonly #inForce: [InForce, InForce] = [{ formation: '4-4-2', line: 50, width: 50, intensity: 50 }, { formation: '4-4-2', line: 50, width: 50, intensity: 50 }];
   constructor(epoch: string, past: readonly LiveEvent[], orders: ReadonlyMap<string, Order>) { this.#epoch = epoch; this.#orders = orders; this.#note(past); }
   #tactics(m: Mask) { const of = (s: 0 | 1): InForce | null => (m & (1 << s) ? this.#inForce[s] : null); return { home: of(0), away: of(1) }; }
+
+  /** Posse dos dois; o fôlego só de quem a pessoa comanda. */
+  static #stats(m: Mask, a: Pick<Advance, 'possession' | 'energy'>) {
+    const of = (s: 0 | 1) => (m & (1 << s) && a.energy ? a.energy[s] : null);
+    return a.possession ? { stats: { possession: a.possession, energy: { home: of(0), away: of(1) } } } : {};
+  }
 
   get size(): number { return this.#watchers.size; }
   static mask(mine: readonly [boolean, boolean]): Mask { return ((mine[0] ? 1 : 0) + (mine[1] ? 2 : 0)) as Mask; }
@@ -63,11 +71,11 @@ export class Broadcast {
    * Entrega o estado atual e só os eventos que faltam depois de `since`, o último id recebido. Se a partida voltou no tempo
    * ou o público mudou, `reset` é true, e os eventos vêm todos.
    */
-  join(w: Watcher, mine: readonly [boolean, boolean], since: string | undefined, now: { tick: number; snapshot: string; control: readonly [Control, Control] }, info: object): () => void {
+  join(w: Watcher, mine: readonly [boolean, boolean], since: string | undefined, now: { tick: number; snapshot: string; control: readonly [Control, Control] } & Pick<Advance, 'possession' | 'energy'>, info: object): () => void {
     const m = Broadcast.mask(mine), all = this.#seen[m], [epoch, mask, n] = (since ?? '').split('.');
     const same = epoch === this.#epoch && mask === String(m) && /^\d{1,6}$/.test(n ?? '') && Number(n) <= all.length;
     const from = same ? Number(n) : 0;
-    w.send(message('state', { ...info, tick: now.tick, frame: text([now.snapshot]), control: Broadcast.#control(now.control), orders: this.#tactics(m), reset: since !== undefined && !same, events: all.slice(from).map(Broadcast.#event) }, this.#id(m)));
+    w.send(message('state', { ...info, tick: now.tick, frame: text([now.snapshot]), control: Broadcast.#control(now.control), orders: this.#tactics(m), reset: since !== undefined && !same, events: all.slice(from).map(Broadcast.#event), ...Broadcast.#stats(m, now) }, this.#id(m)));
     this.#watchers.set(w, m);
     return () => { this.#watchers.delete(w); };
   }
@@ -75,10 +83,12 @@ export class Broadcast {
   push(a: Advance, control: readonly [Control, Control], pace?: { speed: number; times: number }): void {
     const fresh = this.#note(a.events);
     if (!this.#watchers.size) return;
+    const bucket = Math.floor(a.tick / 500), bench = bucket !== this.#benched;
+    this.#benched = bucket;
     const frames = text(a.frames ?? []), count = a.frames?.length ?? 0, ready = new Map<Mask, Buffer>();
     for (const [w, m] of this.#watchers) {
       let b = ready.get(m);
-      if (!b) ready.set(m, b = message('play', { tick: a.tick, count, frames, control: Broadcast.#control(control), orders: fresh[m].some((e) => e.type === 'command_applied') ? this.#tactics(m) : null, events: fresh[m].map(Broadcast.#event), ...pace }, this.#id(m)));
+      if (!b) ready.set(m, b = message('play', { tick: a.tick, count, frames, control: Broadcast.#control(control), orders: fresh[m].some((e) => e.type === 'command_applied') ? this.#tactics(m) : null, events: fresh[m].map(Broadcast.#event), ...pace, ...(bench ? Broadcast.#stats(m, a) : {}) }, this.#id(m)));
       w.send(b);
     }
   }
