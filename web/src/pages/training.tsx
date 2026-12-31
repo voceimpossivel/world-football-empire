@@ -14,7 +14,7 @@ type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
 const TIRED = 8;
 /** Acima disto ninguém pede cuidado: a lista inteira fica recolhida. */
-const RESTED = .95;
+const RESTED = .85;
 const PRESETS = [['light', 30], ['normal', 50], ['hard', 75]] as const;
 const band = (intensity: number) => intensity < 40 ? 'light' : intensity > 60 ? 'hard' : 'normal';
 const FOCUS = ['balanced', 'physical', 'technical', 'tactical', 'goalkeeping'] as const;
