@@ -8,7 +8,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, approachesOf, clubNegotiations, currentWindow, movesOf, negotiation, preContractsFor, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
-import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer } from './world/market-rules.ts';
+import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
@@ -193,14 +193,14 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
   const before = (p: MarketPlayer, why: string | null) => (!seeking || taken.has(p.id) || !ending(p, me.day) ? null : asked.has(p.id) ? 'waiting' as const : why === 'ambition' ? null : 'offer' as const);
   const found = all.flatMap((p) => {
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || (f.club && p.clubId !== f.club) || (wanted && !plain(p.name).includes(wanted)) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
-    const { low, high } = observe(seed, club, p, year), sum = low + high;
+    const { low, high } = sighted(seed, club, p, year), sum = low + high, priced = observe(seed, club, p, year);
     if (sum < 2 * (f.minLevel ?? 0)) return [];
     const { ask, interest, why } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
     // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
-    const worth = value(rates.get(p.position)!, sum / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
+    const worth = value(rates.get(p.position)!, (priced.low + priced.high) / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
     return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, why, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);

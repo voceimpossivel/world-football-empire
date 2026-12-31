@@ -17,7 +17,7 @@ import { CATEGORIES, type Category, type Position } from './universe/generate.ts
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, profilesOf, wageCeiling } from './world/market.ts';
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
-import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
+import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
 import { load } from './world/season.ts';
 import { mustSee, snapshot } from './reads.ts';
@@ -204,9 +204,9 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
   const clubs = await marketClubs(tx, c.universeId, false), club = clubs.get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, clubId);
   const found = (await freePlayers(tx, c.universeId, day, { position: f.position })).flatMap((p) => {
     if (p.released || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit(p, p.country, club.country)) return [];
-    const { low, high } = observe(seed, club, p, year), sum = low + high;
+    const { low, high } = sighted(seed, club, p, year), sum = low + high, priced = observe(seed, club, p, year);
     if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
-    const guide = Math.round(usualWage(squad, 'men_first', sum / 2, p.seasonAge) / 1e4) * 1e4;
+    const guide = Math.round(usualWage(squad, 'men_first', (priced.low + priced.high) / 2, p.seasonAge) / 1e4) * 1e4;
     if (guide > (f.maxWageCentsMonth ?? Infinity)) return [];
     // O que ele diria a uma oferta desse salário, pela mesma conta de quando ela chega.
     const a = answerDeal(seed, year, p, clubs.get(p.clubId) ?? club, [], club, guide, guide, 1, 0, MARKET.maxSeasons);
