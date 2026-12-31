@@ -141,6 +141,7 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .row-form .btn { margin-top: 1.75rem; }
 .notice { display: flex; gap: .75rem; padding: .875rem 1rem; border: max(1px, var(--border)) solid; border-radius: var(--radius); }
 .notice > div { display: grid; gap: .5rem; justify-items: start; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.notice ul { display: grid; gap: .625rem; padding-left: 1.125rem; }
 .notice.error { background: var(--danger-ground); border-color: var(--danger); color: var(--danger); }
 .notice.info { background: var(--info-ground); border-color: var(--on); color: var(--on); }
 .loading { color: var(--soft); padding: 1rem 0; }
