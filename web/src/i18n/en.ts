@@ -1357,6 +1357,7 @@ export const en: Messages = {
   'contracts.limit': 'Ceiling for new wages',
   'contracts.limitHint': 'Above the ceiling, only what does not raise the wage bill is accepted.',
   'contracts.debt': 'The recovery agreement does not allow signings.',
+  'contracts.actionsOf': 'Actions for {name}',
   'contracts.title': 'Club contracts',
   'contracts.tomorrow': 'Anything decided today applies from tomorrow. Nothing is accepted on 31 December.',
   'contracts.ending': 'Only those ending this season',
