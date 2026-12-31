@@ -313,6 +313,18 @@ export async function updateEstimates(tx: Tx, universeId: string, day: string, s
   }
 }
 
+/**
+ * O valor de cada atributo com a fração já ganha (ou perdida) rumo ao próximo ponto, na ordem de ATTRIBUTES. A semana processada no domingo
+ * já grava o atributo com a data da segunda: por isso vale o registro de até o dia seguinte.
+ */
+export async function exactOn(tx: Tx, playerIds: readonly string[], day: string): Promise<Map<string, number[]>> {
+  const { rows } = await tx.query<{ player: string; exact: number[] }>(
+    `SELECT r.player_id player, ARRAY[${ATTRIBUTES.map((a) => `h.${a} + r.${a} / 1000000.0`).join(', ')}]::float8[] exact FROM academy.progress r
+     JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = r.player_id AND h.effective_on <= $2::date + 1 ORDER BY h.effective_on DESC LIMIT 1) h ON true
+     WHERE r.player_id = ANY($1::bigint[])`, [playerIds, day]);
+  return new Map(rows.map((r) => [r.player, r.exact]));
+}
+
 /** Condição de 0 (exausto) a 1 (descansado), para a escalação. Quem não tem perfil fica fora do resultado. */
 export async function conditionsOf(tx: Tx, playerIds: readonly string[]): Promise<Map<string, number>> {
   const { rows } = await tx.query<{ player_id: string; fatigue: number }>('SELECT player_id, fatigue FROM academy.condition WHERE player_id = ANY($1::bigint[]) ORDER BY player_id', [playerIds]);
