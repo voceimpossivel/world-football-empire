@@ -135,7 +135,7 @@
       {"name": "Alisson Cassiano", "pos": "CB", "birth": "1994-05-28", "wikidata": "Q126935781"},
       {"name": "Bruno Boca", "pos": "LB", "yearGuess": 1999},
       {"name": "Lucas Eduardo", "pos": "DM", "yearGuess": 2004},
-      {"name": "Cauari", "pos": "FW", "birth": "2002-09-23"},
+      {"name": "Cauari", "pos": "W", "birth": "2002-09-23"},
       {"name": "Brenno Pereira", "pos": "FW", "yearGuess": 2005}
     ]},
     {"id": "bra-ituano", "squadAsOf": "2026-09-01", "source": "https://en.wikipedia.org/wiki/Ituano_FC", "players": [
@@ -397,7 +397,7 @@
       {"name": "Flávio", "pos": "DM", "birth": "2000-06-15"},
       {"name": "Anderson Conceição", "pos": "CB", "birth": "1989-10-24"},
       {"name": "Antonio", "pos": "GK", "birth": "2003-10-15"},
-      {"name": "Dudu", "pos": "MF", "birth": "1998-12-14"},
+      {"name": "Dudu", "pos": "AM", "birth": "1998-12-14"},
       {"name": "Ezequiel", "pos": "RB", "birth": "1993-02-22"},
       {"name": "Fabrício", "pos": "GK", "birth": "1986-01-07"},
       {"name": "Felipe Santiago", "pos": "CB", "birth": "2002-10-16"},
@@ -1057,7 +1057,7 @@
       {"name": "Diego Porfírio", "pos": "LB", "birth": "1999-08-01", "height": 182},
       {"name": "Dener", "pos": "DM", "birth": "1995-04-12"},
       {"name": "Jhonatan Kauan", "pos": "FW", "birth": "2004-08-23"},
-      {"name": "Ryuta", "pos": "FW", "country": "JPN", "birth": "2004-10-30"}
+      {"name": "Ryuta", "pos": "RW", "country": "JPN", "birth": "2004-10-30"}
     ]},
     {"id": "bra-tuna-luso", "squadAsOf": "2026-12-19", "source": "https://radioclube.dol.com.br/tuna-apresenta-elenco-para-2027-com-mira-no-parazao-e-na-serie-d/", "players": [
       {"name": "Christian Fiel", "pos": "AM", "yearGuess": 1989},
