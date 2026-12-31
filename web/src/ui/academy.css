@@ -148,7 +148,7 @@
 .squad .flags { display: none; }
 @container page (max-width: 44rem) {
   .squad.stacked tbody td.flags { display: flex; flex-wrap: wrap; gap: .375rem; grid-column: 1 / -1; }
-  .squad.stacked tbody td.flags:empty, .squad.stacked tr[data-open='true'] td.flags { display: none; }
+  .squad.stacked tbody td.flags:empty { display: none; }
   .flags span { padding: 0 .5rem; border-radius: 999px; border: 1px solid currentColor; font-size: .75rem; font-weight: 700; }
   .flags [data-flag='offer'] { background: var(--pitch); border-color: var(--pitch); color: var(--on-pitch, #06131f); }
   .flags [data-flag='injury'], .flags [data-flag='suspended'] { color: var(--danger); }
@@ -197,3 +197,7 @@
   .squad.stacked tr[data-open='true'] td.key { grid-column: span 4; }
   .ladder-kit { display: none; } .ladder [data-step] > * { min-height: 0; }
 }
+/* Comparar pela linha do Elenco: só na ficha aberta, no celular. No computador o comparador fica no fim da tela. */
+.squad.stacked tbody td.flags .compare-open { flex: 1; justify-content: center; margin-top: .5rem; }
+.compare-box .face-off dd { flex-basis: 5.25rem; overflow-wrap: break-word; } .compare-box .face-off dd[data-best]::before { content: '▲ '; font-size: .625rem; vertical-align: middle; }
+.compare-box .face-off > div:not(.face-names) dt { flex: 1 1 7rem; font-size: .9375rem; }
