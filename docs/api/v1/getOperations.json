@@ -1,0 +1,506 @@
+{
+  "method": "GET",
+  "path": "/v1/operations",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "days": {
+        "type": "number"
+      },
+      "server": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "memoryMb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "liveMatches": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "watchers": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lagSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "uptimeSeconds",
+          "memoryMb",
+          "liveMatches",
+          "watchers",
+          "lagSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "alerts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rule": {
+              "type": "string"
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "warning"
+              ]
+            },
+            "subject": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule",
+            "severity",
+            "subject",
+            "value",
+            "threshold",
+            "detail"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "live": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "matchId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "server": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hasOwner": {
+              "type": "boolean"
+            },
+            "overdueSeconds": {
+              "type": "number"
+            },
+            "recoveries": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "startedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "matchId",
+            "server",
+            "hasOwner",
+            "overdueSeconds",
+            "recoveries",
+            "tick",
+            "startedAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "failures": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "matchId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "stillLive": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "lastHour": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "servers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "lastAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "lastPhase": {
+              "type": "string"
+            },
+            "lastTick": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lastMessage": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "matchId",
+            "stillLive",
+            "count",
+            "lastHour",
+            "servers",
+            "lastAt",
+            "lastPhase",
+            "lastTick",
+            "lastMessage"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "pending": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "consumer": {
+              "type": "string"
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "oldestSeconds": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "consumer",
+            "pending",
+            "oldestSeconds"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "refusedOrders": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "matchId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "home",
+                "away"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "matchId",
+            "side",
+            "reason",
+            "count"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "rollbacks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "matchId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "fromTick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "toTick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reason": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "actorUserId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "voided": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "matchId",
+            "fromTick",
+            "toTick",
+            "reason",
+            "note",
+            "actorUserId",
+            "voided",
+            "at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "autopilot": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "clubId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "club": {
+              "type": "string"
+            },
+            "matches": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "switches": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ended": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "clubId",
+            "club",
+            "matches",
+            "switches",
+            "ended"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "worlds": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "universeId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "day": {
+              "type": "string"
+            },
+            "paused": {
+              "type": "boolean"
+            },
+            "lateSeconds": {
+              "type": "number"
+            },
+            "failures": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "lastError": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "universeId",
+            "name",
+            "day",
+            "paused",
+            "lateSeconds",
+            "failures",
+            "lastError"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "integrity": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ageHours": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "check": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "first": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "check",
+                    "count",
+                    "first"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "checkedAt",
+              "ageHours",
+              "error",
+              "problems"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "days",
+      "server",
+      "alerts",
+      "live",
+      "failures",
+      "pending",
+      "refusedOrders",
+      "rollbacks",
+      "autopilot",
+      "worlds",
+      "integrity"
+    ],
+    "additionalProperties": false
+  }
+}

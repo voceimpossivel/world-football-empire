@@ -590,7 +590,8 @@ export class Viewer {
   #tag(): void {
     const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;
     if (!p?.on || !name) { el.hidden = true; return; }
-    const at = new Vector3(p.x, 2.15, -p.y).project(this.#view);
+    // Sobre o jogador desenhado, não sobre a posição do motor: quem recua para bater na bola levava o nome para longe dele.
+    const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.15, z).project(this.#view);
     el.hidden = this.camera === 'air' || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
     if (el.textContent !== name) el.textContent = name;
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
@@ -605,7 +606,10 @@ export class Viewer {
     let wide: number; // metros que cabem na largura da imagem
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
       case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = 36 - 10 * tall; break;
-      case 'near': eye.set(x * 0.97, 4.4, Math.min(W + 7, z + 19)); look.set(x, 1.1, z); wide = 15; break;
+      case 'near': {
+        // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
+        eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15; break;
+      }
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.

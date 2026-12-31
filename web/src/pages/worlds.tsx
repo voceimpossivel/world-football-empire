@@ -25,6 +25,9 @@ function SizeSelect({ value, onChange, min = 2 }: { value: string; onChange: (v:
   return <Select label={t('worlds.size')} hint={t('worlds.sizeHint')} value={value} options={SIZES.filter((n) => Number(n) >= min || n === value).map((n) => [n, t('worlds.people', { n })] as const)} onChange={onChange} />;
 }
 
+/** Horas de espera por quem não responde; vazio, sempre. */
+const WAITS = ['1', '6', '24', '72', ''] as const;
+
 /** Aceita o código sozinho ou o link inteiro colado. */
 const codeFrom = (text: string): string => (/\/join\/[^/?#\s]+/.exec(text) ? inviteIn(/\/join\/[^/?#\s]+/.exec(text)![0]) : null) ?? text.replace(/\s/g, '');
 
@@ -102,6 +105,8 @@ function Settings({ w, reload }: { w: World; reload: () => Promise<void> }) {
     <div className="stack">
       <PaceSelect solo={w.mode === 'solo'} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
       {w.mode === 'shared' && <SizeSelect value={String(w.maxMembers)} min={w.members.length} onChange={(v) => change({ maxMembers: Number(v) })} />}
+      {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={w.waitHours === null ? '' : String(w.waitHours)} onChange={(v) => change({ waitHours: v === '' ? null : Number(v) })}
+        options={[...new Set<string>([...WAITS, w.waitHours === null ? '' : String(w.waitHours)])].map((h) => [h, h === '' ? t('worlds.waitAlways') : h === '1' ? t('worlds.waitHour') : t('worlds.waitHours', { n: h })] as const)} />}
       {w.dayMinutes !== null && <div className="actions"><Button busy={busy} onClick={() => change({ paused: !w.paused })}>{t(w.paused ? 'worlds.resume' : 'worlds.pause')}</Button></div>}
       <Failure error={error} />
     </div>

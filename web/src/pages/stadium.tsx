@@ -40,7 +40,7 @@ function About({ home: h }: { home: Home }) {
   const shape = useShapeText();
   const place = [h.city, h.region].filter(Boolean).join(', ');
   const facts = [
-    [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear],
+    [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear], [t('stadium.surface'), t(`stadium.surface.${h.surface}`)],
     [t('stadium.owner'), h.owner && `${h.owner.name} (${t(`stadium.owner.${h.owner.kind}`)})`],
   ].filter((f) => f[1]);
   const known = h.plan?.outline ? h.plan : null;

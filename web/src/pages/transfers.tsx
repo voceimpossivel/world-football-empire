@@ -8,6 +8,7 @@ import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
+import { PreContractDeals, PreContractTargets } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
 import { MarketCard } from './market-card.tsx';
 import { Button, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
@@ -216,6 +217,8 @@ export function TransfersSection({ clubId, countryId, universeId }: { clubId: st
           {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
           {(others.length > 0 || open.next) && <Panel title={t('transfers.openTitle')}>{list(others)}<More list={open} /></Panel>}
           {means.ready && <FreeAgents wages={means.wages} clubId={clubId} universeId={universeId} />}
+          <PreContractDeals quiet clubId={clubId} />
+          <PreContractTargets clubId={clubId} universeId={universeId} />
           {market.window && means.ready && <Targets means={means} home={countryId} clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
           <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
         </div>
