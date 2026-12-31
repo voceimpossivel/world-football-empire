@@ -325,6 +325,7 @@ export const en: Messages = {
   'lineup.loadCurrent': 'Load the current one',
   'lineup.starters': 'Starters',
   'lineup.updated': 'Saved by {who}',
+  'lineup.updatedByYou': 'Saved by you',
   'lineup.nobody': 'Choose…',
   'lineup.outside': 'Not in the squad',
   'lineup.group.all': 'Squad',

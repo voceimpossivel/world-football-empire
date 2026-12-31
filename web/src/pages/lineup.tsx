@@ -69,7 +69,8 @@ const missingIn = (d: Draft) => d.starters.filter((p) => p === null).length;
 function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, reload }: { /** O dia a dia da equipe; vazio enquanto não chega. */ men: readonly Man[]; /** Sem nada salvo, o time que a comissão poria em campo hoje. */ offer: Suggested | null; callUps: readonly CallUp[]; /** Dia do próximo jogo, ou hoje. */ day: string; teamId: string; deadline: Deadline; saved: LineupData; squad: SquadPlayer[]; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const kept = `${useMe().profile.id} ${teamId}`;
+  const { id: userId, handle } = useMe().profile;
+  const kept = `${userId} ${teamId}`;
   const start = (l: LineupData): Draft => (!l.version && offer?.starters.length ? suggest(draftOf(l), offer, squad) : draftOf(l));
   const [draft, set] = useState<Draft>(() => drafts.get(kept) ?? start(saved));
   // Uma escalação mais nova chegou: sem mudanças pendentes, a tela passa para ela; com mudanças, vira conflito.
@@ -137,7 +138,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
-      <Panel title={t('lineup.starters')} aside={<p className="hint">{saved.updatedAt ? t('lineup.updated', { who: saved.updatedBy ?? '–' }) : t('lineup.unsaved')}</p>}>
+      <Panel title={t('lineup.starters')} aside={<p className="hint">{!saved.updatedAt ? t('lineup.unsaved') : saved.updatedBy === handle ? t('lineup.updatedByYou') : t('lineup.updated', { who: saved.updatedBy ?? '–' })}</p>}>
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
