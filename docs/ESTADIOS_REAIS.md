@@ -106,6 +106,8 @@ Quem jogou meia temporada com o Brusque viu uma obra de 1.500 lugares custar 14,
 
 Brusque, 1.500 lugares: de 14,4 milhões e 234 anos para 4,3 milhões e cerca de 10 anos. **Aberto:** na Série D, com cerca de dez jogos em casa por ano, ampliar continua sem se pagar.
 
+Dinheiro, duas temporadas, sementes 1 e 2 (`bench/seasons.ts --real`), antes → depois: clubes no vermelho no 1º ano 6 → 6 e 5 → 5; no 2º, 16 → 21 e 29 → 24. Receita total quase igual (até 0,1% a mais). Caixa somado no fim do 2º ano 4% menor, porque virou obra. Obras dos clubes da IA em dois anos: 29 e 36 antes, 136 e 147 depois (cerca de um em cada dez clubes), quase todas nas duas primeiras divisões de cada país.
+
 ## Registro desta frente
 
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
