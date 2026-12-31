@@ -91,15 +91,18 @@ const MINIMUM = { players: 20, keepers: 2 };
 
 const w = (s: string): string[] => s.trim().split(/\s+/);
 /** Estaduais jogados, pelo estado. list: o nome no catálogo, quando a divisão real tem mais fases do que a jogada aqui. */
-const STATES: readonly { region: string; regulation: regulations.Published; list?: string }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
+const STATES: readonly { region: string; regulation: regulations.Published; list?: string; /** Quem joga, onde o catálogo não tem a competição. */ clubs?: readonly string[] }[] = regulations.STATES.map((regulation) => ({ regulation, ...({
   'Campeonato Paulista': { region: 'SP' }, 'Campeonato Carioca': { region: 'RJ' }, 'Campeonato Mineiro, Módulo I': { region: 'MG' }, 'Campeonato Gaúcho, Série A': { region: 'RS' }, 'Campeonato Paranaense': { region: 'PR' },
   'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' }, 'Campeonato Cearense': { region: 'CE' },
   'Campeonato Paraense': { region: 'PA' }, 'Campeonato Maranhense': { region: 'MA' }, 'Campeonato Sul-Mato-Grossense': { region: 'MS' }, 'Campeonato Potiguar': { region: 'RN' }, 'Campeonato Paraibano': { region: 'PB' },
   'Campeonato Capixaba': { region: 'ES' }, 'Campeonato Alagoano': { region: 'AL' },
   'Campeonato Amapaense': { region: 'AP' }, 'Campeonato Amazonense': { region: 'AM' }, 'Campeonato Acreano': { region: 'AC' }, 'Campeonato Sergipano': { region: 'SE' },
   'Campeonato Pernambucano': { region: 'PE', list: 'Campeonato Pernambucano, fase principal' },
-} as Record<string, { region: string; list?: string }>)[regulation.name]! }));
-const stateClubs = (s: (typeof STATES)[number]) => entrants(HOME, s.list ?? s.regulation.name, SEASON);
+  // Participantes de 2026 que o mundo já tem; em Santa Catarina entra o Brusque, que caiu para a Série C.
+  'Copa Santa Catarina': { region: 'SC', clubs: ['bra-barra-sc', 'bra-brusque', 'bra-figueirense', 'bra-joinville', 'bra-marcilio-dias', 'bra-santa-catarina', 'bra-hercilio-luz'] },
+  'Copa Paulista': { region: 'SP', clubs: ['bra-noroeste', 'bra-uniao-sao-joao', 'bra-xv-de-piracicaba', 'bra-juventus-sp', 'bra-primavera', 'bra-sao-jose-sp'] },
+} as Record<string, { region: string; list?: string; clubs?: readonly string[] }>)[regulation.name]! }));
+const stateClubs = (s: (typeof STATES)[number]) => (s.clubs ? s.clubs.map(clubById).filter(isListed) : entrants(HOME, s.list ?? s.regulation.name, SEASON));
 /** Nomes comuns no Brasil, para a base, os treinadores e quem falta. O mundo real não usa as culturas inventadas. */
 export const BRAZILIAN: NamePool = {
   given: w(`João Gabriel Lucas Pedro Matheus Guilherme Gustavo Rafael Felipe Bruno Vinícius Caio Thiago Leonardo Eduardo Daniel Henrique Igor Diego Rodrigo André Victor Arthur Murilo

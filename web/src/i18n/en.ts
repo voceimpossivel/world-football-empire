@@ -2709,6 +2709,7 @@ export const en: Messages = {
   'time.watchGo': 'Watch',
   'time.teamPlaying': 'Away from the game; the team is on the pitch',
   'worlds.myMatch': 'Go to your match',
+  'time.dayWaits': 'The day turns when it ends: about {n} min left.',
   'time.watch': 'Playing now: {home} v {away}.',
   'time.played': 'Last match: {score}. See',
   'time.invite': 'Invite a friend',
@@ -2913,7 +2914,7 @@ export const en: Messages = {
   'academy.openCost': 'Cost per year',
   'academy.openWages': 'Of which, wages',
   'academy.openRunning': 'Of which, running costs',
-  'academy.getsSquad': 'An under-20 team with {n} players aged 16 to 19, all invented.',
+  'academy.getsSquad': 'An under-20 team with {n} players aged 15 to 19, all invented.',
   'academy.getsTryouts': 'Local tryouts to find more players.',
   'academy.getsCup': 'Under-20 cup from the following season.',
   'academy.openLater': 'The club closed its academy recently. It can start again from {day}.',
@@ -2968,4 +2969,5 @@ export const en: Messages = {
   'academy.minutesRule': 'Players who play improve more. Without minutes, a youngster barely keeps what he has.',
   'academy.friendlies': 'Under-20 friendlies',
   'academy.toPlay': 'to play',
+  'academy.allFriendlies': 'See the other friendlies ({n} in total)',
 };

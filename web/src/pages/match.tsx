@@ -162,15 +162,16 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const spent = ordering && !sheet && !call && !done.has('tired') && (legs(live.stats, live.events, mine, (s) => match[s].lineup.map((p) => p.rosterIndex))[0]?.energy ?? 100) < SPENT;
   const who = useWho(match);
   const lance = live.events.findLast((e) => KEY_EVENTS.has(e.type) && e.type !== 'command_applied');
-  // Terminar agora: só o dono, num mundo solo que anda à mão. O servidor confere a mesma coisa.
+  // Acelerar e terminar agora: só o dono, num mundo que anda à mão, sem outra pessoa no comando do outro lado. O servidor confere a mesma coisa.
   const worlds = useWorlds().data?.worlds ?? [];
   const finishable = started && live.phase !== 'ended' && live.phase !== 'replaced' && clubs.some((c) => (c.id === match.home.clubId || c.id === match.away.clubId) && c.roles.includes('owner')
-    && worlds.some((w) => w.universeId === c.universeId && w.mode === 'solo' && w.dayMinutes === null));
+    && worlds.some((w) => w.universeId === c.universeId && w.dayMinutes === null && !w.members.some((m) => !m.you && m.club?.owner && (m.club.id === match.home.clubId || m.club.id === match.away.clubId))));
+  const solo = worlds.some((w) => w.mode === 'solo' && clubs.some((c) => c.universeId === w.universeId && (c.id === match.home.clubId || c.id === match.away.clubId)));
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
   // No mundo solo o intervalo para o relógio até a pessoa seguir; o servidor o solta sozinho em dois minutos.
-  const halt = finishable && call?.side === null ? callKey(call) : null, halted = useRef<string | null>(null), clockwork = useAction();
+  const halt = finishable && solo && call?.side === null ? callKey(call) : null, halted = useRef<string | null>(null), clockwork = useAction();
   const pace = (times: number) => void clockwork.run((send) => send('setMatchSpeed', { params: { matchId: match.id }, body: { times: times as 0 | 1 | 2 | 4 } }));
   useEffect(() => {
     if (!halt || halted.current === halt) return;
