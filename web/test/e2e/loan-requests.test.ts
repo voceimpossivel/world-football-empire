@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
-import { audit, toast, visible, world } from './stack.ts';
+import { audit, toast, visible, world, openCards } from './stack.ts';
 
 test('pedido de empréstimo de outro clube: aviso, condições, recusar e aceitar', async (t) => {
   const s = await world(t, '2027-01-11', { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 22, men_u17: 20 } }), club = s.u.clubIds[0]!;
@@ -17,6 +17,7 @@ test('pedido de empréstimo de outro clube: aviso, condições, recusar e aceita
     for (const what of ['decline-loan', 'loan']) await page.route(`**/v1/clubs/*/players/*/${what}`, async (r) => { const id = r.request().url().split('/').at(-2)!; sent.push([`${what} ${id}`, r.request().postDataJSON()]); asks = asks.filter((x) => x.player.id !== id); await r.fulfill({ status: 200, json: {} }); });
   };
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await openCards(page);
   await mock(page);
   await page.goto(`${s.origin}/club/${club}`);
   await visible(page, /pediram emprestado Garoto Um e Garoto Dois\. Responda até 17 de jan\. de 2027/);
@@ -43,6 +44,7 @@ test('pedido de empréstimo de outro clube: aviso, condições, recusar e aceita
   // Quem não decide contratos vê o pedido e não responde, nem recebe o aviso.
   asks = [ask('3', 'Garoto Três', '0')];
   const reader = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
+  await openCards(reader);
   await mock(reader);
   await reader.goto(`${s.origin}/club/${club}/contracts`);
   await visible(reader, 'Garoto Três');
@@ -61,6 +63,7 @@ test('pedido de verdade: o clube da IA pede, recusar tira da lista, aceitar empr
   // A uma pessoa só pedem quem tem contrato para o ano seguinte: sem isto, o mundo pequeno fica com um pedido só.
   await s.db.query(`UPDATE contracts.contract SET period = daterange(lower(period), '2029-01-01') WHERE club_id = $1 AND upper(period) = '2028-01-01'`, [club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await openCards(page);
   await page.goto(`${s.origin}/club/${club}/contracts`);
   await visible(page, 'Folha salarial');
   assert.equal(await page.getByRole('heading', { name: 'Pedidos de empréstimo' }).count(), 0);

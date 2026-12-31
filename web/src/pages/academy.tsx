@@ -9,6 +9,8 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
+import { Fold } from '../ui/fold.tsx';
+import { freshBand } from '../ui/fresh.tsx';
 import { Button, Confirm, Empty, Filters, Loaded, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
 import { Score } from './fixtures.tsx';
@@ -85,11 +87,21 @@ function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | u
   const { t } = i18n;
   const look = useClubLook(), { p, notes: n } = x, to = targets(mine, club.teams, x.category), above = sizes.find((s) => s.category === nextStep(x.category));
   return (
-    <li className="prospect">
+    <Fold name={p.name} head={
       <div className="prospect-who">
         <Jersey id={p.id} name={p.name} club={look} keeper={p.position === 'GK'} />
         <div><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} /> {t('academy.who', { age: p.age, team: i18n.code('academy.step', x.category) })}</p></div>
-      </div>
+      </div>}
+      line={<>
+        {x.level !== null && <strong>{t('academy.levelNow', { n: Math.round(x.level) })}</strong>}
+        {n?.estimate && x.level !== null && n.estimate.high > x.level && <span>{t('academy.canReach', { low: Math.max(n.estimate.low, Math.round(x.level)), high: n.estimate.high })}</span>}
+        {p.condition !== null && <span data-band={freshBand(p.condition)}>{t('squad.condition')} {i18n.percent(p.condition)}</span>}
+      </>}
+      flags={[
+        p.injury && { kind: 'injury', text: t('squad.flag.injury') },
+        n?.advice && n.advice.action !== 'keep' && { kind: 'advice', text: t(`academy.filter.${n.advice.action}`) },
+        p.contract?.endsOn.startsWith(today.slice(0, 4)) && { kind: 'ending', text: t('squad.flag.ending') },
+      ]}>
       {n && <Counsel notes={n} />}
       <Reach level={x.level} range={n?.estimate ?? null} bar={x.bar} brief />
       {p.injury && <p className="hint out">{t(p.injury.expectedTo < today ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</p>}
@@ -108,7 +120,7 @@ function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | u
         {deals && <Decide clubId={club.id} x={x} deals={deals} reload={reload} />}
         {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category, age: p.age, birthDate: p.birthDate }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
       </div>
-    </li>
+    </Fold>
   );
 }
 

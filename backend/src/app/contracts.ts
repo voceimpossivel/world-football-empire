@@ -341,7 +341,7 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         keepWageCentsMonth: !gone.has(x.playerId) && wills.get(x.playerId)?.reason === 'outside_offer' ? String(toKeep(wills.get(x.playerId)!.rival)) : null,
         nextClub: gone.has(x.playerId) ? { clubId: gone.get(x.playerId)!.toClubId, name: clubs.get(gone.get(x.playerId)!.toClubId)!.name } : null,
         renewal: loanedFrom || !me.canManage ? null : renewal(x),
-        listed: listed?.has(x.playerId) ?? false,
+        listed: listed?.has(x.playerId) ?? false, listedOn: listed?.get(x.playerId) ?? null,
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),

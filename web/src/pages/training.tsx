@@ -11,6 +11,7 @@ import { Fresh } from '../ui/fresh.tsx';
 import { Button, Failure, Loaded, Notice, Panel, Range } from '../ui/kit.tsx';
 import '../ui/academy.css';
 import { RestRisky } from './daily.tsx';
+import { Assistant } from './day-report.tsx';
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
@@ -64,6 +65,12 @@ function Overloaded({ teamId }: { teamId: string }) {
       const list = life.players.filter((p) => risky(p) && !p.injured);
       const resting = list.every((p) => p.training.tomorrow.load === 'rest');
       return (
+        <>
+        {life.canTrain && <Panel title={t('training.assistant')}>
+          <p>{t('training.assistantHint')}</p>
+          <Assistant teamId={teamId} on={life.assistant} />
+          <p className="hint">{t('training.assistantWhere')}</p>
+        </Panel>}
         <Panel title={t('training.overloaded')}>
           {!list.length ? <p>{t('training.overloadedNone')}</p> : <>
             {resting && <p>{t('training.allResting', { n: list.length })}</p>}
@@ -74,6 +81,7 @@ function Overloaded({ teamId }: { teamId: string }) {
           </>}
           <RestRisky life={life} reload={query.reload} />
         </Panel>
+        </>
       );
     }}</Loaded>
   );

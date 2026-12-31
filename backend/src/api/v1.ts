@@ -634,7 +634,7 @@ export const ClubContracts = z.strictObject({
     /** O menor salário mensal que ele assinaria hoje numa renovação, e por quantas temporadas (contando a atual). Nulo: não renova. Não gasta proposta. */
     renewal: z.strictObject({ wageCentsMonth: cents, seasons: z.int().min(2) }).nullable(),
     will: z.enum(['stays', 'hesitant', 'refuses', 'gone']).nullable(), willReason: z.enum(['ambition', 'unhappy', 'outside_offer']).nullable(),
-    suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), listed: z.boolean(), keepWageCentsMonth: cents.nullable(), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
+    suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), listed: z.boolean(), listedOn: day.nullable(), keepWageCentsMonth: cents.nullable(), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
     // Dono do atleta, se ele está aqui emprestado: quem o recebe não renova, dispensa, muda de equipe nem empresta.
     loanedFrom: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(),
   })),
@@ -819,6 +819,8 @@ export const DayReport = z.strictObject({
   next: z.strictObject({ day, opponent: z.string() }).nullable(), low: z.array(z.strictObject({ playerId: id, name: z.string(), condition: z.number() })),
   // O auxiliar ligado e o que ele decidiu para hoje: quem descansa, quem treina leve e quem voltou ao normal.
   assistant: z.strictObject({ on: z.boolean(), rest: z.array(z.strictObject({ playerId: id, name: z.string() })), light: z.array(z.strictObject({ playerId: id, name: z.string() })), back: z.array(z.strictObject({ playerId: id, name: z.string() })) }),
+  // Suspensos para o próximo jogo: a escalação troca sozinha.
+  suspended: z.array(z.strictObject({ playerId: id, name: z.string() })),
   // Quem o jogo tirou do descanso: volta a treinar hoje.
   rested: z.array(z.strictObject({ playerId: id, name: z.string() })),
   match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),
