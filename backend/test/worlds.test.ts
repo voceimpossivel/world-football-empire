@@ -1,3 +1,4 @@
+import { adoptWorld } from '../src/app/universe/adopt.ts';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { inTx, type Db } from '../src/platform/db.ts';
@@ -574,4 +575,35 @@ test('o anfitrião vê quem sumiu, marca como ausente e desmarca; quem volta a r
   await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
   await as('ana', 'PUT', `${world}/ready`, { to: null });
   assert.equal(other(await of('coach0')).absent, false, 'respondeu, voltou');
+});
+
+test('relógio só com amigos: sozinho não há hora marcada, e sobrando uma pessoa o mundo volta para o botão', async (t) => {
+  const { as, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  assert.deepEqual(failure(await as('coach0', 'PATCH', world, { dayMinutes: 60 })), [400, 'invalid_request', ['dayMinutes']]);
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`);
+  assert.equal((await as('coach0', 'PATCH', world, { dayMinutes: 60 })).body['dayMinutes'], 60);
+  assert.equal((await as('ana', 'DELETE', `${world}/members/${(await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].members.find((m: any) => m.you).userId}`)).status, 204);
+  assert.equal((await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0].dayMinutes, null);
+});
+
+test('mundo criado por fora entra em Mundos com anfitrião, configurações e sem relógio', async (t) => {
+  const { db, as, u, world } = await setup(t, 'solo', 1);
+  // Como o create.ts deixa: oficial, sem dono.
+  await db.query('DELETE FROM permissions.world_member WHERE universe_id = $1', [u]);
+  await db.query('DELETE FROM permissions.private_world WHERE universe_id = $1', [u]);
+  await db.query(`UPDATE world.universe SET kind = 'official' WHERE id = $1`, [u]);
+  await as('coach0', 'GET', '/v1/worlds');
+  const handle = (await db.query<{ handle: string }>(`SELECT handle FROM identity.app_user ORDER BY id LIMIT 1`)).rows[0]!.handle;
+  await adoptWorld(db, u, handle);
+  const w = (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  assert.deepEqual([w.universeId, w.host, w.mode, w.dayMinutes], [u, true, 'shared', null]);
+  assert.equal((await as('coach0', 'POST', `${world}/invite`)).status, 200);
+  await assert.rejects(adoptWorld(db, u, handle), /já está em Mundos/);
+});
+
+test('relógio só com amigos: mundo solo nunca tem hora marcada', async (t) => {
+  const { as, world } = await setup(t, 'solo', 1);
+  assert.deepEqual(failure(await as('coach0', 'PATCH', world, { dayMinutes: 60 })), [400, 'invalid_request', ['dayMinutes']]);
 });

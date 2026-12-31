@@ -63,6 +63,11 @@ export async function haltPace(tx: Tx, universeId: string, halted: boolean): Pro
   await tx.query('UPDATE world.pace SET halted = $2, go_until = NULL, failures = 0, retry_at = NULL, day_starts_at = CASE WHEN $2 THEN day_starts_at ELSE clock_timestamp() END WHERE universe_id = $1', [universeId, halted]);
 }
 
+/** Passa um mundo com hora marcada para o comando das pessoas; o dia já aberto termina. */
+export async function handOver(tx: Tx, universeId: string): Promise<void> {
+  await tx.query('UPDATE world.pace SET by_hand = true, paused = false, go_until = NULL, failures = 0, retry_at = NULL WHERE universe_id = $1 AND NOT by_hand', [universeId]);
+}
+
 /** Pausar segura a abertura e o fechamento; partida já marcada segue até o fim. */
 export async function pausePace(tx: Tx, universeId: string, paused: boolean): Promise<void> {
   await lockUniverse(tx, universeId);

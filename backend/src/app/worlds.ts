@@ -122,6 +122,8 @@ export function updateWorld(db: Db, userId: string, universeId: string, p: { day
     if (p.summaryMatches !== undefined) await setSummary(tx, universeId, p.summaryMatches);
     if (p.maxMembers !== undefined) await setMaxMembers(tx, w, p.maxMembers);
     if (p.waitMinutes !== undefined) await setWait(tx, universeId, p.waitMinutes);
+    // Relógio só com amigos: sozinho, quem manda no tempo é o botão.
+    if (p.dayMinutes != null && (w.mode === 'solo' || (await worldMembers(tx, universeId)).length < 2)) throw new AppError('invalid_request', ['dayMinutes']);
     if (p.dayMinutes !== undefined) await setPace(tx, universeId, paceFor(p.dayMinutes));
     if (p.dayMinutes !== undefined || p.waitMinutes !== undefined) await moveOn(tx, universeId);
     if (p.paused !== undefined) {

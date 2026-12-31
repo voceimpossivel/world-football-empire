@@ -13,7 +13,6 @@ import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
 /** Minutos reais de um dia do mundo; vazio, ele anda quando as pessoas mandam. */
 const DAYS = ['', '30', '60', '120', '1440'] as const;
-type Day = (typeof DAYS)[number];
 const SIZES = Array.from({ length: 19 }, (_, i) => String(i + 2));
 
 function PaceSelect({ value, onChange, solo }: { value: string; onChange: (v: string) => void; solo: boolean }) {
@@ -120,7 +119,9 @@ function Settings({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const change = (body: Routes['updateWorld']['body']) => void run(async (call) => { await call('updateWorld', { params: { universeId: w.universeId }, body }); await reload(); }).then((ok) => { if (ok) say(t('worlds.saved')); });
   return (
     <div className="stack">
-      <PaceSelect solo={w.mode === 'solo'} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
+      {w.mode === 'shared' && w.members.length > 1
+        ? <PaceSelect solo={false} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
+        : <p className="hint">{t(w.mode === 'solo' ? 'worlds.byHandSoloHint' : 'worlds.clockNeedsFriends')}</p>}
       {w.mode === 'shared' && <SizeSelect value={String(w.maxMembers)} min={w.members.length} onChange={(v) => change({ maxMembers: Number(v) })} />}
       {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={String(w.waitMinutes)} onChange={(v) => change({ waitMinutes: Number(v) })}
         options={[...new Set<number>([...WAITS, w.waitMinutes])].sort((a, b) => a - b).map((m) => [String(m), waitLabel(t, m)] as const)} />}
@@ -229,7 +230,6 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const { profile } = useMe();
   const [name, setName] = useState(() => (autoHandle(profile.handle) ? t(mode === 'solo' ? 'worlds.soloNameAuto' : 'worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
   const nick = useNickname();
-  const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [summary, setSummary] = useState(false);
@@ -240,7 +240,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
     if (!ready || busy) return;
     void run(async (call) => {
       if (mode === 'shared') await nick.save(call);
-      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: day === '' ? null : Number(day), ...(summary && { summaryMatches: true }) } });
+      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: null, ...(summary && { summaryMatches: true }) } });
       await reload();
     }).then((ok) => { if (ok) navigate(href.worlds()); });
   };
@@ -249,7 +249,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
       <Field label={t('ops.worldName')} hint={t('ops.worldNameHint')} value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
       {mode === 'shared' && nick.field}
       {mode === 'shared' && <SizeSelect value={size} onChange={setSize} />}
-      <PaceSelect solo={mode === 'solo'} value={day} onChange={setDay} />
+      <p className="hint">{t(mode === 'solo' ? 'worlds.byHandSoloHint' : 'worlds.bornByHand')}</p>
       <Check label={t('worlds.summary')} hint={t('worlds.summaryHint')} checked={summary} onChange={setSummary} />
       <p>{t('worlds.default', { n: i18n.number(d.defaultClubs) })}</p>
       <details className="more"><summary>{t('worlds.leagues')}</summary><div className="new-world"><LeaguePicker w={d} picked={picked} onPick={setPicked} /></div></details>

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type { Db, Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { goUntil, haltPace, stopPace } from '../world/contract.ts';
+import { goUntil, haltPace, handOver, stopPace } from '../world/contract.ts';
 
 /** Mundos de pessoas. solo: só quem criou. shared: quem criou e quem entrou com o código. */
 export type WorldMode = 'solo' | 'shared';
@@ -59,6 +59,8 @@ export async function dropMember(tx: Tx, w: PrivateWorld, userId: string, remove
   if (w.hostUserId === userId) await tx.query('UPDATE permissions.private_world SET host_user_id = $2 WHERE universe_id = $1', [w.universeId, next.userId]);
   const host = w.hostUserId === userId ? next.userId : null;
   await tx.query('INSERT INTO permissions.world_departure (universe_id, user_id, removed, new_host_id) VALUES ($1,$2,$3,$4)', [w.universeId, userId, removed, host]);
+  // Sobrou uma pessoa: o relógio deixa de mandar.
+  if ((await worldMembers(tx, w.universeId)).length < 2) await handOver(tx, w.universeId);
   await moveOn(tx, w.universeId);
   return { closed: false, host };
 }
