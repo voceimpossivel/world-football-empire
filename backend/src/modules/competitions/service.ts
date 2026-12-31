@@ -132,12 +132,13 @@ async function advanceCup(tx: Tx, e: EditionRow, r: GameResult): Promise<Game[]>
 }
 
 /** Classificação de uma liga, só com jogos concluídos que têm placar. */
-export async function standings(tx: Tx, editionId: string): Promise<Standing[]> {
+export async function standings(tx: Tx, editionId: string, before: string | null = null): Promise<Standing[]> {
   const e = await edition(tx, editionId);
   if (e.table_rule_id === null || e.draw_seed === null) throw new AppError('invalid_request', ['editionId']);
   const rule = (await tx.query<TableRule>('SELECT points_win "pointsWin", points_draw "pointsDraw", tiebreakers FROM competitions.table_rule WHERE id = $1', [e.table_rule_id])).rows[0]!;
   const scores = (await tx.query<Score>(`SELECT home_team_id "homeTeamId", away_team_id "awayTeamId", home_score "homeScore", away_score "awayScore"
-    FROM competitions.result WHERE edition_id = $1 ORDER BY round, slot, attempt`, [editionId])).rows;
+    FROM competitions.result r WHERE edition_id = $1 AND ($2::date IS NULL OR EXISTS (SELECT 1 FROM calendar.fixture f WHERE (f.edition_id, f.round, f.slot, f.attempt) = (r.edition_id, r.round, r.slot, r.attempt) AND f.world_day < $2::date))
+    ORDER BY round, slot, attempt`, [editionId, before])).rows;
   return rank(await entries(tx, editionId), scores, rule, BigInt(e.draw_seed));
 }
 

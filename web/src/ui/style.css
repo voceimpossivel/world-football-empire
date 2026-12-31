@@ -704,8 +704,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .tabbar a { display: grid; justify-items: center; gap: .125rem; padding: .5rem .125rem .4375rem; color: var(--side-soft); font-size: min(.75rem, 14px); font-stretch: 78%; font-weight: 620; text-decoration: none; border-top: 3px solid transparent; }
   @media (max-width: 22rem) { .tabbar a { padding-inline: 0; font-stretch: 64%; } } @media (max-width: 24rem) { .side-top .brand { gap: .5rem; font-size: .9375rem; font-stretch: 90%; } }
   .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* O aviso fica acima dos atalhos, sem cobrir nenhum. */
-  .toast { left: 1rem; bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  /* O aviso desce do alto, para não cobrir os atalhos nem o próximo jogo, e deixa o toque passar para o que está embaixo. */
+  .toast { left: 1rem; bottom: auto; top: calc(.5rem + env(safe-area-inset-top)); pointer-events: none; }
   .tabbar a[aria-current] { color: var(--side-ink); border-color: var(--flag-a); } .tabbar :focus-visible { outline-color: var(--focus-side); outline-offset: -3px; }
   h1 { font-size: 2rem; }
   .shell { display: block; }
@@ -832,8 +832,15 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .invite-link { overflow-wrap: anywhere; user-select: all; }
 .more > summary { cursor: pointer; font-weight: 640; padding: .5rem 0; } .more[open] > summary { margin-bottom: .75rem; }
 .world-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--cta-line); border-radius: var(--radius); }
-.world-bar.going { border-inline-start-color: var(--on); } .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
-@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } }
+.world-bar.going { border-inline-start-color: var(--on); }
+.world-bar.compact { flex-wrap: wrap; min-width: 0; justify-content: space-between; gap: .75rem; padding: .375rem .75rem; }
+.world-line, .world-fold { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.world-line { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 8rem; min-width: 0; min-height: 2.75rem; align-content: center; } .world-line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8125rem; color: var(--soft); }
+.world-bar.compact .btn { flex: none; }
+/* Com o texto curto cabe em uma linha a 390 px; em tela menor ou com letra grande, quebra em vez de alargar a página. */
+.notice:has(.oneline) { padding-block: .375rem; } .notice:has(.oneline) > div { min-width: 0; }
+.world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
+@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } .world-members li > button { grid-column: 1 / -1; justify-self: start; } }
 
 /* O que fazer agora e o ciclo do jogo: linhas inteiras tocáveis. */
 .todo { list-style: none; display: grid; gap: .5rem; }
@@ -922,3 +929,28 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 }
 .risk .urgent { border-left: .25rem solid var(--danger); padding-left: .75rem; }
 @media (max-width: 30rem) { .scores.by-team li { grid-template-columns: minmax(0, 1fr) auto auto; } .scores.by-team li > .hint { grid-column: 1 / -1; max-width: none; } }
+/* No celular, o banner das abas é baixo: o conteúdo precisa aparecer na primeira tela. */
+@media (max-width: 640px) { .hero.small { padding-block: .5rem; gap: .75rem; } .hero.small h1 { font-size: 1.375rem; } .hero.small .lede { font-size: .8125rem; } .hero.small > .crest.l { width: 2.25rem; height: 2.375rem; } }
+
+/* Em que faixa a equipe está, logo abaixo da tabela curta. */
+.race { display: grid; gap: .125rem; padding-top: .75rem; }
+.league.mini tr[data-tone] > :first-child { box-shadow: inset .3125rem 0 0 var(--tone); }
+/* As equipes da base, fechadas, na tela de competições. */
+.comps-team.fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .875rem; min-height: 2.75rem; cursor: pointer; }
+.comps-team.fold > summary h2 { display: inline; font-stretch: 85%; }
+.comps-team.fold[open] > .comps { margin-top: .75rem; }
+
+/* A conta do mês: três números lado a lado, também no celular. */
+.month-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .625rem; }
+.month-sums dt { color: var(--soft); font-size: .875rem; }
+.month-sums dd { font-size: min(1.375rem, 5.6vw); font-stretch: 80%; font-weight: 800; overflow-wrap: anywhere; }
+.month-sums [data-over] dd { color: var(--danger); }
+
+/* O placar por extenso, com o clube da lista em destaque. */
+.game-line { margin-top: .125rem; font-size: .875rem; overflow-wrap: anywhere; }
+.game-line .score { white-space: normal; font-size: inherit; font-weight: inherit; }
+
+/* O meu placar assim que sai, com o resto do dia ainda sendo jogado. */
+.day-score { display: grid; justify-items: center; gap: .25rem; padding: .75rem; border: var(--border) solid var(--line); border-top: .3125rem solid var(--control); border-radius: var(--radius); background: var(--raised); color: inherit; text-align: center; text-decoration: none; }
+.day-score[data-is='won'] { border-top-color: var(--on); } .day-score[data-is='lost'] { border-top-color: var(--danger); }
+.day-score small { display: block; color: var(--soft); } .day-more { text-decoration: underline; } .day-score b { font-size: 1.5rem; font-stretch: 80%; font-weight: 800; }

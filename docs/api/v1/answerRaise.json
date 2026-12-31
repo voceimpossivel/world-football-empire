@@ -88,6 +88,30 @@
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "leaders": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "position"
+          ],
+          "additionalProperties": false
+        }
+      },
       "players": {
         "type": "array",
         "items": {
@@ -178,8 +202,80 @@
                 }
               ]
             },
+            "pledge": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "until": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "games": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "played": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "left": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "need": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "until",
+                    "games",
+                    "played",
+                    "left",
+                    "need"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "canPromise": {
               "type": "boolean"
+            },
+            "promiseGoal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "need": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "games": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "need",
+                    "games"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "brokeTrust": {
               "type": "boolean"
@@ -193,7 +289,9 @@
             "sidelinedUntil",
             "canSideline",
             "promisedUntil",
+            "pledge",
             "canPromise",
+            "promiseGoal",
             "brokeTrust"
           ],
           "additionalProperties": false
@@ -322,8 +420,14 @@
               "type": "string",
               "enum": [
                 "valued",
-                "offer"
+                "offer",
+                "loyal"
               ]
+            },
+            "seasons": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             },
             "wageCentsMonth": {
               "type": "string",
@@ -416,6 +520,7 @@
             "player",
             "on",
             "reason",
+            "seasons",
             "wageCentsMonth",
             "currentCentsMonth",
             "answerUntil",
@@ -576,6 +681,7 @@
       "sidelineDays",
       "exitDays",
       "promiseDays",
+      "leaders",
       "players",
       "outbursts",
       "raises",

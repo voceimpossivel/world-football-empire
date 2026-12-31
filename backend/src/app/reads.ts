@@ -1,6 +1,6 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
-import { administered, permissionsOf, seesUniverse, waitsUntil, worldsOf } from '../modules/permissions/contract.ts';
+import { administered, managerOf, permissionsOf, seesUniverse, waitsUntil, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, clubsPerCountry, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
@@ -14,11 +14,11 @@ import { estimatedFields } from './universe/real.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
-import { attendanceOf, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
+import { attendanceOf, gateOfMatch, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
 import { stagedProgress, bracket, currentEntries, clubsInTier, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf, universesNamed } from '../modules/world/contract.ts';
-import { getProfile } from '../modules/identity/contract.ts';
+import { getProfile, handlesOf } from '../modules/identity/contract.ts';
 import { LOCALES, newsOf, render, type Locale } from '../modules/press/contract.ts';
 import { balances, transactions } from '../modules/finance/contract.ts';
 import { venuesOf } from '../modules/infrastructure/contract.ts';
@@ -54,7 +54,9 @@ export async function club(db: Db, userId: string, clubId: string) {
   return snapshot(db, async (tx) => {
     await requireClub(tx, userId, clubId);
     const c = (await clubDetail(tx, clubId))!, coach = (await coachesOf(tx, [clubId])).get(clubId);
-    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null, claimFrom: await waitsUntil(tx, userId, clubId) };
+    // No clube de uma pessoa o treinador é ela: o da inteligência artificial (real ou inventado) não aparece enquanto ela estiver lá.
+    const by = await managerOf(tx, clubId), manager = by ? (await handlesOf(tx, [by])).get(by)! : null;
+    return { ...c, manager, coach: coach && !manager ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null, claimFrom: await waitsUntil(tx, userId, clubId) };
   });
 }
 
@@ -104,7 +106,8 @@ export async function presence(db: Db, userId: string, clubId: string) {
 
 export const match = (db: Db, userId: string, matchId: string) => snapshot(db, async (tx) => {
   const m = await matchView(tx, matchId, userId), at = (await venuesOf(tx, [m.fixtureId])).get(m.fixtureId);
-  return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId) };
+  const may = await permissionsOf(tx, userId, m.home.clubId), gate = may.includes('finance.view') || may.includes('stadium.manage') ? await gateOfMatch(tx, matchId) : null;
+  return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId), gate };
 });
 
 /** Os oficiais e os mundos de que a pessoa faz parte. */

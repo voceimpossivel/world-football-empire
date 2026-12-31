@@ -27,6 +27,42 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "sectors": {
+        "type": "object",
+        "properties": {
+          "popular": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "standard": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "premium": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "box": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          }
+        },
+        "required": [
+          "popular",
+          "standard",
+          "premium",
+          "box"
+        ],
+        "additionalProperties": false
+      },
       "prices": {
         "type": "object",
         "properties": {
@@ -80,6 +116,42 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "sectors": {
+        "type": "object",
+        "properties": {
+          "popular": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "standard": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "premium": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "box": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          }
+        },
+        "required": [
+          "popular",
+          "standard",
+          "premium",
+          "box"
+        ],
+        "additionalProperties": false
+      },
       "prices": {
         "type": "object",
         "properties": {

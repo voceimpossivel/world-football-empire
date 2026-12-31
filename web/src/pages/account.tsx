@@ -5,7 +5,7 @@ import { useSession, useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
 import { Button, Dialog, Failure, Field, Loaded, PageTitle, Panel, TableWrap, useErrorText } from '../ui/kit.tsx';
 
-const HANDLE = /^[\p{L}\p{N}_-]{3,24}$/u;
+const HANDLE = /^(?!.*  )[\p{L}\p{N}_-][\p{L}\p{N}_ -]{1,22}[\p{L}\p{N}_-]$/u;
 const RESERVED = /^(apagado|treinador)-/i;
 export const validHandle = (h: string): boolean => HANDLE.test(h) && !RESERVED.test(h);
 
@@ -19,9 +19,10 @@ function ProfilePanel() {
   const taken = error instanceof ApiError && error.code === 'handle_taken';
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (handle === profile.handle) return;
-    if (!validHandle(handle)) { setInvalid(true); return; }
-    void run((call) => call('updateMe', { body: { handle } })).then((ok) => { if (ok) { say(t('app.saved')); void reload(); } });
+    const typed = handle.trim();
+    if (typed === profile.handle) return;
+    if (!validHandle(typed)) { setInvalid(true); return; }
+    void run((call) => call('updateMe', { body: { handle: typed } })).then((ok) => { if (ok) { say(t('app.saved')); void reload(); } });
   };
   return (
     <Panel title={t('account.profile')}>

@@ -16,7 +16,9 @@ export function useZones(zones: readonly Zone[] | null | undefined) {
   // Dois destinos de fase na mesma tabela (direto às oitavas, ou pela repescagem) pedem cores diferentes.
   const ahead = [...new Set((zones ?? []).filter((z) => z.leads === 'stage').toSorted((a, b) => a.from - b.from).map((z) => z.key))];
   const known = (zones ?? []).flatMap((z) => {
-    const group = z.leads === 'stage' ? 'stage' : 'zone', key = z.leads === 'champion' ? 'champion' : z.key ?? '', name = i18n.code(group, key);
+    const group = z.leads === 'stage' ? 'stage' : 'zone', key = z.leads === 'champion' ? 'champion' : z.key ?? '';
+    // Playoff numa tabela que dá acesso direto é a disputa das outras vagas de acesso.
+    const name = z.leads === 'stage' && key === 'playoff' && zones!.some((x) => x.key === 'promoted') ? i18n.t('zones.playoffUp') : i18n.code(group, key);
     return rank(z) < 0 || name === key ? [] : [{ ...z, name, tone: z.leads === 'stage' && ahead.indexOf(z.key) > 0 ? 'after' : TONES[rank(z)]![0] }];
   }).sort((a, b) => rank(a) - rank(b) || a.from - b.from);
   // "Só os dois melhores terceiros" não se decide olhando um grupo: a legenda explica, a linha não promete.

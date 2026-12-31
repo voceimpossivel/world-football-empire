@@ -91,6 +91,7 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO squad.mentor (universe_id, team_id, player_id, mentor_id, chosen_on) VALUES ($1,$2,$3,$4,$5)`, [u, at.teamId, at.playerId, best[1]!.playerId, at.day]);
     await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.meeting (universe_id, team_id, held_on, tone, reaction, effect) VALUES ($1,$2,$3,'support','good',10)`, [u, at.teamId, at.day]);
+    await tx.query(`INSERT INTO squad.assistant_care (universe_id, team_id) VALUES ($1,$2)`, [u, at.teamId]);
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
   });
   await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);
@@ -171,6 +172,10 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO infrastructure.ticket_price (universe_id, club_id, kind, percent) SELECT universe_id, club_id, 'decisive', 150 FROM infrastructure.home WHERE club_id = $1`, [clubIds[1]]);
   await db.query(`INSERT INTO infrastructure.venue_request (fixture_id, stadium_id, requested_on)
     SELECT f.id, (SELECT stadium_id FROM infrastructure.home WHERE club_id = $2), '2028-01-02' FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id WHERE f.universe_id = $1 AND t.category = 'men_first' AND t.club_id <> $2 AND f.world_day > '2028-01-05' ORDER BY f.world_day, f.id LIMIT 1`, [u, clubIds[1]]);
+  await db.query(`INSERT INTO infrastructure.sector_price (universe_id, club_id, sector, percent) SELECT universe_id, club_id, 'box', 130 FROM infrastructure.home WHERE club_id = $1`, [clubIds[1]]);
+  // Um inquilino com a saída marcada.
+  await db.query(`INSERT INTO infrastructure.tenancy_end (universe_id, club_id, stadium_id, to_stadium_id, ordered_on, ends_on)
+    SELECT h.universe_id, h.club_id, h.stadium_id, (SELECT o.stadium_id FROM infrastructure.home o WHERE o.universe_id = h.universe_id AND o.stadium_id <> h.stadium_id ORDER BY o.stadium_id LIMIT 1), '2028-01-02', '2028-02-01' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }
