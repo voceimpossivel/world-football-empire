@@ -76,7 +76,7 @@ constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equip
 // O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
 // Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
 constexpr double kTop = 0.70, kGap = 0.68;        // nível de uma primeira divisão e quanto da diferença conta
-constexpr double kCraft = 0.5;                    // quanto da distância até esse nível a técnica dos dois recupera
+constexpr double kCraft = 0.3;                    // quanto da distância até esse nível a técnica dos dois recupera
 constexpr double kField = 0.57, kKeeper = 0.86;   // o que esse nível vale em campo e no gol
 // Finalizar e defender o gol são ofício de um só: a diferença conta mais que a dos outros atributos.
 constexpr double kSpecial = 0.15, kStriker = 0.76;
@@ -181,7 +181,7 @@ void Match::updateLive() {
       p.dribbling = shift(b.dribbling + room, hand);
       p.finishing = shift(b.finishing, hand + kSpecial * (b.finishing - kStriker));
       p.tackling = shift(b.tackling, hand);
-      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField + kSpecial * (b.goalkeeping - kTop)) : b.goalkeeping;
+      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField + 0.5 * room + kSpecial * (b.goalkeeping - kTop)) : b.goalkeeping;
       p.positioning = shift(b.positioning, day_[t][i] + head - ease);
       p.composure = shift(b.composure + room, day_[t][i] + 1.6 * head);
       p.stamina = shift(b.stamina, head);
