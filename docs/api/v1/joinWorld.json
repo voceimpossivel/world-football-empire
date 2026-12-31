@@ -345,18 +345,51 @@
                           {
                             "type": "object",
                             "properties": {
-                              "inCents": {
+                              "netCents": {
                                 "type": "string",
                                 "pattern": "^(0|-?[1-9][0-9]*)$"
                               },
-                              "outCents": {
-                                "type": "string",
-                                "pattern": "^(0|-?[1-9][0-9]*)$"
+                              "top": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "account": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wages",
+                                          "maintenance",
+                                          "operations",
+                                          "academy",
+                                          "interest",
+                                          "player_purchases",
+                                          "rent",
+                                          "stadium",
+                                          "loans",
+                                          "payables",
+                                          "settlement"
+                                        ]
+                                      },
+                                      "cents": {
+                                        "type": "string",
+                                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "account",
+                                      "cents"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
-                              "inCents",
-                              "outCents"
+                              "netCents",
+                              "top"
                             ],
                             "additionalProperties": false
                           },

@@ -261,7 +261,7 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   const missed = (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
   assert.equal(missed.since, first);
   assert.ok(missed.items.some((x: any) => x.kind === 'quarrel'));
-  assert.ok(Array.isArray(missed.away.returned) && missed.away.cash.inCents !== undefined, 'o que mudou no clube vem junto');
+  assert.ok(Array.isArray(missed.away.returned) && missed.away.cash.netCents !== undefined, 'o que mudou no clube vem junto');
   // Daí em diante o mundo não espera o prazo inteiro por ela a cada dia.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo !== null, (await mine()).movesAt], [true, null]);

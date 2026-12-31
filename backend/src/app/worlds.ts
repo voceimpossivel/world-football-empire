@@ -67,7 +67,7 @@ async function arrived(tx: Tx, universeId: string, { club: clubId, owner }: { cl
   const returned = awayFrom ? await returnedSince(tx, universeId, clubId, since, today) : [];
   // As contas são de quem manda no clube.
   const cash = awayFrom && owner ? await cashSince(tx, clubId, since) : null;
-  if (!news.length && !games.length && !returned.length && !(cash && (cash.inCents !== '0' || cash.outCents !== '0'))) return null;
+  if (!news.length && !games.length && !returned.length && !(cash && (cash.netCents !== '0' || cash.top))) return null;
   const names = new Map((await playersOn(tx, [...returned, ...news.flatMap((h) => (h.playerId ? [h.playerId] : []))], today)).map((p) => [p.id, p.name]));
   const away = awayFrom ? { position: await positionSince(tx, clubId, since), cash, returned: returned.map((id) => ({ id, name: names.get(id)! })) } : null;
   const out = await stillOut(tx, news, today), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;

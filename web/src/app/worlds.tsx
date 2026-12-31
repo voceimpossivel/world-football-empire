@@ -110,7 +110,7 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
               : t('worlds.arrived.positionMoved', { before: away.position.before, now: away.position.now, competition: away.position.competition })}</p>}
             {injured || <ul>{items.filter((x) => x.kind === 'injury').map(row)}</ul>}
             {!!away?.returned.length && <p>{t('worlds.arrived.returned', { names: away.returned.map((x) => x.name).join(', ') })}</p>}
-            {away?.cash && <p>{t('worlds.arrived.cash', { in: money(away.cash.inCents), out: money(away.cash.outCents) })}</p>}
+            {away?.cash && <p>{t(away.cash.netCents.startsWith('-') ? 'worlds.arrived.cashDown' : 'worlds.arrived.cashUp', { value: money(away.cash.netCents.replace('-', '')) })}{away.cash.top && ` ${t('worlds.arrived.cashTop', { what: t(`worlds.arrived.out.${away.cash.top.account}`), value: money(away.cash.top.cents) })}`}</p>}
             <ul>{rest.map(row)}</ul>
           </>}
         </div>;
