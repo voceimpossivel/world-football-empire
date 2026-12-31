@@ -193,6 +193,7 @@ export const en: Messages = {
   'app.none': 'None',
   'home.empty': 'You do not run a club yet',
   'home.emptyHint': 'Take over a club currently run by the AI, or ask a club owner for a role.',
+  'home.emptyIn': 'You are in the world {world}. Pick a club to play.',
   'home.choose': 'Choose a club',
   'home.others': 'See the world’s clubs',
   'universes.title': 'World clubs',
