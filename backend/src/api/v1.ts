@@ -750,6 +750,8 @@ const World = z.strictObject({
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
   /** Outras pessoas com assunto que parou o último avanço. */ stoppedFor: z.array(text),
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
+  /** O dia corrente está fechando: played de total jogos prontos; mine é o meu, assim que acaba. Enquanto não for nulo, tabela, lesões, cartões e dinheiro ainda são os de antes. */
+  closing: z.strictObject({ played: n, total: n, mine: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), competition: text.nullable() }).nullable() }).nullable(),
 });
 export const MyWorlds = z.strictObject({
   worlds: z.array(World), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),

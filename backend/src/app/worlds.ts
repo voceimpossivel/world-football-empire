@@ -30,6 +30,19 @@ async function matchDays(tx: Tx, clubId: string, today: string): Promise<{ match
   return { matchToday: r.now ?? false, nextMatchOn: r.next };
 }
 
+/**
+ * O dia que está fechando: há jogo de hoje criado e o dia ainda não virou. O placar do meu clube já vale; tabela, lesões, cartões, cansaço e dinheiro
+ * só depois que o dia vira.
+ */
+async function closingDay(tx: Tx, universeId: string, today: string, clubId: string | undefined) {
+  const r = (await tx.query<{ total: number; started: number; played: number }>(
+    `SELECT count(*)::int total, count(m.id)::int started, count(*) FILTER (WHERE m.status = 'completed')::int played
+     FROM calendar.fixture f LEFT JOIN matches.match m ON m.fixture_id = f.id WHERE f.universe_id = $1 AND f.world_day = $2`, [universeId, today])).rows[0]!;
+  if (!r.started) return null;
+  const mine = clubId ? (await resultsSince(tx, universeId, clubId, today))[0] : undefined;
+  return { played: r.played, total: r.total, mine: mine ? { id: mine.id, home: mine.home, away: mine.away, homeScore: mine.homeScore, awayScore: mine.awayScore, outcome: mine.outcome, competition: mine.competition } : null };
+}
+
 async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const u = (await universesNamed(tx, [w.universeId]))[0]!, pace = (await paceOf(tx, [w.universeId])).get(w.universeId), members = await worldMembers(tx, w.universeId);
   const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids);
@@ -52,6 +65,8 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
     stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
+    // No mundo de hora marcada o dia fica aberto o tempo todo: não é fechamento.
+    closing: pace?.byHand ? await closingDay(tx, w.universeId, u.currentDay, mine?.club) : null,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.
     resumesOn: mine && !days.matchToday && !days.nextMatchOn ? await seasonResumesOn(tx, w.universeId, mine.club, u.currentDay) : null,
   };

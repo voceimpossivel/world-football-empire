@@ -578,6 +578,90 @@
             "type": "null"
           }
         ]
+      },
+      "closing": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "played": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "mine": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      "home": {
+                        "type": "string"
+                      },
+                      "away": {
+                        "type": "string"
+                      },
+                      "homeScore": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "awayScore": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "won",
+                          "drew",
+                          "lost"
+                        ]
+                      },
+                      "competition": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "home",
+                      "away",
+                      "homeScore",
+                      "awayScore",
+                      "outcome",
+                      "competition"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "played",
+              "total",
+              "mine"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -600,7 +684,8 @@
       "matchToday",
       "nextMatchOn",
       "stoppedFor",
-      "resumesOn"
+      "resumesOn",
+      "closing"
     ],
     "additionalProperties": false
   }

@@ -4,6 +4,7 @@ import { inTx, type Db } from '../src/platform/db.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
+import { playResultsFirst } from '../src/app/world/clock.ts';
 import { paceFor } from '../src/app/universe/requests.ts';
 import { runConsumers } from '../src/app/consumers.ts';
 import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
@@ -158,8 +159,16 @@ test('só o resultado: no dia do jogo, o mundo joga na hora e fecha o dia, sem p
   assert.ok(w.matchToday, 'chegou a um dia de jogo');
   const before = await today(db, u);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day', live: false });
+  // O jogo de quem pediu sai antes do resto do dia: o placar aparece com o dia ainda aberto.
+  assert.ok(await playResultsFirst(db, u, (tx, clock) => resultOnlyClubs(tx, clock.id, clock.day)) >= 1);
+  w = (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  assert.equal(await today(db, u), before);
+  assert.ok(w.closing.mine && w.closing.played >= 1 && w.closing.played <= w.closing.total, 'placar do meu jogo com o dia fechando');
+  const early = w.closing.mine;
   assert.equal(await stepUniverse(db, u), 'closed');
   assert.ok((await today(db, u)) > before);
+  assert.equal((await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0].closing, null);
+  assert.deepEqual(await one(db, 'SELECT ARRAY[home_score, away_score] FROM matches.match WHERE id = $1', [early.id]), [early.homeScore, early.awayScore], 'o fechamento não joga de novo');
   assert.equal(await one(db, 'SELECT count(*)::int FROM matches.kickoff'), 0);
   assert.equal(await one(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status <> 'completed'`, [u, before]), 0);
 });
