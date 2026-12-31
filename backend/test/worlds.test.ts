@@ -7,7 +7,7 @@ import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { paceFor } from '../src/app/universe/requests.ts';
 import { runConsumers } from '../src/app/consumers.ts';
 import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
-import { moveOn, registerWorld, type WorldMode } from '../src/modules/permissions/contract.ts';
+import { moveOn, registerWorld, type WorldMode, resultOnlyClubs } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
 import { fakeEngine, today } from './world-support.ts';
@@ -247,6 +247,7 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   assert.equal(await one(db, 'SELECT count(*)::int FROM permissions.club_role WHERE user_id <> $1 AND club_id = $2', [s.users[0], clubs[1]]), 1, 'o clube continua dela');
   const away = async () => (await mine()).members.filter((m: any) => m.absent).length;
   assert.equal(await away(), 1);
+  assert.deepEqual([...(await inTx(db, (tx) => resultOnlyClubs(tx, u, first)))], [clubs[1]], 'o jogo de quem sumiu não fica ao vivo segurando os outros');
   // Quem ficou fora vê o que aconteceu com o clube enquanto o mundo seguia.
   await db.query('INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1', [clubs[1], first]);
   const missed = (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
