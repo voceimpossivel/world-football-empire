@@ -697,6 +697,7 @@ void Match::endPeriod() {
     if (pending) { periodEnd_ += kTickHz; return; }
     if (lost_ >= 30 * kTickHz) {  // perdido já nos acréscimos
       periodEnd_ += lost_ / kTickHz * kTickHz;
+      emit("stoppage_time", -1, "seconds=" + std::to_string(lost_ / kTickHz));  // o que se soma é sempre anunciado
       lost_ = 0;
       return;
     }
