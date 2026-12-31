@@ -2642,6 +2642,11 @@ export const ptBR = {
   'stadium.tickets.versus': 'Contra o preço de costume: {net} por jogo, {crowd} pagantes.',
   'crew.nights': 'Depois de um jogo, um titular comum volta a 90% em {with} noites (sem preparador, {without}).',
   'crew.ofCash': 'É {share} do caixa de hoje.',
+  'news.new': 'Nova',
+  'news.since': 'Novidades desde a sua última visita: {n}.',
+  'academy.results': 'Últimos jogos da base',
+  'move.makeRoom': 'Emprestar ou dispensar um profissional para abrir vaga',
+  'invest.columns': 'Nível dos novos: quanto os garotos da peneira chegam acima (+) ou abaixo (−) do normal. Erro nas peneiras: quanto a estimativa da comissão pode errar; quanto menor, melhor.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

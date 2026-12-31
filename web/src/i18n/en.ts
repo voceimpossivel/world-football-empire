@@ -2643,4 +2643,9 @@ export const en: Messages = {
   'stadium.tickets.versus': 'Against the usual price: {net} a match, {crowd} spectators.',
   'crew.nights': 'After a match, a typical starter is back to 90% in {with} nights (without a coach, {without}).',
   'crew.ofCash': 'That is {share} of today’s cash.',
+  'news.new': 'New',
+  'news.since': 'New since your last visit: {n}.',
+  'academy.results': 'Latest youth matches',
+  'move.makeRoom': 'Loan out or release a first-team player to open a place',
+  'invest.columns': 'Intake level: how far above (+) or below (−) normal the trial players arrive. Trial error: how far off the staff estimate can be; the lower, the better.',
 };

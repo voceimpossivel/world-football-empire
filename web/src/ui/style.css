@@ -838,3 +838,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .club-roster li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .last-result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .625rem; margin-top: .5rem; padding: .625rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
 .last-result > span { flex-basis: 100%; text-align: center; } .last-result .score { font-size: 1.5rem; font-weight: 700; }
+.scores { display: grid; gap: .5rem; } .scores li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .125rem .75rem; align-items: center; padding: .5rem .75rem; border-radius: var(--radius); background: var(--raised); border: var(--border) solid var(--line); }
+.scores li > .hint { grid-column: 1 / -1; font-size: .8125rem; } .scores a { color: inherit; font-weight: 620; } .scores strong { font-variant-numeric: tabular-nums; }
+.fresh-tag { margin-left: .5rem; font-weight: 750; color: var(--ink, inherit); padding: 0 .5rem; border-radius: var(--radius); border: var(--border) solid var(--pitch); background: var(--info-ground); }
