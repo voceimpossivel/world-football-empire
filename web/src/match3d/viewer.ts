@@ -182,6 +182,8 @@ export class Viewer {
   #gone = false;
   /** Torcida, bancos e cidade já estão na cena. */
   filled = false;
+  /** Segundos que a repetição já esperou no apito pelo resto do estádio. */
+  #waited = 0;
   /** Partes da arquibancada ainda por desenhar, só sem placa de vídeo. */
   #late: Object3D[] = [];
   #slow = 0;
@@ -216,7 +218,7 @@ export class Viewer {
     canvas.style.opacity = ''; v.#cut = true;
     v.#request = requestAnimationFrame(v.#frame);
     // Com a bola já rolando na tela, chegam a torcida, os bancos e a cidade, um pouco por quadro.
-    void v.#fill().catch(() => { /* sem a cidade a partida acontece igual */ });
+    void v.#fill().catch(() => { v.filled = true; /* sem a cidade a partida acontece igual */ });
     return v;
   }
   /** Traduz os programas da placa todos ao mesmo tempo e sem parar a página, para o destino em que serão usados. */
@@ -422,7 +424,10 @@ export class Viewer {
     const hold = this.#hold, still = this.#still;
     if (still) { if (this.live || this.playing) still.for += dt; if (still.for > LINES) { this.#still = null; this.#jump(); } }
     else if (hold) { if (this.live || this.playing) this.#celebrate(dt); }
-    else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) this.clock.play(dt, this.speed, reach);
+    else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) {
+      // O apito só sai com torcida, banco e cidade prontos: é o preparo deles que dá os trancos. Os times esperam em campo, por no máximo 12 s.
+      if (!this.filled && !this.#weak && this.clock.tick < 2 * TICKS && this.#waited < 12) this.#waited += dt; else this.clock.play(dt, this.speed, reach);
+    }
     // Passou por um gol agora: fica no último quadro antes da recolocação.
     const stop = this.#show.meet(before, this.clock.tick);
     if (stop !== null) { this.#party = this.#scored.get(this.#hold!.tick) ?? null; this.clock.tick = stop; }
