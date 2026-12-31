@@ -2715,7 +2715,7 @@ export const ptBR = {
   'time.seeWorld': 'Ver o mundo',
   'time.you': 'Você',
   'time.ready': 'pronto',
-  'time.missing': 'falta avançar',
+  'time.missing': 'não pediu o próximo dia',
   'worlds.going': "Avançando até {day}…",
   'worlds.playing': 'Dia de jogo em andamento.',
   'worlds.waitingFor': "Você está pronto. Falta: {names}.",
