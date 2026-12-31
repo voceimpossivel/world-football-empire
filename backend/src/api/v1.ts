@@ -136,6 +136,8 @@ export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
   // Treinador fictício. Decide enquanto o clube é da IA. Nulo só em universo antigo que ainda não abriu um dia.
+  /** Nome escolhido pela pessoa que comanda o clube; com ela, `coach` é nulo. */
+  manager: z.string().nullable(),
   coach: z.strictObject({ name: z.string(), style: z.enum(STYLES) }).nullable(),
   // Quem largou outro clube deste universo espera por este: o primeiro dia em que pode assumi-lo. Nulo: não há espera.
   claimFrom: day.nullable(),

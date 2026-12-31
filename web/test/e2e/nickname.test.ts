@@ -22,3 +22,16 @@ test('quem ainda tem o apelido automático é chamado a escolher um nome ao entr
   assert.equal(await again.getByText('Os outros ainda não veem o seu nome.').count(), 0);
   assert.deepEqual(s.problems, []);
 });
+
+test('no clube de uma pessoa o treinador é ela, para quem comanda e para quem visita', async (t) => {
+  const s = await stack(t);
+  await s.db.query(`UPDATE identity.app_user SET handle = 'Rui_Lima' WHERE id = $1`, [s.s.users[1]]);
+  const page = await s.signedIn('coach0');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click().catch(() => {});
+  for (const [club, name] of [[s.s.clubs[0], 'coach0'], [s.s.clubs[1], 'Rui_Lima']] as const) {
+    await page.goto(`${s.origin}/club/${club}`);
+    await visible(page, `Treinador: ${name}.`);
+    assert.equal(await page.getByText(/Estilo:/).count(), 0);
+  }
+  assert.deepEqual(s.problems, []);
+});

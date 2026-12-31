@@ -1719,6 +1719,7 @@ export const en: Messages = {
   'error.wage_limit': 'The wage is above the highest paid in this world.',
   'error.why.retryOn': 'Try again from {day}.',
   'error.why.pairs': 'The limit is {n}.',
+  'club.manager': 'Coach: {name}.',
   'club.coach': 'Coach: {name}. Style: {style}.',
   'style.balanced': 'balanced',
   'style.possession': 'possession',

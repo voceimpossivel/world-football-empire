@@ -1718,6 +1718,7 @@ export const ptBR = {
   'error.wage_limit': 'O salário passa do maior que se paga neste mundo.',
   'error.why.retryOn': 'Tente de novo a partir de {day}.',
   'error.why.pairs': 'O limite é {n}.',
+  'club.manager': 'Treinador: {name}.',
   'club.coach': 'Treinador: {name}. Estilo: {style}.',
   'style.balanced': 'equilibrado',
   'style.possession': 'posse de bola',

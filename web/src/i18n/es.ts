@@ -1719,6 +1719,7 @@ export const es: Messages = {
   'error.wage_limit': 'El salario supera el máximo que se paga en este mundo.',
   'error.why.retryOn': 'Vuelve a intentarlo a partir del {day}.',
   'error.why.pairs': 'El límite es {n}.',
+  'club.manager': 'Entrenador: {name}.',
   'club.coach': 'Entrenador: {name}. Estilo: {style}.',
   'style.balanced': 'equilibrado',
   'style.possession': 'posesión de balón',
