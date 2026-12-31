@@ -1792,6 +1792,7 @@ export const en: Messages = {
   'day.group.sadWhy': 'Morale down: {n}, mainly {why}.',
   'day.group.happy': 'Morale up: {n}.',
   'day.group.happyWhy': 'Morale up: {n}, mainly {why}.',
+  'day.suspended': 'Suspended for the match against {opponent}: {names}. If they are in your saved lineup, others take their places.',
   'day.low': 'Tired for the {day} match against {opponent}: {n}. {names}.',
   'day.minutes': 'Unhappy with their minutes: {names}.',
   'day.better': 'Improved: {names}.',

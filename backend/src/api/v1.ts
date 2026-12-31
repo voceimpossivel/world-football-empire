@@ -789,6 +789,8 @@ export const DayReport = z.strictObject({
   next: z.strictObject({ day, opponent: z.string() }).nullable(), low: z.array(z.strictObject({ playerId: id, name: z.string(), condition: z.number() })),
   // O auxiliar ligado e o que ele decidiu para hoje: quem descansa, quem treina leve e quem voltou ao normal.
   assistant: z.strictObject({ on: z.boolean(), rest: z.array(z.strictObject({ playerId: id, name: z.string() })), light: z.array(z.strictObject({ playerId: id, name: z.string() })), back: z.array(z.strictObject({ playerId: id, name: z.string() })) }),
+  // Suspensos para o próximo jogo: a escalação troca sozinha.
+  suspended: z.array(z.strictObject({ playerId: id, name: z.string() })),
   // Quem o jogo tirou do descanso: volta a treinar hoje.
   rested: z.array(z.strictObject({ playerId: id, name: z.string() })),
   match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),

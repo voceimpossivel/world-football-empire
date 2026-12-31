@@ -1791,6 +1791,7 @@ export const ptBR = {
   'day.group.sadWhy': 'Ânimo caiu: {n}, principalmente por {why}.',
   'day.group.happy': 'Ânimo subiu: {n}.',
   'day.group.happyWhy': 'Ânimo subiu: {n}, principalmente por {why}.',
+  'day.suspended': 'Suspensos, fora do jogo contra o {opponent}: {names}. Se estiverem na escalação salva, entram outros no lugar.',
   'day.low': 'Cansados para o jogo de {day} contra o {opponent}: {n}. {names}.',
   'day.minutes': 'Insatisfeitos com os minutos: {names}.',
   'day.better': 'Evoluíram: {names}.',

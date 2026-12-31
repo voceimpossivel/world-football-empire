@@ -62,6 +62,7 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
     if (p.injury === 'back') alert(`b${p.playerId}`, 'up', <><Link to={href.player(p.playerId)}>{p.name}</Link>: {t('day.back')}</>, squad, t('day.act.lineup'));
   }
   if (d.next && d.low.length) alert('low', 'down', t('day.low', { n: d.low.length, day: i18n.day(d.next.day), opponent: d.next.opponent, names: names(d.low.map((p) => `${p.name} ${i18n.percent(p.condition)}`)) }), squad, t('day.act.rest'));
+  if (d.next && d.suspended.length) alert('suspended', 'down', t('day.suspended', { opponent: d.next.opponent, names: names(d.suspended.map((p) => p.name)) }), squad, t('day.act.lineup'));
   const unhappy = d.players.filter((p) => p.morale?.why.some((r) => r.code === 'minutes' && r.change < -.02));
   if (unhappy.length) alert('minutes', 'down', t('day.minutes', { names: names(unhappy.map((p) => p.name)) }), daily, t('day.act.talk'));
   const change = (up: boolean) => d.players.flatMap((p) => {
