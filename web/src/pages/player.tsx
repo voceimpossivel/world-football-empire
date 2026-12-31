@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { known } from '../app/academy.ts';
+import { known, overall } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, type Attribute } from '../app/game.ts';
@@ -78,7 +78,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
         <>
           <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<><p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>
             <dl className="facts bio">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
+            {best && now && <dl className="best" aria-label={t('player.best')}><div data-overall><dt>{t('development.level')}</dt><dd>{Math.round(overall(now, p.position === 'GK'))}</dd></div>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
@@ -108,10 +108,10 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>
             {now && <Web values={now} keeper={p.position === 'GK'} />}
             {!now ? <p>{t(p.attributeHistory ? 'player.noAttributes' : 'player.hiddenAttributes')}</p> : (
-              <TableWrap><table>
+              <details><summary>{t('player.attributesTable')}</summary><TableWrap><table>
                 <thead><tr><th scope="col">{t('player.attribute')}</th><th scope="col">{t('player.now')}</th>{grew && <th scope="col" className="num">{t('player.since', { day: i18n.day(grew.effectiveOn) })}</th>}</tr></thead>
                 <tbody>{ATTRIBUTES.map((a) => <tr key={a}><th scope="row">{t(`attribute.${a}`)}</th><td className="with-bar"><span className="num">{now[a]}</span><Bar value={now[a]} /></td>{grew && <td className="num">{i18n.signed(now[a] - grew[a])}</td>}</tr>)}</tbody>
-              </table></TableWrap>
+              </table></TableWrap></details>
             )}
           </Panel>
           </div>
