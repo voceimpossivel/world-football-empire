@@ -2788,6 +2788,7 @@ export const ptBR = {
   'daily.ownWhy': 'Também pesa: {why}.',
   'contracts.risk.noneNow': 'Nenhum deles sai no fim deste ano.',
   'loan.saves': 'O clube economiza {value} por mês na folha.',
+  'transfers.worth': 'Vale {value}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
