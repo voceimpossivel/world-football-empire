@@ -5,7 +5,7 @@ import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
 import { hardPitchMatches, WORN_DAYS } from '../src/modules/infrastructure/contract.ts';
-import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
+import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, endTenancy, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
@@ -418,4 +418,22 @@ test('pessoa: define o preço do ingresso, vê o efeito antes, e o jogo cobra o 
   const r = (await db.query<{ cents: string; n: number }>(`SELECT e.amount_cents::text cents, a.spectators n FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id JOIN finance.transaction t ON t.club_id = $1 AND t.idempotency_key = 'gate:' || m.id
     JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account c ON c.id = e.account_id AND c.code = 'cash' WHERE m.fixture_id = $2`, [mine, game.fixtureId])).rows[0]!;
   assert.equal(BigInt(r.cents) / BigInt(r.n), BigInt(dear!.priceCents), 'cobra o preço escolhido');
+});
+
+test('inquilino: quem manda no estádio encerra o contrato com aviso, e no dia o clube muda de casa', async (t) => {
+  const x = await setup(t), { db, u, me, mine } = x, stranger = (await x.call('GET', '/v1/me', { token: await x.login('outra') })).body['id'] as string;
+  const other = (await db.query<{ club: string; stadium: string }>(`SELECT h.club_id club, m.stadium_id stadium FROM infrastructure.home m JOIN infrastructure.home h ON h.club_id <> m.club_id JOIN clubs.club c ON c.id = h.club_id JOIN clubs.club mc ON mc.id = m.club_id AND mc.country_id = c.country_id WHERE m.club_id = $1 AND c.control = 'ai' ORDER BY c.reputation, c.id LIMIT 1`, [mine])).rows[0]!;
+  await db.query(`UPDATE infrastructure.home SET stadium_id = $2, tenure = 'tenant' WHERE club_id = $1`, [other.club, other.stadium]);
+  const tenant = (await clubStadium(db, me, mine)).inside!.tenants.find((x) => x.clubId === other.club)!;
+  assert.ok(BigInt(tenant.rentCents) > 0n && tenant.endsOn === null && tenant.blocked === null);
+  await assert.rejects(endTenancy(db, stranger, mine, other.club), code('forbidden'));
+  await assert.rejects(endTenancy(db, me, mine, mine), code('tenancy_unavailable', 'not_tenant'));
+  const done = await endTenancy(db, me, mine, other.club);
+  assert.deepEqual([done.movesTo, (await endTenancy(db, me, mine, other.club)).replayed], [tenant.movesTo, true]);
+  const home = async () => (await db.query<{ stadium: string; name: string }>('SELECT h.stadium_id stadium, c.stadium_name name FROM infrastructure.home h JOIN clubs.club c ON c.id = h.club_id WHERE h.club_id = $1', [other.club])).rows[0]!;
+  assert.equal((await home()).stadium, other.stadium, 'durante o aviso continua aqui');
+  await runTo(db, u, new Date(Date.parse(done.endsOn) + 86_400_000).toISOString().slice(0, 10));
+  const after = await home();
+  assert.ok(after.stadium !== other.stadium && after.name === done.movesTo);
+  assert.ok(!(await clubStadium(db, me, mine)).inside!.tenants.some((x) => x.clubId === other.club));
 });

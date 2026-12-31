@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { balance, earned, lockAccounts, openAccounts, recoveries } from '../modules/finance/contract.ts';
-import { answerShow, GAMES, setTicketPrices, ticketPricesOf, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
+import { answerShow, GAMES, setTicketPrices, ticketPricesOf, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, orderTenancyEnd, tenancyEnds, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
 import { isNeutral, type Regulation } from '../modules/competitions/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
@@ -13,7 +13,7 @@ import { economy } from './world/finance.ts';
 import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, expansion, moreServices, newPitch, refit, seatsBySector, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
 import { homeGamesOf, payAndStart } from './world/works.ts';
 import { floodRisk } from './world/weather.ts';
-import { blocked, closedGrounds, confirmed, groundOf, rentFor, shift, substitutes, takes } from './world/stadiums.ts';
+import { blocked, closedGrounds, confirmed, groundOf, rentFor, shift, substitutes, takes, type Grounds } from './world/stadiums.ts';
 
 /** Até onde a tela mostra jogos e shows, em dias. */
 const AHEAD = 75, OPTIONS = 8;
@@ -60,7 +60,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const tenants = home.tenure === 'tenant' ? [] : [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.tenure === 'tenant'), keepers = g.keepers.get(stadium.id)?.length || 1;
   const guests: { day: string; club: string; opponent: string; rentCents: string }[] = [];
   for (const h of tenants) {
-    const them = clubs.get(h.clubId)!, rent = BigInt(gateMoney({ home: them, awayReputation: them.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 })) * 100n * BigInt(rentFor(g, h.clubId, stadium.id)) / 1000n / BigInt(keepers) / 10_000n * 10_000n;
+    const rent = rentFrom(g, h.clubId, clubs.get(h.clubId)!, stadium.id, keepers);
     for (const x of await homeGames(tx, h.clubId, c.currentDay, to)) if (!isNeutral(x.regulation, x.stage) && !accepted.some((s) => takes(s, x.day))) guests.push({ day: x.day, club: h.club, opponent: x.opponent, rentCents: String(rent) });
   }
   const year = c.currentDay.slice(0, 4), sums = await earned(tx, clubId, `${year}-01-01`, ['events', 'stadium_rental', 'rent']);
@@ -80,6 +80,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
         drainageFloodPercent: stadium.drainage < STADIUM.drainageLevels ? Math.round(floodRisk(stadium.drainage + 1, stadium.country, stadium.region) * 1000) / 10 : null,
       },
       nightsPerYear: Math.round(ground.nights), year: { showsCents: String(-(sums.get('events') ?? 0n)), rentalCents: String(-(sums.get('stadium_rental') ?? 0n)), rentCents: String(sums.get('rent') ?? 0n) },
+      tenants: await tenantsOf(tx, g, clubs, clubId, c.currentDay), noticeDays: NOTICE_DAYS,
       guests: guests.sort((a, b) => a.day.localeCompare(b.day) || a.club.localeCompare(b.club)), wornDays: WORN_DAYS,
       offers: here.filter((s) => s.answer === null && s.clubId === clubId && s.answerBy >= c.currentDay).map((s) => ({ ...offer(s), feeCents: s.feeCents, answerBy: s.answerBy, games: games.filter((x) => takes(s, x.day)).map((x) => ({ fixtureId: x.fixtureId, day: x.day, opponent: x.opponent })),
         // O que se deixa de ganhar levando esses jogos: o aluguel de outra casa sobre a renda de um dia comum.
@@ -94,6 +95,39 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
       options: options.map((o) => { const crowd = attendanceAway(gate, o.stadium.capacity, o.distance); return { ...brief(o.stadium), distance: o.distance, rentPercent: rentFor(g, clubId, o.stadium.id) / 10, crowd, netCents: net(crowd * price, o.stadium.id) }; }),
     },
   };
+});
+
+/** Aviso que o inquilino recebe antes de ter de sair. */
+const NOTICE_DAYS = 30;
+/** Aluguel que um inquilino deixa num dia comum dele, na parte que cabe a cada quem administra, em centavos. */
+const rentFrom = (g: Grounds, clubId: string, them: ClubEconomy, stadiumId: string, keepers: number): bigint =>
+  BigInt(gateMoney({ home: them, awayReputation: them.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 })) * 100n * BigInt(rentFor(g, clubId, stadiumId)) / 1000n / BigInt(keepers) / 10_000n * 10_000n;
+
+/** Quem joga de aluguel no estádio que o clube administra: quanto rende e para onde iria se o contrato acabasse. */
+async function tenantsOf(tx: Tx, g: Grounds, clubs: ReadonlyMap<string, ClubEconomy>, clubId: string, day: string) {
+  const home = g.homes.get(clubId)!, stadium = g.stadiums.get(home.stadiumId)!, keepers = g.keepers.get(stadium.id) ?? [];
+  const list = home.tenure === 'tenant' ? [] : [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.tenure === 'tenant');
+  if (!list.length) return [];
+  const ends = await tenancyEnds(tx, stadium.id);
+  return list.map((h) => {
+    const them = clubs.get(h.clubId)!, end = ends.get(h.clubId), to = end ? g.stadiums.get(end.toStadiumId)! : substitutes(g, h.clubId, them.reputation, () => false)[0]?.stadium;
+    const reason = h.control === 'human' ? 'human' as const : keepers.length > 1 ? 'shared' as const : !to ? 'nowhere' as const : null;
+    return { clubId: h.clubId, name: h.club, rentCents: String(rentFrom(g, h.clubId, them, stadium.id, keepers.length || 1)), endsOn: end?.endsOn ?? null, movesTo: to?.name ?? null, blocked: reason };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Encerra o contrato de um inquilino, com aviso. Só quem administra o estádio sozinho, e só com clube do computador. */
+export const endTenancy = (db: Db, userId: string, clubId: string, tenantId: string) => manage(db, userId, clubId, async (tx, universeId, day) => {
+  const { clubs, grounds: g } = await economy(tx, universeId, day, false), home = g.homes.get(clubId);
+  if (!home) throw new AppError('stadium_not_found');
+  const tenant = (await tenantsOf(tx, g, clubs, clubId, day)).find((t) => t.clubId === tenantId);
+  if (!tenant) throw new AppError('tenancy_unavailable', ['not_tenant']);
+  if (tenant.endsOn) return { endsOn: tenant.endsOn, movesTo: tenant.movesTo!, replayed: true };
+  if (tenant.blocked) throw new AppError('tenancy_unavailable', [tenant.blocked]);
+  const to = substitutes(g, tenantId, clubs.get(tenantId)!.reputation, () => false)[0]!.stadium, endsOn = shift(day, NOTICE_DAYS);
+  await orderTenancyEnd(tx, { universeId, clubId: tenantId, stadiumId: home.stadiumId, toStadiumId: to.id, day, endsOn });
+  await audit(tx, userId, 'stadium.end_tenancy', `club:${clubId}`, { tenantId, endsOn, stadium: to.name });
+  return { endsOn, movesTo: to.name, replayed: false };
 });
 
 /** Um jogo típico de cada tipo, para mostrar o efeito do preço. */

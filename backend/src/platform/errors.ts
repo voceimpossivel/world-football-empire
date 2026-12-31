@@ -83,6 +83,8 @@ export const ERRORS = {
   offer_closed: { status: 409, retry: false },
   /** O motivo vem em fields: show, other_game, neutral, too_late. */
   venue_unavailable: { status: 409, retry: false },
+  /** O motivo vem em fields: not_tenant, human, shared, nowhere. */
+  tenancy_unavailable: { status: 409, retry: false },
   /** O motivo vem em fields: not_owner, under_way, too_big. */
   work_unavailable: { status: 409, retry: false },
   /** Cedo demais para repetir: conversa, papel no elenco ou capitão. fields: retry_on:<dia>; team quando o limite é da equipe. */

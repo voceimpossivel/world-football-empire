@@ -63,3 +63,18 @@ export async function requestVenue(tx: Tx, fixtureId: string, stadiumId: string 
   if (stadiumId === null) await tx.query('DELETE FROM infrastructure.venue_request WHERE fixture_id = $1', [fixtureId]);
   else await tx.query('INSERT INTO infrastructure.venue_request (fixture_id, stadium_id, requested_on) VALUES ($1,$2,$3) ON CONFLICT (fixture_id) DO UPDATE SET stadium_id = excluded.stadium_id, requested_on = excluded.requested_on', [fixtureId, stadiumId, day]);
 }
+
+/** Marca a saída de um inquilino. Quem já saiu uma vez e voltou pode sair de novo. Falso: já estava marcada. */
+export async function orderTenancyEnd(tx: Tx, e: { universeId: string; clubId: string; stadiumId: string; toStadiumId: string; day: string; endsOn: string }): Promise<boolean> {
+  return (await tx.query(`INSERT INTO infrastructure.tenancy_end (universe_id, club_id, stadium_id, to_stadium_id, ordered_on, ends_on) VALUES ($1,$2,$3,$4,$5,$6)
+    ON CONFLICT (club_id, stadium_id) DO UPDATE SET to_stadium_id = excluded.to_stadium_id, ordered_on = excluded.ordered_on, ends_on = excluded.ends_on, done_on = NULL WHERE infrastructure.tenancy_end.done_on IS NOT NULL`,
+  [e.universeId, e.clubId, e.stadiumId, e.toStadiumId, e.day, e.endsOn])).rowCount === 1;
+}
+/** Muda de casa quem tinha a saída marcada para até hoje. Repetir não tem efeito. */
+export async function endTenancies(tx: Tx, universeId: string, day: string): Promise<void> {
+  const { rows } = await tx.query<{ club: string }>(`UPDATE infrastructure.tenancy_end SET done_on = $2 WHERE universe_id = $1 AND done_on IS NULL AND ends_on <= $2 RETURNING club_id club`, [universeId, day]);
+  if (!rows.length) return;
+  const clubs = rows.map((r) => r.club);
+  await tx.query(`UPDATE infrastructure.home h SET stadium_id = e.to_stadium_id FROM infrastructure.tenancy_end e WHERE e.club_id = h.club_id AND e.stadium_id = h.stadium_id AND h.tenure = 'tenant' AND e.done_on = $2 AND h.club_id = ANY($1)`, [clubs, day]);
+  await tx.query('UPDATE clubs.club c SET stadium_name = s.name, stadium_capacity = s.capacity FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id WHERE h.club_id = c.id AND c.id = ANY($1)', [clubs]);
+}

@@ -26,7 +26,7 @@ import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { aiWorks } from './works.ts';
-import { finishWorks, floodedMatches, hardPitchMatches, surfacesOf } from '../../modules/infrastructure/contract.ts';
+import { endTenancies, finishWorks, floodedMatches, hardPitchMatches, surfacesOf } from '../../modules/infrastructure/contract.ts';
 import { turnSeason } from './season.ts';
 import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
@@ -72,6 +72,7 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     await nationalDay(tx, clock);
     await settleGrounds(tx, clock.id); // idem, de antes dos centros de treinamento
     await settleStadiums(tx, clock.id); // idem, de antes dos estádios
+    await endTenancies(tx, clock.id, clock.day); // antes de decidir onde se joga hoje
     await placeMatches(tx, clock);
     await prepareMatches(tx, clock); // depois do lugar: o piso do estádio é o da partida
     await also?.(tx, clock);

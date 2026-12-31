@@ -103,6 +103,9 @@ function Offers({ clubId, offers, usualCents, synthetic, wornDays, canManage, re
     if (ok) { say(t(accept ? 'stadium.offer.accepted' : 'stadium.offer.declined')); set(null); }
   };
   const moved = (o: Offer) => i18n.names(o.games.map((g) => `${g.opponent} (${i18n.day(g.day)})`));
+  /** O aluguel do show em bilheterias de um dia comum. */
+  const gates = (o: Offer) => Math.max(1, Math.round(Number(o.feeCents) / Number(usualCents)));
+  const leaving = (o: Offer) => t(o.games.length === 1 ? 'stadium.offer.moves.one' : 'stadium.offer.moves', { games: moved(o) });
   return (
     <Panel title={t('stadium.offers')}>
       <p className="hint">{t('stadium.offersHint')}</p>
@@ -111,9 +114,10 @@ function Offers({ clubId, offers, usualCents, synthetic, wornDays, canManage, re
           <li key={o.id}>
             <h3>{text(o)}</h3>
             <p><strong className="num">{i18n.price(o.feeCents)}</strong> {t('stadium.offer.closed', { from: i18n.day(o.closedFrom), to: i18n.day(o.closedTo) })}</p>
-            {Number(usualCents) > 0 && <p>{t('stadium.offer.worth', { n: i18n.number(Math.max(1, Math.round(Number(o.feeCents) / Number(usualCents)))) })}</p>}
-            <p>{o.games.length ? t('stadium.offer.moves', { games: moved(o) }) : t('stadium.offer.free')}{o.games.length > 0 && ` ${t('stadium.offer.lost', { value: i18n.money(o.lostCents) })}`}</p>
+            {Number(usualCents) > 0 && <p>{gates(o) === 1 ? t('stadium.offer.worth.one') : t('stadium.offer.worth', { n: i18n.number(gates(o)) })}</p>}
+            <p>{o.games.length ? leaving(o) : t('stadium.offer.free')}{o.games.length > 0 && ` ${t('stadium.offer.lost', { value: i18n.money(o.lostCents) })}`}</p>
             <p>{synthetic ? t('stadium.offer.synthetic') : t('stadium.offer.grass', { n: wornDays })}</p>
+            <p><strong>{t('stadium.offer.balance', { value: i18n.money(String(BigInt(o.feeCents) - BigInt(o.lostCents))) })}</strong></p>
             <p className="hint">{t('stadium.offer.by', { day: i18n.day(o.answerBy) })}</p>
             {canManage && <div className="actions">
               <Button kind="primary" aria-label={`${t('stadium.offer.accept')}: ${text(o)}`} onClick={() => { clear(); set({ offer: o, accept: true }); }}>{t('stadium.offer.accept')}</Button>
@@ -125,7 +129,7 @@ function Offers({ clubId, offers, usualCents, synthetic, wornDays, canManage, re
       {doing && (
         <Confirm title={t(doing.accept ? 'stadium.offer.acceptTitle' : 'stadium.offer.declineTitle')} action={t(doing.accept ? 'stadium.offer.accept' : 'stadium.offer.decline')} danger={!doing.accept} busy={busy} error={error} onConfirm={() => void send()} onClose={() => set(null)}>
           <p>{text(doing.offer)}. <strong>{i18n.price(doing.offer.feeCents)}</strong></p>
-          {doing.accept && doing.offer.games.length > 0 && <p>{t('stadium.offer.moves', { games: moved(doing.offer) })}</p>}
+          {doing.accept && doing.offer.games.length > 0 && <p>{leaving(doing.offer)}</p>}
           <p className="hint">{t('stadium.offer.final')}</p>
         </Confirm>
       )}
@@ -360,6 +364,39 @@ function Guests({ guests }: { guests: Inside['guests'] }) {
   );
 }
 
+/** Os inquilinos, o que cada um rende por temporada e o fim do contrato, com o que se perde. */
+function Tenants({ clubId, tenants, notice, canManage, reload }: { clubId: string; tenants: Inside['tenants']; notice: number; canManage: boolean; reload: Reload }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [ending, set] = useState<Inside['tenants'][number] | null>(null);
+  const { busy, error, run, clear } = useAction();
+  const send = async () => {
+    const { clubId: tenantId, name } = ending!;
+    const ok = await run(async (call) => { try { await call('endTenancy', { params: { clubId, tenantId } }); } finally { await reload(); } });
+    if (ok) { say(t('stadium.tenants.done', { name })); set(null); }
+  };
+  return (
+    <Panel title={t('stadium.tenants')}>
+      <ul className="posts">{tenants.map((x) => (
+        <li key={x.clubId}>
+          <h3>{x.name}</h3>
+          <p>{t('stadium.tenants.worth', { value: i18n.money(x.rentCents) })}</p>
+          {x.endsOn && <p><strong>{t('stadium.tenants.leaving', { day: i18n.day(x.endsOn), stadium: x.movesTo! })}</strong></p>}
+          {!x.endsOn && x.blocked && <p className="hint">{t(`stadium.tenants.${x.blocked}`)}</p>}
+          {!x.endsOn && !x.blocked && canManage && <div className="actions"><Button aria-label={`${t('stadium.tenants.end')}: ${x.name}`} onClick={() => { clear(); set(x); }}>{t('stadium.tenants.end')}</Button></div>}
+        </li>
+      ))}</ul>
+      {ending && (
+        <Confirm title={t('stadium.tenants.title', { name: ending.name })} action={t('stadium.tenants.end')} danger busy={busy} error={error} onConfirm={() => void send()} onClose={() => set(null)}>
+          <p>{t('stadium.tenants.effect', { n: notice, stadium: ending.movesTo! })}</p>
+          <p><strong>{t('stadium.tenants.lose', { value: i18n.money(ending.rentCents) })}</strong></p>
+          <p className="hint">{t('stadium.tenants.final')}</p>
+        </Confirm>
+      )}
+    </Panel>
+  );
+}
+
 function Money({ inside, today }: { inside: Inside; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -384,6 +421,7 @@ export function StadiumSection({ clubId }: { clubId: string }) {
         {inside && <Money inside={inside} today={currentDay} />}
         {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} usualCents={inside.usual.netCents} synthetic={home.surface === 'synthetic'} wornDays={inside.wornDays} canManage={canManage} reload={reload} />}
         {inside && home.tenure !== 'tenant' && inside.guests.length > 0 && <Guests guests={inside.guests} />}
+        {inside && inside.tenants.length > 0 && <Tenants clubId={clubId} tenants={inside.tenants} notice={inside.noticeDays} canManage={canManage} reload={reload} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>
