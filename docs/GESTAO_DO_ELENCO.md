@@ -100,8 +100,9 @@ Migrações 0090 a 0099 são desta frente.
 Os números são escolha nossa.
 ## Lesões, condição e ânimo (31/12/2026)
 
-Pedido dos testes: cansaço demais por jogo, elenco quebrado por lesão e vestiário em baixa no meio da tabela. Os números abaixo são de medição nossa, e os alvos são suposições, não dados de um estudo.
+Pedido dos testes: cansaço demais por jogo, elenco quebrado por lesão e vestiário em baixa no meio da tabela e nas férias. Os números são de medição nossa; os alvos são suposições, não dados de um estudo. Só muda o servidor: o motor de partida não foi tocado.
 
-- Condição: um jogo inteiro tira 30 pontos (era 35) e uma noite recupera 42% do cansaço (era 26%). Três dias depois do jogo o atleta volta a 87% (era 77%); quatro, 91% (82%); sete, 95% (89%).
-- Lesões: ausências mais curtas e menos efeito acumulado de cansaço e histórico. Brasil real, 151 dias, um mundo (placar de teste fora do clube): de 2,08 para 1,86 por atleta/ano, de 16,4 para 10,5 dias fora, pico de 10 para 8 no mesmo clube, dias com mais de 5 fora de 2,6% para 0,1%. Quatro mundos pequenos com o motor real: de 1,89 para 1,67 por atleta/ano, de 15,8 para 10,6 dias, pico de 9 para 7.
-- Ânimo: o peso da fase do time caiu de 1,75 para 1,1.
+- Condição: um jogo inteiro tira 30 pontos (era 35) e uma noite recupera 42% do cansaço (era 26%). Três dias depois o atleta volta a 87% (era 77%); quatro, 91% (82%); sete, 95% (89%).
+- Lesões: taxa depois do jogo de 12 para 7 por mil horas, treino de 3,2 para 2,2, só 60% das quedas em campo viram ausência, prazos mais curtos e menos efeito acumulado.
+- O ano do Brusque do teste (calendário e minutos dele, refeito 300 vezes): de 66 para 38 lesões, de 16 para 11 dias fora, pico de 8 para 4 ou 5. O teste contou 89 com as regras antigas; na mesma proporção seriam cerca de 51.
+- Ânimo: o peso da fase do time caiu de 1,75 para 1,1, e sem jogo ela é esquecida (inteira até 15 dias, nada depois de 35).

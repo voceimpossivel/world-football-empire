@@ -7,8 +7,10 @@ export type Origin = 'match' | 'training';
 export type Severity = 'mild' | 'moderate' | 'severe' | 'long_term';
 export type InjuryType = 'muscle_strain' | 'bruise' | 'ankle_sprain' | 'tendon_overload' | 'back_pain' | 'knee_ligament' | 'fracture' | 'head_knock';
 
-/** Lesões por 1000 horas de um atleta adulto, com o cansaço de costume e sem histórico. No jogo, só as que aparecem depois: em campo o motor mostra cerca de outras 12. */
-const RATE: Record<Origin, number> = { match: 12, training: 3.2 };
+/** Lesões por 1000 horas de um atleta adulto, com o cansaço de costume e sem histórico. No jogo, só as que aparecem depois: em campo o motor mostra outras, e dessas só ENGINE viram ausência. */
+const RATE: Record<Origin, number> = { match: 7, training: 2.2 };
+/** Dos que caem em campo na súmula do motor, a fração que fica mesmo fora. O resto foi pancada: sai do jogo e treina no dia seguinte. */
+export const ENGINE = .6;
 /** Risco em campo alagado, sobre o comum. Estimativa: há estudo de campo apenas molhado, que não machuca mais (docs/ESTADIOS_REAIS.md), e nenhum confiável de campo com poças. */
 export const FLOODED = 1.5;
 /** Risco em gramado sintético. Os estudos acham o total de lesões parecido com o da grama e mais lesão de tornozelo (docs/ESTADIOS_REAIS.md): o acréscimo pequeno é estimativa. */
