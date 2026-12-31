@@ -3,16 +3,18 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock, orderOf, orderText } from '../app/game.ts';
+import { KEY_EVENTS, SLOTS, TICKS_PER_SECOND, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock, orderOf, orderText } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
-import { scoreOf, type Live } from '../app/broadcast.ts';
+import { CoachCall } from './coach.tsx';
+import { SPENT, callKey, coachCall, legs, scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
+import { BeforeTable, FullTime, TableMove } from './full-time.tsx';
 import { LanceMark } from '../ui/lance.tsx';
 import { Button, Check, Empty, Failure, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 import { useWorlds } from '../app/worlds.tsx';
@@ -20,6 +22,8 @@ import { useWorlds } from '../app/worlds.tsx';
 type Match = Routes['getMatch']['response'];
 type Event = Omit<Match['events'][number], 'commandSeq'>;
 
+/** O jogo não para no intervalo: o alto do placar diz "Intervalo" só na saída de bola, e depois volta ao minuto. */
+const KICK_AGAIN = 30 * TICKS_PER_SECOND;
 const other = (s: 'home' | 'away') => (s === 'home' ? 'away' : 'home');
 /** Quem participou, em texto. Lance ou detalhe desconhecido fica só com o nome da equipe. */
 function useWho(match: Match): (e: Event) => string {
@@ -151,6 +155,11 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   // No celular, as ordens ficam guardadas e sobem numa gaveta, com o campo ainda à vista.
   const [sheet, open] = useState<'swap' | 'tactics' | null>(null);
   const ordering = started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.length > 0;
+  // O cartão do treinador vale até a pessoa seguir; no intervalo, o alto do placar diz o mesmo que ele.
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
+  const call = ordering && !sheet ? coachCall(live.events, live.tick, mine, done) : null;
+  // Sem lance que peça atenção, o fôlego avisa: uma vez por partida, para não insistir a cada um que cansa.
+  const spent = ordering && !sheet && !call && !done.has('tired') && (legs(live.stats, live.events, mine, (s) => match[s].lineup.map((p) => p.rosterIndex))[0]?.energy ?? 100) < SPENT;
   const who = useWho(match);
   const lance = live.events.findLast((e) => KEY_EVENTS.has(e.type) && e.type !== 'command_applied');
   // Terminar agora: só o dono, num mundo solo que anda à mão. O servidor confere a mesma coisa.
@@ -160,18 +169,34 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
+  // No mundo solo o intervalo para o relógio até a pessoa seguir; o servidor o solta sozinho em dois minutos.
+  const halt = finishable && call?.side === null ? callKey(call) : null, halted = useRef<string | null>(null), clockwork = useAction();
+  const pace = (times: number) => void clockwork.run((send) => send('setMatchSpeed', { params: { matchId: match.id }, body: { times: times as 0 | 1 | 2 | 4 } }));
+  useEffect(() => {
+    if (!halt || halted.current === halt) return;
+    halted.current = halt;
+    pace(0);
+  }, [halt]);
+  const go = (key: string) => {
+    setDone(new Set([...done, key]));
+    if (halted.current !== key) return;
+    halted.current = null;
+    pace(live.times);
+  };
   const end = () => { if (!sure) { setSure(true); return; } void finish.run(async (call) => { await call('finishMatch', { params: { matchId: match.id } }); reload(); window.scrollTo(0, 0); }); };
   const finisher = (place: string, label: 'live.finish' | 'live.bar.finish') => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : label)}</Button>;
   return (
     <div className="live-match">
-      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
+      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{call && call.side === null && live.tick - call.tick < KICK_AGAIN ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
+      {match.editionId && <BeforeTable match={{ ...match, editionId: match.editionId }} />}
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} />}
       {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
+      {(call || spent) && <CoachCall match={match} events={live.events} stats={live.stats} event={call} mine={mine} close={() => (call ? go(callKey(call)) : setDone(new Set([...done, 'tired'])))} stopped={halt !== null && !clockwork.error} open={open} />}
       {ordering && (
         <div className="live-orders" data-open={sheet ?? undefined}>
           <Button kind="quiet" className="close" onClick={() => open(null)}>{t('live.close')}</Button>
@@ -244,6 +269,8 @@ export function MatchPage({ matchId }: { matchId: string }) {
             <span className="match-over" hidden />
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
+            {m.status === 'completed' && <TableMove match={m} />}
+            {m.status === 'completed' && <FullTime match={m} />}
             {m.status === 'completed' && <ReplayPitch match={m} />}
             <Report match={m} events={m.events} />
           </>

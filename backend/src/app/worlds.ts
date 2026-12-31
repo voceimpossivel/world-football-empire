@@ -11,8 +11,9 @@ import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.t
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
-import { clubGames, happenings, resultsSince } from './happenings.ts';
+import { clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
 import { snapshot } from './reads.ts';
+import { seasonResumesOn } from './world/season-over.ts';
 import { EXTRA_OPTIONS, DEFAULT_CLUBS } from './universe/leagues.ts';
 import { ownRequest, paceFor, WORLD_LIMITS, worldLimit } from './universe/requests.ts';
 
@@ -37,6 +38,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : pace && !pace.byHand ? me?.missedFrom ?? null : null;
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
   const games = await clubGames(tx, w.universeId, rows.map((r) => r.club)), own = mine ? games.get(mine.club) : undefined;
+  const days = mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null };
   return {
     universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers, waitHours: w.waitHours, movesAt: w.movesAt,
     dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, goingTo: pace?.goingTo ?? null,
@@ -48,7 +50,9 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     // O meu jogo no ar: é o botão do andamento. O acabado já está na tela inicial.
     liveMatchId: own?.live ? own.id : null,
     arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
-    ...(mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null }),
+    ...days,
+    // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.
+    resumesOn: mine && !days.matchToday && !days.nextMatchOn ? await seasonResumesOn(tx, w.universeId, mine.club, u.currentDay) : null,
   };
 }
 /** O que surgiu para o clube desde que o mundo saiu pela última vez, ou desde que seguiu sem a pessoa (aí com os placares). Nulo: nada a contar. */
@@ -57,12 +61,14 @@ async function arrived(tx: Tx, universeId: string, clubId: string, today: string
   if (!since || since >= today) return null;
   const seen = new Set(awayFrom ? [] : w!.seen), fresh = (await happenings(tx, universeId, [clubId], since)).filter((h) => !seen.has(h.key) && (!awayFrom || h.day >= since));
   const games = awayFrom ? await resultsSince(tx, universeId, clubId, since) : [];
-  if (!fresh.length && !games.length) return null;
-  const names = new Map((await playersOn(tx, fresh.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
+  const done = await settled(tx, fresh, today), news = fresh.filter((h) => done.get(h.key) !== null);
+  if (!news.length && !games.length) return null;
+  const names = new Map((await playersOn(tx, news.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
+  const out = await stillOut(tx, news), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
   return {
-    since, items: [
-      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match })),
-      ...fresh.slice(-30).map((h) => ({ kind: h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null })),
+    since, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
+      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false })),
+      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key) })),
     ],
   };
 }
@@ -121,14 +127,16 @@ export function seen(db: Db, userId: string, universeId: string, dismiss = false
 }
 
 /** Diz até onde a pessoa deixa o mundo andar. Ele anda quando todos os donos de clube disserem. */
-export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'match' | null, live = true): Promise<WorldView> {
+export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'match' | 'preseason' | null, live = true): Promise<WorldView> {
   return inTx(db, async (tx) => {
     const w = await open(tx, userId, universeId, 'member'), mine = (await rolesInUniverse(tx, userId, universeId)).find((r) => r.role === 'owner');
     if (!mine || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
     const today = (await universesNamed(tx, [w.universeId]))[0]!.currentDay;
     // Um novo avanço começa a contar do zero.
     if (to !== null && !(await paceOf(tx, [universeId])).get(universeId)!.goingTo) await setWatch(tx, universeId, null, []);
-    await setReady(tx, universeId, userId, to === null ? null : to === 'day' ? addDays(today, 1) : (await matchDays(tx, mine.clubId, today)).nextMatchOn ?? addDays(today, AHEAD));
+    const until = to === null ? null : to === 'day' ? addDays(today, 1)
+      : (to === 'preseason' ? await seasonResumesOn(tx, universeId, mine.clubId, today) : (await matchDays(tx, mine.clubId, today)).nextMatchOn) ?? addDays(today, AHEAD);
+    await setReady(tx, universeId, userId, until);
     await setResultsOnly(tx, universeId, userId, to === 'day' && !live ? today : null);
     await moveOn(tx, universeId);
     return again(tx, userId, universeId);
@@ -151,8 +159,8 @@ export async function finishMatch(db: Db, userId: string, matchId: string): Prom
   return { status: 'completed' };
 }
 
-/** Passa a partida em andamento mais depressa, ou de volta à velocidade marcada. O resultado não muda. */
-export async function matchSpeed(db: Db, userId: string, matchId: string, times: 1 | 2 | 4): Promise<{ speed: number }> {
+/** Passa a partida em andamento mais depressa, de volta à velocidade marcada, ou a para (0) por até dois minutos. O resultado não muda. */
+export async function matchSpeed(db: Db, userId: string, matchId: string, times: 0 | 1 | 2 | 4): Promise<{ speed: number }> {
   await ownClock(db, userId, matchId);
   return { speed: await setLiveSpeed(db, matchId, times) };
 }

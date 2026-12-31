@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { pushKey, subscribe, unsubscribe } from '../modules/notifications/contract.ts';
 import { dayReport } from '../app/day-report.ts';
 import { trainingResults } from '../app/training-results.ts';
 import { randomUUID } from 'node:crypto';
@@ -150,6 +151,8 @@ export function createApi(deps: Deps): Server {
       invites: (await invitesTo(db, auth.userId)).map((i) => ({ clubId: i.clubId, role: i.role, state: i.state, createdAt: i.createdAt })),
     }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
+    getPush: async () => ({ publicKey: await pushKey(db) }),
+    putPush: ({ auth, body }) => (body.on ? subscribe(db, auth.userId, body.endpoint, body.origin) : unsubscribe(db, auth.userId, body.endpoint)),
     getClubPresence: async ({ auth, params }) => await reads.presence(db, auth.userId, params.clubId) as Out<Routes['getClubPresence']['response']>,
     getMyClubs: ({ auth }) => reads.myClubs(db, auth.userId),
     getClub: async ({ auth, params }) => await reads.club(db, auth.userId, params.clubId) as Out<Routes['getClub']['response']>,
@@ -190,6 +193,8 @@ export function createApi(deps: Deps): Server {
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
     putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
     buildPitch: ({ auth, params, body }) => academy.buildPitch(db, auth.userId, params.clubId, body),
+    openAcademy: ({ auth, params, body }) => academy.openAcademy(db, auth.userId, params.clubId, body),
+    closeAcademy: ({ auth, params }) => academy.shutAcademy(db, auth.userId, params.clubId),
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
@@ -207,6 +212,7 @@ export function createApi(deps: Deps): Server {
     borrowPlayer: ({ auth, params, body }) => loans.borrow(db, auth.userId, params.clubId, params.playerId, body),
     recallPlayer: ({ auth, params, body }) => loans.recall(db, auth.userId, params.clubId, params.playerId, body),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
+    getSeasonSummary: ({ auth, params, query }) => reads.seasonSummary(db, auth.userId, params.clubId, query.season ?? null),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
     renewContract: async ({ auth, params, body }) => await contracts.renewContract(db, auth.userId, params.clubId, params.playerId, body) as Out<Routes['renewContract']['response']>,
@@ -214,7 +220,7 @@ export function createApi(deps: Deps): Server {
     movePlayer: ({ auth, params, body }) => contracts.reassignPlayer(db, auth.userId, params.clubId, params.playerId, body),
     getFreeAgents: ({ auth, params, query: { cursor, ...q } }) => {
       const [sum, id] = cursor?.split('_') ?? [];
-      return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
+      return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, after: q.sort ? cursor : undefined, cursor: !q.sort && sum && id ? { sum: Number(sum), id } : undefined });
     },
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
     getPreContracts: ({ auth, params }) => preContracts.preContracts(db, auth.userId, params.clubId),
@@ -250,7 +256,7 @@ export function createApi(deps: Deps): Server {
     answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
     getTransferTargets: ({ auth, params, query: { cursor, ...q } }) => {
       const [rank, sum, id] = cursor?.split('_') ?? [];
-      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
+      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, after: q.sort ? cursor : undefined, cursor: !q.sort && rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
     getUniverseNews: ({ auth, params, query }) => reads.news(db, auth.userId, { universeId: params.universeId }, query),
     getClubNews: ({ auth, params, query }) => reads.news(db, auth.userId, { clubId: params.clubId }, query),

@@ -6,7 +6,7 @@ import { pendingEvents } from '../platform/events.ts';
 import { integrityState, type IntegrityState } from './integrity-watch.ts';
 
 /** Quem consome o quê. Um teste confere esta lista com o que `runConsumers` realmente pede. */
-export const CONSUMERS: [string, string[]][] = [['permissions', ['identity.user_deleted']], ['multiplayer', ['identity.user_deleted']], ['calendar', ['matches.match_completed']]];
+export const CONSUMERS: [string, string[]][] = [['permissions', ['identity.user_deleted']], ['multiplayer', ['identity.user_deleted']], ['notifications', ['identity.user_deleted']], ['calendar', ['matches.match_completed']]];
 const ROWS = 100;
 
 export interface Summary {

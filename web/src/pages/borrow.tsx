@@ -79,7 +79,7 @@ function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Gu
       catch (e) { if (e instanceof ApiError) await reload(); throw e; }
       await onDone();
     });
-    if (ok) { say(t('borrow.done', { ...who, day: i18n.day(d.startsOn) })); onClose(); }
+    if (ok) { say(t('borrow.done', { ...who, day: i18n.day(d.startsOn), wage: i18n.price(x.wePayCentsMonth) })); onClose(); }
   };
   return (
     <Confirm title={t('borrow.takeTitle', who)} action={t('borrow.take')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
@@ -103,7 +103,7 @@ export function LoanMarket({ clubId, onDone }: { clubId: string; onDone: () => P
         const all = [...d.askable, ...d.athletes], has = POSITIONS.filter((p) => all.some((x) => x.player.position === p)), match = (x: Guest) => !position || x.player.position === position, shown = d.athletes.filter(match), people = d.askable.filter(match);
         const card = (x: Guest, label: string, act: (x: Guest) => void) => {
           const say = terms(x);
-          return <MarketCard key={x.player.id} player={{ ...x.player, level: x.level, year: x.year, secondaryPositions: x.secondaryPositions, preferredFoot: x.preferredFoot, heightCm: x.heightCm }} club={x.owner} from={<ClubName club={x.owner} />} price={[t('borrow.price'), i18n.price(x.wageCentsMonth)]} note={say ? { good: true, text: say } : undefined}
+          return <MarketCard key={x.player.id} player={{ ...x.player, level: x.level, year: x.year, secondaryPositions: x.secondaryPositions, preferredFoot: x.preferredFoot, heightCm: x.heightCm }} club={x.owner} from={<ClubName club={x.owner} />} price={[t('borrow.price'), i18n.price(x.wageCentsMonth)]} note={{ good: true, text: say ? `${t(`borrow.role.${x.role}`)}. ${say}` : t(`borrow.role.${x.role}`) }}
             action={d.canManage && !d.blocked && <Button kind="primary" aria-label={`${label}: ${x.player.name}, ${x.owner.name}`} onClick={() => act(x)}>{label}</Button>} />;
         };
         return (

@@ -12,7 +12,7 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   const cash = async () => BigInt(await s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]));
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
   await page.goto(`${s.origin}/club/${club}/transfers`);
-  await page.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await page.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(page, 'Pegar emprestado');
   const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Pegar emprestado', exact: true }) }), buttons = panel.getByRole('button', { name: /^Pegar emprestado: / });
   await buttons.first().waitFor();
@@ -20,8 +20,8 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   const looks = await audit(page, 'pegar 390');
   if (process.env['WFE_SHOTS']) { await panel.scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await panel.screenshot({ path: `${process.env['WFE_SHOTS']}/pegar.png` }); }
   // Prefere quem vem com parte do salário paga pelo dono: é a conta que pode enganar.
-  const paid = panel.locator('.card', { hasText: 'O dono paga' }), card = await paid.count() ? paid.first() : panel.locator('.card').first();
-  const button = card.getByRole('button', { name: /^Pegar emprestado/ }), [, name, owner] = /^Pegar emprestado: (.*), (.*)$/.exec((await button.getAttribute('aria-label'))!)!, note = await card.locator('.card-note').count() ? await card.locator('.card-note').textContent() : null, before = await cash();
+  const paid = panel.locator('.card', { hasText: 'O dono ajuda' }), card = await paid.count() ? paid.first() : panel.locator('.card').first();
+  const button = card.getByRole('button', { name: /^Pegar emprestado/ }), [, name, owner] = /^Pegar emprestado: (.*), (.*)$/.exec((await button.getAttribute('aria-label'))!)!, help = await card.locator('.card-note', { hasText: 'O dono ajuda' }).count(), before = await cash();
   await button.click();
   await visible(page, `Pegar ${name} emprestado do ${owner}?`);
   looks.push(...await audit(page, 'confirmar 390'));
@@ -29,8 +29,8 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   await dialog.getByRole('button', { name: 'Pegar emprestado' }).click();
   await toast(page).getByText(new RegExp(`^${name} chega do ${owner} em `)).waitFor();
   const got = await cash() - before;
-  if (note) assert.ok(note.replaceAll('\u00a0', ' ').includes(`O dono paga ${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' }).format(Number(got) / 100)} hoje`), `${note}: entrou ${got}`);
-  else assert.equal(got, 0n);
+  // Toda ficha diz o papel; a ajuda do dono, quando há, é o que se abre nela.
+  assert.equal(got > 0n, help > 0, `ajuda na ficha: ${help}, entrou ${got}`);
   assert.equal(await s.one('SELECT p.full_name v FROM transfers.loan l JOIN players.player p ON p.id = l.player_id WHERE l.host_club_id = $1', [club]), name);
   assert.equal(await panel.getByRole('button', { name: `Pegar emprestado: ${name}, ${owner}` }).count(), 0, 'saiu da lista');
 
@@ -38,7 +38,7 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   // Neste mundo pequeno o dono raramente paga parte: aqui ela entra na resposta, para conferir a frase.
   await reader.route('**/v1/clubs/*/loan-market', async (r) => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ response: res, json: { ...body, athletes: body.athletes.map((x: object) => ({ ...x, wageCentsMonth: '2000000', theyPayCents: '6000050', wePayCentsMonth: '1500000' })) } }); });
   await reader.goto(`${s.origin}/club/${club}/transfers`);
-  await reader.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await reader.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(reader, 'Pegar emprestado');
   await visible(reader, /O dono ajuda com 60\.00[01], pagos de uma vez hoje\. Com a ajuda, sai por 15\.000 por mês\./);
   assert.equal(await reader.getByRole('button', { name: /^Pegar emprestado/ }).count(), 0, 'quem só lê não pega');
@@ -58,7 +58,7 @@ test('entre duas pessoas: um treinador pede, o outro recusa e depois aceita outr
   }
   const asker = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = asker.getByRole('dialog');
   await asker.goto(`${s.origin}/club/${small}/transfers`);
-  await asker.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await asker.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(asker, 'De outros treinadores');
   const asks = asker.getByRole('button', { name: /^Pedir: / });
   await asks.first().waitFor();
@@ -83,7 +83,7 @@ test('entre duas pessoas: um treinador pede, o outro recusa e depois aceita outr
   await answer.getByRole('button', { name: 'Recusar' }).click();
   await toast(owner).getByText(/recusado/).waitFor();
   await asker.reload();
-  await asker.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await asker.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(asker, 'Recusado.');
 
   const second = await send();

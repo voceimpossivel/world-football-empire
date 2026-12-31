@@ -10,6 +10,9 @@ export const ADVICE: readonly Advice[] = ['promote', 'move_up', 'renew', 'releas
 /** Do primeiro degrau ao profissional. Nem todo clube tem todos: o sub-15 só existe em universos mais novos. */
 export const LADDER = ['men_u15', 'men_u17', 'men_u20', 'men_first'] as const;
 export type Step = (typeof LADDER)[number];
+/** Idade-limite de cada equipe de base, contada pelo ano de nascimento, como em matches.check_lineup. */
+const MAX_AGE: Record<string, number> = { men_u15: 15, men_u17: 17, men_u20: 20 };
+export const tooOld = (category: string, age: number): boolean => age > (MAX_AGE[category] ?? Infinity);
 export const YOUTH: readonly string[] = ['men_u15', 'men_u17', 'men_u20'];
 export const nextStep = (category: string): Step | null => LADDER[LADDER.indexOf(category as Step) + 1 || LADDER.length] ?? null;
 

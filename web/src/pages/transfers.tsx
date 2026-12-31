@@ -12,7 +12,7 @@ import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { LoanMarket } from './borrow.tsx';
 import { PreContractDeals, PreContractTargets, PreOffer } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
-import { MarketCard } from './market-card.tsx';
+import { MarketCard, SortBy, SORTS, type Sort } from './market-card.tsx';
 import { MarketTabs, PositionChips, Steps, type MarketTab } from './market-tabs.tsx';
 import { Button, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
 
@@ -25,7 +25,7 @@ export interface Target { id: string; name: string; club: string; guide?: string
 
 export const SEASONS = ['1', '2', '3', '4', '5'] as const;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
-const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
+export const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
 
 export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
   const { i18n } = useUi();
@@ -173,7 +173,8 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
   const share = (part: string, whole: string | null) => (whole && whole !== '0' ? i18n.percent(Number(part) / Number(whole)) : null);
   // Quem digita um nome quer aquele atleta: posição, país, idade, nível e teto de gasto não escondem ninguém.
   const [name, setName] = useState(''), byName = name.trim().length >= 3;
-  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12' } : { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
+  const [sort, setSort] = useState<Sort>('');
+  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12', ...SORTS[sort] } : { position, limit: '12', ...SORTS[sort], ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
@@ -186,6 +187,7 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
         {means.cash && <Select label={t('transfers.scope')} value={scope} options={SCOPES.map((x) => [x, reach(x)] as const)} onChange={setScope} />}
       </Filters></>}
+      <SortBy options={['', 'level', 'value', 'wage', 'age']} value={sort} onChange={setSort} />
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} row note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}

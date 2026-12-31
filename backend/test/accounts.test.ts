@@ -132,7 +132,7 @@ test('LGPD: exportar e apagar a conta preserva o histórico sem identificar', as
 
   assert.equal((await call('DELETE', '/v1/me', { token: a })).status, 204);
   assert.equal((await call('GET', '/v1/me', { token: a })).status, 401);
-  assert.equal(await runConsumers(db), 2);
+  assert.equal(await runConsumers(db), 3); // permissões, presença e avisos
   assert.equal(await runConsumers(db), 0);
   const { rows } = await db.query(`SELECT (SELECT count(*)::int FROM permissions.club_role WHERE user_id = $1) roles, (SELECT count(*)::int FROM multiplayer.presence WHERE user_id = $1) presence,
     (SELECT count(*)::int FROM matches.command WHERE user_id = $1) commands`, [s.users[0]]);
