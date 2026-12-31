@@ -1,5 +1,5 @@
 import { audit } from '../platform/audit.ts';
-import { inShortTx, inTx, type Db, type Tx } from '../platform/db.ts';
+import { inShortTx, inTx, type Db, type Tx, guarded } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
@@ -8,7 +8,7 @@ import {
   enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
-import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed } from '../modules/world/contract.ts';
+import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed, lockDayStart } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
 import { clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
@@ -43,13 +43,20 @@ async function dayLocked(db: Db | Tx, universeId: string): Promise<boolean> {
      FROM world.pace p JOIN world.universe u ON u.id = p.universe_id WHERE p.universe_id = $1`, [universeId])).rows[0]?.locked ?? false;
 }
 
-/** Recusa a ação de quem joga neste mundo enquanto o dia fecha. Quem não joga nele recebe a resposta de sempre. */
-export async function refuseWhileClosing(db: Db, userId: string, at: { clubId?: string; teamId?: string; universeId?: string }): Promise<void> {
+/**
+ * Roda a ação de quem joga neste mundo de modo que ela caia antes do começo do dia ou seja recusada enquanto ele fecha: a conferência vai dentro de
+ * cada transação de escrita da ação, com a trava que o começo do dia também pega. Quem não joga no mundo recebe a resposta de sempre.
+ */
+export async function unlessClosing<T>(db: Db, userId: string, at: { clubId?: string; teamId?: string; universeId?: string }, work: () => Promise<T>): Promise<T> {
   const universeId = (await db.query<{ id: string }>(
     `SELECT u.id FROM world.universe u WHERE u.id = coalesce($2::bigint, (SELECT c.universe_id FROM clubs.club c
        WHERE c.id = coalesce($3::bigint, (SELECT t.club_id FROM clubs.team t WHERE t.id = $4::bigint))))
        AND EXISTS (SELECT 1 FROM permissions.world_member w WHERE w.universe_id = u.id AND w.user_id = $1)`, [userId, at.universeId ?? null, at.clubId ?? null, at.teamId ?? null])).rows[0]?.id;
-  if (universeId && await dayLocked(db, universeId)) throw new AppError('day_closing');
+  if (!universeId) return work();
+  return guarded(async (tx) => {
+    await lockDayStart(tx, universeId, 'act');
+    if (await dayLocked(tx, universeId)) throw new AppError('day_closing');
+  }, work);
 }
 
 /** O dia que está fechando. O placar do meu clube já vale; tabela, lesões, cartões, cansaço e dinheiro só depois que o dia vira. */

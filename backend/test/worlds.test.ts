@@ -5,6 +5,7 @@ import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { playResultsFirst } from '../src/app/world/clock.ts';
+import { lockDayStart } from '../src/modules/world/contract.ts';
 import { paceFor } from '../src/app/universe/requests.ts';
 import { runConsumers } from '../src/app/consumers.ts';
 import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
@@ -540,7 +541,17 @@ test('entre amigos, enquanto o dia fecha ninguém decide no clube nem pede outro
   for (let n = 0; n < 60 && !(await of('ana')).matchToday; n++) { await both('day'); await stepUniverse(db, u); }
   const before = await today(db, u);
   await both('day');
-  assert.ok(await playResultsFirst(db, u, (tx, clock) => resultOnlyClubs(tx, clock.id, clock.day)) >= 1);
+  // Pedido que chega no meio do começo do dia: espera ele terminar e é recusado, em vez de passar pela brecha.
+  let meanwhile: ReturnType<typeof as> | undefined, answered = false;
+  assert.ok(await playResultsFirst(db, u, async (tx, clock) => {
+    const asked = await resultOnlyClubs(tx, clock.id, clock.day);
+    meanwhile = as('coach0', 'DELETE', `/v1/clubs/${clubs[1]}/claim`);
+    void meanwhile.then(() => { answered = true; });
+    await new Promise((ok) => setTimeout(ok, 500));
+    assert.equal(answered, false, 'o pedido espera o começo do dia');
+    return asked;
+  }) >= 1);
+  assert.deepEqual(failure(await meanwhile!), [409, 'day_closing']);
   // As duas agem no mesmo instante, com o placar de uma já na tela.
   const acts = await Promise.all([
     as('ana', 'DELETE', `/v1/clubs/${clubs[0]}/claim`), as('coach0', 'DELETE', `/v1/clubs/${clubs[1]}/claim`),
@@ -551,5 +562,16 @@ test('entre amigos, enquanto o dia fecha ninguém decide no clube nem pede outro
   assert.equal(await stepUniverse(db, u), 'closed');
   assert.ok((await today(db, u)) > before);
   assert.equal((await of('ana')).closing, null);
+  await both('day');
+  let started: Promise<number> | undefined, done = false;
+  await inTx(db, async (tx) => {
+    await lockDayStart(tx, u, 'act');
+    started = playResultsFirst(db, u, (x, clock) => resultOnlyClubs(x, clock.id, clock.day));
+    void started.then(() => { done = true; });
+    await new Promise((ok) => setTimeout(ok, 500));
+    assert.equal(done, false, 'o começo do dia espera quem está agindo');
+  });
+  await started;
+  await stepUniverse(db, u);
   assert.equal((await as('coach0', 'DELETE', `/v1/clubs/${clubs[1]}/claim`)).status, 204);
 });

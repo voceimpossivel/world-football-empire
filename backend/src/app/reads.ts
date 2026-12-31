@@ -31,7 +31,7 @@ import { cupExitOf } from './world/cup-exit.ts';
 export const snapshot = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> => inTx(db, async (tx) => {
   await tx.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
   return work(tx);
-});
+}, true);
 
 /** Universo particular não é de quem passa: a resposta é a mesma de algo que não existe. */
 export async function mustSee(db: Db | Tx, userId: string, universeId: string, missing: ErrorCode): Promise<void> {

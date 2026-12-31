@@ -387,9 +387,10 @@ export function createApi(deps: Deps): Server {
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
       if (name === 'watchMatch') { await stream(req, res, (params as { matchId: string }).matchId, auth, /^Bearer (\S+)$/.exec(req.headers.authorization!)![1]!, requestId); return null; }
       // Parar o avanço pode: só um novo avanço espera o dia virar.
-      if (WAITS_DAY.has(name) && !(name === 'putWorldReady' && (body as { to: unknown }).to === null)) await worlds.refuseWhileClosing(db, auth.userId, params as object);
+      const waits = WAITS_DAY.has(name) && !(name === 'putWorldReady' && (body as { to: unknown }).to === null);
       // Os tipos de cada rota são conferidos em Handlers; aqui o nome é dinâmico.
-      const answer = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const run = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const answer = waits ? (): Promise<unknown> => worlds.unlessClosing(db, auth.userId, params as object, run) : run;
       const out = await (HEAVY.has(name) ? heavy.run(auth.userId, answer) : answer());
       return { status: r.status, body: r.response ? r.response.parse(out) : undefined };
     }

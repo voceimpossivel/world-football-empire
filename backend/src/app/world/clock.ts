@@ -4,7 +4,7 @@ import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
+import { lockUniverse, lockDayStart, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
@@ -67,6 +67,7 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
 /** Primeira fase: cria as partidas do dia, com as escalações de agora. `also` roda na mesma transação. */
 export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseClock) => Promise<void>): Promise<UniverseClock> {
   return inTxAgain(db, async (tx) => {
+    await lockDayStart(tx, universeId, 'start');
     const clock = await lockUniverse(tx, universeId);
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await nationalDay(tx, clock);
@@ -86,6 +87,7 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
  */
 export async function playResultsFirst(db: Db, universeId: string, asked: (tx: Tx, u: UniverseClock) => Promise<ReadonlySet<string>>): Promise<number> {
   const ids = await inTxAgain(db, async (tx) => {
+    await lockDayStart(tx, universeId, 'start');
     const clock = await lockUniverse(tx, universeId), clubs = await asked(tx, clock);
     if (!clubs.size) return [];
     await appointCoaches(tx, clock.id, clock.seed);
