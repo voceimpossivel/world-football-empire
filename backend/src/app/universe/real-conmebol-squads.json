@@ -556,35 +556,6 @@
 {"name":"Bruno Sávio","pos":"FW","country":"BRA","birth":"1994-08-01","height":184,"wikidata":"Q22958642"},
 {"name":"Alex Cáceres","pos":"FW","country":"PAR","birth":"1996-02-01","wikidata":"Q17477939"}
 ]},
-{"id":"uru-liverpool","squadAsOf":"2026-12-31","source":"https://es.wikipedia.org/wiki/Liverpool_F%C3%BAtbol_Club","players":[
-{"name":"Mathías Bernatene","pos":"GK","country":"URU","birth":"2000-07-24","wikidata":"Q130635520"},
-{"name":"Martín Campaña","pos":"GK","country":"URU","birth":"1989-05-29","height":186,"wikidata":"Q1765916"},
-{"name":"Jean Pierre Rosso","pos":"DF","country":"URU","birth":"1997-04-07","height":179,"wikidata":"Q58011150"},
-{"name":"Kevin Lewis","pos":"DF","country":"URU","birth":"1999-01-08","height":172,"wikidata":"Q56318016"},
-{"name":"Martín Rabuñal","pos":"MF","country":"URU","birth":"1994-04-22","height":183,"wikidata":"Q18617329"},
-{"name":"Federico Martínez","pos":"FW","country":"URU","birth":"1996-02-28","height":177,"wikidata":"Q23889801"},
-{"name":"Renzo Machado","pos":"FW","country":"URU","birth":"2005-09-21","height":178,"wikidata":"Q120837769"},
-{"name":"Ramiro Degregorio","pos":"FW","country":"ARG","birth":"2003-02-06","height":169,"wikidata":"Q133500662"},
-{"name":"Rubén Bentancourt","pos":"FW","country":"URU","birth":"1993-03-02","height":186,"wikidata":"Q5570825"},
-{"name":"Diego Zabala","pos":"FW","country":"URU","birth":"1991-09-19","height":169,"wikidata":"Q18411341"},
-{"name":"Facundo Barceló","pos":"FW","country":"URU","birth":"1993-03-31","height":180,"wikidata":"Q20013387"},
-{"name":"Felipe Barrenechea","pos":"FW","country":"URU","birth":"2007-06-23","wikidata":"Q138901431"}
-]},
-{"id":"par-nacional","squadAsOf":"2026-12-31","source":"https://es.wikipedia.org/wiki/Club_Nacional_%28Paraguay%29","players":[
-{"name":"Gerardo Ortíz","pos":"GK","country":"PAR","birth":"1989-03-25","height":187,"wikidata":"Q20641268"},
-{"name":"Santiago Rojas","pos":"GK","country":"PAR","birth":"1996-04-05","height":189,"wikidata":"Q60735377"},
-{"name":"Thomas Gutiérrez","pos":"DF","country":"VEN","birth":"2000-03-01","wikidata":"Q111631538"},
-{"name":"Silvio Torales","pos":"MF","country":"PAR","birth":"1991-09-23","height":174,"wikidata":"Q3960958"},
-{"name":"Fabrizio Jara","pos":"MF","country":"PAR","birth":"2002-08-19","wikidata":"Q132318093"},
-{"name":"Carlos Arrúa","pos":"MF","country":"PAR","birth":"1997-07-30","wikidata":"Q117357899"},
-{"name":"Juan Danilo Santacruz","pos":"MF","country":"PAR","birth":"1995-06-12","wikidata":"Q19520021"},
-{"name":"Celso Ortiz","pos":"MF","country":"PAR","birth":"1989-01-26","height":175,"wikidata":"Q182308"},
-{"name":"Ignacio Bailone","pos":"FW","country":"ARG","birth":"1994-01-20","height":190,"wikidata":"Q20015879"},
-{"name":"Hugo Adrián Benítez","pos":"FW","country":"PAR","birth":"2003-07-30","wikidata":"Q141934730"},
-{"name":"Josué Colmán","pos":"FW","country":"PAR","birth":"1998-07-25","height":168,"wikidata":"Q31202463"},
-{"name":"Roque Santa Cruz","pos":"FW","country":"PAR","birth":"1981-08-16","height":191,"wikidata":"Q152492"},
-{"name":"Orlando Gaona Lugo","pos":"FW","country":"PAR","birth":"1990-07-25","wikidata":"Q923326"}
-]},
 {"id":"ecu-macara","squadAsOf":"2026-12-31","source":"https://es.wikipedia.org/wiki/Club_Deportivo_Macar%C3%A1","players":[
 {"name":"Rodrigo Rodríguez","pos":"GK","country":"URU","birth":"1995-11-25","height":187,"wikidata":"Q23639384"},
 {"name":"John Jairo Jiménez","pos":"DF","country":"ECU","birth":"1995-04-03","wikidata":"Q89812029"},
@@ -598,19 +569,6 @@
 {"name":"Federico Paz","pos":"FW","country":"ARG","birth":"1994-11-10","wikidata":"Q137643256"},
 {"name":"Agustín Campana","pos":"FW","country":"ARG","birth":"1998-05-02","wikidata":"Q124527918"},
 {"name":"José Klinger","pos":"FW","country":"ECU","birth":"2005-03-10","wikidata":"Q118620434"}
-]},
-{"id":"ven-carabobo","squadAsOf":"2026-12-31","source":"https://es.wikipedia.org/wiki/Carabobo_F%C3%BAtbol_Club","players":[
-{"name":"Ezequiel Neira","pos":"DF","country":"ARG","birth":"2001-02-03","height":188,"wikidata":"Q125285136"},
-{"name":"Alexander González","pos":"DF","country":"VEN","birth":"1992-09-13","height":185,"wikidata":"Q1190059"},
-{"name":"Marcel Guaramato","pos":"DF","country":"VEN","birth":"1993-11-02","wikidata":"Q47216822"},
-{"name":"Edson Castillo","pos":"MF","country":"VEN","birth":"1994-05-18","height":180,"wikidata":"Q24701017"},
-{"name":"Abraham Bahachille","pos":"MF","country":"VEN","birth":"2001-03-08","height":193,"wikidata":"Q98591041"},
-{"name":"Angelo Lucena","pos":"MF","country":"VEN","birth":"2003-01-26","wikidata":"Q77575182"},
-{"name":"Maurice Cova","pos":"MF","country":"VEN","birth":"1992-08-11","wikidata":"Q6006829"},
-{"name":"Yohandry Orozco","pos":"MF","country":"VEN","birth":"1991-03-19","height":168,"wikidata":"Q719169"},
-{"name":"Darwin Machís","pos":"MF","country":"VEN","birth":"1993-02-07","height":174,"wikidata":"Q2758078"},
-{"name":"Eric Ramírez","pos":"FW","country":"VEN","birth":"1998-11-20","height":190,"wikidata":"Q36584498"},
-{"name":"Bryan Castillo","pos":"FW","country":"VEN","birth":"2001-05-14","wikidata":"Q136850076"}
 ]},
 {"id":"ven-metropolitanos","squadAsOf":"2026-12-31","source":"https://es.wikipedia.org/wiki/Metropolitanos_F%C3%BAtbol_Club","players":[
 {"name":"Yhonatann Yustiz","pos":"GK","country":"VEN","birth":"1992-01-27","wikidata":"Q62294975"},
