@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Page } from 'playwright';
+import type { Page } from 'playwright-core';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
 import { openMarket, study } from '../../../backend/src/app/world/market.ts';
 import { answerOffer, askingPrice } from '../../../backend/src/app/world/market-rules.ts';
