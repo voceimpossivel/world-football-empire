@@ -780,7 +780,9 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .squad.stacked tbody tr { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .25rem; padding: .625rem 0; }
   .squad.stacked tbody th { position: static; grid-column: 1 / span 8; min-width: 0; }
   .squad.stacked tbody td { grid-column: span 4; }
-  .squad.stacked tbody td[data-label]:not(.heat):nth-of-type(2) { grid-column: span 2; } .squad.stacked tbody td:has(> .more-row) { grid-column: span 6; }
+  /* Linha curta por atleta: nível, condição, jogos e gols. Idade e moral abrem junto com os atributos. */
+  .squad.stacked tbody td.key { grid-column: span 3; text-align: left; } .squad.stacked tbody td.level { font-weight: 760; }
+  .squad.stacked tr[data-open='false'] td.extra { display: none; } .squad.stacked tbody td.key:has(> .more-row) { padding-right: 2rem; }
   .squad.stacked tbody td.at { grid-column: 9 / -1; justify-self: end; text-align: right; }
   .squad.stacked tbody td.heat { grid-column: span 2; padding: .25rem 0; text-align: center; border: 0; border-radius: 6px; font-weight: 680; }
   .squad.stacked .fresh .bar { display: block; margin: .125rem 0 0; width: 80%; }
