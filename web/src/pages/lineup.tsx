@@ -11,6 +11,7 @@ import { matchAlerts, risky, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
 import { Advice } from '../ui/advice.tsx';
+import { Unfit } from '../ui/unfit.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
@@ -143,6 +144,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
+        {!dirty && !conflict && <Unfit saved={saved} squad={squad} onDone={reload} />}
       <Panel title={t('lineup.starters')} aside={<p className="hint">{!saved.updatedAt ? t('lineup.unsaved') : saved.updatedBy === handle ? t('lineup.updatedByYou') : t('lineup.updated', { who: saved.updatedBy ?? '–' })}</p>}>
         {saved.canEdit && toChange > 0 && <div className="actions"><Button onClick={() => document.getElementById('advice')?.scrollIntoView()}>{t('advice.jump', { n: toChange })}</Button></div>}
         <div className="tactics">

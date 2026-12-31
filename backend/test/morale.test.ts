@@ -50,7 +50,7 @@ test('vídeo e campo neutro seguem o regulamento, fase a fase', () => {
 
 test('no mundo: a moral entra congelada na escalação, varia entre atletas e não infla', async (t) => {
   fakeEngine(t);
-  const db = await freshDb(t), u = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1 }, 5);
+  const db = await freshDb(t), u = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 8 }, 5);
   await runTo(db, u.universeId, '2027-07-05');
   const { rows: [m] } = await db.query<{ n: number; empty: number; mean: number; sd: number; low: number; high: number; first: number }>(
     `SELECT count(*)::int n, count(*) FILTER (WHERE l.morale IS NULL)::int empty, avg(l.morale) mean, stddev(l.morale) sd, min(l.morale) low, max(l.morale) high,
@@ -61,7 +61,7 @@ test('no mundo: a moral entra congelada na escalação, varia entre atletas e n�
   // O quanto varia muda muito de um mundo para outro (0,055 a 0,075 por semente): o piso vale para a média de quatro.
   const sds = [m!.sd];
   for (const seed of [6, 7, 8]) {
-    const other = await freshDb(t), o = await foundUniverse(other, { ...smallUniverse, countries: 1, confederations: 1 }, seed);
+    const other = await freshDb(t), o = await foundUniverse(other, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 8 }, seed);
     await runTo(other, o.universeId, '2027-07-05');
     sds.push((await other.query<{ sd: number }>('SELECT stddev(morale) sd FROM matches.lineup')).rows[0]!.sd);
   }

@@ -106,6 +106,7 @@ Pedido dos testes: cansaço demais por jogo, elenco quebrado por lesão e vesti�
 - Lesões: taxa depois do jogo de 12 para 7 por mil horas, treino de 3,2 para 2,2, só 60% das quedas em campo viram ausência, prazos mais curtos e menos efeito acumulado.
 - O ano do Brusque do teste (calendário e minutos dele, refeito 300 vezes): de 66 para 38 lesões, de 16 para 11 dias fora, pico de 8 para 4 ou 5. O teste contou 89 com as regras antigas; na mesma proporção seriam cerca de 51.
 - Ânimo: o peso da fase do time caiu de 1,75 para 1,1, e sem jogo ela é esquecida (inteira até 15 dias, nada depois de 35).
+- A fase ganha peso aos poucos: inteira só a partir de 5 jogos em um ano. Antes disso, um tropeço na estreia deixava o vestiário todo em baixa (13 a 14% de chance já no 2º jogo); com a rampa, 0%. Em campo a moral baixa custa pouco (elenco inteiro em -0,40: 1,31 ponto por jogo contra 1,35) e passa em 1 ou 2 jogos na mediana. O quadro do dia diz isso, e diz que o cansaço de um jogo passa em 3 dias.
 
 ## Resultado do treino (31/12/2026)
 

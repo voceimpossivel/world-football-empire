@@ -14,7 +14,7 @@ const FIRST: Record<string, readonly (typeof ATTRIBUTES)[number][]> = {
   RW: ['pace', 'dribbling', 'acceleration', 'finishing'], LW: ['pace', 'dribbling', 'acceleration', 'finishing'], ST: ['finishing', 'composure', 'positioning', 'pace'],
 };
 const MIDFIELD = ['passing', 'stamina', 'positioning', 'dribbling'] as const;
-const ordered = (position: string) => { const top = FIRST[position] ?? MIDFIELD; return [...top, ...ATTRIBUTES.filter((a) => !top.includes(a))]; };
+export const ordered = (position: string) => { const top = FIRST[position] ?? MIDFIELD; return [...top, ...ATTRIBUTES.filter((a) => !top.includes(a))]; };
 const round = (p: SquadPlayer) => Math.round(levelOf(p) ?? 0);
 
 /** O que muda entre o time na tela e o da comissão, cada troca com o motivo, e o melhor de cada posição. */
