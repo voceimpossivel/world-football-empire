@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, usePages, useQuery } from '../app/data.ts';
-import { SCOPES, capsOf, centsOf, type Scope } from '../app/game.ts';
+import { SCOPES, capsOf, centsOf, type Scope, payrollOver } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds } from '../app/worlds.tsx';
@@ -109,7 +109,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
           <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={(v) => { setWage(v); setConfirming(false); }} />
           {target.guide && feeCents && BigInt(feeCents) * 2n < BigInt(target.guide) && <Notice kind="info"><p>{t('transfers.tooLow')}</p></Notice>}
           {cash && feeCents && BigInt(feeCents) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
-          {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
+          <PayrollWarning clubId={clubId} wage={wageCentsMonth} fee={feeCents} />
           <ShareField value={pct} profit={profit} selling={false} onChange={(v) => { setPct(v); setConfirming(false); }} onProfit={(v) => { setProfit(v); setConfirming(false); }} />
           <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
           <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
@@ -329,12 +329,21 @@ function Targets({ means, home, clubId, universeId, canPropose, closedUntil, rel
 }
 
 /** O que o clube pode gastar hoje: o caixa, o que ainda cabe na folha e a própria folha. Sem permissão de ver o caixa, nada; `ready` evita buscar duas vezes. */
-export interface Means { ready: boolean; cash: string | null; wages: string | null; payroll: string | null }
+export interface Means { ready: boolean; cash: string | null; wages: string | null; payroll: string | null; limit: string | null }
 export function useMeans(clubId: string): Means {
   const { data, error } = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH);
-  if (!data) return { ready: !!error, cash: null, wages: null, payroll: null };
+  if (!data) return { ready: !!error, cash: null, wages: null, payroll: null, limit: null };
   const cash = BigInt(data.accounts.find((a) => a.code === 'cash')?.balanceCents ?? 0), payroll = BigInt(data.health.wagesCentsMonth), wages = BigInt(data.health.sustainableWagesCentsMonth) - payroll;
-  return { ready: true, cash: cash > 0n ? String(cash) : null, wages: wages > 0n ? String(wages) : null, payroll: payroll > 0n ? String(payroll) : null };
+  return { ready: true, cash: cash > 0n ? String(cash) : null, wages: wages > 0n ? String(wages) : null, payroll: payroll > 0n ? String(payroll) : null, limit: data.health.sustainableWagesCentsMonth };
+}
+
+/** Antes de confirmar: quanto a folha passa do que o clube sustenta com este salário, e por quantos meses o caixa cobre. Avisa, não impede. */
+export function PayrollWarning({ clubId, wage, replaces, fee }: { clubId: string; wage: string | null; replaces?: string; fee?: string | null }) {
+  const { i18n } = useUi();
+  const { t } = i18n, over = payrollOver(useMeans(clubId), wage, replaces, fee);
+  if (!over) return null;
+  const { excess, months } = over, lasts = months === 0 ? 'none' : months === 1 ? 'one' : months > 60 ? 'long' : 'other';
+  return <Notice kind="info"><p>{t('payroll.over', { value: i18n.money(excess) })} {t(`payroll.lasts.${lasts}`, { n: months })}</p></Notice>;
 }
 
 function Window({ market: { window: w, canNegotiate } }: { market: Market }) {

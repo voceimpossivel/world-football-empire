@@ -6,7 +6,7 @@ import { Link, useUi, usePath } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
 import { useShownName } from './nickname.tsx';
 import { watchNext } from './live-now.tsx';
-import { useMe } from './me.tsx';
+import { useMe, WORLD_REFRESH } from './me.tsx';
 import { href } from './paths.ts';
 import { addDays, scorersOf } from './game.ts';
 import { shirtName } from './identity.ts';
@@ -98,11 +98,14 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   const path = usePath(), front = path === href.home() || path === href.club(clubId);
   // O que é do vestiário fica no fim do "Dia a dia": o endereço diz à tela para rolar até lá.
   const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]) + (ROOM[x.kind] ?? ''));
+  // Proposta e contraproposta vencem sozinhas: o prazo vai na própria linha, no alto da tela.
+  const talks = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH).data?.negotiations;
+  const due = (x: Item) => (x.kind === 'offer' || x.kind === 'counter') && talks?.filter((n) => n.player.id === x.player?.id).map((n) => n.expiresOn).sort()[0];
   const say = (x: Item) => x.match ? <><strong>{t(`worlds.arrived.${x.match.outcome}`)}</strong> {x.match.home} {x.match.homeScore} × {x.match.awayScore} {x.match.away} <small>{x.match.competition ?? t('worlds.arrived.friendly')}</small></>
     : x.kind === 'sold' ? t('worlds.arrived.sold', { player: x.player?.name ?? '', value: money(x.feeCents ?? '0') })
     : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' });
   const waiting = news.items.filter((x) => WAITING.has(x.kind)), happened = news.items.filter((x) => !WAITING.has(x.kind));
-  const row = (x: Item, i: number) => <li key={i} data-out={x.out || undefined}><Link to={to(x)}>{say(x)}{x.out && <small>{x.back ? t('injury.expected', { from: day(x.back.from), to: day(x.back.to) }) : t('worlds.arrived.stillOut')}</small>}</Link><span className="hint">{day(x.day)}</span></li>;
+  const row = (x: Item, i: number) => <li key={i} data-out={x.out || undefined}><Link to={to(x)}>{say(x)}{due(x) && <small>{t('worlds.arrived.due', { day: day(due(x) as string) })}</small>}{x.out && <small>{x.back ? t('injury.expected', { from: day(x.back.from), to: day(x.back.to) }) : t('worlds.arrived.stillOut')}</small>}</Link><span className="hint">{day(x.day)}</span></li>;
   // Lesões viram uma linha só, com quem ainda está fora primeiro.
   const hurt = happened.filter((x) => x.kind === 'injury').sort((a, b) => Number(b.out) - Number(a.out)), grouped = hurt.length > 1;
   const { won, drew, lost } = news.record, games = won + drew + lost;

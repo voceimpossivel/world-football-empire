@@ -153,9 +153,9 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
       await buttons.nth(i).click();
       await dialog.getByLabel('Salário por mês').fill('1');
       await dialog.getByRole('button', { name: 'Contratar', exact: true }).click();
-      await dialog.locator('.notice').first().waitFor();
+      await dialog.locator('.notice', { hasNotText: 'Com este salário' }).first().waitFor();
       if (await asks.count()) { name = who; break; }
-      told.push(`${position}: ${await dialog.locator('.notice').first().innerText()}`);
+      told.push(`${position}: ${await dialog.locator('.notice', { hasNotText: 'Com este salário' }).first().innerText()}`);
       await dialog.getByRole('button', { name: 'Fechar' }).click();
     }
     if (name) break;
