@@ -1,4 +1,4 @@
-import type { Tx } from '../../platform/db.ts';
+import { overEverything, type Tx } from '../../platform/db.ts';
 import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
@@ -45,7 +45,7 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
 
 /** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. clubId: só os deste clube, ou destes. */
 export async function marketPlayers(tx: Tx, universeId: string, day: string, position: Position | null = null, clubId: string | readonly string[] | null = null): Promise<MarketPlayer[]> {
-  const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
+  const read = () => tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
     `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
        c.club_id "clubId", c.wage_cents_month::text wage, upper(c.period)::text "until", t.category, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
      FROM contracts.contract c JOIN players.player p ON p.id = c.player_id JOIN world.country k ON k.id = p.country_id
@@ -53,6 +53,8 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, pos
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
      WHERE c.universe_id = $1 AND c.period @> $2::date + 1 AND (p.retired_on IS NULL OR p.retired_on > $2::date) AND p.gender = 'men' AND ($4::text IS NULL OR p.position = $4) AND ($5::bigint[] IS NULL OR c.club_id = ANY($5))
        AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position, typeof clubId === 'string' ? [clubId] : clubId]);
+  // O mundo inteiro cruza por tabelas; um clube, pelos índices.
+  const { rows } = await (clubId === null ? overEverything(tx, read) : read());
   const open = [await currentWindow(tx, universeId, day), ...(await countryWindows(tx, universeId, day)).values()].filter((w) => w?.open);
   const moved = open.length ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), [...new Set(open.map((w) => w!.code))]) : new Set<string>(), year = Number(day.slice(0, 4));
   // Quem chegou livre nesta janela também não troca de clube outra vez nela.

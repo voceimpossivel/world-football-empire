@@ -88,7 +88,7 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   const count = (k: 'games' | 'wins' | 'draws' | 'losses', n: number) => t(n === 1 ? `worlds.arrived.${k}.one` : `worlds.arrived.${k}.other`, { n });
   return (
     <details className="arrived" open={!!onRead || news.items.length <= 6}>
-      <summary>{t('worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
+      <summary>{t(news.items.length === 1 ? 'worlds.arrivedOne' : 'worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
       {([['waiting', waiting], ['happened', happened]] as const).map(([group, items]) => items.length > 0 && <div key={group}>
         <h3>{t(`worlds.arrived.${group}`)}</h3>
         {group === 'happened' && games > 1 && <p className="record">{count('games', games)}: {[won > 0 && count('wins', won), drew > 0 && count('draws', drew), lost > 0 && count('losses', lost)].filter(Boolean).join(', ')}</p>}

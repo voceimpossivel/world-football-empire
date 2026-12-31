@@ -87,6 +87,9 @@ export const AccountExport = z.strictObject({
   invites: z.array(z.strictObject({ clubId: id, role: z.string(), state: z.string(), createdAt: time })), activity: z.array(z.strictObject({ action: z.string(), target: z.string(), at: time })),
 });
 export const Presence = z.strictObject({ status: z.enum(['online', 'busy', 'in_match']) });
+/** publicKey: a chave com que este servidor assina os avisos; o navegador a pede para inscrever o aparelho. */
+export const PushKey = z.strictObject({ publicKey: z.string() });
+export const PushDevice = z.strictObject({ endpoint: z.url().max(1000), origin: z.url().max(200), on: z.boolean() });
 export const ClubPresence = z.strictObject({ members: z.array(z.strictObject({ userId: id, handle: z.string(), status: z.enum(['online', 'busy', 'in_match', 'offline']) })) });
 
 const day = z.iso.date().refine((d) => d >= '0001'); // o PostgreSQL não tem ano zero
@@ -981,6 +984,8 @@ export const routes = {
   deleteMe: route('DELETE', '/v1/me', 204, none, null, null),
   exportMe: route('GET', '/v1/me/export', 200, none, null, AccountExport),
   setPresence: route('PUT', '/v1/me/presence', 204, none, Presence, null),
+  getPush: route('GET', '/v1/me/push', 200, none, null, PushKey),
+  putPush: route('PUT', '/v1/me/push', 204, none, PushDevice, null),
   getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, ClubParams, null, ClubPresence),
   getMyClubs: route('GET', '/v1/me/clubs', 200, none, null, MyClubs),
   getClub: route('GET', '/v1/clubs/{clubId}', 200, ClubParams, null, Club),
