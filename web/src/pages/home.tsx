@@ -5,7 +5,7 @@ import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } fro
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Who } from '../app/time.tsx';
-import { useWorlds } from '../app/worlds.tsx';
+import { useWaitingWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
@@ -167,7 +167,7 @@ export function HomePage() {
   const { t } = i18n;
   const { clubs } = useMe();
   // Quem entrou num mundo de amigos e ainda não tem clube nele precisa ver onde está e quem está lá, mesmo tendo clube em outro mundo.
-  const waiting = useWorlds().data?.worlds.filter((w) => w.mode === 'shared' && !clubs.some((c) => c.universeId === w.universeId)) ?? [];
+  const waiting = useWaitingWorlds();
   // Recém-chegado a um mundo de amigos: a primeira tela é só o mundo, quem está nele e o botão de escolher o clube.
   const [first] = waiting;
   const home = (
