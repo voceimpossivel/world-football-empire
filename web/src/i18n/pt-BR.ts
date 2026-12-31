@@ -1442,7 +1442,7 @@ export const ptBR = {
   'contracts.wages': 'Folha salarial',
   'contracts.total': 'Folha por mês a partir de amanhã',
   'contracts.limit': 'Teto para novos salários',
-  'contracts.limitHint': 'Acima do teto, só é aceito o que não aumenta a folha.',
+  'contracts.limitHint': 'Acima do teto, só é aceito o que não aumenta a folha. O teto é o máximo que o jogo aceita, não o que o clube consegue pagar: a folha que o clube sustenta está em Finanças.',
   'contracts.debt': 'O acordo de recuperação não deixa contratar.',
   'contracts.actionsOf': 'Ações de {name}',
   'contracts.title': 'Contratos do clube',

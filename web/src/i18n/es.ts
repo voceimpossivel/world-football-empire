@@ -1443,7 +1443,7 @@ export const es: Messages = {
   'contracts.wages': 'Masa salarial',
   'contracts.total': 'Salarios al mes desde mañana',
   'contracts.limit': 'Tope para nuevos salarios',
-  'contracts.limitHint': 'Por encima del tope solo se acepta lo que no aumenta los salarios.',
+  'contracts.limitHint': 'Por encima del tope solo se acepta lo que no aumenta los salarios. El tope es el máximo que el juego acepta, no lo que el club puede pagar: los salarios que el club sostiene están en Finanzas.',
   'contracts.debt': 'El acuerdo de recuperación no permite fichar.',
   'contracts.actionsOf': 'Acciones de {name}',
   'contracts.title': 'Contratos del club',
