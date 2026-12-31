@@ -2468,6 +2468,21 @@ export const ptBR = {
   'error.why.already_asked': 'Outro clube já pediu esse atleta.',
   'error.why.asking_limit': 'Você já tem pedidos demais esperando resposta.',
   'error.why.host_payroll': 'A folha do clube que pede não comporta o salário.',
+  'market.tab.search': 'Buscar',
+  'market.tab.free': 'Sem clube',
+  'market.tab.loan': 'Emprestar',
+  'market.tab.offers': 'Propostas',
+  'market.step.sent': 'Proposta enviada',
+  'market.step.club': 'Resposta do clube',
+  'market.step.player': 'Atleta decide',
+  'market.waitDay': 'Clube do computador responde quando o dia do jogo vira.',
+  'market.cash': 'Caixa',
+  'market.wages': 'Cabe na folha',
+  'market.perMonth': '{value} por mês',
+  'market.noRoom': 'nada',
+  'market.noOffers': 'Nenhuma proposta em aberto',
+  'market.noOffersHint': 'Procure um atleta e faça a primeira proposta. A resposta aparece aqui.',
+  'market.talking': 'Ver a minha proposta',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
