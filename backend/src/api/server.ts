@@ -75,7 +75,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -195,6 +195,7 @@ export function createApi(deps: Deps): Server {
     lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
     declineLoan: ({ auth, params, body }) => loans.decline(db, auth.userId, params.clubId, params.playerId, body),
     getLoanMarket: ({ auth, params }) => loans.loanMarket(db, auth.userId, params.clubId),
+    askLoan: ({ auth, params, body }) => loans.ask(db, auth.userId, params.clubId, params.playerId, body),
     borrowPlayer: ({ auth, params, body }) => loans.borrow(db, auth.userId, params.clubId, params.playerId, body),
     recallPlayer: ({ auth, params, body }) => loans.recall(db, auth.userId, params.clubId, params.playerId, body),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),

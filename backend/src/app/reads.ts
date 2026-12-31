@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
-import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
+import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, clubsPerCountry, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
 import { registrationIssues } from './world/registration.ts';
 import { moraleOn } from './world/morale.ts';
@@ -14,7 +14,7 @@ import { attributeHistory, playerCard, playersOn } from '../modules/players/cont
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
 import { attendanceOf, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
-import { stagedProgress, bracket, currentEntries, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
+import { stagedProgress, bracket, currentEntries, clubsInTier, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf, universesNamed } from '../modules/world/contract.ts';
 import { getProfile } from '../modules/identity/contract.ts';
@@ -108,12 +108,14 @@ export const match = (db: Db, userId: string, matchId: string) => snapshot(db, a
 export const universes = (db: Db, userId?: string) => snapshot(db, async (tx) => {
   const mine = new Map((userId ? await worldsOf(tx, userId) : []).map((w) => [w.universeId, w.mode]));
   const list = [...await universesNamed(tx, [...mine.keys()]), ...await officialUniverses(tx)], paces = await paceOf(tx, list.map((u) => u.id));
-  return { universes: list.map((u) => ({ ...u, access: mine.get(u.id) ?? ('official' as const), pace: paces.get(u.id) ?? null })) };
+  const clubs = await clubsPerCountry(tx, list.map((u) => u.id));
+  return { universes: list.map((u) => ({ ...u, countries: u.countries.map((c) => ({ ...c, clubs: clubs.get(c.id) ?? 0 })), access: mine.get(u.id) ?? ('official' as const), pace: paces.get(u.id) ?? null })) };
 });
 
-export const universeClubs = (db: Db, userId: string, universeId: string, page: { country?: string | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
+export const universeClubs = (db: Db, userId: string, universeId: string, page: { country?: string | undefined; tier?: number | undefined; cursor?: string | undefined; limit: number }) => snapshot(db, async (tx) => {
   await mustSee(tx, userId, universeId, 'universe_not_found');
-  const rows = await clubCards(tx, universeId, { country: page.country, after: page.cursor, limit: page.limit + 1 });
+  const ids = page.tier === undefined ? undefined : await clubsInTier(tx, universeId, page.tier);
+  const rows = await clubCards(tx, universeId, { country: page.country, ids, after: page.cursor, limit: page.limit + 1 });
   const list = rows.slice(0, page.limit), divisions = await divisionsOf(tx, list.map((c) => c.id));
   return { clubs: list.map((c) => ({ ...c, division: divisions.get(c.id) ?? null })), nextCursor: rows.length > list.length ? list.at(-1)!.id : null };
 });

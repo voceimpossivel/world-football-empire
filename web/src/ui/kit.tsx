@@ -77,13 +77,14 @@ export function Field({ label, hint, error, ...rest }: { label: string; hint?: s
   );
 }
 
-export function Select<T extends string>({ label, hint, value, options, onChange, hideLabel, disabled }: { label: string; hint?: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; hideLabel?: boolean; disabled?: boolean }) {
+export function Select<T extends string>({ label, hint, value, options, groups, onChange, hideLabel, disabled }: { label: string; hint?: string; value: T; options: readonly (readonly [T, string])[]; /** Opções juntas sob um título, depois das soltas. */ groups?: readonly (readonly [string, readonly (readonly [T, string])[]])[]; onChange: (v: T) => void; hideLabel?: boolean; disabled?: boolean }) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id} className={hideLabel ? 'sr' : undefined}>{label}</label>
       <select id={id} value={value} aria-describedby={hint ? `${id}h` : undefined} disabled={disabled} onChange={(e) => onChange(e.target.value as T)}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+        {groups?.map(([title, list]) => <optgroup key={title} label={title}>{list.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</optgroup>)}
       </select>
       {hint && <p className="hint" id={`${id}h`}>{hint}</p>}
     </div>
