@@ -228,7 +228,7 @@ function PickCaptain({ life, reload }: { life: Life; reload: () => Promise<void>
   return (
     <details className="more"><summary>{t('daily.pickCaptain')}</summary>
       <div className="stack">
-        <Select label={t('daily.captain')} value={picked} options={[['none', t('daily.mentorChoose')], ...list.map((p) => [p.playerId, p.leadership === null ? p.name : t('daily.captainOption', { player: p.name, n: Math.round(p.leadership * 100) })] as [string, string])]} onChange={pick} />
+        <Select label={t('daily.captain')} value={picked} options={[['none', t('daily.captainChoose')], ...list.map((p) => [p.playerId, p.leadership === null ? p.name : t('daily.captainOption', { player: p.name, n: Math.round(p.leadership * 100) })] as [string, string])]} onChange={pick} />
         <Failure error={error} />
         {chosen && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.makeCaptain')}</Button></div>}
       </div>

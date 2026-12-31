@@ -2658,4 +2658,5 @@ export const en: Messages = {
   'daily.who': 'See who the {n} are',
   'daily.pickCaptain': 'Choose the captain',
   'daily.captainOption': '{player}, leadership {n}',
+  'daily.captainChoose': 'Choose a player',
 };
