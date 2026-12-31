@@ -127,6 +127,30 @@ function Result({ match: m, score, events = m.events, children }: { match: Match
   );
 }
 
+/** Enquanto o apito espera o campo carregar: quem joga, com quais onze, e quem já está pronto. */
+function KickoffCard({ match, wait }: { match: Match; wait: NonNullable<Live['kickoff']> }) {
+  const { i18n: { t } } = useUi();
+  const [rest, setRest] = useState(wait.seconds);
+  useEffect(() => {
+    const until = Date.now() + wait.seconds * 1000, count = () => setRest(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+    count();
+    const timer = setInterval(count, 500);
+    return () => clearInterval(timer);
+  }, [wait]);
+  return (
+    <section className="kickoff-wait" role="status">
+      <p className="soon">{t('live.kickoff.soon', { seconds: rest })}</p>
+      {(['home', 'away'] as const).map((s, i) => (
+        <div key={s}>
+          <p className="club"><Crest club={match[s]} size="m" />{match[s].name}</p>
+          <p className={wait.ready[i] ? 'ready' : 'hint'}>{t(wait.ready[i] ? 'live.kickoff.ready' : 'live.kickoff.loading')}</p>
+          <ol>{match[s].lineup.filter((p) => p.rosterIndex < 11).map((p) => <li key={p.playerId}>{shirtName(p.name, 11)}</li>)}</ol>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** Antes do apito: horário e escalações já fechadas. Nenhum placar. */
 function Scheduled({ match, at, now }: { match: Match; at: string; now: number }) {
   const { i18n } = useUi();
@@ -215,8 +239,9 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const finisher = (place: string, label: 'live.finish' | 'live.bar.finish') => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : label)}</Button>;
   return (
     <div className="live-match">
-      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{paused ? t('live.timeOut.clock') : left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
+      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{live.kickoff ? t('live.kickoff.clock') : paused ? t('live.timeOut.clock') : left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
+      {live.kickoff && live.phase === 'live' && <KickoffCard match={match} wait={live.kickoff} />}
       {paused && (
         <p className="coach-wait time-out" role="status">{mine.includes(paused) ? t('live.timeOut.mine', { seconds: rest }) : t('live.timeOut.theirs', { team: match[paused].name, seconds: rest })}
           {mine.includes(paused) && <Button kind="primary" busy={asking.busy} onClick={() => timeOut(false)}>{t('live.timeOut.end')}</Button>}</p>

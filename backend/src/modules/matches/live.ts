@@ -74,6 +74,7 @@ export class LiveMatch {
   #bothHuman = false;
   #halt = false;
   #timeOuts = '';
+  #kickoff = '';
   #holding = false;
   #released = false;
   #replayTo = 0; // numa retomada, o que já tinha sido reservado não para de novo
@@ -188,10 +189,21 @@ export class LiveMatch {
     this.paused = row.paused;
     if (this.#holding && !row.paused) { this.#holding = false; this.#released = true; }
     if (this.#bothHuman) await this.#syncTimeOuts(this.db);
+    if (this.#kickoff || (row.paused && this.#horizon === 0)) await this.#syncKickoff(row.paused);
     if (!row.speed || row.speed === this.speed) return flipped;
     await this.#run(async () => { this.#pace(row.speed!); this.#announce = true; });
     return true;
   }
+  /** Enquanto o apito espera, as telas mostram quem já está pronto. */
+  async #syncKickoff(waiting: boolean): Promise<void> {
+    const r = waiting ? (await this.db.query<{ ready: number; seconds: number }>(
+      `SELECT coalesce(ready, 0) ready, greatest(0, coalesce(ceil(extract(epoch FROM paused_until - clock_timestamp())), 0))::int seconds FROM matches.live WHERE match_id = $1`, [this.matchId])).rows[0] : undefined;
+    const key = r ? String(r.ready) : '';
+    if (key === this.#kickoff) return;
+    this.#kickoff = key;
+    this.#air.kickoff(r ? { ready: [(r.ready & 1) !== 0, (r.ready & 2) !== 0], seconds: r.seconds } : null, this.head, this.control);
+  }
+
   /** Quantas pausas sobram a cada lado e quem está com o jogo parado; avisa as telas quando muda. */
   async #syncTimeOuts(db: Db): Promise<void> {
     const t = (await db.query<{ home: number; away: number; by: 0 | 1 | null; seconds: number }>(
