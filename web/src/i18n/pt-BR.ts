@@ -2967,6 +2967,7 @@ export const ptBR = {
   'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
   'academy.friendlies': 'Amistosos do sub-20',
   'academy.toPlay': 'a jogar',
+  'academy.allFriendlies': 'Ver os outros amistosos ({n} no total)',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
