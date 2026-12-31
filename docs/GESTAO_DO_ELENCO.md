@@ -125,3 +125,20 @@ Medido com o motor real, universo pequeno, um clube, 18 atletas, média de progr
 | 10/08 | -0,14 / +0,12 | -0,15 / +0,15 |
 
 Nos adultos a escolha do foco pesa pouco: a diferença entre os dois focos fica em centésimos de ponto. Pontos inteiros quase não mudam em um mês, por isso a tela deve mostrar `progress`.
+
+## Intensidade e foco que se sentem no jogo (31/12/2026)
+
+- Treino acima de 50 cansa mais (80 pesa 285 por dia em vez de 240; `FATIGUE.hard`). Até 50 nada muda. O risco de lesão segue a mesma regra de antes.
+- Ritmo de jogo: a intensidade média dos 7 dias antes do jogo mexe em todos os atributos (80 dá +4%, 30 tira 2,7%; velocidade pela metade).
+- Foco tático: até +4% de posicionamento e calma no jogo, e quem chegou se adapta 25% mais rápido.
+- `training/results` traz `ready` (o que o treino daria hoje) e, em cada período, `matches` com o efeito em cada jogo e o custo em condição.
+- Clubes do computador não marcam plano (50, equilibrado): um mundo de teste com a mesma semente conta a mesma história antes e depois.
+
+Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro de uns 0,04 ponto):
+
+| treino na semana | pontos por jogo | saldo de gols | lesões no ano (Brusque refeito) | condição |
+|---|---|---|---|---|
+| 30 | 1,28 | -0,20 | 31 | +1,4 ponto |
+| 50 | 1,34 | 0,00 | 38 | - |
+| 80 | 1,41 | +0,07 | 49 | -3,2 pontos |
+| 80 tático | 1,45 | +0,18 | 49 | igual a 80 |

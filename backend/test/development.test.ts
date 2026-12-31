@@ -87,7 +87,8 @@ test('temporada: histórico só com mudanças reais, e o tamanho do lote não al
     return { rows, carry: (await w.db.query('SELECT * FROM academy.progress ORDER BY player_id')).rows };
   };
   const [a, b] = await Promise.all([run(5000), run(7)]);
-  assert.ok(a.rows.length > 100);
+  // Só um piso para a comparação não ser vazia: este mundo não tem jogo, e quem não joga evolui menos.
+  assert.ok(a.rows.length > 60);
   assert.deepEqual(a, b);
 });
 
@@ -250,7 +251,7 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'exactOn', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
+  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'PREPARATION', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'athletePlansOn', 'conditionCost', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'exactOn', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'planDays', 'plansOn', 'playedBetween', 'preparation', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
 });
 
 test('sem clube: o garoto treina por conta e não regride, mas rende menos do que quem está em um', async (t) => {

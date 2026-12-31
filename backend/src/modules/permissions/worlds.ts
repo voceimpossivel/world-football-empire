@@ -29,6 +29,10 @@ export async function worldMembers(db: Db | Tx, universeId: string): Promise<Wor
 export async function isWorldMember(db: Db | Tx, userId: string, universeId: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM permissions.world_member m JOIN permissions.private_world w USING (universe_id) WHERE m.user_id = $1 AND m.universe_id = $2 AND w.closed_at IS NULL', [userId, universeId])).rowCount === 1;
 }
+/** Algum destes clubes é de outra pessoa? */
+export async function otherOwner(db: Db | Tx, universeId: string, clubIds: readonly string[], userId: string): Promise<boolean> {
+  return (await db.query(`SELECT 1 FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner' AND club_id = ANY($2::bigint[]) AND user_id <> $3 LIMIT 1`, [universeId, clubIds, userId])).rowCount === 1;
+}
 export async function countWorlds(db: Db | Tx, hostUserId?: string): Promise<number> {
   return (await db.query<{ n: number }>('SELECT count(*)::int n FROM permissions.private_world WHERE closed_at IS NULL AND ($1::bigint IS NULL OR host_user_id = $1)', [hostUserId ?? null])).rows[0]!.n;
 }
