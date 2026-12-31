@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
-import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
+import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock, orderOf, orderText } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
@@ -58,6 +58,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
   const clocks = clocksOf(events, match.halfSeconds), at = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
   const timed = events.map((e, i) => [e, i] as const), key = timed.filter(([e]) => KEY_EVENTS.has(e.type) && (live || e.type !== 'command_applied')), numbers = countEvents(events);
   if (!events.length) return <Panel title={t('match.events')}><Empty title={t('match.noEvents')}><p>{t(live ? 'live.noEvents' : 'match.noEventsHint')}</p></Empty></Panel>;
+  const order = (e: Event) => { const o = orderOf(e); return o && `: ${orderText(o, t)}`; };
   const line = (e: Event) => `${i18n.code('event', e.type)}${e.side ? ` (${match[e.side].name})` : ''}`;
   const shown = [...(all ? timed : key)];
   const last = key.at(-1);
@@ -68,7 +69,7 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
         <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
           <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type} data-side={e.side ?? undefined}>
             <span className="num">{at(clocks[i]!)}</span><LanceMark type={e.type} />
-            <span><strong>{i18n.code('event', e.type)}</strong>{e.side && <span className="of"> ({match[e.side].name})</span>}{who(e) && `: ${who(e)}`}</span>
+            <span><strong>{i18n.code('event', e.type)}</strong>{e.side && <span className="of"> ({match[e.side].name})</span>}{who(e) && `: ${who(e)}`}{order(e)}</span>
           </li>
         ))}</ol>
         {live && <p className="sr" role="status">{last && `${at(clocks[last[1]]!)} ${line(last[0])} ${who(last[0])}`}</p>}

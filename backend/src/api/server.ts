@@ -269,7 +269,7 @@ export function createApi(deps: Deps): Server {
     getWorldRequests: async ({ auth }) => { const r = await worldRequests(db, auth.userId); return wire({ ...r, options: [...r.options] }); },
     requestWorld: async ({ auth, body }) => wire(await requestWorld(db, auth.userId, body)),
     getMyWorlds: async ({ auth }) => wire(await worlds.myWorlds(db, auth.userId)) as Out<Routes['getMyWorlds']['response']>,
-    createWorld: async ({ auth, body: { mode, maxMembers, ...w } }) => { limit(peopleLimit, auth.userId); return wire(await requestWorld(db, auth.userId, { ...w, owned: { mode, maxMembers } })); },
+    createWorld: async ({ auth, body: { mode, maxMembers, summaryMatches, ...w } }) => { limit(peopleLimit, auth.userId); return wire(await requestWorld(db, auth.userId, { ...w, owned: { mode, maxMembers, summaryMatches } })); },
     updateWorld: async ({ auth, params, body }) => wire(await worlds.updateWorld(db, auth.userId, params.universeId, body)) as World,
     closeWorld: ({ auth, params }) => worlds.closeWorld(db, auth.userId, params.universeId),
     openWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.changeInvite(db, auth.userId, params.universeId, true)) as World; },

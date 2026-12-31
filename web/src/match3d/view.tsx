@@ -4,7 +4,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { useAction, type Query } from '../app/data.ts';
-import { clockAt, clocksOf, clockText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
+import { clockAt, clocksOf, clockText, orderOf, orderText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
 import type { PlayEvent } from './actions.ts';
@@ -109,6 +109,24 @@ function Pace({ matchId, times }: { matchId: string; times: number }) {
     </div>
   );
 }
+/** Diz sobre o campo que a ordem pegou. Só as que chegam com a tela aberta: as antigas ficam na súmula. */
+function OrderNote({ match, events, tick }: { match: Match; events: readonly PlayEvent[]; tick: number }) {
+  const { i18n: { t } } = useUi();
+  const last = events.findLast((e) => orderOf(e) !== null);
+  const [shown, setShown] = useState<PlayEvent | null>(null);
+  const seen = useRef(last);
+  useEffect(() => {
+    if (!last || last === seen.current) return;
+    seen.current = last;
+    if (last.tick < tick - 30 * TICKS) return;
+    setShown(last);
+    const id = setTimeout(() => setShown(null), 8000);
+    return () => clearTimeout(id);
+    // `tick` anda a cada quadro e não pode reiniciar o prazo do aviso.
+  }, [last]);
+  const order = shown && orderOf(shown), clock = shown && clockAt(shown.tick, events.filter((e) => e.tick <= shown.tick), match.halfSeconds);
+  return <p className="order-note" role="status">{order && clock ? t('order.note', { what: orderText(order, t), n: clockText(clock) }) : ''}</p>;
+}
 /** O replay que abre sozinho depois do gol é mais curto, e espera a comemoração. */
 const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
 /** Lances que vale a pena rever durante a partida. */
@@ -152,7 +170,7 @@ export function LiveView({ match, live, feed, pace }: { match: Match; live: Live
     const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
     return () => clearTimeout(id);
   }, [due, viewer, play]);
-  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} corner={pace && until === null && <Pace matchId={match.id} times={live.times} />} controls={
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} corner={<><OrderNote match={match} events={live.events} tick={status.tick} />{pace && until === null && <Pace matchId={match.id} times={live.times} />}</>} controls={
     until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }

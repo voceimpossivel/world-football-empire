@@ -13,7 +13,7 @@ import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS } from './leagues.ts';
 
 /** leagues: siglas de EXTRA_LEAGUES. dayMinutes nulo: o mundo oficial nasce parado e só anda por comando; o de pessoas anda quando elas mandam. owned ausente: oficial. */
 export interface WorldRequest { name: string; leagues: string[]; dayMinutes: number | null; owned?: Owned | undefined }
-export interface Owned { mode: WorldMode; maxMembers: number }
+export interface Owned { mode: WorldMode; maxMembers: number; summaryMatches?: boolean | undefined }
 export interface RequestedWorld extends WorldRequest { status: 'creating' | 'created' | 'failed'; requestedAt: Date; universeId: string | null; error: string | null }
 /** Criar o maior mundo leva por volta de quinze segundos. Passado isto sem desfecho, o processo morreu e pode-se pedir de novo. */
 const LIMIT_MINUTES = 10;
@@ -89,7 +89,8 @@ if (import.meta.main) {
   try {
     const { universeId } = await foundUniverse(db, 'real', randomInt(2 ** 47), { name, kind: owned ? 'custom' : 'official', leagues });
     await inTx(db, async (tx) => {
-      if (owned) await registerWorld(tx, { universeId, ...owned, hostUserId: userId });
+      if (owned) await registerWorld(tx, { universeId, mode: owned.mode, maxMembers: owned.maxMembers, hostUserId: userId });
+      if (owned?.summaryMatches) await tx.query('UPDATE world.universe SET summary_matches = true WHERE id = $1', [universeId]);
       if (owned || dayMinutes !== null) await setPace(tx, universeId, paceFor(dayMinutes));
       await audit(tx, userId, 'operations.world_created', target, { universeId });
     });

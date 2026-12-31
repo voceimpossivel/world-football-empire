@@ -114,6 +114,20 @@ export function varSide(detail: string, side: 'home' | 'away'): 'home' | 'away' 
   return reason === 'red_card' ? side : reason === 'penalty' ? (side === 'home' ? 'away' : 'home') : null;
 }
 /** Lances que contam a história do jogo. O resto fica em "todos os lances". */
+const ORDERS = ['formation', 'line', 'width', 'intensity'] as const;
+const SHAPES = ['4-4-2', '4-3-3', '3-5-2'] as const; // na ordem do motor
+/** A ordem que um aceite carrega: o que mudou e para quanto. */
+export type GivenOrder = { field: 'formation'; shape: string } | { field: 'line' | 'width' | 'intensity'; step: 0 | 1 | 2 | 3 | 4; value: number };
+export function orderOf(e: { type: string; order?: string }): GivenOrder | null {
+  if (e.type !== 'command_applied') return null;
+  const d = parseDetail(e.order ?? ''), field = ORDERS[d('order') ?? -1], v = d('value');
+  if (!field || v === null) return null;
+  // Na formação, o nome dela; nas outras, o degrau de 0 a 4 e o número.
+  return field === 'formation' ? { field, shape: SHAPES[v] ?? String(v) } : { field, step: (v < 20 ? 0 : v < 40 ? 1 : v <= 60 ? 2 : v <= 80 ? 3 : 4) as 0 | 1 | 2 | 3 | 4, value: v };
+}
+/** "Ritmo: muito alto (90)": a ordem nas palavras de quem joga. */
+export const orderText = (o: GivenOrder, t: (key: `order.${GivenOrder['field']}` | `order.${'line' | 'width' | 'intensity'}.${0 | 1 | 2 | 3 | 4}`) => string): string =>
+  o.field === 'formation' ? `${t('order.formation')}: ${o.shape}` : `${t(`order.${o.field}`)}: ${t(`order.${o.field}.${o.step}`)} (${o.value})`;
 export const KEY_EVENTS = new Set(['match_started', 'goal', 'penalty', 'yellow_card', 'red_card', 'substitution', 'injury', 'withdrawn', 'half_time', 'full_time', 'command_applied', 'command_rejected', 'var_decision', 'stoppage_time', 'extra_time', 'extra_half_time', 'shootout_started', 'shootout_goal', 'shootout_miss']);
 /** Números da partida contados pelos lances da súmula. */
 export const COUNTED = ['shot', 'save', 'corner', 'foul', 'offside', 'yellow_card', 'red_card'] as const;
