@@ -4,7 +4,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { useAction, type Query } from '../app/data.ts';
-import { clockAt, clocksOf, clockText, orderOf, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
+import { clockAt, clocksOf, clockText, orderOf, orderText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
 import type { PlayEvent } from './actions.ts';
@@ -125,7 +125,7 @@ function OrderNote({ match, events, tick }: { match: Match; events: readonly Pla
     // `tick` anda a cada quadro e não pode reiniciar o prazo do aviso.
   }, [last]);
   const order = shown && orderOf(shown), clock = shown && clockAt(shown.tick, events.filter((e) => e.tick <= shown.tick), match.halfSeconds);
-  return <p className="order-note" role="status">{order && clock ? t('order.note', { what: `${t(`order.${order.field}`)} ${order.value}`, n: clockText(clock) }) : ''}</p>;
+  return <p className="order-note" role="status">{order && clock ? t('order.note', { what: orderText(order, t), n: clockText(clock) }) : ''}</p>;
 }
 /** O replay que abre sozinho depois do gol é mais curto, e espera a comemoração. */
 const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
