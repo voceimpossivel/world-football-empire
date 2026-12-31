@@ -1445,6 +1445,7 @@ export const ptBR = {
   'coach.break': 'Resumo do intervalo',
   'coach.clock': 'Intervalo',
   'coach.attention': 'Pede sua atenção',
+  'coach.stopped': 'Jogo parado. Segue sozinho em 2 minutos.',
   'coach.go': 'Seguir o jogo',
   'coach.booked': 'Com amarelo: {names}.',
   'coach.injury': 'Machucado em campo. Troque para não piorar.',

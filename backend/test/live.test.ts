@@ -109,6 +109,35 @@ test('acelerar no meio da partida não muda o placar nem os lances', async (t) =
   assert.deepEqual(await play(4), await play(1));
 });
 
+test('parar a partida segura o relógio e o prazo, e retomar segue de onde parou', async (t) => {
+  const { db, s } = await setup(t);
+  await db.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) VALUES ($1, now(), 1, now() + interval '1 hour')`, [s.match]);
+  const lives = new LiveMatches(db);
+  t.after(() => lives.stop());
+  lives.start(20);
+  const until = async (ok: () => boolean) => { for (const end = Date.now() + 15_000; !ok(); await new Promise((r) => setTimeout(r, 50))) assert.ok(Date.now() < end, 'demorou demais'); };
+  const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const stoppedFor = async () => (await db.query('SELECT paused_seconds s FROM matches.live')).rows[0].s;
+  await until(() => (lives.running.get(s.match)?.head ?? 0) > 0);
+  const live = lives.running.get(s.match)!;
+  assert.equal(await setLiveSpeed(db, s.match, 0), 1);
+  await setLiveSpeed(db, s.match, 0); // pedir de novo não estende
+  assert.equal(await stoppedFor(), 120);
+  await until(() => live.paused);
+  const head = live.head;
+  await rest(7000); // mais que a posse de 5 s: a partida parada continua deste servidor
+  assert.equal(live.head, head);
+  assert.equal(lives.running.get(s.match), live);
+  await setLiveSpeed(db, s.match, 1);
+  await until(() => !live.paused);
+  await rest(2000);
+  assert.ok(live.head - head > 30 && live.head - head < 250, String(live.head - head));
+  await setLiveSpeed(db, s.match, 0);
+  await db.query('UPDATE matches.live SET paused_until = clock_timestamp()');
+  await until(() => !live.paused);
+  assert.equal(live.failed, undefined);
+});
+
 test('quem simula a partida percebe a velocidade nova e anda mais depressa sem pular o que já passou', async (t) => {
   const { db, s } = await setup(t);
   await db.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) VALUES ($1, now(), 1, now() + interval '1 hour')`, [s.match]);

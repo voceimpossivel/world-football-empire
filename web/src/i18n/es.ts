@@ -1446,6 +1446,7 @@ export const es: Messages = {
   'coach.break': 'Resumen del descanso',
   'coach.clock': 'Descanso',
   'coach.attention': 'Necesita tu atención',
+  'coach.stopped': 'Partido detenido. Sigue solo en 2 minutos.',
   'coach.go': 'Seguir el partido',
   'coach.booked': 'Con amarilla: {names}.',
   'coach.injury': 'Lesionado en el campo. Cámbialo para que no empeore.',
