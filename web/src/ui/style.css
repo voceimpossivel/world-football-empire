@@ -926,3 +926,9 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .comps-team.fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .875rem; min-height: 2.75rem; cursor: pointer; }
 .comps-team.fold > summary h2 { display: inline; font-stretch: 85%; }
 .comps-team.fold[open] > .comps { margin-top: .75rem; }
+
+/* A conta do mês: três números lado a lado, também no celular. */
+.month-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .625rem; }
+.month-sums dt { color: var(--soft); font-size: .875rem; }
+.month-sums dd { font-size: min(1.375rem, 5.6vw); font-stretch: 80%; font-weight: 800; overflow-wrap: anywhere; }
+.month-sums [data-over] dd { color: var(--danger); }

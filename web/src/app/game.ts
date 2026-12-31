@@ -266,6 +266,22 @@ export function cashHistory(balance: string, transactions: Routes['getClubFinanc
   for (const [day, change] of [...byDay].sort(([a], [b]) => (a < b ? 1 : -1))) { out.push({ day, value: Number(left) / 100, cents: left.toString() }); left -= change; }
   return out.reverse();
 }
+/** Quanto entrou e saiu do caixa por mês, na média do que aconteceu nos últimos 90 dias (ou no trecho carregado, se for menor).
+ * Saldo de abertura e empréstimos não são receita. Com menos de quatro semanas de movimentos não há média: devolve nulo. */
+export function monthlyCash(transactions: Routes['getClubFinance']['response']['transactions'], today: string): { days: number; in: bigint; out: bigint } | null {
+  const oldest = transactions.at(-1)?.worldDay;
+  if (!oldest) return null;
+  // Sem mais páginas, o primeiro movimento é o começo das contas; com mais páginas, é só o começo do que veio. Nos dois casos a média não vai além dele.
+  const start = addDays(today, -90), since = oldest > start ? oldest : start;
+  const days = Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000);
+  if (days < 28) return null;
+  let into = 0n, out = 0n;
+  for (const x of transactions) {
+    if (x.worldDay < since || x.code === 'opening_balance' || x.code === 'loan') continue;
+    for (const e of x.entries) if (e.account === 'cash') { const v = BigInt(e.cents); if (v > 0n) into += v; else out -= v; }
+  }
+  return { days, in: into * 30n / BigInt(days), out: out * 30n / BigInt(days) };
+}
 /** De três a sete marcas redondas que cobrem a faixa inteira. least: faixa mínima, para uma mudança pequena não parecer um salto. */
 export function niceTicks(min: number, max: number, least = 0): number[] {
   const lack = (least - (max - min)) / 2;

@@ -2,7 +2,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { usePages } from '../app/data.ts';
-import { cashHistory, natural, sum } from '../app/game.ts';
+import { cashHistory, monthlyCash, natural, sum } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
 import { HealthPanel } from './health.tsx';
@@ -81,6 +81,25 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
   );
 }
 
+/** A conta do mês, no alto: quanto entra, quanto sai, o que sobra e por quanto tempo o caixa aguenta nesse ritmo. */
+function Month({ cash, list, today }: { cash: string; list: Finance['transactions']; today: string }) {
+  const { i18n: { t, money } } = useUi();
+  const m = monthlyCash(list, today);
+  if (!m) return <Panel title={t('finance.month')}><p className="hint">{t('finance.monthShort')}</p></Panel>;
+  const net = m.in - m.out, months = net < 0n ? BigInt(cash) / -net : null;
+  return (
+    <Panel title={t('finance.month')}>
+      <dl className="month-sums">
+        <div><dt>{t('finance.monthIn')}</dt><dd>{money(String(m.in))}</dd></div>
+        <div><dt>{t('finance.monthOut')}</dt><dd>{money(String(m.out))}</dd></div>
+        <div data-over={net < 0n || undefined}><dt>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</dt><dd>{money(String(net < 0n ? -net : net))}</dd></div>
+      </dl>
+      <p className="strong">{months === null ? t('finance.runwayFine') : months < 1n ? t('finance.runwayNow') : t('finance.runway', { n: Number(months) })}</p>
+      <p className="hint">{t('finance.monthHint', { n: m.days })}</p>
+    </Panel>
+  );
+}
+
 export function FinanceSection({ clubId, today }: { clubId: string; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -91,6 +110,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
       const history = cash ? cashHistory(cash.balanceCents, list.pages.flatMap((p) => p.transactions)) : [];
       return (
         <div className="stack">
+          {cash && <Month cash={cash.balanceCents} list={list.pages.flatMap((p) => p.transactions)} today={today} />}
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
           <Decide clubId={clubId} health={health} />

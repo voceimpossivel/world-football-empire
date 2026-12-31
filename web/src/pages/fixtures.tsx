@@ -103,6 +103,7 @@ export function FixturesSection({ club }: { club: ClubLook & { id: string; curre
   const [from, setFrom] = useState(() => monthStart(today));
   // O calendário abre no time principal: com a base junto, o mês vira um amontoado. "Todas" continua a um toque.
   const [team, setTeam] = useState(() => teams.find((x) => x.category === 'men_first')?.id ?? '');
+  const [wide] = useState(() => matchMedia('(min-width: 48rem)').matches);
   const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100', ...(team && { teamId: team }) } }, WORLD_REFRESH);
   const shown = list.pages.flatMap((p) => p.fixtures);
   return (
@@ -113,7 +114,9 @@ export function FixturesSection({ club }: { club: ClubLook & { id: string; curre
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
         <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
       </div>
-      <Loaded query={list.first}>{() => (shown.length ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} /></> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
+      <Loaded query={list.first}>{() => (shown.length ? (wide ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} /></>
+        // No celular a lista vem primeiro; o desenho do mês fica a um toque.
+        : <><FixtureList fixtures={shown} /><details className="more"><summary>{t('fixtures.calendar')}</summary><Month month={from} today={today} fixtures={shown} /></details></>) : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
       <More list={list} />
     </>
   );

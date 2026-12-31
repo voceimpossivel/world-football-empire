@@ -7,7 +7,7 @@ import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, scorersOf, weeksOf, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, scorersOf, weeksOf, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague, monthlyCash } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -429,4 +429,12 @@ test('fôlego: só de quem o treinador comanda e está em campo, do mais cansado
   const off = [{ tick: 1, type: 'withdrawn', side: 'home' as const, detail: 'player=2' }];
   assert.deepEqual(legs(stats, off, ['home', 'away'], () => [0, 1, 2]).map((p) => p.player), [1, 0]);
   assert.deepEqual(legs(null, off, ['home'], () => [0, 1, 2]), []);
+});
+
+test('conta do mês: média do que aconteceu, sem abertura nem empréstimo, e nada antes de quatro semanas', () => {
+  const tx = (worldDay: string, code: string, cents: string) => ({ id: code + worldDay, code, worldDay, description: '', postedAt: '', entries: [{ account: 'cash', cents }] });
+  const list = [tx('2027-03-01', 'wages', '-600'), tx('2027-02-20', 'loan', '5000'), tx('2027-02-10', 'gate', '300'), tx('2027-01-01', 'opening_balance', '90000')];
+  assert.deepEqual(monthlyCash(list, '2027-03-02'), { days: 60, in: 150n, out: 300n });
+  assert.equal(monthlyCash([tx('2027-02-20', 'wages', '-600')], '2027-03-02'), null);
+  assert.equal(monthlyCash([], '2027-03-02'), null);
 });
