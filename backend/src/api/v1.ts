@@ -336,6 +336,8 @@ export const Lineup = z.strictObject({
   ...teamHead, version: z.int().min(0), // 0: nenhuma escalação salva
   starters: z.array(z.strictObject({ position: z.enum(SLOTS), ...pick })), bench: z.array(z.strictObject(pick)), orders,
   updatedAt: time.nullable(), updatedBy: z.string().nullable(),
+  /** A comissão faz as trocas (e poupa em jogo fácil, sem escalação salva); keep: quem ela nunca tira. */
+  autoSubs: z.boolean(), keep: z.array(id),
   // Até quando esta escalação ainda vale, e para que dia. Nulo: universo sem ritmo.
   deadline: z.strictObject({ day, closeAt: time.nullable() }).nullable(),
 });
@@ -349,6 +351,7 @@ export const NewLineup = z.strictObject({
   version: z.int().min(0).max(2147483646), starters: z.array(id).length(SLOTS.length), bench: z.array(id).max(7).default([]),
   orders: orders.prefault({}),
 });
+export const NewMatchHelper = z.strictObject({ auto: z.boolean(), keep: z.array(id).max(40).default([]) });
 const focus = z.enum(['balanced', 'physical', 'technical', 'tactical', 'goalkeeping']);
 const plan = z.strictObject({ weekStart: day, focus, intensity: pct, source: z.enum(['plan', 'inherited', 'default']) });
 export const Training = z.strictObject({
@@ -1047,6 +1050,7 @@ export const routes = {
   getClubFinance: route('GET', '/v1/clubs/{clubId}/finance', 200, ClubParams, null, Finance, true, FinanceQuery),
   getLineup: route('GET', '/v1/teams/{teamId}/lineup', 200, TeamParams, null, Lineup),
   getSuggestedLineup: route('GET', '/v1/teams/{teamId}/lineup/suggested', 200, TeamParams, null, SuggestedLineup),
+  putMatchHelper: route('PUT', '/v1/teams/{teamId}/match-helper', 200, TeamParams, NewMatchHelper, Lineup),
   putLineup: route('PUT', '/v1/teams/{teamId}/lineup', 200, TeamParams, NewLineup, Lineup),
   getTraining: route('GET', '/v1/teams/{teamId}/training', 200, TeamParams, null, Training),
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),

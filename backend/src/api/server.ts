@@ -171,6 +171,7 @@ export function createApi(deps: Deps): Server {
     getSuggestedLineup: ({ auth, params }) => management.suggestedLineup(db, auth.userId, params.teamId),
     getLineup: ({ auth, params }) => management.getLineup(db, auth.userId, params.teamId),
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
+    putMatchHelper: ({ auth, params, body }) => management.putMatchHelper(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
     getTrainingResults: ({ auth, params }) => trainingResults(db, auth.userId, params.teamId),

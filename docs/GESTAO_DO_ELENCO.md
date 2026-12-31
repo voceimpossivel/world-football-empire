@@ -147,3 +147,15 @@ Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro 
 
 Um atleta posto em descanso não treina, e quem não treina nem joga vai perdendo físico. O descanso termina sozinho quando a condição chega a 95% ou depois de 7 dias (`REST` em `condition.ts`), e o boletim "Desde ontem no elenco" diz quem voltou. O foco individual escolhido continua.
 
+
+## A comissão nas partidas (31/12/2026)
+
+Antes, o clube de pessoa só trocava se ela mexesse ao vivo. Agora, por padrão, a comissão marca antes do apito as mesmas trocas do treinador
+da IA equilibrado (minutos 60, 70 e 78; sai quem tem menos fôlego, se houver reserva que renda ao menos 85%), inclusive com a escalação salva
+por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe na formação nem nas instruções.
+
+- Desliga e marca quem nunca sai em Escalação, "Comissão na partida" (`PUT /v1/teams/{teamId}/match-helper`, `{auto, keep}`).
+- As ordens ficam sem autor e marcadas com `helper` (migração 0190); o banco só aceita assim o tipo 4 em clube de pessoa.
+- Quem assiste pode fazer as próprias trocas: as duas contam no mesmo limite, e a comissão usa no máximo três.
+- Não faz: trocar por cartão amarelo nem reagir ao placar (o treinador da IA também não troca por isso). Machucado sai pelo motor, como antes.
+- Medido com o motor real, 120 dias, mesmo mundo: clube de pessoa de 0,43 para 2,86 trocas por jogo (IA: 2,89).

@@ -6,15 +6,15 @@ import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, lockDayStart, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
-import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
+import { completeMatch, createMatches, FORMATIONS, helpers, hurtInMatches, minutesPlayed, type NewMatch, type Orders } from '../../modules/matches/contract.ts';
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { planDays, preparation, PREPARATION, groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
-import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
+import { clubsWithPost, POST_EFFECT, recordPlans, restCount, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
-import { chosenLineups } from '../management.ts';
-import { appointCoaches, benches, coachSide } from './coaches.ts';
+import { chosenLineups, type ChosenLineup } from '../management.ts';
+import { appointCoaches, benches, coachSide, helperSwaps, rested } from './coaches.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
 import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
@@ -167,6 +167,11 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
   return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth * (pitches.has(r.club) ? groundGrowth(pitches.get(r.club)!) : 1)]));
 }
 
+const formationOf = (mine?: ChosenLineup) => FORMATIONS[mine?.orders.find((o) => o.type === 0)?.a ?? 0]!;
+/** As ordens da pessoa, se houver, e depois as trocas da comissão. */
+const withHelp = (mine: ChosenLineup | undefined, swaps: Orders['commands']): Orders | null => (mine || swaps.length
+  ? { userId: mine?.userId ?? null, commands: [...(mine?.orders ?? []), ...swaps] } : null);
+
 /** Devolve as partidas criadas. Com `only`, cria só as desses clubes e as que dividem atleta com elas. */
 async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<string>): Promise<string[]> {
   let { rows } = await tx.query<{ homeClub: string | null; awayClub: string | null; id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null; region: string | null }>(
@@ -189,7 +194,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<strin
   const prep = new Map([...await planDays(tx, teams, shift(u.day, -PREPARATION.days), u.day)].map(([team, days]) => [team, preparation(days)] as const));
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
-  const aside = await benchedByClub(tx, squads, u.day), turns = await owedTurns(tx, teams, u.day);
+  const aside = await benchedByClub(tx, squads, u.day), turns = await owedTurns(tx, teams, u.day), helper = await helpers(tx, teams);
   const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys(), ...(aside.get(t) ?? [])])]));
   const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
@@ -203,11 +208,14 @@ async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<strin
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
     const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules, easy) : null;
-    const usual = coached ? coached.xi : pickLineup(squad, conduct.bench, mine), owed = mine || cup ? undefined : turns.get(team);
+    // No clube de pessoa a comissão faz as trocas e, sem escalação salva, também poupa em jogo fácil. Nada disso mexe na tática nem em quem ela marcou.
+    const help = !coached && b && !b.ai && helper(team).auto ? helper(team) : null;
+    const spared = help && !mine && easy ? rested(squad, restCount({ reputation: b!.public.reputation }, bench.get(rival)!.public)).filter((c) => !help.keep.has(c.playerId)) : [];
+    const usual = coached ? coached.xi : pickLineup(spared.length ? squad.filter((c) => !spared.includes(c)) : squad, conduct.bench, mine), owed = mine || cup ? undefined : turns.get(team);
     const xi = usual && owed ? giveTurn(usual, squad, owed) : usual;
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
-    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready, prep.get(team))), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
+    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready, prep.get(team))), coached, orders: coached ? { userId: null, commands: coached.commands } : help ? withHelp(mine, helperSwaps(xi, formationOf(mine), rules, help.keep)) : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
   const surfaces = await surfacesOf(tx, rows.map((f) => f.id));
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
