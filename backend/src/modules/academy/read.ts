@@ -1,6 +1,7 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Focus } from './growth.ts';
 import { DEFAULT_PLAN } from './service.ts';
+import type { DayPlan } from './preparation.ts';
 
 /** Atletas que compõem a equipe no dia. */
 export async function squadOn(db: Db | Tx, teamId: string, day: string): Promise<string[]> {
@@ -36,6 +37,19 @@ export async function plansOn(db: Db | Tx, teamId: string, day: string): Promise
   const [current, next] = rows.map(({ weekStart, made, focus, intensity }): PlanOn =>
     focus === null || intensity === null ? { weekStart, ...DEFAULT_PLAN, source: 'default' } : { weekStart, focus, intensity, source: made ? 'plan' : 'inherited' });
   return { current: current!, next: next! };
+}
+
+/** O plano que valia em cada dia de from até a véspera de day, do mais antigo ao mais novo. Equipe sem plano nenhum fica de fora. */
+export async function planDays(db: Db | Tx, teamIds: readonly string[], from: string, day: string): Promise<Map<string, (DayPlan & { day: string })[]>> {
+  const { rows } = await db.query<{ team: string; day: string; focus: Focus; intensity: number }>(
+    `SELECT t.id team, d::date::text "day", p.focus, p.intensity
+     FROM (SELECT DISTINCT team_id id FROM academy.training_plan WHERE team_id = ANY($1::bigint[])) t
+     CROSS JOIN generate_series($2::date::timestamp, $3::date::timestamp - interval '1 day', '1 day') d
+     CROSS JOIN LATERAL (SELECT focus, intensity FROM academy.training_plan WHERE team_id = t.id AND week_start <= d::date ORDER BY week_start DESC LIMIT 1) p
+     ORDER BY t.id, d`, [teamIds, from, day]);
+  const out = new Map<string, (DayPlan & { day: string })[]>();
+  for (const r of rows) (out.get(r.team) ?? out.set(r.team, []).get(r.team)!).push({ day: r.day, focus: r.focus, intensity: r.intensity });
+  return out;
 }
 
 export async function playedBetween(db: Db | Tx, playerId: string, from: string, to: string): Promise<{ matches: number; minutes: number }> {
