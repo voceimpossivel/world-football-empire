@@ -5,13 +5,13 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
-import { happenings, resultsSince } from './happenings.ts';
+import { clubGames, happenings, resultsSince } from './happenings.ts';
 import { snapshot } from './reads.ts';
 import { EXTRA_OPTIONS, DEFAULT_CLUBS } from './universe/leagues.ts';
 import { ownRequest, paceFor, WORLD_LIMITS, worldLimit } from './universe/requests.ts';
@@ -33,16 +33,20 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const u = (await universesNamed(tx, [w.universeId]))[0]!, pace = (await paceOf(tx, [w.universeId])).get(w.universeId), members = await worldMembers(tx, w.universeId);
   const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids);
   const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
-  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : null;
+  // Quem ficou fora: o mundo à mão seguiu sem a pessoa, ou o de hora marcada virou dias sem ela olhar.
+  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : pace && !pace.byHand ? me?.missedFrom ?? null : null;
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
+  const games = await clubGames(tx, w.universeId, rows.map((r) => r.club)), own = mine ? games.get(mine.club) : undefined;
   return {
     universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers, waitHours: w.waitHours, movesAt: w.movesAt,
     dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, goingTo: pace?.goingTo ?? null,
     members: members.map((m) => {
       const r = at.get(m.userId);
-      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false) };
+      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false), match: (m.userId !== userId && r && games.get(r.club)) || null };
     }),
     invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
+    // O meu jogo no ar: é o botão do andamento. O acabado já está na tela inicial.
+    liveMatchId: own?.live ? own.id : null,
     arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
     ...(mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null }),
   };
@@ -103,6 +107,15 @@ export function changeInvite(db: Db, userId: string, universeId: string, opened:
     if (w.mode === 'solo') throw new AppError('forbidden');
     await setInvite(tx, universeId, opened);
     await audit(tx, userId, opened ? 'worlds.invite_opened' : 'worlds.invite_closed', `universe:${universeId}`); // sem o código: a auditoria é lida por operadores
+    return again(tx, userId, universeId);
+  });
+}
+
+/** A pessoa abriu o mundo; dismiss: já leu o que perdeu. */
+export function seen(db: Db, userId: string, universeId: string, dismiss = false): Promise<WorldView> {
+  return inTx(db, async (tx) => {
+    await open(tx, userId, universeId, 'member');
+    await markSeen(tx, universeId, userId, dismiss);
     return again(tx, userId, universeId);
   });
 }

@@ -273,6 +273,7 @@ export function createApi(deps: Deps): Server {
     closeWorld: ({ auth, params }) => worlds.closeWorld(db, auth.userId, params.universeId),
     openWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.changeInvite(db, auth.userId, params.universeId, true)) as World; },
     closeWorldInvite: async ({ auth, params }) => wire(await worlds.changeInvite(db, auth.userId, params.universeId, false)) as World,
+    putWorldSeen: async ({ auth, params, body }) => wire(await worlds.seen(db, auth.userId, params.universeId, body.dismiss)) as World,
     putWorldReady: async ({ auth, params, body }) => wire(await worlds.ready(db, auth.userId, params.universeId, body.to, body.live)) as World,
     removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
     // Sem o limite, daria para procurar códigos por tentativa.
