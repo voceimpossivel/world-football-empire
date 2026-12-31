@@ -2475,6 +2475,7 @@ export const ptBR = {
   'worlds.movesAt': 'Sem resposta, o dia anda {when}, no relógio de verdade.',
   'worlds.bar': "Andamento de {name}",
   'worlds.nameAuto': 'Liga dos amigos',
+  'worlds.soloNameAuto': 'Minha carreira',
   'worlds.yourNameHint': 'É como os amigos vão ver você. De 3 a 24 letras, números, _ ou -, sem espaços.',
   'worlds.yourName': 'Seu nome no jogo',
   'time.solo': 'Jogo solo',
