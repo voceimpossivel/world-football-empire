@@ -107,10 +107,17 @@ export function LiveView({ match, live, feed }: { match: Match; live: Live; feed
   const back = useCallback(() => { if (viewer) { viewer.live = true; viewer.speed = feed.speed; viewer.cut(); } setUntil(null); }, [viewer, feed]);
   useEffect(() => { if (viewer && until === null) viewer.speed = live.speed; }, [viewer, live.speed, until]);
   // Visto o gol, volta sozinho para o que está acontecendo. Também se o servidor desfez esse trecho.
-  useEffect(() => { if (until !== null && (status.tick >= until || feed.track.reach(status.tick) === null)) back(); }, [until, status, feed, back]);
+  // Logo depois do salto, `status` ainda mostra o tique ao vivo, já passado do fim: só vale depois que a cena chega ao trecho revisto.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (until === null) return;
+    if (status.tick < until) arrived.current = true;
+    if (arrived.current && (status.tick >= until || feed.track.reach(status.tick) === null)) back();
+  }, [until, status, feed, back]);
   const seen = moment !== undefined && feed.track.first <= moment.tick - BEFORE / 2 && status.tick >= moment.tick;
   const again = () => {
     if (!viewer || !moment) return;
+    arrived.current = false;
     viewer.live = false; viewer.playing = true; viewer.speed = 1; viewer.seek(Math.max(feed.track.first, moment.tick - BEFORE));
     setUntil(moment.tick + AFTER);
   };
