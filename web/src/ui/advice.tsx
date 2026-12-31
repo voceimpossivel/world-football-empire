@@ -8,6 +8,13 @@ import './advice.css';
 
 type Offer = Routes['getSuggestedLineup']['response'];
 interface Swap { at: number; slot: string; out: SquadPlayer | undefined; into: SquadPlayer }
+/** O que mais pesa em cada posição vai no alto da comparação; o resto segue na ordem de sempre. */
+const FIRST: Record<string, readonly (typeof ATTRIBUTES)[number][]> = {
+  GK: ['goalkeeping', 'positioning', 'composure', 'passing'], CB: ['tackling', 'positioning', 'strength', 'pace'], RB: ['pace', 'stamina', 'tackling', 'passing'], LB: ['pace', 'stamina', 'tackling', 'passing'],
+  RW: ['pace', 'dribbling', 'acceleration', 'finishing'], LW: ['pace', 'dribbling', 'acceleration', 'finishing'], ST: ['finishing', 'composure', 'positioning', 'pace'],
+};
+const MIDFIELD = ['passing', 'stamina', 'positioning', 'dribbling'] as const;
+const ordered = (position: string) => { const top = FIRST[position] ?? MIDFIELD; return [...top, ...ATTRIBUTES.filter((a) => !top.includes(a))]; };
 const round = (p: SquadPlayer) => Math.round(levelOf(p) ?? 0);
 
 /** O que muda entre o time na tela e o da comissão, cada troca com o motivo, e o melhor de cada posição. */
@@ -45,7 +52,7 @@ export function Advice({ offer, draft, slots, squad, away, disabled, onChange }:
   const rows: [string, (p: SquadPlayer) => number | null, (n: number) => string][] = [
     ...(squad.some((p) => p.attributes) ? [[t('advice.level'), levelOf, (n: number) => String(Math.round(n))] as [string, (p: SquadPlayer) => number | null, (n: number) => string]] : []),
     [t('advice.condition'), (p) => p.condition, i18n.percent],
-    ...(ATTRIBUTES.filter((a) => keepers || a !== 'goalkeeping').map((a) => [t(`attribute.${a}`), (p: SquadPlayer) => p.attributes?.[a] ?? null, (n: number) => String(Math.round(n))] as [string, (p: SquadPlayer) => number | null, (n: number) => string])),
+    ...(ordered(left?.position ?? '').filter((a) => keepers || a !== 'goalkeeping').map((a) => [t(`attribute.${a}`), (p: SquadPlayer) => p.attributes?.[a] ?? null, (n: number) => String(Math.round(n))] as [string, (p: SquadPlayer) => number | null, (n: number) => string])),
   ];
   return (
     <div id="advice"><Panel title={t('advice.title')}>
@@ -76,7 +83,7 @@ export function Advice({ offer, draft, slots, squad, away, disabled, onChange }:
         <summary>{t('advice.best')}</summary>
         <dl className="bests">{[...new Set(slots)].map((slot) => (
           <div key={slot}><dt>{i18n.code('position', slot)}</dt><dd>{squad.filter((p) => !p.injury && !away.has(p.id) && (p.position === slot || alsoPlays(p, slot))).sort((a, b) => round(b) - round(a)).slice(0, 3).map((p) => (
-            <span key={p.id} data-in={fielded.has(p.id) || undefined}>{p.name} <strong>{round(p)}</strong>{fielded.has(p.id) && ` · ${t('advice.in')}`}</span>
+            <span key={p.id} data-in={fielded.has(p.id) || undefined}>{p.name} <strong>{round(p)}</strong>{p.position !== slot && ` · ${t('advice.natural', { position: i18n.code('position.short', p.position) })}`}{fielded.has(p.id) && ` · ${t('advice.in')}`}</span>
           ))}</dd></div>
         ))}</dl>
       </details>

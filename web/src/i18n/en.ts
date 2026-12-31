@@ -2993,4 +2993,5 @@ export const en: Messages = {
   'advice.condition': 'Condition',
   'advice.why.tired': 'but less fresh ({a} against {b})',
   'advice.jump': 'See suggested changes for today: {n}',
+  'advice.natural': 'natural {position}',
 };

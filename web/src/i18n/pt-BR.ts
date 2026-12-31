@@ -2992,6 +2992,7 @@ export const ptBR = {
   'advice.condition': 'Condição',
   'advice.why.tired': 'mas chega menos inteiro ({a} contra {b})',
   'advice.jump': 'Ver trocas sugeridas para hoje: {n}',
+  'advice.natural': 'de origem {position}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
