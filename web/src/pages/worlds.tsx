@@ -148,8 +148,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const pace = w.dayMinutes === null ? t(w.mode === 'solo' ? 'worlds.byHandSolo' : 'worlds.byHand') : w.paused ? t('worlds.pausedNow') : t('worlds.every', { time: i18n.code('ops.dayLength', String(w.dayMinutes)) === String(w.dayMinutes) ? t('worlds.minutes', { n: w.dayMinutes }) : i18n.code('ops.dayLength', String(w.dayMinutes)) });
   return (
     <Panel title={w.name} aside={<span className="hint">{t(w.mode === 'solo' ? 'worlds.solo' : 'worlds.shared')}</span>}>
-      <dl className="facts"><div><dt>{t('ops.day')}</dt><dd>{i18n.day(w.currentDay)}</dd></div><div><dt>{t('worlds.pace')}</dt><dd>{pace}</dd></div></dl>
-      {w.summaryMatches && <p className="hint">{t('worlds.summaryOn')}</p>}
+      <dl className="facts"><div><dt>{t('ops.day')}</dt><dd>{i18n.day(w.currentDay)}</dd></div><div><dt>{t('worlds.pace')}</dt><dd>{pace}</dd></div>{w.summaryMatches && <div><dt>{t('worlds.others')}</dt><dd>{t('worlds.summarised')}</dd></div>}</dl>
       {me.club && w.dayMinutes === null && <WorldControls w={w} reload={reload} />}
       <div className="actions">{me.club ? <Link className="btn primary" to={href.club(me.club.id)}>{t('worlds.openClub', { club: me.club.name })}</Link> : <Link className="btn primary" to={href.universe(w.universeId)}>{t('worlds.pickClub')}</Link>}</div>
       {w.mode === 'shared' && <>

@@ -139,7 +139,7 @@ export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'm
     const until = to === null ? null : to === 'day' ? addDays(today, 1)
       : (to === 'preseason' ? await seasonResumesOn(tx, universeId, mine.clubId, today) : (await matchDays(tx, mine.clubId, today)).nextMatchOn) ?? addDays(today, AHEAD);
     await setReady(tx, universeId, userId, until);
-    await setResultsOnly(tx, universeId, userId, to === 'day' && !live ? today : null);
+    await setResultsOnly(tx, universeId, userId, to !== null && !live ? today : null);
     await moveOn(tx, universeId);
     return again(tx, userId, universeId);
   });

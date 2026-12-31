@@ -757,7 +757,7 @@ export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** 
   /** Jogo sem clube de gente sai por um cálculo curto, fora do motor. */ summaryMatches: z.boolean().optional() })
   .refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] });
 export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional(), summaryMatches: z.boolean().optional() });
-/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso, com day: os jogos de hoje do clube saem na hora, sem partida ao vivo. */
+/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso: os jogos de hoje do clube saem na hora, sem partida ao vivo; com match, o mundo já segue até o próximo jogo. */
 export const WorldReady = z.strictObject({ to: z.enum(['day', 'match', 'preseason']).nullable(), live: z.boolean().optional() });
 /** Sem dismiss: a pessoa abriu o mundo. Com ele: já leu o que perdeu. */
 export const WorldSeen = z.strictObject({ dismiss: z.boolean().optional() });

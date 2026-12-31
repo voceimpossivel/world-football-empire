@@ -506,3 +506,16 @@ test('entre amigos, o resumo é escolha de quem cria, e uma parada só desfaz o 
   await as('ana', 'PUT', `${world}/ready`, { to: 'match' });
   assert.notEqual((await of('ana')).goingTo, null, 'bastou o pedido de quem tinha o assunto');
 });
+
+test('no dia de jogo, um toque dá o resultado e segue até o próximo jogo', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const of = () => as('ana', 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  for (let n = 0; n < 60 && !(await of()).matchToday; n++) { await as('ana', 'PUT', `${world}/ready`, { to: 'day' }); await stepUniverse(db, u); }
+  const first = await today(db, u), next = (await of()).nextMatchOn;
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match', live: false });
+  for (let n = 0; n < 60 && (await today(db, u)) < next; n++) await stepUniverse(db, u);
+  assert.equal(await today(db, u), next, 'chegou ao próximo jogo sem outro toque');
+  assert.equal(await one<number>(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND f.world_day = $2::date AND m.status = 'completed'`, [clubs[0], first]), 1);
+});
