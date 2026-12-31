@@ -40,6 +40,9 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await page.getByRole('button', { name: 'Assumir clube', exact: true }).click();
   await toast(page).getByText(`${club} agora é seu.`).waitFor();
   assert.equal(await s.one('SELECT control v FROM clubs.club WHERE id = $1', [clubId]), 'human');
+  // Quem assume cai no Início, com os primeiros passos; o cargo continua na página do clube.
+  await page.getByRole('heading', { name: 'Primeiros passos' }).waitFor();
+  await page.goto(`${s.origin}/club/${clubId}`);
   await page.getByRole('row', { name: /você/ }).getByText('Disponível').waitFor();
 
   // Resumo das equipes conferido no banco.

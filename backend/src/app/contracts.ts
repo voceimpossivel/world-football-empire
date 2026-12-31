@@ -139,6 +139,25 @@ function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: M
 /** O menor salário que cobre a proposta de fora. */
 const toKeep = (rival: number): number => Math.ceil(rival * PRE_CONTRACT.match / 1000) * 1000;
 
+/** O que ele responde a uma renovação de `seasons` temporadas (contando a atual) por `wage`. Só conta: não grava nem gasta proposta. */
+function renewalAnswer(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: MarketPlayer, deal: { until: string }, mood: Will, morale: number, usual: number, wage: number, seasons: number): DealAnswer {
+  // Proposta de fora se cobre com dinheiro; o resto da recusa, não.
+  if (mood.will === 'refuses' && !(mood.reason === 'outside_offer' && wage >= toKeep(mood.rival))) return { ok: false, reason: mood.reason!, asks: null };
+  const base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale), mood.rival);
+  return answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (p.age < 18 ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
+}
+
+/**
+ * O menor pedido que ele assinaria hoje, na duração mais longa que aceita. Null quando não renovaria por dinheiro nenhum, ou quando o contrato
+ * já vai até onde ele aceita.
+ */
+function renewalTerms(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: MarketPlayer, deal: { until: string }, mood: Will, morale: number): { wageCentsMonth: string; seasons: number } | null {
+  const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), cover = mood.will === 'refuses' && mood.reason === 'outside_offer' ? toKeep(mood.rival) : 0;
+  // Pedir temporadas demais com salário nenhum faz ele dizer a duração e o valor.
+  const a = renewalAnswer(d, p, deal, mood, morale, usual, cover, MARKET.maxSeasons + 2);
+  return a.ok || !a.asks ? null : { wageCentsMonth: String(Math.max(a.asks.wage, cover)), seasons: a.asks.years + 1 };
+}
+
 /** Contrato novo no lugar do atual, a partir de amanhã. Precisa ir além do que ele já tem. */
 export const renewContract = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, playerId, manages, async (d) => {
   const draft = { playerId, kind: 'renewal' as const, contractId: r.contractId, wageCentsMonth: r.wageCentsMonth, contractUntil: contractEnd(d.year, r.seasons) };
@@ -154,9 +173,8 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
   await affordable(d, BigInt(deal.wageCentsMonth), BigInt(r.wageCentsMonth));
   // Quem ganha mais do que rende hoje aceita metade da diferença: na virada ele só teria o salário usual.
   const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), morale = await moraleOf(d, p);
-  const mood = willOf(d, p, morale, await approachesOf(d.tx, d.universeId, d.year, clubId), (await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out')), base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale), mood.rival);
-  // Proposta de fora se cobre com dinheiro; o resto da recusa, não.
-  const a = mood.will === 'refuses' && !(mood.reason === 'outside_offer' && Number(r.wageCentsMonth) >= toKeep(mood.rival)) ? { ok: false as const, reason: mood.reason!, asks: null } : answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, Number(r.wageCentsMonth), r.seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
+  const mood = willOf(d, p, morale, await approachesOf(d.tx, d.universeId, d.year, clubId), (await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out'));
+  const a = renewalAnswer(d, p, deal, mood, morale, usual, Number(r.wageCentsMonth), r.seasons);
   const offer = await answer(d, userId, o, past, a);
   if (a.ok && !(await replaceContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: clubId, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth }))) throw new AppError('version_conflict');
   return offerView(offer, a.ok ? (await dealOn(d.tx, playerId, d.tomorrow))!.id : null, false);
@@ -302,6 +320,12 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches, leaving.has(p.id))]));
   const suitors = (id: string) => (gone.has(id) ? [] : approaches.filter((a) => a.playerId === id && a.fromClubId === clubId && a.outcome === 'listening' && a.decidesOn! >= me.day)
     .map((a) => ({ clubId: a.toClubId, name: clubs.get(a.toClubId)!.name, decidesOn: a.decidesOn! })));
+  // Quanto ele pediria para renovar, também para a base. Só quem ainda é do clube e decide aqui.
+  const own = squad.filter((p) => !gone.has(p.id)), mood = await moraleIn(tx, club, own, me.day), byId = new Map(own.map((p) => [p.id, p]));
+  const renewal = (x: { playerId: string; until: string }) => {
+    const p = byId.get(x.playerId);
+    return p ? renewalTerms({ seed, year: me.year, club, squad }, p, x, willOf(desk, p, mood.get(p.id)!, approaches, leaving.has(p.id)), mood.get(p.id)!) : null;
+  };
   const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
   const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0;
   return {
@@ -315,6 +339,7 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         will: gone.has(x.playerId) ? 'gone' as const : wills.get(x.playerId)?.will ?? null, willReason: gone.has(x.playerId) ? null : wills.get(x.playerId)?.reason ?? null, suitors: suitors(x.playerId),
         keepWageCentsMonth: !gone.has(x.playerId) && wills.get(x.playerId)?.reason === 'outside_offer' ? String(toKeep(wills.get(x.playerId)!.rival)) : null,
         nextClub: gone.has(x.playerId) ? { clubId: gone.get(x.playerId)!.toClubId, name: clubs.get(gone.get(x.playerId)!.toClubId)!.name } : null,
+        renewal: loanedFrom || !me.canManage ? null : renewal(x),
         listed: listed?.has(x.playerId) ?? false,
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };

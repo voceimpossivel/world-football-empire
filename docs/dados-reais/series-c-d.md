@@ -2,12 +2,12 @@
 
 Parte de [Clubes e atletas reais](../DADOS_REAIS.md). As contagens desta página são só destas duas divisões.
 
-São 1066 atletas de 87 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
+São 1069 atletas de 87 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|
-| Série C | 23 de 24 | 344 | 202 | 136 | 6 |
-| Série D | 64 de 96 | 722 | 279 | 428 | 15 |
+| Série C | 23 de 24 | 346 | 203 | 137 | 6 |
+| Série D | 64 de 96 | 723 | 277 | 431 | 15 |
 
 - **Nome real só com prova de que a pessoa é maior de 18 anos**, e um teste confere uma a uma: nascimento, ano ou presença num elenco profissional de 2024 (`seenPro`; o contrato profissional só é permitido a partir dos 16). Quase 500 atletas dos elencos lidos ficaram de fora por falta dessa prova, não por serem menores. O lugar deles é de atletas inventados.
 - **Elencos:** da Wikipédia em português ou inglês, só com data de 2026, e dos sites oficiais. Caxias, Floresta, Maranhão, Altos, América de Natal, Manaus e Ferroviário já têm atletas que os próprios clubes anunciaram para 2027, só renovações e contratações com idade informada; quem não foi anunciado ficou de fora, mesmo podendo ter contrato. No Guarani, três reforços vêm das notícias do clube. O do Marcílio Dias é o da Copa Santa Catarina de 2026. O Figueirense é de 16/1/2026, já bem desatualizado. O do Velo Clube é de fevereiro. Nesses dois, parte dos atletas já deve ter saído.
@@ -26,4 +26,6 @@ São 1066 atletas de 87 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), l
 
 Revisão de 31/12/2026: saíram os atletas que as notícias dão como fora do clube (Londrina, Amazonas, Ituano, Barra e outros), e quem trocou de clube foi para o novo. O Figueirense e o Velo Clube voltaram a ser inventados: o elenco lido era do começo de 2026, e o Figueirense anunciou a troca de cerca de 90% dos jogadores.
 
-Conferência de fontes (31/12/2026): treinadores das Séries C e D passaram para fontes com robots.txt conferido. Ficam com a fonte antiga, **não reconferida** (a página não abre daqui; nenhuma recusa no robots.txt foi comprovada), para uma próxima busca: Roberto Fernandes (Retrô), Rafael Ferro (Pouso Alegre), Marcelo Martelotte (Juazeirense), Henrique Barcellos (Santa Catarina), Marcos Valadares (Betim), Davi Zaqueo (Ivinhema), Rodrigo Fonseca (Jequié), Dico Woolley (Decisão Goiana), Bruno Coutinho (Camboriú), Cícero Júnior (URT), Douglas Ricardo (Bataguassu). O de Lúcio Flávio (Marcílio Dias) vem de notícia de 5/11/2026, sobre a Copa Santa Catarina daquele ano. As datas de nascimento de Gui Campana e Vinni Faria vinham só de bases esportivas; ficou o ano estimado pela idade publicada em notícia.
+Conferência de fontes (31/12/2026): treinadores das Séries C e D passaram para fontes com robots.txt conferido. Ficam com a fonte antiga, **não reconferida** (a página não abre daqui; nenhuma recusa no robots.txt foi comprovada), para uma próxima busca: Roberto Fernandes (Retrô), Marcelo Martelotte (Juazeirense), Henrique Barcellos (Santa Catarina), Marcos Valadares (Betim), Davi Zaqueo (Ivinhema), Rodrigo Fonseca (Jequié), Dico Woolley (Decisão Goiana), Bruno Coutinho (Camboriú), Cícero Júnior (URT), Douglas Ricardo (Bataguassu). O de Lúcio Flávio (Marcílio Dias) vem de notícia de 5/11/2026, sobre a Copa Santa Catarina daquele ano. As datas de nascimento de Gui Campana e Vinni Faria vinham só de bases esportivas; ficou o ano estimado pela idade publicada em notícia.
+
+Acréscimos de 31/12/2026: Luizão (Uberlândia, [Regionalzão](https://regionalzao.com.br/esportes/uberlandia-estreia-mineiro-contra-betim/)) e Gilvan (Tuna Luso, [Jornal Opinião](https://jornalopiniao.net/artilheiro-do-sub-20-da-tuna-gilvan-decide-amistoso-do-profissional-e-vibra-com-oportunidade/)), ambos com 20 anos publicados na notícia; e a fonte do treinador do Pouso Alegre passou para a Wikipédia em português.

@@ -18,6 +18,11 @@ export async function statusOf(db: Db | Tx, userIds: readonly string[]): Promise
   return new Map(rows.map((r) => [r.user_id, r.status]));
 }
 
+/** Quais deram sinal dentro do intervalo. */
+export async function seenWithin(db: Db, userIds: readonly string[], interval: string): Promise<Set<string>> {
+  return new Set((await db.query<{ user_id: string }>('SELECT user_id FROM multiplayer.presence WHERE user_id = ANY($1) AND seen_at > now() - $2::interval', [userIds, interval])).rows.map((r) => r.user_id));
+}
+
 /** Só quem administra o clube vê a presença dos colegas. */
 export async function clubPresence(db: Db, viewerId: string, clubId: string): Promise<{ userId: string; handle: string; status: string }[]> {
   const members = await clubMembers(db, clubId);

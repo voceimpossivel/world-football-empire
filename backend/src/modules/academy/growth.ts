@@ -84,9 +84,13 @@ const FOCUS: Record<Focus, Record<Group, number>> = {
 /**
  * O foco escolhido redesenha o atleta, sem mudar o nível geral: os atributos do grupo sobem e os outros nove décimos
  * cedem a mesma soma. Por semana, por atributo do grupo, com o treino no máximo. SPREAD é a distância (grupo menos o resto)
- * a partir da qual não anda mais, para anos no mesmo foco não criarem um atleta de um lado só. Só jogador de linha.
+ * a partir da qual não anda mais, para anos no mesmo foco não criarem um atleta de um lado só.
+ * No goleiro a soma é a que o nível geral dele pesa (KEEPER_RATING), e o foco em goleiro puxa o fundamento; ele já nasce bem
+ * acima do resto, por isso a distância permitida é maior.
  */
-const SHAPE = 0.14, SPREAD = 15, FADE = 8;
+const SHAPE = 0.14, SPREAD = 15, KEEPER_SPREAD = 28, FADE = 8;
+/** Os pesos de rating() para goleiro. */
+const KEEPER_RATING: Partial<Record<Attribute, number>> = { goalkeeping: 0.5, positioning: 0.2, composure: 0.15, strength: 0.05, acceleration: 0.05, passing: 0.05 };
 const SHAPE_AGE: Curve = [[17, 1.2], [24, 1], [30, 0.8], [36, 0.6]];
 /** Do declínio de quem passou dos 29, quanto o treino forte no grupo segura. */
 const HOLD: Curve = [[28, 0], [30, 0.4]];
@@ -163,13 +167,15 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
       idle: IDLE_LOSS[g] * Math.max(0, 1 - load / IDLE_BELOW),
     };
   }
-  const stressed = a.goalkeeper ? undefined : EMPHASIS[w.focus], effort = w.intensity / 100;
+  const effort = w.intensity / 100, emphasis = EMPHASIS[w.focus], alone = a.goalkeeper && w.focus === 'goalkeeping';
+  const weight = (n: Attribute): number => (a.goalkeeper ? KEEPER_RATING[n] ?? 0 : n === 'goalkeeping' ? 0 : 1);
+  const inside = ATTRIBUTES.filter((n) => weight(n) > 0 && (alone ? n === 'goalkeeping' : GROUP[n] === emphasis && n !== 'goalkeeping'));
   let push = 0, others = 0;
-  if (stressed) {
-    const inside = OUTFIELD.filter((n) => GROUP[n] === stressed), rest = OUTFIELD.filter((n) => GROUP[n] !== stressed);
-    const mean = (l: readonly Attribute[]): number => l.reduce((t, n) => t + values[n], 0) / l.length;
-    push = SHAPE * effort * at(SHAPE_AGE, age) * clamp((SPREAD - (mean(inside) - mean(rest))) / FADE, 0, 1);
-    others = -(push * inside.length) / rest.length;
+  if (inside.length) {
+    const rest = ATTRIBUTES.filter((n) => weight(n) > 0 && !inside.includes(n));
+    const mean = (l: readonly Attribute[]): number => l.reduce((t, n) => t + values[n], 0) / l.length, total = (l: readonly Attribute[]): number => l.reduce((t, n) => t + weight(n), 0);
+    push = SHAPE * effort * at(SHAPE_AGE, age) * clamp(((alone ? KEEPER_SPREAD : SPREAD) - (mean(inside) - mean(rest))) / FADE, 0, 1);
+    others = -(push * total(inside)) / total(rest);
   }
   const out = { values: {} as AttributeValues, carry: {} as AttributeValues, changed: false };
   for (const [i, name] of ATTRIBUTES.entries()) {
@@ -177,9 +183,9 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
     let gain = s.gain * ((100 - exact) / 50);
     if (name === 'goalkeeping') gain *= a.goalkeeper ? (w.focus === 'goalkeeping' ? 1.5 : 1) : 0.1;
     else if (a.goalkeeper && (name === 'dribbling' || name === 'finishing' || name === 'tackling')) gain *= 0.3;
-    const held = g === stressed ? 1 - at(HOLD, age) * effort : 1;
+    const stressed = inside.includes(name), held = stressed ? 1 - at(HOLD, age) * effort : 1;
     const decline = at(DECLINE[g], age - (LATER[name] ?? 0) - (a.goalkeeper ? KEEPER_DELAY[g] : 0)) * s.loss * held;
-    const shape = stressed && name !== 'goalkeeping' ? (g === stressed ? push : others) : 0;
+    const shape = stressed ? push : weight(name) > 0 ? others : 0;
     const delta = gain + shape - (decline + s.idle) * (exact / 60) + luck * NOISE * normal(a.seed, 3, w.week, i);
     let rest = carry[name] + Math.round(delta * POINT), value = v;
     while (rest >= POINT && value < 100) { rest -= POINT; value++; }

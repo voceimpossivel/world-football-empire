@@ -61,7 +61,7 @@ function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
   const { busy, error, run, clear } = useAction();
   const close = () => { ask(false); clear(); };
   const confirm = async () => {
-    if (await run(async (call) => { await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); }
+    if (await run(async (call) => { await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); navigate(href.home()); }
   };
   return (
     <>
