@@ -25,3 +25,5 @@ São 1066 atletas de 87 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), l
 - Não há destaque (`star`): força, salário, contrato, pé e posição exata são estimativas do jogo.
 
 Revisão de 31/12/2026: saíram os atletas que as notícias dão como fora do clube (Londrina, Amazonas, Ituano, Barra e outros), e quem trocou de clube foi para o novo. O Figueirense e o Velo Clube voltaram a ser inventados: o elenco lido era do começo de 2026, e o Figueirense anunciou a troca de cerca de 90% dos jogadores.
+
+Conferência de fontes (31/12/2026): os treinadores das Séries C e D cuja fonte não deixava conferir o robots.txt passaram para uma fonte conferida e aberta, ou saíram (11 clubes da Série D). As datas de nascimento de Gui Campana e Vinni Faria vinham só de bases esportivas; ficou o ano estimado pela idade publicada em notícia.
