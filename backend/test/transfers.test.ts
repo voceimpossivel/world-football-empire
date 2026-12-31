@@ -202,6 +202,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     for (let cursor = ''; ;) { const r = (await get(`position=ST&limit=7${cursor && `&cursor=${cursor}`}`)).body; paged.push(...r['players'].map((p: { id: string }) => p.id)); if (!r['nextCursor']) break; cursor = r['nextCursor']; }
     assert.ok(ids.length > 14);
     assert.deepEqual(paged, ids);
+    // Atleta barato não pode aparecer valendo zero: a proposta nasce com a régua no campo de valor, e zero não se envia.
+    assert.ok(full['players'].every((y: { guideFeeCents: string }) => Number(y.guideFeeCents) > 0));
     const p = full['players'][0], real = now.players.get(p.id)!, seen = observe(now.seed, now.clubs.get(mine)!, real, 2027);
     assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'year']);
     // Pé, altura, posições e jogos do ano são os da página do atleta.

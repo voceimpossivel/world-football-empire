@@ -45,6 +45,10 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await propose(targets[0], String(BigInt(targets[0].wage) * 3n / 100n));
   const [notice, tabs] = [await toast(buyer).locator('p').boundingBox(), await buyer.locator('.tabbar').boundingBox()];
   assert.ok(notice!.y + notice!.height <= tabs!.y, `o aviso cobre os atalhos: ${notice!.y + notice!.height} e ${tabs!.y}`);
+  // A proposta aparece em Propostas, com o passo em que está.
+  await buyer.goto(`${s.origin}/club/${mine}/transfers`);
+  await buyer.getByRole('button', { name: /^Propostas/ }).click();
+  await buyer.locator('.offers > li', { hasText: targets[0].name }).locator('.steps [aria-current="step"]', { hasText: 'Resposta do clube' }).waitFor();
   await buyer.setViewportSize({ width: 1280, height: 800 });
 
   // O vendedor é avisado ao entrar, não vê o salário e pede mais.
@@ -76,13 +80,15 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await seller.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
   await toast(seller).getByText(/Recusada: o atleta quer salário maior/).waitFor();
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
+  await buyer.getByRole('button', { name: /^Propostas/ }).click();
   const refused = buyer.locator('.offers > li', { hasText: targets[1].name });
   await refused.getByText('Histórico da negociação').click();
   await refused.getByText(/queria/).waitFor();
 
   // Busca: só atletas da posição, de outros clubes.
-  // "Pegar emprestado" também tem um campo Posição: este é o da busca.
-  await buyer.locator('.panel', { hasText: 'Procurar atletas' }).getByLabel('Posição', { exact: true }).selectOption({ label: 'Goleiro' });
+  // Sem proposta esperando resposta, o mercado abre na busca; a posição fica à vista.
+  await buyer.goto(`${s.origin}/club/${mine}/transfers`);
+  await buyer.getByRole('button', { name: 'GOL, Goleiro' }).click();
   const rows = buyer.locator('.panel', { hasText: 'Procurar atletas' }).locator('.market > li');
   const wanted = Number(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id JOIN players.player p ON p.id = m.player_id WHERE c.universe_id = $1 AND c.id <> $2 AND p.position = 'GK' AND m.period @> '2027-01-11'::date`, [s.u.universeId, mine]));
   // Abre em quem é do tamanho do clube, do próprio país; ampliar mostra o que cabe, e depois todos.

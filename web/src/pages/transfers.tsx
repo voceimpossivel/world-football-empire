@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, usePages, useQuery } from '../app/data.ts';
-import { POSITIONS, SCOPES, capsOf, centsOf, type Scope } from '../app/game.ts';
+import { SCOPES, capsOf, centsOf, type Scope } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
@@ -12,6 +12,7 @@ import { LoanMarket } from './borrow.tsx';
 import { PreContractDeals, PreContractTargets } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
 import { MarketCard } from './market-card.tsx';
+import { MarketTabs, PositionChips, Steps, type MarketTab } from './market-tabs.tsx';
 import { Button, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
 
 type Negotiation = Routes['getTransfers']['response']['negotiations'][number];
@@ -121,6 +122,8 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p className="offer-who"><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong> <Position code={n.player.position} full /> {t('transfers.years', { n: n.player.age })}</p>
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
+      {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} />}
+      {n.state === 'open' && !mine(n) && <p className="hint">{t('market.waitDay')}</p>}
       <History n={n} />
       {canAct && n.state === 'open' && <div className="actions">{mine(n) && (['accept', 'counter', 'reject'] as const).map(act)}{buying && act('withdraw')}</div>}
       {!doing && <Failure error={error} />}
@@ -144,7 +147,7 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
   };
 }
 
-function Targets({ means, home, clubId, universeId, canPropose, reload }: { means: Means; /** País do clube: a busca começa por ele. */ home: string; clubId: string; universeId: string; canPropose: boolean; reload: () => Promise<void> }) {
+function Targets({ means, home, clubId, universeId, canPropose, reload, talking, follow }: { means: Means; /** País do clube: a busca começa por ele. */ home: string; clubId: string; universeId: string; canPropose: boolean; /** Atletas por quem já há conversa aberta: em vez de outra proposta, o caminho até ela. */ talking: ReadonlySet<string>; follow: () => void; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
   type Position = NonNullable<Routes['getTransferTargets']['query']['position']>;
@@ -169,17 +172,17 @@ function Targets({ means, home, clubId, universeId, canPropose, reload }: { mean
       <p className="hint">{t('transfers.searchHint')}</p>
       {!worlds.data && <Failure error={worlds.error} retry={worlds.reload} />}
       <Field label={t('transfers.byName')} hint={t('transfers.byNameHint')} type="search" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-      {!byName && <Filters active={[i18n.code('position', position), countries.find((c) => c.id === country)?.name, maxAge && `${t('transfers.maxAge')}: ${maxAge}`, minLevel && `${t('transfers.minLevel')}: ${minLevel}`, caps && reach(scope)]}>
-        <Select label={t('squad.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
+      {!byName && <><PositionChips label={t('squad.position')} value={position} onChange={setPosition} />
+      <Filters active={[countries.find((c) => c.id === country)?.name, maxAge && `${t('transfers.maxAge')}: ${maxAge}`, minLevel && `${t('transfers.minLevel')}: ${minLevel}`, caps && reach(scope)]}>
         <Select label={t('universes.country')} value={country} options={[['', t('universes.allCountries')], ...countries.map((c) => [c.id, c.name] as const)]} onChange={setCountry} />
         <Select label={t('transfers.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
         {means.cash && <Select label={t('transfers.scope')} value={scope} options={SCOPES.map((x) => [x, reach(x)] as const)} onChange={setScope} />}
-      </Filters>}
+      </Filters></>}
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
-            action={canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>} />
+            action={talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)} />
         ))}</ul>
       ); }}</Loaded>
       <More list={list} />
@@ -204,28 +207,46 @@ function Window({ market: { window: w, canNegotiate } }: { market: Market }) {
   return <Notice kind="info"><p>{t(w.open ? 'transfers.windowOpen' : 'transfers.windowNext', { name: i18n.code('transfers.window', w.code), opens: i18n.day(w.opensOn), closes: i18n.day(w.closesOn) })}{!canNegotiate && ` ${t('transfers.readOnly')}`}</p></Notice>;
 }
 
+/** O que dá para gastar, dito antes de procurar. */
+function MoneyNow({ means }: { means: Means }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  if (!means.cash) return null;
+  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(means.cash)}</dd></div><div><dt>{t('market.wages')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.money(means.wages) }) : t('market.noRoom')}</dd></div></dl>;
+}
+
 export function TransfersSection({ clubId, countryId, universeId }: { clubId: string; countryId: string; universeId: string }) {
   const { i18n: { t } } = useUi(), means = useMeans(clubId);
   const open = usePages('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH);
   const closed = usePages('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH);
   const reload = async () => { await Promise.all([open.first.reload(), closed.first.reload()]); };
+  const [picked, pick] = useState<MarketTab | null>(null);
   return (
     <Loaded query={open.first}>{(market) => {
       // Conversa aberta segue a janela de quem compra, que pode ser de outro país: só propor depende da janela daqui.
       const canAct = market.canNegotiate && (market.window?.open ?? false), all = open.pages.flatMap((p) => p.negotiations);
       const waiting = all.filter(mine), others = all.filter((n) => !mine(n)), past = closed.pages.flatMap((p) => p.negotiations);
       const list = (l: Negotiation[]) => <ul className="offers">{l.map((n) => <Offer key={n.id} clubId={clubId} n={n} canAct={market.canNegotiate} reload={reload} />)}</ul>;
+      // Quem tem resposta a dar entra direto nela; os outros entram procurando.
+      const tab = picked ?? (waiting.length ? 'offers' : 'search');
       return (
         <div className="stack">
           <Window market={market} />
-          {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
-          {(others.length > 0 || open.next) && <Panel title={t('transfers.openTitle')}>{list(others)}<More list={open} /></Panel>}
-          {means.ready && <FreeAgents wages={means.wages} clubId={clubId} universeId={universeId} />}
-          <LoanMarket clubId={clubId} onDone={reload} />
-          <PreContractDeals quiet clubId={clubId} />
-          <PreContractTargets clubId={clubId} universeId={universeId} />
-          {market.window && means.ready && <Targets means={means} home={countryId} clubId={clubId} universeId={universeId} canPropose={canAct} reload={reload} />}
-          <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
+          <MoneyNow means={means} />
+          <MarketTabs tab={tab} open={pick} offers={all.length} />
+          {tab === 'search' && market.window && means.ready && <Targets means={means} home={countryId} clubId={clubId} universeId={universeId} canPropose={canAct} talking={new Set(all.filter((n) => n.role === 'buyer').map((n) => n.player.id))} follow={() => pick('offers')} reload={async () => { await reload(); pick('offers'); }} />}
+          {tab === 'free' && means.ready && <FreeAgents wages={means.wages} clubId={clubId} universeId={universeId} />}
+          {tab === 'free' && <PreContractTargets clubId={clubId} universeId={universeId} />}
+          {tab === 'loan' && <LoanMarket clubId={clubId} onDone={reload} />}
+          {tab === 'offers' && (
+            <>
+              {waiting.length > 0 && <Panel title={t('transfers.waiting')}>{list(waiting)}</Panel>}
+              {(others.length > 0 || open.next) && <Panel title={t('transfers.openTitle')}>{list(others)}<More list={open} /></Panel>}
+              {!all.length && !open.next && <Panel title={t('transfers.openTitle')}><Empty title={t('market.noOffers')}><p>{t('market.noOffersHint')}</p><div className="actions"><Button kind="primary" onClick={() => pick('search')}>{t('transfers.search')}</Button></div></Empty></Panel>}
+              <PreContractDeals quiet clubId={clubId} />
+              <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
+            </>
+          )}
         </div>
       );
     }}</Loaded>
