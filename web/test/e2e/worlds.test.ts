@@ -95,6 +95,8 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   const friend = await s.open(new URL(link).pathname, PHONE);
   await visible(friend, /recebeu um convite/);
   await shot(friend, 'convite-login');
+  // O convite abre em criar conta; este amigo já tem uma.
+  await friend.getByRole('button', { name: 'Já tenho conta' }).click();
   await s.enter(friend, 'coach1');
   await friend.getByRole('heading', { name: 'Liga da turma' }).waitFor();
   looks.push(...await audit(friend, 'convite'));

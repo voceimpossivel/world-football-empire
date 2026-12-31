@@ -2772,7 +2772,7 @@ export const es: Messages = {
   'worlds.toMatch': "Ir al próximo partido",
   'worlds.arrivedRead': 'Ya lo leí',
   'worlds.summary': 'Resumir los partidos sin personas',
-  'worlds.summaryHint': 'El tiempo avanza mucho más rápido; los partidos de las personas se juegan completos. Vale solo para este mundo.',
+  'worlds.summaryHint': 'Cada día del mundo tarda unos 7 segundos resumiendo, frente a unos 27 sin resumir (medido en pruebas; depende del ordenador del juego y de las ligas). Los partidos de las personas se juegan completos. Se puede cambiar después.',
   'worlds.others': 'Partidos sin personas',
   'worlds.summarised': 'Resumidos',
   'worlds.stoppedFor': 'El avance se detuvo: surgió un asunto que {names} debe decidir. Quien ya lo había pedido no tiene que pedirlo de nuevo.',
