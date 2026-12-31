@@ -54,8 +54,12 @@ export class LiveMatch {
   head = 0;                   // tick até onde a simulação já foi ou está indo
   last: Advance | undefined;
   mode: Mode = 'friendly';
-  /** Quantas vezes mais rápido que o tempo real. Igual para os dois lados e fixada antes do jogo. */
+  /** Quantas vezes mais rápido que o tempo real. Igual para os dois lados; só o mundo de uma pessoa a muda com o jogo andando. */
   speed = 1;
+  /** Intervalos pedidos, antes de multiplicados pela velocidade. */
+  #base = { checkpointEvery: 500, horizonTicks: 100 };
+  /** A velocidade mudou e a transmissão ainda não disse. */
+  #announce = false;
   control: [Control, Control] = ['human', 'human'];
   #o: Required<LiveOptions>;
   readonly #writes = new Map<Promise<unknown>, number>(); // comandos sendo gravados, com o tick que terão
@@ -97,9 +101,9 @@ export class LiveMatch {
       const booked = (await tx.query<{ speed: number }>('SELECT speed FROM matches.kickoff WHERE match_id = $1', [matchId])).rows[0];
       // Jogo do calendário vai até o fim mesmo sem ninguém: a história do mundo não depende de quem apareceu.
       live.mode = m.edition_id === null && !booked ? 'friendly' : 'competitive';
-      live.speed = booked?.speed ?? 1;
-      // Os mesmos intervalos em tempo real: jogo mais rápido não escreve mais vezes no banco.
-      live.#o = { ...live.#o, checkpointEvery: live.#o.checkpointEvery * live.speed, horizonTicks: live.#o.horizonTicks * live.speed };
+      const asked = (await tx.query<{ speed: number | null }>('SELECT speed FROM matches.live WHERE match_id = $1', [matchId])).rows[0]!.speed;
+      live.#base = { checkpointEvery: live.#o.checkpointEvery, horizonTicks: live.#o.horizonTicks };
+      live.#pace(asked ?? booked?.speed ?? 1);
       const sides = await tx.query<{ side: 0 | 1; human: boolean; control: Control | null }>(
         `SELECT s.side, c.control = 'human' human, (SELECT x.control FROM matches.control_change x WHERE x.match_id = $1 AND x.side = s.side ORDER BY id DESC LIMIT 1) control
          FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id CROSS JOIN (VALUES (0), (1)) s(side)
@@ -146,6 +150,19 @@ export class LiveMatch {
     }
   }
 
+  /** Os mesmos intervalos em tempo real: jogo mais rápido não escreve mais vezes no banco. */
+  #pace(speed: number): void {
+    this.speed = speed;
+    this.#o = { ...this.#o, checkpointEvery: this.#base.checkpointEvery * speed, horizonTicks: this.#base.horizonTicks * speed };
+  }
+  /** Aplica a velocidade gravada, se alguém a mudou. Devolve true quando mudou. */
+  async syncSpeed(): Promise<boolean> {
+    const speed = (await this.db.query<{ speed: number | null }>('SELECT speed FROM matches.live WHERE match_id = $1 AND owner = $2', [this.matchId, this.owner])).rows[0]?.speed;
+    if (!speed || speed === this.speed) return false;
+    await this.#run(async () => { this.#pace(speed); this.#announce = true; });
+    return true;
+  }
+
   #run<T>(work: () => Promise<T>): Promise<T> {
     const p = this.#queue.then(async () => {
       if (this.#failed) throw this.#failed;
@@ -177,7 +194,8 @@ export class LiveMatch {
   #tell(a: Advance): void {
     this.last = a;
     for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
-    this.#air.push(a, this.control);
+    this.#air.push(a, this.control, this.#announce ? this.speed : undefined);
+    this.#announce = false;
   }
 
   async #reserve(): Promise<void> {

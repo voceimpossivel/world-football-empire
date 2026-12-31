@@ -73,7 +73,8 @@ export class LiveMatches {
   }
 
   async #play(live: LiveMatch): Promise<void> {
-    const t0 = performance.now(), from = live.head, step = TICK_MS / live.speed / (this.#o.speed ?? 1);
+    const started = performance.now();
+    let t0 = started, from = live.head, step = TICK_MS / live.speed / (this.#o.speed ?? 1);
     let nextCheck = 0;
     this.#due.set(live, () => from + (performance.now() - t0) / step);
     try {
@@ -82,7 +83,9 @@ export class LiveMatches {
         if (live.failed) throw live.failed;
         // Se o processo atrasar, alcança o relógio em vez de esticar a partida.
         await live.advanceTo(from + Math.floor((performance.now() - t0) / step));
-        if (performance.now() - t0 > (this.#o.healthyMs ?? 30_000)) this.#failures.delete(live.matchId); // andou bem: a próxima falha recomeça a contagem
+        if (performance.now() - started > (this.#o.healthyMs ?? 30_000)) this.#failures.delete(live.matchId); // andou bem: a próxima falha recomeça a contagem
+        // Velocidade nova: o relógio recomeça a contar daqui, sem pular nem esperar o que já passou.
+        if (performance.now() >= nextCheck && await live.syncSpeed()) { t0 = performance.now(); from = live.head; step = TICK_MS / live.speed / (this.#o.speed ?? 1); }
         if (performance.now() >= nextCheck) { nextCheck = performance.now() + 1000; if (await live.checkAttendance()) { this.#failures.delete(live.matchId); return; } }
       }
       await live.finish();

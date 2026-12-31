@@ -66,13 +66,13 @@ export class Broadcast {
     return () => { this.#watchers.delete(w); };
   }
 
-  push(a: Advance, control: readonly [Control, Control]): void {
+  push(a: Advance, control: readonly [Control, Control], speed?: number): void {
     const fresh = this.#note(a.events);
     if (!this.#watchers.size) return;
     const frames = text(a.frames ?? []), count = a.frames?.length ?? 0, ready = new Map<Mask, Buffer>();
     for (const [w, m] of this.#watchers) {
       let b = ready.get(m);
-      if (!b) ready.set(m, b = message('play', { tick: a.tick, count, frames, control: Broadcast.#control(control), orders: fresh[m].some((e) => e.type === 'command_applied') ? this.#tactics(m) : null, events: fresh[m].map(Broadcast.#event) }, this.#id(m)));
+      if (!b) ready.set(m, b = message('play', { tick: a.tick, count, frames, control: Broadcast.#control(control), orders: fresh[m].some((e) => e.type === 'command_applied') ? this.#tactics(m) : null, events: fresh[m].map(Broadcast.#event), ...(speed && { speed }) }, this.#id(m)));
       w.send(b);
     }
   }

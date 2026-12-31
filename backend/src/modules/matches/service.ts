@@ -132,6 +132,14 @@ function conclude(db: Db, matchId: string, overdueOnly: boolean): Promise<{ hash
   });
 }
 
+/** Vezes a velocidade marcada para o jogo. Nunca mais devagar que ela: o prazo da partida foi contado com ela. */
+export async function setLiveSpeed(db: Db, matchId: string, times: 1 | 2 | 4): Promise<number> {
+  const row = (await db.query<{ speed: number }>(
+    'UPDATE matches.live l SET speed = k.speed * $2::int FROM matches.kickoff k WHERE k.match_id = l.match_id AND l.match_id = $1 RETURNING l.speed', [matchId, times])).rows[0];
+  if (!row) throw new AppError('match_not_live');
+  return row.speed;
+}
+
 export type ReplayCheck = { ok: true; hash: string } | {
   ok: false; expected: string; actual: string;
   /** wrong_engine: este motor não serve para conferir a partida; nada se conclui sobre ela. */

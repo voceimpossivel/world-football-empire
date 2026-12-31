@@ -175,6 +175,11 @@ test('terminar agora: no solo, a partida ao vivo é jogada até o fim na hora e 
   assert.equal(await stepUniverse(db, u), 'waiting');
   const match = await one<string>(db, 'SELECT match_id::text FROM matches.kickoff');
   assert.deepEqual(failure(await as('ana', 'POST', `/v1/matches/${match}/finish`)), [404, 'match_not_found'], 'de fora, a partida não existe');
+  assert.deepEqual(failure(await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })), [404, 'match_not_found']);
+  const booked = await one<number>(db, 'SELECT speed FROM matches.kickoff WHERE match_id = $1', [match]);
+  assert.deepEqual((await as('coach0', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })).body, { speed: booked * 4 });
+  assert.equal(await one(db, 'SELECT speed FROM matches.live WHERE match_id = $1', [match]), booked * 4);
+  assert.equal((await as('coach0', 'PUT', `/v1/matches/${match}/speed`, { times: 3 })).status, 400);
   assert.deepEqual((await as('coach0', 'POST', `/v1/matches/${match}/finish`)).body, { status: 'completed' });
   assert.equal(await one(db, 'SELECT status FROM matches.match WHERE id = $1', [match]), 'completed');
   assert.equal(await one(db, 'SELECT count(*)::int FROM matches.live'), 0);

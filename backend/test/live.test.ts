@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import type { Db } from '../src/platform/db.ts';
 import { inTx } from '../src/platform/db.ts';
 import { EngineSession, type EngineInput } from '../src/modules/engine/contract.ts';
-import { completeMatch, concludeNow, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
+import { completeMatch, concludeNow, setLiveSpeed, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
 import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { freshDb, seed } from './support.ts';
@@ -82,6 +82,48 @@ test('terminar agora no meio dá o mesmo placar e os mesmos lances de quem vê a
   const seen = await play(false), skipped = await play(true);
   assert.equal(skipped.match.status, 'completed');
   assert.deepEqual(skipped, seen);
+});
+
+test('acelerar no meio da partida não muda o placar nem os lances', async (t) => {
+  const play = async (times: 1 | 4) => {
+    const { db, s } = await setup(t);
+    await db.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) VALUES ($1, now(), 8, now() + interval '1 hour')`, [s.match]);
+    const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+    await live.advanceTo(1003);
+    await live.submit(order(s, 70));
+    await live.advanceTo(2000);
+    assert.equal(await setLiveSpeed(db, s.match, times), 8 * times);
+    assert.equal(await live.syncSpeed(), times !== 1);
+    assert.equal(live.speed, 8 * times);
+    await live.advanceTo(4000);
+    await live.submit(order(s, 20, 1));
+    await live.advanceTo(1e9);
+    await live.finish();
+    await live.stop();
+    await assert.rejects(setLiveSpeed(db, s.match, 2), code('match_not_live'));
+    const match = (await db.query('SELECT status, final_hash, home_score, away_score FROM matches.match')).rows[0];
+    const events = (await db.query('SELECT tick, type, side, detail FROM matches.match_event ORDER BY ordinal')).rows;
+    assert.equal((await verifyReplay(db, s.match)).ok, true);
+    return { match, events };
+  };
+  assert.deepEqual(await play(4), await play(1));
+});
+
+test('quem simula a partida percebe a velocidade nova e anda mais depressa sem pular o que já passou', async (t) => {
+  const { db, s } = await setup(t);
+  await db.query(`INSERT INTO matches.kickoff (match_id, kickoff_at, speed, deadline_at) VALUES ($1, now(), 1, now() + interval '1 hour')`, [s.match]);
+  const lives = new LiveMatches(db);
+  t.after(() => lives.stop());
+  lives.start(20);
+  const until = async (ok: () => boolean) => { for (const end = Date.now() + 15_000; !ok(); await new Promise((r) => setTimeout(r, 50))) assert.ok(Date.now() < end, 'demorou demais'); };
+  await until(() => (lives.running.get(s.match)?.head ?? 0) > 0);
+  const live = lives.running.get(s.match)!;
+  await setLiveSpeed(db, s.match, 4);
+  await until(() => live.speed === 4);
+  const head = live.head, t0 = Date.now();
+  await until(() => Date.now() - t0 >= 2000);
+  // Um segundo real são 50 ticks na velocidade 1; em dois segundos a 4x, perto de 400.
+  assert.ok(live.head - head > 200 && live.head - head < 800, String(live.head - head));
 });
 
 test('servidor morto com SIGKILL: retomada não perde ordem confirmada nem reescreve o que foi mostrado', async (t) => {
