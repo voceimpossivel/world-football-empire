@@ -2789,6 +2789,9 @@ export const ptBR = {
   'contracts.risk.noneNow': 'Nenhum deles sai no fim deste ano.',
   'loan.saves': 'O clube economiza {value} por mês na folha.',
   'transfers.worth': 'Vale {value}',
+  'academy.canReach': 'pode chegar a {low} a {high}',
+  'academy.levelNow': 'Nível {n}',
+  'academy.earns': 'Ganha {value}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

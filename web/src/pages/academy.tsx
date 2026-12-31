@@ -140,7 +140,7 @@ function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals 
 
 const OUTCOMES = ['promoted', 'not_renewed', 'released'] as const;
 /** O que a virada do ano fará com a base se ninguém decidir antes. É conta do servidor. */
-function YearEnd({ clubId, deals }: { clubId: string; deals?: Deals | undefined }) {
+function YearEnd({ clubId, deals, known }: { clubId: string; deals?: Deals | undefined; /** Nível e estimativa de cada garoto, para saber quem vale a pena. */ known: readonly Prospect[] }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getSeasonPreview', { params: { clubId } }, WORLD_REFRESH);
@@ -148,6 +148,7 @@ function YearEnd({ clubId, deals }: { clubId: string; deals?: Deals | undefined 
   const [renewing, setRenewing] = useState<string | null>(null);
   const contract = (id: string) => deals?.data.contracts.find((c) => c.player.id === id && !c.loanedFrom && c.will !== 'gone' && c.startsOn <= deals.data.currentDay);
   const asked = renewing === null ? undefined : contract(renewing);
+  const prospect = (id: string) => known.find((x) => x.p.id === id), worth = (id: string) => { const x = prospect(id); return x ? hope(x) : -1; };
   return (
     <Panel title={t('academy.yearEnd')}>
       <Loaded query={query}>{(d) => {
@@ -156,10 +157,12 @@ function YearEnd({ clubId, deals }: { clubId: string; deals?: Deals | undefined 
           <>
             <p className="hint">{t('academy.yearEndHint', { day: i18n.day(d.turnsOn) })}</p>
             {!base.length ? <p role="status">{t('academy.yearEndNone')}</p> : <div className="fates">{OUTCOMES.map((o) => {
-              const who = base.filter((p) => p.outcome === o);
+              const who = base.filter((p) => p.outcome === o).sort((a, b) => worth(b.player.id) - worth(a.player.id));
               return who.length > 0 && (
                 <details key={o} open={o === 'not_renewed' && !!deals}><summary><strong>{who.length}</strong> {t(`academy.fate.${o}`)}</summary>
-                  <ul>{who.map((p) => <li key={p.player.id}><Link to={href.player(p.player.id)}>{p.player.name}</Link><span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}. {i18n.code('preview.reason', p.reason)}{p.toCategory && p.toCategory !== p.category && `: ${i18n.code('academy.step', p.toCategory)}`}</span>{o === 'not_renewed' && contract(p.player.id) && <Button aria-label={t('contracts.renewOne', { player: p.player.name })} onClick={() => setRenewing(p.player.id)}>{t('contracts.renew')}</Button>}</li>)}</ul>
+                  <ul>{who.map((p) => <li key={p.player.id}><Link to={href.player(p.player.id)}>{p.player.name}</Link><span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}. {p.reason === 'no_human_decision' && o === 'not_renewed' ? '' : i18n.code('preview.reason', p.reason)}{p.toCategory && p.toCategory !== p.category && `: ${i18n.code('academy.step', p.toCategory)}`}</span>{o === 'not_renewed' && (() => { const x = prospect(p.player.id), e = x?.notes?.estimate, c = contract(p.player.id); return (
+                      <span className="fate-worth">{x && x.level !== null && <strong>{t('academy.levelNow', { n: Math.round(x.level) })}</strong>}{e && <span>{t('academy.canReach', { low: e.low, high: e.high })}</span>}{c && <span className="hint">{t('academy.earns', { value: i18n.money(c.wageCentsMonth) })}</span>}</span>
+                    ); })()}{o === 'not_renewed' && contract(p.player.id) && <Button aria-label={t('contracts.renewOne', { player: p.player.name })} onClick={() => setRenewing(p.player.id)}>{t('contracts.renew')}</Button>}</li>)}</ul>
                 </details>
               );
             })}</div>}
@@ -220,7 +223,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
             const list = (deals?: Deals) => <List key={shown} deals={deals} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />;
             return mine?.permissions.includes('contracts.view') ? <WithDeals clubId={club.id}>{list}</WithDeals> : list();
           })()}
-          {mine?.permissions.includes('contracts.view') && <WithDeals clubId={club.id}>{(deals) => <YearEnd clubId={club.id} deals={deals} />}</WithDeals>}
+          {mine?.permissions.includes('contracts.view') && <WithDeals clubId={club.id}>{(deals) => <YearEnd clubId={club.id} deals={deals} known={prospects(teams, notes.players)} />}</WithDeals>}
         </>}
         {tab === 'loans' && <><LoanRequests clubId={club.id} onChange={() => { relend((n) => n + 1); return reload(); }} /><LoansPanel key={lent} clubId={club.id} onChange={reload} /></>}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
