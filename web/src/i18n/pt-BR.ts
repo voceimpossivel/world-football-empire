@@ -3109,6 +3109,11 @@ export const ptBR = {
   'squad.flag.unregistered': 'Sem inscrição',
   'squad.flag.offer': 'Proposta',
   'squad.flag.ending': 'Contrato acaba',
+  'squad.flag.yellows': '{n} de {limit} amarelos',
+  'loan.line': '{matches} jogos, {minutes} min',
+  'loan.flag.not_playing': 'Não joga',
+  'loan.flag.playing_little': 'Joga pouco',
+  'loan.flag.not_improving': 'Sem evoluir',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

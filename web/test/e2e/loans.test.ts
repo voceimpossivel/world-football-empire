@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
-import { audit, toast, visible, world } from './stack.ts';
+import { audit, toast, visible, world, openCards } from './stack.ts';
 
 test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa, acompanhamento e volta', async (t) => {
   const s = await world(t, '2027-01-11', { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 22, men_u17: 20 } }), club = s.u.clubIds[0]!;
@@ -10,6 +10,7 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
   for (const [i, role] of ['owner', 'sporting_director'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
   const cash = async () => BigInt(await s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]));
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await openCards(page);
   // O melhor do sub-20 depois dos goleiros: o clube mais fraco do país o aproveitaria.
   await page.goto(`${s.origin}/club/${club}/academy`);
   await visible(page, '42 de 42 atletas');
@@ -77,6 +78,7 @@ test('empréstimo: clubes que o receberiam, valor da tela é o que sai do caixa,
 
   // Quem só lê contratos acompanha e não empresta.
   const reader = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
+  await openCards(reader);
   await reader.goto(`${s.origin}/club/${club}/contracts`);
   await visible(reader, 'Emprestados neste ano');
   looks.push(...await audit(reader, 'contratos 320'));

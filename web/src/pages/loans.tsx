@@ -1,3 +1,4 @@
+import { Fold } from '../ui/fold.tsx';
 import { useState, type ReactNode } from 'react';
 import { ApiError, type FailureCode } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
@@ -172,13 +173,15 @@ export function LoansPanel({ clubId, onChange, quiet }: { clubId: string; onChan
       <Loaded query={query}>{(d) => (!d.loans.length ? <Empty title={t('loan.none')}><p>{t('loan.noneHint')}</p></Empty> : (
         <ul className="prospects">{d.loans.map((x) => {
           return (
-            <li key={x.loanId} className="prospect">
+            <Fold key={x.loanId} name={x.player.name} head={
               <div className="prospect-who">
                 <Jersey id={x.player.id} name={x.player.name} club={x.state === 'running' ? x.host : look} keeper={x.player.position === 'GK'} />
                 <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('academy.who', { age: x.player.age, team: i18n.code('academy.step', x.category) })}</p></div>
-              </div>
+              </div>}
+              line={<><strong>{t('academy.levelNow', { n: Math.round(x.level) })}</strong><span>{x.host.name}</span><span>{t('loan.line', { matches: x.matches, minutes: i18n.number(x.minutes) })}</span></>}
+              flags={[x.injured && { kind: 'injury', text: t('squad.flag.injury') }, x.warning && { kind: 'warning', text: t(`loan.flag.${x.warning}`) }]}>
               <LoanFacts x={x} d={d} onRecall={bring} />
-            </li>
+            </Fold>
           );
         })}</ul>
       ))}</Loaded>

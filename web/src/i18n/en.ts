@@ -3110,4 +3110,9 @@ export const en: Messages = {
   'squad.flag.unregistered': 'Not registered',
   'squad.flag.offer': 'Offer',
   'squad.flag.ending': 'Contract ending',
+  'squad.flag.yellows': '{n} of {limit} yellows',
+  'loan.line': '{matches} games, {minutes} min',
+  'loan.flag.not_playing': 'Not playing',
+  'loan.flag.playing_little': 'Playing little',
+  'loan.flag.not_improving': 'Not improving',
 };

@@ -3110,4 +3110,9 @@ export const es: Messages = {
   'squad.flag.unregistered': 'Sin inscripción',
   'squad.flag.offer': 'Oferta',
   'squad.flag.ending': 'Contrato termina',
+  'squad.flag.yellows': '{n} de {limit} amarillas',
+  'loan.line': '{matches} partidos, {minutes} min',
+  'loan.flag.not_playing': 'No juega',
+  'loan.flag.playing_little': 'Juega poco',
+  'loan.flag.not_improving': 'Sin progresar',
 };
