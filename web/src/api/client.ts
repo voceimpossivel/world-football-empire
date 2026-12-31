@@ -52,6 +52,9 @@ export function sseParser(): (chunk: string) => { id: string | null; event: stri
   };
 }
 
+/** O túnel sorteado do Cloudflare segura a resposta de um GET até o fim; a de um POST ele repassa na hora. site.ts desfaz a troca. */
+export const liveMethod = (host: string | undefined): 'GET' | 'POST' => (host?.endsWith('.trycloudflare.com') ? 'POST' : 'GET');
+
 /** Sem nada por este tempo, a conexão morreu calada. A partida manda dez mensagens por segundo. */
 const SILENCE = 10_000;
 /** Uma conexão da transmissão, do começo ao fim. Termina sem erro quando a conexão acaba, com ou sem `end`. */
@@ -61,7 +64,7 @@ export async function watchMatch(o: { matchId: string; token: string | null; sin
   const signal = AbortSignal.any([o.signal, quiet.signal]);
   try {
     const res = await (o.fetch ?? fetch)(routes.watchMatch.path.replace('{matchId}', encodeURIComponent(o.matchId)), {
-      signal, credentials: 'omit', headers: { ...(o.token ? { authorization: `Bearer ${o.token}` } : {}), ...(o.since ? { 'last-event-id': o.since } : {}) },
+      method: liveMethod(globalThis.location?.hostname), signal, credentials: 'omit', headers: { ...(o.token ? { authorization: `Bearer ${o.token}` } : {}), ...(o.since ? { 'last-event-id': o.since } : {}) },
     });
     if (!res.ok || !res.body) {
       const e = failureOf(res, parsed(await res.text()));

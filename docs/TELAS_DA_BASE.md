@@ -18,6 +18,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Carreira real antes do jogo | `pages/career.tsx` | PR 135 |
 | Mentor | `pages/daily.tsx` | PR 135 |
 | Títulos na carreira real, com a fonte de cada atleta | `pages/career.tsx` | depois do PR 149 |
+| Pegar atleta emprestado de outro clube, no Mercado | `pages/borrow.tsx` | depois do PR 191 |
 | Pedidos de empréstimo de outros clubes: aviso, aceitar, recusar | `pages/loans.tsx`, `dashboard.tsx` | depois do PR 145 |
 
 ## Como é conferido

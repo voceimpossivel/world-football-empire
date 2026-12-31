@@ -1,6 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Regulation } from '../../modules/competitions/contract.ts';
-import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, ownRole, promisesOf, roleEffect, talkEffect, talksOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
+import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, ownRole, promisesOf, quarrelEffect, quarrelsOf, roleEffect, talkEffect, talksOf, unrestEffect, unrestOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
 import { candidates, FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts';
 
 /**
@@ -63,6 +63,8 @@ export interface Mood {
   total: number;
   /** As partes: fase da equipe, quanto o capitão segura dela, minutos, reação ao papel combinado, conversas e braçadeira perdida. */
   team: number; captain: number; minutes: number; role: number; talks: number; armband: number;
+  /** Queixa que dura semanas e briga recente. Só em clube de pessoa. */
+  unrest: number; row: number;
   /** Como ele se vê, o que foi combinado e a parte dos minutos que espera e que jogou nos últimos jogos em que podia jogar. */
   ownRole: OwnRole; promised: { role: SquadRole; madeOn: string; days: number } | null; expected: number; share: number; games: number;
 }
@@ -126,6 +128,9 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
        WHERE s.player_id = x.player AND o.club_id = t.club_id), 0) / 365.25::float8 years
      FROM unnest($1::bigint[], $2::bigint[]) x (team, player) JOIN clubs.team t ON t.id = x.team JOIN players.player p ON p.id = x.player`,
     [[...squads].flatMap(([t, l]) => l.map(() => t)), [...squads.values()].flatMap((l) => l.map((c) => c.playerId)), day])).rows.map((r) => [`${r.team}:${r.player}`, r]));
+  // Vestiário: só o profissional tem, e fica gravado por clube.
+  const clubOf = new Map((await db.query<{ id: string; club: string }>(`SELECT id, club_id club FROM clubs.team WHERE id = ANY($1::bigint[]) AND category = 'men_first' AND club_id IS NOT NULL`, [teamIds])).rows.map((r) => [r.id, r.club])), clubIds = [...clubOf.values()];
+  const upset = new Map((await unrestOf(db, clubIds, day)).map((x) => [`${x.clubId}:${x.playerId}`, unrestEffect(x.heat)])), quarrels = await quarrelsOf(db, clubIds, day);
   const group = new Map<string, { team: number; captain: number }>(), moods = new Map<string, Mood>(), leads = new Map<string, number>(), chiefs = new Map<string, { playerId: string; chosen: boolean; leadership: number }>();
   for (const [team, squad] of squads) {
     const games = rows.filter((r) => r.team === team).map((r): PlayedGame => {
@@ -150,7 +155,9 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
       const said = talks.filter((t) => t.teamId === team && t.playerId === c.playerId).reduce((n, t) => n + talkEffect(t.effect, t.days), 0);
       const armband = named && before?.playerId === c.playerId && named.playerId !== c.playerId ? armbandEffect(named.days) : 0;
       const asked = Math.max(-LIFE.most, Math.min(LIFE.most, role + said + armband));
-      moods.set(at, { total: round(mood + held + minutes + asked), team: mood, captain: held, minutes, role, talks: said, armband,
+      const club = clubOf.get(team), unrest = upset.get(`${club}:${c.playerId}`) ?? 0;
+      const row = Math.max(-.15, quarrels.filter((q) => q.clubId === club && (q.playerId === c.playerId || q.otherId === c.playerId)).reduce((n, q) => n + quarrelEffect(q, c.playerId), 0));
+      moods.set(at, { unrest, row, total: round(mood + held + minutes + asked + unrest + row), team: mood, captain: held, minutes, role, talks: said, armband,
         ownRole: own, promised: promise && { role: promise.role, madeOn: promise.madeOn, days: promise.days }, expected, share: p?.share ?? 0, games: p?.games ?? 0 });
     }
   }

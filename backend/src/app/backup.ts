@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { connect, type Db, type Tx } from '../platform/db.ts';
@@ -69,6 +69,22 @@ export async function backup(url: string, folder: string): Promise<Manifest> {
   }
 }
 
+const COPY = /^copia-\d{4}-\d\d-\d\dT\d{6}-\d{3}Z$/;
+
+/** Faz uma cópia nova em `root` e apaga as mais antigas que passam de `keep`. Só mexe nas pastas com o nome que ela mesma dá. */
+export async function rotate(url: string, root: string, keep = 7, now = new Date()): Promise<string> {
+  if (!Number.isInteger(keep) || keep < 1) throw new Error('quantas cópias manter: um número inteiro a partir de 1');
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  const folder = join(root, `copia-${now.toISOString().replace(/:/g, '').replace('.', '-')}`);
+  await backup(url, folder);
+  const names = (await readdir(root)).sort();
+  const old = names.filter((n) => COPY.test(n)).slice(0, -keep);
+  // Cópia interrompida (computador desligado no meio) fica como .partial.
+  const broken = names.filter((n) => n.endsWith('.partial') && COPY.test(n.slice(0, -'.partial'.length)));
+  for (const n of [...old, ...broken]) await rm(join(root, n), { recursive: true, force: true });
+  return folder;
+}
+
 /** Restaura em um banco vazio, em uma única transação, e confere tabela por tabela. */
 export async function restore(folder: string, url: string): Promise<Manifest> {
   const manifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8')) as Manifest;
@@ -89,16 +105,25 @@ export async function restore(folder: string, url: string): Promise<Manifest> {
 }
 
 if (import.meta.main) {
-  const [op, folder] = process.argv.slice(2);
+  const [op, folder, keep = '7'] = process.argv.slice(2);
   const url = process.env['WFE_DATABASE_URL'];
-  if (!url || !folder || (op !== 'create' && op !== 'restore')) {
-    console.error('uso: WFE_DATABASE_URL=... node src/app/backup.ts create|restore <pasta>');
+  if (!url || !folder || !['create', 'restore', 'auto', 'watch'].includes(op ?? '')) {
+    console.error('uso: WFE_DATABASE_URL=... node src/app/backup.ts create|restore <pasta> | auto|watch <pasta das cópias> [quantas manter]');
     process.exit(2);
   }
   try {
-    const m = op === 'create' ? await backup(url, folder) : await restore(folder, url);
-    const rows = Object.values(m.tables).reduce((n, t) => n + BigInt(t.rows), 0n);
-    console.log(`${op === 'create' ? 'cópia criada' : 'restaurado e conferido'}: ${Object.keys(m.tables).length} tabelas, ${rows} linhas`);
+    if (op === 'auto') console.log(`cópia de segurança em ${await rotate(url, folder, Number(keep))}`);
+    else if (op === 'watch') {
+      // Uma cópia a cada 24 horas enquanto o jogo fica aberto; a falha de um dia não impede a do dia seguinte.
+      for (;;) {
+        await new Promise((ok) => setTimeout(ok, 24 * 60 * 60 * 1000));
+        await rotate(url, folder, Number(keep)).then((f) => console.log(`cópia de segurança em ${f}`), (e: Error) => console.error(`${new Date().toISOString()} a cópia de segurança falhou: ${e.message}`));
+      }
+    } else {
+      const m = op === 'create' ? await backup(url, folder) : await restore(folder, url);
+      const rows = Object.values(m.tables).reduce((n, t) => n + BigInt(t.rows), 0n);
+      console.log(`${op === 'create' ? 'cópia criada' : 'restaurado e conferido'}: ${Object.keys(m.tables).length} tabelas, ${rows} linhas`);
+    }
   } catch (e) {
     console.error((e as Error).message);
     process.exit(1);
