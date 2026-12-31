@@ -2697,6 +2697,7 @@ export const ptBR = {
   'daily.pickCaptain': 'Escolher o capitão',
   'daily.captainOption': '{player}, liderança {n}',
   'daily.captainChoose': 'Escolha um atleta',
+  'fixtures.nextMark': 'próximo',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
