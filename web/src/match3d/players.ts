@@ -217,6 +217,11 @@ const FLESH = /* glsl */ `
 if ((part == 6 || (part == 0 && vRest.y > uSock)) && uHair.r >= 0.0) {
   float lit = dot(geometryNormal, directLight.direction), wrap = max(0.0, (lit + 0.42) / 1.42) - max(0.0, lit), shine = pow(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 4.0);
   reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * wrap * vec3(0.70, 0.24, 0.15) + directLight.color * diffuseColor.rgb * shine * 0.05 * max(0.0, lit + 0.3);
+  // O gramado devolvia luz verde e a pele ficava oliva: na pele a luz do ambiente chega quase sem cor,
+  // e menos a quem olha para baixo (debaixo do queixo, do nariz e da sobrancelha), o que dá volume ao rosto.
+  vec3 bounce = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.004));
+  float facing = dot(geometryNormal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  reflectedLight.indirectDiffuse = mix(bounce, vec3(dot(bounce, vec3(0.3, 0.55, 0.15))), 0.7) * diffuseColor.rgb * mix(0.68, 1.18, smoothstep(-0.55, 0.65, facing));
 }
 #endif`;
 const GLOVES = '#f3f5f7';
