@@ -2673,6 +2673,7 @@ export const en: Messages = {
   'time.watchGo': 'Watch',
   'time.teamPlaying': 'Away from the game; the team is on the pitch',
   'worlds.myMatch': 'Go to your match',
+  'time.dayWaits': 'The day turns when it ends: about {n} min left.',
   'time.watch': 'Playing now: {home} v {away}.',
   'time.played': 'Last match: {score}. See',
   'time.invite': 'Invite a friend',
