@@ -45,8 +45,22 @@ Câmbio: PTAX de 29/12/2026 (US$ 1 = R$ 5,6797; € 1 = R$ 6,0546); libra pela p
 
 Somando todas as fases, a Liga dos Campeões distribui no jogo cerca de R$ 1,5 bilhão por temporada, a Liga Europa R$ 340 milhões, a Conferência R$ 170 milhões,
 a Libertadores R$ 140 milhões e a Sul-Americana R$ 45 milhões (as da Ásia e da África somam bem menos que a Libertadores) (contas aproximadas sobre os valores das fontes, na escala). Antes, cada copa pagava cerca de 1% da
-receita de referência dos participantes. É dinheiro novo no mundo e concentrado nos clubes de torneio continental, como na vida real. O efeito em muitas
+receita de referência dos participantes. É dinheiro novo no mundo e concentrado nos clubes de torneio continental, como na vida real. O que se mediu está abaixo; o efeito em muitas
 temporadas com o motor real **não foi medido**.
+
+### Duas temporadas, com e sem a premiação real (31/12/2026)
+
+Mundo padrão (1.348 clubes), semente 1, `backend/bench/seasons.ts --real` com o motor de teste, de placar sorteado. "Sem" é o main antes do PR 213.
+
+| | 2027 sem | 2027 com | 2028 sem | 2028 com |
+|---|---|---|---|---|
+| Caixa somado (R$ bilhões) | 21,5 | 21,9 | 23,5 | 24,0 |
+| Receita somada (R$ bilhões) | 83,2 | 83,4 | 83,7 | 84,1 |
+| Clubes com contas atrasadas | 9 | 16 | 35 | 38 |
+| Gini do caixa | 0,638 | 0,640 | 0,660 | 0,658 |
+| Transferências | 1.880 | 1.905 | 1.498 | 1.562 |
+
+O efeito é pequeno e não aumenta a concentração do dinheiro. Alguns clubes que antes recebiam pela conta do jogo passam a receber menos, sobretudo nas copas em que só a final tem valor em fonte (EFL Cup, Coupe de France). É uma semente só, e a concentração de títulos **não foi medida**: com placar sorteado ela não diria nada.
 
 ## Prêmio por posição nas ligas
 

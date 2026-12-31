@@ -8,11 +8,13 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Button, Confirm, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Reach } from '../ui/reach.tsx';
+import '../ui/academy.css';
 
 type Data = Routes['getTryouts']['response'];
 type Tryout = Data['tryouts'][number];
 type Candidate = Tryout['candidates'][number];
 type Focus = Routes['holdTryout']['body']['focus'];
+type Reaching = Data['reaches'][number]['reach'];
 const FOCUS: readonly Focus[] = ['any', 'goalkeeper', 'defence', 'midfield', 'attack'];
 
 /** A peneira custa dinheiro e só se repete depois de um prazo: por isso pede confirmação. */
@@ -20,21 +22,29 @@ function Hold({ clubId, d, reload }: { clubId: string; d: Data; reload: () => Pr
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [focus, setFocus] = useState<Focus>('any'), [asking, ask] = useState(false), { busy, error, run, clear } = useAction();
+  // O usual é a regional; o preço de cada alcance vem do servidor.
+  const [picked, pick] = useState<Reaching>('regional'), at = d.reaches.find((x) => x.reach === picked)!;
   const ready = d.nextOn <= d.currentDay, close = () => { ask(false); clear(); };
   const confirm = async () => {
-    if (await run(async (call) => { try { await call('holdTryout', { params: { clubId }, body: { focus, costCents: d.costCents } }); } finally { await reload(); } })) { say(t('tryout.held')); close(); }
+    if (await run(async (call) => { try { await call('holdTryout', { params: { clubId }, body: { focus, reach: picked, costCents: at.costCents } }); } finally { await reload(); } })) { say(t('tryout.held')); close(); }
   };
   return (
     <Panel title={t('tryout.title')}>
       <p>{t('tryout.explain')}</p>
-      <dl className="facts"><div><dt>{t('tryout.cost')}</dt><dd>{i18n.money(d.costCents)}</dd></div><div><dt>{t('tryout.when')}</dt><dd>{ready ? t('tryout.today') : i18n.day(d.nextOn)}</dd></div></dl>
+      <dl className="facts"><div><dt>{t('tryout.when')}</dt><dd>{ready ? t('tryout.today') : i18n.day(d.nextOn)}</dd></div></dl>
       {!d.canScout ? <p className="hint">{t('tryout.readOnly')}</p> : ready && (
         <>
           <Select label={t('tryout.focus')} value={focus} options={FOCUS.map((f) => [f, t(`tryout.focus.${f}`)] as const)} onChange={setFocus} />
+          <fieldset className="hosts"><legend>{t('tryout.reach')}</legend>{d.reaches.map((x) => (
+            <label key={x.reach}>
+              <input type="radio" name="reach" value={x.reach} checked={picked === x.reach} onChange={() => { pick(x.reach); clear(); }} />
+              <span><span>{t(`tryout.reach.${x.reach}`)}</span><strong>{i18n.money(x.costCents)}</strong><span className="hint">{t(`tryout.reach.${x.reach}.hint`, { n: x.group })}</span></span>
+            </label>
+          ))}</fieldset>
           <div className="actions"><Button kind="primary" onClick={() => ask(true)}>{t('tryout.hold')}</Button></div>
         </>
       )}
-      {asking && <Confirm title={t('tryout.ask')} action={t('tryout.hold')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('tryout.pay', { value: i18n.price(d.costCents), focus: t(`tryout.focus.${focus}`) })}</p></Confirm>}
+      {asking && <Confirm title={t('tryout.ask')} action={t('tryout.hold')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('tryout.pay', { value: i18n.price(at.costCents), focus: t(`tryout.focus.${focus}`), reach: t(`tryout.reach.${picked}`).toLocaleLowerCase(i18n.locale) })}</p></Confirm>}
     </Panel>
   );
 }
@@ -73,13 +83,13 @@ export function TryoutsPanel({ clubId, onSigned }: { clubId: string; onSigned: (
         <div className="stack">
           <Hold clubId={clubId} d={d} reload={query.reload} />
           {last && (
-            <Panel title={t('tryout.of', { day: i18n.day(last.heldOn) })} aside={<p className="hint">{t(`tryout.focus.${last.focus}`)}</p>}>
+            <Panel title={t('tryout.of', { day: i18n.day(last.heldOn) })} aside={<p className="hint">{t(`tryout.focus.${last.focus}`)}, {t(`tryout.reach.${last.reach}`).toLocaleLowerCase(i18n.locale)}</p>}>
               <p className="hint">{t('tryout.guess')}</p>
               <p role="status">{d.currentDay > last.closesOn ? t('tryout.closed') : last.signsLeft === 0 ? t('tryout.full') : t('tryout.left', { n: last.signsLeft, day: i18n.day(last.closesOn) })}</p>
               <Boys clubId={clubId} x={last} canScout={d.canScout} today={d.currentDay} reload={reload} />
             </Panel>
           )}
-          {older.length > 0 && <Panel title={t('tryout.older')}>{older.map((x) => <details key={x.id}><summary>{t('tryout.olderOne', { day: i18n.day(x.heldOn), focus: t(`tryout.focus.${x.focus}`), n: x.candidates.filter((c) => c.playerId).length })}</summary><Boys clubId={clubId} x={x} canScout={false} today={d.currentDay} reload={reload} /></details>)}</Panel>}
+          {older.length > 0 && <Panel title={t('tryout.older')}>{older.map((x) => <details key={x.id}><summary>{t('tryout.olderOne', { day: i18n.day(x.heldOn), focus: `${t(`tryout.focus.${x.focus}`)}, ${t(`tryout.reach.${x.reach}`).toLocaleLowerCase(i18n.locale)}`, n: x.candidates.filter((c) => c.playerId).length })}</summary><Boys clubId={clubId} x={x} canScout={false} today={d.currentDay} reload={reload} /></details>)}</Panel>}
         </div>
       );
     }}</Loaded>

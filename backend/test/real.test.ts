@@ -329,6 +329,14 @@ test('setor sem posição exata vai para onde falta gente; quem tem posição n�
   assert.deepEqual(placeSquad([p('?'), p('FW')]), ['GK', 'RW']);
 });
 
+test('contratos: os destaques reais não saem de graça na primeira virada', () => {
+  for (const name of ['Palmeiras', 'Flamengo']) {
+    const club = plan.clubs.findIndex((c) => c.name === name);
+    const top = pros(club).filter((p) => p.origin === 'public').sort((a, b) => Number(b.contract.wageCents - a.contract.wageCents)).slice(0, 14);
+    for (const p of top) if (2027 - Number(p.birthDate.slice(0, 4)) <= 31) assert.ok(p.contract.until >= '2029-01-01', `${name}: ${p.fullName} até ${p.contract.until}`);
+  }
+});
+
 test('atleta inventado de clube real não chega ao nível dos melhores do mundo', () => {
   const best = (a: object): number => Object.entries(a).filter(([k]) => k !== 'goalkeeping').map(([, x]) => x as number).sort((x, y) => y - x).slice(0, 6).reduce((n, x) => n + x, 0) / 6;
   const field = plan.players.filter((p) => p.category === 'men_first' && p.position !== 'GK'), top = (real: boolean): number[] => field.filter((p) => (p.origin === 'public') === real).map((p) => best(p.attributes)).sort((a, b) => b - a);
