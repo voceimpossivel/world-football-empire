@@ -74,7 +74,7 @@ export function useUniverseName(): (u: { id: string; name: string }) => string {
   return (u) => mine?.find((w) => w.universeId === u.id)?.name ?? u.name;
 }
 
-const SECTION = { offer: 'transfers', counter: 'transfers', stake: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers', sold: 'transfers' } as const;
+const SECTION = { offer: 'transfers', counter: 'transfers', stake: 'transfers', loan: 'contracts', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers', sold: 'transfers' } as const;
 const ROOM: Partial<Record<Item['kind'], string>> = { raise: '#aumentos', wants_out: '#vestiario', quarrel: '#vestiario' };
 /** O que ainda pede resposta; o resto já aconteceu e só se lê. */
 const WAITING: ReadonlySet<string> = new Set(['offer', 'counter', 'stake', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'contract', 'window']);
