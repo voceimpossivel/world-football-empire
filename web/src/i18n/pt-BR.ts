@@ -1636,6 +1636,8 @@ export const ptBR = {
   'finance.debtHint': 'Empréstimos, acordo e contas em atraso.',
   'finance.payroll': 'Folha usada',
   'finance.payrollHint': 'Do que o clube sustenta por mês.',
+  'dash.autoRenew': 'Para completar o elenco mínimo, em {day} o clube renova sozinho, com salário novo: {names}.',
+  'dash.autoRenewGo': 'Decidir antes',
   'dash.ending': '{club}: se ninguém renovar, saem sem custo em {day}: {names}.',
   'dash.more': 'mais {n}',
   'dash.endingSee': 'Ver contratos',
@@ -1803,6 +1805,8 @@ export const ptBR = {
   'stadium.work.size': 'Mais {n} lugares, {total} no total',
   'stadium.work.until': 'Pronta em {day}, com {closed} lugares fechados até lá.',
   'stadium.work.gain': 'Rende cerca de {value} a mais por ano, já com a manutenção nova. É estimativa.',
+  'stadium.work.payback': 'Se paga em cerca de {n} anos.',
+  'stadium.work.neverPays': 'Não se paga em {n} anos com o público de hoje.',
   'stadium.work.noGain': 'A torcida do clube hoje não enche esses lugares: a obra não traria mais renda.',
   'stadium.work.start': 'Começar a obra',
   'stadium.work.noMoney': 'O clube não tem esse dinheiro em caixa.',
@@ -2799,6 +2803,11 @@ export const ptBR = {
   'contracts.risk.later': 'Ainda com contrato depois deste ano: {n}',
   'contracts.risk.talk': 'Conversar no Dia a dia',
   'contracts.risk.plusHesitant': 'O grupo soma quem recusa e quem está em dúvida ({n} em dúvida).',
+  'daily.groupSad': '{n} dos {total} estão abatidos.',
+  'daily.groupWhy': 'O que mais pesa no grupo: {why}.',
+  'transfers.openCard': 'Ver a ficha de {player}',
+  'daily.groupDo': 'O que ajuda: vencer, dar minutos a quem espera jogar e usar as conversas da semana (no botão Cuidar) com os mais importantes.',
+  'daily.ownWhy': 'Também pesa: {why}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

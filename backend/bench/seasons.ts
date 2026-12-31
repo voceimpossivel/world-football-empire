@@ -68,7 +68,7 @@ async function save(last: number): Promise<void> {
       FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= make_date($2, 12, 31) ORDER BY effective_on DESC LIMIT 1) h
     WHERE p.universe_id = $1 AND $2 - extract(year FROM p.birth_date) BETWEEN 23 AND 30 AND (p.retired_on IS NULL OR p.retired_on > make_date($2, 12, 31))`, [u, last])).rows[0] });
   const size = (await db.query<{ n: string }>('SELECT pg_database_size(current_database()) n')).rows[0]!.n;
-  writeFileSync(out, JSON.stringify({ seed, config: process.argv.includes('--real') ? 'real' : config, error, clock, prime, goals, champions, report: await report(db, u, first, last), databaseMb: Math.round(Number(size) / 2 ** 20) }, null, 1));
+  writeFileSync(out, JSON.stringify({ seed, config: process.argv.includes('--real') ? 'real' : config, error, clock, prime, goals, champions, works: (await db.query("SELECT w.kind, t.division, count(*)::int n, sum(w.cost_cents)::text cents FROM infrastructure.work w LEFT JOIN LATERAL (SELECT k.tier division FROM clubs.team x JOIN competitions.entry y ON y.team_id = x.id JOIN competitions.edition d ON d.id = y.edition_id JOIN competitions.competition k ON k.id = d.competition_id WHERE x.club_id = w.club_id AND x.category = 'men_first' AND k.tier IS NOT NULL ORDER BY d.id DESC LIMIT 1) t ON true WHERE w.universe_id = $1 GROUP BY 1, 2 ORDER BY 1, 2", [u])).rows, report: await report(db, u, first, last), databaseMb: Math.round(Number(size) / 2 ** 20) }, null, 1));
 }
 
 try {

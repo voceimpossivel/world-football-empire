@@ -71,6 +71,12 @@ export async function clubGames(db: Db | Tx, universeId: string, clubIds: string
   return new Map(rows.map(({ clubId, ...game }) => [clubId, game]));
 }
 
+/** Jogo marcado durante o avanço (o mata-mata sorteado no meio dele) pode cair antes do dia pedido: o mundo não passa por cima. */
+const playsToday = async (db: Db | Tx, universeId: string, clubIds: string[]): Promise<boolean> =>
+  (await db.query(
+    `SELECT 1 FROM world.universe u JOIN calendar.fixture f ON f.universe_id = u.id AND f.world_day = u.current_day JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) AND t.category = 'men_first'
+     LEFT JOIN matches.match m ON m.fixture_id = f.id WHERE u.id = $1 AND t.club_id = ANY($2::bigint[]) AND m.status IS DISTINCT FROM 'completed' LIMIT 1`, [universeId, clubIds])).rows.length > 0;
+
 const owned = async (db: Db | Tx, universeId: string): Promise<string[]> =>
   (await db.query<{ club: string }>(`SELECT club_id club FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner'`, [universeId])).rows.map((r) => r.club);
 
@@ -98,9 +104,9 @@ export async function haltOnNews(db: Db, u: Pick<UniverseClock, 'id'>): Promise<
     if (!(await lockWorld(tx, u.id)) || !(await paceOf(tx, [u.id])).get(u.id)?.goingTo) return;
     const w = await watchOf(tx, u.id);
     if (!w?.wentFrom) return;
-    const seen = new Set(w.seen), fresh = (await happenings(tx, u.id, await owned(tx, u.id), w.wentFrom, true)).filter((h) => !seen.has(h.key));
+    const clubs = await owned(tx, u.id), seen = new Set(w.seen), fresh = (await happenings(tx, u.id, clubs, w.wentFrom, true)).filter((h) => !seen.has(h.key));
     // Nas férias não há escalação a refazer: a lesão de clube sem jogo por perto espera o resumo da chegada.
     const playing = fresh.some((h) => h.kind === 'injury') ? await withMatchAhead(tx, u.id, fresh.map((h) => h.clubId)) : null;
-    if (fresh.some((h) => h.kind !== 'injury' || playing!.has(h.clubId))) await haltWorld(tx, u.id);
+    if (fresh.some((h) => h.kind !== 'injury' || playing!.has(h.clubId)) || await playsToday(tx, u.id, clubs)) await haltWorld(tx, u.id);
   });
 }
