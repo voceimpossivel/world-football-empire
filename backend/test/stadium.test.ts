@@ -10,7 +10,7 @@ import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
-import { aiPercent, appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
+import { aiPercent, appealOf, decisive, DEMAND, attendance, gateMoney, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
@@ -295,6 +295,10 @@ test('regras: a divisão de costume não muda nada; premium e camarote rendem at
   assert.ok(attendance(gate(club(40, 20_000, { sectors: { popular: 600, premium: 80, box: 20 } }))) > attendance(gate(club(40, 20_000))));
   assert.equal(gateMoney(gate(club(60, 20_000, { services: 2 }))), Math.round(gateMoney(gate(club(60, 20_000))) * 1.2));
   assert.ok(stadiumUpkeep(club(60, 20_000, { synthetic: true })) < stadiumUpkeep(club(60, 20_000)));
+  // Clube pequeno com casa grande: a reserva do tapete para em 3% da receita.
+  const small = club(10, 20_000, { synthetic: true });
+  const care = stadiumUpkeep(club(10, 20_000)) * .85;
+  assert.ok(Math.abs(stadiumUpkeep(small) - care - referenceRevenue(small) * .03) < 1e-6);
 });
 
 test('regras: nova divisão ocupa o mesmo espaço, custa pelo que entra e fecha o que sai', () => {
