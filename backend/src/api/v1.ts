@@ -702,6 +702,24 @@ export const NewTalk = z.strictObject({ topic: z.enum(TOPICS) });
 export const NewMentor = z.strictObject({ mentorId: id.nullable() });
 export const NewCaptain = z.strictObject({ playerId: id });
 const talkResult = { topic: z.enum(TOPICS), reaction: z.enum(['good', 'neutral', 'bad']), reason: z.enum(['fits', 'not_now', 'too_low', 'going_well', 'bad_day']) };
+/** O que mudou no elenco desde ontem, e por quê. Condição, moral e nota: antes é o retrato de ontem à noite. */
+const change = z.strictObject({ before: z.number(), now: z.number() });
+export const DayReport = z.strictObject({
+  teamId: id, currentDay: day, since: day,
+  // false: não há retrato de ontem (primeiro dia do mundo ou da equipe); vêm só o jogo e a evolução.
+  compared: z.boolean(),
+  match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),
+  players: z.array(z.strictObject({
+    playerId: id, name: z.string(), position: z.string(), condition: change.nullable(),
+    // why: quanto cada parte da moral mudou desde ontem, da que mais mexeu à que menos mexeu.
+    morale: change.extend({ why: z.array(z.strictObject({ code: z.enum(['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row']), change: z.number() })) }).nullable(),
+    injury: z.enum(['new', 'back']).nullable(),
+    hurt: z.strictObject({ type: z.enum(['muscle_strain', 'bruise', 'ankle_sprain', 'tendon_overload', 'back_pain', 'knee_ligament', 'fracture', 'head_knock']), severity: z.enum(['mild', 'moderate', 'severe', 'long_term']), expectedFrom: day, expectedTo: day }).nullable(),
+    // O último jogo, se foi ontem: condition e morale são as de quando entrou em campo.
+    match: z.strictObject({ starter: z.boolean(), minutes: z.int().min(0), goals: z.int().min(0), assists: z.int().min(0), rating: z.number().nullable(), condition: z.number().nullable(), morale: z.number().nullable() }).nullable(),
+    gained: z.array(z.strictObject({ attribute: z.string(), delta: z.int() })),
+  })),
+});
 /** O dia a dia de uma equipe. Datas nextOn e nextChangeOn nulas: pode hoje. canLead: papel, conversa e capitão; canTrain: plano individual. */
 export const SquadLife = z.strictObject({
   ...teamRef, currentDay: day, canLead: z.boolean(), canTrain: z.boolean(),
@@ -870,6 +888,7 @@ export const routes = {
   putLineup: route('PUT', '/v1/teams/{teamId}/lineup', 200, TeamParams, NewLineup, Lineup),
   getTraining: route('GET', '/v1/teams/{teamId}/training', 200, TeamParams, null, Training),
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),
+  getDayReport: route('GET', '/v1/teams/{teamId}/day-report', 200, TeamParams, null, DayReport),
   getSquadLife: route('GET', '/v1/teams/{teamId}/squad-life', 200, TeamParams, null, SquadLife),
   putAthleteTraining: route('PUT', '/v1/teams/{teamId}/players/{playerId}/training', 200, TeamPlayerParams, NewAthleteTraining, SquadLife),
   putSquadRole: route('PUT', '/v1/teams/{teamId}/players/{playerId}/role', 200, TeamPlayerParams, NewSquadRole, SquadLife),

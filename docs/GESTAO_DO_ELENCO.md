@@ -82,3 +82,7 @@ Migrações 0090 a 0099 são desta frente.
 - `test/crew.test.ts`: contratação e saída, candidatos estáveis no mês, e dois mundos iguais, um com comissão.
 - `test/player-stats.test.ts`: conta da nota, soma dos gols igual ao placar, a migração refazendo o mesmo pela súmula.
 - Medidores em `backend/bench`: `squad-lab` (condição, lesões, moral e evolução por idade), `manage-lab` (uma pessoa cuidando), `mood-lab` (moral da equipe) e `career-lab` (muitos anos, com motor de mentira).
+
+## Boletim do dia (31/12/2026)
+
+`GET /v1/teams/{teamId}/day-report` e o quadro "Desde ontem no elenco" (início e página do clube) mostram quem cansou ou recuperou, quem mudou de ânimo e por quê, quem se machucou ou voltou, como cada um entrou no jogo de ontem e quem evoluiu. Antes de o dia fechar, o servidor guarda um retrato do elenco de cada clube de pessoa (`squad.day_note`, migração 0095, só os últimos sete dias). Condição e moral só aparecem quando mudam 3 pontos ou mais; esse limite é escolha nossa. A comparação é entre uma manhã e a outra: o que a pessoa mudou no próprio dia anterior (conversa, papel) já está nos dois retratos e não aparece.

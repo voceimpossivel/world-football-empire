@@ -9,6 +9,7 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
+import { DayNews } from './day-report.tsx';
 import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
@@ -165,6 +166,7 @@ export function HomePage() {
       </div>
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
+      {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <Fragment key={c.id}><LoanAsks club={c} /><EndingContracts club={c} /></Fragment>)}
       {clubs.map((c) => <ClubMenu key={c.id} club={c} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
