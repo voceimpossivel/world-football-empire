@@ -2649,7 +2649,6 @@ export const en: Messages = {
   'ops.action.worlds.close': "Closed the world",
   'loan.requests': 'Loan requests',
   'loan.wants': 'They want the player from {from} to {to}.',
-  'loan.hostPays': 'They pay {value} a month of the wage.',
   'loan.answerBy': 'Answer by {day}.',
   'loan.accept': 'Accept',
   'loan.decline': 'Decline',
@@ -2771,7 +2770,7 @@ export const en: Messages = {
   'contracts.risk.title': 'Renewals at risk ({n})',
   'contracts.risk.refuses': 'Will not renew',
   'contracts.risk.hesitant': 'Unsure about renewing',
-  'contracts.risk.now': 'Contract ends this year',
+  'contracts.risk.now': 'Ending this year: {n}',
   'contracts.risk.later': 'Still under contract after this year: {n}',
   'contracts.risk.talk': 'Talk in Day to day',
   'contracts.risk.plusHesitant': 'This includes those still unsure ({n}).',
@@ -2780,4 +2779,6 @@ export const en: Messages = {
   'transfers.openCard': 'See {player}’s card',
   'daily.groupDo': 'What helps: winning, giving minutes to those who expect to play, and using this week’s talks (the Care button) with key players.',
   'daily.ownWhy': 'Also weighs: {why}.',
+  'contracts.risk.noneNow': 'None of them leaves at the end of this year.',
+  'loan.saves': 'The club saves {value} a month on wages.',
 };

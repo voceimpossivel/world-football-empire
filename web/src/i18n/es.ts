@@ -2649,7 +2649,6 @@ export const es: Messages = {
   'ops.action.worlds.close': "Cerró el mundo",
   'loan.requests': 'Pedidos de cesión',
   'loan.wants': 'Quieren al jugador del {from} al {to}.',
-  'loan.hostPays': 'Ellos pagan {value} al mes del salario.',
   'loan.answerBy': 'Tienes hasta el {day} para responder.',
   'loan.accept': 'Aceptar',
   'loan.decline': 'Rechazar',
@@ -2771,7 +2770,7 @@ export const es: Messages = {
   'contracts.risk.title': 'Renovaciones en riesgo ({n})',
   'contracts.risk.refuses': 'No quiere renovar',
   'contracts.risk.hesitant': 'Duda en renovar',
-  'contracts.risk.now': 'El contrato acaba este año',
+  'contracts.risk.now': 'Acaban este año: {n}',
   'contracts.risk.later': 'Con contrato después de este año: {n}',
   'contracts.risk.talk': 'Hablar en el Día a día',
   'contracts.risk.plusHesitant': 'El grupo incluye a los que dudan ({n}).',
@@ -2780,4 +2779,6 @@ export const es: Messages = {
   'transfers.openCard': 'Ver la ficha de {player}',
   'daily.groupDo': 'Lo que ayuda: ganar, dar minutos a quien espera jugar y usar las charlas de la semana (botón Cuidar) con los más importantes.',
   'daily.ownWhy': 'También pesa: {why}.',
+  'contracts.risk.noneNow': 'Ninguno de ellos se va al final de este año.',
+  'loan.saves': 'El club ahorra {value} al mes en salarios.',
 };
