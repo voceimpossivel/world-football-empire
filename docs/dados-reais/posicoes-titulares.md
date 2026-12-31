@@ -42,6 +42,15 @@ Só entrou o fato cuja página foi aberta e o confirma; o texto das notícias te
 | Marcelo Ajul | Sport | zagueiro | https://portaldeprefeitura.com.br/esportes/sport-renova-marcelo-ajul-ate-2028/629614/ |
 | Caio Suassuna | Bahia | centroavante | https://www.correio24horas.com.br/esportes/bahia-empresta-artilheiro-da-base-para-clube-que-luta-contra-o-rebaixamento-na-serie-b-0926 |
 | Zé Vitor | Vitória | volante | https://www.correio24horas.com.br/esportes/vitoria-oficializa-contratacao-de-ze-vitor-volante-destaque-da-portuguesa-0326 |
+| Janderson | Vila Nova | ponta esquerda | https://www.oliberal.com/esportes/remo/apos-conquistar-acesso-a-serie-a-com-o-remo-atacante-vai-jogar-a-serie-b-pelo-vila-nova-go-1.1066540 |
+| Léo Maia | CRB | lateral direito | https://www.tnh1.com.br/noticia/nid/crb-apresenta-os-laterais-leo-maia-e-rai-lopes-no-ct-ninho-do-galo/ |
+| Saymom | CRB | ponta | https://www.tnh1.com.br/noticia/nid/crb-acerta-com-mais-um-no-pacotao-de-reforcos-e-afasta-possibilidade-de-saidas/ |
+| Miguel Carvalho | Chapecoense | meia | https://www.itatiaia.com.br/esportes/futebol/futebol-nacional/futebol-do-sul/chapecoense/campeao-pela-espanha-e-anunciado-como-reforco-de-clube-da-serie-a/ |
+| Tomás Roco | Fortaleza | ponta | https://diariodonordeste.verdesmares.com.br/jogada/fortaleza-pode-ter-ate-seis-novidades-contra-o-horizonte-para-ampliar-opcoes-de-carpini-1.3735620 |
+| Caio Wesley | Fortaleza | centroavante | https://diariodonordeste.verdesmares.com.br/jogada/fortaleza-pode-ter-ate-seis-novidades-contra-o-horizonte-para-ampliar-opcoes-de-carpini-1.3735620 |
+| Wallisson | Mirassol | volante | https://www.umdoisesportes.com.br/coritiba/coritiba-vende-volante-wallisson-mirassol/ |
+| Alencar | Ferroviária | volante | https://en.wikipedia.org/wiki/Alencar_(footballer,_born_2002) |
+| Matheus Araújo | Ceará | meia | https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/vladimir-marques/matheus-araujo-e-uma-grata-surpresa-no-ceara-pode-ser-util-mas-a-concorrencia-e-pesada-1.3736712 |
 
 ## Saídas vistas na mesma busca
 

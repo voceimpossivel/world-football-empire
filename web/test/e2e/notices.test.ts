@@ -73,7 +73,8 @@ test('aviso com o jogo fechado: liga e desliga o aparelho no servidor', async (t
   for (let i = 0; i < 50 && (await devices()) !== 1; i++) await page.waitForTimeout(100);
   assert.equal(await devices(), 1);
   await page.reload();
-  assert.ok(await box.isChecked(), 'continua ligado neste aparelho');
+  // Quem diz se está ligado é o navegador, e a resposta chega depois de a tela aparecer.
+  await box.and(page.locator(':checked')).waitFor();
   assert.deepEqual(await audit(page, 'aviso ligado'), []);
   await box.click();
   for (let i = 0; i < 50 && (await devices()) !== 0; i++) await page.waitForTimeout(100);
