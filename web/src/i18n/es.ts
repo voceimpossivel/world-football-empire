@@ -2554,6 +2554,7 @@ export const es: Messages = {
   'ask.sentTitle': 'Pedidos que hiciste',
   'ask.waiting': 'Esperando respuesta hasta el {day}.',
   'ask.declined': 'Rechazado.',
+  'ask.expired': 'Venció sin respuesta el {day}.',
   'error.why.declined': 'El dueño ya rechazó este pedido.',
   'error.why.already_asked': 'Otro club ya pidió a este jugador.',
   'error.why.asking_limit': 'Ya tienes demasiados pedidos esperando respuesta.',

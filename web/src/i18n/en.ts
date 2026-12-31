@@ -2554,6 +2554,7 @@ export const en: Messages = {
   'ask.sentTitle': 'Requests you made',
   'ask.waiting': 'Waiting for an answer until {day}.',
   'ask.declined': 'Declined.',
+  'ask.expired': 'Expired without an answer on {day}.',
   'error.why.declined': 'The owner already declined this request.',
   'error.why.already_asked': 'Another club has already asked for this player.',
   'error.why.asking_limit': 'You already have too many requests waiting.',

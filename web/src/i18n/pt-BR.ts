@@ -2553,6 +2553,7 @@ export const ptBR = {
   'ask.sentTitle': 'Pedidos que você fez',
   'ask.waiting': 'Aguardando resposta até {day}.',
   'ask.declined': 'Recusado.',
+  'ask.expired': 'Venceu sem resposta em {day}.',
   'error.why.declined': 'O dono já recusou esse pedido.',
   'error.why.already_asked': 'Outro clube já pediu esse atleta.',
   'error.why.asking_limit': 'Você já tem pedidos demais esperando resposta.',

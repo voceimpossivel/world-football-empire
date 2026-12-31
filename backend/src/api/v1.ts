@@ -800,7 +800,7 @@ const offered = z.strictObject({
 export const LoanMarket = z.strictObject({
   currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
   athletes: z.array(offered),
-  // De clubes de outras pessoas: pedir é askLoan, e nada muda até o dono aceitar. asked: os seus pedidos à espera e os recusados.
+  // De clubes de outras pessoas: pedir é askLoan, e nada muda até o dono aceitar. asked: os seus pedidos à espera, os recusados e os vencidos (answerUntil antes de currentDay).
   askable: z.array(offered),
   asked: z.array(z.strictObject({ requestId: id, player: person, owner: namedClub, askedOn: day, answerUntil: day, declined: z.boolean() })),
 });
