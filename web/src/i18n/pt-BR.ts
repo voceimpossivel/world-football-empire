@@ -2730,6 +2730,7 @@ export const ptBR = {
   'worlds.arrivedRead': 'Já li',
   'worlds.summary': 'Resumir os jogos sem pessoas',
   'worlds.summaryHint': 'O tempo anda bem mais rápido; os seus jogos continuam jogados por inteiro. Vale só para este mundo e não muda depois.',
+  'worlds.stoppedFor': 'O avanço parou porque surgiu um assunto para {names} decidir. Peçam de novo para seguir.',
   'worlds.seasonOver': 'A temporada do seu clube acabou. A próxima começa em {day}.',
   'worlds.toPreseason': 'Ir até a pré-temporada',
   'preseason.title': 'Antes de ir até {day}',

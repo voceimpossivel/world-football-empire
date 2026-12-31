@@ -460,3 +460,21 @@ test('entre amigos, a partida de quem saiu e que ninguém vê termina sem espera
   await stepUniverse(db, u);
   assert.notEqual(await today(db, u), before, 'o dia virou');
 });
+
+test('quando o avanço para pelo assunto de um, os outros sabem de quem é', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, u);
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, w.current_day FROM contracts.contract c JOIN world.universe w ON w.id = c.universe_id WHERE c.club_id = $1 LIMIT 1`, [clubs[0]]);
+  await haltOnNews(db, { id: u });
+  const ana = await of('ana'), host = await of('coach0');
+  assert.equal(host.goingTo, null);
+  assert.deepEqual(ana.stoppedFor, [], 'o assunto é dela: o resumo já conta');
+  assert.deepEqual(host.stoppedFor, [host.members.find((m: { you: boolean }) => !m.you).handle]);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  assert.deepEqual((await of('coach0')).stoppedFor, [], 'novo pedido esquece');
+});
