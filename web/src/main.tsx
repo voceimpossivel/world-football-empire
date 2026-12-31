@@ -1,3 +1,4 @@
+import { dropOldSignUp } from './app/signup.ts';
 import { Component, StrictMode, Suspense, use, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/archivo/wdth.css';
@@ -12,6 +13,7 @@ import { Button, Notice } from './ui/kit.tsx';
 
 applyPrefs(loadPrefs());
 // O token do e-mail sai do endereço antes de qualquer outra coisa.
+dropOldSignUp();
 const arrival = readEmailReturn(location.hash);
 if (arrival) history.replaceState(null, '', location.pathname);
 

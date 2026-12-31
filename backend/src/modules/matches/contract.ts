@@ -1,5 +1,5 @@
 export { submitCommand, completeMatch, concludeOverdue, concludeNow, setLiveSpeed, verifyReplay, type CommandInput } from './service.ts';
-export { attendanceOf, recordAttendance, type Crowd } from './attendance.ts';
+export { attendanceOf, gateOfMatch, recentSectors, recordAttendance, recordGates, type Crowd, type GateReport } from './attendance.ts';
 export { matchView, matchesOfFixtures, scorelessByEdition, type MatchView, type MatchSummary } from './read.ts';
 export {
   FORMATIONS, forgetLineups, openingOrders, preferredLineups, savePreferred,

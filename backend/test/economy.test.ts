@@ -80,14 +80,17 @@ test('temporada curta: bilheteria, meses e prêmios, repetidos sem efeito, em do
   assert.deepEqual(await ledger(db, b.universeId), after);
   await conserved(db);
 
-  // Público: um registro por jogo, dentro da capacidade, e a receita é público vezes um preço inteiro.
-  const gates = await rows<{ capacity: number; stadium: number; spectators: number; cents: string }>(db, `SELECT x.capacity, c.stadium_capacity stadium, x.spectators, e.amount_cents::text cents
-    FROM matches.attendance x JOIN matches.match m ON m.id = x.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team h ON h.id = f.home_team_id JOIN clubs.club c ON c.id = h.club_id
+  // Público: um registro por jogo, dentro da capacidade. A receita é a do borderô: cadeira a preço inteiro, e a média muda com a mistura de setores.
+  const gates = await rows<{ capacity: number; stadium: number; spectators: number; cents: string; price: string; booked: string }>(db, `SELECT x.capacity, c.stadium_capacity stadium, x.spectators, e.amount_cents::text cents, g.price_cents::text price, g.revenue_cents::text booked
+    FROM matches.attendance x JOIN matches.gate_report g ON g.match_id = x.match_id JOIN matches.match m ON m.id = x.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team h ON h.id = f.home_team_id JOIN clubs.club c ON c.id = h.club_id
     JOIN finance.transaction t ON t.club_id = c.id AND t.idempotency_key = 'gate:' || m.id JOIN finance.entry e ON e.transaction_id = t.id AND e.amount_cents > 0`);
   assert.equal(gates.length, 2 * 4 * 12);
   for (const g of gates) {
     assert.ok(g.spectators > 0 && g.spectators <= g.capacity && g.capacity === g.stadium);
-    assert.equal(BigInt(g.cents) % (BigInt(g.spectators) * 100n), 0n);
+    assert.equal(g.cents, g.booked);
+    assert.equal(BigInt(g.price) % 100n, 0n);
+    const mix = Number(g.cents) / (g.spectators * Number(g.price));
+    assert.ok(mix > .7 && mix < 1.8, `ingresso médio sobre a cadeira: ${mix}`);
   }
   assert.ok(new Set(gates.map((g) => g.spectators)).size > 40, 'o público varia');
   // Prêmios: um por clube de cada liga encerrada, maior para quem terminou na frente.

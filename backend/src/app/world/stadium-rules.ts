@@ -154,6 +154,15 @@ export const newPitch = (capacity: number, surface: 'grass' | 'synthetic', marke
   ({ ...PLAIN, kind: 'pitch', surface, closed: true, days: STADIUM.pitch[surface].days, costCents: price((STADIUM.pitch[surface].fixed + capacity * STADIUM.pitch[surface].seat) * market) });
 export const betterDrainage = (capacity: number, level: number, market: number): Evolution | null => (level >= STADIUM.drainageLevels ? null
   : { ...PLAIN, kind: 'drainage', level: level + 1, closed: true, days: STADIUM.drainage.days, costCents: price((STADIUM.drainage.fixed + capacity * STADIUM.drainage.seat) * market) });
+/**
+ * Quanto o clube deixa de arrecadar até a obra ficar pronta, em reais: os jogos em casa do período, com menos lugares ou, de estádio fechado,
+ * levados a outra casa da cidade, onde nem todos vão e o dono fica com o aluguel.
+ */
+export function worksLoss(c: ClubEconomy, e: Evolution, homeGames: number): number {
+  const gate = (x: ClubEconomy): number => gateMoney({ home: x, awayReputation: x.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 });
+  const lost = e.closed ? gate(c) * (1 - STADIUM.follow.city * (1 - STADIUM.rentPermille / 1000)) : Math.max(0, gate(c) - gate({ ...c, capacity: (c.capacity ?? 0) - e.closedSeats }));
+  return lost * homeGames * e.days / 365;
+}
 /** Quanto a obra pronta rende por ano, em reais. A drenagem não rende: evita campo alagado. */
 export function evolutionReturn(c: ClubEconomy, e: Evolution, homeGames: number): number {
   if (e.kind === 'drainage') return 0;

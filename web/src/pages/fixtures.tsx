@@ -24,19 +24,23 @@ export function Score({ match }: { match: Fixture['match'] }) {
 }
 
 /** O placar é sempre mandante primeiro; a etiqueta diz o que ele significou para a equipe desta lista. */
-export function FixtureList({ fixtures }: { fixtures: Fixture[] }) {
+/** us: o nome do clube da lista. O placar é mandante primeiro, e sem os dois nomes não se sabe de quem é cada número. */
+export function FixtureList({ fixtures, us }: { fixtures: Fixture[]; us: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
-    <ul className="games">{fixtures.map((f) => { const is = formOf(f), [week, day, month] = i18n.dayParts(f.day); return (
+    <ul className="games">{fixtures.map((f) => { const is = formOf(f), [week, day, month] = i18n.dayParts(f.day);
+      // Acabado, o placar vai uma vez só, na linha que diz de quem é cada número.
+      const done = f.match?.status === 'completed' ? f.match.score : null, kicks = done ? f.match!.penalties : null; return (
       <li key={f.id} data-is={is ?? undefined}>
         <time dateTime={f.day}><span>{week}</span> <strong>{day}</strong> <span>{month}</span></time>
         <Crest club={f.opponent} size="m" />
         <div className="game-who">
           <p><Link to={href.club(f.opponent.clubId)}>{f.opponent.name}</Link> <span className="hint">({t(`fixtures.${f.venue}`)})</span></p>
           <p className="hint">{f.competition ? <Link to={href.edition(f.competition.editionId)}>{f.competition.name}</Link> : t('fixtures.friendly')}{f.competition?.stage && f.competition.stage !== 'liga' ? `, ${i18n.code('stage', f.competition.stage)}` : f.competition?.format === 'cup' && `, ${t('competitions.round', { n: f.competition.round })}`}{f.competition?.replay && `, ${t('fixtures.replay')}`}<br />{i18n.code('category', f.category)}</p>
+          {done && <p className="game-line"><Link to={href.match(f.match!.id)} className="score">{f.venue === 'home' ? <strong>{us}</strong> : f.opponent.name} {done.home}–{done.away}{kicks && <>{' '}<small>{t('match.inKicks', { home: kicks.home, away: kicks.away })}</small></>} {f.venue === 'home' ? f.opponent.name : <strong>{us}</strong>}</Link></p>}
         </div>
-        <p className="game-score"><Score match={f.match} />{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</p>
+        <p className="game-score">{!done && <Score match={f.match} />}{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</p>
       </li>
     ); })}</ul>
   );
@@ -96,22 +100,27 @@ function NoFixtures({ clubId, today, team, from, onGo }: { clubId: string; today
   return <Empty title={t('fixtures.empty')}><p>{t('fixtures.emptyHint')}</p>{month && month !== from && <div className="actions"><Button onClick={() => onGo(month)}>{t('fixtures.goNext')}</Button></div>}</Empty>;
 }
 
-export function FixturesSection({ clubId, today, teams }: { clubId: string; today: string; teams: { id: string; category: string }[] }) {
+export function FixturesSection({ club }: { club: ClubLook & { id: string; currentDay: string; teams: { id: string; category: string }[] } }) {
+  const { id: clubId, currentDay: today, teams } = club;
   const { i18n } = useUi();
   const { t } = i18n;
   const [from, setFrom] = useState(() => monthStart(today));
   // O calendário abre no time principal: com a base junto, o mês vira um amontoado. "Todas" continua a um toque.
   const [team, setTeam] = useState(() => teams.find((x) => x.category === 'men_first')?.id ?? '');
+  const [wide] = useState(() => matchMedia('(min-width: 48rem)').matches);
   const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100', ...(team && { teamId: team }) } }, WORLD_REFRESH);
   const shown = list.pages.flatMap((p) => p.fixtures);
   return (
     <>
+      <NextOf club={club} />
       <div className="filters">
         <div className="month"><Button onClick={() => setFrom(monthStart(from, -1))} aria-label={t('fixtures.previous')}>←</Button><h2 aria-live="polite">{i18n.month(from)}</h2><Button onClick={() => setFrom(monthStart(from, 1))} aria-label={t('fixtures.next')}>→</Button></div>
         {from !== monthStart(today) && <Button kind="quiet" onClick={() => setFrom(monthStart(today))}>{t('fixtures.thisMonth')}</Button>}
         <Select label={t('club.team')} value={team} options={[['', t('fixtures.allTeams')], ...teams.map((x) => [x.id, i18n.code('category', x.category)] as const)]} onChange={setTeam} />
       </div>
-      <Loaded query={list.first}>{() => (shown.length ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} /></> : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
+      <Loaded query={list.first}>{() => (shown.length ? (wide ? <><Month month={from} today={today} fixtures={shown} /><FixtureList fixtures={shown} us={club.name} /></>
+        // No celular a lista vem primeiro; o desenho do mês fica a um toque.
+        : <><FixtureList fixtures={shown} us={club.name} /><details className="more"><summary>{t('fixtures.calendar')}</summary><Month month={from} today={today} fixtures={shown} /></details></>) : <NoFixtures clubId={clubId} today={today} team={team} from={from} onGo={setFrom} />)}</Loaded>
       <More list={list} />
     </>
   );

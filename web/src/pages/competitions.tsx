@@ -104,7 +104,8 @@ function Entries({ list, under, games }: { list: readonly Entry[]; under: boolea
 const BEHIND = 120, AHEAD = 120;
 function Now({ club, teamId, ...rest }: { club: DashClub; teamId: string; list: readonly Entry[]; under: boolean }) {
   const d = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(club.currentDay, -BEHIND), to: addDays(club.currentDay, AHEAD), limit: '100', teamId } }, WORLD_REFRESH).data;
-  return <><Entries {...rest} games={d?.fixtures ?? []} /><MiniTable club={club} /></>;
+  // A tabela vem primeiro: a posição e o que ela vale são o que se procura aqui.
+  return <><MiniTable club={club} /><Entries {...rest} games={d?.fixtures ?? []} /></>;
 }
 export function CompetitionsSection({ club }: { club: DashClub }) {
   const clubId = club.id;
@@ -118,10 +119,18 @@ export function CompetitionsSection({ club }: { club: DashClub }) {
       {seasons.length > 1 && <div className="filters"><Select label={t('history.season')} value={season || seasons[0]!} options={seasons.map((s) => [s, s] as const)} onChange={(s) => setSeason(s === seasons[0] ? '' : s)} /></div>}
       <Loaded query={query}>{({ competitions }) => (!competitions.length ? <Empty title={t('competitions.empty')}><p>{t('competitions.emptyHint')}</p></Empty> : (
         byTeam(competitions).map(([category, own], _, teams) => (
-          <section key={category} className="comps-team">
-            {teams.length > 1 && <h2>{i18n.code('category', category)}</h2>}
-            {category === TEAMS[0] && !season ? <Now club={club} teamId={own[0]!.teamId} list={own} under={teams.length > 1} /> : <Entries list={own} under={teams.length > 1} games={[]} />}
-          </section>
+          category === TEAMS[0] || teams.length === 1 ? (
+            <section key={category} className="comps-team">
+              {teams.length > 1 && <h2>{i18n.code('category', category)}</h2>}
+              {category === TEAMS[0] && !season ? <Now club={club} teamId={own[0]!.teamId} list={own} under={teams.length > 1} /> : <Entries list={own} under={teams.length > 1} games={[]} />}
+            </section>
+          ) : (
+            // A base fica a um toque: três equipes abertas empurravam tudo para baixo.
+            <details key={category} className="comps-team fold">
+              <summary><h2>{i18n.code('category', category)}</h2><span className="hint">{own.map((c) => (c.league?.position ? t('competitions.position', { n: c.league.position }) : null)).find(Boolean)}</span></summary>
+              <Entries list={own} under games={[]} />
+            </details>
+          )
         ))
       ))}</Loaded>
       <Past clubId={clubId} />

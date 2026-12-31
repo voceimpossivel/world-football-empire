@@ -51,7 +51,18 @@ test('dia de jogo: a escalação e as ordens salvas são as que o motor real jog
   await visible(page, `${match.home}–${match.away}`);
   await visible(page, 'Início de jogo');
   const links = await page.locator('.roster').nth(match.side).locator('a').evaluateAll((l) => l.map((x) => x.getAttribute('href')!.split('/').pop()!));
-  assert.deepEqual(links.slice(0, 11), chosen, 'os onze da súmula são os onze salvos, na mesma ordem');
+  // A tela mostra quem está em campo agora: os onze salvos, com cada substituição da partida na vaga de quem saiu.
+  const line = (await s.db.query<{ i: number; p: string }>('SELECT roster_index i, player_id::text p FROM matches.lineup WHERE match_id = $1 AND side = $2 ORDER BY 1', [match.id, match.side])).rows;
+  assert.deepEqual(line.slice(0, 11).map((x) => x.p), chosen, 'os onze da súmula são os onze salvos, na mesma ordem');
+  // O pé da ficha vai gravado na súmula: é com ele que o replay e a retomada jogam a mesma partida.
+  assert.equal(await s.one(`SELECT count(*)::int v FROM matches.lineup l JOIN players.player p ON p.id = l.player_id
+    WHERE l.match_id = $1 AND l.foot IS DISTINCT FROM CASE p.preferred_foot WHEN 'left' THEN -1 WHEN 'right' THEN 1 END`, [match.id]), 0);
+  const field = line.slice(0, 11).map((x) => x.i);
+  for (const e of (await s.db.query<{ detail: string }>(`SELECT detail FROM matches.match_event WHERE match_id = $1 AND side = $2 AND type = 'substitution' ORDER BY ordinal`, [match.id, match.side])).rows) {
+    const out = Number(/out=(\d+)/.exec(e.detail)![1]), into = Number(/in=(\d+)/.exec(e.detail)![1]);
+    if (field.includes(out)) field[field.indexOf(out)] = into;
+  }
+  assert.deepEqual(links.slice(0, 11), field.map((i) => line[i]!.p), 'em campo: os onze salvos e as trocas da partida');
   const goals = await page.locator('.events .goal').count();
   assert.equal(goals, match.home + match.away, 'cada gol do placar está nos lances');
 

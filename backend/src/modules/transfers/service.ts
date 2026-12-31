@@ -15,7 +15,7 @@ export interface Negotiation extends Terms {
 }
 /** Por que acabou. Cada motivo é um código estável, traduzido por quem mostra. */
 export const TERMS_REASONS = ['fee_too_low', 'fee_too_high', 'key_player', 'squad_minimum', 'squad_full', 'no_need', 'no_cash', 'payroll_limit', 'no_interest',
-  'wage', 'club_level', 'ambition', 'deadline', 'window_closed', 'player_gone', 'human_decision'] as const;
+  'wage', 'club_level', 'ambition', 'deadline', 'window_closed', 'player_gone', 'human_decision', 'manager_left'] as const;
 export type Reason = (typeof TERMS_REASONS)[number];
 export type Move =
   | { kind: 'counter'; side: 'buyer' | 'seller'; control: Control; actor?: string; terms: Terms }
@@ -74,7 +74,7 @@ export async function advance(tx: Tx, n: Negotiation, day: string, m: Move): Pro
 /** O clube ficou sem ninguém que decida: o que ele conversava acaba, em vez de esperar quem o assumir. Quem chama segura o universo. */
 export async function dropNegotiations(tx: Tx, clubId: string, day: string): Promise<number> {
   const open = await clubNegotiations(tx, clubId, { open: true, limit: 1000 });
-  for (const n of open) await advance(tx, n, day, { kind: 'cancel', side: 'system', reason: 'human_decision' });
+  for (const n of open) await advance(tx, n, day, { kind: 'cancel', side: 'system', reason: 'manager_left' });
   return open.length;
 }
 

@@ -43,7 +43,7 @@ test('as decisões vêm da partida oficial, inteiras ou por trecho, e batem com 
   await tamper(db, 'UPDATE matches.match SET state_format = 2');
   await assert.rejects(p.decisions(s.match), /replay_unavailable/);
   // Registro adulterado não vira explicação.
-  await tamper(db, "UPDATE matches.match SET state_format = 5, final_hash = '0000000000000000'");
+  await tamper(db, "UPDATE matches.match SET state_format = 6, final_hash = '0000000000000000'");
   await db.query('DELETE FROM matches.replay_cache');
   await assert.rejects(p.decisions(s.match), /official result is/);
 });
