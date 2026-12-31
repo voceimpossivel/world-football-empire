@@ -1,0 +1,9 @@
+.campaigns { list-style: none; margin: 0; padding: 0; display: grid; gap: .625rem; }
+.campaigns li { display: grid; gap: .125rem; padding-bottom: .625rem; border-bottom: var(--border) solid var(--line); }
+.campaigns li:last-child { border: 0; }
+.verdict { font-size: 1.375rem; }
+.verdict[data-champion] { color: var(--accent, var(--pitch)); }
+.summary-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .875rem; margin: 1rem 0; }
+.summary-facts dt { color: var(--soft); font-size: .8125rem; }
+.summary-facts dd { margin: 0; display: grid; font-weight: 680; }
+.summary-facts dd .hint { font-weight: 400; }

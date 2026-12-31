@@ -83,7 +83,9 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
 export async function playDay(db: Db, u: UniverseClock, parallel = 4, order: NonNullable<ClockOptions['order']> = (m) => m): Promise<number> {
   const pending = (await db.query<{ id: string }>(
     `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live'
-       AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id) ORDER BY m.id`, [u.id, u.day])).rows;
+       AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id)
+     -- A de clube de pessoa primeiro: quem pediu só o resultado está esperando por ela.
+     ORDER BY EXISTS (SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id IN (f.home_team_id, f.away_team_id) AND c.control = 'human') DESC, m.id`, [u.id, u.day])).rows;
   const queue = order(pending.map((m) => m.id));
   await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
     for (let m; (m = queue.shift());) await completeMatch(db, m);
