@@ -53,3 +53,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 | Mercado: ordenar a busca e os sem clube (lista inteira, no servidor) | testes market, pre-contracts, borrow e accessibility no navegador |
 | Treino: "O que o treino mudou" por atleta, em 7 dias e 4 semanas, com frações de ponto | getTrainingResults |
 | Base: amistosos do sub-20 novo e a frase "quem joga evolui mais" (também na ficha) | testes academy e accessibility no navegador |
+| Escalação: "Quem trocar hoje" com o motivo, comparar dois atletas e melhores por posição | testes world, matchday, suggested, menu, accessibility e resilience no navegador |
