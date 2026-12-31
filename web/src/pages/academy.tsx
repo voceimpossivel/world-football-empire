@@ -90,7 +90,7 @@ function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | u
       </div>
       {n && <Counsel notes={n} />}
       <Reach level={x.level} range={n?.estimate ?? null} bar={x.bar} brief />
-      {p.injury && <p className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</p>}
+      {p.injury && <p className="hint out">{t(p.injury.expectedTo < today ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</p>}
       <div className="prospect-end">
         <details>
           <summary>{t('academy.more')}<span className="sr">: {p.name}</span></summary>

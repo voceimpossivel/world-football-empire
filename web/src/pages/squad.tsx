@@ -79,7 +79,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
   return (
-    <Loaded query={squad}>{({ players }) => {
+    <Loaded query={squad}>{({ players, currentDay }) => {
       if (!players.length) return <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty>;
       const list = sorted(players.filter((p) => plain(p.name).includes(plain(search.trim())) && (!position || p.position === position || p.secondaryPositions.includes(position))), sort, i18n.locale);
       // Números começam do maior: é o que se procura ao clicar.
@@ -102,7 +102,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
             </tr></thead>
             <tbody role="rowgroup">{list.map((p) => (
               <tr key={p.id} role="row" data-open={open.has(p.id)}>
-                <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t('injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
+                <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t(p.injury.expectedTo < currentDay ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
                 <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td role="cell" className="num" data-label={t('squad.age')}>{p.age}</td>
                 <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
