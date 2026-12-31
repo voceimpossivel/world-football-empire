@@ -5,16 +5,18 @@ export const canPush = (): boolean => 'serviceWorker' in navigator && 'PushManag
 const current = async (): Promise<PushSubscription | null> => (await (await navigator.serviceWorker.getRegistration(WORKER))?.pushManager.getSubscription()) ?? null;
 export const pushOn = async (): Promise<boolean> => canPush() && Notification.permission === 'granted' && !!(await current().catch(() => null));
 
-/** Liga o aviso neste aparelho. Falso: o navegador não permitiu. */
-export async function enablePush(call: Call, locale: string): Promise<boolean> {
-  if ((await Notification.requestPermission().catch(() => 'denied')) !== 'granted') return false;
+/** Liga o aviso neste aparelho. `refused`: a pessoa ou o navegador não permitiu; `failed`: o navegador não tem serviço de aviso (aba anônima, por exemplo). */
+export async function enablePush(call: Call, locale: string): Promise<'on' | 'refused' | 'failed'> {
+  if ((await Notification.requestPermission().catch(() => 'denied')) !== 'granted') return 'refused';
   const { publicKey } = await call('getPush', {});
   await navigator.serviceWorker.register(`${WORKER}?lang=${locale}`);
   const push = (await navigator.serviceWorker.ready).pushManager;
   const key = Uint8Array.from(atob(publicKey.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
-  const made = await push.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  // A falha é do navegador, não do servidor: sem isto a tela dizia que o servidor respondeu errado.
+  const made = await push.subscribe({ userVisibleOnly: true, applicationServerKey: key }).catch(() => null);
+  if (!made) return 'failed';
   await call('putPush', { body: { endpoint: made.endpoint, origin: location.origin, on: true } });
-  return true;
+  return 'on';
 }
 
 export async function disablePush(call: Call): Promise<void> {

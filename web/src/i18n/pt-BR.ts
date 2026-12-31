@@ -1192,6 +1192,7 @@ export const ptBR = {
   'prefs.notifyHint': 'Mostra um aviso do navegador enquanto esta aba estiver aberta, mesmo escondida. Pode demorar até um minuto.',
   'prefs.away': 'Avisar no celular quando algo esperar por mim',
   'prefs.awayHint': 'Com o jogo fechado: proposta recebida, pedido de empréstimo, ou um amigo esperando você para avançar. Vale só para este aparelho; se o endereço do jogo mudar, ligue de novo.',
+  'prefs.awayFailed': 'Este navegador não conseguiu ligar o aviso. Abra o jogo fora da aba anônima, no Chrome por exemplo, e tente de novo.',
   'prefs.notifyRefused': 'O navegador não permitiu avisos deste site. Libere nas configurações dele e tente de novo.',
   'prefs.crests': 'Escudos dos clubes',
   'prefs.crestsNotice': 'Estes escudos constam como domínio público no Wikimedia Commons e são marcas registradas de cada clube. Nenhum clube autorizou, apoia ou patrocina este jogo. Os demais clubes aparecem com um desenho genérico. Cada nome leva à página de origem.',
