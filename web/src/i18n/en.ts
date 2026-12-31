@@ -619,6 +619,7 @@ export const en: Messages = {
   'player.foot': 'Preferred foot',
   'player.height': 'Height',
   'player.cm': '{n} cm',
+  'player.estimatedValue': '{value} (game estimate)',
   'player.positionGuess': 'Estimated position',
   'player.positionGuessValue': '{position}, picked by the game: the source does not give the exact position',
   'player.secondary': 'Also plays as',

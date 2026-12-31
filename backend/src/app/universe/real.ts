@@ -111,18 +111,30 @@ const SECTOR: Record<string, readonly Position[]> = {
   /** Lateral ou ponta, sem o lado. */ FB: ['RB', 'LB'], W: ['RW', 'LW'],
   DF: ['RB', 'CB', 'CB', 'LB'], MF: ['DM', 'CM', 'AM'], FW: ['RW', 'LW', 'ST'], '?': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST'],
 };
+export const ESTIMABLE = ['position', 'foot', 'height', 'birth', 'secondary'] as const;
+export type Estimable = (typeof ESTIMABLE)[number];
 /**
- * A fonte só diz o setor (ou nada) destes atletas: a posição que aparece no jogo foi sorteada dentro dele, e a tela
- * precisa dizer que é estimativa. Quem não tem nascimento no arquivo ganha um no sorteio, então vale pelo nome, desde
- * que não haja outro atleta de mesmo nome e data com posição conhecida.
+ * O que o jogo sorteou num atleta real, porque nenhuma fonte dá, e que a tela precisa dizer que é estimativa. Quem não
+ * tem nascimento no arquivo ganha um no sorteio, então é achado pelo nome.
  */
-const drawn = new Set<string>(), drawnByName = new Set<string>(), known = new Set<string>();
-for (const c of [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...REAL_U20]) for (const p of c.players) {
-  if (!SECTOR[p.pos]) known.add(`${p.name}|${p.birth}`);
-  else if (p.birth) drawn.add(`${p.name}|${p.birth}`);
-  else drawnByName.add(p.name);
+const known = new Map<string, Set<Estimable>>();
+{
+  const sourced = (list: readonly { name: string; birth: string }[]): Set<string> => new Set(list.map((p) => `${p.name}|${p.birth}`));
+  const feet = sourced(FEET.players), second = sourced(SECONDARY.players);
+  for (const c of [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...REAL_U20]) for (const p of c.players) {
+    const key = p.birth ? `${p.name}|${p.birth}` : p.name, have = known.get(key) ?? new Set<Estimable>();
+    known.set(key, have);
+    if (!SECTOR[p.pos]) have.add('position');
+    if (p.height) have.add('height');
+    if (p.birth) have.add('birth');
+    if (feet.has(key)) have.add('foot');
+    if (second.has(key)) have.add('secondary');
+  }
 }
-export const positionIsEstimated = (name: string, birth: string): boolean => drawn.has(`${name}|${birth}`) || (drawnByName.has(name) && !known.has(`${name}|${birth}`));
+export const estimatedFields = (name: string, birth: string): Estimable[] => {
+  const have = known.get(`${name}|${birth}`) ?? known.get(name);
+  return have ? ESTIMABLE.filter((x) => !have.has(x)) : [];
+};
 
 /** Altura de quem não tem a dele no arquivo. */
 const USUAL_HEIGHT = 181;
