@@ -205,7 +205,7 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   await walkTo(db, u, '2028-01-02');
   const free = { position: 'CB' as const, limit: 100 }, found = (await Promise.all((['CB', 'CM', 'ST', 'GK', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { ...free, position })))).flatMap((r) => r.players);
   assert.ok(found.length >= 3, `${found.length} livres`);
-  assert.deepEqual(Object.keys(found[0]!).sort(), ['age', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'year']);
+  assert.deepEqual(Object.keys(found[0]!).sort(), ['age', 'askWageCentsMonth', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
   // Pé, altura e posições são os da ficha, e o ano acabou de começar: ninguém jogou.
   for (const p of found.slice(0, 5)) {
     const { rows: [card] } = await db.query<{ foot: string; height: number; other: string[] }>('SELECT preferred_foot foot, height_cm height, secondary_positions other FROM players.player WHERE id = $1', [p.id]);

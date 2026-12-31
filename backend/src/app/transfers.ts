@@ -181,24 +181,24 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0)) return [];
-    const { ask, interest } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(p.clubId)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
+    const { ask, interest, why } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(p.clubId)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
     // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
     const worth = value(rate, sum / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
-    return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, fits, rank }];
+    return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, why, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);
   const profiles = await profilesOf(tx, ids, me.day);
   const heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
   return {
     currentDay: me.day, window: window satisfies OpenWindow | null,
-    players: page.map(({ p, low, high, guide, ask, interest, fits }) => {
+    players: page.map(({ p, low, high, guide, ask, interest, why, fits }) => {
       const c = heads.get(p.clubId)!;
       return {
         id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
-        guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, fitsPayroll: fits,
+        guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits,
         ...profiles.get(p.id)!,
       };
     }),
