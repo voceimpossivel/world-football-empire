@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dayReport } from '../app/day-report.ts';
+import { trainingResults } from '../app/training-results.ts';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
@@ -163,6 +164,7 @@ export function createApi(deps: Deps): Server {
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
+    getTrainingResults: ({ auth, params }) => trainingResults(db, auth.userId, params.teamId),
     getDayReport: ({ auth, params }) => dayReport(db, auth.userId, params.teamId),
     getSquadLife: ({ auth, params }) => life.squadLife(db, auth.userId, params.teamId),
     putAthleteTraining: ({ auth, params, body }) => life.putAthleteTraining(db, auth.userId, params.teamId, params.playerId, body),

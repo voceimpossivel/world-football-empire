@@ -43,7 +43,7 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
   const man = life.data?.players.find((x) => x.playerId === p.id), to = targets(mine, teams, team.category), done = async () => { await Promise.all([life.reload(), reload()]); };
   const look = man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>;
   // O servidor não muda de equipe quem está aqui emprestado: Terms esconde este botão.
-  const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category }} to={to} onDone={done} />;
+  const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category, age: p.age, birthDate: p.birthDate }} to={to} onDone={done} />;
   return (
     <Panel title={t('manage.title')}>
       {!man && <Failure error={life.error} retry={life.reload} />}
