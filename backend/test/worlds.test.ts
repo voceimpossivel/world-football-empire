@@ -517,5 +517,5 @@ test('no dia de jogo, um toque dá o resultado e segue até o próximo jogo', as
   await as('ana', 'PUT', `${world}/ready`, { to: 'match', live: false });
   for (let n = 0; n < 60 && (await today(db, u)) < next; n++) await stepUniverse(db, u);
   assert.equal(await today(db, u), next, 'chegou ao próximo jogo sem outro toque');
-  assert.equal(await one<number>(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND f.world_day = $2::date AND m.status = 'completed'`, [clubs[0], first]), 1);
+  assert.equal(await one<number>(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND t.category = 'men_first' AND f.world_day = $2::date AND m.status = 'completed'`, [clubs[0], first]), 1);
 });
