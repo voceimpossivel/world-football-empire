@@ -11,6 +11,8 @@ export type InjuryType = 'muscle_strain' | 'bruise' | 'ankle_sprain' | 'tendon_o
 const RATE: Record<Origin, number> = { match: 12, training: 3.2 };
 /** Risco em campo alagado, sobre o comum. Estimativa: há estudo de campo apenas molhado, que não machuca mais (docs/ESTADIOS_REAIS.md), e nenhum confiável de campo com poças. */
 export const FLOODED = 1.5;
+/** Risco em gramado sintético. Os estudos acham o total de lesões parecido com o da grama e mais lesão de tornozelo (docs/ESTADIOS_REAIS.md): o acréscimo pequeno é estimativa. */
+export const SYNTHETIC = 1.1;
 /** Horas de campo em um dia de treino, na média da semana. A intensidade entra como risco, não como tempo. */
 export const TRAINING_HOURS = 1;
 /** Dias fora de cada gravidade, do menor ao maior. */

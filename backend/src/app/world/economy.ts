@@ -188,6 +188,8 @@ export interface Occasion { kind: keyof typeof DEMAND.kind; stage: string | null
 const stageOf = (stage: string | null): keyof typeof DEMAND.stage | null => (['oitavas', 'quartas', 'semifinal', 'acesso', 'final'] as const).find((s) => stage !== null && new RegExp(`(^|_)${s}(_|$)`).test(stage)) ?? null;
 /** De quartas de final em diante. */
 export const decisive = (o: Occasion): boolean => ![null, 'oitavas'].includes(stageOf(o.stage));
+/** Preço que o clube da IA cobra, em porcento do de costume: só sobe quando a procura aguenta. */
+export const aiPercent = (appeal: number): number => (appeal >= 1.2 ? 130 : 100);
 export function appealOf(o: Occasion): number {
   const s = stageOf(o.stage);
   return DEMAND.kind[o.kind] * (s ? DEMAND.stage[s] : 1) * (o.kind === 'league' && !s ? DEMAND.round[0] + (DEMAND.round[1] - DEMAND.round[0]) * o.progress : 1);

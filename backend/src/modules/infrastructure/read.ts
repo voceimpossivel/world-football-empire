@@ -12,10 +12,10 @@ export interface Plan {
 /** Milésimos dos lugares em cada setor; o resto são cadeiras comuns. */
 export interface Sectors { popular: number; premium: number; box: number }
 export interface Stadium {
-  id: string; key: string; countryId: string; name: string; city: string | null; region: string | null; capacity: number; openedYear: number | null;
+  id: string; key: string; countryId: string; country: string; name: string; city: string | null; region: string | null; capacity: number; openedYear: number | null;
   ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; surface: 'grass' | 'synthetic'; /** Nulo: a divisão de costume. */ sectors: Sectors | null; /** De 0 a 3. */ services: number; /** De 1 a 3. */ drainage: number; source: string | null; origin: string;
 }
-const STADIUM = `s.id, s.key, s.country_id "countryId", s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.sectors, s.services, s.drainage, s.source, s.content_origin origin`;
+const STADIUM = `s.id, s.key, s.country_id "countryId", (SELECT k.code FROM world.country k WHERE k.id = s.country_id) country, s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.sectors, s.services, s.drainage, s.source, s.content_origin origin`;
 
 /** Todos os estádios do universo, na ordem do identificador estável. */
 export async function stadiumsOf(db: Db | Tx, universeId: string): Promise<Stadium[]> {
@@ -50,6 +50,9 @@ export async function surfacesOf(db: Db | Tx, fixtureIds: readonly string[]): Pr
 /** Partidas do dia em campo alagado. */
 export const floodedMatches = async (db: Db | Tx, universeId: string, day: string): Promise<string[]> => (await db.query<{ id: string }>(
   `SELECT m.id FROM infrastructure.venue v JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND v.pitch = 'flooded' ORDER BY m.id`, [universeId, day])).rows.map((r) => r.id);
+/** Partidas do dia em grama sintética. */
+export const syntheticMatches = async (db: Db | Tx, universeId: string, day: string): Promise<string[]> => (await db.query<{ id: string }>(
+  `SELECT m.id FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND s.surface = 'synthetic' ORDER BY m.id`, [universeId, day])).rows.map((r) => r.id);
 /** Uma proposta ou show pelo id. */
 export const showById = async (db: Db | Tx, universeId: string, id: string): Promise<Show | null> => (await db.query<Show>(`SELECT ${SHOW} FROM infrastructure.show x WHERE x.universe_id = $1 AND x.id = $2`, [universeId, id])).rows[0] ?? null;
 /** Pedidos de pessoas para jogar fora da casa: partida → estádio. */
