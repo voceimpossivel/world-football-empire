@@ -19,7 +19,9 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   const page = await s.signedIn('coach1', PHONE);
   process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
   await shot(page, 'inicio');
-  await page.getByRole('link', { name: 'Mundo solo ou com amigos' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Jogar solo' }).getAttribute('href'), '/worlds/new/solo');
+  assert.equal(await page.getByRole('link', { name: 'Jogar com amigos' }).getAttribute('href'), '/worlds/new/shared');
+  await page.goto(`${s.origin}/worlds`);
   await page.getByRole('heading', { level: 1, name: 'Seus mundos' }).waitFor();
   looks.push(...await audit(page, 'seus mundos'));
   await shot(page, 'formas');
@@ -111,7 +113,8 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await shot(host, 'antes');
   // Quem está no mundo, quem está conectado e de quem se espera aparecem junto do botão de avançar.
   await visible(host, '2 de 2 online.');
-  await visible(host, /Disponível · falta avançar/);
+  // A linha do amigo, com o clube que ele pegou, chega na próxima releitura.
+  await host.locator('.who li').getByText(/Disponível · falta avançar/).waitFor({ timeout: 15_000 });
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();
   await friend.locator('.world-bar').getByText(/Esperando você\. Já prontos: coach0/).waitFor({ timeout: 15_000 });

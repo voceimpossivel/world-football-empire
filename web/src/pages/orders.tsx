@@ -83,7 +83,7 @@ export function Orders({ match, side, live, beats }: { match: Match; side: Side;
             <Button type="submit" busy={off}>{t(`orders.set.${k}`)}</Button>
           </form>
         ))}
-        <form onSubmit={(e) => { e.preventDefault(); void send({ type: 'substitute', outIndex: Number(out), inIndex: Number(into) }).then((ok) => { if (ok) setSwap({ out: '', in: '' }); }); }}>
+        <form className="swap" onSubmit={(e) => { e.preventDefault(); void send({ type: 'substitute', outIndex: Number(out), inIndex: Number(into) }).then((ok) => { if (ok) setSwap({ out: '', in: '' }); }); }}>
           <Select label={t('orders.out')} value={out} options={names(playing)} onChange={(v) => setSwap({ out: v, in: into })} />
           <Select label={t('orders.in')} hint={t('orders.swapHint')} value={into} options={names(waiting)} onChange={(v) => setSwap({ out, in: v })} />
           <Button type="submit" busy={off || !out || !into}>{t('orders.swap')}</Button>

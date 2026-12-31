@@ -261,6 +261,65 @@
                 "boolean",
                 "null"
               ]
+            },
+            "offer": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "full",
+                    "middle",
+                    "longer",
+                    "bonus"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "counters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "middle",
+                      "longer",
+                      "bonus"
+                    ]
+                  },
+                  "wageCentsMonth": {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  "bonusCents": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seasons": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "wageCentsMonth",
+                  "bonusCents",
+                  "seasons"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -271,7 +330,9 @@
             "wageCentsMonth",
             "currentCentsMonth",
             "answerUntil",
-            "accepted"
+            "accepted",
+            "offer",
+            "counters"
           ],
           "additionalProperties": false
         }
