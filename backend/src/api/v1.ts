@@ -777,6 +777,8 @@ const seasonPlayed = { matches: z.int().min(0), minutes: z.int().min(0) };
  * ground: centro de treinamento da base; estimated diz que o número de campos é suposição do jogo; next, o que mais um campo daria, nulo no máximo.
  */
 export const Academy = z.strictObject({
+  /** A base que o clube sem ela pode abrir, com o custo por ano. closable: a base enxuta que se pode fechar. */
+  offer: z.strictObject({ players: z.int(), wagesCentsYear: cents, runningCentsYear: cents, costCentsYear: cents, availableOn: day }).nullable(), closable: z.boolean(),
   currentDay: day, canMove: z.boolean(), canManage: z.boolean(), canInvest: z.boolean(), canScout: z.boolean(),
   investment: z.strictObject({ level: investmentLevel, next: NextInvestment, options: z.array(z.strictObject({ level: investmentLevel, costCentsMonth: cents, growth: z.number(), intake: z.number(), scoutError: z.number() })) }),
   ground: z.strictObject({
@@ -794,6 +796,9 @@ export const Academy = z.strictObject({
 /** costCentsMonth: o custo que a pessoa leu para este nível. */
 export const NewInvestment = z.strictObject({ level: investmentLevel, costCentsMonth: cents });
 export const InvestmentResult = z.strictObject({ level: investmentLevel, next: NextInvestment, replayed: z.boolean() });
+/** costCentsYear: o custo que a pessoa leu. */
+export const NewAcademy = z.strictObject({ costCentsYear: cents });
+export const AcademyChanged = z.strictObject({ open: z.boolean(), replayed: z.boolean() });
 /** pitches: quantos campos prontos a pessoa viu; costCents: o preço que leu. */
 export const NewPitch = z.strictObject({ pitches: z.int().min(1), costCents: cents });
 export const PitchOrdered = z.strictObject({ readyOn: day, replayed: z.boolean() });
@@ -935,6 +940,8 @@ export const routes = {
   buildPitch: route('POST', '/v1/clubs/{clubId}/academy/pitches', 200, ClubParams, NewPitch, PitchOrdered),
   getTryouts: route('GET', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, null, Tryouts),
   holdTryout: route('POST', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, NewTryout, TryoutResult),
+  openAcademy: route('POST', '/v1/clubs/{clubId}/academy/open', 200, ClubParams, NewAcademy, AcademyChanged),
+  closeAcademy: route('POST', '/v1/clubs/{clubId}/academy/close', 200, ClubParams, null, AcademyChanged),
   signCandidate: route('POST', '/v1/clubs/{clubId}/tryouts/{tryoutId}/candidates/{number}/sign', 200, z.strictObject({ clubId: id, tryoutId: id, number: z.string().regex(/^[1-9][0-9]?$/) }), null, CandidateSigned),
   getDressingRoom: route('GET', '/v1/clubs/{clubId}/dressing-room', 200, ClubParams, null, DressingRoom),
   promiseExit: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/exit-promise', 200, ClubPlayerParams, null, DressingRoom),

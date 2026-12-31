@@ -94,7 +94,7 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
   }
 
-  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND closed_on IS NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const teamOf = new Map(teams.map((t) => [t.id, t]));
   const clubRows = (await tx.query<{ id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null }>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation FROM clubs.club c JOIN world.country k ON k.id = c.country_id
@@ -284,7 +284,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
          WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL
            AND x.season = (SELECT max(e.season) FROM competitions.edition e JOIN competitions.competition d ON d.id = e.competition_id WHERE d.universe_id = $1 AND d.country_id = $2 AND d.category = 'men_first' AND d.tier IS NOT NULL AND e.season <= $3) GROUP BY 1)
        SELECT y.id team FROM clubs.team y JOIN clubs.club k ON k.id = y.club_id LEFT JOIN pro ON pro.club_id = k.id
-       WHERE k.universe_id = $1 AND k.country_id = $2 AND y.category = $4 AND EXISTS (SELECT 1 FROM pro) ORDER BY pro.tier NULLS LAST, pro.seed, k.reputation DESC, k.name`, [universeId, g.country, nextSeason, base])).rows.map((r) => r.team);
+       WHERE k.universe_id = $1 AND k.country_id = $2 AND y.category = $4 AND y.closed_on IS NULL AND EXISTS (SELECT 1 FROM pro) ORDER BY pro.tier NULLS LAST, pro.seed, k.reputation DESC, k.name`, [universeId, g.country, nextSeason, base])).rows.map((r) => r.team);
     if (youth.length) {
       const leagues = (await tx.query<{ tier: number; n: number }>(
         `SELECT c.tier, x.entrants n FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id

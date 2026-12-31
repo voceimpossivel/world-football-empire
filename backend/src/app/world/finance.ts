@@ -18,7 +18,7 @@ import { aiCrewLevel,
 import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
 
 /** Um sub-20 sozinho custa um quarto da base de três equipes. */
-const LEAN_ACADEMY = .25;
+export const LEAN_ACADEMY = .25;
 /** Divisões nacionais de um país que o jogo mostra por inteiro. */
 const PYRAMID = 4;
 interface Club extends ClubEconomy { /** Quanto da despesa usual da base o clube tem: 0 sem base, LEAN_ACADEMY só com o sub-20, 1 com a base inteira. */ youth: number; id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
@@ -27,7 +27,7 @@ interface League { context: LeagueContext; /** Do cabeça de chave 1 em diante. 
 /** Clubes do universo com a divisão da temporada (ano civil do dia) e as ligas profissionais. */
 export async function economy(tx: Tx, universeId: string, day: string, save: boolean): Promise<{ clubs: Map<string, Club>; leagues: Map<string, League>; grounds: Grounds }> {
   const { rows } = await tx.query<Club>(
-    `SELECT c.id, c.name, c.country_id "countryId", c.reputation, c.profile, c.stadium_capacity capacity, t.id "teamId", CASE WHEN EXISTS (SELECT 1 FROM clubs.team y WHERE y.club_id = c.id AND y.category IN ('men_u17', 'men_u15')) THEN 1 WHEN EXISTS (SELECT 1 FROM clubs.team y WHERE y.club_id = c.id AND y.category <> 'men_first') THEN $3::float8 ELSE 0 END::float8 youth, l.edition_id "editionId", l.tier, coalesce(l.seed, 0) seat
+    `SELECT c.id, c.name, c.country_id "countryId", c.reputation, c.profile, c.stadium_capacity capacity, t.id "teamId", CASE WHEN EXISTS (SELECT 1 FROM clubs.team y WHERE y.club_id = c.id AND y.category IN ('men_u17', 'men_u15') AND y.closed_on IS NULL) THEN 1 WHEN EXISTS (SELECT 1 FROM clubs.team y WHERE y.club_id = c.id AND y.category <> 'men_first' AND y.closed_on IS NULL) THEN $3::float8 ELSE 0 END::float8 youth, l.edition_id "editionId", l.tier, coalesce(l.seed, 0) seat
      FROM clubs.club c LEFT JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'
      LEFT JOIN LATERAL (SELECT e.edition_id, k.tier, e.seed FROM competitions.entry e JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
        WHERE e.team_id = t.id AND e.league_season = $2) l ON true
@@ -206,9 +206,10 @@ export async function postWages(tx: Tx, universeId: string, clubId: string, day:
 }
 
 /** O que cada nível de investimento na base custa hoje a este clube, em centavos por mês, do 1 ao 5. */
-export async function academyCosts(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint[]> {
+/** youth: para orçar uma base que o clube ainda não tem. */
+export async function academyCosts(tx: Tx, universeId: string, clubId: string, day: string, youth?: number): Promise<bigint[]> {
   const c = (await economy(tx, universeId, day, false)).clubs.get(clubId)!;
-  return INVESTMENT.map((i) => cents(academyCost({ ...c, academy: i.cost * c.youth }) / 12));
+  return INVESTMENT.map((i) => cents(academyCost({ ...c, academy: i.cost * (youth ?? c.youth) }) / 12));
 }
 
 /** Um campo de treino custa parte do gasto usual da base num ano, seja qual for o investimento. */

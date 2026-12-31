@@ -19,6 +19,7 @@ import { academyBonus, CATEGORIES, clubLevel, draftPlayer, STIPEND, WAGE_FLOOR, 
 import { plain, type NamePool } from './universe/names.ts';
 import { insert, reserve } from './universe/save.ts';
 import { academyCosts, pitchPrice } from './world/finance.ts';
+import { academyState, closeAcademy, foundAcademy } from './world/academy-founding.ts';
 import { marketClubs, marketPlayers, payrollCeiling } from './world/market.ts';
 import { usualWage } from './world/market-rules.ts';
 import { compareText, levelOf, MAX_AGE, SQUAD, squadMax } from './world/season-plan.ts';
@@ -95,14 +96,15 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
   const teams = (await tx.query<{ id: string; category: Category; played: number }>(
     `SELECT t.id, t.category, (SELECT count(*)::int FROM calendar.fixture f JOIN matches.match g ON g.fixture_id = f.id AND g.status = 'completed'
          WHERE t.id IN (f.home_team_id, f.away_team_id) AND f.world_day BETWEEN make_date($3, 1, 1) AND $2::date) played
-     FROM clubs.team t WHERE t.club_id = $1 AND t.category = ANY($4) ORDER BY array_position($4::text[], t.category)`, [clubId, day, year, CATEGORIES])).rows;
+     FROM clubs.team t WHERE t.club_id = $1 AND t.closed_on IS NULL AND t.category = ANY($4) ORDER BY array_position($4::text[], t.category)`, [clubId, day, year, CATEGORIES])).rows;
   const young = rows.filter((r) => r.category !== 'men_first' || year - yearOf(r.birthDate) <= 21), ids = young.map((r) => r.id);
   const condition = await conditionsOf(tx, ids), injured = await injuriesOn(tx, ids, day);
   const levels = (of: Category, position?: Position): number[] => rows.filter((r) => r.category === of && (!position || r.position === position)).map((r) => levelOf(r, r.position)).sort((a, b) => b - a);
   const typical = (of: Category): number => tenth(middle(rows.filter((r) => r.category === of).map((r) => shown(r, r.position))));
   const first = middle(levels('men_first')), u20 = middle(levels('men_u20')), { level, next } = await investmentOf(tx, clubId, day), costs = await academyCosts(tx, c.universeId, clubId, day), ground = await groundOf(tx, clubId, day);
+  const academy = await academyState(tx, c.universeId, clubId, day);
   return {
-    currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
+    ...academy, currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
     investment: { level, next, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError })) },
     ground: ground && { ...ground, growth: groundGrowth(ground.pitches), next: ground.pitches >= GROUND.most ? null : { growth: groundGrowth(ground.pitches + 1), costCents: String(pitchPrice(costs)), days: GROUND.days } },
     teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: squadMax(t.category, 'human'), level: typical(t.category), played: t.played })),
@@ -141,8 +143,34 @@ async function manage<T>(db: Db, userId: string, clubId: string, permission: str
 
 /** Clube só com o profissional não tem base para investir nem centro de treinamento dela. */
 async function needsYouth(tx: Tx, clubId: string): Promise<void> {
-  if (!(await tx.query(`SELECT 1 FROM clubs.team WHERE club_id = $1 AND category <> 'men_first' LIMIT 1`, [clubId])).rowCount) throw new AppError('team_not_found');
+  if (!(await tx.query(`SELECT 1 FROM clubs.team WHERE club_id = $1 AND category <> 'men_first' AND closed_on IS NULL LIMIT 1`, [clubId])).rowCount) throw new AppError('team_not_found');
 }
+
+/** Passa a ter base. costCentsYear é o custo que a pessoa leu; só abre se o caixa paga o primeiro mês. */
+export const openAcademy = (db: Db, userId: string, clubId: string, p: { costCentsYear: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, seed, day }) => {
+  const state = await academyState(tx, universeId, clubId, day);
+  if (state.closable) return { open: true, replayed: true };
+  if (!state.offer) throw new AppError('version_conflict');
+  if (state.offer.availableOn > day) throw new AppError('work_limit', [`retry_on:${state.offer.availableOn}`]);
+  if (state.offer.costCentsYear !== p.costCentsYear) throw new AppError('version_conflict', [`cost:${state.offer.costCentsYear}`]);
+  if ((await recoveries(tx, [clubId], { open: true })).length) throw new AppError('insufficient_funds', ['debt_agreement']);
+  await openAccounts(tx, [clubId]);
+  if ((await balance(tx, clubId, 'cash')) < BigInt(p.costCentsYear) / 12n) throw new AppError('insufficient_funds');
+  await foundAcademy(tx, { id: universeId, seed, day }, clubId);
+  await audit(tx, userId, 'academy.open', `club:${clubId}`, { costCentsYear: p.costCentsYear });
+  return { open: true, replayed: false };
+});
+
+/** Fecha a base enxuta: os garotos saem e a despesa para. */
+export const shutAcademy = (db: Db, userId: string, clubId: string) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {
+  const state = await academyState(tx, universeId, clubId, day);
+  if (state.offer) return { open: false, replayed: true };
+  if (!state.closable) throw new AppError('team_not_found');
+  const wait = await closeAcademy(tx, { id: universeId, day }, clubId);
+  if (wait) throw new AppError('work_limit', [`retry_on:${wait}`]);
+  await audit(tx, userId, 'academy.close', `club:${clubId}`, {});
+  return { open: false, replayed: false };
+});
 
 /** Encomenda mais um campo no centro de treinamento. pitches: quantos a pessoa viu prontos. Repetir no mesmo dia não cobra de novo. */
 export const buildPitch = (db: Db, userId: string, clubId: string, p: { pitches: number; costCents: string }) => manage(db, userId, clubId, 'academy.invest', async ({ tx, universeId, day }) => {

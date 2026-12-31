@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { academyCosts, economy, turnAcademies } from '../src/app/world/finance.ts';
 import { claimClub } from '../src/app/claims.ts';
-import { clubTryouts, holdTryout, signCandidate } from '../src/app/academy.ts';
+import { academyOf, clubTryouts, holdTryout, openAcademy, shutAcademy, signCandidate } from '../src/app/academy.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { inShortTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
@@ -27,23 +27,35 @@ test('clube só com o profissional não paga categorias de base', async (t) => {
     await turnAcademies(tx, u.universeId, day); // quem não tem base não ganha campo de graça
   });
 
-  // Quem assume um clube sem base ganha um sub-20 enxuto, com peneira local e um quarto da despesa.
+  // Quem assume um clube sem base recebe a oferta, e nada é cobrado enquanto não aceita.
   const trem = (await db.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND name = 'Trem'`, [u.universeId])).rows[0]!.id;
   const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('dono') RETURNING id`)).rows[0]!.id;
   await db.query(`UPDATE world.universe SET kind = 'official' WHERE id = $1`, [u.universeId]);
   await claimClub(db, user, trem);
-  const squad = (await db.query<{ n: number; age: number }>(
-    `SELECT count(*)::int n, max(2027 - extract(year FROM p.birth_date))::int age FROM academy.squad_member m JOIN clubs.team y ON y.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE y.club_id = $1 AND y.category = 'men_u20'`, [trem])).rows[0]!;
-  assert.ok(squad.n === 18 && squad.age <= 19, JSON.stringify(squad));
-  await inShortTx(db, async (tx) => {
-    const costs = await academyCosts(tx, u.universeId, trem, day);
-    t.diagnostic(`base do Trem: ${costs[2]} centavos por mês`);
-    assert.ok(costs[2]! > 0n);
-  });
+  const before = await academyOf(db, user, trem);
+  assert.ok(before.offer && !before.closable && before.teams.length === 1);
+  t.diagnostic(JSON.stringify(before.offer));
+  await assert.rejects(openAcademy(db, user, trem, { costCentsYear: '1' }), /version_conflict/);
+  assert.equal((await openAcademy(db, user, trem, before.offer)).replayed, false);
+  assert.equal((await openAcademy(db, user, trem, before.offer)).replayed, true);
+  const squad = async () => (await db.query<{ n: number; age: number }>(
+    `SELECT count(*)::int n, coalesce(max(2027 - extract(year FROM p.birth_date)), 0)::int age FROM academy.squad_member m JOIN clubs.team y ON y.id = m.team_id JOIN players.player p ON p.id = m.player_id
+     WHERE y.club_id = $1 AND y.category = 'men_u20' AND m.period @> $2::date`, [trem, day])).rows[0]!;
+  const opened = await squad();
+  assert.ok(opened.n === 18 && opened.age <= 19, JSON.stringify(opened));
+  assert.ok((await academyOf(db, user, trem)).closable);
   const offer = await clubTryouts(db, user, trem);
   assert.deepEqual(offer.reaches.map((r) => r.reach), ['local']);
   const held = await holdTryout(db, user, trem, { focus: 'any', costCents: offer.reaches[0]!.costCents });
   await signCandidate(db, user, trem, held.tryout.id, held.tryout.candidates[0]!.number);
+
+  // Fechar para a despesa e solta os garotos; só reabre no ano seguinte.
+  assert.equal((await shutAcademy(db, user, trem)).replayed, false);
+  assert.equal((await squad()).n, 0);
+  const closed = await academyOf(db, user, trem);
+  assert.equal(closed.offer!.availableOn, '2028-01-01');
+  await assert.rejects(openAcademy(db, user, trem, closed.offer!), /work_limit/);
+  await inShortTx(db, async (tx) => assert.deepEqual(await academyCosts(tx, u.universeId, trem, day), [0n, 0n, 0n, 0n, 0n]));
   await runTo(db, u.universeId, '2027-03-02');
   assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
 });
