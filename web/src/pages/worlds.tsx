@@ -7,7 +7,7 @@ import { dropInvite, inviteIn } from '../app/invite.ts';
 import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
-import { Button, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
+import { Button, Check, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
 import { validHandle } from './account.tsx';
 import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
@@ -204,6 +204,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [summary, setSummary] = useState(false);
   const { busy, error, run } = useAction();
   const ready = name.trim().length >= 3 && (mode === 'solo' || nick.ready);
   const create = (e: FormEvent) => {
@@ -211,7 +212,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
     if (!ready || busy) return;
     void run(async (call) => {
       if (mode === 'shared') await nick.save(call);
-      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: day === '' ? null : Number(day) } });
+      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: day === '' ? null : Number(day), ...(mode === 'solo' && summary && { summaryMatches: true }) } });
       await reload();
     }).then((ok) => { if (ok) navigate(href.worlds()); });
   };
@@ -221,6 +222,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
       {mode === 'shared' && nick.field}
       {mode === 'shared' && <SizeSelect value={size} onChange={setSize} />}
       <PaceSelect solo={mode === 'solo'} value={day} onChange={setDay} />
+      {mode === 'solo' && <Check label={t('worlds.summary')} hint={t('worlds.summaryHint')} checked={summary} onChange={setSummary} />}
       <p>{t('worlds.default', { n: i18n.number(d.defaultClubs) })}</p>
       <details className="more"><summary>{t('worlds.leagues')}</summary><div className="new-world"><LeaguePicker w={d} picked={picked} onPick={setPicked} /></div></details>
       <LeagueTotal w={d} picked={picked} />
