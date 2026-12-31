@@ -37,6 +37,7 @@ export async function finishWorks(tx: Tx, universeId: string, day: string): Prom
   const { rows } = await tx.query<{ s: string; n: number } & Target & { kind: WorkKind }>('UPDATE infrastructure.work SET finished_on = $2 WHERE universe_id = $1 AND finished_on IS NULL AND ready_on <= $2 RETURNING stadium_id s, seats + closed_seats n, kind, sectors, surface, level', [universeId, day]);
   if (!rows.length) return 0;
   await resize(tx, rows.map((r) => r.s), rows.map((r) => r.n));
+  for (const r of rows) if (r.kind === 'expand') await tx.query('UPDATE infrastructure.stadium SET added_seats = added_seats + $2 WHERE id = $1', [r.s, r.n]);
   for (const r of rows) if (r.kind !== 'expand') await tx.query(`UPDATE infrastructure.stadium SET sectors = coalesce($2::jsonb, sectors), surface = coalesce($3, surface),
     services = CASE WHEN $4 = 'services' THEN $5::int ELSE services END, drainage = CASE WHEN $4 = 'drainage' THEN $5::int ELSE drainage END WHERE id = $1`, [r.s, r.sectors && JSON.stringify(r.sectors), r.surface, r.kind, r.level]);
   return rows.length;
