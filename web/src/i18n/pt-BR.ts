@@ -1769,7 +1769,7 @@ export const ptBR = {
   'dash.autoRenew': 'Para completar o elenco mínimo, em {day} o clube renova sozinho, com salário novo: {names}.',
   'dash.autoRenewGo': 'Decidir antes',
   'dash.ending': '{club}: contratos que acabam em {day}: {n}. Quem não renovar sai sem custo.',
-  'dash.endingUrgent': '{club}: último aviso. Contratos que acabam em {day}: {n}.',
+  'dash.endingUrgent': '{club}: último aviso. Contratos que acabam em {day}: {n}. Quem não renovar sai sem custo.',
   'dash.starter': 'titular',
   'dash.endingAll': 'Ver os {n}',
   'contracts.gripes': 'O que pesa: {list}.',

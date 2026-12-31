@@ -1770,7 +1770,7 @@ export const en: Messages = {
   'dash.autoRenew': 'To reach the minimum squad, on {day} the club renews these on its own, on a new wage: {names}.',
   'dash.autoRenewGo': 'Decide first',
   'dash.ending': '{club}: contracts ending on {day}: {n}. Anyone not renewed leaves for free.',
-  'dash.endingUrgent': '{club}: last call. Contracts ending on {day}: {n}.',
+  'dash.endingUrgent': '{club}: last call. Contracts ending on {day}: {n}. Anyone not renewed leaves for free.',
   'dash.starter': 'starter',
   'dash.endingAll': 'See all {n}',
   'contracts.gripes': 'What weighs on him: {list}.',
