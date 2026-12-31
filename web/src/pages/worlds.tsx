@@ -139,7 +139,8 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { busy, error, run, clear } = useAction();
   const [asking, ask] = useState<Asking>(null);
   const me = w.members.find((m) => m.you)!, alone = w.members.length === 1, params = { universeId: w.universeId };
-  const close = () => { ask(null); clear(); };
+  const [typed, setTyped] = useState('');
+  const close = () => { ask(null); setTyped(''); clear(); };
   const setAway = (m: World['members'][number], away: boolean) => void run(async (call) => { await call('putWorldMemberAway', { params: { ...params, userId: m.userId }, body: { away } }); await reload(); }).then((ok) => { if (ok) say(t(away ? 'worlds.markedAway' : 'worlds.markedBack', { name: m.handle })); });
   const confirm = () => void run(async (call) => {
     if (asking?.what === 'close') await call('closeWorld', { params });
@@ -173,13 +174,33 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
         {w.host && <Button kind="quiet" onClick={() => ask({ what: 'close' })}>{t('worlds.close')}</Button>}
       </div>
       {asking && (
-        <Confirm danger busy={busy} error={error} onClose={close} onConfirm={confirm}
+        <Confirm danger busy={busy} error={error} onClose={close} onConfirm={confirm} off={asking.what === 'close' && typed.trim().toUpperCase() !== t('worlds.closeWord')}
           title={asking.what === 'remove' ? t('worlds.removeOne', { name: asking.member.handle }) : t(asking.what === 'leave' ? 'worlds.leaveAsk' : 'worlds.closeAsk', { name: w.name })}
           action={t(asking.what === 'remove' ? 'worlds.remove' : asking.what === 'leave' ? 'worlds.leave' : 'worlds.close')}>
           <p>{t(asking.what === 'remove' ? 'worlds.removeHint' : asking.what === 'close' ? 'worlds.closeHint' : w.host ? 'worlds.leaveHostHint' : 'worlds.leaveHint')}</p>
+          {asking.what === 'close' && <>
+            <ul>{w.members.map((m) => <li key={m.userId}><strong>{m.you ? `${m.handle} (${t('worlds.you')})` : m.handle}</strong>: {m.club ? t('worlds.closeClub', { club: m.club.name }) : t('worlds.noClub')}</li>)}</ul>
+            <Field label={t('worlds.closeType', { word: t('worlds.closeWord') })} value={typed} autoCapitalize="characters" autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+          </>}
           {asking.what === 'leave' && w.openDeals > 0 && <p>{t(w.openDeals === 1 ? 'worlds.leaveDeals.one' : 'worlds.leaveDeals.other', { n: w.openDeals })}</p>}
         </Confirm>
       )}
+    </Panel>
+  );
+}
+
+/** O que o anfitrião fechou e ainda dá para trazer de volta. */
+function ClosedWorld({ c, reload }: { c: MyWorlds['closed'][number]; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const { reloadClubs } = useMe();
+  const { busy, error, run } = useAction();
+  const reopen = () => void run(async (call) => { await call('reopenWorld', { params: { universeId: c.universeId } }); await Promise.all([reload(), reloadClubs()]); }).then((ok) => { if (ok) say(t('worlds.reopened')); });
+  return (
+    <Panel title={c.name} aside={<span className="hint">{t('worlds.closed')}</span>}>
+      <p>{t('worlds.reopenUntil', { when: i18n.dateTime(c.until) })}</p>
+      <div className="actions"><Button busy={busy} onClick={reopen}>{t('worlds.reopen')}</Button></div>
+      <Failure error={error} />
     </Panel>
   );
 }
@@ -194,6 +215,7 @@ export function WorldsPage() {
         <>
           <Creating d={d} />
           {d.worlds.map((w) => <WorldCard key={w.universeId} w={w} reload={query.reload} />)}
+          {d.closed.map((c) => <ClosedWorld key={c.universeId} c={c} reload={query.reload} />)}
           <WaysIn d={d} />
         </>
       )}</Loaded>

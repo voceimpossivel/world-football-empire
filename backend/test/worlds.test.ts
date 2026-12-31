@@ -141,9 +141,22 @@ test('o mundo à mão só anda quando todos os donos de clube estão prontos, e 
   assert.equal((await as('coach0', 'PATCH', world, { paused: false, dayMinutes: null })).status, 409, 'à mão não se pausa');
   assert.equal((await as('coach0', 'PATCH', world, { dayMinutes: null })).body['dayMinutes'], null);
 
-  // Fechar tira todos e devolve os clubes.
+  // Fechar tira todos e devolve os clubes; por alguns dias o anfitrião reabre, e cada um volta com o seu.
+  const owners = () => db.query<{ user_id: string; club_id: string }>(`SELECT user_id, club_id FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner' ORDER BY club_id`, [u]).then((r) => r.rows);
+  const owned = await owners();
+  assert.equal((await as('coach0', 'DELETE', world)).status, 204);
+  const shut = (await as('coach0', 'GET', '/v1/worlds')).body;
+  assert.deepEqual([shut['worlds'], shut['closed'].map((w: any) => w.universeId), (await as('ana', 'GET', '/v1/worlds')).body['closed']], [[], [u], []]);
+  assert.deepEqual(failure(await as('ana', 'POST', `${world}/reopen`)), [404, 'universe_not_found'], 'só o anfitrião');
+  assert.equal((await as('coach0', 'POST', `${world}/reopen`)).status, 200);
+  assert.deepEqual(await owners(), owned);
+  assert.equal((await as('ana', 'GET', `/v1/clubs/${clubs[1]}`)).status, 200);
+  assert.equal((await as('coach0', 'PUT', `${world}/ready`, { to: 'day' })).status, 200);
   assert.equal((await as('coach0', 'DELETE', world)).status, 204);
   assert.deepEqual([await one(db, `SELECT count(*)::int FROM clubs.club WHERE universe_id = $1 AND control = 'human'`, [u]), (await as('ana', 'GET', '/v1/worlds')).body['worlds'], (await as('ana', 'GET', `/v1/clubs/${clubs[1]}`)).status], [0, [], 404]);
+  // Passado o prazo, não volta.
+  await db.query(`UPDATE permissions.private_world SET reopen_until = now() - interval '1 second' WHERE universe_id = $1`, [u]);
+  assert.deepEqual([(await as('coach0', 'GET', '/v1/worlds')).body['closed'], failure(await as('coach0', 'POST', `${world}/reopen`))], [[], [404, 'universe_not_found']]);
 });
 
 test('só o resultado: no dia do jogo, o mundo joga na hora e fecha o dia, sem partida ao vivo', async (t) => {

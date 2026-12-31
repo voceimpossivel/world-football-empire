@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { lockUser } from '../modules/identity/contract.ts';
 import { clubControl, setControl } from '../modules/clubs/contract.ts';
-import { actingAs, cancelInvites, dropMember, dropRoles, grantRole, isWorldMember, lockClubRoles, lockWorld, moveOn, ownedClubs, recordDeparture, removeUser, revokeRole, rolesInUniverse, seesUniverse, setReady, waitsUntil, worldsOf, type PrivateWorld } from '../modules/permissions/contract.ts';
+import { actingAs, cancelInvites, dropMember, dropRoles, grantRole, isWorldMember, lockClubRoles, lockWorld, moveOn, ownedClubs, recordDeparture, removeUser, revokeRole, rolesInUniverse, seesUniverse, setReady, waitsUntil, worldsOf, type PrivateWorld, parkWorld, unparkWorld } from '../modules/permissions/contract.ts';
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
@@ -86,6 +86,33 @@ export async function quitWorld(tx: Tx, w: PrivateWorld, userId: string, removed
   // O mundo por último: quem fecha o dia ou assume clube nunca espera por esta linha com o universo travado.
   const now = await lockWorld(tx, w.universeId);
   return now ? dropMember(tx, now, userId, removed) : { closed: true, host: null };
+}
+
+/** Fecha para todos sem desfazer nada: os clubes passam à IA, que não age porque o relógio para, e voltam iguais se o anfitrião reabrir. */
+export async function parkRoles(tx: Tx, universeId: string, userIds: readonly string[], actorId: string): Promise<void> {
+  const clubs = new Map<string, string[]>();
+  for (const userId of userIds) for (const { clubId } of await rolesInUniverse(tx, userId, universeId)) clubs.set(clubId, [...(clubs.get(clubId) ?? []), userId]);
+  for (const clubId of [...clubs.keys()].sort()) await lockClubRoles(tx, clubId, 'change');
+  await actingAs(tx, actorId, 'world_closed');
+  await parkWorld(tx, universeId);
+  for (const clubId of clubs.keys()) {
+    await cancelInvites(tx, clubId);
+    await setControl(tx, clubId, 'ai');
+    await dropRoles(tx, universeId, clubId);
+  }
+}
+
+export async function unparkRoles(tx: Tx, universeId: string, hostId: string): Promise<boolean> {
+  const roles = await unparkWorld(tx, universeId, hostId);
+  if (!roles) return false;
+  for (const { userId, clubId, role } of roles) {
+    await lockClubRoles(tx, clubId, 'change');
+    await actingAs(tx, hostId, 'world_reopened');
+    if (role === 'owner') await setControl(tx, clubId, 'human');
+    else if ((await clubControl(tx, clubId))?.control !== 'human') continue; // o dono não existe mais
+    await grantRole(tx, universeId, clubId, userId, role);
+  }
+  return true;
 }
 
 /** Conta apagada: os clubes dela voltam à IA, em vez de ficarem sem ninguém. */

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type { Db, Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { goUntil, stopPace } from '../world/contract.ts';
+import { goUntil, haltPace, stopPace } from '../world/contract.ts';
 
 /** Mundos de pessoas. solo: só quem criou. shared: quem criou e quem entrou com o código. */
 export type WorldMode = 'solo' | 'shared';
@@ -73,6 +73,35 @@ export async function departuresSince(db: Db | Tx, universeId: string, joinedAt:
 async function shutWorld(tx: Tx, universeId: string): Promise<void> {
   await tx.query('UPDATE permissions.private_world SET closed_at = now(), invite_code = NULL, invite_expires_at = NULL, moves_at = NULL WHERE universe_id = $1', [universeId]);
   await stopPace(tx, universeId);
+}
+
+/** Por quantos dias de verdade o anfitrião pode reabrir o que fechou. */
+export const REOPEN_DAYS = 7;
+export interface ClosedRole { userId: string; clubId: string; role: string }
+
+/** Fecha guardando quem era o quê. Os cargos saem, e quem chama devolve os clubes à IA; nada mais deles muda. */
+export async function parkWorld(tx: Tx, universeId: string): Promise<void> {
+  await tx.query(`INSERT INTO permissions.world_closed_role (universe_id, user_id, club_id, role) SELECT universe_id, user_id, club_id, role FROM permissions.club_role WHERE universe_id = $1`, [universeId]);
+  await tx.query('UPDATE permissions.private_world SET closed_at = now(), reopen_until = now() + make_interval(days => $2), invite_code = NULL, invite_expires_at = NULL, moves_at = NULL WHERE universe_id = $1', [universeId, REOPEN_DAYS]);
+  await haltPace(tx, universeId, true);
+}
+
+/** Os mundos que a pessoa fechou e ainda pode reabrir. */
+export async function reopenable(db: Db | Tx, hostUserId: string): Promise<{ universeId: string; until: Date }[]> {
+  return (await db.query<{ universeId: string; until: Date }>('SELECT universe_id "universeId", reopen_until "until" FROM permissions.private_world WHERE host_user_id = $1 AND reopen_until > now() ORDER BY reopen_until DESC', [hostUserId])).rows;
+}
+
+/** Reabre e devolve os cargos a repor, os de dono primeiro. Contas apagadas nesse meio tempo ficam de fora. Nulo: não há o que reabrir. */
+export async function unparkWorld(tx: Tx, universeId: string, hostUserId: string): Promise<ClosedRole[] | null> {
+  const r = await tx.query('UPDATE permissions.private_world SET closed_at = NULL, reopen_until = NULL WHERE universe_id = $1 AND host_user_id = $2 AND reopen_until > now()', [universeId, hostUserId]);
+  if (!r.rowCount) return null;
+  await tx.query('DELETE FROM permissions.world_member m USING identity.app_user a WHERE m.universe_id = $1 AND a.id = m.user_id AND a.deleted_at IS NOT NULL', [universeId]);
+  await tx.query('UPDATE permissions.world_member SET ready_until = NULL, answered_at = NULL, absent = false, away_from = NULL WHERE universe_id = $1', [universeId]);
+  const { rows } = await tx.query<ClosedRole>(
+    `WITH d AS (DELETE FROM permissions.world_closed_role WHERE universe_id = $1 RETURNING user_id, club_id, role)
+     SELECT d.user_id "userId", d.club_id "clubId", d.role FROM d JOIN identity.app_user a ON a.id = d.user_id AND a.deleted_at IS NULL ORDER BY d.role <> 'owner', d.club_id, d.user_id`, [universeId]);
+  await haltPace(tx, universeId, false);
+  return rows;
 }
 
 export async function setMaxMembers(tx: Tx, w: PrivateWorld, max: number): Promise<void> {

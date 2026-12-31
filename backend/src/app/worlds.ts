@@ -5,12 +5,12 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { lastSeen, statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, setAway, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, departuresSince, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, setAway, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, departuresSince, worldsOf, countWorlds, reopenable, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { quitWorld } from './claims.ts';
+import { quitWorld, parkRoles, unparkRoles } from './claims.ts';
 import { currentEntries, editionHeads, standings } from '../modules/competitions/contract.ts';
 import { clubNegotiations } from '../modules/transfers/contract.ts';
 import { cashSince, returnedSince, clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
@@ -99,8 +99,10 @@ type WorldView = Awaited<ReturnType<typeof view>>;
 
 export const myWorlds = (db: Db, userId: string) => snapshot(db, async (tx) => {
   const worlds: WorldView[] = [];
+  const parked = await reopenable(tx, userId), named = await universesNamed(tx, parked.map((w) => w.universeId));
+  const closed = parked.map((w) => ({ universeId: w.universeId, name: named.find((u) => u.id === w.universeId)!.name, until: w.until }));
   for (const w of await worldsOf(tx, userId)) worlds.push(await view(tx, userId, w));
-  return { worlds, latest: await ownRequest(tx, userId), limits: { person: WORLD_LIMITS.person, reached: await worldLimit(tx, userId) }, defaultClubs: DEFAULT_CLUBS, options: [...EXTRA_OPTIONS] };
+  return { worlds, closed, latest: await ownRequest(tx, userId), limits: { person: WORLD_LIMITS.person, reached: await worldLimit(tx, userId) }, defaultClubs: DEFAULT_CLUBS, options: [...EXTRA_OPTIONS] };
 });
 
 /** O mundo de que a pessoa faz parte, travado. Para quem não é membro, ele não existe; membro que não é anfitrião só não pode. */
@@ -240,19 +242,27 @@ export function away(db: Db, userId: string, universeId: string, memberId: strin
   });
 }
 
-/** Fecha para todos: um a um, os membros saem e os clubes voltam à inteligência artificial. O anfitrião é o último, e com ele o mundo fecha. */
+/** Fecha para todos. Por alguns dias o anfitrião pode reabrir, e cada um volta com o mesmo clube. */
 export function closeWorld(db: Db, userId: string, universeId: string): Promise<void> {
   return inShortTx(db, async (tx) => {
-    const w = await privateWorld(tx, universeId);
-    if (!w || !(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
-    if (w.hostUserId !== userId) throw new AppError('forbidden');
-    // Relê a cada volta: alguém pode ter entrado com o código enquanto os outros saíam.
-    for (let left; (left = await worldMembers(tx, universeId)).length;) {
-      const next = left.find((m) => m.userId !== userId) ?? left[0]!;
-      await lockMember(tx, next.userId);
-      await quitWorld(tx, w, next.userId);
-    }
+    const seen = await privateWorld(tx, universeId);
+    if (!seen || !(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
+    if (seen.hostUserId !== userId) throw new AppError('forbidden');
+    await lockDay(tx, universeId); // o universo antes do mundo, como quem larga um clube
+    if (!(await lockWorld(tx, universeId))) throw new AppError('universe_not_found');
+    await parkRoles(tx, universeId, (await worldMembers(tx, universeId)).map((m) => m.userId), userId);
     await audit(tx, userId, 'worlds.close', `universe:${universeId}`);
+  });
+}
+
+export function reopenWorld(db: Db, userId: string, universeId: string): Promise<WorldView> {
+  return inShortTx(db, async (tx) => {
+    if (!(await reopenable(tx, userId)).some((w) => w.universeId === universeId)) throw new AppError('universe_not_found');
+    if ((await countWorlds(tx, userId)) >= WORLD_LIMITS.person) throw new AppError('world_limit', ['person']);
+    await lockDay(tx, universeId);
+    if (!(await unparkRoles(tx, universeId, userId))) throw new AppError('universe_not_found');
+    await audit(tx, userId, 'worlds.reopen', `universe:${universeId}`);
+    return again(tx, userId, universeId);
   });
 }
 

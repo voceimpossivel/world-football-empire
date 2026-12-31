@@ -67,9 +67,21 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await page.goto(`${s.origin}/worlds`);
   await page.getByRole('link', { name: `Abrir ${name}` }).waitFor();
   await page.getByRole('button', { name: 'Fechar mundo' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Fechar mundo' }).click();
+  // Sem digitar a palavra, não fecha.
+  const dialog = page.getByRole('dialog'), yes = dialog.getByRole('button', { name: 'Fechar mundo' });
+  assert.ok(await yes.isDisabled());
+  await dialog.getByLabel('Digite FECHAR para confirmar').fill('fechar');
+  looks.push(...await audit(page, 'fechar mundo'));
+  await shot(page, 'fechar');
+  await yes.click();
   await toast(page).getByText('Feito.').waitFor();
   await page.getByRole('link', { name: `Abrir ${name}` }).waitFor({ state: 'detached' });
+  // Foi engano: o anfitrião reabre e o clube volta junto.
+  await page.getByRole('button', { name: 'Reabrir mundo' }).waitFor();
+  looks.push(...await audit(page, 'mundo fechado'));
+  await shot(page, 'fechado');
+  await page.getByRole('button', { name: 'Reabrir mundo' }).click();
+  await page.getByRole('link', { name: `Abrir ${name}` }).waitFor();
   assert.deepEqual([looks, s.problems, s.logged], [[], [], []]);
 });
 

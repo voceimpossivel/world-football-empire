@@ -9,6 +9,7 @@ const SKIP: Record<string, string> = {
   'permissions.club_role': 'liga pessoas a clubes; no destino, os cargos são dados de novo',
   'permissions.role_invite': 'liga pessoas a clubes; os convites da origem não valem no destino',
   'permissions.private_world': 'diz de quem é o mundo; no destino, quem importa decide', 'permissions.world_member': 'liga pessoas ao mundo',
+  'permissions.world_closed_role': 'cargos guardados de um mundo fechado; fala de pessoas',
   'permissions.world_departure': 'aviso de quem saiu; fala de pessoas',
   'permissions.departure': 'liga pessoas a clubes; no destino, ninguém largou nada',
   'permissions.operator': 'papel da instalação de origem', 'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',

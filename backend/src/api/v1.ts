@@ -754,7 +754,7 @@ const World = z.strictObject({
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
 });
 export const MyWorlds = z.strictObject({
-  worlds: z.array(World), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
+  worlds: z.array(World), /** Mundos que a pessoa fechou e ainda pode reabrir. */ closed: z.array(z.strictObject({ universeId: id, name: z.string(), until: when })), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
   defaultClubs: n, options: WorldRequests.shape.options,
 });
 export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** Contando quem cria. Em mundo solo é sempre 1. */ maxMembers: z.int().min(1).max(20),
@@ -1136,6 +1136,7 @@ export const routes = {
   closeWorld: route('DELETE', '/v1/worlds/{universeId}', 204, WorldParams, null, null),
   /** Código novo; o anterior deixa de valer. */
   openWorldInvite: route('POST', '/v1/worlds/{universeId}/invite', 200, WorldParams, null, World),
+  reopenWorld: route('POST', '/v1/worlds/{universeId}/reopen', 200, WorldParams, null, World),
   closeWorldInvite: route('DELETE', '/v1/worlds/{universeId}/invite', 200, WorldParams, null, World),
   putWorldReady: route('PUT', '/v1/worlds/{universeId}/ready', 200, WorldParams, WorldReady, World),
   putWorldSeen: route('PUT', '/v1/worlds/{universeId}/seen', 200, WorldParams, WorldSeen, World),
