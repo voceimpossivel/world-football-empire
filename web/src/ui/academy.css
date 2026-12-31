@@ -128,3 +128,7 @@
 .trained li[data-way='up'] strong { color: var(--pitch); }
 .trained li[data-way='down'] strong { color: var(--danger); }
 .verdict p { margin: 0 0 .35rem; font-size: 1rem; line-height: 1.35; font-weight: 600; }
+.loan-warning { font-weight: 700; color: var(--danger); }
+.loan-months { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; font-size: .875rem; }
+.loan-months strong { display: inline-block; }
+.loan-months strong::first-letter { text-transform: uppercase; }
