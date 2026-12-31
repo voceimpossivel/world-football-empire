@@ -207,6 +207,7 @@ export function createApi(deps: Deps): Server {
     borrowPlayer: ({ auth, params, body }) => loans.borrow(db, auth.userId, params.clubId, params.playerId, body),
     recallPlayer: ({ auth, params, body }) => loans.recall(db, auth.userId, params.clubId, params.playerId, body),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
+    getSeasonSummary: ({ auth, params, query }) => reads.seasonSummary(db, auth.userId, params.clubId, query.season ?? null),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
     renewContract: async ({ auth, params, body }) => await contracts.renewContract(db, auth.userId, params.clubId, params.playerId, body) as Out<Routes['renewContract']['response']>,

@@ -365,6 +365,26 @@ export const ClubHistory = z.strictObject({
     }).nullable(),
   })),
 });
+export const SeasonSummaryQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
+/** A temporada da equipe principal: campanha, destaques, premiação, meta e o ano seguinte. */
+export const SeasonSummary = z.strictObject({
+  currentDay: day, season: z.string().nullable(),
+  /** Não há mais jogo desta temporada para o clube. */
+  over: z.boolean(),
+  competitions: z.array(z.strictObject({
+    editionId: id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), tier: z.int().nullable(), state: z.enum(['scheduled', 'running', 'finished']), champion: z.boolean(), teams: count,
+    position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(),
+    /** Em copa, a última fase de mata-mata que a equipe alcançou. */
+    lastRound: z.int().positive().nullable(), played: count, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count,
+  })),
+  topScorer: z.strictObject({ playerId: id, name: z.string(), total: count }).nullable(), topAssist: z.strictObject({ playerId: id, name: z.string(), total: count }).nullable(),
+  /** Nulo para quem não vê as finanças do clube. */
+  prizes: z.strictObject({ totalCents: cents, items: z.array(z.strictObject({ day, description: z.string(), cents })) }).nullable(),
+  /** expected: o lugar que a reputação sugeria na liga; met é nulo enquanto a liga não tem classificação final. */
+  expectation: z.strictObject({ expected: z.int().positive(), position: z.int().positive().nullable(), met: z.boolean().nullable() }).nullable(),
+  /** Nulo enquanto a temporada corre. competitions vem vazio até a temporada seguinte ser montada; startsOn é o dia da virada antes disso e o do primeiro jogo depois. */
+  next: z.strictObject({ season: z.string(), startsOn: day.nullable(), competitions: z.array(z.strictObject({ name: z.string(), tier: z.int().nullable(), firstGameOn: day.nullable() })) }).nullable(),
+});
 const tableRow = z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean() });
 /** O que uma faixa de colocações dá, inclusive. Várias zonas podem cobrir a mesma colocação. */
 const zone = z.strictObject({
@@ -973,6 +993,7 @@ export const routes = {
   borrowPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/borrow', 200, ClubPlayerParams, Borrow, LoanResult),
   recallPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/recall', 200, ClubPlayerParams, Recall, LoanResult),
   getClubHistory: route('GET', '/v1/clubs/{clubId}/history', 200, ClubParams, null, ClubHistory),
+  getSeasonSummary: route('GET', '/v1/clubs/{clubId}/season-summary', 200, ClubParams, null, SeasonSummary, true, SeasonSummaryQuery),
   getClubContracts: route('GET', '/v1/clubs/{clubId}/contracts', 200, ClubParams, null, ClubContracts),
   getSeasonPreview: route('GET', '/v1/clubs/{clubId}/season-preview', 200, ClubParams, null, SeasonPreview),
   renewContract: route('POST', '/v1/clubs/{clubId}/players/{playerId}/renewal', 200, ClubPlayerParams, Renewal, OfferResult),
