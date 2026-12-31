@@ -1,6 +1,6 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
 import { asides, holder, keeperNear, Lean, reaches, runup, tuck } from './touch.ts';
-import { SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
+import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { image, load, type Model } from './model.ts';
@@ -83,6 +83,20 @@ function ease(at: Vector3, speed: Vector3, to: Vector3, w: number, dt: number): 
   PULL.copy(off).multiplyScalar(w).add(speed);
   speed.addScaledVector(PULL, -w * dt).multiplyScalar(fade);
   off.addScaledVector(PULL, dt).multiplyScalar(fade).add(to);
+}
+
+/** Um material usado por peça solta e por peça repetida faz a placa trocar de programa duas vezes por quadro: cada uma fica com o seu. */
+function unshare(root: Object3D): void {
+  const plain = new Set<Material>(), copies = new Map<Material, Material>();
+  // Transparente de dois lados é desenhado em duas passadas que trocam de programa a cada quadro; uma basta.
+  root.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) { if (m.transparent && m.side === DoubleSide) m.forceSinglePass = true; if (!(o instanceof InstancedMesh)) plain.add(m); } });
+  root.traverse((o) => {
+    if (!(o instanceof InstancedMesh) || Array.isArray(o.material) || !plain.has(o.material)) return;
+    const m = o.material as Material;
+    let copy = copies.get(m);
+    if (!copy) { copy = m.clone(); copy.onBeforeCompile = m.onBeforeCompile; copy.customProgramCacheKey = m.customProgramCacheKey; copies.set(m, copy); }
+    o.material = copy;
+  });
 }
 
 export class Viewer {
@@ -272,6 +286,7 @@ export class Viewer {
     const dressed = (t: Texture, anisotropy: number, colour = true) => { const x = t.clone(); if (colour) x.colorSpace = SRGBColorSpace; x.minFilter = LinearMipmapLinearFilter; x.anisotropy = anisotropy; x.needsUpdate = true; return x; };
     const road = dressed(tar, 8, false); road.wrapS = road.wrapT = RepeatWrapping;
     const all = town(this.#land, dressed(trees, 4), this.#rough, road, dressed(windows, 4), this.#weak || this.#levels === POCKET ? null : cars);
+    unshare(all);
     await turn(); if (this.#gone) { disposeAll(all); return; }
     await this.#compile(all); if (this.#gone) { disposeAll(all); return; }
     // A cidade só aparece por cima da arquibancada, muitas vezes no lance do gol: as fotos dela sobem antes, uma por quadro, e não todas juntas naquela hora.
@@ -333,7 +348,8 @@ export class Viewer {
     this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
     const rough = this.#rough = cement.clone(); rough.anisotropy = 4; rough.needsUpdate = true;
     this.#small = { face: mine.face, turf: lawn, concrete: rough };
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); unshare(stands); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    for (const goal of posts) unshare(goal);
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
     const phone = !weak && pocket(), crowd = (i: number, cast: 'all' | 'some' | 'bare') => new Crowd(r, this.#squad, asset, kits, i ? benchSeats(o.pitch) : [...seatsOf(land, o.full), ...walkers(land)], roof, cast, i === 1);
