@@ -34,6 +34,8 @@ export const STADIUM = {
   closedPerSeat: .5, maxClosed: .15,
   /** Clube da IA: chance por mês de pensar em obra, parte da casa que amplia, anos em que o gasto precisa voltar, parte da receita anual que fica em caixa e empréstimos, sobre a receita, com que ainda se constrói. */
   workChance: 1 / 12, aiWork: .25, payback: 18, workReserve: .2, workLoans: .5,
+  /** A drenagem não rende: a IA só a faz com tantas vezes o preço dela em dinheiro livre. */
+  drainageSpare: 10,
   /** Nova divisão dos lugares: custo por lugar que entra em cada setor, em reais; até onde cada setor vai, em milésimos; a maior parte da casa que muda por vez; dias fixos e lugares por dia. */
   sectorCost: { popular: 1000, standard: 3000, premium: 10_000, box: 40_000 } satisfies Record<Sector, number>,
   sectorMost: { popular: 600, premium: 250, box: 100 }, sectorChange: .4, sectorDays: 60, sectorSeatsPerDay: 100,
@@ -102,6 +104,16 @@ export function wantedWork(c: ClubEconomy, homeGames: number): number {
   const room = Math.floor(Math.min(Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0, c.reputation)) / 100) * 100;
   if (room < STADIUM.minWork) return 0;
   return Number(workPlan(c.capacity!, room, c.market).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
+}
+/**
+ * Melhoria que a direção da IA faz quando não há o que ampliar: serviços que se pagam no prazo, ou, sobrando muito, um campo que escoa melhor.
+ * spare: dinheiro livre em centavos.
+ */
+export function wantedUpgrade(c: ClubEconomy, homeGames: number, drainage: number, spare: number): Evolution | null {
+  const services = moreServices(c.capacity!, c.services ?? 0, c.market);
+  if (services && Number(services.costCents) <= spare && Number(services.costCents) / 100 <= evolutionReturn(c, services, homeGames) * STADIUM.payback) return services;
+  const field = betterDrainage(c.capacity!, drainage, c.market);
+  return field && Number(field.costCents) * STADIUM.drainageSpare <= spare ? field : null;
 }
 /** A parte da obra que o dinheiro livre paga, em centenas de lugares; 0 quando nem a menor cabe. spare em centavos. */
 export function affordableWork(capacity: number, seats: number, market: number, spare: number): number {

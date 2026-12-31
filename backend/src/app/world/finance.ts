@@ -12,7 +12,7 @@ import { ticketPricesOf, venuesOf } from '../../modules/infrastructure/contract.
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import { aiCrewLevel,
-  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
@@ -99,7 +99,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     if (!home.capacity) continue;
     // Onde foi jogado ficou decidido na abertura do dia. Sem registro, a casa.
     const own = grounds.homes.get(home.id), venue = venues.get(g.fixtureId), moved = venue && own && venue.stadium.id !== own.stadiumId ? grounds.stadiums.get(venue.stadium.id)! : null;
-    const what = occasionOf(g), charged = what && prices.get(home.id)?.[decisive(what) ? 'decisive' : what.kind];
+    const what = occasionOf(g), charged = what && (prices.get(home.id)?.[decisive(what) ? 'decisive' : what.kind] ?? (own?.control === 'ai' ? aiPercent(appealOf(what)) : 100));
     const gateOf: Gate = {
       home, awayReputation: away.reputation, friendly: g.friendly,
       homeForm: form({ points: g.hPoints, played: g.hPlayed }, { points: g.hRecent, played: g.hLast }),
@@ -107,7 +107,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
       luck: draw(`${seed}:publico:${day}:${home.name}`),
       crowd: ambassadors.has(home.id) ? POST_EFFECT.ambassador : 1,
-      ...(what ? { appeal: appealOf(what) } : {}), ...(venue ? { weather: DEMAND.rain[venue.weather.rain] } : {}), ...(charged ? { price: charged / 100 } : {}),
+      ...(what ? { appeal: appealOf(what) } : {}), ...(venue ? { weather: DEMAND.rain[venue.weather.rain] } : {}), ...(charged && charged !== 100 ? { price: charged / 100 } : {}),
     };
     const spectators = moved ? attendanceAway(gateOf, moved.capacity, distance(grounds.stadiums.get(own!.stadiumId)!, moved)) : attendance(gateOf);
     crowds.push({ matchId: g.matchId, capacity: moved?.capacity ?? home.capacity, spectators });
