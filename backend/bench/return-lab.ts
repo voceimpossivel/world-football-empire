@@ -52,6 +52,19 @@ test('retorno da base', async (t) => {
       `SELECT e.club_id club, sum(e.amount_cents)::text cents FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id
        WHERE a.code = 'academy' AND x.description NOT LIKE 'Novo campo%' AND e.club_id = ANY($1::bigint[]) GROUP BY 1`, [ids])).rows;
     for (const r of reg) starters.add(r.player);
+    // O caixa inteiro, conta por conta: salários e compras poupados aparecem aqui.
+    const flows = (await db.query<{ club: string; code: string; cents: string }>(
+      `SELECT e.club_id club, a.code, sum(e.amount_cents)::text cents FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id
+       WHERE e.club_id = ANY($1::bigint[]) AND x.world_day >= '2027-01-01' GROUP BY 1, 2`, [ids])).rows;
+    for (const g of ['high', 'low']) for (const code of new Set(flows.map((r) => r.code)))
+      console.log('FLOW', SEED, year, g, code, Math.round(flows.filter((r) => r.code === code && group(r.club) === g).reduce((n, r) => n + Number(r.cents) / 100, 0)));
+    // O que aconteceu com quem o clube formou e passou dos 20 anos: ainda na casa, vendido, ou foi embora sem pagar nada.
+    const sold = new Set(sales.map((r) => r.player)), here = new Set(all.filter((p) => first.get(p.id) === p.clubId).map((p) => p.id));
+    const grown = (await db.query<{ id: string; level: number }>(`SELECT id, 0 level FROM players.player WHERE universe_id = $1 AND birth_date <= make_date($2::int - 20, 12, 31)`, [u, year])).rows.filter((p) => first.has(p.id));
+    for (const g of ['high', 'low']) {
+      const mine = grown.filter((p) => group(first.get(p.id)!) === g);
+      console.log('FATE', SEED, year, g, mine.filter((p) => here.has(p.id)).length, mine.filter((p) => sold.has(p.id)).length, mine.filter((p) => !here.has(p.id) && !sold.has(p.id)).length);
+    }
     for (const g of ['high', 'low']) {
       const home = all.filter((p) => first.get(p.id) === p.clubId && group(p.clubId) === g);
       console.log('CLUB', SEED, year, g, reg.filter((r) => group(r.club) === g).length, Math.round(home.reduce((n, p) => n + price(p), 0)), Math.round(sales.filter((r) => group(r.club) === g).reduce((n, r) => n + Number(r.cents) / 100, 0)),
