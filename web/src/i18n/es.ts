@@ -2870,9 +2870,9 @@ export const es: Messages = {
   'training.preset.light': 'Suave ({n})',
   'training.preset.normal': 'Normal ({n})',
   'training.preset.hard': 'Fuerte ({n})',
-  'training.band.light': 'Semana suave: menos evolución, llegan más descansados al partido y se lesionan menos.',
-  'training.band.normal': 'Semana normal: evolución, descanso y riesgo de lesión en equilibrio.',
-  'training.band.hard': 'Semana fuerte: más evolución, pero más cansancio y más riesgo de lesión en el entrenamiento.',
+  'training.band.light': 'Suave, medido en 30: menos lesiones (31 al año en la plantilla, contra 38 en normal) y condición 1,4 puntos mejor, pero rinde menos en partido (1,28 puntos por partido, contra 1,34).',
+  'training.band.normal': 'Normal, medido en 50: unas 38 lesiones al año en la plantilla y 1,34 puntos por partido.',
+  'training.band.hard': 'Fuerte, medido en 80: rinde más en partido (1,41 puntos por partido, contra 1,34 en normal), pero lesiona más (49 al año, contra 38) y deja la condición 3,2 puntos peor.',
   'training.currentHint': 'Esta semana ya está definida.',
   'training.toDaily': 'Para cambiar el entrenamiento de mañana, abre el Día a día.',
   'training.rested': 'Los {n} jugadores están descansados (85% o más).',
@@ -2969,4 +2969,5 @@ export const es: Messages = {
   'academy.friendlies': 'Amistosos sub-20',
   'academy.toPlay': 'por jugar',
   'academy.allFriendlies': 'Ver los demás amistosos ({n} en total)',
+  'training.measured': 'Cifras de pruebas del juego con un equipo; en el tuyo varían.',
 };

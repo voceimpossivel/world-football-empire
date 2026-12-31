@@ -2870,9 +2870,9 @@ export const en: Messages = {
   'training.preset.light': 'Light ({n})',
   'training.preset.normal': 'Normal ({n})',
   'training.preset.hard': 'Hard ({n})',
-  'training.band.light': 'Light week: less development, fresher for the match and fewer training injuries.',
-  'training.band.normal': 'Normal week: development, rest and injury risk in balance.',
-  'training.band.hard': 'Hard week: more development, but more fatigue and a higher risk of training injuries.',
+  'training.band.light': 'Light, measured at 30: fewer injuries (31 a year in the squad, against 38 on normal) and condition 1.4 points better, but weaker in matches (1.28 points per match, against 1.34).',
+  'training.band.normal': 'Normal, measured at 50: about 38 injuries a year in the squad and 1.34 points per match.',
+  'training.band.hard': 'Hard, measured at 80: stronger in matches (1.41 points per match, against 1.34 on normal), but more injuries (49 a year, against 38) and condition 3.2 points worse.',
   'training.currentHint': 'This week is already set.',
   'training.toDaily': 'To change tomorrow’s training, open Day to day.',
   'training.rested': 'All {n} players are rested (85% or more).',
@@ -2969,4 +2969,5 @@ export const en: Messages = {
   'academy.friendlies': 'Under-20 friendlies',
   'academy.toPlay': 'to play',
   'academy.allFriendlies': 'See the other friendlies ({n} in total)',
+  'training.measured': 'Figures from game tests with one team; yours will differ.',
 };
