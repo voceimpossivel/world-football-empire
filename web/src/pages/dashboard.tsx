@@ -131,6 +131,14 @@ export function RoomAsks({ club }: { club: DashClub }) {
   return n ? <Notice kind="info"><p>{t('dash.room', { club: club.name, n })} <Link to={`${href.club(club.id, 'daily')}#vestiario`}>{t('dash.roomSee')}</Link></p></Notice> : null;
 }
 
+/** Promessa de mais jogos a duas semanas do prazo: como anda, e o caminho para escalar. */
+export function PledgeAsks({ club }: { club: DashClub }) {
+  const { i18n } = useUi(), { t } = i18n, d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d?.canLead) return null;
+  const near = d.players.filter((p) => p.pledge && Date.parse(p.pledge.until) - Date.parse(d.currentDay) <= 14 * 86_400_000);
+  return <>{near.map((p) => <Notice key={p.player.id} kind="info"><p>{t('dash.pledge', { player: p.player.name, day: i18n.day(p.pledge!.until), played: p.pledge!.played, games: p.pledge!.games, left: p.pledge!.left })} <Link to={href.club(club.id, 'lineup')}>{t('dash.pledgeSee')}</Link></p></Notice>)}</>;
+}
+
 /** O mesmo número no menu. Quem lê a tela ouve o que ele conta. */
 export function RoomCount({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi(), n = useRoomAsks(clubId);

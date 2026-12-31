@@ -6,7 +6,7 @@ import { contractsOn, dealOn, offersOf, recordOffer, replaceContract } from '../
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
+import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, type PlayPromise, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
 import { act, affordable, manages, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { patience } from './world/ambition.ts';
@@ -24,11 +24,34 @@ const open = (q: Quarrel): boolean => q.kind === null && q.days < QUARREL.answer
 const disciplineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * DISCIPLINE.fine))));
 const fineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * QUARREL.fine))));
 
+/** Como anda cada promessa valendo: jogos dele desde que foi feita, quantos o clube ainda tem até o prazo e a parte dos minutos recentes contra a que a promessa pede. */
+async function pledgeProgress(tx: Tx, clubId: string, day: string, pledges: readonly PlayPromise[]) {
+  const out = new Map<string, { until: string; games: number; played: number; left: number; share: number | null; need: number | null }>();
+  if (!pledges.length) return out;
+  const team = (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [clubId])).rows[0]!;
+  const mood = await moraleOn(tx, await candidates(tx, [team.id], day), day);
+  for (const p of pledges) {
+    // Contam os jogos terminados em que ele podia jogar: já do elenco e sem lesão.
+    const done = (await tx.query<{ games: number; played: number }>(`SELECT count(*)::int games, count(*) FILTER (WHERE n.minutes > 0)::int played
+      FROM calendar.team_day d JOIN matches.match m ON m.fixture_id = d.fixture_id AND m.status = 'completed'
+      LEFT JOIN academy.match_minutes n ON n.match_id = m.id AND n.player_id = $2
+      WHERE d.team_id = $1 AND d.world_day >= $3::date AND d.world_day <= $4::date
+        AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = $2 AND i.injured_on < d.world_day AND (i.returned_on IS NULL OR i.returned_on > d.world_day))`, [team.id, p.playerId, p.madeOn, day])).rows[0]!;
+    const left = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM calendar.team_day d WHERE d.team_id = $1 AND d.world_day >= $2::date AND d.world_day <= $3::date
+      AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = d.fixture_id AND m.status = 'completed')`, [team.id, day, p.until])).rows[0]!.n;
+    const own = mood.mood(team.id, p.playerId), counts = !!own && own.games >= UNREST.games;
+    out.set(p.playerId, { until: p.until, ...done, left, share: counts ? Math.round(own.share * 100) : null, need: own && own.games ? Math.max(0, Math.round((own.expected - UNREST.slack) * 100)) : null });
+  }
+  return out;
+}
+
 async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
   const [felt, exits, quarrels, aside] = [await unrestOf(tx, [clubId], day), await exitPromisesOf(tx, [clubId], day), await quarrelsOf(tx, [clubId], day, 60), await sidelinedOn(tx, [clubId], shift(day, 1))];
   const [bursts, raises] = [await outburstsOf(tx, [clubId], day), await raisesOf(tx, [clubId], day, RAISE.shown)];
   const [pledges, fines] = [await playPromisesOf(tx, [clubId], day), await outburstFinesOf(tx, [clubId], day)];
-  const ids = [...new Set([...bursts.map((b) => b.playerId), ...raises.map((r) => r.playerId), ...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
+  // Quem tem promessa valendo aparece mesmo que a queixa tenha baixado.
+  const tracked = await pledgeProgress(tx, clubId, day, pledges.filter((p) => p.until > day));
+  const ids = [...new Set([...tracked.keys(), ...bursts.map((b) => b.playerId), ...raises.map((r) => r.playerId), ...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
   const people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, { id: p.id, name: p.name, position: p.position }])), deals = new Map((await contractsOn(tx, clubId, ids, day)).map((c) => [c.playerId, c]));
   const mine = new Set((await tx.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND s.period @> $2::date`, [clubId, day])).rows.map((r) => r.id));
   const canAside = (id: string): boolean => leads(can) && mine.has(id) && !aside.some((a) => a.playerId === id) && aside.length < SIDELINE.perClub;
@@ -45,7 +68,7 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
     players: ids.filter((id) => mine.has(id) && deals.has(id)).map((id) => {
       const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id), pledge = pledges.find((x) => x.playerId === id);
       return { player: people.get(id)!, stage: f?.stage ?? 'calm' as const, causes: f?.causes ?? [], exitPromisedUntil: exit && exit.until > day ? exit.until : null, sidelinedUntil: a?.until ?? null, canSideline: canAside(id), heat: f?.heat ?? 0,
-        promisedUntil: pledge && pledge.until > day ? pledge.until : null,
+        promisedUntil: pledge && pledge.until > day ? pledge.until : null, pledge: tracked.get(id) ?? null,
         // Só quem reclama de jogar pouco, sem promessa nos últimos meses. brokeTrust: viu uma quebrada e não acredita em outra.
         canPromise: leads(can) && f !== undefined && f.stage !== 'calm' && (f.causes.includes('minutes') || f.causes.includes('promise')) && (!pledge || daysSince(pledge.madeOn) >= UNREST.play.again) && !broke(pledge, f),
         brokeTrust: broke(pledge, f) };

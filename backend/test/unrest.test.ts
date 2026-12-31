@@ -219,6 +219,7 @@ test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cad
   await assert.rejects(promiseGames(db, who, club, b.id), code('invalid_request', 'promise'));
   const after = await promiseGames(db, who, club, a.id), mine = after.players.find((p) => p.player.id === a.id)!;
   assert.ok(mine.promisedUntil === '2027-04-02' && !mine.canPromise);
+  assert.ok(mine.pledge?.until === '2027-04-02' && mine.pledge.played <= mine.pledge.games && mine.pledge.left >= 0);
   await promiseGames(db, who, club, a.id);
   assert.equal((await db.query('SELECT 1 FROM squad.play_promise')).rowCount, 1);
   await db.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,'2027-02-01','slack')`, [x.u, club, b.id]);

@@ -37,7 +37,7 @@ export function DressingRoom({ clubId, talk, changed }: { clubId: string; /** Ab
   return (
     <div ref={here}><Panel title={t('room.title')}>
       <Loaded query={query}>{(room) => {
-        const upset = room.players.filter((p) => p.stage !== 'calm' || p.sidelinedUntil);
+        const upset = room.players.filter((p) => p.stage !== 'calm' || p.sidelinedUntil || p.pledge);
         if (!upset.length && !room.quarrels.length && !room.outbursts.length && !room.raises.length) return <p role="status">{t('room.calm')}</p>;
         return (
           <div className="stack">
@@ -72,9 +72,11 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
     <li data-stage={p.stage}>
       <p><strong><Link to={href.player(p.player.id)}>{player}</Link></strong> <span className="hint">{i18n.code('position.short', p.player.position)}</span></p>
       {p.stage !== 'calm' && <p>{t(`room.stage.${p.stage}`)}{why && ` ${t('room.why', { why })}`}</p>}
+      {p.stage === 'calm' && p.pledge && <p>{t('room.pledgeCalm')}</p>}
       {p.exitPromisedUntil && <p className="hint">{t('room.exitUntil', { day: i18n.day(p.exitPromisedUntil) })}</p>}
       {p.sidelinedUntil && <p className="hint">{t('room.asideUntil', { day: i18n.day(p.sidelinedUntil) })}</p>}
       {p.promisedUntil && <p className="hint">{t('room.promisedUntil', { day: i18n.day(p.promisedUntil) })}</p>}
+      {p.pledge && <p className="hint">{t('room.pledgeGames', { played: p.pledge.played, games: p.pledge.games, left: p.pledge.left })}{!!p.pledge.need && ` ${p.pledge.share === null ? t('room.pledgeNeed', { need: p.pledge.need }) : t('room.pledgeShare', { share: p.pledge.share, need: p.pledge.need })}`}</p>}
       {p.brokeTrust && <p className="hint">{t('room.brokeTrust')}</p>}
       <div className="actions">
         {p.canPromise && <Button aria-label={t('room.promiseOne', { player })} onClick={() => ask({ title: t('room.promiseOne', { player }), text: t('room.promiseText', { n: room.promiseDays }), yes: t('room.promise'), done: t('room.promiseDone', { player }), send: (call) => call('promiseGames', { params }) })}>{t('room.promise')}</Button>}

@@ -948,7 +948,7 @@ export const DressingRoom = z.strictObject({
   players: z.array(z.strictObject({
     player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise', 'fined'])),
     exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
-    promisedUntil: day.nullable(), canPromise: z.boolean(), brokeTrust: z.boolean(),
+    promisedUntil: day.nullable(), pledge: z.object({ until: day, games: z.number().int(), played: z.number().int(), left: z.number().int(), share: z.number().int().nullable(), need: z.number().int().nullable() }).strict().nullable(), canPromise: z.boolean(), brokeTrust: z.boolean(),
   })),
   outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']), fineCents: cents.nullable(), fined: z.strictObject({ cents, worked: z.boolean() }).nullable() })),
   raises: z.array(z.strictObject({

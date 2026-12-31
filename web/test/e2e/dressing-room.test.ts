@@ -83,6 +83,7 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/promessa.png` });
   await dialog.getByRole('button', { name: 'Prometer mais jogos' }).click();
   await visible(page, /Você prometeu mais jogos: ele espera até/);
+  await visible(page, /Desde a promessa: entrou em \d+ de \d+ jogos/);
   await page.getByRole('button', { name: `Multar: ${men[0].name}`, exact: true }).click();
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/multa-declaracao.png` });
   await dialog.getByRole('button', { name: 'Multar', exact: true }).click();
