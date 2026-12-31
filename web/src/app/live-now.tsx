@@ -54,7 +54,7 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
   // O início de quem ainda escolhe o clube num mundo de amigos fala só desse mundo.
   if (path === href.home() && waiting.length) return null;
   return [...live, ...soon].filter((f) => path !== href.match(f.match!.id)).map((f) => (
-    <Notice key={f.id} kind="info"><p>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t('live.now', sides(club, f))} <Link to={href.match(f.match!.id)}>{t('live.go')}</Link>{!soon.includes(f) && left(f) > 0 && ` ${t('live.openWithin', { n: left(f) })}`}</p></Notice>
+    <Notice key={f.id} kind="info"><p>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t('live.now', sides(club, f))} <Link to={href.match(f.match!.id)}>{t('live.go')}</Link>{!soon.includes(f) && left(f) > 0 && `. ${t('live.openWithin', { n: left(f) })}`}</p></Notice>
   ));
 }
 
