@@ -1,9 +1,10 @@
 import type { Tx } from '../../platform/db.ts';
-import { teamLabels, type TeamLabel } from '../../modules/clubs/contract.ts';
+import { exactReputations, teamLabels, type TeamLabel } from '../../modules/clubs/contract.ts';
 import { conmebolPlacesOf } from './continental.ts';
 import { cupExitOf } from './cup-exit.ts';
 import { seasonMoves } from './season-moves.ts';
 import { finishedSeasons } from './season-over.ts';
+import { compareText } from './season-plan.ts';
 
 /**
  * A temporada da equipe principal como quem joga a vê: campanha por competição, destaques, premiação, se chegou onde a reputação
@@ -61,9 +62,13 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
   let expectation: { expected: number; position: number | null; met: boolean | null } | null = null;
   if (league) {
     const stored = (await tx.query<{ expected: number | null; position: number | null }>('SELECT expected, position FROM clubs.reputation_change WHERE club_id = $1 AND season = $2', [clubId, Number(season)])).rows[0];
-    const expected = stored?.expected ?? (await tx.query<{ n: number }>(
-      `SELECT 1 + count(*)::int n FROM competitions.entry x JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
-       WHERE x.edition_id = $1 AND k.reputation > (SELECT reputation FROM clubs.club WHERE id = $2)`, [league.editionId, clubId])).rows[0]!.n;
+    let expected = stored?.expected;
+    if (!expected) {
+      // O mesmo desempate da virada: reputação exata e, empatados, o nome.
+      const entered = new Set((await tx.query<{ club: string }>('SELECT t.club_id club FROM competitions.entry x JOIN clubs.team t ON t.id = x.team_id WHERE x.edition_id = $1', [league.editionId])).rows.map((r) => r.club));
+      const ranked = (await exactReputations(tx, universeId)).filter((c) => entered.has(c.clubId)).sort((a, b) => b.exact - a.exact || compareText(a.name, b.name));
+      expected = 1 + ranked.findIndex((c) => c.clubId === clubId);
+    }
     const position = league.position ?? stored?.position ?? null;
     expectation = { expected, position, met: position === null ? null : position <= expected };
   }
