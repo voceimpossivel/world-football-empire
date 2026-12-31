@@ -366,12 +366,12 @@ test('livre: clube em acordo de dívida, com elenco cheio ou sem folha não cont
 test('livre bom sem último clube pede o salário do nível e não vai para um clube muito abaixo dele', () => {
   const club = (reputation: number): MarketClub => ({ id: String(reputation), name: `C${reputation}`, control: 'ai', reputation, profile: 'traditional', country: '1', confederation: '1', teams: new Map() });
   const p: MarketPlayer = { id: 'l', key: 'livre', name: 'livre', age: 26, seasonAge: 26, position: 'ST', country: '1', confederation: '1', level: 74, potential: null, clubId: '', category: 'men_first', wage: 0, until: '2028-01-01', moved: false };
-  const ask = (to: number, wage: number, level = 74) => answerFree('s', 2028, { ...p, level }, level, undefined, club(to), () => 1_000_000, 100_000, wage, 3);
+  const ask = (to: number, wage: number, level = 74) => answerFree('s', 2028, { ...p, level }, undefined, club(to), () => 1_000_000, 100_000, wage, 3);
   assert.deepEqual(ask(56, 5_000_000), { ok: false, reason: 'ambition', asks: null });
   const big = ask(80, 200_000);
   assert.ok(!big.ok && big.asks!.wage >= 800_000, 'no patamar dele, pede ao menos 80% do mercado');
   assert.ok(ask(80, 2_000_000).ok);
-  assert.ok(ask(56, 200_000, 60).ok, 'quem não é de nível de titular segue como antes');
+  assert.ok(ask(56, 200_000, 50).ok, 'quem não é de nível de titular segue como antes');
 });
 
 test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora da faixa seria recusado', () => {

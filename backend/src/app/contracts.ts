@@ -203,7 +203,7 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   await affordable(d, 0n, BigInt(s.wageCentsMonth));
   // O nível verdadeiro de quem não é do clube é segredo, e o salário pedido o contaria: vale o que um observador neutro vê, como nos limites de preço.
   const { low, high } = observe(d.seed, { name: '', country: p.country }, p, d.year), seen = (low + high) / 2, scale = wageScale(await marketPlayers(d.tx, d.universeId, d.day));
-  const a = answerFree(d.seed, d.year, p, seen, d.clubs.get(p.clubId), d.club, scale, usualWage(d.squad, s.category, seen, p.seasonAge), Number(s.wageCentsMonth), s.seasons, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
+  const a = answerFree(d.seed, d.year, p, d.clubs.get(p.clubId), d.club, scale, usualWage(d.squad, s.category, seen, p.seasonAge), Number(s.wageCentsMonth), s.seasons, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
   const offer = await answer(d, userId, o, past, a);
   if (!a.ok) return offerView(offer, null, false);
   const id = await signContract(d.tx, { universeId: d.universeId, clubId, playerId: p.id, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth });
@@ -227,10 +227,10 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     const { low, high } = sighted(seed, club, p, year), sum = low + high, priced = observe(seed, club, p, year);
     if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
     const seen = (priced.low + priced.high) / 2, usual = usualWage(squad, 'men_first', seen, p.seasonAge);
-    const guide = Math.ceil(Math.max(Math.round(usual / 1e4) * 1e4, freeFloor(scale, seen)) / 1e4) * 1e4;
+    const guide = Math.ceil(Math.max(Math.round(usual / 1e4) * 1e4, freeFloor(scale, seed, year, p)) / 1e4) * 1e4;
     if (guide > (f.maxWageCentsMonth ?? Infinity)) return [];
     // O que ele diria a uma oferta desse salário, pela mesma conta de quando ela chega.
-    const a = answerFree(seed, year, p, seen, clubs.get(p.clubId), club, scale, guide, guide, 1);
+    const a = answerFree(seed, year, p, clubs.get(p.clubId), club, scale, guide, guide, 1);
     const why = a.ok || a.reason === 'length' || a.reason === 'long_contract' ? null : a.reason === 'ambition' ? 'ambition' as const : a.reason === 'club_level' ? 'club_level' as const : null;
     return [{ p, low, high, sum, guide, why, asks: why === 'club_level' && !a.ok ? a.asks?.wage ?? null : null }];
   });
