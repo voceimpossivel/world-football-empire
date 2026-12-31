@@ -2,7 +2,7 @@ export {
   advance, dropNegotiations, openWindows, propose, recordTransfer, TERMS_REASONS, type Control, type Move, type Negotiation, type NewNegotiation, type NewTransfer, type Reason, type Side, type Terms,
 } from './service.ts';
 export {
-  clubNegotiations, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, negotiation, openNegotiations, spokeFor, triedSince, type MoveRow, type OpenWindow,
+  clubNegotiations, countryWindows, currentWindow, freeByClose, lastClose, dealsBetween, movedInWindow, movesOf, negotiation, openNegotiations, spokeFor, triedSince, type MoveRow, type OpenWindow,
 } from './read.ts';
 export { arrivedAt, askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsBy, loanRequestsOf, loansOf, loansOn, recallLoan, recordLoan, type Loan, type LoanRequest, type LoanRole } from './loan.ts';
 export { approachesOf, preContractsFor, recordApproach, recordPreContract, type Approach, type ApproachReason, type PreContract } from './ending.ts';
