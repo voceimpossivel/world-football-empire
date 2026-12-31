@@ -58,7 +58,9 @@ function outOf(squad: Squad | null | undefined, ids: ReadonlySet<string>, say: (
 export function TableMove({ match }: { match: Match }) {
   const { clubs } = useMe();
   if (!match.editionId) return null;
-  return <Table match={{ ...match, editionId: match.editionId }} sides={SIDES.filter((s) => clubs.some((c) => c.id === match[s].clubId))} />;
+  const sides = SIDES.filter((s) => clubs.some((c) => c.id === match[s].clubId));
+  // Quem só assiste não tem colocação para acompanhar.
+  return sides.length ? <Table match={{ ...match, editionId: match.editionId }} sides={sides} /> : null;
 }
 
 /** Fim de jogo: a nota de cada um, o melhor em campo, a tabela e o caminho para seguir. Os autores dos gols já estão no placar. */

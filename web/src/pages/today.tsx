@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { risky } from '../app/daily.ts';
-import { useQuery } from '../app/data.ts';
+import { useNow, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
@@ -18,14 +18,18 @@ function Task({ to, icon, title, hint, urgent }: { to: string; icon: IconName; t
 }
 
 function MatchTask({ club, teamId, next }: { club: MyClub; teamId: string; next: Fixture }) {
-  const { i18n: { t } } = useUi();
-  const d = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data;
+  const { i18n } = useUi(), { t } = i18n;
+  const d = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data, now = useNow();
   // Com a bola rolando não há o que escalar: o que importa é ver o jogo.
   if (next.match?.status === 'live') return <Task to={href.match(next.match.id)} icon="fixtures" urgent title={t('today.matchLive', { team: next.opponent.name })} hint={t('today.matchLiveHint')} />;
   if (!d) return null;
   const days = daysBetween(club.currentDay, next.day), out = d.starters.filter((p) => p.problem).length, staff = d.updatedAt === null;
   const title = days <= 0 ? t('today.matchToday', { team: next.opponent.name }) : days === 1 ? t('today.matchTomorrow', { team: next.opponent.name }) : t('today.matchIn', { n: days, team: next.opponent.name });
-  return <Task to={href.club(club.id, 'lineup')} icon="lineup" urgent={out > 0 || days <= 0} title={title} hint={out ? t('today.lineupOut', { n: out }) : t(staff ? 'today.lineupStaff' : 'today.lineupReady')} />;
+  // Mundo com hora marcada: quem acabou de chegar precisa saber até quando a escalação deste jogo ainda vale.
+  const { closeAt, day } = d.deadline ?? {};
+  const until = closeAt && day === next.day && Date.parse(closeAt) > now ? t('today.lineupUntil', { at: i18n.at(closeAt, now), left: i18n.left(closeAt, now) }) : '';
+  const hint = out ? t('today.lineupOut', { n: out }) : t(staff ? 'today.lineupStaff' : 'today.lineupReady');
+  return <Task to={href.club(club.id, 'lineup')} icon="lineup" urgent={out > 0 || days <= 0} title={title} hint={until ? `${hint} ${until}` : hint} />;
 }
 
 function SquadTasks({ club, teamId }: { club: MyClub; teamId: string }) {

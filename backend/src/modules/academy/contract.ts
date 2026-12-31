@@ -3,7 +3,7 @@ export { athletePlansOn, recentLoad, setAthletePlan, type AthletePlan, type Rece
 export { estimatesBy, plansOn, playedBetween, squadOn, squadsOn, teamOn, type OwnEstimate, type PlanOn } from './read.ts';
 // Os fatores de crescimento são ocultos: nada exportado aqui os devolve.
 export {
-  createGrowthProfiles, openClock, setTrainingPlan, leaveSquads, lendPlayer, movePlayer, recordMinutes, loadsOn, processDay, processWeek, updateEstimates, conditionsOf,
+  createGrowthProfiles, openClock, setTrainingPlan, leaveSquads, lendPlayer, movePlayer, recordMinutes, loadsOn, processDay, processWeek, updateEstimates, conditionsOf, exactOn,
   type NewAthlete, type TrainingPlan, type PlayedMinutes, type DayLoad, type WeekModifiers, type WeekResult,
 } from './service.ts';
 export { GROUND, groundGrowth, groundOf, orderPitch, pitchesOn, usualPitches, worksOn, type Ground } from './ground.ts';
