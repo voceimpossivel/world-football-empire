@@ -33,7 +33,7 @@ export function CoachCall({ match, events, event, mine, stopped, close, open }: 
       {pause ? (
         <>
           <table>
-            <thead><tr><th scope="col">{match.home.shortName}</th><th className="num">{score.home}–{score.away}</th><th scope="col">{match.away.shortName}</th></tr></thead>
+            <thead><tr><th scope="col">{match.home.name}</th><th className="num">{score.home}–{score.away}</th><th scope="col">{match.away.name}</th></tr></thead>
             <tbody>{NUMBERS.map((type) => { const r = numbers.find((n) => n.type === type); return <tr key={type}><td className="num">{r?.home ?? 0}</td><th scope="row">{t(`match.count.${type}`)}</th><td className="num">{r?.away ?? 0}</td></tr>; })}</tbody>
           </table>
           {stopped && <p className="hint">{t('coach.stopped')}</p>}
