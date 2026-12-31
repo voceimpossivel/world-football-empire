@@ -51,7 +51,7 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
     c.market = sizes.get(c.countryId)!;
     const { upkeep, rent } = groundOf(grounds, c.id);
     const at = grounds.stadiums.get(grounds.homes.get(c.id)?.stadiumId ?? '');
-    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, services: at?.services ?? 0, synthetic: at?.surface === 'synthetic', shows: showIncome(grounds, c.id, c.market) });
+    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, services: at?.services ?? 0, added: at?.addedSeats ?? 0, synthetic: at?.surface === 'synthetic', shows: showIncome(grounds, c.id, c.market) });
   }
   const groups = new Map<string, Club[]>();
   for (const c of all) if (c.editionId) groups.set(c.editionId, [...(groups.get(c.editionId) ?? []), c]);
