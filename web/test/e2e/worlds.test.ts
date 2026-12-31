@@ -30,7 +30,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   assert.equal(await page.getByLabel('Quantas pessoas cabem').count(), 0);
   await page.getByText('Somar mais ligas (opcional)').click();
   await page.getByLabel('Croácia', { exact: true }).check();
-  await visible(page, 'Total: até 1.351 clubes.');
+  await visible(page, 'Total: até 1.370 clubes.');
   await page.getByText('Somar mais ligas (opcional)').click();
   looks.push(...await audit(page, 'novo mundo'));
   await shot(page, 'novo');
@@ -101,6 +101,14 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await friend.getByRole('button', { name: 'Entrar no mundo' }).click();
   await visible(friend, /Liga da turma: hoje é/);
   await host.getByText('Pessoas: 2 de 4').waitFor({ timeout: 15_000 });
+  // Sem clube ainda, o início já diz em que mundo a pessoa está e quem está nele.
+  await friend.goto(`${s.origin}/`);
+  await visible(friend, /Você está no mundo Liga da turma/);
+  await friend.locator('.who li').getByText('coach0').waitFor({ timeout: 15_000 });
+  await friend.getByRole('link', { name: 'Escolher um clube' }).waitFor();
+  assert.equal(await friend.locator('.doors').isVisible(), false, 'o clube de outro mundo fica recolhido');
+  assert.equal(await friend.getByRole('link', { name: 'Ir para a partida' }).count(), 0, 'nem aviso de partida de outro mundo');
+  await shot(friend, 'inicio-sem-clube');
 
   const take = async (page: typeof host, n: number) => {
     await page.goto(`${s.origin}/universes/${u}`);

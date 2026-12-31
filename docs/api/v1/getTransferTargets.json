@@ -229,8 +229,37 @@
                 "no"
               ]
             },
+            "why": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "ambition",
+                    "club_level",
+                    "money"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "fitsPayroll": {
               "type": "boolean"
+            },
+            "preContract": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "offer",
+                    "waiting"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "secondaryPositions": {
               "type": "array",
@@ -290,7 +319,9 @@
             "guideFeeCents",
             "guideWageCentsMonth",
             "interest",
+            "why",
             "fitsPayroll",
+            "preContract",
             "secondaryPositions",
             "preferredFoot",
             "heightCm",

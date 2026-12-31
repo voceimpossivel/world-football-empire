@@ -152,7 +152,8 @@ test('estaduais: quem enfrenta quem, mandos, quedas e fases paralelas seguem o r
     const e = enter(r), { p } = play(r, e, s), first = r.stages[0] as GroupStage, games = p.games.filter((g) => g.stage === first.key), rounds = Math.max(...games.map((g) => g.round));
     const rivals = new Map(e.map((x) => [x.teamId, games.filter((g) => g.homeTeamId === x.teamId || g.awayTeamId === x.teamId).map((g) => (g.homeTeamId === x.teamId ? g.awayTeamId : g.homeTeamId))]));
     for (const [t, l] of rivals) {
-      assert.equal(new Set(l).size, rounds, `${r.name}: ${t} repete rival ou folga`);
+      // Em turno e returno, cada rival aparece duas vezes, uma em cada mando.
+      assert.equal(new Set(l).size, rounds / first.legs, `${r.name}: ${t} repete rival ou folga`);
       const home = games.filter((g) => g.homeTeamId === t).length;
       assert.ok(Math.abs(2 * home - rounds) <= 1, `${r.name}: ${t} tem ${home} mandos em ${rounds}`);
     }

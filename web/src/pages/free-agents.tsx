@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
-import { Button, Loaded, Filters, More, Panel, Select } from '../ui/kit.tsx';
+import { Button, Loaded, Filters, More, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
 import { MarketCard } from './market-card.tsx';
 import { PositionChips } from './market-tabs.tsx';
@@ -33,16 +33,19 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
       </Filters>
       <Loaded query={list.first}>{(first) => {
         const players = list.pages.flatMap((p) => p.players), can = first.canSign && (first.window?.open ?? false);
-        if (!players.length) return <p role="status">{t(maxWageCentsMonth ? 'free.noneWithin' : 'free.none')}</p>;
-        return (
+        // Sem janela aberta não há botão de contratar: a tela diz por quê.
+        const closed = first.canSign && !can && <Notice kind="info"><p>{first.window && first.window.opensOn > first.currentDay ? t('free.closedUntil', { day: i18n.day(first.window.opensOn) }) : t('free.closed')}</p></Notice>;
+        if (!players.length) return <>{closed}<p role="status">{t(maxWageCentsMonth ? 'free.noneWithin' : 'free.none')}</p></>;
+        return (<>
+          {closed}
           <ul className="market">{players.map((p) => (
-            <MarketCard key={p.id} player={p} club={{ name: '' }} price={[t(wages && BigInt(p.guideWageCentsMonth) > BigInt(wages) ? 'free.wageOver' : 'free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
-              action={can && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
+            <MarketCard key={p.id} player={p} club={{ name: '' }} {...(p.why && p.why !== 'money' && { note: { good: false, text: t(`why.${p.why}`), more: p.why === 'ambition' ? t('why.ambition.more') : `${t('why.club_level.more')} ${t('why.asks', { value: i18n.money(p.askWageCentsMonth ?? p.guideWageCentsMonth) })}` } })} price={[t(wages && BigInt(p.guideWageCentsMonth) > BigInt(wages) ? 'free.wageOver' : 'free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
+              action={can && p.interest !== 'no' && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
           ))}</ul>
-        );
+        </>);
       }}</Loaded>
       <More list={list} />
-      {target && <Deal title={t('free.signTitle', { player: target.name })} wage={target.guideWageCentsMonth} seasons={1} offersLeft={null} onClose={() => setTarget(null)}
+      {target && <Deal title={t('free.signTitle', { player: target.name })} wage={target.askWageCentsMonth ?? target.guideWageCentsMonth} seasons={1} offersLeft={null} onClose={() => setTarget(null)}
         extra={<Select label={t('transfers.team')} value={category} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />}
         send={(call, terms) => call('signFreeAgent', { params: { clubId }, body: { ...terms, playerId: target.id, category } })}
         onSigned={(a) => { say(t('free.signed', { player: target.name, day: i18n.day(a.contractEndsOn) })); setTarget(null); void list.first.reload(); }} />}

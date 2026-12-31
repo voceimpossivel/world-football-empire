@@ -5,7 +5,7 @@ import { useQuery } from '../app/data.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
-import { EndingContracts, LoanAsks, RoomAsks } from './dashboard.tsx';
+import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
 import { PendingOffers } from './transfers.tsx';
 
@@ -52,9 +52,12 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
   const may = (p: string) => club.permissions.includes(p);
   return (
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
-      {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
-      {may('squad.view') && <RoomAsks club={club} />}
-      {may('contracts.view') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
+      <div className="asks">
+        {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {may('contracts.view') && <ContractAsks club={club} />}
+        {may('squad.view') && <RoomAsks club={club} />}
+        {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
+      </div>
       <ul className="todo">
         {teamId && may('squad.view') && next && <MatchTask club={club} teamId={teamId} next={next} />}
         {teamId && may('squad.view') && <SquadTasks club={club} teamId={teamId} />}

@@ -192,6 +192,17 @@
                 "additionalProperties": false
               }
             },
+            "keepWageCentsMonth": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "nextClub": {
               "anyOf": [
                 {
@@ -278,6 +289,7 @@
             "will",
             "willReason",
             "suitors",
+            "keepWageCentsMonth",
             "nextClub",
             "loanedFrom"
           ],

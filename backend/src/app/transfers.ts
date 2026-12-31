@@ -5,10 +5,11 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
-import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
+import { advance, approachesOf, clubNegotiations, currentWindow, movesOf, negotiation, preContractsFor, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer } from './world/market-rules.ts';
+import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
 
@@ -185,28 +186,33 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
   // As mesmas contas de quem confere a proposta: teto de salário do mundo e folga na folha.
   const most = Number(await wageCeiling(tx, me.universeId, me.day)), payroll = (await marketPlayers(tx, me.universeId, me.day, null, clubId)).reduce((n, p) => n + BigInt(p.wage), 0n);
   const room = Number(await payrollCeiling(tx, clubId) - payroll);
+  // Quem está nos últimos meses de contrato também pode ser contratado sem transferência, direto do resultado da busca.
+  const can = await permissionsOf(tx, userId, clubId), seeking = seekingOn(me.day) && can.includes('contracts.manage') && !club.recovering;
+  const taken = new Set(seeking ? (await preContractsFor(tx, me.universeId, nextTurn(me.day))).map((x) => x.playerId) : []);
+  const asked = new Set(seeking ? (await approachesOf(tx, me.universeId, year, clubId)).filter((a) => a.toClubId === clubId && a.outcome === 'listening').map((a) => a.playerId) : []);
+  const before = (p: MarketPlayer, why: string | null) => (!seeking || taken.has(p.id) || !ending(p, me.day) ? null : asked.has(p.id) ? 'waiting' as const : why === 'ambition' ? null : 'offer' as const);
   const found = all.flatMap((p) => {
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || (f.club && p.clubId !== f.club) || (wanted && !plain(p.name).includes(wanted)) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0)) return [];
-    const { ask, interest } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
+    const { ask, interest, why } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
     // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
     const worth = value(rates.get(p.position)!, sum / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
-    return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, fits, rank }];
+    return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, why, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);
   const profiles = await profilesOf(tx, ids, me.day);
   const heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
   return {
     currentDay: me.day, window: window satisfies OpenWindow | null,
-    players: page.map(({ p, low, high, guide, ask, interest, fits }) => {
+    players: page.map(({ p, low, high, guide, ask, interest, why, fits }) => {
       const c = heads.get(p.clubId)!;
       return {
         id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
-        guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, fitsPayroll: fits,
+        guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits, preContract: before(p, why),
         ...profiles.get(p.id)!,
       };
     }),
