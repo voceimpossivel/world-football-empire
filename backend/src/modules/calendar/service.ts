@@ -3,6 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import type { StoredEvent } from '../../platform/events.ts';
 import { createNextSeason, datesOf, drawEdition, lockCalendar, recordResult, stageSizes, stagedProgress, type Game, type NextSeason } from '../competitions/contract.ts';
 import { nearestFree, placeRounds, toDay, toIso } from './dates.ts';
+import { PENDING_FRIENDLY, yieldFriendlies } from './friendlies.ts';
 
 export interface Window {
   /** Dias do mundo, AAAA-MM-DD, inclusive. */
@@ -88,7 +89,7 @@ async function postponeLeague(tx: Tx, universeId: string, editionId: string, kno
        (CASE WHEN f.phase <> 'league' OR f.world_day <= $2::date THEN NULL WHEN c.tier IS NOT NULL THEN w.last_day WHEN c.region IS NOT NULL AND $3 THEN d.days[cardinality(d.days)] + 3 END)::text "last"
      FROM calendar.fixture f LEFT JOIN calendar.edition_window w ON w.edition_id = f.edition_id LEFT JOIN calendar.stage_days d ON d.edition_id = f.edition_id AND d.stage = f.stage
      LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.competition c ON c.id = e.competition_id
-     WHERE f.id IN (SELECT fixture_id FROM calendar.team_day WHERE team_id = ANY($1::bigint[]) AND world_day > $2::date - 30) ORDER BY f.world_day, f.id`, [teams, toIso(now), c.region === null])).rows
+     WHERE f.id IN (SELECT fixture_id FROM calendar.team_day WHERE team_id = ANY($1::bigint[]) AND world_day > $2::date - 30) AND NOT (${PENDING_FRIENDLY}) ORDER BY f.world_day, f.id`, [teams, toIso(now), c.region === null])).rows
     .map((f) => ({ ...f, day: toDay(f.day), last: f.last === null ? null : toDay(f.last), rest: f.rest ?? rest }));
   // O dia de cada jogo da copa contando só com o que não pode mudar.
   const wanted = new Map<string, number[]>(), far = (d: number, days: readonly number[], gap: number): boolean => days.every((b) => Math.abs(b - d) >= gap);
@@ -102,7 +103,9 @@ async function postponeLeague(tx: Tx, universeId: string, editionId: string, kno
     if (f.last === null || far(f.day, days, rest)) continue;
     const taken = [...(await agenda(f.teams)).filter((o) => o.id !== f.id).map((o) => o.day), ...f.teams.flatMap((t) => wanted.get(t) ?? [])];
     const to = nearestFree(f.day, now + 1, f.last, (d) => far(d, taken, Math.max(rest, f.rest)));
-    if (to !== null) await tx.query('UPDATE calendar.fixture SET world_day = $2 WHERE id = $1', [f.id, toIso(to)]);
+    if (to === null) continue;
+    await yieldFriendlies(tx, [{ teams: f.teams, day: toIso(to) }], rest);
+    await tx.query('UPDATE calendar.fixture SET world_day = $2 WHERE id = $1', [f.id, toIso(to)]);
   }
 }
 
@@ -111,7 +114,7 @@ async function place(tx: Tx, universeId: string, editionId: string, phase: 'leag
   const dates = [...new Set(games.map((g) => g.round * 2 + g.attempt - 1))].sort((a, b) => a - b);
   const byRound = dates.map((d) => games.filter((g) => g.round * 2 + g.attempt - 1 === d));
   const teams = [...new Set(games.flatMap((g) => [g.homeTeamId, g.awayTeamId]))];
-  const { rows } = await tx.query<{ team_id: string; d: string }>('SELECT team_id, world_day::text d FROM calendar.team_day WHERE team_id = ANY($1) ORDER BY team_id, world_day', [teams]);
+  const { rows } = await tx.query<{ team_id: string; d: string }>(`SELECT d.team_id, d.world_day::text d FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id WHERE d.team_id = ANY($1) AND NOT (${PENDING_FRIENDLY}) ORDER BY d.team_id, d.world_day`, [teams]);
   const busy = new Map<string, number[]>();
   for (const r of rows) busy.set(r.team_id, [...(busy.get(r.team_id) ?? []), toDay(r.d)]);
   const slate = { rounds: byRound.map((g) => g.map((x) => [x.homeTeamId, x.awayTeamId] as const)), busy, first: p.first, rest: p.rest, targets: dates.map((d) => p.target(d >> 1, (d & 1) + 1)), ...(p.drift === undefined ? {} : { drift: p.drift }), ...(p.postpone ? { postpone: true } : {}) };
@@ -119,11 +122,13 @@ async function place(tx: Tx, universeId: string, editionId: string, phase: 'leag
   // Fase seguinte ou desempate de uma copa em andamento não pode ficar sem data: passa do fim da janela se preciso.
   if (!days && p.mayOverflow) days = placeRounds({ ...slate, last: Math.max(p.first, p.last) + 400 });
   if (!days) throw new AppError('invalid_request', ['from', 'to', 'minRestDays']);
-  const flat = byRound.flat();
+  const flat = byRound.flat(), dayOf = days.flat().map(toIso);
+  // Amistoso marcado por clube que ficou perto de jogo oficial novo é desmarcado.
+  await yieldFriendlies(tx, flat.map((g, i) => ({ teams: [g.homeTeamId, g.awayTeamId], day: dayOf[i]! })), p.rest);
   await tx.query(
     `INSERT INTO calendar.fixture (universe_id, edition_id, category, phase, round, slot, attempt, home_team_id, away_team_id, world_day, stage)
      SELECT $1, $2, e.category, $3, x.* FROM competitions.edition e, unnest($4::int[], $5::int[], $6::int[], $7::bigint[], $8::bigint[], $9::date[], $10::text[]) x WHERE e.id = $2`,
-    [universeId, editionId, phase, flat.map((g) => g.round), flat.map((g) => g.slot), flat.map((g) => g.attempt), flat.map((g) => g.homeTeamId), flat.map((g) => g.awayTeamId), days.flat().map(toIso), flat.map((g) => g.stage ?? null)]);
+    [universeId, editionId, phase, flat.map((g) => g.round), flat.map((g) => g.slot), flat.map((g) => g.attempt), flat.map((g) => g.homeTeamId), flat.map((g) => g.awayTeamId), dayOf, flat.map((g) => g.stage ?? null)]);
 }
 
 /**

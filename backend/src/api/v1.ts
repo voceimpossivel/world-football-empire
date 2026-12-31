@@ -294,6 +294,22 @@ export const SectorsQuery = z.strictObject({ popular: percentText, premium: perc
 export const SectorQuote = z.strictObject({ option: z.strictObject({ ...offer, capacity: z.int(), seats: seatsIn }).nullable() });
 export const WorkStarted = z.strictObject({ kind: z.enum(WORKS), seats: z.int(), readyOn: day, costCents: cents, replayed: z.boolean() });
 /** stadiumId nulo volta para a casa. */
+/** day: sem ele vêm só os amistosos marcados; com ele, se o dia serve e quem toparia jogar. */
+export const FriendliesQuery = z.strictObject({ day: day.optional() });
+const friendlyRival = { clubId: id, name: z.string(), shortName: z.string(), colours };
+export const Friendlies = z.strictObject({
+  /** Primeiro e último dia que se pode marcar. */ from: day, to: day,
+  booked: z.array(z.strictObject({ fixtureId: id, day, home: z.boolean(), opponent: z.strictObject(friendlyRival), cancellable: z.boolean() })),
+  // homeCrowd e homeGateCents: o que se espera se o jogo for em casa; fora, o clube não recebe nada.
+  day: z.strictObject({
+    day, refused: z.enum(['too_soon', 'too_far', 'official_game_near', 'friendly_near']).nullable(),
+    opponents: z.array(z.strictObject({ ...friendlyRival, reputation: z.int(), homeCrowd: z.int(), homeGateCents: z.string() })),
+  }).nullable(),
+});
+export const FriendlyOrder = z.strictObject({ day, opponentClubId: id, home: z.boolean() });
+export const FriendlyBooked = z.strictObject({ fixtureId: id, replayed: z.boolean() });
+export const FriendlyCancelled = z.strictObject({ fixtureId: id });
+
 export const VenueChoice = z.strictObject({ stadiumId: id.nullable() });
 export const VenueChosen = z.strictObject({ fixtureId: id, chosen: z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']) }).nullable() });
 export const Match = z.strictObject({
@@ -1032,6 +1048,9 @@ export const routes = {
   putTicketPrices: route('PUT', '/v1/clubs/{clubId}/stadium/tickets', 200, ClubParams, TicketPrices, TicketPrices),
   quoteSectors: route('GET', '/v1/clubs/{clubId}/stadium/sectors', 200, ClubParams, null, SectorQuote, true, SectorsQuery),
   startWork: route('POST', '/v1/clubs/{clubId}/stadium/works', 200, ClubParams, NewWork, WorkStarted),
+  getFriendlies: route('GET', '/v1/clubs/{clubId}/friendlies', 200, ClubParams, null, Friendlies, true, FriendliesQuery),
+  bookFriendly: route('POST', '/v1/clubs/{clubId}/friendlies', 200, ClubParams, FriendlyOrder, FriendlyBooked),
+  cancelFriendly: route('DELETE', '/v1/clubs/{clubId}/friendlies/{fixtureId}', 200, z.strictObject({ clubId: id, fixtureId: id }), null, FriendlyCancelled),
   chooseVenue: route('PUT', '/v1/clubs/{clubId}/fixtures/{fixtureId}/venue', 200, z.strictObject({ clubId: id, fixtureId: id }), VenueChoice, VenueChosen),
   getAcademy: route('GET', '/v1/clubs/{clubId}/academy', 200, ClubParams, null, Academy),
   putAcademyInvestment: route('PUT', '/v1/clubs/{clubId}/academy/investment', 200, ClubParams, NewInvestment, InvestmentResult),

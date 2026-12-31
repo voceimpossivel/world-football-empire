@@ -28,6 +28,7 @@ import * as academy from '../app/academy.ts';
 import * as loans from '../app/loans.ts';
 import * as posts from '../app/posts.ts';
 import * as stadium from '../app/stadium.ts';
+import * as friendly from '../app/friendlies.ts';
 import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
 import * as worlds from '../app/worlds.ts';
@@ -186,6 +187,9 @@ export function createApi(deps: Deps): Server {
     endPost: ({ auth, params }) => posts.endPost(db, auth.userId, params.clubId, params.termId),
     getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
     answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
+    getFriendlies: ({ auth, params, query }) => friendly.friendlies(db, auth.userId, params.clubId, query.day),
+    bookFriendly: ({ auth, params, body }) => friendly.bookFriendly(db, auth.userId, params.clubId, body),
+    cancelFriendly: ({ auth, params }) => friendly.cancelFriendly(db, auth.userId, params.clubId, params.fixtureId),
     chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
     putTicketPrices: ({ auth, params, body }) => stadium.chooseTicketPrices(db, auth.userId, params.clubId, body.prices),
     quoteSectors: ({ auth, params, query }) => stadium.quoteSectors(db, auth.userId, params.clubId, query),

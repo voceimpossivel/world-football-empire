@@ -245,6 +245,10 @@
       "status": 409,
       "retry": false
     },
+    "friendly_unavailable": {
+      "status": 409,
+      "retry": false
+    },
     "too_soon": {
       "status": 409,
       "retry": false

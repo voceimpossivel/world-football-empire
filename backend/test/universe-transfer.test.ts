@@ -94,6 +94,7 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);
   await db.query(`INSERT INTO academy.training_session (team_id, world_day, focus, intensity) VALUES ($1,'2027-01-12','passe',60)`, [game.team]);
   await db.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) SELECT $1, min(id), max(id), '2027-01-15' FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u]);
+  await db.query(`INSERT INTO calendar.friendly SELECT f.id, t.club_id FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id WHERE f.universe_id = $1 AND f.edition_id IS NULL AND f.world_day = '2027-01-15'`, [u]);
   await db.query(`WITH t AS (INSERT INTO clubs.team (universe_id, country_id, category) VALUES ($1,$2,'men_first') RETURNING *)
     INSERT INTO academy.call_up (universe_id, team_id, player_id, period) SELECT $1, t.id, (SELECT min(id) FROM players.player WHERE country_id = $2 AND gender = 'men'), '[2027-03-22,2027-03-31)' FROM t`, [u, country]);
   await db.query(`UPDATE clubs.club SET region = 'SP', founded_on = make_date(founded_year, 5, 1), history = 'História de teste.', history_source = 'https://exemplo.test/' WHERE id = $1`, [game.club]);

@@ -15,6 +15,7 @@ import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
+import { yieldFriendlies } from '../src/modules/calendar/friendlies.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
@@ -407,4 +408,36 @@ test('pessoa: define o preço do ingresso, vê o efeito antes, e o jogo cobra o 
   const r = (await db.query<{ cents: string; n: number }>(`SELECT e.amount_cents::text cents, a.spectators n FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id JOIN finance.transaction t ON t.club_id = $1 AND t.idempotency_key = 'gate:' || m.id
     JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account c ON c.id = e.account_id AND c.code = 'cash' WHERE m.fixture_id = $2`, [mine, game.fixtureId])).rows[0]!;
   assert.equal(BigInt(r.cents) / BigInt(r.n), BigInt(dear!.priceCents), 'cobra o preço escolhido');
+});
+
+test('amistoso: a pessoa marca, desmarca e joga; só quando não há jogo oficial perto, com público menor', async (t) => {
+  const { db, u, mine, token, call } = await setup(t);
+  const url = `/v1/clubs/${mine}/friendlies`, today = (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [u])).rows[0]!.d;
+  const official = (await db.query<{ d: string }>(`SELECT min(f.world_day)::text d FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id JOIN clubs.team t ON t.id = d.team_id WHERE t.club_id = $1 AND t.category = 'men_first'`, [mine])).rows[0]!.d;
+  // Perto de jogo oficial e em cima da hora, não.
+  assert.equal((await call('GET', `${url}?day=${shift(today, 1)}`, { token })).body['day'].refused, 'too_soon');
+  if (official >= shift(today, 3) && official <= shift(today, 60)) assert.equal((await call('GET', `${url}?day=${official}`, { token })).body['day'].refused, 'official_game_near');
+  // O clube fica sem calendário quando os torneios dele saem do caminho.
+  await db.query(`DELETE FROM calendar.fixture f WHERE f.universe_id = $1 AND f.world_day < $2::date`, [u, shift(today, 70)]);
+  const day = shift(today, 10), view = (await call('GET', `${url}?day=${day}`, { token })).body['day'];
+  assert.equal(view.refused, null);
+  assert.ok(view.opponents.length, 'há quem jogue');
+  const rival = view.opponents[0], order = { day, opponentClubId: rival.clubId, home: true };
+  const booked = await call('POST', url, { token, body: order });
+  assert.equal(booked.status, 200, JSON.stringify(booked.body));
+  assert.deepEqual((await call('POST', url, { token, body: order })).body, { fixtureId: booked.body['fixtureId'], replayed: true });
+  assert.equal((await call('GET', `${url}?day=${shift(day, 3)}`, { token })).body['day'].refused, 'friendly_near');
+  assert.deepEqual((await call('DELETE', `${url}/${booked.body['fixtureId']}`, { token })).body, { fixtureId: booked.body['fixtureId'] });
+  const again = (await call('POST', url, { token, body: order })).body['fixtureId'];
+  // Um jogo oficial marcado perto passa na frente.
+  await assert.rejects(inTx(db, async (tx) => {
+    await yieldFriendlies(tx, [{ teams: [(await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [mine])).rows[0]!.id], day: shift(day, 1) }], 3);
+    assert.equal((await tx.query('SELECT 1 FROM calendar.fixture WHERE id = $1', [again])).rowCount, 0);
+    throw new Error('desfaz');
+  }), /desfaz/);
+  await runTo(db, u, shift(day, 1));
+  const played = (await db.query<{ status: string; people: number; full: number }>(`SELECT m.status, a.spectators people, a.capacity full FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id WHERE m.fixture_id = $1`, [again])).rows[0]!;
+  assert.equal(played.status, 'completed');
+  assert.ok(played.people > 0 && played.people <= played.full / 2, `${played.people} de ${played.full}`);
+  assert.deepEqual((await call('GET', url, { token })).body['booked'], []);
 });
