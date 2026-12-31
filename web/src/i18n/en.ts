@@ -2721,4 +2721,11 @@ export const en: Messages = {
   'training.overloadedNone': 'Nobody is at high injury risk today.',
   'training.resting': 'already resting tomorrow',
   'training.allResting': 'All {n} are already resting at tomorrow’s training.',
+  'contracts.risk.title': 'Renewals at risk ({n})',
+  'contracts.risk.refuses': 'Will not renew',
+  'contracts.risk.hesitant': 'Unsure about renewing',
+  'contracts.risk.now': 'Contract ends this year',
+  'contracts.risk.later': 'Still under contract after this year: {n}',
+  'contracts.risk.talk': 'Talk in Day to day',
+  'contracts.risk.plusHesitant': 'This includes those still unsure ({n}).',
 };
