@@ -1655,6 +1655,7 @@ export const en: Messages = {
   'history.promotions': 'Promotions',
   'history.relegations': 'Relegations',
   'history.position': 'Position {n} of {of}',
+  'history.outStage': 'Knocked out: {stage}',
   'history.out': 'Out in round {n}',
   'history.promoted': 'promoted',
   'history.relegated': 'relegated',

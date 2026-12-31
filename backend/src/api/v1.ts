@@ -367,7 +367,7 @@ export const ClubHistory = z.strictObject({
     season: z.string(), seasonStartsYear: z.int(),
     competitions: z.array(z.strictObject({
       editionId: id, category: z.string(), competitionId: id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), tier: z.int().nullable(), champion: z.boolean(), teams: count,
-      position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(), lastRound: z.int().positive().nullable(),
+      position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(), lastRound: z.int().positive().nullable(), lastStage: z.string().nullable(),
     })),
     reputation: z.strictObject({
       before: z.int(), after: z.int(), parts: z.strictObject({ performance: z.int(), titles: z.int(), division: z.int(), finance: z.int(), adjustment: z.int() }).nullable(),
