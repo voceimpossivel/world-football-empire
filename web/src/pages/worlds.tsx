@@ -182,7 +182,8 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const { i18n } = useUi();
   const { t } = i18n;
   const { profile } = useMe();
-  const [name, setName] = useState(() => t('worlds.nameOf', { name: profile.handle }).slice(0, 40));
+  // Quem ainda não escolheu um apelido tem um código no lugar dele: não serve de nome de mundo.
+  const [name, setName] = useState(() => (/^treinador-[0-9a-f]{10}$/.test(profile.handle) ? t(`worlds.${mode}Name`) : t('worlds.nameOf', { name: profile.handle })).slice(0, 40));
   const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
