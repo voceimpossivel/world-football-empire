@@ -11,7 +11,7 @@ import { DayReport, SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
 import { motivation, placesOf } from '../src/app/world/morale.ts';
 import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
-import { answerMeeting, answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
+import { answerMeeting, meetingChance, answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
 import { nextFatigue } from '../src/modules/academy/condition.ts';
 import { outlook } from '../src/modules/medical/risk.ts';
 import { exportUniverse, importUniverse } from '../src/app/universe-transfer.ts';
@@ -47,15 +47,18 @@ test('conversa: vale o momento, repetir perde força e cobrar quem está no chã
   assert.ok(talkEffect(10, 0) === .1 && talkEffect(10, 14) === .05 && talkEffect(10, 28) === 0);
 });
 
-test('reunião: só muda com a equipe em baixa, cobrar rende mais e pode sair pela culatra', () => {
+test('reunião: só muda com a equipe em baixa, os dois tons podem dar errado e repetir cansa', () => {
   const m = LIFE.meeting;
   assert.deepEqual(answerMeeting('support', 0, 1, 0, 0), { reaction: 'neutral', effect: 0 });
   assert.equal(answerMeeting('demand', 0, 1, 0, 0).reaction, 'bad');
-  const support = answerMeeting('support', -.4, .5, 0, 0), demand = answerMeeting('demand', -.4, .5, 0, 0);
+  const support = answerMeeting('support', -.4, .7, 0, 0), demand = answerMeeting('demand', -.4, .7, 0, 0);
   assert.ok(support.effect > 0 && demand.effect > support.effect);
-  assert.deepEqual([answerMeeting('support', -.4, .5, 0, .99).effect, answerMeeting('demand', -.4, .5, 0, .99).effect], [0, Math.round(100 * m.backfire)]);
-  assert.ok(answerMeeting('support', -.4, .5, 2, 0).effect < support.effect, 'repetir perde força');
-  assert.equal(answerMeeting('demand', -.7, 0, 0, .3).reaction, 'bad', 'grupo no chão aguenta menos cobrança');
+  assert.deepEqual([answerMeeting('support', -.4, .7, 0, .99).effect, answerMeeting('demand', -.4, .7, 0, .99).effect], [Math.round(100 * m.supportFails), Math.round(100 * m.backfire)]);
+  // Valor esperado: compensa com capitão forte na primeira vez; não compensa com capitão fraco ou repetindo.
+  const worth = (tone: 'support' | 'demand', lead: number, before: number) => { const p = meetingChance(tone, -.4, lead, before); return p * m[tone] + (1 - p) * (tone === 'demand' ? m.backfire : m.supportFails); };
+  assert.ok(worth('support', .7, 0) > 0 && worth('demand', .7, 0) > 0);
+  assert.ok(worth('support', .3, 0) < 0 && worth('demand', .3, 0) < 0 && worth('support', .7, 1) < 0 && worth('demand', .7, 1) < 0);
+  assert.equal(meetingChance('demand', -.7, .7, 0), Math.round(50 * meetingChance('support', -.7, .7, 0)) / 100, 'grupo no chão aguenta menos cobrança');
 });
 
 test('carga, risco e adaptação: descanso recupera, treino extra cansa, volta recente e cansaço pesam', () => {

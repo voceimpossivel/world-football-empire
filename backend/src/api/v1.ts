@@ -734,7 +734,7 @@ export const SquadLife = z.strictObject({
   talks: z.strictObject({ left: z.int().min(0), renewOn: day }),
   // chosen false: ninguém escolheu, e o grupo segue o mais indicado. O capitão segura parte da moral coletiva quando ela cai.
   // Reunião com o elenco todo. low: a equipe rende abaixo do esperado. nextOn nulo: pode hoje.
-  meeting: z.strictObject({ low: z.boolean(), last: z.strictObject({ on: day, ...meetingSaid }).nullable(), nextOn: day.nullable() }),
+  meeting: z.strictObject({ low: z.boolean(), chance: z.strictObject({ support: share, demand: share }), last: z.strictObject({ on: day, ...meetingSaid }).nullable(), nextOn: day.nullable() }),
   captain: z.strictObject({ playerId: id, chosen: z.boolean(), leadership: share, nextChangeOn: day.nullable() }).nullable(),
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), age: z.int(), condition: share.nullable(), injured: z.boolean(),

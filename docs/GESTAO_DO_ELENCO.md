@@ -91,4 +91,10 @@ Migrações 0090 a 0099 são desta frente.
 
 ## Reunião com o elenco (31/12/2026)
 
-`POST /v1/teams/{teamId}/meetings` com tom `support` ou `demand` (migração 0096, `squad.meeting`). Serve à queda de moral que atinge o vestiário inteiro quando o time, favorito, empata e perde. Só muda algo com a fase da equipe em -0,10 ou pior. Apoiar soma até 0,10 ou não faz nada; cobrar soma até 0,18 ou tira 0,12. A chance de dar certo é 45% mais 40% vezes a liderança do capitão, e cai pela metade para cobrança com a fase em -0,55 ou pior. O efeito passa em 21 dias, há uma reunião a cada 30 dias e cada outra em 90 dias vale 40% menos. Cobrar com o time rendendo o esperado sempre cai mal. Os números são escolha nossa; o efeito em pontos no campeonato não foi medido.
+`POST /v1/teams/{teamId}/meetings` com tom `support` ou `demand` (migração 0096, `squad.meeting`). Serve à queda de moral que atinge o vestiário inteiro quando o time, favorito, empata e perde.
+
+- Quando: só muda algo com a fase da equipe em -0,10 ou pior (cobrar um time que rende sempre cai mal); uma a cada 30 dias.
+- Efeito, por 21 dias diminuindo: apoiar +0,10 se der certo e -0,08 se der errado; cobrar +0,18 ou -0,15.
+- Chance: 15% mais 60% vezes a liderança do capitão, menos 20 pontos por reunião nos últimos 90 dias; cobrança cai à metade com a fase em -0,55 ou pior.
+
+Os números são escolha nossa.

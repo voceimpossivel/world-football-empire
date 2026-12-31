@@ -4,5 +4,5 @@ export {
   answerRaiseRow, exitPromisesOf, grow, openRaise, OUTBURST, outburstEffect, outburstsOf, COUNTER, counterTerms, raiseAsk, type Counter, RAISE, raisesOf, recordOutburst, recordRaise, type Outburst, type Raise, promiseExit, QUARREL, quarrelChance, quarrelEffect, quarrelsOf, recordQuarrel, recordUnrest, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, STAGES, CAUSES, UNREST, unrestEffect, unrestOf,
   type Cause, type ExitPromise, type Quarrel, type Sidelined, type Stage, type Unrest,
 } from './unrest.ts';
-export { answerMeeting, meetingEffect, TONES, type Tone } from './rules.ts';
+export { answerMeeting, meetingChance, meetingEffect, TONES, type Tone } from './rules.ts';
 export { meetingsOf, recordMeeting, type Meeting } from './service.ts';

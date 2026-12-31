@@ -24,10 +24,10 @@ export const LIFE = {
   /** Conversa que acerta o momento, e quanto ela vale com quem responde melhor a ela. Repetir o assunto em 90 dias perde força. */
   talk: .08, preferred: 1.5, repeatDays: 90, repeat: .6, wrong: -.06, tooLow: -.1,
   /**
-   * Reunião com o elenco todo: só muda algo com a equipe abaixo do esperado. Apoiar rende menos e não piora; cobrar rende mais, mas pode sair pela culatra.
-   * A chance de dar certo cresce com a liderança do capitão. Uma a cada 30 dias, e cada outra em 90 dias vale menos.
+   * Reunião com o elenco todo: só muda algo com a equipe abaixo do esperado, e nos dois tons pode dar errado. Cobrar mexe mais, para os dois lados.
+   * A chance cresce com a liderança do capitão e cai a cada reunião dos últimos 90 dias: com capitão fraco ou grupo cansado de reunião, não vale a pena.
    */
-  meeting: { days: 30, fades: 21, low: -.1, support: .1, demand: .18, backfire: -.12, chance: .45, lead: .4, tooLow: -.55, repeat: .6 },
+  meeting: { days: 30, fades: 21, low: -.1, support: .1, demand: .18, supportFails: -.08, backfire: -.15, chance: .15, lead: .6, worn: .2, tooLow: -.55, least: .05 },
   /** Teto de tudo o que a pessoa consegue mexer na moral de um atleta. */
   most: .25,
   /** Quanto o melhor capitão possível segura a moral coletiva quando ela está abaixo do normal. */
@@ -87,12 +87,17 @@ export function answerTalk(topic: Topic, m: Mind, prefers: Topic, repeats: numbe
 export const TONES = ['support', 'demand'] as const;
 export type Tone = (typeof TONES)[number];
 export const meetingEffect = (hundredths: number, days: number): number => fading(hundredths / 100, days, LIFE.meeting.fades);
-/** team: fase da equipe, com o que o capitão segura. lead: liderança do capitão. before: reuniões nos últimos 90 dias. luck: uniforme em [0, 1). */
+/** team: fase da equipe, com o que o capitão segura. lead: liderança do capitão. before: reuniões nos últimos 90 dias. */
+export function meetingChance(tone: Tone, team: number, lead: number, before: number): number {
+  const m = LIFE.meeting, chance = (m.chance + m.lead * lead - m.worn * before) * (tone === 'demand' && team <= m.tooLow ? .5 : 1);
+  return Math.round(100 * Math.max(m.least, chance)) / 100;
+}
+/** luck: uniforme em [0, 1). */
 export function answerMeeting(tone: Tone, team: number, lead: number, before: number, luck: number): { reaction: 'good' | 'neutral' | 'bad'; effect: number } {
   const m = LIFE.meeting, points = (n: number) => Math.round(100 * n);
   // Time rendendo o esperado: não há o que consertar, e cobrar só irrita.
   if (team > m.low) return tone === 'demand' ? { reaction: 'bad', effect: points(m.backfire) } : { reaction: 'neutral', effect: 0 };
-  const works = luck < m.chance + m.lead * lead - (tone === 'demand' && team <= m.tooLow ? m.chance / 2 : 0);
-  if (works) return { reaction: 'good', effect: Math.max(1, points(m[tone] * m.repeat ** before)) };
-  return tone === 'demand' ? { reaction: 'bad', effect: points(m.backfire) } : { reaction: 'neutral', effect: 0 };
+  return luck < meetingChance(tone, team, lead, before)
+    ? { reaction: 'good', effect: points(m[tone]) }
+    : { reaction: 'bad', effect: points(tone === 'demand' ? m.backfire : m.supportFails) };
 }

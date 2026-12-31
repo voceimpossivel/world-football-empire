@@ -118,6 +118,26 @@
           "low": {
             "type": "boolean"
           },
+          "chance": {
+            "type": "object",
+            "properties": {
+              "support": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "demand": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "support",
+              "demand"
+            ],
+            "additionalProperties": false
+          },
           "last": {
             "anyOf": [
               {
@@ -171,6 +191,7 @@
         },
         "required": [
           "low",
+          "chance",
           "last",
           "nextOn"
         ],

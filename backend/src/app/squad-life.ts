@@ -8,7 +8,7 @@ import { athletePlansOn, conditionsOf, recentLoad, setAthletePlan, squadOn, type
 import { contractsOn } from '../modules/contracts/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { answerMeeting, answerTalk, captainsOf, meetingsOf, recordMeeting, chooseMentor, lastMentors, LIFE, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type Tone, type SquadRole, type Topic } from '../modules/squad/contract.ts';
+import { answerMeeting, answerTalk, meetingChance, captainsOf, meetingsOf, recordMeeting, chooseMentor, lastMentors, LIFE, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type Tone, type SquadRole, type Topic } from '../modules/squad/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { editable, readable } from './management.ts';
 import { snapshot } from './reads.ts';
@@ -79,10 +79,11 @@ export type SquadLife = Awaited<ReturnType<typeof lifeView>>;
 
 /** low: a equipe rende abaixo do esperado e uma reunião pode ajudar. */
 async function meetingView(tx: Tx, teamId: string, day: string, morale: Morale) {
-  const last = (await meetingsOf(tx, [teamId], day, 366))[0], chief = morale.captain(teamId);
+  const held = await meetingsOf(tx, [teamId], day, 90), last = (await meetingsOf(tx, [teamId], day, 366))[0], chief = morale.captain(teamId);
   const mood = chief ? morale.mood(teamId, chief.playerId) : null, phase = mood ? mood.team + mood.captain : 0;
   return {
     low: phase <= LIFE.meeting.low,
+    chance: { support: meetingChance('support', phase, chief?.leadership ?? 0, held.length), demand: meetingChance('demand', phase, chief?.leadership ?? 0, held.length) },
     last: last ? { on: last.heldOn, tone: last.tone, reaction: last.reaction } : null,
     nextOn: last && shift(last.heldOn, LIFE.meeting.days) > day ? shift(last.heldOn, LIFE.meeting.days) : null,
   };

@@ -102,6 +102,7 @@ function Meeting({ teamId }: { teamId: string }) {
         <p>{t('meeting.ask')}</p>
         <div className="actions"><Button kind="primary" disabled={busy} onClick={() => hold('support')}>{t('meeting.support')}</Button><Button disabled={busy} onClick={() => hold('demand')}>{t('meeting.demand')}</Button></div>
         <p className="hint">{t('meeting.risk')}</p>
+        <p className="hint">{t('meeting.chance', { support: i18n.percent(life.meeting.chance.support), demand: i18n.percent(life.meeting.chance.demand) })}</p>
       </>}
     </div>
   );
