@@ -108,10 +108,6 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await take(host, 0); await take(friend, 1);
   const day = async () => (await s.db.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [u])).rows[0]!.day, before = await day();
   const go = (page: typeof host) => page.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida/ });
-  // Em qualquer tela do clube dá para ver o amigo, o clube dele e se o mundo o espera.
-  await host.getByText('Amigos conectados: 1 de 1').click({ timeout: 15_000 });
-  await host.locator('.world-friends li').getByText(/Disponível · ainda não avançou/).waitFor({ timeout: 15_000 });
-  looks.push(...await audit(host, 'amigos no clube'));
   await shot(host, 'antes');
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();

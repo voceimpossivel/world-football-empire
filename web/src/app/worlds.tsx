@@ -40,27 +40,7 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
 export function WorldBar({ club }: { club: MyClub }) {
   const query = useWorlds();
   const w = query.data?.worlds.find((x) => x.universeId === club.universeId);
-  if (!w) return null;
-  return <>{w.dayMinutes === null && <WorldControls w={w} reload={query.reload} />}{w.mode === 'shared' && <WorldFriends w={w} />}</>;
-}
-
-/** Quem mais joga neste mundo, em qualquer tela do clube: o clube de cada um, se está conectado e se o mundo espera por ele. */
-function WorldFriends({ w }: { w: World }) {
-  const { i18n: { t } } = useUi();
-  const others = w.members.filter((m) => !m.you), online = others.filter((m) => m.status !== 'offline').length;
-  if (!others.length) return <p className="world-alone">{t('worlds.alone')} <Link to={href.worlds()}>{t('worlds.invite')}</Link></p>;
-  return (
-    <details className="world-friends">
-      <summary><span className={`presence ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{t('worlds.friendsOnline', { n: online, max: others.length })}</span></summary>
-      <ul>{others.map((m) => (
-        <li key={m.userId}>
-          <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong></span>
-          {m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : <span>{t('worlds.noClub')}</span>}
-          <span className="hint">{[t(`presence.${m.status}`), w.dayMinutes === null && m.club?.owner && (m.absent ? t('worlds.isAway') : m.readyUntil ? t('worlds.isReady') : t('worlds.notYet'))].filter(Boolean).join(' · ')}</span>
-        </li>
-      ))}</ul>
-    </details>
-  );
+  return w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : null;
 }
 
 export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
