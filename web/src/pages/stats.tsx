@@ -27,8 +27,9 @@ function Season({ s, keeper }: { s: Totals; keeper: boolean }) {
   const some = s.measured < s.matches ? t('stats.inMatches', { n: s.measured }) : undefined, counted = s.measured ? some : undefined, mean = (n: number | null) => one(each(n, s.measured));
   // Totais do ano inteiro de um lado; do outro, médias só dos jogos medidos. Juntos, os números não fechariam.
   const totals: [string, string][] = [
-    [t('stats.minutes'), whole(s.minutes)], ...(keeper ? [[t('stats.goals'), whole(s.goals)], [t('stats.assists'), whole(s.assists)]] as [string, string][] : []),
-    [t('stats.yellows'), whole(s.yellows)], [t('stats.reds'), whole(s.reds)], ...(s.ownGoals ? [[t('stats.ownGoals'), whole(s.ownGoals)]] as [string, string][] : []),
+    [t('stats.minutes'), whole(s.minutes)], [t('stats.yellows'), whole(s.yellows)], [t('stats.reds'), whole(s.reds)], ...(s.ownGoals ? [[t('stats.ownGoals'), whole(s.ownGoals)]] as [string, string][] : []),
+    // Gol de goleiro é raro: só aparece quando houve, e no fim.
+    ...(keeper && (s.goals || s.assists) ? [[t('stats.goals'), whole(s.goals)], [t('stats.assists'), whole(s.assists)]] as [string, string][] : []),
   ];
   const means: [string, string][] = [
     ...(keeper ? [[t('stats.saves'), mean(s.saves)]] as [string, string][] : [[t('stats.shots'), mean(s.shots)], [t('stats.onTarget'), part(share(s.shotsOnTarget, s.shots))]] as [string, string][]),

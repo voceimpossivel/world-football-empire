@@ -7,7 +7,7 @@ import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
 import { FORMATIONS, alsoPlays, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
 import { levelOf } from '../app/academy.ts';
-import { matchAlerts, type Man } from '../app/daily.ts';
+import { matchAlerts, risky, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
@@ -25,7 +25,7 @@ const drafts = new Map<string, Draft>();
 const ORDERS = ['line', 'width', 'intensity'] as const;
 
 /** O seletor nativo cobre o cartão inteiro, transparente: um toque no atleta abre a lista, e teclado e leitor de tela usam o mesmo controle. */
-function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, onPick }: { at?: Spot | undefined; label: string; slot: string | null; value: string | null; squad: SquadPlayer[]; away: ReadonlySet<string>; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
+function PlayerSelect({ label, slot, at, value, risk, usual, squad, away, disabled, problem, onPick }: { at?: Spot | undefined; label: string; slot: string | null; value: string | null; /** Risco alto de lesão de quem está na vaga. */ risk?: Man['risk'] | undefined; /** Ânimo da maioria dos onze: só quem foge dele leva o rosto. */ usual: ReturnType<typeof moraleBand> | undefined; squad: SquadPlayer[]; away: ReadonlySet<string>; disabled: boolean; problem: string | undefined; onPick: (id: string | null) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const id = `slot-${label.replace(/\W+/g, '-')}`, club = useClubLook();
@@ -37,6 +37,7 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
   return (
     <div className="slot" style={at ? { '--across': at.across, '--up': at.up } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
       <label htmlFor={id} className="sr">{label}</label>
+      {risk && <span className="sr">{t(`daily.risk.${risk.level}`)}</span>}
       <select id={id} value={value ?? ''} disabled={disabled} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : undefined} onChange={(e) => onPick(e.target.value || null)}>
         <option value="">{t('lineup.nobody')}</option>
         {value !== null && !now && <option value={value}>{t('lineup.outside')}</option>}
@@ -44,9 +45,10 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
       </select>
       <div className="slot-card" aria-hidden="true">
         {level !== null && <span className="slot-level">{Math.round(level)}</span>}
+        {risk && <span className="slot-risk" title={t(`daily.risk.${risk.level}`)}>!</span>}
         {now ? <Jersey id={now.id} name={now.name} club={club} keeper={(slot ?? now.position) === 'GK'} /> : <Shirt club={club} keeper={slot === 'GK'} />}
         <span className="slot-name">{now ? <><span className="wide">{shirtName(now.name)}</span><span className="tight">{shirtName(now.name, 9)}</span></> : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
-        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
+        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== (usual ?? 'normal') && <Morale value={now.morale} bare />}</span>
         {off && <span className="slot-off" data-fit={off}>{t('lineup.playsAs', { position: i18n.code('position.short', now!.position) })}</span>}
         {now?.condition != null && <Fresh value={now.condition} />}
       </div>
@@ -120,8 +122,10 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
   const away = new Set(callUps.filter((c) => c.from <= day && day <= c.to).map((c) => c.playerId));
   const spots = spotsOf(draft.orders.formation), watch = men.filter((p) => draft.starters.includes(p.playerId) && matchAlerts(p).length > 0);
   const eleven = squad.filter((p) => draft.starters.includes(p.id)), mean = (f: (p: SquadPlayer) => number) => Math.round(eleven.reduce((n, p) => n + f(p), 0) / eleven.length * 10) / 10, fresh = meanCondition(eleven);
+  const bands = eleven.filter((p) => p.morale !== null).map((p) => moraleBand(p.morale!)), usual = bands.find((b) => bands.filter((x) => x === b).length > 5);
+  const atRisk = (id: string | null) => { const m = men.find((p) => p.playerId === id); return m && risky(m) ? m.risk : undefined; };
   const select = (group: 'starters' | 'bench', i: number, label: string, slot: string | null) => (
-    <PlayerSelect key={`${group}${i}`} at={slot ? spots[i] : undefined} label={label} slot={slot} value={draft[group][i] ?? null} squad={squad} away={away} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
+    <PlayerSelect key={`${group}${i}`} at={slot ? spots[i] : undefined} label={label} slot={slot} value={draft[group][i] ?? null} risk={atRisk(draft[group][i] ?? null)} usual={usual} squad={squad} away={away} disabled={locked} problem={why(group, i)} onPick={(p) => change(place(draft, group, i, p))} />
   );
   const slots = slotsOf(draft.orders.formation);
   // Duas vagas iguais precisam de nomes diferentes: "Zagueiro 1" e "Zagueiro 2".
@@ -139,6 +143,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
             onChange={(f) => change(reshape(draft, squad, f || null))} />
         </div>
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
+        {usual && usual !== 'normal' && <p className="hint">{t('lineup.mood', { mood: t(`morale.${usual}`).toLocaleLowerCase(i18n.locale) })}</p>}
         {!saved.version && <Notice kind="info"><p>{t(offered ? 'lineup.offered' : 'lineup.none')}</p></Notice>}
         {eleven.length > 0 && <dl className="eleven-means">{eleven.some((p) => p.attributes) && <div><dt>{t('lineup.mean.level')}</dt><dd>{Math.round(mean((p) => levelOf(p) ?? 0))}</dd></div>}{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}{missing < slots.length && <Button disabled={busy} onClick={() => change({ ...draft, starters: draft.starters.map(() => null), bench: draft.bench.map(() => null) })}>{t('lineup.clear')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}

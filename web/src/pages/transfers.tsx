@@ -6,6 +6,7 @@ import { useAction, usePages, useQuery } from '../app/data.ts';
 import { SCOPES, capsOf, centsOf, type Scope } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { useWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { LoanMarket } from './borrow.tsx';
@@ -42,7 +43,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
-  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage), { wages: room } = useMeans(clubId);
+  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage), { wages: room, cash, ready } = useMeans(clubId);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (!feeCents || !wageCentsMonth) return;
@@ -52,8 +53,11 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
     <Dialog title={t('transfers.proposeFor', { player: target.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
+        {/* O que o clube tem, antes de digitar: sem isto a pessoa só descobria errando. */}
+        {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t('market.wages')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
         <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
         <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
+        {cash && feeCents && BigInt(feeCents) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
         {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
         <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
@@ -255,6 +259,19 @@ export function TransfersSection({ clubId, countryId, universeId }: { clubId: st
       );
     }}</Loaded>
   );
+}
+
+/** Por quantos dias do mundo um negócio fechado é novidade. */
+const DONE_DAYS = 3;
+
+/** Negócio com um amigo que acabou de ter fim: fechado, recusado ou vencido. Quem fez a última oferta não viu a resposta: sem isto, ela some sem explicação. */
+export function DoneDeals({ clubId, club, universeId }: { clubId: string; club: string; universeId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const d = useQuery('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH).data;
+  const friends = new Set(useWorlds().data?.worlds.find((w) => w.universeId === universeId)?.members.flatMap((m) => (!m.you && m.club ? [m.club.id] : [])));
+  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && friends.has(n.counterpart.clubId) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
+  return <>{done.map((n) => <Notice key={n.id} kind="info"><p>{t(n.state === 'completed' ? (n.role === 'seller' ? 'transfers.doneSell' : 'transfers.doneBuy') : `transfers.done.${n.state as 'rejected' | 'expired' | 'withdrawn'}`, { club, player: n.player.name, other: n.counterpart.name, value: i18n.money(n.feeCents) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>)}</>;
 }
 
 /** Aviso das propostas que só andam se a pessoa responder: vencem sozinhas, e o clube nunca responde por ela. */

@@ -88,3 +88,13 @@ Migrações 0090 a 0099 são desta frente.
 ## Boletim do dia (31/12/2026)
 
 `GET /v1/teams/{teamId}/day-report` e o quadro "Desde ontem no elenco" (início e página do clube) mostram quem cansou ou recuperou, quem mudou de ânimo e por quê, quem se machucou ou voltou, como cada um entrou no jogo de ontem e quem evoluiu. Antes de o dia fechar, o servidor guarda um retrato do elenco de cada clube de pessoa (`squad.day_note`, migração 0095, só os últimos sete dias). O que vale para o grupo vira uma frase; por atleta só aparecem lesão e volta, quem está abaixo de 75% para um jogo em até 3 dias, insatisfação com minutos e quem evoluiu ou caiu. Condição e moral contam a partir de 3 pontos. Os limites são escolha nossa. A comparação é entre uma manhã e a outra: o que a pessoa mudou no próprio dia anterior (conversa, papel) já está nos dois retratos e não aparece.
+
+## Reunião com o elenco (31/12/2026)
+
+`POST /v1/teams/{teamId}/meetings` com tom `support` ou `demand` (migração 0096, `squad.meeting`). Serve à queda de moral que atinge o vestiário inteiro quando o time, favorito, empata e perde.
+
+- Quando: só muda algo com a fase da equipe em -0,10 ou pior (cobrar um time que rende sempre cai mal); uma a cada 30 dias.
+- Efeito, por 21 dias diminuindo: apoiar +0,10 se der certo e -0,08 se der errado; cobrar +0,18 ou -0,15.
+- Chance: 15% mais 60% vezes a liderança do capitão, menos 20 pontos por reunião nos últimos 90 dias; cobrança cai à metade com a fase em -0,55 ou pior.
+
+Os números são escolha nossa.

@@ -6,7 +6,7 @@ import { goUntil, stopPace } from '../world/contract.ts';
 /** Mundos de pessoas. solo: só quem criou. shared: quem criou e quem entrou com o código. */
 export type WorldMode = 'solo' | 'shared';
 export interface PrivateWorld { universeId: string; mode: WorldMode; hostUserId: string; maxMembers: number; inviteCode: string | null; inviteExpiresAt: Date | null; /** O código ainda vale. */ inviteOpen: boolean; /** Horas que se espera por quem não responde; nulo, sempre. */ waitHours: number | null; /** Quando o mundo segue sem quem falta. */ movesAt: Date | null }
-export interface WorldMember { userId: string; joinedAt: Date; readyUntil: string | null; /** Deixou o prazo vencer: não é esperado até responder. */ absent: boolean }
+export interface WorldMember { userId: string; joinedAt: Date; readyUntil: string | null; /** Deixou o prazo vencer: não é esperado até responder. */ absent: boolean; /** O dia do mundo em que ele seguiu sem a pessoa. */ awayFrom: string | null; /** Com hora marcada: o último dia visto antes de um sumiço que ainda não foi lido. */ missedFrom: string | null }
 
 const COLUMNS = `universe_id "universeId", mode, host_user_id "hostUserId", max_members "maxMembers", invite_code "inviteCode", invite_expires_at "inviteExpiresAt", coalesce(invite_expires_at > now(), false) "inviteOpen", wait_hours "waitHours", moves_at "movesAt"`;
 /** Sem 0, 1, I, L, O e U: ninguém troca um pelo outro ao ditar. */
@@ -24,7 +24,7 @@ export async function worldsOf(db: Db | Tx, userId: string): Promise<PrivateWorl
   return (await db.query<PrivateWorld>(`SELECT ${COLUMNS} FROM permissions.private_world WHERE closed_at IS NULL AND universe_id IN (SELECT universe_id FROM permissions.world_member WHERE user_id = $1) ORDER BY universe_id`, [userId])).rows;
 }
 export async function worldMembers(db: Db | Tx, universeId: string): Promise<WorldMember[]> {
-  return (await db.query<WorldMember>('SELECT user_id "userId", joined_at "joinedAt", ready_until::text "readyUntil", absent FROM permissions.world_member WHERE universe_id = $1 ORDER BY joined_at, user_id', [universeId])).rows;
+  return (await db.query<WorldMember>('SELECT user_id "userId", joined_at "joinedAt", ready_until::text "readyUntil", absent, away_from::text "awayFrom", missed_from::text "missedFrom" FROM permissions.world_member WHERE universe_id = $1 ORDER BY joined_at, user_id', [universeId])).rows;
 }
 export async function isWorldMember(db: Db | Tx, userId: string, universeId: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM permissions.world_member m JOIN permissions.private_world w USING (universe_id) WHERE m.user_id = $1 AND m.universe_id = $2 AND w.closed_at IS NULL', [userId, universeId])).rowCount === 1;
@@ -70,7 +70,7 @@ export async function setMaxMembers(tx: Tx, w: PrivateWorld, max: number): Promi
 
 export async function setWait(tx: Tx, universeId: string, hours: number | null): Promise<void> {
   await tx.query('UPDATE permissions.private_world SET wait_hours = $2 WHERE universe_id = $1', [universeId, hours]);
-  if (hours === null) await tx.query('UPDATE permissions.world_member SET absent = false WHERE universe_id = $1 AND absent', [universeId]); // esperar sempre é esperar por todos
+  if (hours === null) await tx.query('UPDATE permissions.world_member SET absent = false, away_from = NULL WHERE universe_id = $1 AND absent', [universeId]); // esperar sempre é esperar por todos
 }
 /** Mundos cujo prazo de espera acabou e que ainda não seguiram. */
 export async function overdueWorlds(db: Db): Promise<string[]> {
@@ -87,18 +87,18 @@ export async function setInvite(tx: Tx, universeId: string, open: boolean): Prom
 export async function setResultsOnly(tx: Tx, universeId: string, userId: string, day: string | null): Promise<void> {
   await tx.query('UPDATE permissions.world_member SET results_only = $3 WHERE universe_id = $1 AND user_id = $2', [universeId, userId, day]);
 }
-/** Clubes cujo dono pediu só o resultado dos jogos deste dia. */
+/** Clubes cujo dono pediu só o resultado dos jogos deste dia, ou não respondeu no prazo: partida ao vivo de quem não está seguraria os outros. */
 export async function resultOnlyClubs(tx: Tx, universeId: string, day: string): Promise<Set<string>> {
   const { rows } = await tx.query<{ id: string }>(
     `SELECT r.club_id id FROM permissions.club_role r JOIN permissions.world_member m ON m.universe_id = r.universe_id AND m.user_id = r.user_id
-     WHERE r.universe_id = $1 AND r.role = 'owner' AND m.results_only = $2`, [universeId, day]);
+     WHERE r.universe_id = $1 AND r.role = 'owner' AND (m.results_only = $2 OR m.absent)`, [universeId, day]);
   return new Set(rows.map((r) => r.id));
 }
 
 /** Nulo: a pessoa está aqui, mas não está pronta. Quem já estava pronto e só mudou a data não recomeça o prazo dos outros. */
 export async function setReady(tx: Tx, universeId: string, userId: string, until: string | null): Promise<void> {
   await tx.query(
-    `UPDATE permissions.world_member m SET ready_until = $3, absent = false, answered_at = CASE WHEN $3::date IS NOT NULL AND m.ready_until > u.current_day THEN m.answered_at ELSE clock_timestamp() END
+    `UPDATE permissions.world_member m SET ready_until = $3, absent = false, away_from = NULL, answered_at = CASE WHEN $3::date IS NOT NULL AND m.ready_until > u.current_day THEN m.answered_at ELSE clock_timestamp() END
      FROM world.universe u WHERE u.id = m.universe_id AND m.universe_id = $1 AND m.user_id = $2`, [universeId, userId, until]);
 }
 
@@ -124,7 +124,7 @@ export async function moveOn(tx: Tx, universeId: string): Promise<void> {
   const waiting = !r.go && r.at !== null && byHand;
   // O prazo venceu: quem faltou deixa de ser esperado. Com hora marcada ninguém segura o mundo, então ninguém fica ausente.
   if (byHand && r.go && !r.everyone) {
-    await tx.query(`UPDATE permissions.world_member m SET absent = true FROM world.universe u, permissions.club_role r
+    await tx.query(`UPDATE permissions.world_member m SET absent = true, away_from = coalesce(m.away_from, u.current_day) FROM world.universe u, permissions.club_role r
       WHERE m.universe_id = $1 AND u.id = m.universe_id AND r.universe_id = m.universe_id AND r.user_id = m.user_id AND r.role = 'owner' AND NOT coalesce(m.ready_until > u.current_day, false)`, [universeId]);
   }
   await tx.query('UPDATE permissions.private_world SET moves_at = $2 WHERE universe_id = $1 AND moves_at IS DISTINCT FROM $2::timestamptz', [universeId, waiting ? r.at : null]);
@@ -144,4 +144,14 @@ export async function haltWorld(tx: Tx, universeId: string): Promise<void> {
   await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL WHERE universe_id = $1', [universeId]);
   await tx.query('UPDATE permissions.private_world SET moves_at = NULL WHERE universe_id = $1', [universeId]);
   await goUntil(tx, universeId, null);
+}
+
+/**
+ * A pessoa está vendo o mundo hoje. Se passou mais de um dia desde a última vez, guarda de onde contar o que ela perdeu, até que diga que leu.
+ */
+export async function markSeen(tx: Tx, universeId: string, userId: string, dismiss: boolean): Promise<void> {
+  await tx.query(
+    `UPDATE permissions.world_member m SET seen_day = u.current_day,
+       missed_from = CASE WHEN $3 THEN NULL WHEN u.current_day - m.seen_day >= 2 THEN coalesce(m.missed_from, m.seen_day) ELSE m.missed_from END
+     FROM world.universe u WHERE u.id = m.universe_id AND m.universe_id = $1 AND m.user_id = $2`, [universeId, userId, dismiss]);
 }

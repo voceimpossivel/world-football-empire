@@ -165,7 +165,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
     <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
-      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
+      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} />}
       {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}

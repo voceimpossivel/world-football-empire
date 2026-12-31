@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { seesUniverse, userCan } from '../permissions/contract.ts';
 import { saveStats } from './stats.ts';
-import { firstTrackDifference, runMatch, runnerFor, simulate, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
+import { firstTrackDifference, runMatch, runnerFor, simulate, summarize, SUMMARY_VERSION, type EngineInput, type EnginePlayer, type EngineResult } from '../engine/contract.ts';
 
 export interface CommandInput {
   matchId: string; userId: string; side: 0 | 1;
@@ -106,11 +106,17 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
     if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
     if ((await tx.query('SELECT 1 FROM matches.live WHERE match_id = $1', [m.id])).rowCount) throw new AppError('conflict'); // o servidor ao vivo a encerra
-    const r = await runMatch(await engineInput(tx, m));
+    const input = await engineInput(tx, m);
+    const r = (await summarized(tx, m)) ? summarize(input) : await runMatch(input);
     await saveResult(tx, m, r);
     return { hash: r.hash, replayed: false };
   });
 }
+
+/** O mundo pede partida resumida e nenhum dos dois clubes tem gente. */
+const summarized = async (tx: Tx, m: MatchRow): Promise<boolean> => !!(await tx.query(
+  `SELECT 1 FROM calendar.fixture f JOIN world.universe u ON u.id = f.universe_id AND u.summary_matches
+    WHERE f.id = $1 AND NOT EXISTS (SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id IN (f.home_team_id, f.away_team_id) AND c.control = 'human')`, [m.fixture_id])).rowCount;
 
 /**
  * Partida ao vivo que passou do prazo, tenha servidor ou não: o mesmo motor a joga até o fim com as ordens já registradas.
@@ -132,6 +138,14 @@ function conclude(db: Db, matchId: string, overdueOnly: boolean): Promise<{ hash
   });
 }
 
+/** Vezes a velocidade marcada para o jogo. Nunca mais devagar que ela: o prazo da partida foi contado com ela. */
+export async function setLiveSpeed(db: Db, matchId: string, times: 1 | 2 | 4): Promise<number> {
+  const row = (await db.query<{ speed: number }>(
+    'UPDATE matches.live l SET speed = k.speed * $2::int FROM matches.kickoff k WHERE k.match_id = l.match_id AND l.match_id = $1 RETURNING l.speed', [matchId, times])).rows[0];
+  if (!row) throw new AppError('match_not_live');
+  return row.speed;
+}
+
 export type ReplayCheck = { ok: true; hash: string } | {
   ok: false; expected: string; actual: string;
   /** wrong_engine: este motor não serve para conferir a partida; nada se conclui sobre ela. */
@@ -146,7 +160,8 @@ export function verifyReplay(db: Db, matchId: string): Promise<ReplayCheck> {
     const m = await lockMatch(tx, matchId);
     if (!m.final_hash) throw new AppError('match_not_completed');
     const runner = runnerFor(m.engine_rules_version, m.state_format);
-    const r: EngineResult = await simulate(await engineInput(tx, m), runner ? { runner } : {});
+    const input = await engineInput(tx, m);
+    const r: EngineResult = m.engine_version === SUMMARY_VERSION ? summarize(input) : await simulate(input, runner ? { runner } : {});
     if (r.rulesVersion !== m.engine_rules_version || r.stateFormat !== m.state_format)
       return {
         ok: false, reason: 'wrong_engine',
