@@ -866,3 +866,4 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .date-game i { white-space: nowrap; }
 .risk { display: grid; gap: 1.25rem; } .risk section { display: grid; gap: .5rem; } .risk h3 { margin: 0; font-size: 1rem; } .risk p, .risk ul { margin: 0; } .risk ul { display: grid; gap: .5rem; padding: 0; list-style: none; } .risk li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
 .risk .names { display: flex; flex-wrap: wrap; gap: .25rem .875rem; } .risk .names strong { flex-basis: 100%; }
+.risk .urgent { border-left: .25rem solid var(--danger); padding-left: .75rem; }
