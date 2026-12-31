@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.14.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.15.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -200,6 +200,17 @@ São 16 partidas nos passes e nos dribles e 80 no acerto. O drible à toa não m
 | Gols, Série A guardada, duas temporadas | 2,39 e 2,50 | 2,25 e 2,44 |
 
 Os gols ficaram um pouco abaixo da meta de 2,5.
+
+**Passe mais certo (regras 13).** O erro de direção e de força do passe caiu cerca de um sexto. Ajustes mais fortes davam 3,4 gols por jogo na Série A e foram descartados.
+
+| Medida | Regras 12 | Regras 13 |
+|---|---|---|
+| Acerto de passe, elencos iguais, 80 partidas | 72% | 73% |
+| Gols, Série A guardada, duas temporadas | 2,25 e 2,44 | 2,58 e 2,55 |
+| Finalizações | 26,5 | 28,2 |
+| Saldo por ponto de força | 0,080 e 0,090 | 0,099 e 0,108 |
+
+O acerto real fica perto de 80% (sem fonte conferida): ainda falta. As finalizações subiram acima das 25.
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 

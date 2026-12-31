@@ -97,6 +97,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
     INSERT INTO finance.entry (club_id, transaction_id, account_id, amount_cents) SELECT $1, t.id, a.id, CASE a.code WHEN 'cash' THEN 1 ELSE -1 END * 6000000000 FROM t, finance.account a WHERE a.club_id = $1 AND a.code IN ('cash', 'equity')`, [inter]);
   await coach.goto(`${s.origin}/club/${inter}/stadium`);
   const works = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Stadium works' }) }), seats = Number(await s.one('SELECT stadium_capacity::text v FROM clubs.club WHERE id = $1', [inter]));
+  await works.getByText(/^500 more seats/).click();
   await works.getByRole('button', { name: /^Start the works: 500 more seats/ }).waitFor();
   if (SHOTS) await coach.screenshot({ path: `${SHOTS}/obra.png`, fullPage: true });
   // Preço do ingresso e setores: a pessoa escolhe, vê o efeito e salva.
