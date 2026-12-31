@@ -30,6 +30,8 @@ Equipe B não sobe: a vaga passa ao clube seguinte.
 - **Japão:** no mata-mata, o empate classifica o mais bem colocado, como nos anos anteriores. A regra de 2026–27 não foi achada.
 - **Bulgária:** as datas da repescagem são estimadas. As da Rússia, 2 e 5 de junho de 2027, são oficiais.
 - **Tunísia:** os dois grupos são os reais nesta temporada; de 2027–28 em diante são sorteados. A volta em 23 de janeiro, o fim da liga e o cruzamento do mata-mata são estimados. O campeão registrado é o primeiro colocado de melhor campanha, porque não há decisão entre os grupos.
+- **Tailândia** (`--ligas THA`): 18 clubes, sobem dois direto e um pelo mata-mata do 3º ao 6º. A fonte não descreve esses jogos: semifinal e final em ida e volta são suposição. Em três clubes os placares têm um jogo ou um gol de diferença da tabela publicada. As datas do fim e do mata-mata são estimadas.
+- **Índia** (`--ligas IND`): 10 clubes, sobe um. O Mohammedan desistiu e os jogos dele foram anulados. O número de turnos não está publicado: turno e returno é suposição.
 - As datas dos mata-matas são estimadas, menos onde a fonte as dá. Os critérios de desempate da segunda divisão são, em quase todos, os da primeira, sem conferência.
 - Os profissionais desses 227 clubes são inventados, e a renda deles é estimativa nossa.
 - Um mundo criado antes disto continua só com a primeira divisão desses países.
