@@ -648,6 +648,7 @@ export const es: Messages = {
   'error.club_not_claimable': 'Los clubes de este universo no se pueden tomar.',
   'error.already_has_club': 'Ya tienes un club en este universo. Déjalo antes de tomar otro.',
   'match.swap': 'entra {in}, sale {out}',
+  'match.off': '{name} (salió)',
   'match.shotBy': 'tiro de {name}',
   'match.on': 'sobre {name}',
   'match.allEvents': 'Mostrar las {n} jugadas',
