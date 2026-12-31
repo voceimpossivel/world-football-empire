@@ -383,7 +383,7 @@ export class Motion {
     this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
     const k = this.#watch, bob = Math.sin(this.#idle * 5 + this.#own * 6) * 0.015; if (k < 0.02) return;
     for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.055 * k);
-    this.#lift(this.#neck, 0.13 * k); this.hips[1]! -= (0.075 + bob) * k;
+    this.#lift(this.#neck, 0.13 * k); this.#lift(this.#head, 0.2 * k); // olhos na bola, não no chão this.hips[1]! -= (0.075 + bob) * k;
     for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); const free = n === 'L' ? this.#own : 1 - this.#own; this.#arm(n, [0.5 + 0.2 * free, -0.8, 0.22 + bob], [0.1 + 0.15 * free, 0.5 + 0.2 * free + bob * 3, 0.8], k * 0.9); }
     this.hips[1]! -= this.lowest() * k;
   }

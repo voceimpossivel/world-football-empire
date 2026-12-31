@@ -177,13 +177,19 @@ export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(
   await requireClub(tx, userId, clubId);
   const past = await pastEditions(tx, clubId), changes = new Map((await reputationHistory(tx, clubId)).map((r) => [String(r.season), r]));
   const inside = (await permissionsOf(tx, userId, clubId)).includes('finance.view'), first = past.filter((p) => p.category.endsWith('_first'));
+  // A fase em que cada campanha de copa parou, pelo nome: o número da rodada não diz nada a quem joga.
+  const stages = new Map<string, string | null>();
+  for (const p of past) {
+    if (p.lastRound === null || p.position !== null || p.champion) continue;
+    stages.set(`${p.editionId}:${p.teamId}`, (await cupExitOf(tx, { id: p.editionId, format: p.format, championTeamId: null, finished: true }, p.teamId))?.stage ?? null);
+  }
   return {
     totals: { titles: first.filter((p) => p.champion).length, youthTitles: past.filter((p) => p.champion).length - first.filter((p) => p.champion).length,
       promotions: first.filter((p) => p.outcome === 'promoted').length, relegations: first.filter((p) => p.outcome === 'relegated').length },
     seasons: [...new Set([...past.map((p) => p.season), ...changes.keys()])].sort().reverse().map((season) => {
       const r = changes.get(season), played = past.filter((p) => p.season === season);
       return {
-        season, seasonStartsYear: Math.min(Number(season), ...played.map((p) => p.seasonStartsYear)), competitions: played.map(({ season: _, seasonStartsYear: __, ...p }) => p),
+        season, seasonStartsYear: Math.min(Number(season), ...played.map((p) => p.seasonStartsYear)), competitions: played.map(({ season: _, seasonStartsYear: __, teamId, ...p }) => ({ ...p, lastStage: stages.get(`${p.editionId}:${teamId}`) ?? null })),
         reputation: r ? { before: shown(r.before), after: shown(r.after), parts: inside ? { performance: r.performance, titles: r.titles, division: r.division, finance: r.finance, adjustment: r.adjustment } : null } : null,
       };
     }),

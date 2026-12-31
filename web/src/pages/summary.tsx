@@ -3,7 +3,8 @@ import { useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import type { Routes } from '../api/v1.gen.ts';
-import { Empty, Icon, Loaded, Panel } from '../ui/kit.tsx';
+import { useState } from 'react';
+import { Empty, Icon, Loaded, Panel, Select } from '../ui/kit.tsx';
 import '../ui/summary.css';
 
 type Summary = Routes['getSeasonSummary']['response'];
@@ -16,7 +17,9 @@ function Verdict({ c }: { c: Campaign }) {
   // Em que fase caiu: o nome da fase quando há, senão a rodada.
   const stage = out?.stage && out.stage !== 'liga' ? i18n.code('stage', out.stage) : null, round = out?.round ?? c.lastRound;
   const where = stage ?? (round === 1 ? t('summary.firstRound') : round !== null ? t('summary.round', { n: round }) : null);
-  const text = c.champion ? t('summary.champion') : out?.stage === 'final' && c.position === null ? t('competitions.cup.runnerUp') : c.position !== null && !out ? t('summary.place', { n: c.position, total: c.teams })
+  // Quem sobe pelo playoff sem perder o confronto não foi "eliminado" nele: vale o lugar na tabela.
+  const wentUp = c.outcome === 'promoted' && !out?.by && c.position !== null;
+  const text = c.champion ? t('summary.champion') : wentUp ? t('summary.place', { n: c.position!, total: c.teams }) : out?.stage === 'final' && c.position === null ? t('competitions.cup.runnerUp') : c.position !== null && !out ? t('summary.place', { n: c.position, total: c.teams })
     : c.state !== 'finished' && !out ? t('summary.running') : where === null ? t('summary.played') : out?.by ? t('summary.outBy', { club: out.by.name, where }) : t('summary.out', { where });
   return <strong className="verdict" data-champion={c.champion || undefined}>{text}{c.outcome && `, ${t(`summary.${c.outcome}`)}`}</strong>;
 }
@@ -116,11 +119,21 @@ function Body({ s, clubId }: { s: Summary; clubId: string }) {
 /** A página do ano: a última temporada que o servidor resume. */
 export function SummarySection({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi();
-  const query = useQuery('getSeasonSummary', { params: { clubId } }, WORLD_REFRESH);
+  const [picked, pick] = useState('');
+  const query = useQuery('getSeasonSummary', { params: { clubId }, query: picked ? { season: picked } : {} }, WORLD_REFRESH);
+  // O estadual abre o ano em janeiro: sem a escolha, o resumo que acabou de fechar sumiria no primeiro jogo.
+  const past = useQuery('getClubHistory', { params: { clubId } }, WORLD_REFRESH).data?.seasons ?? [];
   return (
-    <Loaded query={query}>{(s) => (s.season === null || !s.competitions.length
-      ? <Empty title={t('summary.empty')}><p>{t('summary.emptyHint')}</p></Empty>
-      : <Panel title={t('summary.title', { season: s.season })}>{!s.over && <p className="hint">{t('summary.soFar')}</p>}<Body s={s} clubId={clubId} /></Panel>)}</Loaded>
+    <Loaded query={query}>{(s) => {
+      if (s.season === null || !s.competitions.length) return <Empty title={t('summary.empty')}><p>{t('summary.emptyHint')}</p></Empty>;
+      const seasons = [...new Set([s.season, ...past.filter((x) => x.competitions.length).map((x) => x.season)])].sort().reverse();
+      return (
+        <Panel title={t('summary.title', { season: s.season })}>
+          {seasons.length > 1 && <Select label={t('history.season')} value={s.season} options={seasons.map((x) => [x, x] as const)} onChange={pick} />}
+          {!s.over && <p className="hint">{t('summary.soFar')}</p>}<Body s={s} clubId={clubId} />
+        </Panel>
+      );
+    }}</Loaded>
   );
 }
 
