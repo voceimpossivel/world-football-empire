@@ -36,7 +36,7 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
         if (!players.length) return <p role="status">{t(maxWageCentsMonth ? 'free.noneWithin' : 'free.none')}</p>;
         return (
           <ul className="market">{players.map((p) => (
-            <MarketCard key={p.id} player={p} club={{ name: '' }} {...(p.why && { note: { good: false, text: p.why === 'ambition' ? t('why.ambition') : `${t('why.club_level')} ${t('why.asks', { value: i18n.money(p.askWageCentsMonth ?? p.guideWageCentsMonth) })}` } })} price={[t(wages && BigInt(p.guideWageCentsMonth) > BigInt(wages) ? 'free.wageOver' : 'free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
+            <MarketCard key={p.id} player={p} club={{ name: '' }} {...(p.why && p.why !== 'money' && { note: { good: false, text: t(`why.${p.why}`), more: p.why === 'ambition' ? t('why.ambition.more') : `${t('why.club_level.more')} ${t('why.asks', { value: i18n.money(p.askWageCentsMonth ?? p.guideWageCentsMonth) })}` } })} price={[t(wages && BigInt(p.guideWageCentsMonth) > BigInt(wages) ? 'free.wageOver' : 'free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
               action={can && p.interest !== 'no' && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
           ))}</ul>
         );
