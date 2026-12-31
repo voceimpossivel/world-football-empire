@@ -19,6 +19,8 @@ export interface EnginePlayer {
   maxSpeed: number; accel: number; stamina: number;
   /** De 0 a 1, e altura em metros. Sem eles, o motor usa um jogador médio (0,6 e 1,80 m). */
   skills?: { strength: number; passing: number; dribbling: number; finishing: number; tackling: number; positioning: number; goalkeeping: number; composure: number; height: number };
+  /** Pé bom: -1 esquerdo, 1 direito; sem ele, os dois. */
+  foot?: -1 | 1;
   /** Moral, de -1 a 1 (padrão 0), e fôlego com que entra, de 0 a 1 (padrão 1). Só valem junto com skills. */
   morale?: number; condition?: number;
 }
@@ -61,8 +63,8 @@ export function runnerFor(rules: number, stateFormat: number | null): string | u
   return old && existsSync(old) ? old : installedRunner();
 }
 
-const skills = ({ skills: s, morale, condition }: EnginePlayer): string =>
-  s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}${morale === undefined && condition === undefined ? '' : ` ${morale ?? 0} ${condition ?? 1}`}` : '';
+const skills = ({ skills: s, morale, condition, foot }: EnginePlayer): string =>
+  s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}${morale === undefined && condition === undefined && !foot ? '' : ` ${morale ?? 0} ${condition ?? 1}${foot ? ` ${foot}` : ''}`}` : '';
 
 export const orderLine = (c: EngineInput['commands'][number]): string => `CMD ${c.receivedTick} ${c.team} ${c.seq} ${c.type} ${c.a} ${c.b}${c.when ? ` ${c.when}` : ''}`;
 /** O motor de regras 1 exige mais um campo em MATCH: a máquina de bolas, sempre ligada. O atual ignora esse campo. */

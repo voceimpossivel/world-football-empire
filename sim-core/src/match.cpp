@@ -75,7 +75,7 @@ constexpr double kRest[4] = {0.0, 0.05, 0.03, 0.01};           // fôlego recupe
 constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equipe e do dia de cada um
 // O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
 // Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
-constexpr double kTop = 0.70, kGap = 0.66;        // nível de uma primeira divisão e quanto da diferença conta
+constexpr double kTop = 0.70, kGap = 0.58;        // nível de uma primeira divisão e quanto da diferença conta
 constexpr double kCraft = 0.5;                    // quanto da distância até esse nível a técnica dos dois recupera
 constexpr double kField = 0.57, kKeeper = 0.88;   // o que esse nível vale em campo e no gol
 // Finalizar e defender o gol são ofício de um só: a diferença conta mais que a dos outros atributos.
@@ -83,7 +83,7 @@ constexpr double kSpecial = 0.15, kStriker = 0.76;
 constexpr double kPace = 8.3, kBurst = 4.3, kFast = 0.5;  // velocidade e aceleração médias, e quanto da diferença conta
 constexpr double kMorale = 0.04;   // moral máxima, sobre a cabeça
 constexpr double kCrowd = 0.015;   // casa cheia: ajuda o mandante e pesa no visitante
-constexpr double kEase = 0.03;     // por gol de vantagem além do primeiro
+constexpr double kEase = 0.015;    // por gol de vantagem além do primeiro
 constexpr double kStrain = 4e-4;  // risco por segundo correndo no limite
 constexpr double kMoodFade = 1.0 / (10 * 60 * 10);  // o ânimo de um lance passa em cerca de 10 minutos
 constexpr std::uint64_t kCheckpointMagic = 0x3154504b43454657ULL;  // "WFECKPT1"
@@ -113,7 +113,7 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
     if (sheets_[t].roster.size() < kOnPitch) throw std::invalid_argument("roster needs 11 players");
     for (const PlayerSpec& p : sheets_[t].roster)
     {
-      bool ok = std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.height >= 1.2 && p.height <= 2.3;
+      bool ok = std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.height >= 1.2 && p.height <= 2.3 && p.foot >= -1 && p.foot <= 1;
       for (double v : {p.stamina, p.strength, p.passing, p.dribbling, p.finishing, p.tackling, p.positioning, p.goalkeeping, p.composure})
         ok = ok && v >= 0 && v <= 1;  // NaN falha aqui
       ok = ok && p.condition >= 0 && p.condition <= 1 && p.morale >= -1 && p.morale <= 1;
@@ -437,6 +437,7 @@ void Match::visitSetup(V&& v) const {
       v.real({"roster", t, i, "goalkeeping"}, p.goalkeeping);
       v.real({"roster", t, i, "composure"}, p.composure);
       v.real({"roster", t, i, "height"}, p.height);
+      v.real({"roster", t, i, "foot"}, p.foot);
       v.real({"roster", t, i, "morale"}, p.morale);
       v.real({"roster", t, i, "condition"}, p.condition);
     }

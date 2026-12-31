@@ -10,6 +10,8 @@ export interface Candidate {
   foreign: boolean;
   /** De 0 (exausto) a 1. */
   condition: number;
+  /** 'left', 'right' ou 'both'; ausente vale 'both'. */
+  foot?: string;
   skills: Record<Skill, number>;
 }
 
@@ -115,7 +117,7 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
  */
 export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
   const { rows } = await db.query<Candidate & { teamId: string; homeTeamId: string }>(
-    `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", p.country_id <> b.country_id "foreign",
+    `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", p.preferred_foot foot, p.country_id <> b.country_id "foreign",
        coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
      FROM clubs.team g JOIN clubs.club b ON b.id = g.club_id JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
      JOIN academy.squad_member s ON s.team_id = t.id JOIN players.player p ON p.id = s.player_id${from === 'team' ? '' : ' AND p.gender = k.gender'}
@@ -128,7 +130,7 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
        AND NOT EXISTS (SELECT 1 FROM academy.call_up u WHERE u.player_id = p.id AND u.period @> $2::date)
        AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))
      ${from === 'club' ? '' : `UNION ALL
-     SELECT g.id, g.id, p.id, p.position, p.secondary_positions, p.height_cm, false, coalesce(1 - c.fatigue / 10000.0, 1)::float8, h.skills
+     SELECT g.id, g.id, p.id, p.position, p.secondary_positions, p.height_cm, p.preferred_foot, false, coalesce(1 - c.fatigue / 10000.0, 1)::float8, h.skills
      FROM clubs.team g JOIN academy.call_up u ON u.team_id = g.id AND u.period @> $2::date JOIN players.player p ON p.id = u.player_id LEFT JOIN academy.condition c ON c.player_id = p.id
      JOIN LATERAL (SELECT ${SKILL_COLUMNS} skills FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
      WHERE g.id = ANY($1) AND g.country_id IS NOT NULL
@@ -143,7 +145,7 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
 export const UNSETTLED = .06;
 /** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base ou chegou de fora, de 0 a 1. */
 export const toEngine = (c: Candidate, morale = 0, settled = 1) => ({
-  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition, morale,
+  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition, morale, ...(c.foot === 'left' ? { foot: -1 as const } : c.foot === 'right' ? { foot: 1 as const } : {}),
   skills: {
     strength: c.skills.strength / 100, passing: c.skills.passing / 100 * (1 - UNSETTLED * (1 - settled)), dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
     tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100 * (1 - UNSETTLED * (1 - settled)), goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100 * (1 - UNSETTLED * (1 - settled)), height: c.heightCm / 100,

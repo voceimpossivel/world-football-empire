@@ -12,6 +12,7 @@ constexpr double kBackSeen = 1.0, kBackError = 1.0;  // finalizar de costas: qua
 constexpr double kMarked = 0.8;  // parte do valor que o marcador colado tira
 constexpr double kShort = 0.8;  // com rival perto o toque encurta
 constexpr double kPushOn = 1.0, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
+constexpr double kWeakFoot = 0.35;  // quanto o erro cresce com o pé ruim, na pressa toda
 constexpr double kDare = 0.027;  // em gols: driblar com risco só compensa quando leva a algum lugar; quem dribla bem arrisca mais
 constexpr double kThrough = 0.003;  // em gols: passe para trás com a bola à frente do corpo pede um toque para arrumá-la antes
 constexpr double kLob = 0.008, kLobFar = 32.0;  // em gols: levantar uma bola curta é difícil para quem passa e para quem domina
@@ -376,6 +377,15 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
   const Vec3 d = flat(o.target - from);
   const double dist = lengthXY(d);
 
+  // Com a bola parada ou com tempo ele ajeita para o pé bom. Com pressa, e a bola do outro lado do corpo, bate com o ruim.
+  double weak = 0;
+  if (p.foot != 0 && play_.phase == Phase::Play && from.z < 1.1) {
+    const Vec3 head = lengthXY(r.vel) > 0.5 ? unitXY(r.vel, {dir(t), 0, 0}) : unitXY(d, {dir(t), 0, 0});
+    const double side = head.x * (from.y - r.pos.y) - head.y * (from.x - r.pos.x);  // positivo: bola à esquerda
+    if (side * p.foot > 0.05) weak = clamp(pressure + 3.0 * difficulty, 0.0, 1.0);
+  }
+  const double clumsy = 1.0 + kWeakFoot * weak;
+
   if (o.kind == Option::Carry) {
     if (difficulty > 0.12) return control(t, i, difficulty);  // primeiro domina, depois conduz
     const Vec3 way = unitXY(d, {dir(t), 0, 0});
@@ -402,12 +412,12 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     if (!head && dist < 12) power *= 0.88;
     // Pênalti: bola parada, sem pressa e sem marcação. O erro é bem menor que o de uma finalização em jogo.
     const bool penalty = play_.phase == Phase::Restart && play_.restart == Restart::Penalty;
-    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.036) + (head ? 0.14 : 0.170) * (1.0 - p.finishing);
+    const double sigma = penalty ? 0.005 + 0.05 * (1.0 - p.finishing) + 0.04 * (1.0 - p.composure) : (head ? 0.10 : 0.039) + (head ? 0.14 : 0.182) * (1.0 - p.finishing);
     const double back = 1.0 + (head || play_.phase == Phase::Restart ? 0.0 : kBackError * turnedAway(t, i, from + d));
-    const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * back * std::min(strain, 4.0));
+    const Vec3 u = turnXY(unitXY(d, {dir(t), 0, 0}), rng_.gauss() * sigma * back * clumsy * std::min(strain, 4.0));
     const double time = dist / (power * 0.93);
     const double aimZ = 0.5 + 1.1 * rng_.unit();
-    const double up = (aimZ - from.z + 0.5 * kGravity * time * time) / time + rng_.gauss() * sigma * back * 0.8 * std::min(strain, 4.0) * power;
+    const double up = (aimZ - from.z + 0.5 * kGravity * time * time) / time + rng_.gauss() * sigma * back * clumsy * 0.8 * std::min(strain, 4.0) * power;
     emit("shot", t, who(t, i) + (head ? " head=1" : ""));
     ++stat(t, i).shots;
     markOffside(t, i);
@@ -426,7 +436,7 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
     const Vec3 dd = me.x < -halfL() + 11.0 && strain > 1.1 ? own(t, Vec3{-0.35, me.y >= 0 ? 1.0 : -1.0, 0}) : d;
     Vec3 v = loftVelocity(from, from + unitXY(dd, {dir(t), 0, 0}) * std::min(dist, from.z > 1.1 ? 18.0 : 45.0), 0.75);
     markOffside(t, i);
-    const double aside = rng_.gauss() * 0.16 * strain;
+    const double aside = rng_.gauss() * 0.16 * strain * clumsy;
     const double push = 1.0 + 0.10 * rng_.gauss();
     strike(t, i, turnXY(v, aside) * push, {}, 0.5);
     return;
@@ -434,8 +444,8 @@ void Match::execute(int t, int i, const Option& o, double difficulty) {
 
   // Passes.
   const double far = o.kind == Option::Loft ? 2.0 : 1.0;  // lançar é bem menos preciso que tocar rasteiro
-  const double turn = (0.0045 + 0.050 * (1 - p.passing)) * strain * far;
-  const double weight = (0.009 + 0.085 * (1 - p.passing)) * strain * far;
+  const double turn = (0.0035 + 0.040 * (1 - p.passing)) * strain * far * clumsy;
+  const double weight = (0.007 + 0.065 * (1 - p.passing)) * strain * far * clumsy;
   Vec3 v;
   if (o.kind == Option::Pass) {
     v = unitXY(d, {dir(t), 0, 0}) * o.speed;
