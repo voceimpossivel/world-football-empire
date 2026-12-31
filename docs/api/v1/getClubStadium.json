@@ -644,6 +644,10 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "lostCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
                     "affordable": {
                       "type": "boolean"
                     }
@@ -656,6 +660,7 @@
                     "yearCents",
                     "gameCents",
                     "homeGames",
+                    "lostCents",
                     "affordable"
                   ],
                   "additionalProperties": false
@@ -702,6 +707,10 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "lostCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
                           "affordable": {
                             "type": "boolean"
                           },
@@ -740,6 +749,7 @@
                           "yearCents",
                           "gameCents",
                           "homeGames",
+                          "lostCents",
                           "affordable",
                           "surface",
                           "level"
@@ -786,6 +796,10 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "lostCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
                           "affordable": {
                             "type": "boolean"
                           },
@@ -824,6 +838,7 @@
                           "yearCents",
                           "gameCents",
                           "homeGames",
+                          "lostCents",
                           "affordable",
                           "surface",
                           "level"
@@ -870,6 +885,10 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "lostCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
                           "affordable": {
                             "type": "boolean"
                           },
@@ -908,6 +927,7 @@
                           "yearCents",
                           "gameCents",
                           "homeGames",
+                          "lostCents",
                           "affordable",
                           "surface",
                           "level"

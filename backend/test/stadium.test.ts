@@ -12,7 +12,7 @@ import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infras
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
 import { aiPercent, appealOf, decisive, crowdBySector, sectorPriceOf, sectorTakings, DEMAND, attendance, gateMoney, type Gate, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
+import { expansion, worksLoss, affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
@@ -235,6 +235,14 @@ test('setores: cada um tem a própria procura e o próprio preço; no jogo comum
   assert.ok(Math.abs((['popular', 'standard', 'premium', 'box'] as const).reduce((n, k) => n + sectorTakings(big, k), 0) - gateMoney(big)) <= 2);
   assert.ok(sectorPriceOf(usual, 'popular') < sectorPriceOf(usual, 'standard') && sectorPriceOf(usual, 'standard') < sectorPriceOf(usual, 'box'));
   assert.ok(attendance(gate({ ...c, city: 12_000_000 })) >= attendance(gate({ ...c, city: 100_000 })));
+});
+
+test('obra: o que se perde enquanto ela dura depende do que fecha', () => {
+  const c = club(60, 20_000), e = expansion(20_000, 2000, 1);
+  assert.ok(worksLoss(c, e, 22) >= 0);
+  const pitch = newPitch(20_000, 'synthetic', 1);
+  assert.ok(worksLoss(c, pitch, 22) > 0 && worksLoss(c, { ...pitch, days: pitch.days * 2 }, 22) > worksLoss(c, pitch, 22));
+  assert.ok(worksLoss(c, { ...e, closedSeats: 10_000 }, 22) > worksLoss(c, e, 22));
 });
 
 test('borderô: quem cuida do mandante vê renda, público por setor e o que o preço fez; o visitante não', async (t) => {

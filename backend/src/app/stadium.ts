@@ -11,7 +11,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { appealOf, attendance, crowdBySector, sectorPriceOf, sectorTakings, gateMoney, gatePrice, type Occasion, ticketPrice, USUAL_SECTORS, type ClubEconomy, type Gate } from './world/economy.ts';
 import { economy } from './world/finance.ts';
-import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, expansion, moreServices, newPitch, refit, seatsBySector, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
+import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, worksLoss, expansion, moreServices, newPitch, refit, seatsBySector, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
 import { homeGamesOf, payAndStart } from './world/works.ts';
 import { floodRisk } from './world/weather.ts';
 import { blocked, closedGrounds, confirmed, groundOf, rentFor, shift, substitutes, takes, type Grounds } from './world/stadiums.ts';
@@ -254,7 +254,7 @@ export const quoteSectors = (db: Db, userId: string, clubId: string, want: Perce
 /** O que o clube pode gastar em obra hoje; nada durante um acordo de dívida. */
 const purse = async (tx: Tx, clubId: string): Promise<bigint> => ((await recoveries(tx, [clubId], { open: true })).length ? -1n : balance(tx, clubId, 'cash'));
 const offerOf = (p: Evolution, me: ClubEconomy, games: number, day: string, money: bigint) => ({
-  closedSeats: p.closedSeats, closed: p.closed, readyOn: shift(day, p.days), costCents: String(p.costCents), yearCents: String(Math.round(evolutionReturn(me, p, games) / 1000) * 100_000), gameCents: String(Math.round(evolutionReturn(me, p, games) / games / 100) * 10_000), homeGames: games, affordable: money >= p.costCents,
+  closedSeats: p.closedSeats, closed: p.closed, readyOn: shift(day, p.days), costCents: String(p.costCents), yearCents: String(Math.round(evolutionReturn(me, p, games) / 1000) * 100_000), gameCents: String(Math.round(evolutionReturn(me, p, games) / games / 100) * 10_000), homeGames: games, lostCents: String(Math.round(worksLoss(me, p, games) / 1000) * 100_000), affordable: money >= p.costCents,
 });
 
 /** Contrata a obra, paga hoje. Uma por vez em cada estádio, só na casa própria. Repetir no mesmo dia não cobra de novo. */

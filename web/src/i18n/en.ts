@@ -1999,6 +1999,7 @@ export const en: Messages = {
   'stadium.work.tooDear': 'more than the club has',
   'stadium.work.gain': 'Estimated gain: about {game} per home match, {value} a season ({n} matches), with the new upkeep already counted.',
   'stadium.work.payback': 'Pays for itself in about {n} seasons.',
+  'stadium.work.lost': 'While the works last the club misses about {value} in takings, already counted in the payback time.',
   'stadium.work.neverPays': 'Would not pay for itself within {n} seasons with today’s crowds.',
   'stadium.work.payback.one': 'Pays for itself in about {n} season.',
   'stadium.work.shortPays.one': 'pays for itself in {n} season',

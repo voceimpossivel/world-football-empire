@@ -1998,6 +1998,7 @@ export const ptBR = {
   'stadium.work.tooDear': 'não cabe no caixa',
   'stadium.work.gain': 'Ganho estimado: cerca de {game} por jogo em casa, {value} por temporada ({n} jogos), já com a manutenção nova.',
   'stadium.work.payback': 'Se paga em cerca de {n} temporadas.',
+  'stadium.work.lost': 'Durante a obra o clube deixa de arrecadar cerca de {value}, já contados no prazo de retorno.',
   'stadium.work.neverPays': 'Não se paga em {n} temporadas com o público de hoje.',
   'stadium.work.payback.one': 'Se paga em cerca de {n} temporada.',
   'stadium.work.shortPays.one': 'se paga em {n} temporada',

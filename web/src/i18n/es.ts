@@ -1999,6 +1999,7 @@ export const es: Messages = {
   'stadium.work.tooDear': 'no alcanza la caja',
   'stadium.work.gain': 'Ganancia estimada: unos {game} por partido en casa, {value} por temporada ({n} partidos), ya con el nuevo mantenimiento.',
   'stadium.work.payback': 'Se paga en unas {n} temporadas.',
+  'stadium.work.lost': 'Durante la obra el club deja de recaudar cerca de {value}, ya contados en el plazo de retorno.',
   'stadium.work.neverPays': 'No se paga en {n} temporadas con el público de hoy.',
   'stadium.work.payback.one': 'Se paga en alrededor de {n} temporada.',
   'stadium.work.shortPays.one': 'se paga en {n} temporada',
