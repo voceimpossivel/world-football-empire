@@ -83,6 +83,7 @@ function Will({ c }: { c: Contract }) {
       {open && (
         <details>
           <summary>{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}</summary>
+          {c.gripes.length > 0 && <span className="hint">{t('contracts.gripes', { list: i18n.names(c.gripes.map((g) => t(`gripe.${g}`))) })} </span>}
           <span className="hint">{t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })} {c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>
         </details>
       )}
