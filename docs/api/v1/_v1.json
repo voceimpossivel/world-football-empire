@@ -121,6 +121,10 @@
       "status": 409,
       "retry": false
     },
+    "day_closing": {
+      "status": 409,
+      "retry": true
+    },
     "club_taken": {
       "status": 409,
       "retry": false

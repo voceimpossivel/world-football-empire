@@ -5,7 +5,7 @@ import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { lockUniverse, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
+import { lockUniverse, lockDayStart, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
@@ -68,6 +68,7 @@ export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {
 /** Primeira fase: cria as partidas do dia, com as escalações de agora. `also` roda na mesma transação. */
 export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseClock) => Promise<void>): Promise<UniverseClock> {
   return inTxAgain(db, async (tx) => {
+    await lockDayStart(tx, universeId, 'start');
     const clock = await lockUniverse(tx, universeId);
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await nationalDay(tx, clock);
@@ -78,6 +79,27 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     await also?.(tx, clock);
     return clock;
   });
+}
+
+/**
+ * Antes de abrir o dia: cria e joga os jogos de quem pediu só o resultado, para o placar não esperar a preparação nem os jogos dos outros.
+ * Vai junto quem divide atleta com eles no dia (as equipes dos mesmos clubes e adversários), e o resto é aberto depois, do mesmo jeito. Com seleção
+ * em campo, que usa atletas de vários clubes, não se adianta nada. Pode ser repetido; openDay completa o que faltar.
+ */
+export async function playResultsFirst(db: Db, universeId: string, asked: (tx: Tx, u: UniverseClock) => Promise<ReadonlySet<string>>): Promise<number> {
+  const ids = await inTxAgain(db, async (tx) => {
+    await lockDayStart(tx, universeId, 'start');
+    const clock = await lockUniverse(tx, universeId), clubs = await asked(tx, clock);
+    if (!clubs.size) return [];
+    await appointCoaches(tx, clock.id, clock.seed);
+    await nationalDay(tx, clock);
+    await settleGrounds(tx, clock.id);
+    await settleStadiums(tx, clock.id);
+    await placeMatches(tx, clock);
+    return prepareMatches(tx, clock, clubs);
+  });
+  for (const id of ids) await completeMatch(db, id);
+  return ids.length;
 }
 
 /** Segunda fase: joga na hora o que não tem hora marcada para ser jogado ao vivo. */
@@ -144,9 +166,10 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
   return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth * (pitches.has(r.club) ? groundGrowth(pitches.get(r.club)!) : 1)]));
 }
 
-async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
-  const { rows } = await tx.query<{ id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null; region: string | null }>(
-    `SELECT f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier, k.region,
+/** Devolve as partidas criadas. Com `only`, cria só as desses clubes e as que dividem atleta com elas. */
+async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<string>): Promise<string[]> {
+  let { rows } = await tx.query<{ homeClub: string | null; awayClub: string | null; id: string; home: string; away: string; key: string[]; half: number | null; subs: number; length: number; width: number; edition: string | null; stage: string | null; leg: number; firstHome: number | null; firstAway: number | null; regulation: Regulation | null; category: string; format: string | null; tier: number | null; region: string | null }>(
+    `SELECT ht.club_id "homeClub", at.club_id "awayClub", f.id, f.home_team_id home, f.away_team_id away, r.half_seconds half, r.max_substitutions subs, r.pitch_length_m length, r.pitch_width_m width, f.edition_id edition, f.stage, f.attempt leg, o.home_score "firstHome", o.away_score "firstAway", g.body regulation, ht.category, k.format, k.tier, k.region,
        ARRAY[f.world_day::text, coalesce(h.name, 'seleção ' || hk.code), ht.category, coalesce(a.name, 'seleção ' || ak.code), at.category] key
      FROM calendar.fixture f JOIN clubs.team ht ON ht.id = f.home_team_id LEFT JOIN clubs.club h ON h.id = ht.club_id LEFT JOIN world.country hk ON hk.id = ht.country_id
      JOIN clubs.team at ON at.id = f.away_team_id LEFT JOIN clubs.club a ON a.id = at.club_id LEFT JOIN world.country ak ON ak.id = at.country_id
@@ -156,9 +179,12 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id)
      ORDER BY ht.category COLLATE "C", key, f.id -- não por id: a fase seguinte de duas copas é marcada na ordem em que os jogos acabam, e quem escala primeiro fica com o atleta que serve às duas equipes
      `, [u.id, u.day]);
-  if (!rows.length) return;
+  if (only) rows = together(rows, only);
+  if (!rows.length) return [];
   const teams = rows.flatMap((f) => [f.home, f.away]);
-  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
+  // Quem já está escalado hoje, num jogo adiantado, não joga de novo.
+  const fielded = await tx.query<{ id: string }>('SELECT l.player_id id FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2', [u.id, u.day]);
+  const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(fielded.rows.map((r) => r.id)), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
   const prep = new Map([...await planDays(tx, teams, shift(u.day, -PREPARATION.days), u.day)].map(([team, days]) => [team, preparation(days)] as const));
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
@@ -198,6 +224,18 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   }
   const ids = await createMatches(tx, matches);
   await recordPlans(tx, plans.map(({ fixtureId, ...p }) => ({ ...p, matchId: ids.get(fixtureId)! })));
+  return [...ids.values()];
+}
+
+/** Os jogos dos clubes pedidos e, em cadeia, os de todo clube que aparece neles: nenhum outro escala os mesmos atletas. Vazio se há seleção no dia. */
+function together<F extends { homeClub: string | null; awayClub: string | null }>(rows: F[], only: ReadonlySet<string>): F[] {
+  if (rows.some((f) => f.homeClub === null || f.awayClub === null)) return [];
+  const clubs = new Set(only), taken = new Set<F>();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const f of rows) if (!taken.has(f) && (clubs.has(f.homeClub!) || clubs.has(f.awayClub!))) { taken.add(f); clubs.add(f.homeClub!).add(f.awayClub!); grew = true; }
+  }
+  return rows.filter((f) => taken.has(f));
 }
 
 /** Confere que o dia acabou mesmo e leva os minutos jogados à academia. */
