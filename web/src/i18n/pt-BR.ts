@@ -1494,6 +1494,7 @@ export const ptBR = {
   'coach.clock': 'Intervalo',
   'coach.attention': 'Pede sua atenção',
   'coach.stopped': 'Jogo parado. Segue sozinho em 2 minutos.',
+  'coach.held': 'O 2º tempo começa em até {seconds} segundos, para os dois técnicos trocarem.',
   'full.title': 'Fim de jogo',
   'full.best': 'Melhor em campo: {name} ({club}), nota {n}.',
   'full.place': '{n}º na tabela',

@@ -249,7 +249,7 @@ test('rollback: volta a um checkpoint, anula as ordens desfeitas e deixa rastro'
   await assert.rejects(live.advanceTo(4000), LostMatch); // a versão desfeita não continua
   await live.stop();
 
-  live = await LiveMatch.open(db, s.match);
+  live = await LiveMatch.open(db, s.match, { halfTimeSeconds: 0 }); // aqui vai direto ao apito final
   assert.equal(live.head, 1000);
   await live.submit(order(s, 60));
   await live.advanceTo(1e9);
@@ -320,4 +320,38 @@ test('relógio real: o supervisor abre, recebe ordens pela API e conclui sozinho
   await live.stop();
   assert.equal((await verifyReplay(x.db, x.s.match)).ok, true);
   assert.equal((await x.call('PUT', `${url}/attendance`, { token, body: { side: 'home' } })).body['code'], 'match_server_unavailable');
+});
+
+test('intervalo entre duas pessoas segura o relógio, anda o prazo junto e não repete na retomada', async (t) => {
+  const { db, s } = await setup(t, true);
+  const stoppedFor = async () => (await db.query('SELECT paused_seconds s FROM matches.live')).rows[0].s;
+  let live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  await live.advanceTo(3600); // tempos de 60 s: o primeiro acaba por volta do tick 3000
+  assert.equal(live.paused, true);
+  const head = live.head;
+  assert.ok(head >= 3000 && head < 3600, String(head));
+  assert.equal(await stoppedFor(), 30);
+  await live.submit(order(s, 7));
+  const { received_tick } = (await db.query<{ received_tick: string }>('SELECT received_tick FROM matches.command')).rows[0]!;
+  assert.ok(Number(received_tick) <= head + 100, received_tick); // a troca feita na parada vale no reinício
+  await live.syncSpeed();
+  assert.equal(live.paused, true);
+  await db.query('UPDATE matches.live SET paused_until = clock_timestamp()');
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  await live.advanceTo(4500);
+  assert.equal(live.head, 4500);
+  await live.stop();
+  live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  assert.equal(live.paused, false);
+  assert.equal(await stoppedFor(), 30);
+  await live.stop();
+});
+
+test('intervalo contra a comissão não para o relógio', async (t) => {
+  const { db, s } = await setup(t);
+  const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  await live.advanceTo(3600);
+  assert.equal(live.paused, false);
+  await live.stop();
 });

@@ -1495,6 +1495,7 @@ export const en: Messages = {
   'coach.clock': 'Half-time',
   'coach.attention': 'Needs your attention',
   'coach.stopped': 'Play is stopped. It restarts on its own in 2 minutes.',
+  'coach.held': 'The second half starts within {seconds} seconds, so both coaches can make changes.',
   'full.title': 'Full time',
   'full.best': 'Player of the match: {name} ({club}), rating {n}.',
   'full.place': '{n} in the table',

@@ -1495,6 +1495,7 @@ export const es: Messages = {
   'coach.clock': 'Descanso',
   'coach.attention': 'Necesita tu atención',
   'coach.stopped': 'Partido detenido. Sigue solo en 2 minutos.',
+  'coach.held': 'El segundo tiempo empieza en {seconds} segundos como máximo, para que los dos entrenadores hagan cambios.',
   'full.title': 'Final del partido',
   'full.best': 'Figura del partido: {name} ({club}), nota {n}.',
   'full.place': '{n}º en la tabla',

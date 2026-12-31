@@ -197,7 +197,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
-      {(call || spent) && <CoachCall match={match} events={live.events} stats={live.stats} event={call} mine={mine} close={() => (call ? go(callKey(call)) : setDone(new Set([...done, 'tired'])))} stopped={halt !== null && !clockwork.error} open={open} />}
+      {(call || spent) && <CoachCall match={match} events={live.events} stats={live.stats} event={call} mine={mine} hold={live.hold} close={() => (call ? go(callKey(call)) : setDone(new Set([...done, 'tired'])))} stopped={halt !== null && !clockwork.error} open={open} />}
       {ordering && (
         <div className="live-orders" data-open={sheet ?? undefined}>
           <Button kind="quiet" className="close" onClick={() => open(null)}>{t('live.close')}</Button>
