@@ -12,6 +12,12 @@ export type World = MyWorlds['worlds'][number];
 const WorldsContext = createContext<Query<MyWorlds> | null>(null);
 export function useWorlds(): Query<MyWorlds> { const c = use(WorldsContext); if (!c) throw new Error('fora do WorldsProvider'); return c; }
 
+/** Mundos de amigos em que a pessoa entrou e ainda não tem clube. */
+export function useWaitingWorlds(): World[] {
+  const worlds = useWorlds().data?.worlds ?? [], { clubs } = useMe();
+  return worlds.filter((w) => w.mode === 'shared' && !clubs.some((c) => c.universeId === w.universeId));
+}
+
 /** Parado, o que muda é um amigo ficar pronto; andando ou sendo criado, há o que mostrar a cada instante. */
 const CALM = 10_000, MOVING = 2000;
 /** "Mundo de treinador-a58c…": o nome que saía do apelido automático. */

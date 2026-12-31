@@ -102,9 +102,12 @@ export const preContracts = (db: Db, userId: string, clubId: string) => snapshot
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
   const day = c.currentDay, open = (await approachesOf(tx, c.universeId, yearOf(day), clubId)).filter((a) => listening(a, day)), done = await preContractsFor(tx, c.universeId, nextTurn(day), clubId);
+  // Passou o dia de decidir sem assinatura aqui: ficou onde está ou foi para outro. Sem dizer, a proposta sumia calada.
+  const declined = (await approachesOf(tx, c.universeId, yearOf(day), clubId)).filter((a) => a.toClubId === clubId && a.outcome === 'listening' && a.decidesOn! < day && a.decidesOn! >= shift(day, -14) && !done.some((x) => x.playerId === a.playerId && x.toClubId === clubId));
   const settled = new Set(done.map((x) => x.playerId)), rows = [
     ...open.filter((a) => !settled.has(a.playerId)).map((a) => ({ a, state: 'deciding' as const, on: a.decidesOn!, until: a.contractUntil })),
     ...done.map((a) => ({ a, state: 'signed' as const, on: a.signedOn, until: a.contractUntil })),
+    ...declined.map((a) => ({ a, state: 'declined' as const, on: a.decidesOn!, until: a.contractUntil })),
   ];
   const other = (a: { fromClubId: string; toClubId: string }): string => (a.toClubId === clubId ? a.fromClubId : a.toClubId);
   const heads = new Map((await clubHeads(tx, [...new Set(rows.map((r) => other(r.a)))])).map((x) => [x.id, x])), people = new Map((await playersOn(tx, [...new Set(rows.map((r) => r.a.playerId))], day)).map((p) => [p.id, p]));
@@ -115,7 +118,7 @@ export const preContracts = (db: Db, userId: string, clubId: string) => snapshot
       return {
         player: { id: p.id, name: p.name, position: p.position, age: p.age }, club: { id: k.id, name: k.name, shortName: k.shortName, colours: k.colours }, direction: arriving ? 'in' as const : 'out' as const, state,
         /** Dia da decisão ou da assinatura. */
-        day: on, wageCentsMonth: arriving ? a.wageCentsMonth : null, contractEndsOn: arriving ? shift(until, -1) : null,
+        day: on, wageCentsMonth: arriving && state !== 'declined' ? a.wageCentsMonth : null, contractEndsOn: arriving && state !== 'declined' ? shift(until, -1) : null,
       };
     }),
   };

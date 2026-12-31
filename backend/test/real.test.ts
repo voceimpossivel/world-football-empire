@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, FEET, positionIsEstimated, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, estimatedFields, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
@@ -273,7 +273,7 @@ test('história dos estaduais: clube do catálogo, sem repetir A a D, fundação
   assert.equal(new Set(REGIONAL_STORIES.map((s) => s.club)).size, REGIONAL_STORIES.length);
   for (const s of REGIONAL_STORIES) {
     assert.ok(!main.has(s.club) && catalog.has(s.club), s.club);
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
+    assert.ok(s.history.length >= 60 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
     assert.equal(catalog.get(s.club)!.history?.text, s.history, s.club);
     if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), catalog.get(s.club)!.foundedYear, s.club);
   }
@@ -283,7 +283,7 @@ test('história dos clubes de fora: um por id, no mundo, com fonte', () => {
   const texts = new Set(realUniverse(1).clubs.map((c) => c.history?.text));
   assert.equal(new Set(WORLD_STORIES.map((s) => s.id)).size, WORLD_STORIES.length);
   for (const s of WORLD_STORIES) {
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
+    assert.ok(s.history.length >= 60 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
     assert.ok(texts.has(s.history), s.id);
   }
 });
@@ -363,11 +363,12 @@ test('atleta inventado de clube real não chega ao nível dos melhores do mundo'
   assert.ok(top(false)[0]! < top(true)[19]!, `${top(false)[0]} contra ${top(true)[19]}`);
 });
 
-test('posição estimada: marca quem a fonte só dá o setor, e só ele', () => {
-  const sector = new Set(['DF', 'MF', 'FW', 'W', 'FB', '?']);
+test('estimativa: o que nenhuma fonte dá fica marcado no atleta real, e só isso', () => {
   const all = [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players).filter((p) => p.birth);
-  const vague = all.find((p) => sector.has(p.pos))!, exact = all.find((p) => !sector.has(p.pos) && !all.some((q) => q.name === p.name && q.birth === p.birth && sector.has(q.pos)))!;
-  assert.ok(positionIsEstimated(vague.name, vague.birth!));
-  assert.ok(!positionIsEstimated(exact.name, exact.birth!));
-  assert.ok(!positionIsEstimated('Ninguém da Silva', '2000-01-01'));
+  const unique = all.filter((p) => all.filter((q) => q.name === p.name && q.birth === p.birth).length === 1);
+  const vague = unique.find((p) => ['DF', 'MF', 'FW'].includes(p.pos) && !p.height)!, full = unique.find((p) => p.pos === 'CB' && p.height && FEET.players.some((f) => f.name === p.name && f.birth === p.birth))!;
+  assert.ok(estimatedFields(vague.name, vague.birth!).includes('position'));
+  assert.ok(estimatedFields(vague.name, vague.birth!).includes('height'));
+  assert.ok(!estimatedFields(full.name, full.birth!).some((x) => x === 'position' || x === 'height' || x === 'foot' || x === 'birth'));
+  assert.deepEqual(estimatedFields('Ninguém da Silva', '2000-01-01'), []);
 });

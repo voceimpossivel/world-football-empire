@@ -10,7 +10,7 @@ import { useWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { LoanMarket } from './borrow.tsx';
-import { PreContractDeals, PreContractTargets } from './pre-contracts.tsx';
+import { PreContractDeals, PreContractTargets, PreOffer } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
 import { MarketCard } from './market-card.tsx';
 import { MarketTabs, PositionChips, Steps, type MarketTab } from './market-tabs.tsx';
@@ -159,6 +159,7 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
   const [maxAge, setMaxAge] = useState('');
   const [minLevel, setMinLevel] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
+  const [ahead, setAhead] = useState<Found | null>(null);
   // Abre em quem um clube deste tamanho procuraria: uma parte do caixa e da folha. O resto está a um toque.
   const [scope, setScope] = useState<Scope>(means.cash ? 'sensible' : 'any');
   const caps = capsOf(means, scope), maxFeeCents = caps?.fee, maxWageCentsMonth = caps?.wage;
@@ -185,10 +186,11 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
-            action={talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && p.why !== 'ambition' && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)} />
+            action={<>{p.preContract === 'offer' && <Button kind="primary" aria-label={t('pre.aheadOne', { player: p.name })} onClick={() => setAhead(p)}>{t('pre.ahead')}</Button>}{p.preContract === 'waiting' && <span className="hint">{t('pre.waiting')}</span>}{talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && p.why !== 'ambition' && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)}</>} />
         ))}</ul>
       ); }}</Loaded>
       <More list={list} />
+      {ahead && <PreOffer clubId={clubId} target={ahead} onClose={() => setAhead(null)} onSent={() => { setAhead(null); void list.first.reload(); }} />}
       {target && <Propose clubId={clubId} target={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void reload(); }} />}
     </Panel>
   );
@@ -259,14 +261,14 @@ export function TransfersSection({ clubId, countryId, universeId }: { clubId: st
 /** Por quantos dias do mundo um negócio fechado é novidade. */
 const DONE_DAYS = 3;
 
-/** Negócio com um amigo que acabou de fechar. Quem fez a última oferta não viu o aceite: sem isto, o atleta some do elenco sem explicação. */
+/** Negócio com um amigo que acabou de ter fim: fechado, recusado ou vencido. Quem fez a última oferta não viu a resposta: sem isto, ela some sem explicação. */
 export function DoneDeals({ clubId, club, universeId }: { clubId: string; club: string; universeId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const d = useQuery('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH).data;
   const friends = new Set(useWorlds().data?.worlds.find((w) => w.universeId === universeId)?.members.flatMap((m) => (!m.you && m.club ? [m.club.id] : [])));
-  const done = d?.negotiations.filter((n) => n.state === 'completed' && friends.has(n.counterpart.clubId) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
-  return <>{done.map((n) => <Notice key={n.id} kind="info"><p>{t(n.role === 'seller' ? 'transfers.doneSell' : 'transfers.doneBuy', { club, player: n.player.name, other: n.counterpart.name, value: i18n.money(n.feeCents) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>)}</>;
+  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && friends.has(n.counterpart.clubId) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
+  return <>{done.map((n) => <Notice key={n.id} kind="info"><p>{t(n.state === 'completed' ? (n.role === 'seller' ? 'transfers.doneSell' : 'transfers.doneBuy') : `transfers.done.${n.state as 'rejected' | 'expired' | 'withdrawn'}`, { club, player: n.player.name, other: n.counterpart.name, value: i18n.money(n.feeCents) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>)}</>;
 }
 
 /** Aviso das propostas que só andam se a pessoa responder: vencem sozinhas, e o clube nunca responde por ela. */
