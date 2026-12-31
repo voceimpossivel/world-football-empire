@@ -14,7 +14,7 @@ import { estimatedFields } from './universe/real.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
-import { attendanceOf, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
+import { attendanceOf, gateOfMatch, lastMatchesOf, matchesOfFixtures, matchView, NO_GAMES, scorelessByEdition, seasonsOfPlayer, teamTotals } from '../modules/matches/contract.ts';
 import { stagedProgress, bracket, currentEntries, clubsInTier, divisionsOf, editionHeads, pastEditions, seasonsOf, tableOf, tableZones, zonesOf, type EditionHead, type Standing, type TableRow } from '../modules/competitions/contract.ts';
 import { coachesOf, idolsOf } from '../modules/staff/contract.ts';
 import { officialUniverses, paceOf, universesNamed } from '../modules/world/contract.ts';
@@ -106,7 +106,8 @@ export async function presence(db: Db, userId: string, clubId: string) {
 
 export const match = (db: Db, userId: string, matchId: string) => snapshot(db, async (tx) => {
   const m = await matchView(tx, matchId, userId), at = (await venuesOf(tx, [m.fixtureId])).get(m.fixtureId);
-  return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId) };
+  const may = await permissionsOf(tx, userId, m.home.clubId), gate = may.includes('finance.view') || may.includes('stadium.manage') ? await gateOfMatch(tx, matchId) : null;
+  return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId), gate };
 });
 
 /** Os oficiais e os mundos de que a pessoa faz parte. */

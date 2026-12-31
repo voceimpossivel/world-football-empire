@@ -1,3 +1,4 @@
+import { adoptWorld } from '../src/app/universe/adopt.ts';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { inTx, type Db } from '../src/platform/db.ts';
@@ -76,6 +77,7 @@ test('mundo com amigos: convite por código, vagas, clube, saída e troca de anf
   assert.equal((await as('coach0', 'DELETE', `${world}/members/${s.users[0]}`)).status, 204);
   const left = (await as(other, 'GET', '/v1/worlds')).body['worlds'][0];
   assert.deepEqual([left.host, left.members.length], [true, 1]);
+  assert.deepEqual([left.departures.at(-1).youHost, left.departures.at(-1).removed], [true, false], 'quem fica sabe que o anfitrião saiu e que agora é ele');
   await db.query(`UPDATE permissions.private_world SET invite_expires_at = now() - interval '1 second' WHERE universe_id = $1`, [u]);
   assert.deepEqual(failure(await as('caio', 'POST', `/v1/world-invites/${code2}/join`)), [404, 'world_invite_not_found'], 'código vencido');
   assert.equal((await as(other, 'DELETE', `${world}/members/${left.members[0].userId}`)).status, 204);
@@ -142,9 +144,22 @@ test('o mundo à mão só anda quando todos os donos de clube estão prontos, e 
   assert.equal((await as('coach0', 'PATCH', world, { paused: false, dayMinutes: null })).status, 409, 'à mão não se pausa');
   assert.equal((await as('coach0', 'PATCH', world, { dayMinutes: null })).body['dayMinutes'], null);
 
-  // Fechar tira todos e devolve os clubes.
+  // Fechar tira todos e devolve os clubes; por alguns dias o anfitrião reabre, e cada um volta com o seu.
+  const owners = () => db.query<{ user_id: string; club_id: string }>(`SELECT user_id, club_id FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner' ORDER BY club_id`, [u]).then((r) => r.rows);
+  const owned = await owners();
+  assert.equal((await as('coach0', 'DELETE', world)).status, 204);
+  const shut = (await as('coach0', 'GET', '/v1/worlds')).body;
+  assert.deepEqual([shut['worlds'], shut['closed'].map((w: any) => w.universeId), (await as('ana', 'GET', '/v1/worlds')).body['closed']], [[], [u], []]);
+  assert.deepEqual(failure(await as('ana', 'POST', `${world}/reopen`)), [404, 'universe_not_found'], 'só o anfitrião');
+  assert.equal((await as('coach0', 'POST', `${world}/reopen`)).status, 200);
+  assert.deepEqual(await owners(), owned);
+  assert.equal((await as('ana', 'GET', `/v1/clubs/${clubs[1]}`)).status, 200);
+  assert.equal((await as('coach0', 'PUT', `${world}/ready`, { to: 'day' })).status, 200);
   assert.equal((await as('coach0', 'DELETE', world)).status, 204);
   assert.deepEqual([await one(db, `SELECT count(*)::int FROM clubs.club WHERE universe_id = $1 AND control = 'human'`, [u]), (await as('ana', 'GET', '/v1/worlds')).body['worlds'], (await as('ana', 'GET', `/v1/clubs/${clubs[1]}`)).status], [0, [], 404]);
+  // Passado o prazo, não volta.
+  await db.query(`UPDATE permissions.private_world SET reopen_until = now() - interval '1 second' WHERE universe_id = $1`, [u]);
+  assert.deepEqual([(await as('coach0', 'GET', '/v1/worlds')).body['closed'], failure(await as('coach0', 'POST', `${world}/reopen`))], [[], [404, 'universe_not_found']]);
 });
 
 test('só o resultado: no dia do jogo, o mundo joga na hora e fecha o dia, sem partida ao vivo', async (t) => {
@@ -248,17 +263,17 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   for (const [i, who] of ['coach0', 'ana'].entries()) { if (i) await as(who, 'POST', `/v1/world-invites/${code}/join`); await as(who, 'POST', `/v1/clubs/${clubs[i]}/claim`); }
   const tick = async () => { const p = new Pacer(db); await p.poll(); await p.stop(); };
   const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
-  const age = (hours: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(hours => $1)', [hours]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(hours => $1)', [hours]));
-  assert.deepEqual([(await mine()).waitHours, (await mine()).movesAt], [24, null], 'ninguém pronto, ninguém esperando');
+  const age = (minutes: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(mins => $1)', [minutes]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(mins => $1)', [minutes]));
+  assert.deepEqual([(await mine()).waitMinutes, (await mine()).movesAt], [30, null], 'ninguém pronto, ninguém esperando');
   const first = await today(db, u);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
-  const left = (Date.parse((await mine()).movesAt) - Date.now()) / 3_600_000;
-  assert.ok(left > 23.9 && left <= 24, String(left));
-  await age(23); await tick();
+  const left = (Date.parse((await mine()).movesAt) - Date.now()) / 60_000;
+  assert.ok(left > 29 && left <= 30, String(left));
+  await age(29); await tick();
   assert.equal(await today(db, u), first);
   // Ela aparece e pede para esperar: o prazo recomeça.
   await as('ana', 'PUT', `${world}/ready`, { to: null });
-  await age(23); await tick();
+  await age(29); await tick();
   assert.equal(await today(db, u), first);
   await age(2); await tick();
   assert.ok((await today(db, u)) > first, 'vencido o prazo, o dia anda sem ela');
@@ -272,28 +287,35 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   const missed = (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
   assert.equal(missed.since, first);
   assert.ok(missed.items.some((x: any) => x.kind === 'quarrel'));
+  assert.ok(Array.isArray(missed.away.returned) && missed.away.cash.netCents !== undefined, 'o que mudou no clube vem junto');
   // Daí em diante o mundo não espera o prazo inteiro por ela a cada dia.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo !== null, (await mine()).movesAt], [true, null]);
   await as('coach0', 'PUT', `${world}/ready`, { to: null });
   await as('ana', 'PUT', `${world}/ready`, { to: null });
   assert.equal(await away(), 0, 'quem responde volta a ser esperado');
+  // Responder não apaga o que ela perdeu: fica até dizer que leu.
+  const back = async () => (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
+  assert.deepEqual([(await back()).since, (await back()).unread], [first, true]);
+  await as('ana', 'PUT', `${world}/seen`, { dismiss: true });
+  assert.notEqual((await back())?.unread, true);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo, (await mine()).movesAt !== null], [null, true]);
   await as('coach0', 'PUT', `${world}/ready`, { to: null });
   // Vencido o prazo no meio do caminho, a volta dela segura o mundo de novo.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
-  await age(25);
+  await age(31);
   await inTx(db, (tx) => moveOn(tx, u));
   assert.notEqual((await mine()).goingTo, null);
   await as('ana', 'PUT', `${world}/ready`, { to: null });
   assert.equal((await mine()).goingTo, null);
-  // Sem prazo, espera sempre; só o anfitrião escolhe.
-  assert.equal((await as('ana', 'PATCH', world, { waitHours: 1 })).status, 403);
-  assert.equal((await as('coach0', 'PATCH', world, { waitHours: null })).body['movesAt'], null);
-  await age(1000); await tick();
+  // Sempre há um limite, que só o anfitrião escolhe.
+  assert.equal((await as('ana', 'PATCH', world, { waitMinutes: 60 })).status, 403);
+  assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: null })).status, 400);
+  assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: 4320 })).body['waitMinutes'], 4320);
+  await age(90); await tick();
   assert.equal((await mine()).goingTo, null);
-  assert.equal((await as('coach0', 'PATCH', world, { waitHours: 1 })).body['waitHours'], 1);
+  assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: 60 })).body['waitMinutes'], 60);
   assert.notEqual((await mine()).goingTo, null, 'prazo menor que a espera já feita vale na hora');
 });
 
@@ -529,6 +551,72 @@ test('no dia de jogo, um toque dá o resultado e segue até o próximo jogo', as
   for (let n = 0; n < 60 && (await today(db, u)) < next; n++) await stepUniverse(db, u);
   assert.equal(await today(db, u), next, 'chegou ao próximo jogo sem outro toque');
   assert.equal(await one<number>(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND t.category = 'men_first' AND f.world_day = $2::date AND m.status = 'completed'`, [clubs[0], first]), 1);
+});
+
+test('no solo já criado, o resumo dos jogos sem pessoas liga e desliga', async (t) => {
+  const { as, world } = await setup(t, 'solo', 1);
+  for (const on of [true, false]) {
+    const r = await as('coach0', 'PATCH', world, { summaryMatches: on });
+    assert.deepEqual([r.status, r.body['summaryMatches']], [200, on]);
+  }
+});
+
+test('o anfitrião vê quem sumiu, marca como ausente e desmarca; quem volta a responder sai da ausência', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  const other = (w: { members: { you: boolean; userId: string; absent: boolean; lastSeenAt: string | null }[] }) => w.members.find((m) => !m.you)!;
+  const ana = other(await of('coach0')).userId, host = other(await of('ana')).userId;
+  await db.query(`INSERT INTO multiplayer.presence (user_id, status, seen_at) VALUES ($1, 'online', now() - interval '3 days'), ($2, 'online', now()) ON CONFLICT (user_id) DO UPDATE SET seen_at = excluded.seen_at`, [ana, host]);
+  assert.ok(Date.parse(other(await of('coach0')).lastSeenAt!) < Date.now() - 2 * 86_400_000);
+  assert.equal(other(await of('ana')).lastSeenAt, null, 'só o anfitrião vê');
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  assert.equal((await of('coach0')).goingTo, null, 'espera por ela');
+  assert.equal((await as('ana', 'PUT', `${world}/members/${host}/away`, { away: true })).status, 403);
+  assert.equal((await as('coach0', 'PUT', `${world}/members/${host}/away`, { away: true })).status, 400, 'não a si mesmo');
+  const marked = await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
+  assert.equal(marked.status, 200);
+  assert.equal(other(marked.body as never).absent, true);
+  assert.notEqual((await of('ana')).goingTo, null, 'o mundo segue sem ela');
+  await stepUniverse(db, u);
+  assert.equal((await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: false })).status, 200);
+  assert.equal(other(await of('coach0')).absent, false);
+  await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
+  await as('ana', 'PUT', `${world}/ready`, { to: null });
+  assert.equal(other(await of('coach0')).absent, false, 'respondeu, voltou');
+});
+
+test('relógio só com amigos: sozinho não há hora marcada, e sobrando uma pessoa o mundo volta para o botão', async (t) => {
+  const { as, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  assert.deepEqual(failure(await as('coach0', 'PATCH', world, { dayMinutes: 60 })), [400, 'invalid_request', ['dayMinutes']]);
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`);
+  assert.equal((await as('coach0', 'PATCH', world, { dayMinutes: 60 })).body['dayMinutes'], 60);
+  assert.equal((await as('ana', 'DELETE', `${world}/members/${(await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].members.find((m: any) => m.you).userId}`)).status, 204);
+  assert.equal((await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0].dayMinutes, null);
+});
+
+test('mundo criado por fora entra em Mundos com anfitrião, configurações e sem relógio', async (t) => {
+  const { db, as, u, world } = await setup(t, 'solo', 1);
+  // Como o create.ts deixa: oficial, sem dono.
+  await db.query('DELETE FROM permissions.world_member WHERE universe_id = $1', [u]);
+  await db.query('DELETE FROM permissions.private_world WHERE universe_id = $1', [u]);
+  await db.query(`UPDATE world.universe SET kind = 'official' WHERE id = $1`, [u]);
+  await as('coach0', 'GET', '/v1/worlds');
+  const handle = (await db.query<{ handle: string }>(`SELECT handle FROM identity.app_user ORDER BY id LIMIT 1`)).rows[0]!.handle;
+  await adoptWorld(db, u, handle);
+  const w = (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  assert.deepEqual([w.universeId, w.host, w.mode, w.dayMinutes], [u, true, 'shared', null]);
+  assert.equal((await as('coach0', 'POST', `${world}/invite`)).status, 200);
+  await assert.rejects(adoptWorld(db, u, handle), /já está em Mundos/);
+});
+
+test('relógio só com amigos: mundo solo nunca tem hora marcada', async (t) => {
+  const { as, world } = await setup(t, 'solo', 1);
+  assert.deepEqual(failure(await as('coach0', 'PATCH', world, { dayMinutes: 60 })), [400, 'invalid_request', ['dayMinutes']]);
 });
 
 test('entre amigos, enquanto o dia fecha ninguém decide no clube nem pede outro avanço; depois volta tudo', async (t) => {

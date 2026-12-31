@@ -43,7 +43,7 @@ Vec3 Match::anchor(int team, int slot, bool attacking) const {
   const double u = halfL() / 52.5;
   if (slot == 0) return {-halfL() + 4 * u, 0, 0};
   const Vec3 b = own(team, ball_.pos);
-  const double push = (t.line - 50) * 0.16 * u;
+  const double push = (t.line - 50) * 0.24 * u;
   // Goleiro rival com a bola na mão ou tiro de meta: a linha recua antes do chutão, em vez de esperar no meio-campo.
   const bool longBall = !attacking && play_.team == 1 - team && (play_.phase == Phase::KeeperHolds || (play_.phase == Phase::Restart && play_.restart == Restart::GoalKick));
   const double back = attacking ? clamp(0.72 * b.x - 17 * u + push, -halfL() + 11 * u, 9 * u + push)

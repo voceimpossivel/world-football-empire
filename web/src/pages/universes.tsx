@@ -62,12 +62,14 @@ export function UniversesPage({ at }: { at: string | null }) {
       <Loaded query={list}>{({ universes }) => {
         const universe = universes.find((u) => u.id === picked) ?? universes.find((u) => u.id === clubs[0]?.universeId) ?? universes[0];
         if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;
+        // Escolhendo o primeiro clube de um mundo de pessoas, a lista vem antes: trocar de mundo e o relógio só atrapalham.
+        const choosing = universe.access !== 'official' && !clubs.some((c) => c.universeId === universe.id);
         return (
           <>
-            {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, nameOf(u)] as const)} onChange={pick} /></div>}
+            {!choosing && universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, nameOf(u)] as const)} onChange={pick} /></div>}
             {universe.access !== 'official' && <p><Link to={href.worlds()}>{t('worlds.title')}</Link></p>}
             <p>{t('universes.today', { name: universe.name, day: i18n.day(universe.currentDay) })}</p>
-            {universe.pace && <WorldClock pace={universe.pace} today={universe.currentDay} />}
+            {!choosing && universe.pace && <WorldClock pace={universe.pace} today={universe.currentDay} />}
             <Clubs key={universe.id} universe={universe} />
           </>
         );

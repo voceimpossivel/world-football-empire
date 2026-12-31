@@ -6,13 +6,12 @@ import { dropInvite, inviteIn } from '../app/invite.ts';
 import { useMe } from '../app/me.tsx';
 import { autoHandle, useNickname, useShownName } from '../app/nickname.tsx';
 import { href } from '../app/paths.ts';
-import { useWorlds, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
+import { useWorlds, Departures, WorldControls, type MyWorlds, type World, waitLabel } from '../app/worlds.tsx';
 import { Button, Check, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
 import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
 /** Minutos reais de um dia do mundo; vazio, ele anda quando as pessoas mandam. */
 const DAYS = ['', '30', '60', '120', '1440'] as const;
-type Day = (typeof DAYS)[number];
 const SIZES = Array.from({ length: 19 }, (_, i) => String(i + 2));
 
 function PaceSelect({ value, onChange, solo }: { value: string; onChange: (v: string) => void; solo: boolean }) {
@@ -27,7 +26,7 @@ function SizeSelect({ value, onChange, min = 2 }: { value: string; onChange: (v:
 }
 
 /** Horas de espera por quem não responde; vazio, sempre. */
-const WAITS = ['1', '6', '24', '72', ''] as const;
+const WAITS = [10, 30, 60, 180, 720, 1440, 4320] as const;
 
 /** Aceita o código sozinho ou o link inteiro colado. */
 const codeFrom = (text: string): string => (/\/join\/[^/?#\s]+/.exec(text) ? inviteIn(/\/join\/[^/?#\s]+/.exec(text)![0]) : null) ?? text.replace(/\s/g, '');
@@ -104,10 +103,12 @@ function Settings({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const change = (body: Routes['updateWorld']['body']) => void run(async (call) => { await call('updateWorld', { params: { universeId: w.universeId }, body }); await reload(); }).then((ok) => { if (ok) say(t('worlds.saved')); });
   return (
     <div className="stack">
-      <PaceSelect solo={w.mode === 'solo'} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
+      {w.mode === 'shared' && w.members.length > 1
+        ? <PaceSelect solo={false} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
+        : <p className="hint">{t(w.mode === 'solo' ? 'worlds.byHandSoloHint' : 'worlds.clockNeedsFriends')}</p>}
       {w.mode === 'shared' && <SizeSelect value={String(w.maxMembers)} min={w.members.length} onChange={(v) => change({ maxMembers: Number(v) })} />}
-      {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={w.waitHours === null ? '' : String(w.waitHours)} onChange={(v) => change({ waitHours: v === '' ? null : Number(v) })}
-        options={[...new Set<string>([...WAITS, w.waitHours === null ? '' : String(w.waitHours)])].map((h) => [h, h === '' ? t('worlds.waitAlways') : h === '1' ? t('worlds.waitHour') : t('worlds.waitHours', { n: h })] as const)} />}
+      {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={String(w.waitMinutes)} onChange={(v) => change({ waitMinutes: Number(v) })}
+        options={[...new Set<number>([...WAITS, w.waitMinutes])].sort((a, b) => a - b).map((m) => [String(m), waitLabel(t, m)] as const)} />}
       {w.dayMinutes !== null && <div className="actions"><Button busy={busy} onClick={() => change({ paused: !w.paused })}>{t(w.paused ? 'worlds.resume' : 'worlds.pause')}</Button></div>}
       <Check label={t('worlds.summary')} hint={t('worlds.summaryHint')} checked={w.summaryMatches} onChange={(v) => change({ summaryMatches: v })} />
       <Failure error={error} />
@@ -124,7 +125,9 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { busy, error, run, clear } = useAction();
   const [asking, ask] = useState<Asking>(null);
   const me = w.members.find((m) => m.you)!, alone = w.members.length === 1, params = { universeId: w.universeId };
-  const close = () => { ask(null); clear(); };
+  const [typed, setTyped] = useState('');
+  const close = () => { ask(null); setTyped(''); clear(); };
+  const setAway = (m: World['members'][number], away: boolean) => void run(async (call) => { await call('putWorldMemberAway', { params: { ...params, userId: m.userId }, body: { away } }); await reload(); }).then((ok) => { if (ok) say(t(away ? 'worlds.markedAway' : 'worlds.markedBack', { name: shown(m.handle) })); });
   const confirm = () => void run(async (call) => {
     if (asking?.what === 'close') await call('closeWorld', { params });
     else await call('removeWorldMember', { params: { ...params, userId: asking?.what === 'remove' ? asking.member.userId : me.userId } });
@@ -134,7 +137,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   return (
     <Panel title={w.name} aside={<span className="hint">{t(w.mode === 'solo' ? 'worlds.solo' : 'worlds.shared')}</span>}>
       <dl className="facts"><div><dt>{t('ops.day')}</dt><dd>{i18n.day(w.currentDay)}</dd></div><div><dt>{t('worlds.pace')}</dt><dd>{pace}</dd></div>{w.summaryMatches && <div><dt>{t('worlds.others')}</dt><dd>{t('worlds.summarised')}</dd></div>}</dl>
-      {me.club && w.dayMinutes === null && <WorldControls w={w} reload={reload} />}
+      {me.club && w.dayMinutes === null ? <WorldControls w={w} reload={reload} /> : <Departures w={w} />}
       <div className="actions">{me.club ? <Link className="btn primary" to={href.club(me.club.id)}>{t('worlds.openClub', { club: me.club.name })}</Link> : <Link className="btn primary" to={href.universe(w.universeId)}>{t('worlds.pickClub')}</Link>}</div>
       {w.mode === 'shared' && <>
         <h3>{t('worlds.members', { n: w.members.length, max: w.maxMembers })}</h3>
@@ -143,9 +146,12 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
             <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.you ? m.handle : shown(m.handle)}</strong><span className="sr">{t(`presence.${m.status}`)}</span></span>
             <span className="hint">{[m.you && t('worlds.you'), m.host && t('worlds.host'), m.readyUntil && w.dayMinutes === null && t('worlds.isReady'), m.absent && t('worlds.isAway')].filter(Boolean).join(' · ')}</span>
             <span>{m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : t('worlds.noClub')}</span>
+            {m.lastSeenAt && m.status === 'offline' && <span className="hint">{t('worlds.lastSeen', { when: i18n.ago(m.lastSeenAt) })}</span>}
+            {w.host && !m.you && m.club?.owner && w.dayMinutes === null && <Button kind="quiet" busy={busy} onClick={() => setAway(m, !m.absent)}>{t(m.absent ? 'worlds.waitAgain' : 'worlds.markAway', { name: shown(m.handle) })}</Button>}
             {w.host && !m.you && <Button kind="quiet" aria-label={t('worlds.removeOne', { name: shown(m.handle) })} onClick={() => ask({ what: 'remove', member: m })}>{t('worlds.remove')}</Button>}
           </li>
         ))}</ul>
+        <Failure error={asking ? null : error} />
         {w.host && <><h3>{t('worlds.inviteTitle')}</h3><Invite w={w} reload={reload} /></>}
       </>}
       {w.host && <details className="more"><summary>{t('worlds.settings')}</summary><Settings w={w} reload={reload} /></details>}
@@ -154,12 +160,33 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
         {w.host && <Button kind="quiet" onClick={() => ask({ what: 'close' })}>{t('worlds.close')}</Button>}
       </div>
       {asking && (
-        <Confirm danger busy={busy} error={error} onClose={close} onConfirm={confirm}
+        <Confirm danger busy={busy} error={error} onClose={close} onConfirm={confirm} off={asking.what === 'close' && typed.trim().toUpperCase() !== t('worlds.closeWord')}
           title={asking.what === 'remove' ? t('worlds.removeOne', { name: shown(asking.member.handle) }) : t(asking.what === 'leave' ? 'worlds.leaveAsk' : 'worlds.closeAsk', { name: w.name })}
           action={t(asking.what === 'remove' ? 'worlds.remove' : asking.what === 'leave' ? 'worlds.leave' : 'worlds.close')}>
           <p>{t(asking.what === 'remove' ? 'worlds.removeHint' : asking.what === 'close' ? 'worlds.closeHint' : w.host ? 'worlds.leaveHostHint' : 'worlds.leaveHint')}</p>
+          {asking.what === 'close' && <>
+            <ul>{w.members.map((m) => <li key={m.userId}><strong>{m.you ? `${m.handle} (${t('worlds.you')})` : shown(m.handle)}</strong>: {m.club ? t('worlds.closeClub', { club: m.club.name }) : t('worlds.noClub')}</li>)}</ul>
+            <Field label={t('worlds.closeType', { word: t('worlds.closeWord') })} value={typed} autoCapitalize="characters" autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+          </>}
+          {asking.what === 'leave' && w.openDeals > 0 && <p>{t(w.openDeals === 1 ? 'worlds.leaveDeals.one' : 'worlds.leaveDeals.other', { n: w.openDeals })}</p>}
         </Confirm>
       )}
+    </Panel>
+  );
+}
+
+/** O que o anfitrião fechou e ainda dá para trazer de volta. */
+function ClosedWorld({ c, reload }: { c: MyWorlds['closed'][number]; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const { reloadClubs } = useMe();
+  const { busy, error, run } = useAction();
+  const reopen = () => void run(async (call) => { await call('reopenWorld', { params: { universeId: c.universeId } }); await Promise.all([reload(), reloadClubs()]); }).then((ok) => { if (ok) say(t('worlds.reopened')); });
+  return (
+    <Panel title={c.name} aside={<span className="hint">{t('worlds.closed')}</span>}>
+      <p>{t('worlds.reopenUntil', { when: i18n.dateTime(c.until) })}</p>
+      <div className="actions"><Button busy={busy} onClick={reopen}>{t('worlds.reopen')}</Button></div>
+      <Failure error={error} />
     </Panel>
   );
 }
@@ -174,6 +201,7 @@ export function WorldsPage() {
         <>
           <Creating d={d} />
           {d.worlds.map((w) => <WorldCard key={w.universeId} w={w} reload={query.reload} />)}
+          {d.closed.map((c) => <ClosedWorld key={c.universeId} c={c} reload={query.reload} />)}
           <WaysIn d={d} />
         </>
       )}</Loaded>
@@ -187,7 +215,6 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const { profile } = useMe();
   const [name, setName] = useState(() => (autoHandle(profile.handle) ? t(mode === 'solo' ? 'worlds.soloNameAuto' : 'worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
   const nick = useNickname();
-  const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [summary, setSummary] = useState(false);
@@ -198,7 +225,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
     if (!ready || busy) return;
     void run(async (call) => {
       if (mode === 'shared') await nick.save(call);
-      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: day === '' ? null : Number(day), ...(summary && { summaryMatches: true }) } });
+      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: null, ...(summary && { summaryMatches: true }) } });
       await reload();
     }).then((ok) => { if (ok) navigate(href.worlds()); });
   };
@@ -207,7 +234,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
       <Field label={t('ops.worldName')} hint={t('ops.worldNameHint')} value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
       {mode === 'shared' && nick.field}
       {mode === 'shared' && <SizeSelect value={size} onChange={setSize} />}
-      <PaceSelect solo={mode === 'solo'} value={day} onChange={setDay} />
+      <p className="hint">{t(mode === 'solo' ? 'worlds.byHandSoloHint' : 'worlds.bornByHand')}</p>
       <Check label={t('worlds.summary')} hint={t('worlds.summaryHint')} checked={summary} onChange={setSummary} />
       <p>{t('worlds.default', { n: i18n.number(d.defaultClubs) })}</p>
       <details className="more"><summary>{t('worlds.leagues')}</summary><div className="new-world"><LeaguePicker w={d} picked={picked} onPick={setPicked} /></div></details>

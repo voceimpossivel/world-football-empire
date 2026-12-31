@@ -8,6 +8,8 @@ export interface LineupPlayer {
   skills: { strength: number; passing: number; dribbling: number; finishing: number; tackling: number; positioning: number; goalkeeping: number; composure: number; height: number };
   /** Moral de -1 a 1 e fôlego de 0 a 1. Sem eles, o motor usa o normal: 0 e 1. */
   morale?: number; condition?: number;
+  /** Pé bom: -1 esquerdo, 1 direito; sem ele, os dois. */
+  foot?: -1 | 1;
 }
 export interface NewMatch {
   fixtureId: string; seed: string; halfSeconds: number; maxSubstitutions: number; pitchLength: number; pitchWidth: number;
@@ -39,7 +41,7 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<st
       matches.map((m) => m.extraTime ?? false), matches.map((m) => m.shootout ?? false), matches.map((m) => m.aggregate?.[0] ?? 0), matches.map((m) => m.aggregate?.[1] ?? 0), matches.map((m) => m.surface ?? 'dry_grass')]);
   const id = new Map(rows.map((r) => [r.fixture_id, r.id]));
   const line = matches.flatMap((m) => m.lineups.flatMap((l, side) => l.map((p, i) => ({
-    match_id: id.get(m.fixtureId)!, side, roster_index: i, player_id: p.playerId, max_speed: p.maxSpeed, accel: p.accel, stamina: p.stamina, morale: p.morale ?? null, condition: p.condition ?? null,
+    match_id: id.get(m.fixtureId)!, side, roster_index: i, player_id: p.playerId, max_speed: p.maxSpeed, accel: p.accel, stamina: p.stamina, morale: p.morale ?? null, condition: p.condition ?? null, foot: p.foot ?? null,
     ...Object.fromEntries(Object.entries(p.skills).map(([k, v]) => [k === 'height' ? 'height_m' : k, v])),
   }))));
   const cols = Object.keys(line[0]!).join(', '); // nomes vêm deste arquivo

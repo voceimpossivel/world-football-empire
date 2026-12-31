@@ -249,6 +249,7 @@
               "window_closed",
               "player_gone",
               "human_decision",
+              "manager_left",
               "completed",
               "withdrawn"
             ]
@@ -401,6 +402,7 @@
                     "window_closed",
                     "player_gone",
                     "human_decision",
+                    "manager_left",
                     "completed",
                     "withdrawn"
                   ]

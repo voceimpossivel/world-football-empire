@@ -69,7 +69,7 @@ test('ninguém fica dos dois lados de uma negociação', async (t) => {
     const among = await one<number>(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open' AND NOT (buyer_club_id = $1 OR seller_club_id = $1)`, [mine]);
     await releaseClub(db, me, mine);
     const after = (await negotiation(db, n.id))!;
-    assert.deepEqual([after.state, after.closeReason], ['cancelled', 'human_decision']);
+    assert.deepEqual([after.state, after.closeReason], ['cancelled', 'manager_left']);
     assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open' AND (buyer_club_id = $1 OR seller_club_id = $1)`, [mine]), 0);
     assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), among, 'as dos outros continuam');
     // O caminho da revisão: assumir quem ia responder.

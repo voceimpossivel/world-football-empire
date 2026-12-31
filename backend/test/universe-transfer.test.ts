@@ -173,6 +173,10 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO infrastructure.ticket_price (universe_id, club_id, kind, percent) SELECT universe_id, club_id, 'decisive', 150 FROM infrastructure.home WHERE club_id = $1`, [clubIds[1]]);
   await db.query(`INSERT INTO infrastructure.venue_request (fixture_id, stadium_id, requested_on)
     SELECT f.id, (SELECT stadium_id FROM infrastructure.home WHERE club_id = $2), '2028-01-02' FROM calendar.fixture f JOIN clubs.team t ON t.id = f.home_team_id WHERE f.universe_id = $1 AND t.category = 'men_first' AND t.club_id <> $2 AND f.world_day > '2028-01-05' ORDER BY f.world_day, f.id LIMIT 1`, [u, clubIds[1]]);
+  await db.query(`INSERT INTO infrastructure.sector_price (universe_id, club_id, sector, percent) SELECT universe_id, club_id, 'box', 130 FROM infrastructure.home WHERE club_id = $1`, [clubIds[1]]);
+  // Um inquilino com a saída marcada.
+  await db.query(`INSERT INTO infrastructure.tenancy_end (universe_id, club_id, stadium_id, to_stadium_id, ordered_on, ends_on)
+    SELECT h.universe_id, h.club_id, h.stadium_id, (SELECT o.stadium_id FROM infrastructure.home o WHERE o.universe_id = h.universe_id AND o.stadium_id <> h.stadium_id ORDER BY o.stadium_id LIMIT 1), '2028-01-02', '2028-02-01' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }
