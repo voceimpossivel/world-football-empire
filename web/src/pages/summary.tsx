@@ -21,21 +21,51 @@ function Verdict({ c }: { c: Campaign }) {
   return <strong className="verdict" data-champion={c.champion || undefined}>{text}{c.outcome && `, ${t(`summary.${c.outcome}`)}`}</strong>;
 }
 
-/** Quem deixou o clube no ano e quem veio, com o motivo de cada um. */
-function Moves({ title, list }: { title: string; list: (Summary['left'] | Summary['arrived'])[number][] }) {
+type Move = Summary['left'][number] | Summary['arrived'][number];
+const LOANS: readonly Move['reason'][] = ['loaned', 'loan_end', 'loan', 'loan_return'];
+/** Saídas e chegadas de vez, sem os empréstimos: é a mesma conta no Início e na página. */
+export const moves = <T extends Move>(list: readonly T[]) => list.filter((m) => !LOANS.includes(m.reason));
+
+function Names({ list, fees }: { list: readonly Move[]; fees: ReadonlyMap<string, string> }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  if (!list.length) return null;
+  // Quanto custou: o valor da negociação na compra; sem custo quando veio livre ou da base.
+  const cost = (m: Move) => (m.reason === 'bought' ? (fees.has(m.playerId) ? t('summary.cost', { value: i18n.money(fees.get(m.playerId)!) }) : null) : m.reason === 'free' || m.reason === 'promoted' ? t('summary.noCost') : null);
   return (
-    <details>
-      <summary>{title}</summary>
-      <ul className="campaigns">{list.map((m) => (
-        <li key={`${m.playerId}-${m.reason}-${m.day}`}>
-          <Link to={href.player(m.playerId)}>{m.name}</Link>
-          <span className="hint">{i18n.code('position', m.position)}{m.category !== 'men_first' && `, ${i18n.code('category', m.category)}`}. {t(`summary.reason.${m.reason}`)}{m.otherClub && `: ${m.otherClub.name}`}, {i18n.day(m.day)}</span>
-        </li>
-      ))}</ul>
-    </details>
+    <ul className="campaigns">{list.map((m) => (
+      <li key={`${m.playerId}-${m.reason}-${m.day}`}>
+        <Link to={href.player(m.playerId)}>{m.name}</Link>
+        <span className="hint">{i18n.code('position', m.position)}{m.category !== 'men_first' && `, ${i18n.code('category', m.category)}`}. {t(`summary.reason.${m.reason}`)}{m.otherClub && `: ${m.otherClub.name}`}, {i18n.day(m.day)}{cost(m) && `. ${cost(m)}`}</span>
+      </li>
+    ))}</ul>
+  );
+}
+
+/** O time principal aparece aberto; a base fica recolhida, para não enterrar quem importa. */
+function Side({ title, list, fees }: { title: string; list: readonly Move[]; fees: ReadonlyMap<string, string> }) {
+  const { i18n: { t } } = useUi();
+  if (!list.length) return null;
+  const main = list.filter((m) => m.category === 'men_first'), youth = list.filter((m) => m.category !== 'men_first');
+  return (
+    <>
+      <h4>{title}</h4>
+      {main.length > 0 && <><p className="hint">{t('summary.mainTeam', { n: main.length })}</p><Names list={main} fees={fees} /></>}
+      {youth.length > 0 && <details><summary>{t('summary.youthTeams', { n: youth.length })}</summary><Names list={youth} fees={fees} /></details>}
+    </>
+  );
+}
+
+function Squad({ s, fees }: { s: Summary; fees: ReadonlyMap<string, string> }) {
+  const { i18n: { t } } = useUi();
+  const left = moves(s.left), arrived = moves(s.arrived), loans = [...s.left, ...s.arrived].filter((m) => LOANS.includes(m.reason));
+  if (!left.length && !arrived.length && !loans.length) return null;
+  return (
+    <section className="career-part">
+      <h3>{t('summary.moves')}</h3>
+      <Side title={t('summary.left', { n: left.length })} list={left} fees={fees} />
+      <Side title={t('summary.arrived', { n: arrived.length })} list={arrived} fees={fees} />
+      {loans.length > 0 && <details><summary>{t('summary.loans', { n: loans.length })}</summary><Names list={loans} fees={fees} /></details>}
+    </section>
   );
 }
 
@@ -46,7 +76,9 @@ function Record({ c }: { c: Campaign }) {
   return <span className="hint">{t('summary.record', { games: count(c.played, 'games'), wins: count(c.won, 'wins'), draws: count(c.drawn, 'draws'), losses: count(c.lost, 'losses'), for: c.goalsFor, against: c.goalsAgainst })}</span>;
 }
 
-function Body({ s }: { s: Summary }) {
+function Body({ s, clubId }: { s: Summary; clubId: string }) {
+  const deals = useQuery('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '100' } }, WORLD_REFRESH).data;
+  const fees = new Map(deals?.negotiations.filter((n) => n.role === 'buyer' && n.state === 'completed').map((n) => [n.player.id, n.feeCents]));
   const { i18n } = useUi();
   const { t } = i18n;
   const leader = (x: Summary['topScorer'], label: string, unit: 'summary.goals' | 'summary.assists') => x && <div><dt>{label}</dt><dd><Link to={href.player(x.playerId)}>{x.name}</Link><span className="hint">{t(unit, { n: x.total })}</span></dd></div>;
@@ -67,13 +99,7 @@ function Body({ s }: { s: Summary }) {
         {leader(s.topAssist, t('summary.topAssist'), 'summary.assists')}
         {s.prizes && <div><dt>{t('summary.prizes')}</dt><dd>{i18n.money(s.prizes.totalCents)}{/* Com um prêmio só, o valor já está em cima: repeti-lo não diz nada. */s.prizes.items.map((p) => <span key={`${p.day}${p.description}`} className="hint">{p.description}{s.prizes!.items.length > 1 && `: ${i18n.money(p.cents)}`}</span>)}</dd></div>}
       </dl>
-      {(s.left.length > 0 || s.arrived.length > 0) && (
-        <section className="career-part">
-          <h3>{t('summary.moves')}</h3>
-          <Moves title={t('summary.left', { n: s.left.length })} list={s.left} />
-          <Moves title={t('summary.arrived', { n: s.arrived.length })} list={s.arrived} />
-        </section>
-      )}
+      <Squad s={s} fees={fees} />
       {s.next && (
         <section className="career-part">
           <h3>{t('summary.next', { season: s.next.season })}</h3>
@@ -92,7 +118,7 @@ export function SummarySection({ clubId }: { clubId: string }) {
   return (
     <Loaded query={query}>{(s) => (s.season === null || !s.competitions.length
       ? <Empty title={t('summary.empty')}><p>{t('summary.emptyHint')}</p></Empty>
-      : <Panel title={t('summary.title', { season: s.season })}>{!s.over && <p className="hint">{t('summary.soFar')}</p>}<Body s={s} /></Panel>)}</Loaded>
+      : <Panel title={t('summary.title', { season: s.season })}>{!s.over && <p className="hint">{t('summary.soFar')}</p>}<Body s={s} clubId={clubId} /></Panel>)}</Loaded>
   );
 }
 
@@ -102,7 +128,7 @@ export function SeasonCard({ clubId, club }: { clubId: string; /** Com mais de u
   const s = useQuery('getSeasonSummary', { params: { clubId } }, WORLD_REFRESH).data;
   if (!s?.over || s.season === null || !s.competitions.length) return null;
   const title = t('summary.title', { season: s.season });
-  return <Panel title={club ? `${title}: ${club}` : title}><Body s={s} /><p><Link className="btn plain" to={href.club(clubId, 'summary')}>{t('summary.open')}</Link></p></Panel>;
+  return <Panel title={club ? `${title}: ${club}` : title}><Body s={s} clubId={clubId} /><p><Link className="btn plain" to={href.club(clubId, 'summary')}>{t('summary.open')}</Link></p></Panel>;
 }
 
 /** Na primeira semana do ano, quem saiu e chegou na virada: os contratos acabam sem ninguém na frente da tela. */
@@ -110,7 +136,8 @@ export function TurnTask({ clubId, today }: { clubId: string; today: string }) {
   const { i18n: { t } } = useUi();
   const s = useQuery('getSeasonSummary', { params: { clubId } }, WORLD_REFRESH).data;
   if (!s || today.slice(5) > '01-07') return null;
-  const since = `${Number(today.slice(0, 4)) - 1}-12-31`, left = s.left.filter((m) => m.day >= since).length, arrived = s.arrived.filter((m) => m.day >= since).length;
-  if (!left && !arrived) return null;
-  return <li data-urgent={left > 0 || undefined}><Link to={href.club(clubId, 'summary')}><Icon name="squad" /><span><strong>{t('today.turn', { left, arrived })}</strong><span className="hint">{t('today.turnHint')}</span></span></Link></li>;
+  const since = `${Number(today.slice(0, 4)) - 1}-12-31`, left = moves(s.left), arrived = moves(s.arrived);
+  // Só na virada de fato: alguém saiu ou chegou nela. Os números são os do ano, iguais aos da página.
+  if (![...left, ...arrived].some((m) => m.day >= since)) return null;
+  return <li data-urgent={left.length > 0 || undefined}><Link to={href.club(clubId, 'summary')}><Icon name="squad" /><span><strong>{t('today.turn', { left: left.length, arrived: arrived.length })}</strong><span className="hint">{t('today.turnHint')}</span></span></Link></li>;
 }
