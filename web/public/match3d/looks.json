@@ -168,7 +168,7 @@
 "Tomás Pochettino": [{"club": "Fortaleza", "kg": 75, "cm": 178}],
 "Victor Andrade": [{"club": "Náutico", "kg": 60, "cm": 171}],
 "Vitinho": [{"club": "Corinthians", "only": true, "kg": 67, "cm": 178}],
-"Vitor Hugo": [{"club": "Atlético Mineiro", "kg": 80, "cm": 187}],
+"Vitor Hugo": [{"club": "Atlético Mineiro", "only": true, "kg": 80, "cm": 187}],
 "Vladimir": [{"club": "Atlético Goianiense", "kg": 84, "cm": 190}],
 "Walace": [{"club": "Cruzeiro", "kg": 75, "cm": 188}],
 "Wallace": [{"club": "Botafogo-SP", "only": true, "kg": 83, "cm": 191}],
