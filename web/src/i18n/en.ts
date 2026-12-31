@@ -2760,6 +2760,8 @@ export const en: Messages = {
   'time.you': 'You',
   'time.ready': 'ready',
   'time.missing': 'hasn’t asked for the next day',
+  'worlds.awaiting': "Waiting for {name}'s match.",
+  'worlds.awaitingFor': "Waiting for {name}'s match: about {n} min left.",
   'worlds.going': "Advancing to {day}…",
   'worlds.playing': 'Match day in progress.',
   'worlds.waitingFor': "You are ready. Waiting for: {names}.",

@@ -114,7 +114,10 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
   const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
   const going = w.goingTo !== null, mine = me.club?.owner ?? false;
-  const text = going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
+  // Meu jogo acabou e o do amigo não: quem se espera vem antes do "avançando".
+  const still = w.members.find((m) => !m.you && m.match?.live);
+  const waiting = still && (still.match!.minutesLeft === null ? t('worlds.awaiting', { name: still.handle }) : t('worlds.awaitingFor', { name: still.handle, n: still.match!.minutesLeft }));
+  const text = going ? (w.matchToday ? t('worlds.playing') : waiting ?? t('worlds.going', { day: i18n.day(w.goingTo!) }))
     : !mine ? t('worlds.ownersDecide')
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
