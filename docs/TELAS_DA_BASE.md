@@ -49,3 +49,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 | Contratos: quem pode sair este ano no alto; empréstimo diz quanto a folha economiza | testes why, loan-requests, loans, market e accessibility no navegador |
 | Transferências: valor de referência na linha da busca | testes market, pre-contracts, why e accessibility no navegador |
 | Base: renovar na lista de quem sai na virada do ano | testes academy, accessibility e season no navegador; renovação conferida no jogo |
+| Mercado: ordenar a busca e os sem clube (lista inteira, no servidor) | testes market, pre-contracts, borrow e accessibility no navegador |

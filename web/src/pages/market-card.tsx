@@ -4,7 +4,7 @@ import { lineOf, type ClubLook } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position } from '../ui/club.tsx';
-import { Bar } from '../ui/kit.tsx';
+import { Bar, Select } from '../ui/kit.tsx';
 
 interface OnMarket { id: string; name: string; age: number; position: string; country?: string | undefined; level: { low: number; high: number };
   /** O que o distingue de outro da mesma faixa. */
@@ -32,4 +32,12 @@ export function MarketCard({ player: p, club, from, price, note, weight, action,
       {row && <button type="button" className="card-open" aria-expanded={open} aria-label={t('transfers.openCard', { player: p.name })} onClick={() => setOpen(!open)} />}
     </li>
   );
+}
+
+/** A ordem vale na lista inteira, no servidor: cada escolha é o campo e o sentido que interessam a quem compra. */
+export const SORTS = { '': {}, level: { sort: 'level', direction: 'desc' }, value: { sort: 'value', direction: 'asc' }, wage: { sort: 'wage', direction: 'asc' }, age: { sort: 'age', direction: 'asc' } } as const;
+export type Sort = keyof typeof SORTS;
+export function SortBy({ options, value, onChange }: { options: readonly Sort[]; value: Sort; onChange: (v: Sort) => void }) {
+  const { i18n: { t } } = useUi();
+  return <Select label={t('market.sort')} value={value} options={options.map((o) => [o, t(o ? `market.sort.${o}` : 'market.sort.default')] as const)} onChange={onChange} />;
 }

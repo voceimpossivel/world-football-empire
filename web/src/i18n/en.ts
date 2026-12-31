@@ -2822,4 +2822,10 @@ export const en: Messages = {
   'academy.canReach': 'could reach {low} to {high}',
   'academy.levelNow': 'Level {n}',
   'academy.earns': 'Earns {value}',
+  'market.sort': 'Sort by',
+  'market.sort.default': 'Suggested',
+  'market.sort.level': 'Highest level',
+  'market.sort.value': 'Lowest value',
+  'market.sort.wage': 'Lowest wage',
+  'market.sort.age': 'Youngest',
 };

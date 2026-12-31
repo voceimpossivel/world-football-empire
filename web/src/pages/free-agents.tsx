@@ -4,7 +4,7 @@ import { useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
 import { Button, Loaded, Filters, More, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
-import { MarketCard } from './market-card.tsx';
+import { MarketCard, SortBy, SORTS, type Sort } from './market-card.tsx';
 import { PositionChips } from './market-tabs.tsx';
 
 type Free = Routes['getFreeAgents']['response']['players'][number];
@@ -18,13 +18,14 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
   type Position = Routes['getFreeAgents']['query']['position'];
   const [position, setPosition] = useState<Position>('ST');
   const [maxAge, setMaxAge] = useState('');
+  const [sort, setSort] = useState<Exclude<Sort, 'value'>>('');
   const [target, setTarget] = useState<Free | null>(null);
   // Referência, não estado: o aviso é montado pela mesma renderização que enviou a proposta.
   const offered = useRef('0');
   const [category, setCategory] = useState<Category>('men_first');
   const [within, setWithin] = useState<'wages' | 'any'>(wages ? 'wages' : 'any'), maxWageCentsMonth = within === 'wages' ? wages : null;
   const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
-  const list = usePages('getFreeAgents', { params: { clubId }, query: { position, limit: '12', ...(maxAge && { maxAge }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
+  const list = usePages('getFreeAgents', { params: { clubId }, query: { position, limit: '12', ...SORTS[sort], ...(maxAge && { maxAge }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('free.title')}>
       <p className="hint">{t('free.hint')}</p>
@@ -33,6 +34,7 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
         <Select label={t('free.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         {wages && <Select label={t('free.wage')} value={within} options={[['wages', t('free.upTo', { value: i18n.money(wages) })], ['any', t('transfers.any')]] as const} onChange={setWithin} />}
       </Filters>
+      <SortBy options={['', 'level', 'wage', 'age']} value={sort} onChange={(v) => setSort(v as Exclude<Sort, 'value'>)} />
       <Loaded query={list.first}>{(first) => {
         const players = list.pages.flatMap((p) => p.players), can = first.canSign && (first.window?.open ?? false);
         // Sem janela aberta não há botão de contratar: a tela diz por quê.

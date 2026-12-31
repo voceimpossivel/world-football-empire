@@ -2821,6 +2821,12 @@ export const ptBR = {
   'academy.canReach': 'pode chegar a {low} a {high}',
   'academy.levelNow': 'Nível {n}',
   'academy.earns': 'Ganha {value}',
+  'market.sort': 'Ordenar por',
+  'market.sort.default': 'Sugeridos',
+  'market.sort.level': 'Maior nível',
+  'market.sort.value': 'Menor valor',
+  'market.sort.wage': 'Menor salário',
+  'market.sort.age': 'Mais novos',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
