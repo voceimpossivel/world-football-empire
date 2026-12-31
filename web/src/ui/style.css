@@ -839,3 +839,4 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .scores { display: grid; gap: .5rem; } .scores li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .125rem .75rem; align-items: center; padding: .5rem .75rem; border-radius: var(--radius); background: var(--raised); border: var(--border) solid var(--line); }
 .scores li > .hint { grid-column: 1 / -1; font-size: .8125rem; } .scores a { color: inherit; font-weight: 620; } .scores strong { font-variant-numeric: tabular-nums; }
 .fresh-tag { margin-left: .5rem; font-weight: 750; color: var(--ink, inherit); padding: 0 .5rem; border-radius: var(--radius); border: var(--border) solid var(--pitch); background: var(--info-ground); }
+.scores li { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-block: .375rem; } .scores li > .hint { grid-column: auto; max-width: 5.5rem; line-height: 1.15; }
