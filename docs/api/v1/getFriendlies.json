@@ -1,0 +1,225 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/friendlies",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "day": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      }
+    },
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "to": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "booked": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "fixtureId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "day": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "home": {
+              "type": "boolean"
+            },
+            "opponent": {
+              "type": "object",
+              "properties": {
+                "clubId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "shortName": {
+                  "type": "string"
+                },
+                "colours": {
+                  "type": "object",
+                  "properties": {
+                    "main": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "second": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "main",
+                    "second"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "clubId",
+                "name",
+                "shortName",
+                "colours"
+              ],
+              "additionalProperties": false
+            },
+            "cancellable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "fixtureId",
+            "day",
+            "home",
+            "opponent",
+            "cancellable"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "day": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "refused": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "too_soon",
+                      "too_far",
+                      "official_game_near",
+                      "friendly_near"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "opponents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reputation": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "homeCrowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "homeGateCents": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name",
+                    "shortName",
+                    "colours",
+                    "reputation",
+                    "homeCrowd",
+                    "homeGateCents"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "day",
+              "refused",
+              "opponents"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "from",
+      "to",
+      "booked",
+      "day"
+    ],
+    "additionalProperties": false
+  }
+}

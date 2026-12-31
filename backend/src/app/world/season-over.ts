@@ -19,7 +19,7 @@ export interface FinishedSeason {
 export async function finishedSeasons(tx: Tx, universeId: string, today: string, clubId: string | null = null): Promise<FinishedSeason[]> {
   const { rows } = await tx.query<{ clubId: string; countryId: string; club: string; control: string; last: string; over: string }>(
     `SELECT k.id "clubId", k.country_id "countryId", k.name club, k.control, x.world_day::text last, s.day::text "over" FROM clubs.club k JOIN clubs.team t ON t.club_id = k.id AND t.category = 'men_first'
-     JOIN LATERAL (SELECT f.edition_id, f.stage, f.world_day FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id WHERE d.team_id = t.id ORDER BY d.world_day DESC LIMIT 1) x ON true
+     JOIN LATERAL (SELECT f.edition_id, f.stage, f.world_day FROM calendar.team_day d JOIN calendar.fixture f ON f.id = d.fixture_id WHERE d.team_id = t.id AND f.edition_id IS NOT NULL ORDER BY d.world_day DESC LIMIT 1) x ON true
      JOIN LATERAL (SELECT max(f.world_day) AS day FROM calendar.fixture f WHERE f.edition_id = x.edition_id AND f.stage IS NOT DISTINCT FROM x.stage) s ON true
      WHERE k.universe_id = $1 AND ($3::bigint IS NULL AND k.control = 'human' OR k.id = $3) AND x.world_day <= $2 AND s.day <= $2 ORDER BY k.name`, [universeId, today, clubId]);
   if (!rows.length) return [];

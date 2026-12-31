@@ -1359,6 +1359,7 @@ export const ptBR = {
   'error.tryout_closed': 'Esta peneira já não aceita mais assinaturas.',
   'error.loan_not_found': 'Este empréstimo não existe.',
   'error.loan_refused': 'O empréstimo não pode ser feito agora.',
+  'error.friendly_unavailable': 'Este amistoso não pode ser marcado.',
   'section.summary': 'Resumo da temporada',
   'summary.title': 'Temporada {season}',
   'summary.empty': 'Ainda não há temporada para resumir',
