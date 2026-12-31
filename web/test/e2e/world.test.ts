@@ -117,6 +117,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
 
   // Finanças: o caixa é o do razão.
   await go(page, 'Finanças');
+  await page.getByText('Contabilidade completa').click();
   // Conta sem movimento não some: fica em uma linha só, e nenhuma linha da tabela mostra zero ao lado de contas com valor.
   await page.getByText(/^Sem movimento: /).first().waitFor();
   assert.deepEqual((await page.locator('.books tbody td').allTextContents()).filter((v) => v === '0'), []);

@@ -1,0 +1,81 @@
+import type { ReactNode } from 'react';
+import type { Routes } from '../api/v1.gen.ts';
+import { Link, useUi } from '../app/context.tsx';
+import { useQuery } from '../app/data.ts';
+import { mainLeague } from '../app/game.ts';
+import { WORLD_REFRESH } from '../app/me.tsx';
+import { href } from '../app/paths.ts';
+import { Panel } from '../ui/kit.tsx';
+import '../ui/daily.css';
+import { useCompetitions, type DashClub } from './dashboard.tsx';
+
+type Data = Routes['getDayReport']['response'];
+type Man = Data['players'][number];
+/** Quantos nomes cabem numa frase antes de "e mais n". */
+const NAMED = 3;
+
+/** O que mudou no elenco desde ontem: uma frase para o que vale para o grupo e, por atleta, só o que pede atenção. */
+export function DayNews({ club }: { club: DashClub }) {
+  const teamId = mainLeague(useCompetitions(club.id))?.teamId;
+  return teamId ? <Report club={club} teamId={teamId} /> : null;
+}
+
+const middle = (l: number[]): number => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]!;
+
+/** As frases do grupo: cansaço, recuperação e ânimo. */
+function useGroup(players: Man[]): string[] {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const lines: string[] = [];
+  const moved = (down: boolean) => players.flatMap((p) => (p.condition && p.condition.now < p.condition.before === down ? [p.condition] : []));
+  const tired = moved(true), rested = moved(false);
+  if (tired.length) lines.push(t('day.group.tired', { n: tired.length, before: i18n.percent(middle(tired.map((c) => c.before))), now: i18n.percent(middle(tired.map((c) => c.now))) }));
+  if (rested.length) lines.push(t('day.group.rested', { n: rested.length, points: Math.round(100 * middle(rested.map((c) => c.now - c.before))) }));
+  for (const down of [true, false]) {
+    const who = players.filter((p) => p.morale && p.morale.now < p.morale.before === down);
+    if (!who.length) continue;
+    const count = new Map<string, number>();
+    for (const p of who) { const why = p.morale!.why.find((r) => (down ? r.change < 0 : r.change > 0)); if (why) count.set(why.code, (count.get(why.code) ?? 0) + 1); }
+    const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const why = main ? t(`daily.mood.${main as 'team'}`).toLocaleLowerCase(i18n.locale) : '';
+    lines.push(t(main ? (down ? 'day.group.sadWhy' : 'day.group.happyWhy') : down ? 'day.group.sad' : 'day.group.happy', { n: who.length, why }));
+  }
+  return lines;
+}
+
+function Report({ club, teamId }: { club: DashClub; teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const d = useQuery('getDayReport', { params: { teamId } }, WORLD_REFRESH).data;
+  const group = useGroup(d?.players ?? []);
+  if (!d || (!d.compared && !d.match)) return null;
+  const names = (all: string[]) => i18n.names(all.length > NAMED ? [...all.slice(0, NAMED), t('dash.more', { n: all.length - NAMED })] : all);
+  const scorers = d.players.flatMap((p) => (p.match?.goals ? [p.match.goals > 1 ? `${p.name} (${p.match.goals})` : p.name] : []));
+  const squad = href.team(club.id, 'lineup', teamId), daily = href.team(club.id, 'daily', teamId);
+
+  const alerts: ReactNode[] = [];
+  const alert = (key: string, way: 'down' | 'up', text: ReactNode, to: string, act: string) =>
+    alerts.push(<li key={key} data-way={way}><span>{text}</span> <Link to={to}>{act}</Link></li>);
+  for (const p of d.players) {
+    if (p.hurt) alert(`h${p.playerId}`, 'down', <><Link to={href.player(p.playerId)}>{p.name}</Link>: {t('injury.out', { type: t(`injury.type.${p.hurt.type}`), from: i18n.day(p.hurt.expectedFrom), to: i18n.day(p.hurt.expectedTo) })}</>, squad, t('day.act.lineup'));
+    if (p.injury === 'back') alert(`b${p.playerId}`, 'up', <><Link to={href.player(p.playerId)}>{p.name}</Link>: {t('day.back')}</>, squad, t('day.act.lineup'));
+  }
+  if (d.next && d.low.length) alert('low', 'down', t('day.low', { n: d.low.length, day: i18n.day(d.next.day), opponent: d.next.opponent, names: names(d.low.map((p) => `${p.name} ${i18n.percent(p.condition)}`)) }), squad, t('day.act.rest'));
+  const unhappy = d.players.filter((p) => p.morale?.why.some((r) => r.code === 'minutes' && r.change < -.02));
+  if (unhappy.length) alert('minutes', 'down', t('day.minutes', { names: names(unhappy.map((p) => p.name)) }), daily, t('day.act.talk'));
+  const change = (up: boolean) => d.players.flatMap((p) => {
+    const g = p.gained.filter((x) => x.delta > 0 === up);
+    return g.length ? [`${p.name} (${g.map((x) => `${t(`attribute.${x.attribute as 'pace'}`).toLocaleLowerCase(i18n.locale)} ${x.delta > 0 ? '+' : ''}${x.delta}`).join(', ')})`] : [];
+  });
+  const better = change(true), worse = change(false), training = href.team(club.id, 'training', teamId);
+  if (better.length) alert('better', 'up', t('day.better', { names: names(better) }), training, t('day.act.training'));
+  if (worse.length) alert('worse', 'down', t('day.worse', { names: names(worse) }), training, t('day.act.training'));
+
+  return (
+    <Panel title={t('day.title')}>
+      {d.match && <p><strong>{t(d.match.goalsFor > d.match.goalsAgainst ? 'day.won' : d.match.goalsFor < d.match.goalsAgainst ? 'day.lost' : 'day.drew', { opponent: d.match.opponent, score: `${d.match.goalsFor}–${d.match.goalsAgainst}` })}</strong>{scorers.length > 0 && ` ${t('day.scorers', { names: i18n.names(scorers) })}`}</p>}
+      {group.map((line) => <p key={line}>{line}</p>)}
+      {alerts.length > 0 ? <ul className="day-news">{alerts}</ul> : <p className="hint">{t('day.quiet')}</p>}
+    </Panel>
+  );
+}

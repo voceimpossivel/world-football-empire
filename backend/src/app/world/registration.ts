@@ -28,7 +28,9 @@ export async function unregisteredIn(db: Db | Tx, games: readonly { teamId: stri
   const { rows } = await db.query<{ team: string; player: string; late: boolean }>(
     // Renovar não é chegar: vale ter contrato com o clube na véspera do prazo.
     `WITH x AS (SELECT * FROM unnest($1::bigint[], $2::bigint[], $4::date[], $5::int[]) x (team, edition, closes, most)),
-       own AS (SELECT x.*, t.club_id club, c.player_id player FROM x JOIN clubs.team t ON t.id = x.team JOIN contracts.contract c ON c.club_id = t.club_id AND c.period @> $3::date)
+       -- LATERAL com OFFSET 0: os contratos saem pelo índice do clube. Sem isto o banco cruzava cada equipe com todos os contratos do mundo.
+       own AS (SELECT x.*, t.club_id club, c.player_id player FROM x JOIN clubs.team t ON t.id = x.team
+         CROSS JOIN LATERAL (SELECT k.player_id FROM contracts.contract k WHERE k.club_id = t.club_id AND k.period @> $3::date OFFSET 0) c)
      SELECT team, player, late FROM (
        SELECT o.team, o.player, o.closes IS NOT NULL AND NOT EXISTS (SELECT 1 FROM contracts.contract b WHERE b.player_id = o.player AND b.club_id = o.club AND b.period @> o.closes - 1) late,
          o.most IS NOT NULL AND o.most <= (SELECT count(DISTINCT t.club_id) FROM academy.match_minutes n JOIN matches.match m ON m.id = n.match_id JOIN calendar.fixture f ON f.id = m.fixture_id AND f.edition_id = o.edition

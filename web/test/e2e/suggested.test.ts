@@ -29,6 +29,11 @@ test('escalação sugerida: titulares e reservas aptos, na formação da pessoa,
   const watch = page.locator('.eleven-watch li').filter({ hasText: await s.one('SELECT full_name v FROM players.player WHERE id = $1', [eleven[10]]) });
   await watch.first().getByText(/Risco (muito )?alto de lesão: .*cansaço/).waitFor();
   assert.deepEqual(await audit(page, 'avisos na escalação'), []);
+  // Cada camisa diz o nível, e quem está fora de posição aparece: o primeiro defensor troca de lugar com o último atacante.
+  assert.equal(await page.locator('.field-map .slot-level').count(), 11);
+  await page.locator('.field-map select').nth(10).selectOption(eleven[1]!);
+  await page.locator('.field-map .slot-off[data-fit="wrong"]').first().waitFor();
+  assert.deepEqual(await audit(page, 'fora de posição'), []);
   if (process.env.WFE_SHOTS) { await page.setViewportSize({ width: 390, height: 844 }); await page.locator('.eleven-watch').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.WFE_SHOTS}/escalacao-avisos.png` }); }
   // O placar da disputa vem do servidor, ao lado do placar do jogo.
   const drawn = await s.one(`SELECT m.id v FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.status = 'completed' AND $1 IN (f.home_team_id, f.away_team_id) ORDER BY f.world_day DESC LIMIT 1`, [team]);

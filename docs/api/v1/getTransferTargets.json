@@ -229,6 +229,21 @@
                 "no"
               ]
             },
+            "why": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "ambition",
+                    "club_level",
+                    "money"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "fitsPayroll": {
               "type": "boolean"
             },
@@ -290,6 +305,7 @@
             "guideFeeCents",
             "guideWageCentsMonth",
             "interest",
+            "why",
             "fitsPayroll",
             "secondaryPositions",
             "preferredFoot",

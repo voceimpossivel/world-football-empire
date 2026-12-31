@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { dayReport } from '../app/day-report.ts';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
@@ -162,6 +163,7 @@ export function createApi(deps: Deps): Server {
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
+    getDayReport: ({ auth, params }) => dayReport(db, auth.userId, params.teamId),
     getSquadLife: ({ auth, params }) => life.squadLife(db, auth.userId, params.teamId),
     putAthleteTraining: ({ auth, params, body }) => life.putAthleteTraining(db, auth.userId, params.teamId, params.playerId, body),
     putSquadRole: ({ auth, params, body }) => life.putRole(db, auth.userId, params.teamId, params.playerId, body.role),
@@ -253,6 +255,7 @@ export function createApi(deps: Deps): Server {
     submitCommand: ({ auth, params, body }) =>
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
+    finishMatch: ({ auth, params }) => worlds.finishMatch(db, auth.userId, params.matchId),
     getReplay: async ({ auth, params }) => { const r = await getReplay(db, params.matchId, auth.userId); return { ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }; },
     getOperations: async ({ auth }) => wire({
       ...await overview(db, auth.userId),
