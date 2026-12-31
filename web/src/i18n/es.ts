@@ -2605,4 +2605,7 @@ export const es: Messages = {
   'crew.ofCash': 'Es el {share} de la caja de hoy.',
   'news.new': 'Nueva',
   'news.since': 'Novedades desde tu última visita: {n}.',
+  'academy.results': 'Últimos partidos de la cantera',
+  'move.makeRoom': 'Ceder o dar de baja a un profesional para abrir plaza',
+  'invest.columns': 'Nivel de los nuevos: cuánto llegan por encima (+) o por debajo (−) de lo normal. Error en las pruebas: cuánto puede fallar la estimación del cuerpo técnico; cuanto menor, mejor.',
 };

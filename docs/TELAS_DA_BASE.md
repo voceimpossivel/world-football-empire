@@ -15,6 +15,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Treino e comissão: o que muda em cada intensidade, atalhos, candidatos comparados | `pages/training.tsx`, `crew.tsx` | 31/12/2026 |
 | Finanças e ingressos: o que decidir, contra o preço de costume, comissão em noites e em parte do caixa | `pages/finance.tsx`, `stadium.tsx`, `crew.tsx` | 31/12/2026 |
 | Notícias: o que chegou desde a última visita, resultados compactos | `pages/news.tsx` | 31/12/2026 |
+| Base: jogos dos garotos, o que fazer com o principal cheio, peneiras explicadas | `pages/academy.tsx`, `move.tsx`, `investment.tsx` | 31/12/2026 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |
