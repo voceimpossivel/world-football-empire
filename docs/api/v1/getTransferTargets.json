@@ -36,6 +36,15 @@
           "ST"
         ]
       },
+      "name": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 60
+      },
+      "club": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
       "country": {
         "type": "string",
         "pattern": "^[1-9][0-9]{0,17}$"
@@ -70,9 +79,6 @@
         "pattern": "^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$"
       }
     },
-    "required": [
-      "position"
-    ],
     "additionalProperties": false
   },
   "body": null,

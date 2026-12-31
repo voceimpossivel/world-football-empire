@@ -1047,6 +1047,8 @@ export const es: Messages = {
   'transfers.noClosedHint': 'Compras, ventas y rechazos aparecen aquí.',
   'transfers.noneWithin': 'Nadie con estos filtros cabe en la caja y la masa salarial del club. Cambia los filtros o elige cualquier valor.',
   'transfers.search': 'Buscar jugadores',
+  'transfers.byName': 'O busca por nombre',
+  'transfers.byNameHint': 'Tres letras o más. Busca en todo el mundo, sin los filtros.',
   'transfers.searchHint': 'El nivel es una estimación de los ojeadores de tu club. El valor de referencia no es lo que pide el dueño.',
   'transfers.level': 'Nivel estimado',
   'transfers.guide': 'Valor de referencia',

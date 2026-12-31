@@ -1047,6 +1047,8 @@ export const en: Messages = {
   'transfers.noClosedHint': 'Purchases, sales and refusals appear here.',
   'transfers.noneWithin': 'Nobody matching these filters fits the club’s cash and payroll. Change the filters or choose any value.',
   'transfers.search': 'Find players',
+  'transfers.byName': 'Or search by name',
+  'transfers.byNameHint': 'Three letters or more. Searches the whole world, ignoring the filters.',
   'transfers.searchHint': 'The level is an estimate by your club’s scouts. The reference value is not the owner’s asking price.',
   'transfers.level': 'Estimated level',
   'transfers.guide': 'Reference value',

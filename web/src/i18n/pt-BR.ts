@@ -1046,6 +1046,8 @@ export const ptBR = {
   'transfers.noClosedHint': 'Compras, vendas e recusas aparecem aqui.',
   'transfers.noneWithin': 'Ninguém com estes filtros cabe no caixa e na folha do clube. Mude os filtros ou escolha qualquer valor.',
   'transfers.search': 'Procurar atletas',
+  'transfers.byName': 'Ou procure pelo nome',
+  'transfers.byNameHint': 'Três letras ou mais. Procura no mundo todo, sem os filtros.',
   'transfers.searchHint': 'O nível é uma estimativa dos observadores do seu clube. O valor de referência não é o pedido do dono.',
   'transfers.level': 'Nível estimado',
   'transfers.guide': 'Valor de referência',
