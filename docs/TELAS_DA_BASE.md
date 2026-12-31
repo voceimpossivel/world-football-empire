@@ -42,3 +42,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 - Nos jogos de antes da contagem não há finalizações, passes, desarmes nem nota; a tela diz em quantos jogos cada média foi medida.
 - O número de campos de muitos centros é suposto, e a tela avisa.
 | Treino: quem está sobrecarregado, com o descanso a um toque; cada foco em uma linha | testes resilience, world, accessibility, season e daily no navegador |
+| Dia a dia: o abatimento do grupo dito uma vez | testes daily, accessibility e season no navegador |

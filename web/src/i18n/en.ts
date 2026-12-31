@@ -2742,4 +2742,6 @@ export const en: Messages = {
   'training.overloadedNone': 'Nobody is at high injury risk today.',
   'training.resting': 'already resting tomorrow',
   'training.allResting': 'All {n} are already resting at tomorrow’s training.',
+  'daily.groupSad': '{n} of {total} are low on morale.',
+  'daily.groupWhy': 'What weighs most: {why}. Below, only different reasons are shown.',
 };
