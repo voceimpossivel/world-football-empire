@@ -484,6 +484,16 @@ export class Motion {
     if (part) { for (let j = 0; j < this.#n; j++) if (!part[j]) for (let i = 0; i < 4; i++) this.quat[j * 4 + i] = before[j * 4 + i]!; this.hips.set(hips); }
   }
 
+  /** A cabeça segue a bola mesmo com o corpo deitado: desfaz a inclinação e vira o pescoço o que o rosto ainda falta. */
+  #eyes(s: Step, height: number, w: number): void {
+    const h = this.heading, c = Math.cos(this.roll), r = Math.sin(this.roll);
+    const left = s.bx * Math.cos(h) + s.by * Math.sin(h) - this.shift[0] - 0.85 * r, up = height - this.lift - 0.16 * Math.abs(r), ahead = s.bx * Math.sin(h) - s.by * Math.cos(h) - this.shift[1];
+    const { turns, ats } = this.#stand(), neck = this.#at('neck'), head = this.#at('head'), from = ats[head]!, above = turns[this.#a.bones[neck]!.parent]!;
+    const to = unit([left * c + up * r - from[0], up * c - left * r - from[1], ahead - from[2]]), face = rotate(turns[head]!, [0, 0, 1]);
+    const full = between(face, to), angle = 2 * Math.acos(clamp(Math.abs(full[3]), 0, 1)), inverse: Q = [-above[0], -above[1], -above[2], above[3]];
+    // Pescoço tem limite: além disso, só vira até onde dá.
+    this.#set('neck', times(inverse, times(full, turns[neck]!)), w * Math.min(1, 1.1 / Math.max(angle, 1e-3)));
+  }
   #act(s: Step): void {
     const a = s.action;
     this.roll = this.lift = 0; this.shift[0] = this.shift[1] = 0; if (a?.kind !== 'dive' && a?.kind !== 'catch') this.#save = null;
@@ -561,10 +571,19 @@ export class Motion {
             for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [hip[0] + out * 0.12, hip[1] - (n === under ? 0.6 : 0.68), hip[2] + (n === under ? -0.34 : 0.3)], bent, undefined, [0, 0, 1]); }
           }
           for (const n of ['L', 'R'] as const) this.#arm(n, [0.12, 1, 0.3], [-0.16, 1, 0.12], w);
+          // Antes do voo: passo para o lado da bola, quadril baixo, e a perna de apoio empurrando do chão.
+          const push = smooth(-0.62, -0.4, a.at) * (1 - smooth(-0.22, -0.02, a.at));
+          if (push > 0) {
+            const feet = this.ankles(), drive = smooth(-0.34, -0.14, a.at);
+            this.hips[0]! += side * (0.1 + 0.16 * drive) * push; this.hips[1]! -= (0.24 - 0.12 * drive) * push;
+            for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.12 * push);
+            for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1, lead = out === side; this.#leg(n, [out * (lead ? 0.5 : 0.24), feet[n][1] + (lead ? 0.06 * (1 - drive) : 0), lead ? 0.08 : 0], push, undefined, [out * 0.3, 0, 1]); }
+          }
           const [l, z, f] = this.#save, { ats } = this.#stand(), hands = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3, long = Math.max(1, hands[1] + 0.08), tilt = Math.acos(clamp((z - 0.45) / long, 0.14, 0.95)), most = a.ball.miss ? 0.5 : 1.7;
           const jump = clamp(z - 0.16 * Math.sin(tilt) - long * Math.cos(tilt), 0.02, 0.8), stay = smooth(-0.4, 0, a.at) * (1 - smooth(1.2, 2.8, a.at));
-          this.roll = -side * tilt * w; this.lift = (Math.sin(Math.PI * up) / 0.95) * jump;
+          this.roll = -side * tilt * smooth(-0.26, 0.02, a.at) * (1 - smooth(1.05, 1.75, a.at)); this.lift = (Math.sin(Math.PI * up) / 0.95) * jump;
           this.shift[0] = clamp(l - side * (long - 0.85) * Math.sin(tilt), -most, most) * stay; this.shift[1] = clamp(f - hands[2] - 0.06, -most, most) * stay;
+          this.#eyes(s, a.at < 0 ? z : 0.15, w);
           return;
         }
         this.roll = (a.side ?? 1) * -1.42 * w; this.lift = Math.sin(Math.PI * up) * clamp(0.18 + (a.high ?? 0.6) * 0.42, 0.2, 0.95);
