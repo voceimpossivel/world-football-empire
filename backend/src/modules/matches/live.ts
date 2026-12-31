@@ -56,6 +56,9 @@ export class LiveMatch {
   mode: Mode = 'friendly';
   /** Quantas vezes mais rápido que o tempo real. Igual para os dois lados; só o mundo de uma pessoa a muda com o jogo andando. */
   speed = 1;
+  /** A velocidade marcada para o jogo. */
+  #booked = 1;
+  get times(): number { return this.speed / this.#booked; }
   /** Intervalos pedidos, antes de multiplicados pela velocidade. */
   #base = { checkpointEvery: 500, horizonTicks: 100 };
   /** A velocidade mudou e a transmissão ainda não disse. */
@@ -103,7 +106,8 @@ export class LiveMatch {
       live.mode = m.edition_id === null && !booked ? 'friendly' : 'competitive';
       const asked = (await tx.query<{ speed: number | null }>('SELECT speed FROM matches.live WHERE match_id = $1', [matchId])).rows[0]!.speed;
       live.#base = { checkpointEvery: live.#o.checkpointEvery, horizonTicks: live.#o.horizonTicks };
-      live.#pace(asked ?? booked?.speed ?? 1);
+      live.#booked = booked?.speed ?? 1;
+      live.#pace(asked ?? live.#booked);
       const sides = await tx.query<{ side: 0 | 1; human: boolean; control: Control | null }>(
         `SELECT s.side, c.control = 'human' human, (SELECT x.control FROM matches.control_change x WHERE x.match_id = $1 AND x.side = s.side ORDER BY id DESC LIMIT 1) control
          FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id CROSS JOIN (VALUES (0), (1)) s(side)
@@ -194,7 +198,7 @@ export class LiveMatch {
   #tell(a: Advance): void {
     this.last = a;
     for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
-    this.#air.push(a, this.control, this.#announce ? this.speed : undefined);
+    this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined);
     this.#announce = false;
   }
 

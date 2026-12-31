@@ -138,7 +138,7 @@ export class LiveMatches {
     if (v.m.status !== 'live') throw new AppError('match_over');
     const live = this.#get(matchId);
     return live.watch(w, v.mine, since, {
-      matchId, tickRate: 1000 / TICK_MS, speed: live.speed, pitch: { length: v.m.pitch_length_m, width: v.m.pitch_width_m, surface: v.m.surface }, teams });
+      matchId, tickRate: 1000 / TICK_MS, speed: live.speed, times: live.times, pitch: { length: v.m.pitch_length_m, width: v.m.pitch_width_m, surface: v.m.surface }, teams });
   };
   /** Ainda pode assistir do mesmo jeito? Um cargo dado ou tirado muda o que se vê. */
   mayWatch = async (matchId: string, userId: string): Promise<string> => { const v = await inTx(this.#o.viewerDb ?? this.db, (tx) => viewer(tx, matchId, userId)); return v.mine.join(); };

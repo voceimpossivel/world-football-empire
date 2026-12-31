@@ -94,7 +94,7 @@ test('acelerar no meio da partida não muda o placar nem os lances', async (t) =
     await live.advanceTo(2000);
     assert.equal(await setLiveSpeed(db, s.match, times), 8 * times);
     assert.equal(await live.syncSpeed(), times !== 1);
-    assert.equal(live.speed, 8 * times);
+    assert.deepEqual([live.speed, live.times], [8 * times, times]);
     await live.advanceTo(4000);
     await live.submit(order(s, 20, 1));
     await live.advanceTo(1e9);
