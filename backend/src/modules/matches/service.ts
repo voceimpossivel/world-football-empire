@@ -178,6 +178,38 @@ export async function setLiveSpeed(db: Db, matchId: string, times: 0 | 1 | 2 | 4
   });
 }
 
+/** Pausas que cada técnico pode pedir num jogo entre duas pessoas, e quanto cada uma dura no máximo. */
+export const TIME_OUTS = 3;
+export const TIME_OUT_SECONDS = 30;
+
+/**
+ * Para o relógio para os dois mexerem no time (on), ou devolve a bola antes do tempo, o que só quem pediu faz.
+ * Só com a bola rolando e com uma pessoa em cada banco; o prazo da partida anda junto.
+ */
+export async function timeOut(db: Db, matchId: string, side: 0 | 1, userId: string, on: boolean): Promise<{ left: number; seconds: number }> {
+  return inTx(db, async (tx) => {
+    await requireCoach(tx, matchId, side, userId);
+    const row = (await tx.query<{ used: number; by: number | null; horizon: number; rest: number; humans: number }>(
+      `SELECT CASE WHEN $2 = 0 THEN l.home_time_outs ELSE l.away_time_outs END used, l.time_out_side by, l.horizon::int,
+         greatest(0, coalesce(ceil(extract(epoch FROM l.paused_until - clock_timestamp())), 0))::int rest,
+         (SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id)
+            JOIN clubs.club c ON c.id = t.club_id WHERE m.id = l.match_id AND c.control = 'human') humans
+       FROM matches.live l WHERE l.match_id = $1 FOR UPDATE OF l`, [matchId, side])).rows[0];
+    if (!row) throw new AppError('match_not_live');
+    const mine = row.by === side && row.rest > 0;
+    if (!on) {
+      if (mine) await tx.query(`UPDATE matches.live SET paused_seconds = paused_seconds - floor(extract(epoch FROM paused_until - clock_timestamp()))::int, paused_until = NULL, time_out_side = NULL WHERE match_id = $1`, [matchId]);
+      return { left: TIME_OUTS - row.used, seconds: 0 };
+    }
+    if (mine) return { left: TIME_OUTS - row.used, seconds: row.rest };
+    if (row.humans < 2 || row.horizon === 0 || row.rest > 0) throw new AppError('conflict');
+    if (row.used >= TIME_OUTS) throw new AppError('order_limit');
+    await tx.query(`UPDATE matches.live SET home_time_outs = home_time_outs + ($2 = 0)::int, away_time_outs = away_time_outs + ($2 = 1)::int, time_out_side = $2,
+      paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int WHERE match_id = $1`, [matchId, side, TIME_OUT_SECONDS]);
+    return { left: TIME_OUTS - row.used - 1, seconds: TIME_OUT_SECONDS };
+  });
+}
+
 export type ReplayCheck = { ok: true; hash: string } | {
   ok: false; expected: string; actual: string;
   /** wrong_engine: este motor não serve para conferir a partida; nada se conclui sobre ela. */

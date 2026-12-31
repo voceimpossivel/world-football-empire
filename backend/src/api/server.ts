@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { readyForRestart } from '../modules/matches/service.ts';
+import { readyForRestart, timeOut } from '../modules/matches/service.ts';
 import { pushKey, subscribe, unsubscribe } from '../modules/notifications/contract.ts';
 import { dayReport } from '../app/day-report.ts';
 import { trainingResults } from '../app/training-results.ts';
@@ -270,6 +270,7 @@ export function createApi(deps: Deps): Server {
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
     finishMatch: ({ auth, params }) => worlds.finishMatch(db, auth.userId, params.matchId),
     readyMatch: ({ auth, params, body }) => readyForRestart(db, params.matchId, body.side === 'home' ? 0 : 1, auth.userId),
+    setTimeOut: ({ auth, params, body }) => timeOut(db, params.matchId, body.side === 'home' ? 0 : 1, auth.userId, body.on),
     setMatchSpeed: ({ auth, params, body }) => worlds.matchSpeed(db, auth.userId, params.matchId, body.times),
     getReplay: async ({ auth, params }) => { const r = await getReplay(db, params.matchId, auth.userId); return { ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }; },
     getOperations: async ({ auth }) => wire({

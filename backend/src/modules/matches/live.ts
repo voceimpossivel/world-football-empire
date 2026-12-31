@@ -4,7 +4,7 @@ import { AppError } from '../../platform/errors.ts';
 import { audit } from '../../platform/audit.ts';
 import { counter, histogram, LATENCY, SERVER_NAME } from '../../platform/metrics.ts';
 import { BadCheckpoint, EngineSession, runMatch, type Advance, type EngineCommand } from '../engine/contract.ts';
-import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, type CommandInput } from './service.ts';
+import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, TIME_OUTS, type CommandInput } from './service.ts';
 import { Broadcast, type LiveEvent, type Order, type Watcher } from './broadcast.ts';
 import { decide, POLICIES, type Control, type Mode, type RollbackReason } from './policy.ts';
 
@@ -73,6 +73,7 @@ export class LiveMatch {
   #horizon = 0;
   #bothHuman = false;
   #halt = false;
+  #timeOuts = '';
   #holding = false;
   #released = false;
   #replayTo = 0; // numa retomada, o que já tinha sido reservado não para de novo
@@ -186,10 +187,22 @@ export class LiveMatch {
     const flipped = row.paused !== this.paused;
     this.paused = row.paused;
     if (this.#holding && !row.paused) { this.#holding = false; this.#released = true; }
+    if (this.#bothHuman) await this.#syncTimeOuts(this.db);
     if (!row.speed || row.speed === this.speed) return flipped;
     await this.#run(async () => { this.#pace(row.speed!); this.#announce = true; });
     return true;
   }
+  /** Quantas pausas sobram a cada lado e quem está com o jogo parado; avisa as telas quando muda. */
+  async #syncTimeOuts(db: Db): Promise<void> {
+    const t = (await db.query<{ home: number; away: number; by: 0 | 1 | null; seconds: number }>(
+      `SELECT home_time_outs home, away_time_outs away, time_out_side by, greatest(0, coalesce(ceil(extract(epoch FROM paused_until - clock_timestamp())), 0))::int seconds FROM matches.live WHERE match_id = $1`, [this.matchId])).rows[0];
+    if (!t) return;
+    const by = t.by !== null && t.seconds > 0 ? (t.by ? 'away' : 'home') : null, key = `${t.home}.${t.away}.${by}`;
+    if (key === this.#timeOuts) return;
+    this.#timeOuts = key;
+    this.#air.timeOuts({ left: [TIME_OUTS - t.home, TIME_OUTS - t.away], by, seconds: by ? t.seconds : 0 }, this.head, this.control);
+  }
+
   /** Parada, a partida não grava checkpoint: a posse se renova por aqui, para outro servidor não assumir. */
   hold(): Promise<void> {
     return this.#run(async () => { await inTx(this.db, (tx) => this.#fence(tx)); this.#air.ping(); });
@@ -236,7 +249,7 @@ export class LiveMatch {
   /** Intervalo entre duas pessoas: o relógio para para as duas trocarem com calma, e o prazo anda junto. */
   async #halfTime(): Promise<void> {
     this.#halt = false;
-    const r = await this.db.query(`UPDATE matches.live SET paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int, ready = 0 WHERE match_id = $1 AND owner = $2`,
+    const r = await this.db.query(`UPDATE matches.live SET paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int, ready = 0, time_out_side = NULL WHERE match_id = $1 AND owner = $2`,
       [this.matchId, this.owner, this.#o.halfTimeSeconds]);
     if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
     this.paused = this.#holding = true;

@@ -193,6 +193,18 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   };
   // Antes do apito o servidor espera quem joga avisar que o estádio está pronto; fora dessa espera o aviso não muda nada.
   const whistle = () => { void restart.run(async (send) => { for (const s of mine) await send('readyMatch', { params: { matchId: match.id }, body: { side: s } }).catch(() => {}); }); };
+  // Entre duas pessoas cada uma para o jogo três vezes, por meio minuto; a outra vê quem parou e também mexe no time.
+  const outs = ordering ? live.timeOuts : undefined, side = mine[0], paused = outs?.by ?? null;
+  const [rest, setRest] = useState(0), asking = useAction();
+  useEffect(() => {
+    const until = Date.now() + (live.timeOuts?.by ? live.timeOuts.seconds : 0) * 1000, count = () => setRest(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+    count();
+    const timer = setInterval(count, 500);
+    return () => clearInterval(timer);
+  }, [live.timeOuts]);
+  const timeOut = (on: boolean) => { if (side) void asking.run((send) => send('setTimeOut', { params: { matchId: match.id }, body: { side, on } })); };
+  const remaining = outs && side ? outs.left[side === 'home' ? 0 : 1]! : 0;
+  const caller = (place: string) => outs && side && <Button className={place} busy={asking.busy} disabled={!remaining || paused !== null || left > 0} onClick={() => timeOut(true)}>{t('live.bar.timeOut', { n: remaining })}</Button>;
   const go = (key: string) => {
     setDone(new Set([...done, key]));
     if (halted.current !== key) return;
@@ -203,10 +215,16 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const finisher = (place: string, label: 'live.finish' | 'live.bar.finish') => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : label)}</Button>;
   return (
     <div className="live-match">
-      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
+      <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{paused ? t('live.timeOut.clock') : left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
+      {paused && (
+        <p className="coach-wait time-out" role="status">{mine.includes(paused) ? t('live.timeOut.mine', { seconds: rest }) : t('live.timeOut.theirs', { team: match[paused].name, seconds: rest })}
+          {mine.includes(paused) && <Button kind="primary" busy={asking.busy} onClick={() => timeOut(false)}>{t('live.timeOut.end')}</Button>}</p>
+      )}
+      {asking.error ? <Failure error={asking.error} /> : null}
       {match.editionId && <BeforeTable match={{ ...match, editionId: match.editionId }} />}
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} drawn={whistle} />}
+      {caller('finish-wide')}
       {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
@@ -227,6 +245,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       {(ordering || finishable) && (
         <div className="live-bar">
           {ordering && (['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
+          {caller('finish-bar')}
           {finisher('finish-bar', 'live.bar.finish')}
         </div>
       )}

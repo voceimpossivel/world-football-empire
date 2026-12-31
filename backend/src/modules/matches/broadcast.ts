@@ -16,6 +16,8 @@ const FORMATIONS = ['4-4-2', '4-3-3', '3-5-2'] as const; // na ordem do motor
 /** Ordens em vigor de um lado, com os mesmos valores que o treinador manda. */
 export interface InForce { formation: (typeof FORMATIONS)[number]; line: number; width: number; intensity: number }
 export interface Order { type: number; a: number }
+/** left: pausas que sobram ao mandante e ao visitante. by: quem está com o jogo parado. */
+export interface TimeOuts { left: [number, number]; by: 'home' | 'away' | null; seconds: number }
 const FIELDS = ['formation', 'line', 'width', 'intensity'] as const; // na ordem dos tipos de ordem do motor
 /** replaced: a mesma pessoa abriu transmissões demais e esta deu lugar à mais nova. */
 export const endMessage = (status: 'completed' | 'void' | 'replaced', hash: string | null): Buffer => message('end', { status, hash });
@@ -26,6 +28,7 @@ export const endMessage = (status: 'completed' | 'void' | 'replaced', hash: stri
  */
 export class Broadcast {
   readonly #watchers = new Map<Watcher, Mask>();
+  #timeOuts: TimeOuts | undefined;
   readonly #seen: Record<Mask, LiveEvent[]> = { 0: [], 1: [], 2: [], 3: [] };
   #epoch: string;
   /** Último trecho de 10 s de jogo em que posse e fôlego foram mandados. */
@@ -41,6 +44,12 @@ export class Broadcast {
   static #stats(m: Mask, a: Pick<Advance, 'possession' | 'energy'>) {
     const of = (s: 0 | 1) => (m & (1 << s) && a.energy ? a.energy[s] : null);
     return a.possession ? { stats: { possession: a.possession, energy: { home: of(0), away: of(1) } } } : {};
+  }
+
+  /** Vai na hora, porque com o relógio parado não há outra mensagem, e de novo a quem entrar depois. */
+  timeOuts(now: TimeOuts, tick: number, control: readonly [Control, Control]): void {
+    this.#timeOuts = now;
+    for (const [w, m] of this.#watchers) w.send(message('play', { tick, count: 0, frames: '', control: Broadcast.#control(control), orders: null, events: [], timeOuts: now }, this.#id(m)));
   }
 
   get size(): number { return this.#watchers.size; }
@@ -76,7 +85,7 @@ export class Broadcast {
     const m = Broadcast.mask(mine), all = this.#seen[m], [epoch, mask, n] = (since ?? '').split('.');
     const same = epoch === this.#epoch && mask === String(m) && /^\d{1,6}$/.test(n ?? '') && Number(n) <= all.length;
     const from = same ? Number(n) : 0;
-    w.send(message('state', { ...info, tick: now.tick, frame: text([now.snapshot]), control: Broadcast.#control(now.control), orders: this.#tactics(m), reset: since !== undefined && !same, events: all.slice(from).map(Broadcast.#event), ...Broadcast.#stats(m, now) }, this.#id(m)));
+    w.send(message('state', { ...info, tick: now.tick, frame: text([now.snapshot]), control: Broadcast.#control(now.control), orders: this.#tactics(m), reset: since !== undefined && !same, events: all.slice(from).map(Broadcast.#event), ...Broadcast.#stats(m, now), ...(this.#timeOuts ? { timeOuts: this.#timeOuts } : {}) }, this.#id(m)));
     this.#watchers.set(w, m);
     return () => { this.#watchers.delete(w); };
   }

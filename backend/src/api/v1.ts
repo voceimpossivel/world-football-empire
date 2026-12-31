@@ -62,11 +62,13 @@ const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.n
 const Energy = z.array(z.array(z.int().min(0)).length(2)).nullable();
 /** possession: ticks com a bola de cada lado. energy: índice no elenco e fôlego (0 a 100) de quem está em cada vaga, só do lado em que há cargo. */
 const Stats = z.strictObject({ possession: z.array(tick).length(2), energy: z.strictObject({ home: Energy, away: Energy }) });
+/** Só num jogo entre duas pessoas. left: pausas que sobram ao mandante e ao visitante. by: quem está com o jogo parado, por mais seconds segundos. */
+const TimeOuts = z.strictObject({ left: z.array(z.int().min(0)).length(2), by: side.nullable(), seconds: z.int().min(0) });
 export const LiveStream = z.strictObject({
   /** orders: ordens em vigor, só do lado em que a pessoa tem cargo. */
   // tickRate: ticks por segundo de jogo. speed: quantos segundos de jogo cabem em um segundo real.
-  state: z.strictObject({ matchId: id, tickRate: z.int(), speed: z.int().positive(), /** quantas vezes a velocidade marcada: 1, 2 ou 4 */ times: z.int().positive(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents, stats: Stats.optional() }),
-  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, /** nulo quando nada mudou */ orders: InForce.nullable(), events: LiveEvents, /** só quando a velocidade acabou de mudar */ speed: z.int().positive().optional(), times: z.int().positive().optional(), /** intervalo entre duas pessoas: segundos com o relógio parado; 0 quando o jogo recomeça */ hold: z.int().min(0).optional(), /** a cada 10 s de jogo */ stats: Stats.optional() }),
+  state: z.strictObject({ matchId: id, tickRate: z.int(), speed: z.int().positive(), /** quantas vezes a velocidade marcada: 1, 2 ou 4 */ times: z.int().positive(), totalTicks: tick, tick, pitch: Pitch, teams: Teams, frame: z.string(), control: Control, orders: InForce, reset: z.boolean(), events: LiveEvents, stats: Stats.optional(), timeOuts: TimeOuts.optional() }),
+  play: z.strictObject({ tick, count: z.int().min(0), frames: z.string(), control: Control, /** nulo quando nada mudou */ orders: InForce.nullable(), events: LiveEvents, /** só quando a velocidade acabou de mudar */ speed: z.int().positive().optional(), times: z.int().positive().optional(), /** intervalo entre duas pessoas: segundos com o relógio parado; 0 quando o jogo recomeça */ hold: z.int().min(0).optional(), /** a cada 10 s de jogo */ stats: Stats.optional(), timeOuts: TimeOuts.optional() }),
   /** replaced: a mesma pessoa abriu transmissões demais; não reconectar sozinho. */
   end: z.strictObject({ status: z.enum(['completed', 'void', 'replaced']), hash: z.string().nullable() }),
 });
@@ -1118,6 +1120,8 @@ export const routes = {
   /** Mundo solo à mão: times vezes a velocidade marcada. A transmissão avisa a nova no campo speed. 0 para o relógio por até 120 s; 1, 2 ou 4 retomam. */
   /** Intervalo entre duas pessoas: este lado está pronto. Com os dois, o segundo tempo começa sem esperar o fim da contagem. */
   readyMatch: route('POST', '/v1/matches/{matchId}/ready', 200, MatchParams, z.strictObject({ side: z.enum(['home', 'away']) }), z.strictObject({ resumed: z.boolean() })),
+  /** Jogo entre duas pessoas: cada lado para o relógio 3 vezes, por até 30 s. on false, de quem pediu, devolve a bola antes. */
+  setTimeOut: route('PUT', '/v1/matches/{matchId}/time-out', 200, MatchParams, z.strictObject({ side, on: z.boolean() }), z.strictObject({ left: z.int().min(0), seconds: z.int().min(0) })),
   setMatchSpeed: route('PUT', '/v1/matches/{matchId}/speed', 200, MatchParams, z.strictObject({ times: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]) }), z.strictObject({ speed: z.int().positive() })),
   getReplay: route('GET', '/v1/matches/{matchId}/replay', 200, MatchParams, null, Replay),
   getReplayFrames: route('GET', '/v1/matches/{matchId}/replay/{fromTick}/{toTick}', 200, z.strictObject({ matchId: id, fromTick: tickText, toTick: tickText }), null, ReplayFrames),

@@ -7,6 +7,7 @@ export interface Live {
   phase: 'waiting' | 'live' | 'lost' | 'ended' | 'replaced';
   /** Arredondado para cima a cada 10 s de jogo, contados do começo do tempo: basta para o relógio. */ tick: number; /** Quantas vezes mais depressa que o relógio. */ speed: number; /** quantas vezes a velocidade marcada */ times: number; events: State['events']; control: State['control'] | null; orders: State['orders'] | null; /** Posse e fôlego; nulo até o servidor mandar. */ stats: NonNullable<State['stats']> | null; error: ApiError | null;
   /** Intervalo entre duas pessoas: segundos que o servidor segura o relógio. */ hold?: number;
+  /** Só entre duas pessoas: pausas que sobram a cada lado e quem parou o jogo. */ timeOuts?: NonNullable<State['timeOuts']>;
 }
 export const START: Live = { phase: 'waiting', tick: 0, speed: 1, times: 1, events: [], control: null, orders: null, stats: null, error: null };
 
@@ -16,11 +17,11 @@ export function advance(live: Live, m: LiveMessage): Live {
   if (m.event === 'end') return { ...live, phase: m.data.status === 'replaced' ? 'replaced' : 'ended', error: null };
   const { control } = m.data, events = m.event === 'state' && m.data.reset ? m.data.events : m.data.events.length ? [...live.events, ...m.data.events] : live.events;
   const start = events.findLast((e) => OPENS.includes(e.type))?.tick ?? 0, tick = start + Math.ceil((m.data.tick - start) / BEAT) * BEAT;
-  if (m.event === 'state') return { phase: 'live', tick, speed: m.data.speed, times: m.data.times, control, orders: m.data.orders, stats: m.data.stats ?? null, error: null, events };
+  if (m.event === 'state') return { phase: 'live', tick, speed: m.data.speed, times: m.data.times, control, orders: m.data.orders, stats: m.data.stats ?? null, error: null, events, ...(m.data.timeOuts ? { timeOuts: m.data.timeOuts } : {}) };
   const same = live.control?.home === control.home && live.control.away === control.away, speed = m.data.speed ?? live.speed, times = m.data.times ?? live.times;
-  if (same && !m.data.orders && !m.data.stats && !m.data.events.length && speed === live.speed && times === live.times && live.tick === tick && live.phase === 'live') return live;
-  const hold = m.data.hold ?? live.hold;
-  return { phase: 'live', tick, speed, times, control: same ? live.control : control, orders: m.data.orders ?? live.orders, stats: m.data.stats ?? live.stats, error: null, events, ...(hold ? { hold } : {}) };
+  if (same && !m.data.orders && !m.data.stats && !m.data.events.length && !m.data.timeOuts && speed === live.speed && times === live.times && live.tick === tick && live.phase === 'live') return live;
+  const hold = m.data.hold ?? live.hold, timeOuts = m.data.timeOuts ?? live.timeOuts;
+  return { phase: 'live', tick, speed, times, control: same ? live.control : control, orders: m.data.orders ?? live.orders, stats: m.data.stats ?? live.stats, error: null, events, ...(timeOuts ? { timeOuts } : {}), ...(hold ? { hold } : {}) };
 }
 /** Placar pelos gols transmitidos. O lado do gol é o de quem marcou ponto. */
 export const scoreOf = (events: State['events']): { home: number; away: number } => ({

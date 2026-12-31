@@ -7,7 +7,7 @@ import type { Db } from '../src/platform/db.ts';
 import { inTx } from '../src/platform/db.ts';
 import { EngineSession, type EngineInput } from '../src/modules/engine/contract.ts';
 import { completeMatch, concludeNow, setLiveSpeed, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
-import { engineInput, lockMatch, readyForRestart } from '../src/modules/matches/service.ts';
+import { engineInput, lockMatch, readyForRestart, timeOut } from '../src/modules/matches/service.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { freshDb, seed } from './support.ts';
 import { idle, start } from './api-support.ts';
@@ -375,4 +375,47 @@ test('antes do apito o relógio espera as telas avisarem, até o teto; o aviso a
   await live.syncSpeed();
   assert.equal(live.paused, false);
   assert.equal((await db.query<{ n: number }>('SELECT paused_seconds n FROM matches.live')).rows[0]!.n, 0, 'a espera antes do apito não mexe no prazo');
+});
+
+test('pausa pedida por um técnico: três de até 30 s por lado, só entre duas pessoas, e quem pediu encerra antes', async (t) => {
+  const { db, s } = await setup(t, true);
+  const live = await LiveMatch.open(db, s.match);
+  const sent: string[] = [];
+  await live.advanceTo(0);
+  await live.watch({ send: (b) => { sent.push(String(b)); }, close: () => {} }, [false, true], undefined, {});
+  const row = async () => (await db.query<{ paused: number; on: boolean }>(
+    'SELECT paused_seconds paused, coalesce(paused_until > clock_timestamp(), false) "on" FROM matches.live WHERE match_id = $1', [s.match])).rows[0]!;
+  const ask = (side: 0 | 1, on = true) => timeOut(db, s.match, side, s.users[side]!, on);
+
+  await assert.rejects(ask(0), code('conflict'), 'antes da bola rolar não há o que parar');
+  await live.advanceTo(1000);
+  await assert.rejects(timeOut(db, s.match, 0, s.users[1]!, true), code('forbidden'), 'ninguém para pelo banco do outro');
+  assert.deepEqual(await ask(0), { left: 2, seconds: 30 });
+  assert.equal(await live.syncSpeed(), true);
+  assert.equal(live.paused, true);
+  assert.match(sent.at(-1)!, /"timeOuts":\{"left":\[2,3\],"by":"home","seconds":(29|30)\}/, 'o outro lado é avisado sem esperar um lance');
+  await assert.rejects(ask(1), code('conflict'), 'com o jogo parado o outro não gasta a dele');
+  assert.equal((await ask(0)).left, 2, 'pedir de novo não gasta outra');
+  await ask(1, false);
+  assert.equal((await row()).on, true, 'só quem pediu devolve a bola');
+  await ask(0, false);
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  assert.match(sent.at(-1)!, /"by":null/);
+  assert.ok((await row()).paused <= 1, 'o prazo só anda o tempo que ficou parado');
+
+  for (let i = 0; i < 2; i++) { await ask(0); await ask(0, false); }
+  await assert.rejects(ask(0), code('order_limit'), 'a quarta não existe');
+  assert.deepEqual(await ask(1), { left: 2, seconds: 30 }, 'a conta é de cada lado');
+  await db.query('UPDATE matches.live SET paused_until = clock_timestamp() WHERE match_id = $1', [s.match]);
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  assert.match(sent.at(-1)!, /"left":\[0,2\],"by":null/, 'passados os 30 s o jogo segue sozinho');
+});
+
+test('contra a comissão não há pausa pedida', async (t) => {
+  const { db, s } = await setup(t);
+  const live = await LiveMatch.open(db, s.match);
+  await live.advanceTo(1000);
+  await assert.rejects(timeOut(db, s.match, 0, s.users[0]!, true), code('conflict'));
 });
