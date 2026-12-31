@@ -308,5 +308,13 @@ function ProposeFrom({ clubId, target }: { clubId: string; target: Target }) {
   const [asking, ask] = useState(false);
   if (!market) return <Failure error={query.error} retry={query.reload} />;
   if (!market.window?.open) return <Window market={market} />;
-  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <Propose clubId={clubId} target={target} onClose={() => ask(false)} onDone={() => ask(false)} />}</>;
+  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <ProposeKnown clubId={clubId} target={target} onClose={() => ask(false)} />}</>;
+}
+
+/** Vinda da ficha, a proposta ainda não traz o valor de referência nem o salário: a mesma busca do mercado os diz. */
+function ProposeKnown({ clubId, target, onClose }: { clubId: string; target: Target; onClose: () => void }) {
+  const { data, error } = useQuery('getTransferTargets', { params: { clubId }, query: { name: target.name.slice(0, 60), limit: '50' } });
+  if (!data && !error) return null;
+  const p = data?.players.find((x) => x.id === target.id);
+  return <Propose clubId={clubId} target={p ? { ...target, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) } : target} onClose={onClose} onDone={onClose} />;
 }
