@@ -116,8 +116,10 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
   const minutes = await db.query<{ team: string; player: string; games: number; share: number }>(
     `SELECT s.team_id team, s.player_id player, count(*)::int games, coalesce(sum(least(coalesce(n.minutes, 0), 90)), 0)::float8 / (90 * count(*)) share
      FROM unnest($1::bigint[], $2::bigint[]) x (team, match) JOIN matches.match m ON m.id = x.match JOIN calendar.fixture f ON f.id = m.fixture_id
-     JOIN academy.squad_member s ON s.team_id = x.team AND s.period @> f.world_day AND s.period @> $3::date
-     LEFT JOIN academy.match_minutes n ON n.match_id = m.id AND n.player_id = s.player_id
+     -- LATERAL com OFFSET 0 e o período fora do índice: o elenco vem pelo índice da equipe e os minutos pela chave (partida, atleta).
+     -- Na junção solta, o banco percorria o elenco de todas as equipes, e relia a partida inteira para cada atleta.
+     CROSS JOIN LATERAL (SELECT m2.team_id, m2.player_id FROM academy.squad_member m2 WHERE m2.team_id = x.team AND (m2.period @> f.world_day) IS TRUE AND (m2.period @> $3::date) IS TRUE OFFSET 0) s
+     LEFT JOIN LATERAL (SELECT n2.minutes FROM academy.match_minutes n2 WHERE n2.match_id = m.id AND n2.player_id = s.player_id OFFSET 0) n ON true
      WHERE NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = s.player_id AND i.injured_on < f.world_day AND (i.returned_on IS NULL OR i.returned_on > f.world_day))
      GROUP BY s.team_id, s.player_id`, [rows.map((r) => r.team), rows.map((r) => r.match), day]);
   const played = new Map(minutes.rows.map((r) => [`${r.team}:${r.player}`, r]));
