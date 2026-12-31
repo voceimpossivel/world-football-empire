@@ -127,8 +127,11 @@ void main() {
   vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.62 + 0.55 * fract(who.y * 17.0);
   // Manchas de alguns metros mais claras ou escuras: a arquibancada de verdade não tem um tom só.
   vTone *= 1.0 + 0.2 * sin(p.x * 0.53 + p.z * 0.31) * sin(p.z * 0.47 - p.x * 0.19 + p.y * 0.8);
-  // Sempre de frente para a câmera, em pé.
+  // Sempre de frente para a câmera.
   vec2 to = normalize(cameraPosition.xz - p.xz); vec3 side = vec3(to.y, 0.0, -to.x);
+  // Cada um numa postura: inclinado para um lado, afundado na cadeira ou esticado. Sem isso as fileiras saem em fila de soldados.
+  float sits = (1.0 - glad) * step(0.0, seat.y) * step(fract(who.y * 71.0), 0.42);
+  p += side * (fract(who.y * 43.0) - 0.5) * 0.34 * position.y; p.y -= sits * (0.16 + 0.2 * fract(who.y * 11.0)); p.y += position.y * (fract(who.y * 97.0) - 0.5) * 0.22;
   p += side * (position.x + sin(time * 0.7 + who.y * 50.0) * 0.012 * position.y) * ${CELL.wide.toFixed(2)} * seat.w; p.y += position.y * ${CELL.tall.toFixed(2)} * seat.w - 0.05;
   // Quem está colado na câmera sai da frente dela.
   if (distance(cameraPosition, seat.xyz) < 11.0) p = seat.xyz;
