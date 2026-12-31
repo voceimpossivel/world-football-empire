@@ -1784,6 +1784,8 @@ export const ptBR = {
   'day.assistant.back': 'O auxiliar devolveu ao treino normal: {names}.',
   'day.quiet': 'Nada no treino, no físico ou no ânimo pede decisão hoje.',
   'day.group.tired': 'Cansaram: {n}, de {before} para cerca de {now}.',
+  'day.group.recovers': 'Depois de um jogo é normal: em 3 dias voltam a cerca de 90%.',
+  'day.group.passes': 'Passa com um ou dois bons resultados e pesa pouco em campo.',
   'day.group.rested': 'Recuperaram: {n}, cerca de {points} pontos de condição.',
   'day.group.sad': 'Ânimo caiu: {n}.',
   'day.group.sadWhy': 'Ânimo caiu: {n}, principalmente por {why}.',

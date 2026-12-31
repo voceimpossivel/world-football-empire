@@ -29,7 +29,7 @@ function useGroup(players: Man[]): string[] {
   const lines: string[] = [];
   const moved = (down: boolean) => players.flatMap((p) => (p.condition && p.condition.now < p.condition.before === down ? [p.condition] : []));
   const tired = moved(true), rested = moved(false);
-  if (tired.length) lines.push(t('day.group.tired', { n: tired.length, before: i18n.percent(middle(tired.map((c) => c.before))), now: i18n.percent(middle(tired.map((c) => c.now))) }));
+  if (tired.length) lines.push(`${t('day.group.tired', { n: tired.length, before: i18n.percent(middle(tired.map((c) => c.before))), now: i18n.percent(middle(tired.map((c) => c.now))) })} ${t('day.group.recovers')}`);
   if (rested.length) lines.push(t('day.group.rested', { n: rested.length, points: Math.round(100 * middle(rested.map((c) => c.now - c.before))) }));
   for (const down of [true, false]) {
     const who = players.filter((p) => p.morale && p.morale.now < p.morale.before === down);
@@ -38,7 +38,8 @@ function useGroup(players: Man[]): string[] {
     for (const p of who) { const why = p.morale!.why.find((r) => (down ? r.change < 0 : r.change > 0)); if (why) count.set(why.code, (count.get(why.code) ?? 0) + 1); }
     const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
     const why = main ? t(`daily.mood.${main as 'team'}`).toLocaleLowerCase(i18n.locale) : '';
-    lines.push(t(main ? (down ? 'day.group.sadWhy' : 'day.group.happyWhy') : down ? 'day.group.sad' : 'day.group.happy', { n: who.length, why }));
+    const line = t(main ? (down ? 'day.group.sadWhy' : 'day.group.happyWhy') : down ? 'day.group.sad' : 'day.group.happy', { n: who.length, why });
+    lines.push(down && main === 'team' ? `${line} ${t('day.group.passes')}` : line);
   }
   return lines;
 }
