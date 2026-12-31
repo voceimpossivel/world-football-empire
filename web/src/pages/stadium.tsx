@@ -72,7 +72,6 @@ function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) 
   const until = o.closed ? t('stadium.work.shut', { day: i18n.day(o.readyOn) }) : o.closedSeats ? t('stadium.work.until', { day: i18n.day(o.readyOn), closed: i18n.number(o.closedSeats) }) : t('stadium.work.ready', { day: i18n.day(o.readyOn) });
   return (
     <>
-      <p><strong>{i18n.price(o.costCents)}</strong></p>
       <p>{until}</p>
       {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents) }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
     </>
@@ -165,18 +164,20 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
                 const title = t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) }), offer = { ...w, closed: false };
                 return (
                   <li key={w.seats}>
-                    <h3>{title}</h3>
-                    <Terms offer={offer} kind="expand" />
-                    {start(title, { title: t('stadium.work.title', { n: i18n.number(w.seats) }), order: { kind: 'expand', seats: w.seats, costCents: w.costCents }, offer, done: t('stadium.work.started', { n: i18n.number(w.seats) }) })}
+                    <details className="more"><summary>{title} <span className="hint">{i18n.price(offer.costCents)}</span></summary>
+                      <Terms offer={offer} kind="expand" />
+                      {start(title, { title: t('stadium.work.title', { n: i18n.number(w.seats) }), order: { kind: 'expand', seats: w.seats, costCents: w.costCents }, offer, done: t('stadium.work.started', { n: i18n.number(w.seats) }) })}
+                    </details>
                   </li>
                 );
               })}
               {evolutions.map((e) => (
                 <li key={e.kind}>
-                  <h3>{e.title}</h3>
-                  <p className="hint">{e.hint}</p>
-                  <Terms offer={e.offer} kind={e.kind} />
-                  {start(e.title, { title: e.title, order: e.order, offer: e.offer, done: t('stadium.work.begun', { what: e.title }) })}
+                  <details className="more"><summary>{e.title} <span className="hint">{i18n.price(e.offer.costCents)}</span></summary>
+                    <p className="hint">{e.hint}</p>
+                    <Terms offer={e.offer} kind={e.kind} />
+                    {start(e.title, { title: e.title, order: e.order, offer: e.offer, done: t('stadium.work.begun', { what: e.title }) })}
+                  </details>
                 </li>
               ))}
             </ul>
