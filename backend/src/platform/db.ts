@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { AppError } from './errors.ts';
@@ -24,11 +25,17 @@ export function connect(connectionString: string, limits: pg.PoolConfig = {}): D
   return pool;
 }
 
-export async function inTx<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> {
+const guards = new AsyncLocalStorage<(tx: Tx) => Promise<void>>();
+/** Toda transação de escrita aberta dentro de `work` passa antes por `check`, já dentro dela: o que ele travar vale até o COMMIT. */
+export const guarded = <T>(check: (tx: Tx) => Promise<void>, work: () => Promise<T>): Promise<T> => guards.run(check, work);
+
+/** readOnly: só leitura, sem o guarda (e sem consulta antes de `work`, que ainda pode escolher o isolamento). */
+export async function inTx<T>(db: Db, work: (tx: Tx) => Promise<T>, readOnly = false): Promise<T> {
   const tx = await db.connect();
   let broken: Error | undefined;
   try {
     await tx.query('BEGIN');
+    if (!readOnly) await guards.getStore()?.(tx);
     const out = await work(tx);
     await tx.query('COMMIT');
     return out;
