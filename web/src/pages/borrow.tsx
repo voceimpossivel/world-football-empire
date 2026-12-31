@@ -49,7 +49,7 @@ function Ask({ clubId, x, reload, onClose }: { clubId: string; x: Guest; reload:
 }
 
 /** O que já pedi a outras pessoas, e a resposta que veio. */
-function Sent({ asked }: { asked: Asked[] }) {
+function Sent({ asked, today }: { asked: Asked[]; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   return (
@@ -61,7 +61,7 @@ function Sent({ asked }: { asked: Asked[] }) {
             <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('transfers.years', { n: x.player.age })}</p></div>
           </div>
           <p className="loan-at"><ClubName club={x.owner} /></p>
-          <p className={x.declined ? 'hint out' : 'hint'}>{x.declined ? t('ask.declined') : t('ask.waiting', { day: i18n.day(x.answerUntil) })}</p>
+          <p className={x.declined || x.answerUntil < today ? 'hint out' : 'hint'}>{x.declined ? t('ask.declined') : x.answerUntil < today ? t('ask.expired', { day: i18n.day(x.answerUntil) }) : t('ask.waiting', { day: i18n.day(x.answerUntil) })}</p>
         </li>
       ))}</ul>
     </section>
@@ -112,7 +112,7 @@ export function LoanMarket({ clubId, onDone }: { clubId: string; onDone: () => P
             {d.blocked && <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p></Notice>}
             {!d.athletes.length && !d.askable.length && !d.asked.length && !d.blocked && <Empty title={t('borrow.none')}><p>{t('borrow.noneHint')}</p></Empty>}
             {has.length > 1 && <Select label={t('borrow.position')} value={position} options={[['', t('transfers.any')], ...has.map((p) => [p as string, i18n.code('position', p)] as const)]} onChange={(p) => { setPosition(p); setMany(PAGE); setTheirs(PAGE); }} />}
-            {d.asked.length > 0 && <Sent asked={d.asked} />}
+            {d.asked.length > 0 && <Sent asked={d.asked} today={d.currentDay} />}
             {people.length > 0 && <section className="career-part"><h3>{t('ask.people')}</h3><p className="hint">{t('ask.peopleHint')}</p><ul className="market">{people.slice(0, theirs).map((x) => card(x, t('ask.action'), ask))}</ul>{people.length > theirs && <div className="actions"><Button onClick={() => setTheirs((n) => n + PAGE)}>{t('borrow.more', { n: people.length - theirs })}</Button></div>}</section>}
             {shown.length > 0 && <ul className="market">{shown.slice(0, many).map((x) => card(x, t('borrow.take'), take))}</ul>}
             {shown.length > many && <div className="actions"><Button onClick={() => setMany((n) => n + PAGE)}>{t('borrow.more', { n: shown.length - many })}</Button></div>}

@@ -1,4 +1,6 @@
+import { ended, Score } from '../pages/fixtures.tsx';
 import { useNow, useQuery } from './data.ts';
+import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
@@ -21,8 +23,23 @@ function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
   return (
     <div className="time-block">
       {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : <Clock club={club} world={w} />}
+      {full && <LastResult club={club} />}
       {full && w?.mode === 'shared' && <Who w={w} />}
     </div>
+  );
+}
+
+/** O placar de ontem do time principal: quem pediu só o resultado, ou não assistiu, vê sem procurar. */
+function LastResult({ club }: { club: MyClub }) {
+  const { i18n: { t } } = useUi();
+  const yesterday = addDays(club.currentDay, -1);
+  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: yesterday, to: yesterday, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((x) => x.category === 'men_first' && ended(x));
+  if (!f) return null;
+  const sides = f.venue === 'home' ? [club.name, f.opponent.name] : [f.opponent.name, club.name];
+  return (
+    <p className="last-result" data-is={formOf(f) ?? undefined}>
+      <span>{t('time.lastGame')}</span> <strong>{sides[0]}</strong> <Score match={f.match} /> <strong>{sides[1]}</strong>
+    </p>
   );
 }
 

@@ -6,6 +6,7 @@ import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Pr
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
 import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, pickFree, purse, shelve, wageRoom, value, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
@@ -174,10 +175,10 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     // Do outro lado: elenco cheio não compra.
     const full = await one(db, `SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [theirs]);
     const youth = (await db.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id JOIN players.player p ON p.id = s.player_id
-      WHERE t.club_id = $1 AND category = 'men_u20' AND s.period @> $2::date + 1 AND p.position <> 'GK' ORDER BY player_id LIMIT 10`, [theirs, day])).rows.map((r) => r.id);
+      WHERE t.club_id = $1 AND category IN ('men_u20', 'men_u17') AND s.period @> $2::date + 1 AND p.position <> 'GK' ORDER BY player_id LIMIT 20`, [theirs, day])).rows.map((r) => r.id);
     await db.query('UPDATE academy.squad_member SET period = daterange(lower(period), $2::date) WHERE player_id = ANY($1)', [youth, day]);
     await db.query('INSERT INTO academy.squad_member (universe_id, team_id, player_id, period) SELECT $1, $2, p, daterange($3::date, NULL) FROM unnest($4::bigint[]) p', [u, full, day, youth]);
-    assert.ok((await photo(db, u)).squads.get(theirs)!.filter((x) => x.category === 'men_first').length >= 30);
+    assert.ok((await photo(db, u)).squads.get(theirs)!.filter((x) => x.category === 'men_first').length >= HUMAN_ROOM); // clube de pessoa cabe até aqui
     await assert.rejects(proposeTransfer(db, other, theirs, offer(of(ai)[2]!)), code('squad_limit', 'buyer.maximum'));
   });
 
@@ -234,6 +235,16 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(rows.every((y, i) => !i || rank(rows[i - 1]!) < rank(y) || (rank(rows[i - 1]!) === rank(y) && sum(rows[i - 1]!) >= sum(y))));
     const top = rows.map(wage).sort((a, b) => a - b)[rows.length >> 1]!;
     assert.deepEqual((await get(`position=ST&limit=100&maxWageCentsMonth=${top}`)).body['players'], rows.filter((y) => wage(y) <= top));
+    // Sem posição: por trecho do nome, sem ligar para acento, ou pelo clube dono. Os números são os mesmos da busca por posição.
+    const bare = (n: string) => n.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(), word = bare(p.name).split(' ').at(-1)!;
+    const named = (await get(`name=${encodeURIComponent(word)}&limit=100`)).body['players'] as { id: string; name: string }[];
+    assert.ok(named.length && named.every((y) => bare(y.name).includes(word)));
+    assert.deepEqual(named.find((y) => y.id === p.id), p);
+    const squad = (await get(`club=${p.club.id}&limit=100`)).body['players'] as { id: string; position: string; club: { id: string } }[];
+    assert.ok(squad.length > 11 && squad.every((y) => y.club.id === p.club.id) && new Set(squad.map((y) => y.position)).size > 3);
+    assert.deepEqual(squad.find((y) => y.id === p.id), p);
+    assert.equal((await get(`club=${mine}`)).body['players'].length, 0);
+    for (const bad of ['', 'maxAge=20', 'name=ab']) assert.equal((await get(bad)).body['code'], 'invalid_request', bad);
     for (const [who, club] of [['rival', mine], ['stranger', mine]] as const) assert.equal((await get('position=ST', who, club)).body['code'], 'forbidden');
     for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=0', 'position=ST&cursor=2_90_1']) assert.equal((await get(q)).status, 400, q);
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/transfers`, { token: tokens.stranger })).body['code'], 'forbidden');
