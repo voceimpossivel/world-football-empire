@@ -85,19 +85,20 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
     <Dialog title={t('transfers.proposeFor', { player: target.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
-        {target.refuses && <Notice kind="info"><p>{t(`transfers.athlete.${target.refuses}`)}</p></Notice>}
-        {/* O que o clube tem, antes de digitar: sem isto a pessoa só descobria errando. */}
-        {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t('market.wages')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
-        <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
-        <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
-        {target.guide && feeCents && BigInt(feeCents) * 2n < BigInt(target.guide) && <Notice kind="info"><p>{t('transfers.tooLow')}</p></Notice>}
-        {cash && feeCents && BigInt(feeCents) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
-        {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
-        <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
-        <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
-        <Failure error={error} />
-        {(!feeCents || !wageCentsMonth) && <p className="hint">{t('transfers.needAmounts')}</p>}
-        <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!feeCents || !wageCentsMonth || !!target.refuses}>{t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+        {target.refuses ? <><Notice kind="info"><p>{t(`transfers.athlete.${target.refuses}`)}</p></Notice><div className="actions"><Button onClick={onClose}>{t('app.close')}</Button></div></> : <>
+          {/* O que o clube tem, antes de digitar: sem isto a pessoa só descobria errando. */}
+          {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t('market.wages')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
+          <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
+          <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
+          {target.guide && feeCents && BigInt(feeCents) * 2n < BigInt(target.guide) && <Notice kind="info"><p>{t('transfers.tooLow')}</p></Notice>}
+          {cash && feeCents && BigInt(feeCents) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
+          {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
+          <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
+          <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
+          <Failure error={error} />
+          {(!feeCents || !wageCentsMonth) && <p className="hint">{t('transfers.needAmounts')}</p>}
+          <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!feeCents || !wageCentsMonth}>{t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+        </>}
       </form>
     </Dialog>
   );
