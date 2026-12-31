@@ -95,6 +95,8 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
 }
 
 const BEFORE = 7 * TICKS, AFTER = 4 * TICKS;
+/** O replay que abre sozinho depois do gol é mais curto, e espera a comemoração. */
+const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
 /** Lances que vale a pena rever durante a partida. */
 const MOMENTS = new Set(['goal', 'save', 'woodwork', 'yellow_card', 'red_card']);
 export function LiveView({ match, live, feed }: { match: Match; live: Live; feed: LiveFeed }) {
@@ -115,14 +117,29 @@ export function LiveView({ match, live, feed }: { match: Match; live: Live; feed
     if (arrived.current && (status.tick >= until || feed.track.reach(status.tick) === null)) back();
   }, [until, status, feed, back]);
   const seen = moment !== undefined && feed.track.first <= moment.tick - BEFORE / 2 && status.tick >= moment.tick;
-  const again = () => {
-    if (!viewer || !moment) return;
+  const play = useCallback((tick: number, before: number, after: number) => {
+    if (!viewer) return;
     arrived.current = false;
-    viewer.live = false; viewer.playing = true; viewer.speed = 1; viewer.seek(Math.max(feed.track.first, moment.tick - BEFORE));
-    setUntil(moment.tick + AFTER);
-  };
+    viewer.live = false; viewer.playing = true; viewer.speed = 1; viewer.seek(Math.max(feed.track.first, tick - before));
+    setUntil(tick + after);
+  }, [viewer, feed]);
+  // Gol ao vivo: quando a tela chega nele, a repetição abre sozinha depois da comemoração. Quem entra depois não vê gols velhos.
+  const highlight = live.events.findLast((e) => HIGHLIGHT.has(e.type))?.tick;
+  const played = useRef<number | null>(null);
+  const [due, setDue] = useState<number | null>(null);
+  useEffect(() => {
+    if (highlight === undefined || played.current === highlight || until !== null || live.phase !== 'live') return;
+    if (status.tick < highlight - TICKS || status.tick > highlight + 2 * TICKS || feed.track.first > highlight - AUTO_BEFORE / 2) return;
+    played.current = highlight;
+    setDue(highlight);
+  }, [highlight, status, until, live.phase, feed]);
+  useEffect(() => {
+    if (due === null) return;
+    const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
+    return () => clearTimeout(id);
+  }, [due, viewer, play]);
   return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} controls={
-    until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={again}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
+    until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }
 

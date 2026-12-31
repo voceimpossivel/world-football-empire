@@ -1355,6 +1355,8 @@ export const ptBR = {
   'fixtures.replay': 'jogo extra',
   'live.soon': '{home} x {away} começa às {at}.',
   'live.speed': 'O tempo da partida corre {n} vezes mais rápido que o relógio.',
+  'live.finish': 'Terminar agora',
+  'live.finishSure': 'Confirmar fim',
   'live.close': 'Fechar',
   'live.bar.swap': 'Substituir jogador',
   'live.bar.tactics': 'Mudar a tática',
