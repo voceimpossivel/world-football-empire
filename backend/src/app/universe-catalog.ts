@@ -36,6 +36,7 @@ const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { ins
   'competitions.regulation.body': 'plain', // regras; clubes e datas ficam na edição
   'infrastructure.show.answer_by': 'plain', // uma data
   'infrastructure.stadium.plan': 'plain', // medidas do desenho
+  'infrastructure.stadium.sectors': 'plain', 'infrastructure.work.sectors': 'plain', // milésimos de lugares por setor
   'competitions.edition.opening': 'plain', // placares por força no torneio, não por id
   'academy.tryout_candidate.draft': 'plain', // nome, nascimento, posição e atributos do garoto
   'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas

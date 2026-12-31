@@ -768,7 +768,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   /* Fechada, a ficha mostra só o atributo pelo qual a lista está ordenada. */
   .squad.stacked tr[data-open='false'] .heat:not([data-sorted]) { display: none; }
   .squad.stacked td:has(> .more-row) { position: relative; }
+  .stacked.fold tr[data-open='false'] .acts { display: none; }
+  .stacked.fold td:has(> .more-row) { position: relative; padding-right: 2.25rem; }
   .more-row { display: grid; place-items: center; position: absolute; right: -.5rem; bottom: -.375rem; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--soft); cursor: pointer; }
+  .fold .more-row { right: 0; }
   .more-row::before { content: ''; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
   .more-row[aria-expanded='true']::before { transform: translateY(25%) rotate(225deg); }
 }

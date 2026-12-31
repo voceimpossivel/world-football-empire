@@ -44,6 +44,27 @@ export async function endCrew(tx: Tx, clubId: string, day: string, termId: strin
 /** Nível de quem trabalhou na função todos os dias do intervalo, por clube. Trocar de pessoa no meio não conta. */
 export async function crewLevels(tx: Tx, universeId: string, job: Job, from: string, to: string): Promise<Map<string, Level>> {
   const { rows } = await tx.query<{ id: string; level: Level }>(`SELECT club_id id, level FROM staff.crew_term WHERE universe_id = $1 AND job = $2 AND period @> daterange($3, $4, '[]') ORDER BY club_id`, [universeId, job, from, to]);
+  const out = new Map(rows.map((r) => [r.id, r.level]));
+  // Clube da IA tem a comissão inteira num nível só, a do último ano decidido. Assumido por uma pessoa, deixa de valer.
+  const ai = await tx.query<{ id: string; level: Level | 0 }>(
+    `SELECT DISTINCT ON (a.club_id) a.club_id id, a.level FROM staff.ai_crew a JOIN clubs.club c ON c.id = a.club_id AND c.control = 'ai'
+     WHERE a.universe_id = $1 AND a.year <= extract(year FROM $2::date) ORDER BY a.club_id, a.year DESC`, [universeId, to]);
+  for (const r of ai.rows) if (r.level) out.set(r.id, r.level);
+  return out;
+}
+/** Clubes da IA que ainda não decidiram a comissão deste ano. */
+export async function aiCrewUndecided(tx: Tx, universeId: string, year: number): Promise<string[]> {
+  return (await tx.query<{ id: string }>(
+    `SELECT c.id FROM clubs.club c WHERE c.universe_id = $1 AND c.control = 'ai' AND NOT EXISTS (SELECT 1 FROM staff.ai_crew a WHERE a.club_id = c.id AND a.year = $2) ORDER BY c.id`, [universeId, year])).rows.map((r) => r.id);
+}
+export async function decideAiCrew(tx: Tx, universeId: string, year: number, levels: ReadonlyMap<string, Level | 0>) {
+  await tx.query('INSERT INTO staff.ai_crew (universe_id, club_id, year, level) SELECT $1, x.club, $2, x.level FROM unnest($3::bigint[], $4::smallint[]) x (club, level)',
+    [universeId, year, [...levels.keys()], [...levels.values()]]);
+}
+/** Nível da comissão que cada clube da IA paga neste ano. */
+export async function aiCrewOf(tx: Tx, universeId: string, year: number): Promise<Map<string, Level>> {
+  const { rows } = await tx.query<{ id: string; level: Level }>(
+    `SELECT a.club_id id, a.level FROM staff.ai_crew a JOIN clubs.club c ON c.id = a.club_id AND c.control = 'ai' WHERE a.universe_id = $1 AND a.year = $2 AND a.level > 0`, [universeId, year]);
   return new Map(rows.map((r) => [r.id, r.level]));
 }
 /** O que cada clube deve pela comissão do mês: inteiro para quem valeu ao menos um dia dele. */

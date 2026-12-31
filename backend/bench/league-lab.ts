@@ -1,4 +1,4 @@
-// O campeonato real sai com placares de futebol? Precisa de WFE_MATCH_RUNNER e WFE_TEST_DATABASE_URL: node bench/league-lab.ts [--seed=7] [--rounds=1] [--sample=250] [--league='Premier League'] [--surface=synthetic]
+// O campeonato real sai com placares de futebol? Precisa de WFE_MATCH_RUNNER e WFE_TEST_DATABASE_URL: node bench/league-lab.ts [--seed=7] [--rounds=1] [--sample=250] [--league='Premier League'] [--surface=synthetic|wet_grass]
 // Turno e returno da ${league} com os elencos reais, todos descansados e com moral normal: gols, goleadas, tabela e quanto a força explica os pontos.
 import { cpus } from 'node:os';
 import type { TestContext } from 'node:test';
@@ -9,7 +9,7 @@ import { candidates, FORMATION_SLOTS, rating, toEngine } from '../src/app/world/
 import { simulate, type EngineInput } from '../src/modules/engine/contract.ts';
 
 const opt = (k: string, d: number): number => Number(process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d);
-const seed = opt('seed', 7), rounds = opt('rounds', 1), parallel = opt('parallel', cpus().length), sample = opt('sample', 1e9), day = '2027-02-01', surface = process.argv.includes('--surface=synthetic') ? 'synthetic' : 'dry_grass';
+const seed = opt('seed', 7), rounds = opt('rounds', 1), parallel = opt('parallel', cpus().length), sample = opt('sample', 1e9), day = '2027-02-01', surface = (process.argv.find((a) => a.startsWith('--surface='))?.slice(10) ?? 'dry_grass') as 'dry_grass' | 'wet_grass' | 'synthetic';
 const league = process.argv.find((a) => a.startsWith('--league='))?.slice(9) ?? 'Série A do Brasil';
 const cleanups: (() => unknown)[] = [], ctx = { after: (f: () => unknown) => { cleanups.unshift(f); } } as unknown as TestContext;
 try {

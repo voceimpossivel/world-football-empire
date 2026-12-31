@@ -10,8 +10,8 @@ export type Source =
   /** Inscritos por este caminho. A fase espera até o grupo de inscritos estar completo. */
   | { pool: string }
   | { stage: string; take: 'winners' | 'losers' }
-  /** Colocações de todos os grupos, inclusive. best: só os n melhores entre os grupos. */
-  | { stage: string; from: number; to: number; best?: number; /** Quem entrou por este caminho não conta na colocação: a equipe B não sobe, e a vaga passa ao seguinte. */ except?: string }
+  /** Colocações de todos os grupos, inclusive. best: só os n melhores entre os grupos. after: pula os primeiros desses, que entram em outra fase. */
+  | { stage: string; from: number; to: number; best?: number; after?: number; /** Quem entrou por este caminho não conta na colocação: a equipe B não sobe, e a vaga passa ao seguinte. */ except?: string }
   /** Os n de pior campanha entre essas colocações, qualquer que seja o grupo. */
   | { stage: string; from: number; to: number; worst: number }
   /** Os n melhores entre os que ficaram nesta colocação em cada uma destas fases de um grupo só. against: só contam os jogos contra os primeiros do grupo, para igualar grupos de tamanhos diferentes. */
@@ -63,8 +63,9 @@ export interface KnockoutStage {
    * zones: quem vem de um grupo contra quem vem do outro, por sorteio, com o melhor de cada lado em metades opostas da chave.
    * bracket: vencedores vizinhos da fase anterior. national: só entre clubes do mesmo país. inside: dentro do grupo de origem, melhor contra pior.
    */
-  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published' | 'numbered' | 'zones';
+  pairing: 'open' | 'seeded' | 'ranked' | 'fixed' | 'bracket' | 'duos' | 'national' | 'inside' | 'published' | 'numbered' | 'zones' | 'crossed';
   /**
+   * Com `crossed`: a mesma faixa de dois grupos, o melhor de um contra o pior do outro, e assim por diante.
    * Com `published`: cada confronto pela colocação e pela letra do grupo, na ordem de `from` ('1A', '2C'). '3' é um dos melhores terceiros: a letra dele
    * sai de `thirds`, que diz, para cada conjunto de grupos com terceiro classificado, de que grupo vem o adversário de cada '3', na ordem dos confrontos.
    */
@@ -221,7 +222,7 @@ export function sourceSize(reg: Regulation, size: ReadonlyMap<string, number>, s
   if (from.kind !== 'groups' || s.from < 1 || s.to < s.from || s.to > n / tablesOf(from)) return fail(`colocação inválida em ${s.stage}`);
   if ('except' in s && s.except !== undefined && !(s.except in reg.pools && s.to <= n / tablesOf(from) - reg.pools[s.except]!)) return fail(`caminho ${s.except} não pode ficar de fora em ${s.stage}`);
   const all = (s.to - s.from + 1) * tablesOf(from), cut = 'worst' in s ? s.worst : s.best;
-  return cut === undefined ? all : cut <= all ? cut : fail(`vagas demais em ${s.stage}`);
+  return cut === undefined ? all : cut + ('after' in s ? s.after ?? 0 : 0) <= all ? cut : fail(`vagas demais em ${s.stage}`);
 }
 
 /** O que uma faixa de colocações dá, inclusive. */
@@ -302,6 +303,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
       || s.played.some(([h, a, x, y]) => h === a || blockOf(h, n / s.groups) !== blockOf(a, n / s.groups) || [h, a].some((t) => !Number.isInteger(t) || t < 1 || t > n) || [x, y].some((g) => !Number.isInteger(g) || g < 0)))) fail(`placares inválidos em ${s.key}`);
     if (s.kind === 'groups' && s.legs > 2 && (s.meet || s.like || s.rounds)) fail(`turnos demais em ${s.key}`);
     if (s.kind === 'knockout' && s.pairing === 'inside' && !(s.from.length === 1 && 'stage' in s.from[0]! && 'from' in s.from[0] && (s.from[0].to - s.from[0].from) % 2 === 1)) fail(`${s.key} não vem de grupos inteiros`);
+    if (s.kind === 'knockout' && s.pairing === 'crossed') { const [x] = s.from, g = x && 'from' in x && 'stage' in x && !('best' in x) && !('worst' in x) ? reg.stages.find((y) => y.key === x.stage) : undefined; if (s.from.length !== 1 || g?.kind !== 'groups' || g.groups !== 2) fail(`${s.key} não vem de dois grupos`); }
     if (s.kind === 'knockout' && !['merit', 'penalties'].includes(s.tie.at(-1) ?? '')) fail(`${s.key} pode terminar empatada`);
     if (g?.until?.stage === s.key && (g.until.round ?? 1) > datesOf(s, n)) fail('o prazo de inscrição passa do fim da fase');
     size.set(s.key, n);
@@ -492,7 +494,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
     const rows = st.groups.flatMap((g) => (skip === undefined ? g : g.filter((r) => who.get(r.teamId)!.pool !== skip)).slice(s.from - 1, s.to).map((r) => r.teamId));
     // O pior no geral não olha a colocação: um quinto lugar pode ter campanha pior que o sexto do outro grupo.
     if ('worst' in s) return rows.sort((a, b) => { const [x, y] = [merit.get(a)!, merit.get(b)!]; for (let i = 2; i < x.length; i++) if (x[i] !== y[i]) return y[i]! - x[i]!; return 0; }).slice(0, s.worst);
-    return s.best === undefined ? rows : rows.sort(better).slice(0, s.best);
+    return s.best === undefined ? rows : rows.sort(better).slice(s.after ?? 0, (s.after ?? 0) + s.best);
   };
 
   const decide = (): void => {
@@ -541,7 +543,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
         }
         for (const members of stage.groups === 1 ? [teams] : circles([...opening.played, ...opening.rounds.flat()]).map((l) => l.map(team))) {
           const own = new Set(members);
-          st.groups.push(rank(members.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores.filter((x) => own.has(x.homeTeamId)), stage.table, seed, docked));
+          st.groups.push(rank(members.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), scores.filter((x) => own.has(x.homeTeamId)), stage.table, seed, new Map([...docked].filter(([t]) => own.has(t)))));
         }
         scoresOf.set(stage.key, scores);
       } else if (stage.meet) {
@@ -584,6 +586,7 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
         : stage.pairing === 'ranked' ? ranked.slice(0, half).map((t, i) => [t, ranked[ranked.length - 1 - i]!])
         : stage.pairing === 'published' ? published(stage, teams, state, reg.name)
         : stage.pairing === 'zones' ? zones(ranked, (t) => groupOf.get(t), (l, k) => shuffle(l, hash64(seed, LABEL.pairs, k)), `${reg.name}: ${stage.key}`)
+        : stage.pairing === 'crossed' ? teams.slice(0, half).map((t, i) => [t, teams[teams.length - 1 - i]!])
         : stage.pairing === 'numbered' ? stage.seats!.map(([a, b]) => [teams[a - 1]!, teams[b - 1]!])
         : stage.pairing === 'inside' ? inside(teams, state.get((stage.from[0] as { stage: string }).stage)!)
         : stage.pairing === 'bracket' ? Array.from({ length: half }, (_, i) => [teams[2 * i]!, teams[2 * i + 1]!])

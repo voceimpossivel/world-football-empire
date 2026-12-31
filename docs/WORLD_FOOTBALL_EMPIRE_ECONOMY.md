@@ -507,3 +507,6 @@ Semente 1, com as contas de cada clube gravadas no fim de cada mês (`bench/seas
 
 No futebol de verdade, o rebaixado com dívida também sofre, e algumas ligas pagam uma ajuda de queda (a Inglaterra, por exemplo). Essa ajuda não existe no jogo. Nenhuma regra foi mudada por causa desta medida.
 
+## Premiação real das competições
+
+Oito competições pagam os valores anunciados por fase, vitória e título, numa escala do jogo: [dados-reais/premiacao.md](dados-reais/premiacao.md). As demais seguem a conta por fração da receita.
