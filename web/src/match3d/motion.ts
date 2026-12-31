@@ -526,8 +526,13 @@ export class Motion {
           for (const n of ['hips', 'waist', 'spine', 'chest']) this.#set(n, [0, 0, 0, 1], w);
           const deep = smooth(0.55, 1, low); this.hips[1]! -= (0.17 * low + 0.24 * deep) * w; this.hips[2]! -= 0.12 * low * w;
           for (const n of ['hips', 'waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.32 * low * w);
+          // Bola em cima dele, da cintura ao peito: afunda e curva o corpo por cima dela para encaixar, em vez de esperar em pé.
+          const belly = (1 - low) * clamp((1.75 - z) / 0.5, 0, 1), curl = belly * w * (0.6 + 0.4 * smooth(0, 0.18, a.at));
+          this.hips[1]! -= 0.2 * curl; this.hips[2]! -= 0.1 * curl;
+          for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.16 * curl);
+          this.#lift(this.#neck, 0.18 * curl);
           // Pés embaixo do corpo, um pouco separados: sem isso ele parecia sentado no ar.
-          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * 0.13, feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 + 0.1 * deep : -0.05 - 0.3 * deep)], w, undefined, [0, 0, 1]);
+          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * (0.13 + 0.11 * belly), feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 + 0.1 * deep : -0.05 - 0.3 * deep)], w, undefined, [0, 0, 1]);
           const { ats: was, turns } = this.#stand(), chest = turns[this.#at('chest')]!, up = z - was[this.#at('armL')]![1], reach = 0.5, ahead = Math.sqrt(Math.max(0.05, reach * reach - Math.min(reach * reach, up * up))), [, dy, dz] = rotate([-chest[0], -chest[1], -chest[2], chest[3]], [0, clamp(up, -reach, reach), ahead]) as V3;
           for (const n of ['L', 'R'] as const) this.#arm(n, [0.1, dy / reach - 0.25, dz / reach], [-0.42, dy / reach + 0.25, dz / reach], w);
           const { ats } = this.#stand(), glove = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3;
