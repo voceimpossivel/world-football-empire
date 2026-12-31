@@ -490,6 +490,12 @@
           }
         ]
       },
+      "stoppedFor": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "resumesOn": {
         "anyOf": [
           {
@@ -521,6 +527,7 @@
       "invite",
       "matchToday",
       "nextMatchOn",
+      "stoppedFor",
       "resumesOn"
     ],
     "additionalProperties": false

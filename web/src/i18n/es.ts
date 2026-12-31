@@ -2748,6 +2748,7 @@ export const es: Messages = {
   'worlds.arrivedRead': 'Ya lo leí',
   'worlds.summary': 'Resumir los partidos sin personas',
   'worlds.summaryHint': 'El tiempo avanza mucho más rápido; tus partidos se siguen jugando completos. Vale solo para este mundo y no se cambia después.',
+  'worlds.stoppedFor': 'El avance se detuvo porque surgió un asunto que {names} debe decidir. Pídanlo de nuevo para seguir.',
   'worlds.seasonOver': 'La temporada de tu club terminó. La próxima empieza el {day}.',
   'worlds.toPreseason': 'Ir a la pretemporada',
   'preseason.title': 'Antes de ir hasta el {day}',

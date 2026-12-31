@@ -50,6 +50,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     // O meu jogo no ar: é o botão do andamento. O acabado já está na tela inicial.
     liveMatchId: own?.live ? own.id : null,
     arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
+    stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.
     resumesOn: mine && !days.matchToday && !days.nextMatchOn ? await seasonResumesOn(tx, w.universeId, mine.club, u.currentDay) : null,

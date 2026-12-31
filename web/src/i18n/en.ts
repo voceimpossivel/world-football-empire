@@ -2748,6 +2748,7 @@ export const en: Messages = {
   'worlds.arrivedRead': 'Got it',
   'worlds.summary': 'Summarise matches without people',
   'worlds.summaryHint': 'Time moves much faster; your own matches are still played in full. This applies to this world only and cannot be changed later.',
+  'worlds.stoppedFor': 'The advance stopped because something came up for {names} to decide. Ask again to carry on.',
   'worlds.seasonOver': "Your club's season is over. The next one starts on {day}.",
   'worlds.toPreseason': 'Skip to pre-season',
   'preseason.title': 'Before skipping to {day}',
