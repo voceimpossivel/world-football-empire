@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
 import {
-  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, CEILING_GAIN, ceilingGainAt, investmentAt, investmentOf, markSigned, movePlayer, TRYOUT_REACH, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutReach, type TryoutDraft, type TryoutFocus,
+  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, CEILING_GAIN, ceilingGainAt, investmentAt, investmentOf, investmentHistory, scoutedOf, markSigned, movePlayer, TRYOUT_REACH, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutReach, type TryoutDraft, type TryoutFocus,
   seenPotential,
 } from '../modules/academy/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
@@ -109,17 +109,17 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
   const levels = (of: Category, position?: Position): number[] => rows.filter((r) => r.category === of && (!position || r.position === position)).map((r) => levelOf(r, r.position)).sort((a, b) => b - a);
   const typical = (of: Category): number => tenth(middle(rows.filter((r) => r.category === of).map((r) => shown(r, r.position))));
   const first = middle(levels('men_first')), u20 = middle(levels('men_u20')), { level, next } = await investmentOf(tx, clubId, day), costs = await academyCosts(tx, c.universeId, clubId, day), ground = await groundOf(tx, clubId, day);
-  const academy = await academyState(tx, c.universeId, clubId, day);
+  const academy = await academyState(tx, c.universeId, clubId, day), history = await investmentHistory(tx, clubId, day), scouted = await scoutedOf(tx, clubId);
   return {
     ...academy, friendlies, currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
-    investment: { level, next, ceilingMost: CEILING_GAIN.most, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError, ceilingPerYear: ceilingGainAt(i.level) })) },
+    investment: { level, next, history, ceilingMost: CEILING_GAIN.most, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError, ceilingPerYear: ceilingGainAt(i.level) })) },
     ground: ground && { ...ground, growth: groundGrowth(ground.pitches), next: ground.pitches >= GROUND.most ? null : { growth: groundGrowth(ground.pitches + 1), costCents: String(pitchPrice(costs)), days: GROUND.days } },
     teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: squadMax(t.category, 'human'), level: typical(t.category), played: t.played })),
     players: young.map((r) => {
       const now = levelOf(r, r.position), seen = shown(r, r.position), growth = r.before && seen - shown(r.before, r.position), base = r.category !== 'men_first', until = base ? yearOf(r.birthDate) + MAX_AGE[r.category] : null;
       const played = teams.find((t) => t.id === r.teamId)?.played ?? 0, hurt = injured.has(r.id), same = levels('men_first', r.position);
       return {
-        player: { id: r.id, name: r.name, position: r.position, age: r.age, birthDate: r.birthDate }, teamId: r.teamId, category: r.category, level: tenth(seen), growth: growth === null ? null : tenth(growth),
+        player: { id: r.id, name: r.name, position: r.position, age: r.age, birthDate: r.birthDate }, teamId: r.teamId, category: r.category, scoutedOn: scouted.get(r.id) ?? null, level: tenth(seen), growth: growth === null ? null : tenth(growth),
         estimate: r.low === null ? null : { ...seenPotential({ low: r.low, high: r.high! }, seen), confidence: Math.round(r.confidence! * 1000) / 1000, estimatedOn: r.estimatedOn! },
         season: { matches: r.matches, minutes: r.minutes, first: { matches: r.firstMatches, minutes: r.firstMinutes } },
         lastDayInCategory: until === null ? null : `${until}-12-31`, contractEndsOn: r.endsOn, condition: condition.get(r.id) ?? null, injured: hurt,

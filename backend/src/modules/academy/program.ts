@@ -39,6 +39,16 @@ export async function investmentOf(db: Db | Tx, clubId: string, day: string): Pr
   const level = rows.find((r) => r.startsOn <= day)?.level ?? USUAL_LEVEL, next = rows.find((r) => r.startsOn > day);
   return { level, next: next && next.level !== level ? next : null };
 }
+/** Os níveis que o clube já pagou, do mais antigo ao atual, cada um com o mês em que começou. */
+export async function investmentHistory(db: Db | Tx, clubId: string, day: string): Promise<{ level: number; startsOn: string }[]> {
+  return (await db.query<{ level: number; startsOn: string }>(`SELECT level, starts_on::text "startsOn" FROM academy.investment WHERE club_id = $1 AND starts_on <= $2::date ORDER BY starts_on`, [clubId, day])).rows;
+}
+/** Quem entrou no clube por uma peneira, e em que dia assinou. */
+export async function scoutedOf(db: Db | Tx, clubId: string): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ player: string; day: string }>(
+    `SELECT c.player_id player, c.signed_on::text "day" FROM academy.tryout_candidate c JOIN academy.tryout t ON t.id = c.tryout_id WHERE t.club_id = $1 AND c.player_id IS NOT NULL`, [clubId]);
+  return new Map(rows.map((r) => [r.player, r.day]));
+}
 export async function setInvestment(tx: Tx, p: { universeId: string; clubId: string; startsOn: string; level: number }): Promise<void> {
   await tx.query(`INSERT INTO academy.investment (universe_id, club_id, starts_on, level) VALUES ($1,$2,$3,$4) ON CONFLICT (club_id, starts_on) DO UPDATE SET level = excluded.level`,
     [p.universeId, p.clubId, p.startsOn, p.level]);
