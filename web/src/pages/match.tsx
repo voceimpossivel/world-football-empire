@@ -168,6 +168,20 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
+  // No mundo solo o intervalo para o relógio até a pessoa seguir; o servidor o solta sozinho em dois minutos.
+  const halt = finishable && call?.side === null ? callKey(call) : null, halted = useRef<string | null>(null), clockwork = useAction();
+  const pace = (times: number) => void clockwork.run((send) => send('setMatchSpeed', { params: { matchId: match.id }, body: { times: times as 0 | 1 | 2 | 4 } }));
+  useEffect(() => {
+    if (!halt || halted.current === halt) return;
+    halted.current = halt;
+    pace(0);
+  }, [halt]);
+  const go = (key: string) => {
+    setDone(new Set([...done, key]));
+    if (halted.current !== key) return;
+    halted.current = null;
+    pace(live.times);
+  };
   const end = () => { if (!sure) { setSure(true); return; } void finish.run(async (call) => { await call('finishMatch', { params: { matchId: match.id } }); reload(); window.scrollTo(0, 0); }); };
   const finisher = (place: string, label: 'live.finish' | 'live.bar.finish') => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : label)}</Button>;
   return (
@@ -180,7 +194,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
-      {(call || spent) && <CoachCall match={match} events={live.events} stats={live.stats} event={call} mine={mine} close={() => setDone(new Set([...done, call ? callKey(call) : 'tired']))} open={open} />}
+      {(call || spent) && <CoachCall match={match} events={live.events} stats={live.stats} event={call} mine={mine} close={() => (call ? go(callKey(call)) : setDone(new Set([...done, 'tired'])))} stopped={halt !== null && !clockwork.error} open={open} />}
       {ordering && (
         <div className="live-orders" data-open={sheet ?? undefined}>
           <Button kind="quiet" className="close" onClick={() => open(null)}>{t('live.close')}</Button>

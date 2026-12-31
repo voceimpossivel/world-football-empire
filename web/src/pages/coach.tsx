@@ -16,7 +16,7 @@ const NUMBERS = ['shot', 'corner', 'foul', 'yellow_card'] as const;
  * O jogo não para: o cartão fica até a pessoa seguir, e as decisões abrem as mesmas ordens da barra.
  */
 /** event nulo: o aviso é de atletas sem fôlego. */
-export function CoachCall({ match, events, stats, event, mine, close, open }: { match: Match; events: Live['events']; stats: Live['stats']; event: Live['events'][number] | null; mine: readonly Side[]; close: () => void; open: (sheet: 'swap' | 'tactics') => void }) {
+export function CoachCall({ match, events, stats, event, mine, stopped, close, open }: { match: Match; events: Live['events']; stats: Live['stats']; event: Live['events'][number] | null; mine: readonly Side[]; /** O relógio está parado à espera de quem decide. */ stopped: boolean; close: () => void; open: (sheet: 'swap' | 'tactics') => void }) {
   const { i18n: { t, ...i18n } } = useUi();
   const decide = (sheet: 'swap' | 'tactics') => { close(); open(sheet); };
   const name = (side: Side, i: number) => shirtName(match[side].lineup.find((p) => p.rosterIndex === i)?.name ?? String(i), 18);
@@ -41,6 +41,7 @@ export function CoachCall({ match, events, stats, event, mine, close, open }: { 
             <thead><tr><th scope="col">{match.home.shortName}</th><th className="num">{score.home}–{score.away}</th><th scope="col">{match.away.shortName}</th></tr></thead>
             <tbody>{share !== null && <tr><td className="num">{share}%</td><th scope="row">{t('coach.possession')}</th><td className="num">{100 - share}%</td></tr>}{NUMBERS.map((type) => { const r = numbers.find((n) => n.type === type); return <tr key={type}><td className="num">{r?.home ?? 0}</td><th scope="row">{t(`match.count.${type}`)}</th><td className="num">{r?.away ?? 0}</td></tr>; })}</tbody>
           </table>
+          {stopped && <p className="hint">{t('coach.stopped')}</p>}
           {tired.length > 0 && <p className="hint">{t('coach.legs', { names: listed(tired.slice(0, 3)) })}</p>}
           {booked.length > 0 && <p className="hint">{t('coach.booked', { names: booked.join(', ') })}</p>}
         </>
