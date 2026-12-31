@@ -7,9 +7,9 @@ import type { Db, Tx } from '../../platform/db.ts';
 export const INVESTMENT = [
   { level: 1, cost: .5, growth: .95, intake: -1, scoutError: 5 },
   { level: 2, cost: 1, growth: 1, intake: 0, scoutError: 4 },
-  { level: 3, cost: 1.5, growth: 1.03, intake: .7, scoutError: 3.3 },
-  { level: 4, cost: 2.2, growth: 1.06, intake: 1.3, scoutError: 2.7 },
-  { level: 5, cost: 3, growth: 1.08, intake: 1.8, scoutError: 2.3 },
+  { level: 3, cost: 1.15, growth: 1.03, intake: .7, scoutError: 3.3 },
+  { level: 4, cost: 1.3, growth: 1.06, intake: 1.3, scoutError: 2.7 },
+  { level: 5, cost: 1.5, growth: 1.08, intake: 1.8, scoutError: 2.3 },
 ] as const;
 /** Pontos de teto que um ano na base do clube acrescenta, por nível de investimento, e o máximo que um atleta junta. Valores supostos. */
 export const CEILING_GAIN = { perYear: [0, 0, 0.6, 1.2, 1.8], most: 8 } as const;
