@@ -258,8 +258,17 @@ function CloseAcademy({ clubId, reload }: { clubId: string; reload: () => Promis
   );
 }
 
+/** Se cabe: o custo de um ano perto do que há em caixa hoje. */
+function Weight({ clubId, cost }: { clubId: string; cost: string }) {
+  const { i18n } = useUi();
+  const cash = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH).data?.accounts.find((a) => a.code === 'cash')?.balanceCents;
+  if (cash === undefined) return null;
+  const has = Number(cash);
+  return <Notice kind="info"><p>{has > 0 ? i18n.t('academy.openWeight', { cash: i18n.money(cash), share: i18n.percent(Number(cost) / has) }) : i18n.t('academy.openNoCash', { cash: i18n.money(cash) })}</p></Notice>;
+}
+
 /** Clube sem base: em vez de tela vazia, o que custa criar uma e o que ela dá. */
-function Founding({ club }: { club: Club }) {
+function Founding({ club, seesCash }: { club: Club; seesCash: boolean }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const query = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH);
@@ -285,6 +294,7 @@ function Founding({ club }: { club: Club }) {
             <li>{t('academy.getsTryouts')}</li>
             <li>{t('academy.getsCup')}</li>
           </ul>
+          {seesCash && <Weight clubId={club.id} cost={offer.costCentsYear} />}
           {later && <Notice kind="info"><p>{t('academy.openLater', { day: i18n.day(offer.availableOn) })}</p></Notice>}
           {!canInvest && <p className="hint">{t('academy.openNoRight')}</p>}
           <div className="actions"><Button kind="primary" disabled={!canInvest || later} onClick={() => ask(true)}>{t('academy.open')}</Button></div>
@@ -296,6 +306,6 @@ function Founding({ club }: { club: Club }) {
 }
 
 export function AcademySection({ club, mine }: { club: Club; mine: MyClub | undefined }) {
-  if (!club.teams.some((x) => YOUTH.includes(x.category))) return <Founding club={club} />;
+  if (!club.teams.some((x) => YOUTH.includes(x.category))) return <Founding club={club} seesCash={mine?.permissions.includes('finance.view') ?? false} />;
   return <Academy club={club} mine={mine} />;
 }

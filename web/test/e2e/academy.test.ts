@@ -185,6 +185,7 @@ test('clube sem base: a tela oferece criar com o custo do servidor, e fechar sol
   const youths = () => s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u20' AND m.period @> '2027-02-05'::date`, [club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
   await page.goto(`${s.origin}/club/${club}/academy`);
+  await visible(page, /Um ano de base é .* disso\./);
   await page.getByRole('button', { name: 'Criar a base' }).click();
   await dialog.getByRole('button', { name: 'Criar a base' }).click();
   await toast(page).getByText('Base criada.').waitFor();

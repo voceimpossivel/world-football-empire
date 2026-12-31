@@ -2757,6 +2757,8 @@ export const ptBR = {
   'academy.closeBlocked': 'Ainda não dá para fechar: há jogo da base marcado ou atleta emprestado. Tente a partir de {day}.',
   'academy.closeConfirm': 'Os garotos da base são dispensados. Não dá para desfazer.',
   'academy.closed': 'Base fechada.',
+  'academy.openWeight': 'O clube tem {cash} em caixa. Um ano de base é {share} disso.',
+  'academy.openNoCash': 'O clube tem {cash} em caixa: não há dinheiro sobrando para a base.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

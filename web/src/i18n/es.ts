@@ -2758,4 +2758,6 @@ export const es: Messages = {
   'academy.closeBlocked': 'Todavía no se puede cerrar: hay un partido juvenil programado o un jugador cedido. Prueba a partir del {day}.',
   'academy.closeConfirm': 'Los jugadores de la cantera quedan libres. No se puede deshacer.',
   'academy.closed': 'Cantera cerrada.',
+  'academy.openWeight': 'El club tiene {cash} en caja. Un año de cantera es el {share} de eso.',
+  'academy.openNoCash': 'El club tiene {cash} en caja: no sobra dinero para la cantera.',
 };

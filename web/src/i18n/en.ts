@@ -2758,4 +2758,6 @@ export const en: Messages = {
   'academy.closeBlocked': 'It cannot be closed yet: there is a youth match scheduled or a player on loan. Try from {day}.',
   'academy.closeConfirm': 'The academy players are released. This cannot be undone.',
   'academy.closed': 'Academy closed.',
+  'academy.openWeight': 'The club has {cash} in cash. One year of the academy is {share} of it.',
+  'academy.openNoCash': 'The club has {cash} in cash: there is no spare money for an academy.',
 };
