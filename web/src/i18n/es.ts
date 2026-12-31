@@ -3040,4 +3040,7 @@ export const es: Messages = {
   'academy.renewalAsk': 'Renovar: {value} al mes, {n} temporadas',
   'academy.renewTop': 'Renovar a los {n} mejores cuesta {value} al mes.',
   'academy.renewMore': 'Son {value} al mes más de lo que ganan hoy.',
+  'training.assistant': 'Asistente',
+  'training.assistantHint': 'Encendido, cada día da descanso a quien está por debajo del 75% de condición, pone entrenamiento ligero a quien está por debajo del 85% o en riesgo alto de lesión, y devuelve a los recuperados. No cambia lo que elijas para un jugador. Apagarlo deshace lo que decidió.',
+  'training.assistantWhere': 'Lo que hizo aparece en Inicio, en "Desde ayer en la plantilla".',
 };

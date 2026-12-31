@@ -3040,4 +3040,7 @@ export const en: Messages = {
   'academy.renewalAsk': 'Renewal: {value} a month, {n} seasons',
   'academy.renewTop': 'Renewing the best {n} costs {value} a month.',
   'academy.renewMore': 'That is {value} a month more than they earn today.',
+  'training.assistant': 'Assistant',
+  'training.assistantHint': 'When on, each day he rests players below 75% condition, sets light training for those below 85% or at high injury risk, and brings back the recovered. He never overrides your choice for a player. Turning him off undoes his decisions.',
+  'training.assistantWhere': 'What he did shows on Home, under "Since yesterday in the squad".',
 };

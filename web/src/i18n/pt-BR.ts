@@ -3039,6 +3039,9 @@ export const ptBR = {
   'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
   'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
   'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
+  'training.assistant': 'Auxiliar',
+  'training.assistantHint': 'Ligado, a cada dia ele dá descanso a quem está abaixo de 75% de condição, põe em treino leve quem está abaixo de 85% ou em risco alto de lesão, e devolve quem se recuperou. Não mexe no que você escolher para um atleta. Desligar desfaz o que ele decidiu.',
+  'training.assistantWhere': 'O que ele fez aparece no Início, em "Desde ontem no elenco".',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
