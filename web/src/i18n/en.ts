@@ -3152,4 +3152,9 @@ export const en: Messages = {
   'quick.decide': 'Sell, renew or loan',
   'quick.manage': 'Decide on him',
   'quick.lineup': 'Lineup',
+  'sale.column': 'Sale',
+  'sale.none': 'For sale, no open offer.',
+  'sale.waiting': 'Offer of {value} from {club} waiting for your answer until {day}.',
+  'sale.running': 'Offer of {value} from {club} in progress.',
+  'sale.see': 'See the offer',
 };

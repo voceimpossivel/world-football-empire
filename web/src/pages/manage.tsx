@@ -6,6 +6,7 @@ import { Link } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
+import { ForSale } from '../ui/for-sale.tsx';
 import { Button, Failure, Panel } from '../ui/kit.tsx';
 import { Release, Renew } from './contracts.tsx';
 import { Alerts, Care } from './daily.tsx';
@@ -39,7 +40,7 @@ function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: strin
         </>}
       </div>
       <Failure error={listing.error} />
-      {c?.listed && <p className="hint">{t('contracts.listed')}</p>}
+      {c?.listed && <ForSale clubId={clubId} playerId={p.id} />}
       {c && doing === 'renew' && <Renew clubId={clubId} c={c} today={d!.currentDay} reload={done} onClose={close} />}
       {c && c.severanceCents !== null && doing === 'release' && <Release clubId={clubId} c={c} reload={done} onClose={close} />}
     </>

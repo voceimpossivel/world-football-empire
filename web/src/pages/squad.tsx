@@ -1,9 +1,10 @@
+import type { Routes } from '../api/v1.gen.ts';
 import { useEffect, useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { levelOf } from '../app/academy.ts';
-import { useQuery } from '../app/data.ts';
+import { useAction, useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
-import { WORLD_REFRESH } from '../app/me.tsx';
+import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { CalledUp, useCallUps } from './nations.tsx';
 import { Jersey } from '../ui/athlete.tsx';
@@ -12,7 +13,8 @@ import { Morale } from '../ui/morale.tsx';
 import { TeamStats } from './stats.tsx';
 import { Depth } from '../ui/depth.tsx';
 import { Fresh } from '../ui/fresh.tsx';
-import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
+import { ForSale } from '../ui/for-sale.tsx';
+import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap, Failure } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts' | 'stats';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -72,6 +74,13 @@ function Compare({ players }: { players: readonly SquadPlayer[] }) {
   );
 }
 
+type Sold = { data: Routes['getClubContracts']['response']; reload: () => Promise<unknown> };
+function Sales({ clubId, onData }: { clubId: string; onData: (s: Sold) => void }) {
+  const { data, reload } = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH);
+  useEffect(() => { if (data) onData({ data, reload }); }, [data, reload, onData]);
+  return null;
+}
+
 export function SquadSection({ clubId, teamId }: { clubId: string; teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -81,6 +90,13 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   // Jogos e gols vêm das estatísticas; sem elas a coluna fica com traço e o resto da tela segue.
   const played = new Map(useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH).data?.players.map((p) => [p.playerId, p]));
   const [view, setView] = useState<View>('attributes');
+  // Na visão de contratos, a venda se pede na própria linha. Só lê os contratos quem tem cargo para vê-los.
+  const sees = useMe().clubs.find((c) => c.id === clubId)?.permissions.includes('contracts.view');
+  const [contracts, setContracts] = useState<Sold | null>(null), { say } = useUi(), selling = useAction();
+  const sale = new Map(contracts?.data.canManage ? contracts.data.contracts.filter((c) => c.category === 'men_first' && !c.loanedFrom && c.startsOn <= contracts.data.currentDay).map((c) => [c.player.id, c.listed]) : []);
+  const sell = async (playerId: string, name: string, listed: boolean) => {
+    if (await selling.run(async (call) => { await call('listPlayer', { params: { clubId }, body: { playerId, listed } }); await contracts!.reload(); })) say(t(listed ? 'contracts.listedDone' : 'contracts.unlistedDone', { player: name }));
+  };
   const [search, setSearch] = useState('');
   const [position, setPosition] = useState('');
   const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: 'position', down: false });
@@ -106,10 +122,12 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
           </Filters>
           <CalledUp list={away.filter((c) => players.some((p) => p.id === c.playerId))} />
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
+          {sees && view === 'contracts' && <Sales clubId={clubId} onData={setContracts} />}
+          <Failure error={selling.error} />
           {view === 'stats' ? <TeamStats teamId={teamId} shown={new Set(list.map((p) => p.id))} /> : <TableWrap><table className="squad stacked" role="table">
             <thead role="rowgroup"><tr role="row">
               {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('level', t('squad.level'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}<th scope="col" className="num">{t('stats.matches')}</th><th scope="col" className="num">{t('stats.goals')}</th>
-              {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
+              {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th>{sale.size > 0 && <th scope="col">{t('sale.column')}</th>}</>}
             </tr></thead>
             <tbody role="rowgroup">{list.map((p) => (
               <tr key={p.id} role="row" data-open={open.has(p.id)}>
@@ -125,7 +143,10 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-sorted={sort.by === a || undefined} data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
                   <td role="cell" className="num" data-label={t('squad.wage')}>{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
-                  <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td></>}
+                  <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td>
+                  {sale.size > 0 && <td role="cell" className="sale-cell">{sale.has(p.id) && <>
+                    {sale.get(p.id) && <ForSale clubId={clubId} playerId={p.id} />}
+                    <button type="button" className="btn plain" disabled={selling.busy} aria-label={t(sale.get(p.id) ? 'contracts.unlistOne' : 'contracts.listOne', { player: p.name })} onClick={() => void sell(p.id, p.name, !sale.get(p.id))}>{t(sale.get(p.id) ? 'contracts.unlist' : 'contracts.list')}</button></>}</td>}</>}
               </tr>
             ))}</tbody>
           </table></TableWrap>}
