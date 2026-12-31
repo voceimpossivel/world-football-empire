@@ -342,6 +342,8 @@ const table = { position: z.int().positive().nullable(), played: count, points: 
 export const ClubCompetitionsQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** clubId nulo: é uma seleção, e o nome é o do país. */
 const teamLabel = z.strictObject({ teamId: id, clubId: id.nullable(), name: z.string(), shortName: z.string(), colours });
+/** Onde a equipe foi eliminada; nulo se segue viva, foi campeã ou é liga. round nulo: caiu num grupo; by nulo: ninguém em particular, foi a tabela. */
+const cupExit = z.strictObject({ stage: z.string().nullable(), round: z.int().positive().nullable(), by: teamLabel.nullable() }).nullable();
 export const ClubCompetitions = z.strictObject({
   /** As que têm o que mostrar, da mais nova à mais antiga. */
   seasons: z.array(z.string()),
@@ -349,6 +351,7 @@ export const ClubCompetitions = z.strictObject({
     teamId: id, category: z.string(), edition, champion: teamLabel.nullable(), matchesWithoutScore: count, league: z.strictObject(table).nullable(),
     // rounds: total de fases, a final inclusive; round é a última que a equipe alcançou.
     cup: z.strictObject({ round: z.int().positive(), rounds: z.int().positive().nullable(), /** Só em torneio com fases. */ stage: z.string().nullable(), status: z.enum(['alive', 'eliminated', 'champion']) }).nullable(),
+    eliminated: cupExit,
   })),
 });
 /** Só edições encerradas. Pontos de reputação de 1 a 100; parts, em centésimos, só para quem vê as finanças do clube. */
@@ -365,6 +368,9 @@ export const ClubHistory = z.strictObject({
     }).nullable(),
   })),
 });
+const moveOf = <R extends [string, ...string[]]>(reasons: R) => z.array(z.strictObject({
+  playerId: id, name: z.string(), position: z.string(), category: z.string(), reason: z.enum(reasons), otherClub: z.strictObject({ clubId: id, name: z.string() }).nullable(), day,
+}));
 export const SeasonSummaryQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** A temporada da equipe principal: campanha, destaques, premiação, meta e o ano seguinte. */
 export const SeasonSummary = z.strictObject({
@@ -375,8 +381,15 @@ export const SeasonSummary = z.strictObject({
     editionId: id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), tier: z.int().nullable(), state: z.enum(['scheduled', 'running', 'finished']), champion: z.boolean(), teams: count,
     position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(),
     /** Em copa, a última fase de mata-mata que a equipe alcançou. */
-    lastRound: z.int().positive().nullable(), played: count, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count,
+    lastRound: z.int().positive().nullable(), played: count,
+    eliminated: cupExit, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count,
   })),
+  /** Quem saiu e quem chegou, do começo da temporada até hoje, a virada inclusive. */
+  left: moveOf(['contract_end', 'sold', 'released', 'retired', 'loaned', 'loan_end']), arrived: moveOf(['bought', 'free', 'loan', 'loan_return', 'promoted']),
+  /** Subiu ou caiu de divisão; nulo se ficou ou se a liga não acabou. */
+  movement: z.enum(['promoted', 'relegated']).nullable(),
+  /** Torneios continentais do ano seguinte; vazio se não se classificou, nulo se ainda não se sabe. */
+  qualified: z.array(z.string()).nullable(),
   topScorer: z.strictObject({ playerId: id, name: z.string(), total: count }).nullable(), topAssist: z.strictObject({ playerId: id, name: z.string(), total: count }).nullable(),
   /** Nulo para quem não vê as finanças do clube. */
   prizes: z.strictObject({ totalCents: cents, items: z.array(z.strictObject({ day, description: z.string(), cents })) }).nullable(),
