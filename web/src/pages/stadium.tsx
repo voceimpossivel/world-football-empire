@@ -91,7 +91,7 @@ function useShowText(): (s: { kind: Offer['kind']; startsOn: string; nights: num
   return (s) => i18n.t(s.nights > 1 ? 'stadium.show.nights' : 'stadium.show.night', { kind: i18n.t(`stadium.show.${s.kind}`), day: i18n.day(s.startsOn), n: s.nights });
 }
 
-function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers: Offer[]; canManage: boolean; reload: Reload }) {
+function Offers({ clubId, offers, usualCents, synthetic, wornDays, canManage, reload }: { clubId: string; offers: Offer[]; usualCents: string; synthetic: boolean; wornDays: number; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const text = useShowText();
@@ -111,7 +111,9 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
           <li key={o.id}>
             <h3>{text(o)}</h3>
             <p><strong className="num">{i18n.price(o.feeCents)}</strong> {t('stadium.offer.closed', { from: i18n.day(o.closedFrom), to: i18n.day(o.closedTo) })}</p>
-            <p>{o.games.length ? t('stadium.offer.moves', { games: moved(o) }) : t('stadium.offer.free')}</p>
+            {Number(usualCents) > 0 && <p>{t('stadium.offer.worth', { n: i18n.number(Math.max(1, Math.round(Number(o.feeCents) / Number(usualCents)))) })}</p>}
+            <p>{o.games.length ? t('stadium.offer.moves', { games: moved(o) }) : t('stadium.offer.free')}{o.games.length > 0 && ` ${t('stadium.offer.lost', { value: i18n.money(o.lostCents) })}`}</p>
+            <p>{synthetic ? t('stadium.offer.synthetic') : t('stadium.offer.grass', { n: wornDays })}</p>
             <p className="hint">{t('stadium.offer.by', { day: i18n.day(o.answerBy) })}</p>
             {canManage && <div className="actions">
               <Button kind="primary" aria-label={`${t('stadium.offer.accept')}: ${text(o)}`} onClick={() => { clear(); set({ offer: o, accept: true }); }}>{t('stadium.offer.accept')}</Button>
@@ -341,6 +343,23 @@ function Games({ clubId, home, inside, canManage, reload }: { clubId: string; ho
   );
 }
 
+/** Jogos de outros clubes no estádio deste, com o aluguel que cada um deve deixar. */
+function Guests({ guests }: { guests: Inside['guests'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <Panel title={t('stadium.guests')}>
+      <p className="hint">{t('stadium.guestsHint')}</p>
+      <ul className="posts venues">{guests.map((g) => (
+        <li key={`${g.day}${g.club}`}>
+          <div><strong>{g.club} × {g.opponent}</strong><p className="hint">{i18n.weekday(g.day)}</p></div>
+          <p className="num">{t('stadium.guests.rent', { value: i18n.money(g.rentCents) })}</p>
+        </li>
+      ))}</ul>
+    </Panel>
+  );
+}
+
 function Money({ inside, today }: { inside: Inside; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -363,7 +382,8 @@ export function StadiumSection({ clubId }: { clubId: string }) {
       <div className="stack">
         <About home={home} />
         {inside && <Money inside={inside} today={currentDay} />}
-        {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} canManage={canManage} reload={reload} />}
+        {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} usualCents={inside.usual.netCents} synthetic={home.surface === 'synthetic'} wornDays={inside.wornDays} canManage={canManage} reload={reload} />}
+        {inside && home.tenure !== 'tenant' && inside.guests.length > 0 && <Guests guests={inside.guests} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>

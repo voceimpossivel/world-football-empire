@@ -269,7 +269,9 @@ export const ClubStadium = z.strictObject({
     // Outras evoluções; nulo: não há o que melhorar, ou o clube não pode agora. sectors: pode pedir preço de outra divisão dos lugares. drainageFloodPercent: a chance depois da próxima drenagem.
     evolve: z.strictObject({ sectors: z.boolean(), services: evolution.nullable(), drainage: evolution.nullable(), pitch: evolution.nullable(), drainageFloodPercent: z.number().nullable() }),
     nightsPerYear: z.int(), year: z.strictObject({ showsCents: cents, rentalCents: cents, rentCents: cents }),
-    offers: z.array(z.strictObject({ ...showDates, feeCents: cents, answerBy: day, /** Jogos em casa que teriam de ir para outro estádio. */ games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string() })) })),
+    offers: z.array(z.strictObject({ ...showDates, feeCents: cents, answerBy: day, /** Jogos em casa que teriam de ir para outro estádio. */ games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string() })), lostCents: cents })),
+    // Jogos de quem joga aqui de aluguel, com a parte que cabe a este clube. wornDays: dias em que o gramado natural segue gasto depois de um show.
+    guests: z.array(z.strictObject({ day, club: z.string(), opponent: z.string(), rentCents: cents })), wornDays: z.int(),
     // busy: estádios de options tomados por show naquele dia.
     games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
     // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.

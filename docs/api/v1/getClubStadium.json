@@ -1034,6 +1034,10 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "lostCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
                     }
                   },
                   "required": [
@@ -1045,10 +1049,46 @@
                     "closedTo",
                     "feeCents",
                     "answerBy",
-                    "games"
+                    "games",
+                    "lostCents"
                   ],
                   "additionalProperties": false
                 }
+              },
+              "guests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "club": {
+                      "type": "string"
+                    },
+                    "opponent": {
+                      "type": "string"
+                    },
+                    "rentCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    }
+                  },
+                  "required": [
+                    "day",
+                    "club",
+                    "opponent",
+                    "rentCents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "wornDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               },
               "games": {
                 "type": "array",
@@ -1287,6 +1327,8 @@
               "nightsPerYear",
               "year",
               "offers",
+              "guests",
+              "wornDays",
               "games",
               "tickets",
               "usual",

@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { balance, earned, lockAccounts, openAccounts, recoveries } from '../modules/finance/contract.ts';
-import { answerShow, GAMES, setTicketPrices, ticketPricesOf, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
+import { answerShow, GAMES, setTicketPrices, ticketPricesOf, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
 import { isNeutral, type Regulation } from '../modules/competitions/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
@@ -56,6 +56,13 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const net = (reais: number, stadiumId: string): string => String(BigInt(reais) * 100n * BigInt(1000 - rentFor(g, clubId, stadiumId)) / 1000n);
   const usual = attendance(gate), wanted = new Set(asked.values());
   const others = substitutes(g, clubId, me.reputation, () => false), options = [...others.slice(0, OPTIONS), ...others.slice(OPTIONS).filter((o) => wanted.has(o.stadium.id))];
+  // Jogos de outros clubes que moram aqui de aluguel: o que cada um deve deixar, num dia comum dele.
+  const tenants = home.tenure === 'tenant' ? [] : [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.tenure === 'tenant'), keepers = g.keepers.get(stadium.id)?.length || 1;
+  const guests: { day: string; club: string; opponent: string; rentCents: string }[] = [];
+  for (const h of tenants) {
+    const them = clubs.get(h.clubId)!, rent = BigInt(gateMoney({ home: them, awayReputation: them.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 })) * 100n * BigInt(rentFor(g, h.clubId, stadium.id)) / 1000n / BigInt(keepers) / 10_000n * 10_000n;
+    for (const x of await homeGames(tx, h.clubId, c.currentDay, to)) if (!isNeutral(x.regulation, x.stage) && !accepted.some((s) => takes(s, x.day))) guests.push({ day: x.day, club: h.club, opponent: x.opponent, rentCents: String(rent) });
+  }
   const year = c.currentDay.slice(0, 4), sums = await earned(tx, clubId, `${year}-01-01`, ['events', 'stadium_rental', 'rent']);
   const yearGames = (await homeGamesOf(tx, [me]))(clubId), money = await purse(tx, clubId), digging = await closedGrounds(tx, c.universeId), shut = (id: string, day: string): boolean => (digging.get(id) ?? '') >= day;
   const mine = home.tenure === 'owner' && !open, show = <T extends Evolution | null>(p: T) => (p && mine ? { ...offerOf(p, me, yearGames, c.currentDay, money), surface: p.surface, level: p.level } : null);
@@ -73,7 +80,10 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
         drainageFloodPercent: stadium.drainage < STADIUM.drainageLevels ? Math.round(floodRisk(stadium.drainage + 1, stadium.country, stadium.region) * 1000) / 10 : null,
       },
       nightsPerYear: Math.round(ground.nights), year: { showsCents: String(-(sums.get('events') ?? 0n)), rentalCents: String(-(sums.get('stadium_rental') ?? 0n)), rentCents: String(sums.get('rent') ?? 0n) },
-      offers: here.filter((s) => s.answer === null && s.clubId === clubId && s.answerBy >= c.currentDay).map((s) => ({ ...offer(s), feeCents: s.feeCents, answerBy: s.answerBy, games: games.filter((x) => takes(s, x.day)).map((x) => ({ fixtureId: x.fixtureId, day: x.day, opponent: x.opponent })) })),
+      guests: guests.sort((a, b) => a.day.localeCompare(b.day) || a.club.localeCompare(b.club)), wornDays: WORN_DAYS,
+      offers: here.filter((s) => s.answer === null && s.clubId === clubId && s.answerBy >= c.currentDay).map((s) => ({ ...offer(s), feeCents: s.feeCents, answerBy: s.answerBy, games: games.filter((x) => takes(s, x.day)).map((x) => ({ fixtureId: x.fixtureId, day: x.day, opponent: x.opponent })),
+        // O que se deixa de ganhar levando esses jogos: o aluguel de outra casa sobre a renda de um dia comum.
+        lostCents: String(BigInt(net(gateMoney(gate), stadium.id)) * BigInt(STADIUM.rentPermille * games.filter((x) => takes(s, x.day)).length) / 1000n / 10_000n * 10_000n) })),
       games: games.map((x) => ({
         fixtureId: x.fixtureId, day: x.day, opponent: x.opponent, competition: x.competition, neutral: isNeutral(x.regulation, x.stage), blockedByShow: accepted.some((s) => takes(s, x.day)), blockedByWorks: shut(stadium.id, x.day),
         chosen: asked.has(x.fixtureId) ? brief(g.stadiums.get(asked.get(x.fixtureId)!)!) : null,

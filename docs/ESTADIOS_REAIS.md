@@ -19,7 +19,7 @@ Não há foto, escudo nem marca de patrocinador. Quando o texto e a foto diverge
 ## Regras do jogo
 
 - **Casa.** `owner`: o clube é dono. `concession`: outro é dono, o clube administra. Os dois ficam com a renda, pagam a manutenção e recebem propostas de show; quando dois clubes administram o mesmo estádio, dividem. `tenant`: paga 35% da bilheteria de cada jogo e não paga manutenção.
-- **Shows.** As propostas saem no fim de cada mês, conforme a população da cidade e a lotação. Show internacional pede 25 mil lugares e festival, 15 mil. O show fecha o estádio dois dias antes e um dia depois. Clube de pessoa tem 14 dias para responder; a IA responde na hora. A resposta não se desfaz.
+- **Shows.** As propostas saem no fim de cada mês, conforme a população da cidade e a lotação. Show internacional pede 25 mil lugares e festival, 15 mil. O show fecha o estádio dois dias antes e um dia depois. Clube de pessoa tem 14 dias para responder; a IA responde na hora. A resposta não se desfaz. Depois de um show, o gramado natural fica gasto por 10 dias e os jogos disputados ali têm o mesmo risco a mais de lesão do sintético (10%, estimativa sem fonte). A tela mostra em cada proposta quanto ela rende em jogos de bilheteria, quanto custa levar os jogos para outro lugar e o efeito no gramado, e lista os jogos de quem joga ali de aluguel.
 - **Onde se joga.** Decidido na abertura do dia, nesta ordem: campo neutro do regulamento, escolha do mandante, casa. Show ou outro mandante no mesmo dia leva o jogo a um substituto. Clube da IA cuja casa cabe menos de 30% da torcida estimada leva alguns jogos grandes a um estádio maior.
 - **Torcida fora de casa.** Vão 95% na mesma cidade, 80% na mesma região e 60% mais longe.
 

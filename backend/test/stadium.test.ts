@@ -4,6 +4,7 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
+import { hardPitchMatches, WORN_DAYS } from '../src/modules/infrastructure/contract.ts';
 import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
@@ -99,6 +100,7 @@ test('pessoa: responde a show, o jogo muda de estádio, o aluguel sai da bilhete
   const id = await propose(db, mine, game.day), wire = await x.call('GET', `/v1/clubs/${mine}/stadium`, { token });
   assert.equal(wire.status, 200);
   assert.deepEqual((await clubStadium(db, me, mine)).inside!.offers.map((o) => [o.id, o.games[0]?.fixtureId]), [[id, game.fixtureId]]);
+  assert.ok(BigInt((await clubStadium(db, me, mine)).inside!.offers[0]!.lostCents) > 0n, 'a proposta diz o que custa levar o jogo para outro lugar');
 
   // Quem é de fora vê o estádio, mas não o dinheiro nem as propostas, e não responde por ele.
   const other = await x.login('outra'), stranger = (await x.call('GET', '/v1/me', { token: other })).body['id'] as string;
@@ -210,6 +212,15 @@ test('piso: a partida é jogada no piso do estádio em que acontece, e a tela mo
   const { rows } = await db.query<{ stadium: string; match: string; mine: boolean }>(`SELECT s.surface stadium, m.surface match, m.fixture_id = $2 mine FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1`, [u, game.fixtureId]);
   assert.ok(rows.some((r) => r.mine && r.match === 'synthetic') && rows.some((r) => r.match === 'dry_grass'));
   assert.ok(rows.every((r) => (r.stadium === 'synthetic') === (r.match === 'synthetic')));
+  // Grama gasta por um show: o jogo nela também machuca mais, até passarem os dias de recuperação.
+  const grass = (await db.query<{ id: string; stadium: string }>(`SELECT m.id, v.stadium_id stadium FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND s.surface = 'grass' LIMIT 1`, [u, game.day])).rows[0]!;
+  const show = async (daysBefore: number) => {
+    await db.query(`INSERT INTO infrastructure.show (universe_id, stadium_id, kind, starts_on, nights, offered_on, answer_by, fee_cents, answer, answered_on) VALUES ($1, $2, 'national', $3::date - $4::int, 1, '2027-01-01', '2027-01-05', 100, 'accepted', '2027-01-02')`, [u, grass.stadium, game.day, daysBefore]);
+    return (await hardPitchMatches(db, u, game.day)).includes(grass.id);
+  };
+  // Show não se apaga (é registro): primeiro o antigo demais, depois o do último dia que ainda conta.
+  assert.equal(await show(WORN_DAYS + 1), false);
+  assert.equal(await show(WORN_DAYS), true);
 });
 
 test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {

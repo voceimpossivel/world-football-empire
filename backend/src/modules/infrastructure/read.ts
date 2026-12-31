@@ -50,9 +50,13 @@ export async function surfacesOf(db: Db | Tx, fixtureIds: readonly string[]): Pr
 /** Partidas do dia em campo alagado. */
 export const floodedMatches = async (db: Db | Tx, universeId: string, day: string): Promise<string[]> => (await db.query<{ id: string }>(
   `SELECT m.id FROM infrastructure.venue v JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND v.pitch = 'flooded' ORDER BY m.id`, [universeId, day])).rows.map((r) => r.id);
-/** Partidas do dia em grama sintética. */
-export const syntheticMatches = async (db: Db | Tx, universeId: string, day: string): Promise<string[]> => (await db.query<{ id: string }>(
-  `SELECT m.id FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND s.surface = 'synthetic' ORDER BY m.id`, [universeId, day])).rows.map((r) => r.id);
+/** Dias em que o gramado natural segue gasto depois do último dia de um show. */
+export const WORN_DAYS = 10;
+/** Partidas do dia em piso que machuca mais: grama sintética, ou grama natural gasta por um show nos últimos dias. */
+export const hardPitchMatches = async (db: Db | Tx, universeId: string, day: string): Promise<string[]> => (await db.query<{ id: string }>(
+  `SELECT m.id FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id
+   WHERE f.universe_id = $1 AND f.world_day = $2 AND (s.surface = 'synthetic' OR EXISTS (SELECT 1 FROM infrastructure.show x WHERE x.universe_id = f.universe_id AND x.stadium_id = s.id AND x.answer = 'accepted'
+     AND f.world_day > x.starts_on + (x.nights - 1) AND f.world_day <= x.starts_on + (x.nights - 1) + $3::int)) ORDER BY m.id`, [universeId, day, WORN_DAYS])).rows.map((r) => r.id);
 /** Uma proposta ou show pelo id. */
 export const showById = async (db: Db | Tx, universeId: string, id: string): Promise<Show | null> => (await db.query<Show>(`SELECT ${SHOW} FROM infrastructure.show x WHERE x.universe_id = $1 AND x.id = $2`, [universeId, id])).rows[0] ?? null;
 /** Pedidos de pessoas para jogar fora da casa: partida → estádio. */
