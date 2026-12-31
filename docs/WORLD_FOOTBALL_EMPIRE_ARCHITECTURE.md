@@ -64,7 +64,7 @@ Reação (torcida, avisos) usa evento. A imprensa é exceção: é um gancho do 
 
 ## API e erros
 
-- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1.json`. Um teste falha se os dois divergirem. Mudança incompatível cria a v2.
+- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1/`, um arquivo por rota, para dois PRs só conflitarem se mudam a mesma. Um teste falha se os dois divergirem; `WFE_UPDATE_CONTRACT=1` regrava a pasta. Mudança incompatível cria a v2.
 - Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.

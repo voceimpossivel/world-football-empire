@@ -18,7 +18,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 - [x] Limites entre módulos no código e no banco
 - [x] Núcleo de simulação com tempo fixo e replay
 - [x] Primeira medição de custo por tick e tamanho de snapshot
-- [x] Contrato de API versionado (`docs/api/v1.json`) e política de erros
+- [x] Contrato de API versionado (`docs/api/v1/`) e política de erros
 - [x] Integração contínua no GitHub, em Linux e Windows
 - [x] Hash de referência conferido no Windows (MSVC), idêntico ao do Linux
 - [ ] Revisão do dono do projeto
@@ -90,7 +90,7 @@ Atualizado em 29/12/2026. Uma etapa só é concluída pelos nove critérios da s
 | 59 Otimização, segurança e testes | carga medida em uma máquina, revisões internas, alertas | rede e máquina reais, revisão por terceiros; as pendências de SECURITY |
 | 60 Lançamento | nada | tudo |
 
-Rotas em `docs/api/v1.json`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
+Rotas em `docs/api/v1/`; regras em DATABASE, ECONOMY, YOUTH_ACADEMY e SECURITY.
 
 ## Etapa 10
 
@@ -197,6 +197,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: copas sub-20 e sub-17, e liga de base para os clubes da segunda divisão, que não jogavam.
 - 30/12/2026: dia a dia do elenco no servidor (migração 0090): plano individual de treino, papel, conversas, capitão e adaptação.
 - 30/12/2026: gestão da base no servidor: cinco níveis de investimento, peneiras com primeiro contrato e conselho da comissão sobre cada jovem.
+- 30/12/2026: motor 0.12.0 (regras 10): passes pelo alto de 458 para 300 por partida, amarelado se contém (vermelhos de 0,3 para 0,2), menos impedimentos e posse dentro dos três limites.
 - 30/12/2026: motor 0.11.0 (regras 9): marcador batido na corrida pode segurar o rival; faltas de 10 para 24 por jogo e amarelos de 2,6 para 3,6, com a posse dentro dos três limites.
 - 30/12/2026: motor 0.10.0 (regras 8): bola mais colada ao pé, limites de posse em teste automático, gols e finalizações mais espalhados, assistência em perto de 60% dos gols, laterais que sobem, zagueiro que não perde a bola na própria área, menos carrinhos e barreira de até cinco homens.
 - 30/12/2026: motor 0.9.0 (regras 7): corridas à área, escanteio que vira gol, chute de longe, artilheiros menos exagerados, carrinho que desliza, menos vermelhos, favorito e divisões fracas mais perto do real.
@@ -238,6 +239,7 @@ Matriz e plano em [auditoria técnica](WORLD_FOOTBALL_EMPIRE_TECHNICAL_AUDIT.md)
 - 30/12/2026: elencos de Joinville (2026), Crac, Pouso Alegre, Tuna Luso, Cametá, Capital e Sobradinho; 886 atletas reais em 73 clubes das Séries C e D.
 - 30/12/2026: elenco da URT e 23 datas de nascimento; 891 atletas reais em 74 clubes das Séries C e D.
 - 30/12/2026: elencos gaúchos de 2027 (São José-RS novo, Ypiranga trocado, reforços de cinco clubes) e a Juazeirense, mais seis atletas que saíram das Séries A e B; 947 atletas reais em 76 clubes das Séries C e D.
+- 30/12/2026: craque recusa clube bem menor, atleta pode se negar a renovar e clubes disputam quem está no fim do contrato (migração 0110).
 - 29/12/2026: nova geração recalibrada para repor os craques.
 - 29/12/2026: suspensão por cartões, limite de estrangeiros e banco por campeonato (migração 0050).
 - 29/12/2026: o mundo calcula a moral de cada atleta antes do jogo e liga o árbitro de vídeo e o campo neutro conforme o regulamento.

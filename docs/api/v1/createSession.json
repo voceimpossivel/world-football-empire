@@ -1,0 +1,63 @@
+{
+  "method": "POST",
+  "path": "/v1/sessions",
+  "status": 201,
+  "auth": false,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "loginToken": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 8192,
+        "pattern": "^[\\x21-\\x7e]+$"
+      },
+      "device": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[^\\p{Cc}]*$"
+      }
+    },
+    "required": [
+      "loginToken",
+      "device"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "token": {
+        "type": "string"
+      },
+      "userId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "created": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "token",
+      "userId",
+      "created"
+    ],
+    "additionalProperties": false
+  }
+}

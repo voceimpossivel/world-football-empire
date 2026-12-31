@@ -56,10 +56,11 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
     : early.length ? t('worlds.waitingYou', { names: i18n.names(early) })
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
+  const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.dateTime(w.movesAt) }) : null;
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
-      <p className="world-say" role="status">{text}</p>
+      <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {mine && <div className="actions">
         {going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
           : w.matchToday ? <Button kind="primary" busy={busy} onClick={() => say('day')}>{t('worlds.play')}</Button>

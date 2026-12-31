@@ -96,7 +96,7 @@ export async function openMarket(tx: Tx, u: { id: string; day: string; seed: str
 }
 
 /** Situação financeira e opinião dos donos sobre o potencial, só de quem vai decidir hoje. */
-async function study(tx: Tx, m: Market, clubIds: Iterable<string>): Promise<void> {
+export async function study(tx: Tx, m: Market, clubIds: Iterable<string>): Promise<void> {
   const ids = [...new Set(clubIds)].filter((id) => !m.money.has(id));
   if (!ids.length) return;
   for (const [id, h] of await financialHealth(tx, ids)) m.money.set(id, {

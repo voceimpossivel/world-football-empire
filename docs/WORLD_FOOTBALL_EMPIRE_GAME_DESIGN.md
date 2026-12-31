@@ -95,6 +95,8 @@ O servidor já faz esse ciclo sozinho, sem a partida 3D. O jogo do time principa
 
 Treino individual, moral, papel, conversas, capitão, mentor, adaptação, comissão técnica e estatísticas do atleta: regras, números e medidas em [GESTAO_DO_ELENCO.md](GESTAO_DO_ELENCO.md).
 
+Ambição do atleta, recusa em renovar e pré-contrato: regras, números e medidas em [AMBICAO_E_CONTRATOS.md](AMBICAO_E_CONTRATOS.md).
+
 ## Quem decide o quê no clube
 
 | Papel | Pode |
