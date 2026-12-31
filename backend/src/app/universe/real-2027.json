@@ -125,7 +125,7 @@
       {"name": "Lautaro López", "pos": "DM", "country": "ARG", "birth": "2005-03-30", "height": 184, "wikidata": "Q130258634"},
       {"name": "Ronaldo", "pos": "GK", "birth": "1996-08-22", "height": 194},
       {"name": "Kayky", "pos": "W", "birth": "2003-06-11"},
-      {"name": "Sidney", "pos": "DM", "yearGuess": 2006},
+      {"name": "Sidney", "pos": "DM", "birth": "2006-03-12"},
       {"name": "Fredi", "pos": "CB", "yearGuess": 2006},
       {"name": "Wagner Leonardo", "pos": "CB", "birth": "1999-07-23", "height": 183, "wikidata": "Q61995785"}
     ]},
@@ -1003,7 +1003,7 @@
       {"name": "Robinho", "pos": "FW", "birth": "1998-10-20"},
       {"name": "Vitor Leque", "pos": "FW", "birth": "2001-01-19", "height": 174, "wikidata": "Q105176278"},
       {"name": "Gabriel Dias", "pos": "CB", "birth": "1994-05-10", "height": 183, "wikidata": "Q18686237"},
-      {"name": "Lucas Buchecha", "pos": "MF", "yearGuess": 2000},
+      {"name": "Lucas Buchecha", "pos": "MF", "birth": "2000-09-05"},
       {"name": "Marco Antônio", "pos": "AM", "birth": "1997-10-01", "height": 172, "wikidata": "Q53844670"},
       {"name": "Gabriel Santiago", "pos": "W", "birth": "2000-02-05", "wikidata": "Q139666453"},
       {"name": "Robson", "pos": "CB", "birth": "1993-04-06", "wikidata": "Q115549838"},
@@ -1033,7 +1033,7 @@
       {"name": "Braian Aguirre", "pos": "RB", "country": "ARG", "birth": "2000-07-28", "height": 174, "wikidata": "Q101129365"},
       {"name": "Victor Gabriel", "pos": "CB", "birth": "2004-04-28", "height": 185, "wikidata": "Q107598385"},
       {"name": "Lázaro", "pos": "DF", "birth": "2007-09-08"},
-      {"name": "Denis Marfo", "pos": "DF", "country": "GHA", "yearGuess": 2006},
+      {"name": "Denis Marfo", "pos": "DF", "country": "GHA", "birth": "2006-01-28"},
       {"name": "Pedro Kauã", "pos": "DF", "birth": "2006-03-29"},
       {"name": "Luiz Felipe", "pos": "LB", "birth": "2006-05-19"},
       {"name": "Alisson", "pos": "LB", "birth": "2008-07-31"},
@@ -1113,7 +1113,7 @@
       {"name": "Lucas Rian", "pos": "FW", "birth": "2000-06-03", "wikidata": "Q123136894"},
       {"name": "Marco Antônio", "pos": "DM", "birth": "2000-09-24"},
       {"name": "Anderson Jesus", "pos": "CB", "birth": "1995-03-02", "wikidata": "Q105660375"},
-      {"name": "Kleiton Pego", "pos": "FW", "yearGuess": 1999}
+      {"name": "Kleiton Pego", "pos": "FW", "birth": "1999-04-23"}
     ]},
     {"name": "Operário Ferroviário", "short": "OPE", "tier": 2, "city": "Ponta Grossa", "region": "PR", "founded": 1912, "stadium": "Germano Krüger", "capacity": 10632, "reputation": 49, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-25", "players": [
       {"name": "Elias Curzel", "pos": "GK", "birth": "1995-07-12", "height": 186, "wikidata": "Q28051496"},
@@ -1177,10 +1177,10 @@
       {"name": "Igor Inocêncio", "pos": "RB", "birth": "1998-04-20", "height": 185, "wikidata": "Q108006374"},
       {"name": "Kauan Lindes", "pos": "AM", "birth": "2003-11-28", "wikidata": "Q134460105"},
       {"name": "Andre Shinyashiki", "pos": "ST", "birth": "1997-06-11", "height": 175, "wikidata": "Q60736667"},
-      {"name": "Ricardo Silva", "pos": "CB", "yearGuess": 1992, "height": 190},
+      {"name": "Ricardo Silva", "pos": "CB", "birth": "1992-08-13", "height": 190},
       {"name": "Gabriel Mesquita", "pos": "GK", "yearGuess": 1998, "height": 197},
       {"name": "Sávio", "pos": "LB", "birth": "1995-05-26"},
-      {"name": "Renan Henrique", "pos": "FW", "yearGuess": 1997, "height": 184},
+      {"name": "Renan Henrique", "pos": "FW", "birth": "1997-04-05", "height": 184},
       {"name": "Hélio Borges", "pos": "W", "birth": "2000-05-15", "wikidata": "Q107400159"},
       {"name": "João Vitor", "pos": "DM", "birth": "1998-03-31"}
     ]},
