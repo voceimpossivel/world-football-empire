@@ -248,8 +248,8 @@ export async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiat
         return no('insulting_offer');
       }
     }
-    const asked = (await movesOf(tx, [n.id])).filter((x) => x.side === 'seller' && x.kind === 'counter');
-    const a = answerOffer(s, p, fee, asked.length, Number(asked.at(-1)?.feeCents ?? 0));
+    const moves = await movesOf(tx, [n.id]), asked = moves.filter((x) => x.side === 'seller' && x.kind === 'counter'), bids = moves.filter((x) => x.side === 'buyer' && (x.kind === 'offer' || x.kind === 'counter'));
+    const a = answerOffer(s, p, fee, asked.length, Number(asked.at(-1)?.feeCents ?? 0), bids.length < 2 || fee > Number(bids.at(-2)!.feeCents));
     return a.kind === 'accept' ? yes() : a.kind === 'reject' ? no(a.reason) : counter(a.fee);
   }
   const b = buyerOf(m, id), i = appraiser(b)(p, m.clubs.get(n.sellerClubId)!);

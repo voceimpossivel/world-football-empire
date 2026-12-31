@@ -1199,6 +1199,7 @@ export const en: Messages = {
   'transfers.blocked': '{club} will not listen to your offers until {day}.',
   'transfers.blockedByYou': 'You receive no new offers from {club} until {day}.',
   'transfers.shut': 'No offers from {club} for 30 days',
+  'transfers.round': 'Club counter-offer {n} of 3.',
   'transfers.lastWord': 'The club’s final word: pushing below it ends the talks.',
   'transfers.tooLow': 'Far below the guide value: the club may refuse and stop listening to you for 30 days.',
   'transfers.reason.insulting_offer': 'offer far below the value',

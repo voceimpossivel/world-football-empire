@@ -1198,6 +1198,7 @@ export const ptBR = {
   'transfers.blocked': '{club} não ouve propostas suas até {day}.',
   'transfers.blockedByYou': 'Você não recebe propostas novas de {club} até {day}.',
   'transfers.shut': 'Não receber propostas de {club} por 30 dias',
+  'transfers.round': 'Contraproposta {n} de 3 do clube.',
   'transfers.lastWord': 'Última palavra do clube: insistir abaixo disso encerra a conversa.',
   'transfers.tooLow': 'Muito abaixo do valor de referência: o clube pode recusar e não ouvir você por 30 dias.',
   'transfers.reason.insulting_offer': 'oferta muito abaixo do valor',

@@ -385,7 +385,9 @@ export function askingPrice(s: Seller, p: MarketPlayer): number {
   const star = p.level > clubLevel(club.reputation, club.profile) + 8 ? 1.25 : 1;
   const pressure = club.recovering || money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
   const mood = new Rng(`${s.seed}/ask/${s.year}/${club.name}/${p.key}`).range(.9, 1.1);
-  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
+  // Quem não quer ficar sai mais barato, além do desconto do contrato curto.
+  const goes = leaving(s.seed, s.year, p, club) ? .9 : 1;
+  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood * goes);
 }
 export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } | { kind: 'reject'; reason: Reason };
 /** O valor de referência que a busca do mercado mostra a este clube, em centavos. rate: a régua de salários da posição do atleta. */
@@ -394,19 +396,23 @@ export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'nam
   // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
   return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
 }
+/** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
+export const PATIENCE = [1, .94, .9] as const;
 /**
- * countered: quantas contrapropostas o vendedor já fez nesta conversa; asked: o valor da última. A primeira pede o preço dele; a segunda, sua última
- * palavra, cede parte do caminho até a oferta, sem passar de 5% de desconto; depois é sim ou não.
+ * countered: quantas contrapropostas o vendedor já fez nesta conversa; asked: o valor da última; raised: o comprador subiu desde a oferta anterior.
+ * A primeira pede o preço; cada uma das duas seguintes cede menos que a anterior, até a última palavra. A paciência acaba antes com quem não sobe a
+ * oferta ou fica longe demais do que foi pedido.
  */
-export function answerOffer(s: Seller, p: MarketPlayer, fee: number, countered = 0, asked = 0): SaleAnswer {
+export function answerOffer(s: Seller, p: MarketPlayer, fee: number, countered = 0, asked = 0, raised = true): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
   // Ficar sem cobertura na posição só por uma oferta fora do comum, para pagar um acordo de dívida, ou por quem sairia de graça no fim do ano.
   if (p.category === 'men_first' && !s.club.recovering && !leaving(s.seed, s.year, p, s.club) && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
   const no = { kind: 'reject', reason: 'fee_too_low' } as const;
   if (!countered) return fee >= ask ? { kind: 'accept' } : fee < .5 * ask ? no : { kind: 'counter', fee: ask };
-  if (countered > 1) return fee >= .98 * asked ? { kind: 'accept' } : no;
-  if (fee >= .95 * ask) return { kind: 'accept' };
-  return fee < .75 * asked ? no : { kind: 'counter', fee: round(Math.max(.95 * ask, (asked + fee) / 2)) };
+  const floor = PATIENCE[countered];
+  if (floor === undefined) return fee >= .98 * asked ? { kind: 'accept' } : no;
+  if (fee >= floor * ask) return { kind: 'accept' };
+  return !raised || fee < (countered === 1 ? .7 : .8) * asked ? no : { kind: 'counter', fee: Math.min(asked, round(Math.max(floor * ask, (asked + fee) / 2))) };
 }
 
 // ===== atleta =====

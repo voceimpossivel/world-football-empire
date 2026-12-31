@@ -308,12 +308,16 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const first = await countering(sellers.flatMap(from));
     let n = await proposeTransfer(db, user, mine, offer(first.player, { feeCents: first.fee }));
     assert.deepEqual([n.state, n.awaiting, n.feeCents], ['open', 'buyer', String(first.ask)], 'pede o preço dele');
-    // Insistir um pouco abaixo: ele cede parte do caminho, e é a última palavra.
-    n = await answerTransfer(db, user, mine, n.id, { version: 2, action: 'counter', feeCents: String(Math.round(.85 * first.ask / 100_000) * 100_000) });
-    assert.equal(n.state, 'open');
-    const last = Number(n.feeCents);
-    assert.ok(last < first.ask && last >= Math.round(.95 * first.ask / 100_000) * 100_000, `${last} de ${first.ask}`);
-    n = await answerTransfer(db, user, mine, n.id, { version: 4, action: 'counter', feeCents: String(Math.round(.85 * first.ask / 100_000) * 100_000) });
+    // Insistir um pouco abaixo, subindo: ele cede cada vez menos, três vezes, e acabou.
+    const bid = (share: number) => String(Math.round(share * first.ask / 100_000) * 100_000), asked = [first.ask];
+    for (const share of [.86, .87]) {
+      n = await answerTransfer(db, user, mine, n.id, { version: n.version, action: 'counter', feeCents: bid(share) });
+      assert.equal(n.state, 'open');
+      asked.push(Number(n.feeCents));
+    }
+    const [one_, two, three] = asked as [number, number, number];
+    assert.ok(two < one_ && three < two && one_ - two > two - three && three >= .9 * one_ - 100_000, asked.join(' '));
+    n = await answerTransfer(db, user, mine, n.id, { version: n.version, action: 'counter', feeCents: bid(.88) });
     assert.deepEqual([n.state, n.closeReason, n.blockedUntil], ['rejected', 'fee_too_low', null], 'recusa comum não fecha a porta');
     // Um centavo ofende: não há proposta nova por nenhum atleta daquele clube até a porta reabrir.
     const rude = sellers.find((c) => c !== first.player.clubId && from(c).length > 3)!, [p, q] = from(rude);

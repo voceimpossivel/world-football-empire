@@ -126,6 +126,14 @@ function until(m: Market, playerId: string, seasons: number): string {
   return contractEnd(m.year, seasons);
 }
 
+/** O clube do computador ofereceu menos da metade do valor de referência: recusada, a porta se fecha sozinha, como quando é a pessoa que ofende. */
+async function insulting(tx: Tx, m: Market, n: Negotiation): Promise<boolean> {
+  const buyer = m.clubs.get(n.buyerClubId)!, p = m.players.get(n.playerId);
+  if (!p || buyer.control !== 'ai') return false;
+  const rate = wageRate([...m.players.values()].filter((x) => x.position === p.position));
+  return Number(n.feeCents) < MARKET.insult * guideFee(rate, m.seed, m.clubs.get(n.sellerClubId)!, p, m.year);
+}
+
 export interface NewProposal { playerId: string; feeCents: string; wageCentsMonth: string; /** Anos civis de contrato, contando o atual. */ seasons: number; category: Category }
 /** Propõe em nome do clube. Clube da IA responde na hora; clube de pessoa, quando ela quiser ou o prazo vencer. */
 export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, null, async (tx, universeId) => {
@@ -178,7 +186,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
     if (n.awaiting !== side) throw new AppError('not_your_turn');
     if (a.action === 'reject') {
       after = await advance(tx, n, m.day, { kind: 'reject', ...by, reason: 'human_decision' });
-      if (block) await closeDoor(tx, { universeId: m.universeId, sellerClubId: clubId, buyerClubId: n.buyerClubId, negotiationId: n.id, on: m.day, reopensOn: shift(m.day, MARKET.doorDays) });
+      if (block || await insulting(tx, m, n)) await closeDoor(tx, { universeId: m.universeId, sellerClubId: clubId, buyerClubId: n.buyerClubId, negotiationId: n.id, on: m.day, reopensOn: shift(m.day, MARKET.doorDays) });
     }
     else {
       const wrong = side === 'seller' && a.action === 'counter' ? (['wageCentsMonth', 'seasons'] as const).filter((k) => a[k] !== undefined) : [];
