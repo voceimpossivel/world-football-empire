@@ -18,6 +18,11 @@ export async function statusOf(db: Db | Tx, userIds: readonly string[]): Promise
   return new Map(rows.map((r) => [r.user_id, r.status]));
 }
 
+/** Quando cada um deu o último sinal; quem nunca deu não está no mapa. */
+export async function lastSeen(db: Db | Tx, userIds: readonly string[]): Promise<Map<string, Date>> {
+  return new Map((await db.query<{ user_id: string; seen_at: Date }>('SELECT user_id, seen_at FROM multiplayer.presence WHERE user_id = ANY($1)', [userIds])).rows.map((r) => [r.user_id, r.seen_at]));
+}
+
 /** Quais deram sinal dentro do intervalo. */
 export async function seenWithin(db: Db, userIds: readonly string[], interval: string): Promise<Set<string>> {
   return new Set((await db.query<{ user_id: string }>('SELECT user_id FROM multiplayer.presence WHERE user_id = ANY($1) AND seen_at > now() - $2::interval', [userIds, interval])).rows.map((r) => r.user_id));

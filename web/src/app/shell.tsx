@@ -140,8 +140,10 @@ function Frame() {
   const path = usePath();
   const route = matchPath(path);
   // Ao abrir um atleta ou uma partida, o menu continua no clube de onde a pessoa veio.
-  const lastClub = useRef<string | null>(null);
+  const lastClub = useRef<string | null>(localStorage.getItem('wfe.lastClub'));
   if (route.page === 'club' && clubs.some((c) => c.id === route.clubId)) lastClub.current = route.clubId;
+  // Guardado no aparelho: quem tem clube em dois mundos volta ao último, mesmo depois de recarregar.
+  useEffect(() => { if (lastClub.current) localStorage.setItem('wfe.lastClub', lastClub.current); });
   const open = clubs.find((c) => c.id === lastClub.current) ?? clubs[0];
   const item = (d: Destination, on = d.to === path, extra: ReactNode = null) => <li key={d.to}><Link to={d.to} aria-current={on ? 'page' : undefined}><Icon name={d.icon} />{d.label}{extra}</Link></li>;
   const [status, setStatus] = useState<'online' | 'busy'>('online');

@@ -117,7 +117,9 @@ test('login: códigos do provedor nos dois formatos e configuração', async () 
 test('link do e-mail: só a troca de senha usa o token', () => {
   assert.equal(readEmailReturn(''), null);
   assert.deepEqual(readEmailReturn('#access_token=t&type=recovery'), { kind: 'reset', token: 't' });
-  assert.deepEqual(readEmailReturn('#access_token=t&type=signup'), { kind: 'confirmed' });
+  assert.deepEqual(readEmailReturn('#access_token=t&type=signup'), { kind: 'confirmed', token: 't', email: null });
+  const signed = `a.${Buffer.from(JSON.stringify({ email: 'Ana@x.br' })).toString('base64url')}.c`;
+  assert.deepEqual(readEmailReturn(`#access_token=${signed}&type=signup`), { kind: 'confirmed', token: signed, email: 'Ana@x.br' });
   assert.deepEqual(readEmailReturn('#error=access_denied&error_code=otp_expired'), { kind: 'expired' });
 });
 

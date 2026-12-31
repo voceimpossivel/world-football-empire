@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pledgeSays } from './dressing-room.tsx';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
@@ -148,13 +149,28 @@ export function LoanAsks({ club }: { club: DashClub }) {
 export function useRoomAsks(clubId: string): number {
   const d = useQuery('getDressingRoom', { params: { clubId } }, WORLD_REFRESH).data;
   if (!d || (!d.canManage && !d.canLead)) return 0;
-  return (d.canManage ? d.raises.filter((r) => r.answerUntil).length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;
+  return (d.canManage ? d.raises.filter((r) => r.answerUntil && r.reason !== 'loyal').length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;
 }
 
 /** O vestiário pede resposta com prazo, e o quadro fica no dia a dia do elenco: este aviso diz quantos são e leva até lá. */
 export function RoomAsks({ club }: { club: DashClub }) {
   const { i18n: { t } } = useUi(), n = useRoomAsks(club.id);
   return n ? <Notice kind="info"><p>{t('dash.room', { club: club.name, n })} <Link to={`${href.club(club.id, 'daily')}#vestiario`}>{t('dash.roomSee')}</Link></p></Notice> : null;
+}
+
+/** Promessa de mais jogos a duas semanas do prazo: como anda, e o caminho para escalar. */
+export function PledgeAsks({ club }: { club: DashClub }) {
+  const { i18n } = useUi(), { t } = i18n, d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d?.canLead) return null;
+  const near = d.players.filter((p) => p.pledge && Date.parse(p.pledge.until) - Date.parse(d.currentDay) <= 14 * 86_400_000);
+  return <>{near.map((p) => <Notice key={p.player.id} kind="info"><p>{t('dash.pledge', { player: p.player.name, day: i18n.day(p.pledge!.until) })} {t(pledgeSays(p.pledge!), { ...p.pledge!, miss: p.pledge!.need - p.pledge!.played })} <Link to={href.club(club.id, 'lineup')}>{t('dash.pledgeSee')}</Link></p></Notice>)}</>;
+}
+
+/** Boa notícia, sem cobrança: quem se ofereceu para ficar. Não entra no número do menu. */
+export function StayOffers({ club }: { club: DashClub }) {
+  const { i18n } = useUi(), { t } = i18n, d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  const who = d?.canManage ? d.raises.filter((r) => r.reason === 'loyal' && r.answerUntil).map((r) => r.player.name) : [];
+  return who.length ? <Notice kind="info"><p>{t('dash.stay', { names: i18n.names(who) })} <Link to={href.club(club.id, 'daily')}>{t('dash.staySee')}</Link></p></Notice> : null;
 }
 
 /** O mesmo número no menu. Quem lê a tela ouve o que ele conta. */

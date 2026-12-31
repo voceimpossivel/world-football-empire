@@ -30,7 +30,7 @@ export const UNREST = {
    * Mais jogos prometidos: por days a falta deles pesa só eased; se ao fim continuar de fora, pesa broken por brokenDays. Uma promessa a cada again dias,
    * e quem viu uma quebrada há menos de distrust não acredita em outra.
    */
-  play: { days: 60, eased: .3, broken: 18, brokenDays: 120, again: 180, distrust: 365 },
+  play: { floor: .3, days: 60, eased: .3, broken: 18, brokenDays: 120, again: 180, distrust: 365 },
   /** Multa que não pegou: ele volta-se contra o clube, menos a cada dia. */
   fined: 12, finedDays: 56,
   /** Do mais explosivo ao mais paciente. */
@@ -48,7 +48,9 @@ export interface Pressures {
   paid: number; ambition: boolean; sidelined: boolean;
   exit: 'waiting' | 'broken' | null;
   /** Mais jogos prometidos: dentro do prazo, ou vencido há pouco. */
-  play?: 'waiting' | 'due' | null;
+  play?: 'waiting' | 'broken' | null;
+  /** Há no grupo uma liderança satisfeita. */
+  led?: boolean;
   /** Dias desde a multa que não pegou; nulo: nenhuma. */
   finedDays?: number | null;
   /** Dias desde o aumento negado; nulo: nenhum. */
@@ -59,7 +61,7 @@ export interface Pressures {
 /** A queixa desta semana, a partir da anterior. */
 export function grow(before: { heat: number; stage: Stage; causes: readonly Cause[] } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
   const short = p.games >= UNREST.games && p.gap > UNREST.slack, wait = p.play === 'waiting' ? UNREST.play.eased : 1;
-  const broken = short && p.play === 'due' ? UNREST.play.broken : 0, why: [Cause, number][] = [
+  const broken = p.play === 'broken' ? UNREST.play.broken : 0, why: [Cause, number][] = [
     ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? wait * UNREST.promise : 0)],
     ['fined', p.finedDays == null ? 0 : UNREST.fined * Math.max(0, 1 - p.finedDays / UNREST.finedDays)],
     ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
@@ -69,7 +71,7 @@ export function grow(before: { heat: number; stage: Stage; causes: readonly Caus
   // Enquanto espera a saída prometida, só o afastamento ainda o irrita.
   const felt = why.filter(([c, n]) => n > 0 && (p.exit !== 'waiting' || c === 'sidelined')).sort((a, b) => b[1] - a[1]);
   const [hot, cold] = UNREST.temper, sum = felt.reduce((n, [, x]) => n + x, 0) * (hot + (cold - hot) * p.calm);
-  const heat = Math.min(100, Math.floor((before?.heat ?? 0) * UNREST.keeps + sum));
+  const heat = Math.min(100, Math.floor((before?.heat ?? 0) * UNREST.keeps + sum * (p.led ? LEADER.eases : 1)));
   const stage: Stage = heat >= UNREST.out || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
   // O motivo passou, mas a mágoa não: continua valendo o último, para a pessoa saber do que ele reclama.
   return { heat, stage, causes: felt.length || stage === 'calm' || p.exit === 'waiting' ? felt.map(([c]) => c) : [...before!.causes] };
@@ -160,13 +162,13 @@ export function outburstEffect(list: readonly Pick<Outburst, 'playerId' | 'kind'
 /** Multa por forçar a saída: parte do salário do mês; a chance de baixar a cabeça cresce com a paciência; se pegar, ele para por quiet dias. */
 export const DISCIPLINE = { fine: .1, base: .2, calm: .6, quiet: 28 } as const;
 
-export interface PlayPromise { clubId: string; playerId: string; madeOn: string; until: string }
+export interface PlayPromise { clubId: string; playerId: string; madeOn: string; until: string ; share: number }
 /** A última promessa de mais jogos de cada atleta, feita há menos de um ano. */
 export async function playPromisesOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<PlayPromise[]> {
-  return (await db.query<PlayPromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text FROM squad.play_promise
+  return (await db.query<PlayPromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text, share::float8 share FROM squad.play_promise
     WHERE club_id = ANY($1::bigint[]) AND made_on <= $2::date AND made_on > $2::date - $3::int ORDER BY club_id, player_id, made_on DESC`, [clubIds, day, UNREST.play.distrust])).rows;
 }
-export const promisePlay = (tx: Tx, p: PlayPromise & { universeId: string }) => tx.query('INSERT INTO squad.play_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,$5)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until]);
+export const promisePlay = (tx: Tx, p: PlayPromise & { universeId: string }) => tx.query('INSERT INTO squad.play_promise (universe_id, club_id, player_id, made_on, until, share) VALUES ($1,$2,$3,$4,$5,$6)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until, p.share]);
 export interface OutburstFine { clubId: string; playerId: string; on: string; days: number; cents: string; worked: boolean }
 export async function outburstFinesOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<OutburstFine[]> {
   return (await db.query<OutburstFine>(`SELECT club_id "clubId", player_id "playerId", happened_on::text "on", $2::date - fined_on days, fine_cents::text cents, worked FROM squad.outburst_fine
@@ -175,11 +177,19 @@ export async function outburstFinesOf(db: Db | Tx, clubIds: readonly string[], d
 export const fineRow = (tx: Tx, f: { universeId: string; clubId: string; playerId: string; happenedOn: string; on: string; cents: string; worked: boolean }) =>
   tx.query('INSERT INTO squad.outburst_fine (universe_id, club_id, player_id, happened_on, fined_on, fine_cents, worked) VALUES ($1,$2,$3,$4,$5,$6,$7)', [f.universeId, f.clubId, f.playerId, f.happenedOn, f.on, f.cents, f.worked]);
 
+/** O outro lado: titular satisfeito pede para renovar aceitando pouco a mais (over), por mais temporadas. */
+export const LOYAL = { chance: .04, over: 1.05, years: 2, ages: [21, 33], regular: .5, short: .05, games: 3 } as const;
+/** Liderança: um satisfeito com perfil de líder faz as queixas dos outros crescerem menos. */
+export const LEADER = { min: .6, eases: .8 } as const;
+/** Joga o que espera jogar, ou quase, e não se queixa. */
+export const satisfied = (m: { expected: number; share: number; games: number }, stage: Stage): boolean =>
+  stage === 'calm' && m.games >= LOYAL.games && m.expected >= LOYAL.regular && m.share >= m.expected - LOYAL.short;
+
 /** Pedido de aumento. Sobre o salário atual: paid abaixo de valued, ou proposta recente recusada. */
 export const RAISE = { valued: .75, over: 1.25, offer: 1.3, chance: .12, every: 180, open: 2, answer: 21, apart: 30, shown: 45, most: 2, top: 1.2 } as const;
 /** Quanto o empresário pede: o usual para o nível dele (ou um quarto a mais), e 30% a mais depois de uma proposta. Nunca mais que o dobro, nem muito acima do maior salário do elenco. */
-export const raiseAsk = (reason: 'valued' | 'offer', wage: number, usual: number, top: number): number => Math.ceil(Math.min(
-  reason === 'valued' ? Math.max(usual, wage * RAISE.over) : wage * RAISE.offer, wage * RAISE.most, Math.max(top, wage) * RAISE.top) / 1000) * 1000;
+export const raiseAsk = (reason: Raise['reason'], wage: number, usual: number, top: number): number => Math.ceil(Math.min(
+  reason === 'valued' ? Math.max(usual, wage * RAISE.over) : wage * (reason === 'offer' ? RAISE.offer : LOYAL.over), wage * RAISE.most, Math.max(top, wage) * RAISE.top) / 1000) * 1000;
 /** Contrapropostas e a chance de o empresário aceitar. Meio do caminho no salário; o mesmo com mais um ano de contrato; ou o salário de hoje e um bônus de seis meses da diferença. */
 export const COUNTER = { middle: .5, longer: .75, bonus: .6, bonusMonths: 6, longest: 4 } as const;
 export type Counter = 'middle' | 'longer' | 'bonus';
@@ -187,7 +197,7 @@ export function counterTerms(kind: Counter, wage: string, asked: string): { wage
   const now = BigInt(wage), more = BigInt(asked) > now ? BigInt(asked) - now : 0n;
   return kind === 'bonus' ? { wageCentsMonth: wage, bonusCents: String(more * BigInt(COUNTER.bonusMonths)) } : { wageCentsMonth: String(now + more / 2n), bonusCents: null };
 }
-export interface Raise { id: string; clubId: string; playerId: string; madeOn: string; days: number; reason: 'valued' | 'offer'; wageCentsMonth: string; answeredOn: string | null; accepted: boolean | null; offer: Counter | 'full' | null }
+export interface Raise { id: string; clubId: string; playerId: string; madeOn: string; days: number; reason: 'valued' | 'offer' | 'loyal'; wageCentsMonth: string; answeredOn: string | null; accepted: boolean | null; offer: Counter | 'full' | null }
 export async function raisesOf(db: Db | Tx, clubIds: readonly string[], day: string, back: number): Promise<Raise[]> {
   return (await db.query<Raise>(`SELECT r.id, r.club_id "clubId", r.player_id "playerId", r.made_on::text "madeOn", $2::date - r.made_on days, r.reason, r.wage_cents_month::text "wageCentsMonth", a.answered_on::text "answeredOn", a.accepted, a.offer
     FROM squad.raise_request r LEFT JOIN squad.raise_answer a ON a.request_id = r.id WHERE r.club_id = ANY($1::bigint[]) AND r.made_on <= $2::date AND r.made_on > $2::date - $3::int ORDER BY r.made_on DESC, r.id DESC`, [clubIds, day, back])).rows;

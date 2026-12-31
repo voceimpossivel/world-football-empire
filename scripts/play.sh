@@ -2,10 +2,11 @@
 # Abre o jogo nesta máquina, com banco próprio que continua de uma vez para a outra.
 #   scripts/play.sh          entra com a conta de verdade (Supabase)
 #   scripts/play.sh local    login de teste, sem internet: qualquer e-mail, sem conferência
-#   scripts/play.sh site     publica na internet, com a conta de verdade e o mundo andando sozinho; precisa do cloudflared, ou de WFE_SITE_URL com o endereço de um proxy HTTPS já pronto
+#   scripts/play.sh site     publica na internet, com a conta de verdade; precisa do cloudflared, ou de WFE_SITE_URL com o endereço de um proxy HTTPS já pronto
 #   scripts/play.sh dia [N]  com o jogo aberto em outra janela, passa N dias do mundo de uma vez, sem partida ao vivo
 #   scripts/play.sh ritmo N  com o jogo aberto, o mundo anda sozinho, um dia a cada N minutos, e o jogo do seu clube passa ao vivo
 #   scripts/play.sh ritmo parar
+#   scripts/play.sh meu-mundo APELIDO   com o jogo aberto, põe o mundo criado aqui em "Mundos", com essa pessoa de anfitriã
 #   scripts/play.sh restaurar PASTA   com o jogo fechado, volta o mundo a uma cópia de segurança; o banco de antes fica guardado ao lado
 # Ao abrir, e a cada 24 horas aberto, é feita uma cópia do banco em copias/, na pasta dos dados (WFE_BACKUP_DIR muda); ficam as 7 mais novas.
 # WFE_PLAY_LIGAS=todas (ou siglas, como JPN,BEL) põe mais ligas no mundo, só na primeira vez que ele é criado. Os dias com jogo ficam mais demorados.
@@ -15,7 +16,7 @@ set -euo pipefail
 from=$PWD
 cd "$(dirname "$0")/.."
 mode=${1:-supabase}
-case "$mode" in supabase|local|site|dia|ritmo|restaurar) ;; *) echo "uso: scripts/play.sh [local | site | dia N | ritmo MINUTOS | ritmo parar | restaurar PASTA]" >&2; exit 2 ;; esac
+case "$mode" in supabase|local|site|dia|ritmo|meu-mundo|restaurar) ;; *) echo "uso: scripts/play.sh [local | site | dia N | ritmo MINUTOS | ritmo parar | restaurar PASTA | meu-mundo APELIDO]" >&2; exit 2 ;; esac
 home=$HOME/.world-football-empire
 # Como root, o banco roda com o usuário postgres, que não entra em /root.
 [ "$(id -u)" != 0 ] || [ -d "$home/pg/data" ] || home=/var/lib/world-football-empire
@@ -25,9 +26,11 @@ export WFE_MATCH_RUNNER="${WFE_MATCH_RUNNER:-$PWD/build-play/wfe_match_runner}"
 # Fora da faixa que o sistema distribui sozinho (32768 em diante): outro programa não pega a porta entre a escolha e o uso.
 free() { node -e 'const t=()=>{const p=20000+Math.floor(Math.random()*10000),s=require("net").createServer();s.once("error",t).listen(p,"127.0.0.1",()=>s.close(()=>console.log(p)))};t()'; }
 
-if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
+if [ "$mode" = dia ] || [ "$mode" = ritmo ] || [ "$mode" = meu-mundo ]; then
   n=${2:-}
-  if [ "$mode" = dia ]; then
+  if [ "$mode" = meu-mundo ]; then
+    [ -n "$n" ] || { echo "de quem é o mundo? scripts/play.sh meu-mundo APELIDO" >&2; exit 2; }
+  elif [ "$mode" = dia ]; then
     n=${n:-1}; [[ "$n" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "quantos dias? de 1 a 999" >&2; exit 2; }
   else
     # Uma partida leva 11 minutos e 15 segundos, a 8 vezes o relógio, e começa a um terço do dia.
@@ -36,6 +39,7 @@ if [ "$mode" = dia ] || [ "$mode" = ritmo ]; then
   [ -s "$dir/url" ] || { echo "abra o jogo primeiro, em outra janela: scripts/play.sh" >&2; exit 1; }
   export WFE_DATABASE_URL; WFE_DATABASE_URL=$(cat "$dir/url")
   universe=$(cat "$dir/universe"); cd backend
+  if [ "$mode" = meu-mundo ]; then exec node src/app/universe/adopt.ts --universe "$universe" --anfitriao "$n"; fi
   if [ "$mode" = dia ]; then node src/app/world/run.ts --universe "$universe" --days "$n" || { echo "se o mundo está andando sozinho, pare antes: scripts/play.sh ritmo parar" >&2; exit 1; }; exit 0; fi
   if [ "$n" = parar ]; then exec node src/app/world/pace.ts --universe "$universe" --pause; fi
   node src/app/world/pace.ts --universe "$universe" --day-minutes "$n" >/dev/null
@@ -127,11 +131,7 @@ else
 fi
 [ "$mode" != site ] || {
   export WFE_TRUST_PROXY=1 # só o site.ts fala com o backend, e ele diz de quem é o pedido
-  # Só marca o ritmo na primeira vez: depois vale o que a pessoa escolheu com "ritmo".
-  universe=$(cat "$dir/universe")
-  if (cd backend && node src/app/world/pace.ts --universe "$universe") | grep '^sem ritmo' >/dev/null; then
-    (cd backend && node src/app/world/pace.ts --universe "$universe" --day-minutes "${WFE_SITE_DAY_MINUTES:-30}" >/dev/null)
-  fi
+  # Nada de relógio por conta própria: o dia anda pelo botão das pessoas. Para um relógio, peça: scripts/play.sh ritmo N.
 }
 (cd backend && PORT=$api exec node src/app/main.ts) > "$dir/server.log" 2>&1 & pids+=($!)
 (cd backend && WFE_PG_BIN=$bin exec node src/app/backup.ts watch "$copies") >> "$dir/copias.log" 2>&1 & pids+=($!)
