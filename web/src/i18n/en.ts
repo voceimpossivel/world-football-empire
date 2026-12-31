@@ -2877,6 +2877,7 @@ export const en: Messages = {
   'market.step.club': 'Club answers',
   'market.step.player': 'Player decides',
   'market.waitDay': 'A computer club answers when the game day changes.',
+  'market.waitFriend': '{club} belongs to someone in your world: the answer comes when they reply.',
   'market.cash': 'Cash',
   'market.wages': 'Wage room',
   'market.perMonth': '{value} a month',

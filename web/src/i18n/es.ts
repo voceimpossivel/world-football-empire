@@ -2877,6 +2877,7 @@ export const es: Messages = {
   'market.step.club': 'Respuesta del club',
   'market.step.player': 'Decide el jugador',
   'market.waitDay': 'Un club del ordenador responde cuando cambia el día del juego.',
+  'market.waitFriend': '{club} es de una persona de tu mundo: la respuesta llega cuando conteste.',
   'market.cash': 'Caja',
   'market.wages': 'Cabe en la nómina',
   'market.perMonth': '{value} al mes',

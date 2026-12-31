@@ -2876,6 +2876,7 @@ export const ptBR = {
   'market.step.club': 'Resposta do clube',
   'market.step.player': 'Atleta decide',
   'market.waitDay': 'Clube do computador responde quando o dia do jogo vira.',
+  'market.waitFriend': '{club} é de uma pessoa do seu mundo: a resposta chega quando ela responder.',
   'market.cash': 'Caixa',
   'market.wages': 'Cabe na folha',
   'market.perMonth': '{value} por mês',
