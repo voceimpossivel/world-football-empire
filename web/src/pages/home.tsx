@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { NoGames } from './idle.tsx';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
@@ -93,6 +94,7 @@ function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /*
     <section className="stack" aria-label={club.name} style={colours(club)}>
       {guide ? <Guide club={club} teamId={league?.teamId}>{top}</Guide> : top}
       <Today club={club} teamId={league?.teamId} next={next} several={several} />
+      {league && <NoGames club={club} teamId={league.teamId} />}
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>
         {canOpen(club, 'lineup') && <TeamTiles club={club} teamId={league?.teamId} />}
         {league ? <FixturesTile club={club} teamId={league.teamId} next={next} /> : <Tile club={club} section="fixtures">{next?.opponent.name}</Tile>}
