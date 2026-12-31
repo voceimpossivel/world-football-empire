@@ -25,7 +25,7 @@ export interface Target { id: string; name: string; club: string; guide?: string
 
 export const SEASONS = ['1', '2', '3', '4', '5'] as const;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
-const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
+export const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
 
 export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
   const { i18n } = useUi();

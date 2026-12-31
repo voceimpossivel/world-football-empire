@@ -33,7 +33,7 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
   const { rows } = await tx.query<Omit<MarketClub, 'teams' | 'recovering'>>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation
      FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id${lock ? ' FOR SHARE OF c' : ''}`, [universeId]);
-  const teams = (await tx.query<{ id: string; club: string; category: Category }>('SELECT id, club_id club, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teams = (await tx.query<{ id: string; club: string; category: Category }>('SELECT id, club_id club, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND closed_on IS NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const byClub = new Map(rows.map((c) => [c.id, new Map<Category, string>()]));
   for (const t of teams) byClub.get(t.club)!.set(t.category, t.id);
   const recovering = new Set((await recoveries(tx, rows.map((c) => c.id), { open: true })).map((r) => r.clubId));

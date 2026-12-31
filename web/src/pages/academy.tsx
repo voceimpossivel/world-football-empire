@@ -105,7 +105,7 @@ function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | u
           <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
         </details>
         {deals && <Decide clubId={club.id} x={x} deals={deals} reload={reload} />}
-        {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
+        {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category, age: p.age, birthDate: p.birthDate }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
       </div>
     </li>
   );
@@ -190,7 +190,7 @@ function YouthResults({ clubId, today }: { clubId: string; today: string }) {
   const last = d?.fixtures.filter((f) => (YOUTH as readonly string[]).includes(f.category) && formOf(f)).slice(-YOUTH_SHOWN).reverse() ?? [];
   return last.length ? (
     <Panel title={t('academy.results')}>
-      <ul className="scores">{last.map((f) => { const is = formOf(f)!; return (
+      <ul className="scores by-team">{last.map((f) => { const is = formOf(f)!; return (
         <li key={f.id}><span className="hint">{i18n.code('category', f.category)}, {i18n.day(f.day)}</span><Link to={href.club(f.opponent.clubId)}>{f.opponent.name} ({t(`fixtures.${f.venue}`)})</Link><strong><Score match={f.match} /></strong><span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span></li>
       ); })}</ul>
     </Panel>
