@@ -299,24 +299,52 @@ const drop = (level: number, age: number, to: MarketClub): number =>
 export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): number =>
   from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas);
 
+/**
+ * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo esta parte do salário mediano do nível dele. Sem último clube,
+ * escolhe como quem vem do clube que o nível merece.
+ */
+export const FREE = { level: 66, share: .8 } as const;
+export type Scale = (level: number) => number;
+/** Salário mediano dos profissionais contratados, por nível (um ponto para cada lado). */
+export function wageScale(players: Iterable<Pick<MarketPlayer, 'level' | 'wage' | 'category'>>): Scale {
+  const by = new Map<number, number[]>(), memo = new Map<number, number>();
+  for (const p of players) if (p.category === 'men_first' && p.wage > 0) { const k = Math.round(p.level); (by.get(k) ?? by.set(k, []).get(k)!).push(p.wage); }
+  return (level) => {
+    const k = Math.round(level);
+    let v = memo.get(k);
+    if (v === undefined) { const all = [k - 1, k, k + 1].flatMap((i) => by.get(i) ?? []).sort((a, b) => a - b); memo.set(k, v = all[all.length >> 1] ?? 0); }
+    return v;
+  };
+}
+export const freeFloor = (scale: Scale, seen: number): number => (seen >= FREE.level ? Math.ceil(FREE.share * scale(seen) / 1000) * 1000 : 0);
+
+/** A resposta de um atleta sem contrato. seen é o nível que se enxerga dele; o verdadeiro só pesa na ambição, como em qualquer proposta. */
+export function answerFree(seed: string, year: number, p: MarketPlayer, seen: number, last: MarketClub | undefined, club: MarketClub, scale: Scale, usual: number, wage: number, years: number, cap: number = MARKET.maxSeasons): DealAnswer {
+  const floor = freeFloor(scale, seen);
+  const from = last ?? (floor ? { ...club, country: p.country, confederation: p.confederation, reputation: Math.max(club.reputation, merit(p.level)), profile: 'traditional' as const } : club);
+  const a = answerDeal(seed, year, p, from, [], club, usual, wage, years, 0, cap);
+  if (a.ok) return wage >= floor ? a : { ok: false, reason: 'wage', asks: { wage: floor, years } };
+  return a.asks ? { ...a, asks: { ...a.asks, wage: Math.max(a.asks.wage, floor) } } : a;
+}
+
 export interface FreeDeal { player: MarketPlayer; wage: number; seasons: number; score: number }
 /**
  * O livre que o clube contrata hoje, com o salário que ele aceita; nulo se ninguém serve. Sem preço, só a folha limita. O clube também enxerga só a
  * estimativa, e o atleta responde como responderia a uma pessoa: pelo salário usual do clube, pedindo mais se o clube é menor que o anterior dele.
  */
-export function pickFree(b: Buyer, free: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>): FreeDeal | null {
+export function pickFree(b: Buyer, free: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, scale: Scale): FreeDeal | null {
   const { club, squad, money, seed, year } = b, aim = clubLevel(club.reputation, club.profile);
   if (club.recovering || money.payables > 0 || squad.filter((p) => p.category === 'men_first').length >= wantedSize(club) + 2) return null;
   const bar = bars(b);
   let best: FreeDeal | null = null;
   for (const p of free) {
     if (p.age < 18) continue;
-    const { floor, open, room } = bar.get(p.position)!, last = clubs.get(p.clubId) ?? club, seen = observe(seed, club, p, year).level, gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
-    if (gain < (open ? 0 : 3) || (descent(p, last, club) > 25 && seen > aim + 6)) continue;
+    const { floor, open, room } = bar.get(p.position)!, last = clubs.get(p.clubId), seen = observe(seed, club, p, year).level, gain = worth(club.profile, seen, p.seasonAge, p.position) - floor;
+    if (gain < (open ? 0 : 3) || (descent(p, last ?? club, club) > 25 && seen > aim + 6)) continue;
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2, score = gain + (open ? 4 : 0) - far;
     if (best && (score < best.score || (score === best.score && compareText(p.key, best.player.key) > 0))) continue;
     const usual = usualWage(squad, 'men_first', seen, p.seasonAge), seasons = contractYears('men_first', p.seasonAge)[0], offer = Math.round(usual / 1000) * 1000;
-    const a = answerDeal(seed, year, p, last, [], club, usual, offer, seasons), wage = a.ok ? offer : a.asks?.wage ?? Infinity;
+    const a = answerFree(seed, year, p, seen, last, club, scale, usual, offer, seasons), wage = a.ok ? offer : a.asks?.wage ?? Infinity;
     if (wage > MARKET.wageStretch * offer || wage > room) continue;
     best = { player: p, wage, seasons, score };
   }
