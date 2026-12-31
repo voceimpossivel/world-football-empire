@@ -6,6 +6,7 @@ import { useAction, useNow, useQuery } from '../app/data.ts';
 import { shirtName } from '../app/identity.ts';
 import { useMe } from '../app/me.tsx';
 import { FORMATIONS, alsoPlays, draftOf, fillByPosition, lineupProblems, meanCondition, place, reshape, slotsOf, spotsOf, suggest, type Draft, type Formation, type LineupData, type Spot, type SquadPlayer } from '../app/game.ts';
+import { levelOf } from '../app/academy.ts';
 import { matchAlerts, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
@@ -31,7 +32,8 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
   const fit = (p: SquadPlayer) => (slot === null || p.position === slot ? 0 : alsoPlays(p, slot) ? 1 : 2);
   const groups = slot === null ? [t('lineup.group.all')] : [t('lineup.group.position'), t('lineup.group.secondary'), t('lineup.group.others')];
   const now = squad.find((p) => p.id === value);
-  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}${away.has(p.id) ? `, ${t('nations.out')}` : ''}`;
+  const level = now ? levelOf(now) : null, off = now && slot && now.position !== slot ? (alsoPlays(now, slot) ? 'secondary' : 'wrong') : undefined;
+  const note = (p: SquadPlayer) => `${i18n.code('position.short', p.position)}${p.attributes ? `, ${t('lineup.levelOne', { n: Math.round(levelOf(p)!) })}` : ''}${p.condition === null ? '' : `, ${i18n.percent(p.condition)}`}${p.morale !== null && moraleBand(p.morale) !== 'normal' ? `, ${t(`morale.${moraleBand(p.morale)}`)}` : ''}${p.injury ? `, ${t('injury.injured')}` : ''}${away.has(p.id) ? `, ${t('nations.out')}` : ''}`;
   return (
     <div className="slot" style={at ? { '--across': at.across, '--up': at.up } as object : undefined} data-empty={value === null || undefined} data-problem={problem ? true : undefined}>
       <label htmlFor={id} className="sr">{label}</label>
@@ -41,9 +43,11 @@ function PlayerSelect({ label, slot, at, value, squad, away, disabled, problem, 
         {groups.map((g, i) => { const list = squad.filter((p) => fit(p) === i); return list.length > 0 && <optgroup key={g} label={g}>{list.map((p) => <option key={p.id} value={p.id}>{`${p.name} (${note(p)})`}</option>)}</optgroup>; })}
       </select>
       <div className="slot-card" aria-hidden="true">
+        {level !== null && <span className="slot-level">{Math.round(level)}</span>}
         {now ? <Jersey id={now.id} name={now.name} club={club} keeper={(slot ?? now.position) === 'GK'} /> : <Shirt club={club} keeper={slot === 'GK'} />}
         <span className="slot-name">{now ? <><span className="wide">{shirtName(now.name)}</span><span className="tight">{shirtName(now.name, 9)}</span></> : t(value ? 'lineup.outside' : 'lineup.nobody')}</span>
-        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now && slot && now.position !== slot && <span className="slot-off">{i18n.code('position.short', now.position)}</span>}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
+        <span className="slot-meta">{slot ? <Position code={slot} /> : now && <Position code={now.position} />}{now?.condition != null && <span>{i18n.percent(now.condition)}</span>}{now?.morale != null && moraleBand(now.morale) !== 'normal' && <Morale value={now.morale} bare />}</span>
+        {off && <span className="slot-off" data-fit={off}>{t('lineup.playsAs', { position: i18n.code('position.short', now!.position) })}</span>}
         {now?.condition != null && <Fresh value={now.condition} />}
       </div>
       {problem && <p className="field-error" id={`${id}-p`}>{i18n.code('lineup.problem', problem)}</p>}
@@ -136,7 +140,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
         </div>
         <div className="field-map"><PitchLines />{slots.map((s, i) => select('starters', i, slotLabel(s, i), s))}</div>
         {!saved.version && <Notice kind="info"><p>{t(offered ? 'lineup.offered' : 'lineup.none')}</p></Notice>}
-        {eleven.length > 0 && <dl className="eleven-means">{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
+        {eleven.length > 0 && <dl className="eleven-means">{eleven.some((p) => p.attributes) && <div><dt>{t('lineup.mean.level')}</dt><dd>{Math.round(mean((p) => levelOf(p) ?? 0))}</dd></div>}{fresh !== null && <div><dt>{t('lineup.mean.condition')}</dt><dd>{i18n.percent(fresh)}</dd></div>}<div><dt>{t('lineup.mean.age')}</dt><dd>{i18n.compact(mean((p) => p.age))}</dd></div><div><dt>{t('lineup.mean.height')}</dt><dd>{t('player.cm', { n: Math.round(mean((p) => p.heightCm)) })}</dd></div></dl>}
         {saved.canEdit && <div className="actions fill"><Button kind={missing === slots.length ? 'primary' : 'plain'} busy={busy} onClick={ask}>{t('lineup.suggest')}</Button>{missing > 0 && <Button busy={busy} onClick={() => change(fillByPosition(draft, squad.filter((p) => !away.has(p.id))))}>{t('lineup.fill')}</Button>}{missing < slots.length && <Button disabled={busy} onClick={() => change({ ...draft, starters: draft.starters.map(() => null), bench: draft.bench.map(() => null) })}>{t('lineup.clear')}</Button>}<p className="hint">{t('lineup.suggestHint')}{missing > 0 && ` ${t('lineup.fillHint')}`}</p></div>}
         {watch.length > 0 && <section className="eleven-watch"><h3>{t('daily.checkEleven')}</h3><ul>{watch.map((p) => <li key={p.playerId}><strong>{p.name}</strong><Alerts p={p} but={['sad', 'bench', 'contract']} /></li>)}</ul></section>}
         <p className="hint">{t('lineup.formationHint')}</p>

@@ -163,6 +163,40 @@
               "type": "string",
               "pattern": "^(0|-?[1-9][0-9]*)$"
             },
+            "interest": {
+              "type": "string",
+              "enum": [
+                "likely",
+                "unlikely",
+                "no"
+              ]
+            },
+            "why": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "ambition",
+                    "club_level",
+                    "money"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "askWageCentsMonth": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "secondaryPositions": {
               "type": "array",
               "items": {
@@ -217,6 +251,9 @@
             "countryId",
             "level",
             "guideWageCentsMonth",
+            "interest",
+            "why",
+            "askWageCentsMonth",
             "secondaryPositions",
             "preferredFoot",
             "heightCm",

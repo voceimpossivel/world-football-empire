@@ -7,6 +7,7 @@ import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
   enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
+import { concludeNow, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
 import { quitWorld } from './claims.ts';
 import { snapshot } from './reads.ts';
@@ -98,6 +99,20 @@ export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'm
     await moveOn(tx, universeId);
     return again(tx, userId, universeId);
   });
+}
+
+/**
+ * Termina agora uma partida em andamento: o motor joga o resto com as ordens já dadas. Só no mundo solo à mão, em que ninguém mais
+ * está assistindo, e só para o dono de um dos dois clubes.
+ */
+export async function finishMatch(db: Db, userId: string, matchId: string): Promise<{ status: 'completed' }> {
+  await inTx(db, async (tx) => {
+    const v = await viewer(tx, matchId, userId), universeId = (v.m as typeof v.m & { universe_id: string }).universe_id;
+    const owns = (await rolesInUniverse(tx, userId, universeId)).some((r) => r.role === 'owner' && v.clubs.includes(r.clubId));
+    if (!owns || (await privateWorld(tx, universeId))?.mode !== 'solo' || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
+  });
+  await concludeNow(db, matchId);
+  return { status: 'completed' };
 }
 
 /** Quem tem o código vê o bastante para decidir se entra. */

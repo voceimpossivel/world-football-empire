@@ -102,5 +102,26 @@ export const ALAGOANO = state('Campeonato Alagoano', 8, [league(PAIR), ko('semif
   [at('liga', 8)], ['https://www.tnh1.com.br/noticia/nid/faf-divulga-tabela-basica-do-campeonato-alagoano-2027-veja-os-confrontos/', 'https://en.wikipedia.org/wiki/2026_Campeonato_Alagoano'],
   ['datas de 2027; classificados, desempates e um rebaixado seguem o regulamento de 2026']);
 
+const GUESS = 'as datas das rodadas são suposição entre o começo e o fim publicados';
+
+export const AMAPAENSE = state('Campeonato Amapaense', 8, [league(), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 1)],
+  [at('liga', 8)], ['https://www.diariodoamapa.com.br/cadernos/esportes/faf-divulga-tabela-do-amapazao-2027/'],
+  [TIE, 'a fonte não fala em rebaixamento: aqui cai o último', GUESS]);
+
+export const AMAZONENSE = state('Campeonato Amazonense', 8, [
+  league(), ko('quartas', [at('liga', 3, 6)], 2), ko('semifinal', [at('liga', 1, 2), winners('quartas')], 2), ko('final', [winners('semifinal')], 1),
+], [at('liga', 8)], ['https://portalraizdigital.com.br/barezao-2027-tabela-detalhada/'],
+[TIE, 'empate no mata-mata vai aos pênaltis: no regulamento, a melhor campanha leva vantagem', 'começa no dia 10, um dia depois do real, porque o mundo abre no dia 10', GUESS]);
+
+export const ACREANO = state('Campeonato Acreano', 8, [league(), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 1)],
+  [at('liga', 7, 8)], ['https://agendadopoder.com.br/campeonato-acreano-tabela-primeira-fase/'],
+  [TIE, 'empate na semifinal vai aos pênaltis: no regulamento, 1º e 2º levam vantagem', 'o jogo do terceiro lugar não é disputado', 'começa no dia 10, um dia depois do real', GUESS]);
+
+export const SERGIPANO = state('Campeonato Sergipano', 10, [
+  { ...crossed(), legs: 2 } as Stage, ko('quartas', [at('grupos', 2, 3)], 1, 'inside'), ko('semifinal', [at('grupos', 1), winners('quartas')], 2), ko('final', [winners('semifinal')], 2),
+], [{ stage: 'grupos', from: 1, to: 5, worst: 2 }], ['https://fsf-se.com.br/fsf-divulga-regulamento-e-tabela-do-sergipao-2027/'],
+[GROUPS, TIE, 'começa no dia 10, um dia depois do real', GUESS]);
+
 export const STATES: readonly Published[] = [PAULISTA, CARIOCA, MINEIRO, GAUCHO, PARANAENSE, CATARINENSE, BAIANO, CEARENSE, GOIANO, PERNAMBUCANO,
-  PARAENSE, MARANHENSE, SUL_MATO_GROSSENSE, POTIGUAR, PARAIBANO, CAPIXABA, ALAGOANO];
+  PARAENSE, MARANHENSE, SUL_MATO_GROSSENSE, POTIGUAR, PARAIBANO, CAPIXABA, ALAGOANO,
+  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO];

@@ -70,6 +70,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       const grew = now && first && now !== first ? first : null;
       const facts: [string, string][] = [
         [t('player.age'), t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) })], [t('player.country'), p.country.name], [t('player.foot'), t(`foot.${p.preferredFoot}`)], [t('player.height'), t('player.cm', { n: p.heightCm })],
+        ...(p.positionEstimated ? [[t('player.positionGuess'), t('player.positionGuessValue', { position: i18n.code('position', p.position) })] as [string, string]] : []),
         [t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('player.onlyThis')],
       ];
       // Os três maiores atributos medidos, só para quem pode vê-los.

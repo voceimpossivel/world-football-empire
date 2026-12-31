@@ -41,6 +41,7 @@ const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { ins
   'academy.tryout_candidate.draft': 'plain', // nome, nascimento, posição e atributos do garoto
   'press.news.params': 'plain', // só nomes e números; os ids da notícia estão nas colunas
   'staff.match_plan.reasons': 'plain', // só códigos e números; os índices são do elenco da própria partida
+  'squad.day_note.reasons': 'plain', // códigos da moral e números
   'world.season_turn.summary': { inside: { list: 'held', field: 'countryId', ref: 'world.country' } },
   // Os donos não viajam. Clube 'human' sem dono nunca mais poderia ser assumido: chega como quem foi largado, com a IA.
   'clubs.club.control': { fixed: 'ai' },

@@ -88,6 +88,10 @@ Medido com placar sorteado, 16 clubes de pessoa sem ninguém, um ano, uma execu�
 - O pedido nunca passa do dobro do salário de hoje, nem de 1,2 vez o maior salário do elenco.
 - Em vez de aceitar ou recusar, a pessoa pode propor o valor do meio (o empresário aceita em 50% das vezes), o valor do meio com mais um ano (75%) ou um bônus de seis meses da diferença sem mexer no salário (60%). Ele responde na hora, pela semente do mundo, uma vez por pedido; a recusa vale como um não.
 
+## O que a pessoa vê antes de propor
+
+A busca, o pré-contrato e a lista de livres dizem o motivo da recusa (quer clube maior, ou acha o clube pequeno e pede bem mais). Nos contratos, cada recusa vem com o que dá para fazer. Proposta de fora se cobre: uma renovação com salário 10% acima da maior proposta volta a ser conversada como as outras.
+
 ## Três anos no mundo inteiro
 
 Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.

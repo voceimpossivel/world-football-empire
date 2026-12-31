@@ -116,12 +116,15 @@ export function completeMatch(db: Db, matchId: string): Promise<{ hash: string; 
  * Partida ao vivo que passou do prazo, tenha servidor ou não: o mesmo motor a joga até o fim com as ordens já registradas.
  * Quem ainda a simulava perde a posse, e nada do que gravou fica pela metade.
  */
-export function concludeOverdue(db: Db, matchId: string): Promise<{ hash: string; replayed: boolean }> {
+export const concludeOverdue = (db: Db, matchId: string): Promise<{ hash: string; replayed: boolean }> => conclude(db, matchId, true);
+/** O mesmo, sem esperar o prazo: quem chama já conferiu que só quem pediu depende desta partida. */
+export const concludeNow = (db: Db, matchId: string): Promise<{ hash: string; replayed: boolean }> => conclude(db, matchId, false);
+function conclude(db: Db, matchId: string, overdueOnly: boolean): Promise<{ hash: string; replayed: boolean }> {
   return inTx(db, async (tx) => {
     const m = await lockMatch(tx, matchId);
     if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
-    if (!(await tx.query('SELECT 1 FROM matches.kickoff WHERE match_id = $1 AND deadline_at <= clock_timestamp()', [m.id])).rowCount) throw new AppError('conflict');
+    if (overdueOnly && !(await tx.query('SELECT 1 FROM matches.kickoff WHERE match_id = $1 AND deadline_at <= clock_timestamp()', [m.id])).rowCount) throw new AppError('conflict');
     for (const t of ['checkpoint', 'live_event', 'live']) await tx.query(`DELETE FROM matches.${t} WHERE match_id = $1`, [m.id]);
     const r = await runMatch(await engineInput(tx, m));
     await saveResult(tx, m, r);
