@@ -223,6 +223,20 @@ test('piso: a partida é jogada no piso do estádio em que acontece, e a tela mo
   assert.equal(await show(WORN_DAYS), true);
 });
 
+test('borderô: quem cuida do mandante vê renda, público por setor e o que o preço fez; o visitante não', async (t) => {
+  const { db, u, me, mine } = await setup(t), game = (await clubStadium(db, me, mine)).inside!.games.find((g) => !g.neutral)!;
+  await chooseTicketPrices(db, me, mine, { regional: 200, league: 200, cup: 200, continental: 200, decisive: 200 });
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const id = (await db.query<{ id: string }>('SELECT id FROM matches.match WHERE fixture_id = $1', [game.fixtureId])).rows[0]!.id;
+  const m = await match(db, me, id), g = m.gate!;
+  assert.equal(g.sectors!.popular + g.sectors!.standard + g.sectors!.premium + g.sectors!.box, m.attendance);
+  assert.ok(g.pricePercent === 200 && g.usualSpectators > m.attendance!, `preço dobrado afasta: ${m.attendance} de ${g.usualSpectators}`);
+  const booked = (await db.query<{ c: string }>(`SELECT e.amount_cents::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id WHERE x.idempotency_key = $1 AND a.code = 'cash'`, [`gate:${id}`])).rows[0]!.c;
+  assert.equal(g.revenueCents, booked);
+  const other = (await db.query<{ id: string }>(`SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team a ON a.id = f.away_team_id WHERE a.club_id = $1 AND m.status = 'completed' LIMIT 1`, [mine])).rows[0];
+  if (other) assert.equal((await match(db, me, other.id)).gate, null);
+});
+
 test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {
   const x = await setup(t), { db, u, me, mine, token } = x, cash = async () => BigInt((await db.query(`SELECT coalesce(sum(e.amount_cents), 0)::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [mine])).rows[0].c);
   const seats = async () => (await db.query<{ s: number; c: number }>('SELECT s.capacity s, c.stadium_capacity c FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id JOIN clubs.club c ON c.id = h.club_id WHERE c.id = $1', [mine])).rows[0]!;

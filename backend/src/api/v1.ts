@@ -310,6 +310,9 @@ export const Match = z.strictObject({
   venue: z.strictObject({ ...ground, plan: shape, reason: z.enum(REASONS),
     // Chuva e campo. stop: campo alagado; at 0 é atraso no começo, depois disso o minuto em que o jogo parou.
     weather: z.strictObject({ rain: z.enum(['none', 'light', 'heavy', 'storm']), pitch: z.enum(['dry', 'wet', 'flooded']), stop: z.strictObject({ at: z.int(), minutes: z.int() }).nullable() }) }).nullable(), attendance: z.int().nullable(),
+  // Borderô: só para quem cuida das finanças ou do estádio do mandante, depois que o dia fecha.
+  gate: z.strictObject({ capacity: z.int(), pricePercent: z.int(), priceCents: cents, revenueCents: cents, rentCents: cents, usualSpectators: z.int(), usualRevenueCents: cents,
+    sectors: z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() }).nullable() }).nullable(),
   // A súmula só existe depois da partida concluída. Eventos command_* são só os do próprio lado.
   events: z.array(z.strictObject({ tick: z.int().min(0), type: z.string(), side: side.nullable(), commandSeq: z.int().positive().nullable(), detail: z.string() })),
 });

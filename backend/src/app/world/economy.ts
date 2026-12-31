@@ -142,14 +142,15 @@ export const SECTOR_NAMES = Object.keys(SECTORS) as Sector[];
 export const USUAL_SECTORS: Sectors = { popular: 200, premium: 80, box: 20 };
 export const permille = (s: Sectors): Record<Sector, number> => ({ popular: s.popular, standard: 1000 - s.popular - s.premium - s.box, premium: s.premium, box: s.box });
 /** Gente e dinheiro (em ingressos comuns) por lugar da casa, com a ocupação dada. */
-function filled(s: Sectors, capacity: number, occupancy: number, reputation: number): { people: number; money: number } {
+function filled(s: Sectors, capacity: number, occupancy: number, reputation: number): { people: number; money: number; by: Record<Sector, number> } {
   const share = permille(s);
   let people = 0, money = 0;
+  const by = {} as Record<Sector, number>;
   for (const k of SECTOR_NAMES) {
     const r = SECTORS[k], n = Math.min(share[k] / 1000, r.demand * fanBase(reputation) / Math.max(1, capacity)) * Math.min(1, occupancy * r.fill);
-    people += n; money += n * r.price;
+    by[k] = n; people += n; money += n * r.price;
   }
-  return { people, money };
+  return { people, money, by };
 }
 /** Cada nível de serviços (bares, lojas, estacionamento) rende esta parte a mais da bilheteria, já descontado o que custa manter. */
 export const SERVICE_GAIN = .1;
@@ -229,6 +230,13 @@ export function attendance(g: Gate): number {
 export function gateMoney(g: Gate): number {
   const c = g.home, capacity = c.capacity ?? 0, x = withNewSeats(c, capacity, occupancyOf(g)), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
   return Math.round(base * more * (c.sectors ? filled(c.sectors, capacity, x, c.reputation).money / filled(USUAL_SECTORS, capacity, x, c.reputation).money : 1));
+}
+/** O público do jogo em casa repartido pelos setores; a arquibancada comum fica com o resto da divisão inteira. */
+export function crowdBySector(g: Gate, spectators: number): Record<Sector, number> {
+  const c = g.home, capacity = c.capacity ?? 0, { by, people } = filled(c.sectors ?? USUAL_SECTORS, capacity, withNewSeats(c, capacity, occupancyOf(g)), c.reputation);
+  const of = (k: Sector): number => (people > 0 ? Math.floor(spectators * by[k] / people) : 0);
+  const popular = of('popular'), premium = of('premium'), box = of('box');
+  return { popular, premium, box, standard: spectators - popular - premium - box };
 }
 /** Os últimos cinco jogos pesam mais que a temporada. */
 export const form = (season: { points: number; played: number }, recent: { points: number; played: number }): number | null =>
