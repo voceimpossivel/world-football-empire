@@ -77,8 +77,12 @@ fi
 
 echo "Preparando. Na primeira vez leva alguns minutos."
 if [ "$WFE_MATCH_RUNNER" = "$PWD/build-play/wfe_match_runner" ]; then
+  # Guarda o motor de antes e o de agora: partida aberta antes de uma atualização termina no motor dela.
+  export WFE_ENGINE_ARCHIVE="${WFE_ENGINE_ARCHIVE:-$dir/motores}"
+  [ ! -x "$WFE_MATCH_RUNNER" ] || node backend/src/app/engine-archive.ts
   cmake -S sim-core -B build-play >/dev/null
   cmake --build build-play --target wfe_match_runner -j2 >/dev/null
+  node backend/src/app/engine-archive.ts
 fi
 # O npm só grava esse arquivo no fim: instalação interrompida recomeça.
 [ -f backend/node_modules/.package-lock.json ] || (cd backend && npm ci --loglevel=error --no-audit --no-fund)

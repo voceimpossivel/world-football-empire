@@ -12,6 +12,12 @@ export type World = MyWorlds['worlds'][number];
 const WorldsContext = createContext<Query<MyWorlds> | null>(null);
 export function useWorlds(): Query<MyWorlds> { const c = use(WorldsContext); if (!c) throw new Error('fora do WorldsProvider'); return c; }
 
+/** Mundos de amigos em que a pessoa entrou e ainda não tem clube. */
+export function useWaitingWorlds(): World[] {
+  const worlds = useWorlds().data?.worlds ?? [], { clubs } = useMe();
+  return worlds.filter((w) => w.mode === 'shared' && !clubs.some((c) => c.universeId === w.universeId));
+}
+
 /** Parado, o que muda é um amigo ficar pronto; andando ou sendo criado, há o que mostrar a cada instante. */
 const CALM = 10_000, MOVING = 2000;
 /** "Mundo de treinador-a58c…": o nome que saía do apelido automático. */
@@ -48,6 +54,19 @@ export function useUniverseName(): (u: { id: string; name: string }) => string {
   return (u) => mine?.find((w) => w.universeId === u.id)?.name ?? u.name;
 }
 
+const SECTION = { offer: 'transfers', counter: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers' } as const;
+
+/** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
+function Arrived({ clubId, news }: { clubId: string; news: NonNullable<World['arrived']> }) {
+  const { i18n: { t, day } } = useUi();
+  return (
+    <details className="arrived" open={news.items.length <= 4}>
+      <summary>{t('worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
+      <ul>{news.items.map((x, i) => <li key={i}><Link to={href.club(clubId, SECTION[x.kind])}>{t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' })}</Link><span className="hint">{day(x.day)}</span></li>)}</ul>
+    </details>
+  );
+}
+
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
 export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { i18n } = useUi();
@@ -76,6 +95,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
           : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
           : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
+      {!going && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />
     </section>
   );

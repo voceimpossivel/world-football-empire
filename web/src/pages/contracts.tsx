@@ -75,11 +75,15 @@ function Will({ c }: { c: Contract }) {
   const open = c.will === 'hesitant' || c.will === 'refuses';
   if (!open && !c.suitors.length) return null;
   return (
-    <p className="will" data-will={open ? c.will! : 'courted'}>
-      {open && t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })}
-      {open && <span className="hint"> {c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>}
+    <div className="will" data-will={open ? c.will! : 'courted'}>
+      {open && (
+        <details>
+          <summary>{t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })}</summary>
+          <span className="hint">{c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>
+        </details>
+      )}
       {c.suitors.map((s) => <span key={s.clubId}> {t('contracts.will.suitor', { club: s.name, day: i18n.day(s.decidesOn) })}</span>)}
-    </p>
+    </div>
   );
 }
 
@@ -172,7 +176,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
                   const buttons = !acts || !can ? [] : [d.canManage && started && act('renew', c), d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c), canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c), d.canManage && c.severanceCents !== null && act('release', c)].filter(Boolean);
                   return (
                     <tr key={c.contractId} role="row" data-open={open.has(c.contractId)}>
-                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><Link to={href.player(c.player.id)}>{c.player.name}</Link></span> <span className="hint">{i18n.code('position.short', c.player.position)}{!category && c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}{c.loanedFrom && `, ${t('contracts.loanedFrom', { club: c.loanedFrom.name })}`}</span><Will c={c} /></th>
+                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><span><Link to={href.player(c.player.id)}>{c.player.name}</Link> <span className="hint">{i18n.code('position.short', c.player.position)}{!category && c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}{c.loanedFrom && `, ${t('contracts.loanedFrom', { club: c.loanedFrom.name })}`}</span><Will c={c} /></span></span></th>
                       <td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
                       <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}{Number(d.wagesCentsMonth) > 0 && <span className="hint"> {t('contracts.share', { n: i18n.percent(Number(c.wageCentsMonth) / Number(d.wagesCentsMonth)) })}</span>}
                         {buttons.length > 0 && <button type="button" className="more-row" aria-expanded={open.has(c.contractId)} aria-label={t('contracts.actionsOf', { name: c.player.name })} onClick={() => toggle(c.contractId)} />}</td>

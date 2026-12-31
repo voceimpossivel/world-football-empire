@@ -14,7 +14,7 @@ import { ContractsSection } from './contracts.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
 import { DayNews } from './day-report.tsx';
-import { EndingContracts, Headlines, LoanAsks, MiniTable, Pulse, RoomAsks } from './dashboard.tsx';
+import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks, Pulse, RoomAsks } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
@@ -113,10 +113,14 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
   return (
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <Taken clubId={club.id} />)}
-      {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
       {mine?.permissions.includes('lineup.edit') && <DayNews club={club} />}
-      {canOpen(mine, 'daily') && <RoomAsks club={club} />}
-      {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
+      {/* Do que vence antes para o que só informa; com três ou mais, viram uma lista só. */}
+      <div className="asks">
+        {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {canOpen(mine, 'contracts') && <ContractAsks club={club} />}
+        {canOpen(mine, 'daily') && <RoomAsks club={club} />}
+        {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
+      </div>
       <Pulse club={club} permissions={mine?.permissions ?? []} />
       {!mine && <Roster teams={club.teams} />}
       <NextOf club={club} />
