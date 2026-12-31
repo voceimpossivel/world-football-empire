@@ -36,10 +36,10 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
              WHERE f.edition_id = e.id AND n.team_id IN (f.home_team_id, f.away_team_id)) x) g
      WHERE n.team_id = $2 AND c.universe_id = $1 ORDER BY (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [universeId, team.id, season])).rows;
 
-  const exits = new Map<string, { stage: string | null; round: number | null; by: TeamLabel | null }>();
+  const exits = new Map<string, { stage: string | null; round: number | null; position: number | null; by: TeamLabel | null }>();
   for (const c of competitions) {
     const exit = await cupExitOf(tx, { id: c.editionId, format: c.format, championTeamId: c.champion ? team.id : null, finished: c.state === 'finished' }, team.id);
-    if (exit) exits.set(c.editionId, { stage: exit.stage, round: exit.round, by: exit.byTeamId === null ? null : (await teamLabels(tx, [exit.byTeamId])).get(exit.byTeamId)! });
+    if (exit) exits.set(c.editionId, { stage: exit.stage, round: exit.round, position: exit.position, by: exit.byTeamId === null ? null : (await teamLabels(tx, [exit.byTeamId])).get(exit.byTeamId)! });
   }
 
   const best = async (column: 'goals' | 'assists') => (await tx.query<{ playerId: string; name: string; total: number }>(
