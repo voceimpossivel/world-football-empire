@@ -1,6 +1,7 @@
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { useUi } from '../app/context.tsx';
 import { contrast, crestOf, identityOf, lineOf, type ClubLook, type Identity } from '../app/identity.ts';
+import { kitOf } from '../match3d/kit.ts';
 
 const OUTLINE: Record<Identity['shape'], string> = {
   shield: 'M6 6H58V34C58 50 46 58 32 63 18 58 6 50 6 34Z', round: 'M32 3A29 29 0 1 1 31.990 3Z', pointed: 'M32 2 58 11V36C58 48 47 56 32 63 17 56 6 48 6 36V11Z',
@@ -38,21 +39,39 @@ export function Crest({ club, size = 'm' }: { club: ClubLook; size?: 's' | 'm' |
       <g clipPath={`url(#${id})`}><path fill={main} d="M0 0h64v66H0z" /><g fill={second}><Pattern kind={pattern} /></g></g>
       <path d={OUTLINE[shape]} fill="none" stroke={second} strokeWidth="5" /><path d={OUTLINE[shape]} fill="none" className="crest-edge" strokeWidth="2" />
       <rect x="11" y="23" width="42" height="18" rx="3" fill={main} stroke={second} strokeWidth="2" />
-      <text x="32" y="37.500" textAnchor="middle" fontSize={initials.length > 2 ? 14 : 16} fontWeight="800" fill={ink}>{initials}</text>
+      <text x="32" y="37.5" textAnchor="middle" fontSize={initials.length > 2 ? 14 : 16} fontWeight="800" fill={ink}>{initials}</text>
     </svg>
   );
 }
 
-/** Camisa do clube; a do goleiro inverte as cores. Sem número: o jogo ainda não tem numeração. */
+const CUT = 'M26 2.5C22 4 18 5 16 6.5 12 9 10.5 18 9 29 12 31.5 15 31.5 17.8 30.5L19 28C20 38 17 50 16 59.5 26 62.5 41 62.5 51 59.5 50 50 47 38 48 28L49.2 30.5C52 31.5 55 31.5 58 29 56.5 18 55 9 51 6.5 49 5 45 4 41 2.5 37 4.5 30 4.5 26 2.5Z';
+/** O desenho visto de costas, com as medidas da camisa em 3D (match3d/players.ts). */
+function Back({ kind }: { kind: Identity['pattern'] }) {
+  switch (kind) {
+    case 'stripes': return <path d="M14 0h4.5v64H14zM22.5 0H27v64h-4.5zM31 0h4.5v64H31zM39.5 0H44v64h-4.5zM48 0h4.5v64H48z" />;
+    case 'hoops': return <path d="M0 8.5h64v5.5H0zM0 20h64v5.5H0zM0 31.5h64V37H0zM0 43h64v5.5H0zM0 54.5h64V60H0z" />;
+    case 'halves': return <path d="M33.5 0H64v64H33.5z" />;
+    case 'sash': return <path d="M12 7.5 52 52.5V60L12 15z" />;
+    case 'band': return <path d="M17 25h33v11H17z" />;
+    case 'cross': return <path d="M30.5 0h6v64h-6zM17 20h33v6H17z" />;
+    case 'chevron': return <path d="M17 14 33.5 29 50 14v9L33.5 38 17 23z" />;
+    default: return null;
+  }
+}
+
+/** Camisa do clube de costas, enquanto a de 3D não chega: mesmo corte, mesmo desenho e a mesma cor de goleiro, para a troca não chamar atenção. Sem número: o jogo ainda não tem numeração. */
 export function Shirt({ club, keeper }: { club: ClubLook; keeper?: boolean }) {
-  const id = useId(), { main, second, pattern } = identityOf(club);
-  const [body, trim] = keeper ? [second, main] : [main, second];
-  const cut = 'M20 4 8 9 1 24 12 30 15 26V60H49V26L52 30 63 24 56 9 44 4C41 10 23 10 20 4Z';
+  const id = useId(), { pattern } = identityOf(club).wear, kits = kitOf(club), { shirt, trim } = keeper ? kits.keeper : kits.home, drawn = !keeper && pattern !== 'plain';
   return (
     <svg className="shirt" viewBox="0 0 64 64" aria-hidden="true">
-      <clipPath id={id}><path d={cut} /></clipPath>
-      <g clipPath={`url(#${id})`}><path fill={body} d="M0 0h64v64H0z" />{!keeper && <g fill={trim}><Pattern kind={pattern} /></g>}<path fill={trim} d="M0 21 14 28 12 32-2 26zM64 21 50 28l2 4 14-6zM18 2h28v3C41 13 23 13 18 5z" /><path className="shirt-fold" d="M15 26c5 8 5 22 1 34h-4V26zM49 26c-5 8-5 22-1 34h4V26z" /></g>
-      <path d={cut} fill="none" className="crest-edge" strokeWidth="1.500" />
+      <clipPath id={id}><path d={CUT} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <path fill={shirt} d="M0 0h64v64H0z" />
+        {drawn && <><g fill={trim}><Back kind={pattern} /></g>{pattern !== 'sash' && pattern !== 'halves' && <path fill={shirt} d="M23 12.5h21V42H23z" />}</>}
+        <path fill={trim} d="M8 27.5 19 28.5V32H8zM59 27.5 48 28.5V32h11zM25 2h17v1.5C37 5.5 30 5.5 25 3.5z" />
+        <path className="shirt-fold" d="M19 28C22 40 19 50 18.5 61H15C17 50 20 38 19 28zM48 28C45 40 48 50 48.5 61H52C50 50 47 38 48 28zM17.8 30.5 19 18 20 28zM49.2 30.5 48 18 47 28z" />
+      </g>
+      <path d={CUT} fill="none" className="crest-edge" strokeWidth="1" />
     </svg>
   );
 }

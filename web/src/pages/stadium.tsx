@@ -40,7 +40,7 @@ function About({ home: h }: { home: Home }) {
   const shape = useShapeText();
   const place = [h.city, h.region].filter(Boolean).join(', ');
   const facts = [
-    [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear],
+    [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear], [t('stadium.surface'), t(`stadium.surface.${h.surface}`)],
     [t('stadium.owner'), h.owner && `${h.owner.name} (${t(`stadium.owner.${h.owner.kind}`)})`],
   ].filter((f) => f[1]);
   const known = h.plan?.outline ? h.plan : null;
@@ -95,6 +95,47 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
           <p>{text(doing.offer)}. <strong>{i18n.price(doing.offer.feeCents)}</strong></p>
           {doing.accept && doing.offer.games.length > 0 && <p>{t('stadium.offer.moves', { games: moved(doing.offer) })}</p>}
           <p className="hint">{t('stadium.offer.final')}</p>
+        </Confirm>
+      )}
+    </Panel>
+  );
+}
+
+function Works({ clubId, home, work, inside, canManage, reload }: { clubId: string; home: Home; work: Ground['work']; inside: Inside | null; canManage: boolean; reload: Reload }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [picked, pick] = useState<Inside['works'][number] | null>(null);
+  const { busy, error, run, clear } = useAction();
+  const send = async () => {
+    const { seats, costCents } = picked!;
+    const ok = await run(async (call) => { try { await call('startWork', { params: { clubId }, body: { seats, costCents } }); } finally { await reload(); } });
+    if (ok) { say(t('stadium.work.started', { n: i18n.number(seats) })); pick(null); }
+  };
+  const works = inside?.works ?? [];
+  if (!work && !works.length) return null;
+  return (
+    <Panel title={t('stadium.work')}>
+      {work ? <p>{t('stadium.work.under', { n: i18n.number(work.seats), day: i18n.day(work.readyOn), closed: i18n.number(work.closedSeats) })}</p> : (
+        <>
+          <p className="hint">{t('stadium.work.hint')}</p>
+          <ul className="posts">{works.map((w) => (
+            <li key={w.seats}>
+              <h3>{t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })}</h3>
+              <p className="num"><strong>{i18n.price(w.costCents)}</strong></p>
+              <p>{t('stadium.work.until', { day: i18n.day(w.readyOn), closed: i18n.number(w.closedSeats) })}</p>
+              <p>{BigInt(w.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(w.yearCents) }) : t('stadium.work.noGain')}</p>
+              {canManage && (w.affordable
+                ? <div className="actions"><Button aria-label={`${t('stadium.work.start')}: ${t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })}`} onClick={() => { clear(); pick(w); }}>{t('stadium.work.start')}</Button></div>
+                : <p className="hint">{t('stadium.work.noMoney')}</p>)}
+            </li>
+          ))}</ul>
+        </>
+      )}
+      {picked && (
+        <Confirm title={t('stadium.work.title', { n: i18n.number(picked.seats) })} action={t('stadium.work.start')} busy={busy} error={error} onConfirm={() => void send()} onClose={() => pick(null)}>
+          <p className="num"><strong>{i18n.price(picked.costCents)}</strong></p>
+          <p>{t('stadium.work.until', { day: i18n.day(picked.readyOn), closed: i18n.number(picked.closedSeats) })}</p>
+          <p className="hint">{t('stadium.work.final')}</p>
         </Confirm>
       )}
     </Panel>
@@ -168,11 +209,12 @@ export function StadiumSection({ clubId }: { clubId: string }) {
   const text = useShowText();
   const query = useQuery('getClubStadium', { params: { clubId } }, WORLD_REFRESH), { reload } = query;
   return (
-    <Loaded query={query}>{({ home, inside, shows, canManage, currentDay }) => (!home ? <Empty title={t('stadium.none')}><p>{t('stadium.noneHint')}</p></Empty> : (
+    <Loaded query={query}>{({ home, inside, shows, work, canManage, currentDay }) => (!home ? <Empty title={t('stadium.none')}><p>{t('stadium.noneHint')}</p></Empty> : (
       <div className="stack">
         <About home={home} />
         {inside && <Money inside={inside} today={currentDay} />}
         {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} canManage={canManage} reload={reload} />}
+        <Works clubId={clubId} home={home} work={work} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>
         {inside && <Games clubId={clubId} home={home} inside={inside} canManage={canManage} reload={reload} />}
       </div>

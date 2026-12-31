@@ -64,7 +64,7 @@ Reação (torcida, avisos) usa evento. A imprensa é exceção: é um gancho do 
 
 ## API e erros
 
-- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1.json`. Um teste falha se os dois divergirem. Mudança incompatível cria a v2.
+- O contrato público é escrito em `backend/src/api/v1.ts` e publicado em `docs/api/v1/`, um arquivo por rota, para dois PRs só conflitarem se mudam a mesma. Um teste falha se os dois divergirem; `WFE_UPDATE_CONTRACT=1` regrava a pasta. Mudança incompatível cria a v2.
 - Identificadores trafegam como texto, porque JSON perde precisão em inteiros grandes.
 - Campo desconhecido é recusado. O cliente não informa tick nem usuário no corpo.
 - `202` confirma o registro do comando; o aceite esportivo chega como evento da partida.
@@ -84,6 +84,7 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Aviso de partida em andamento:** aparece em qualquer tela para quem tem `match.command`, por releitura dos jogos a cada 10 s, porque 30 s sem sinal de vida entregam o time à inteligência artificial. O título da aba também muda. Com a aba escondida, quem ligar nas preferências recebe um aviso do navegador, uma vez por partida; o navegador pode atrasar a leitura em até um minuto. Com o jogo fechado não há aviso: isso pede um serviço de envio.
 - **Várias telas da mesma partida:** o servidor aceita três por pessoa. A que perde o lugar (`replaced`) para, esconde as ordens e só volta a pedido. Os controles de ordem seguem o que vale no motor até a pessoa mexer neles.
 - **Operação:** `/operations` mostra alertas, servidor, falhas e filas, e relê a cada 30 s. A investigação de uma partida e o registro de ações só releem a pedido, porque cada leitura vai para a auditoria. O menu só a mostra a operadores; quem decide é o servidor.
+- **Criar mundo:** em `/operations/worlds` o operador dá o nome, escolhe as ligas a mais e a duração de cada dia do mundo. O servidor grava o pedido na auditoria, responde 202 e cria o mundo real em outro processo, para não parar as partidas que ele simula (`app/universe/requests.ts`). É um mundo por vez em toda a instalação. Pedido e desfecho são linhas da auditoria com o mesmo alvo; sem desfecho em dez minutos, conta como falho. O mundo nasce oficial, com semente sorteada; particular ou competitivo, só por comando.
 - **Números da partida** são contados na interface pelos eventos da súmula. Tipo de evento ou conta sem tradução aparece com o próprio código.
 
 - **Mercado:** propostas recebidas, feitas e encerradas, busca de atletas e resposta. A interface nunca recebe o salário oferecido quando o clube é o vendedor, porque o servidor não o envia. O aviso de proposta à espera aparece no início e no clube. Universo fundado antes do mercado mostra que não tem mercado. A busca abre no que o caixa e a folha do clube sustentam, e cada ficha diz se o atleta viria e por qual salário (`interest`, `guideWageCentsMonth` e `fitsPayroll`, contas do servidor); a proposta já vem com esse salário.
@@ -113,6 +114,8 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 - **Campeonatos:** o confronto ou o grupo de quem comanda vem primeiro e marcado. No mata-mata, as duas fases mais recentes ficam abertas e as antigas recolhidas, com a soma dos gols de ida e volta ao lado de cada clube.
 - **Alcance do mercado:** a busca abre no país do clube e no que é do tamanho dele (`capsOf`: até 30% do caixa e 10% da folha, sem passar do espaço que resta nela). Outras opções: tudo o que cabe, ou qualquer valor. A ficha diz que parte do caixa e da folha o atleta leva.
 - **Estádio em 3D:** a página do estádio monta com `match3d/arena.ts` as mesmas peças da partida (`layoutOf`, `stadium`, `town`), vazio, a partir da lotação e do formato de `getClubStadium`. A legenda diz se o formato tem fonte ou foi estimado, e que o entorno é inventado. Sem 3D (preferência, economia de dados ou aparelho sem WebGL) fica o desenho visto de cima.
+- **Página da partida.** Quem marcou e quem foi expulso ficam embaixo do nome do time (`scorersOf` em `game.ts`): um autor por linha, com os minutos do mesmo relógio da súmula, e o gol contra leva o nome do atleta do outro time. Com largura, a súmula é uma linha do tempo, mandante à esquerda e visitante à direita; no celular, uma lista. O desenho de cada lance (`ui/lance.tsx`) é decorativo: o nome do lance está sempre escrito, e o do time continua no texto para leitor de tela. Lance sem autor na súmula não entra embaixo do placar.
+- **Calendário dos jogos** (`Month` em `pages/fixtures.tsx`): o mês de relance acima da lista. A lista diz o mesmo por extenso e tem os endereços, por isso o desenho não vai para o leitor de tela. A semana começa no domingo em português e inglês, e na segunda em espanhol.
 - **Condição:** a barra muda de cor com o cansaço (`ui/fresh.tsx`: abaixo de 75% âmbar, abaixo de 60% vermelha), e o número aparece sempre.
 - **Notícias:** clube que ainda não virou notícia vê as do mundo, com o título dizendo isso. **Competições do clube:** cada campeonato mostra os últimos cinco resultados e o próximo jogo.
 - **Moral:** a API manda de -1 a 1; a tela mostra cinco faixas com nome e um rosto (`ui/morale.tsx`). Na escalação, só aparece quem está fora do normal.
@@ -130,6 +133,8 @@ Fala só com a API v1, por HTTPS, na **mesma origem**: um proxy serve `dist/` e 
 
 - **História e ídolos:** `web/src/pages/history.tsx` mostra `getClubAbout` a qualquer pessoa e, a quem trabalha no clube, os cargos de `getClubPosts`. O aviso de que o cargo é ficção aparece no painel e na confirmação. O texto da história só existe em português, e as outras línguas dizem isso.
 - **Identidade dos clubes:** escudo e camisa são desenhos genéricos feitos a partir do nome do clube (`web/src/app/identity.ts`), iguais em qualquer aparelho. Clube com escudo em domínio público no Commons (`web/src/app/crests.json`) mostra o arquivo de `web/public/crests/`; a lista de fontes e o aviso de marca registrada ficam em Preferências. Nenhuma foto ou uniforme oficial é usado. As cores são as do campo `colours` do clube, quando a API o manda; sem ele, também saem do nome.
+- **Camisa dos clubes:** clube com cores conhecidas nunca veste desenho sorteado. Os 43 clubes da lista `TRADITION` (`web/src/app/identity.ts`) usam o tipo tradicional (listras, faixas, diagonal, metades) com as próprias cores; os demais, camisa lisa. É só o tipo de desenho, sem marca nem detalhe de temporada, e cada clube tem a fonte em `docs/dados-reais/camisas.md`. `kitOf` dá a camisa fora de jogo e `kitsFor` as de uma partida, em que o visitante troca se confundir. A camisa plana, que aparece antes da 3D ou no lugar dela, tem o mesmo corte e o mesmo desenho.
+- **Escalação e elenco no celular.** O campo vem logo após a formação; o aviso do time da comissão, as médias e os botões ficam abaixo dele, na mesma ordem para o teclado. Com troca por salvar e o time completo, o botão de salvar acompanha a tela, acima dos atalhos. No elenco, os onze atributos ficam recolhidos em cada ficha (`.more-row`); fechada, ela mostra o atributo pelo qual a lista está ordenada.
 - **Campo da escalação:** cada vaga aparece onde o motor a põe em cada formação, com uma cópia de `kFormations` em `web/src/app/game.ts`; um teste de unidade falha se as duas divergirem. É um editor da escalação, não uma partida.
 
 Os pedidos feitos ao backend até a manhã de 29/12/2026 foram atendidos e estão em uso. As duas cores principais de cada clube junto do nome, para clubes conhecidos, chegam com os dados reais.
@@ -165,7 +170,7 @@ Um dia tem três fases, em `src/app/world/clock.ts`:
 
 `src/app/world/press.ts` é o último gancho do fechamento: lê o que o dia gravou e escreve em `press.news`. A notícia nasce na transação do fato, então uma queda desfaz os dois.
 
-- **Só fatos gravados:** títulos, vices de copa, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
+- **Só fatos gravados:** títulos, vices de copa, acesso e queda, artilharia, goleadas, séries, zebra de copa, transferências, empréstimos, estreias de jovens, ausências e aposentadorias. O banco confere o fato antes de aceitar.
 - **O texto não é guardado.** Ficam o modelo e os parâmetros; `src/modules/press/catalog.ts` monta a frase em português, inglês ou espanhol. Não há IA generativa.
 - **Medido no universo padrão:** 888 notícias por ano e 72 ms por dia de rodada.
 - Faltam entrevistas, rumores, torcida e efeito das notícias no jogo.

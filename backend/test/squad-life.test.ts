@@ -8,8 +8,8 @@ import { getProfile } from '../src/modules/identity/contract.ts';
 import { putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
-import { motivation } from '../src/app/world/morale.ts';
-import { toEngine, type Candidate } from '../src/app/world/lineup.ts';
+import { motivation, placesOf } from '../src/app/world/morale.ts';
+import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
 import { answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
 import { nextFatigue } from '../src/modules/academy/condition.ts';
 import { outlook } from '../src/modules/medical/risk.ts';
@@ -26,7 +26,7 @@ import { fakeEngine, runTo } from './world-support.ts';
 const code = (c: string, field?: RegExp) => (e: unknown) => e instanceof AppError && e.code === c && (!field || e.fields.some((f) => field.test(f)));
 
 test('papel: prometer demais cobra depois, rebaixar abate na hora e ninguém se livra da cobrança rebaixando', () => {
-  assert.deepEqual([ownRole(0, 30), ownRole(12, 30), ownRole(20, 30), ownRole(20, 19)], ['regular', 'rotation', 'backup', 'prospect']);
+  assert.deepEqual([ownRole('eleven', 30), ownRole('second', 30), ownRole('out', 30), ownRole('out', 19)], ['regular', 'rotation', 'backup', 'prospect']);
   const key = (days: number) => expectedShare('rotation', { role: 'key', days });
   assert.ok(key(0) === .35 && key(15) > .35 && key(15) < key(30) && key(30) === .85 && key(300) === .85, 'a cobrança entra aos poucos');
   assert.equal(expectedShare('regular', { role: 'backup', days: 60 }), (.75 + .1) / 2, 'quem é titular só aceita metade do rebaixamento');
@@ -191,4 +191,33 @@ test('mentor: só um veterano com liderança, livre, para um garoto; ajuda na ad
   await db.query(`UPDATE academy.squad_member SET period = daterange(lower(period), '2027-06-20') WHERE player_id = $1 AND upper_inf(period)`, [guide.playerId]);
   assert.equal((await mentorsOf(db, [team], '2027-06-20')).length, 0);
   assert.equal((await lastMentors(db, team, '2027-06-20')).size, 0); // e a escolha volta a ser livre
+});
+
+test('contrato perto do fim aparece no dia a dia, e some para quem renova', async (t) => {
+  const { db, user, team, club } = await manager(t), day = (await squadLife(db, user, team)).currentDay;
+  const [a, b] = (await squadLife(db, user, team)).players, end = (id: string, days: number) => db.query(`UPDATE contracts.contract SET period = daterange(lower(period), $3::date + $4::int) WHERE player_id = $1 AND club_id = $2 AND period @> $3::date`, [id, club, day, days]);
+  await end(a!.playerId, 184);
+  await end(b!.playerId, 185);
+  const seen = async (id: string) => SquadLife.parse(await squadLife(db, user, team)).players.find((p) => p.playerId === id)!.contractEnding;
+  assert.ok(await seen(a!.playerId) !== null, 'faltam 183 dias');
+  assert.equal(await seen(b!.playerId), null, 'faltam 184 dias');
+  await end(a!.playerId, 900);
+  assert.equal(await seen(a!.playerId), null);
+});
+
+test('volante e meia de ofício jogam no meio-campo quase como em casa', () => {
+  const at = (position: string, slot: string, secondary: string[] = []) => familiarity({ position, secondary } as Candidate, slot);
+  assert.deepEqual([at('CM', 'CM'), at('DM', 'CM'), at('AM', 'CM'), at('RW', 'CM'), at('DM', 'RW'), at('DM', 'CB'), at('DM', 'CB', ['CB'])], [1, .95, .95, .88, .88, .75, .95]);
+});
+
+test('cada um espera minutos pelo lugar na posição: há duas vagas de zagueiro, e o terceiro disputa', () => {
+  const man = (playerId: string, position: string, v: number, condition = 1): Candidate => ({ playerId, position, secondary: [], heightCm: 180, foreign: false, condition,
+    skills: Object.fromEntries(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'].map((k) => [k, v])) as Candidate['skills'] });
+  // Os zagueiros são os melhores do elenco, e o segundo está exausto hoje.
+  const squad = [man('1', 'GK', 60), man('2', 'GK', 59), man('3', 'CB', 67), man('4', 'CB', 66, .2), man('5', 'CB', 65), man('6', 'CB', 64), man('7', 'RB', 60), man('8', 'LB', 60), man('9', 'RW', 60), man('10', 'LW', 60), man('11', 'DM', 60), man('12', 'CM', 59),
+    man('13', 'CM', 50), man('14', 'ST', 60), man('15', 'ST', 59), man('16', 'ST', 40), man('17', 'RB', 40), man('18', 'LB', 40), man('19', 'RW', 40), man('20', 'LW', 40), man('21', 'AM', 40), man('22', 'CB', 30)];
+  const p = placesOf(squad), at = (place: string) => [...p].filter(([, x]) => x === place).map(([id]) => id);
+  assert.deepEqual(at('eleven'), ['1', '3', '4', '7', '8', '9', '10', '11', '12', '14', '15']);
+  assert.deepEqual([p.get('5'), p.get('2'), p.get('22'), at('second').length], ['second', 'out', 'out', 7], 'o terceiro zagueiro disputa, o goleiro reserva não reveza');
+  assert.ok([...placesOf(squad.slice(0, 9)).values()].every((x) => x === 'eleven'), 'sem onze atletas, todos jogam');
 });

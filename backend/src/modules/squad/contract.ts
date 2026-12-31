@@ -1,2 +1,6 @@
-export { answerTalk, armbandEffect, expectedShare, leadership, LIFE, SHARE, ownRole, roleEffect, ROLES as SQUAD_ROLES, talkEffect, TOPICS, type Mind, type OwnRole, type SquadRole, type TalkReason, type Topic } from './rules.ts';
+export { answerTalk, armbandEffect, expectedShare, leadership, LIFE, SHARE, ownRole, roleEffect, ROLES as SQUAD_ROLES, talkEffect, TOPICS, type Mind, type OwnRole, type Place, type SquadRole, type TalkReason, type Topic } from './rules.ts';
 export { captainsOf, chooseMentor, lastMentors, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, type Captain, type Mentor, type RolePromise, type Talk } from './service.ts';
+export {
+  exitPromisesOf, grow, promiseExit, QUARREL, quarrelChance, quarrelEffect, quarrelsOf, recordQuarrel, recordUnrest, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, STAGES, CAUSES, UNREST, unrestEffect, unrestOf,
+  type Cause, type ExitPromise, type Quarrel, type Sidelined, type Stage, type Unrest,
+} from './unrest.ts';

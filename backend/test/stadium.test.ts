@@ -4,15 +4,16 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
-import { answerShowOffer, chooseVenue, clubStadium } from '../src/app/stadium.ts';
+import { answerShowOffer, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
+import { aiWorks } from '../src/app/world/works.ts';
 import { type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { attendanceAway, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM } from '../src/app/world/stadium-rules.ts';
+import { affordableWork, attendanceAway, biggestWork, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { marketSizes } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
-import { balanceDrift } from '../src/modules/finance/contract.ts';
+import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
@@ -31,6 +32,7 @@ test('cadastro: ids e casas sem repetição, dono coerente com o vínculo e nada
     assert.ok(s.source === null || /^https:\/\/(pt|es|en)\.wikipedia\.org\/|^https:\/\/www\.wikidata\.org\//.test(s.source), s.id);
     assert.ok(s.people === null || s.people > 1000, s.id);
     if (s.plan) assert.ok(s.source, `${s.id}: formato sem fonte`);
+    if (s.surface) assert.ok(s.source, `${s.id}: piso sem fonte`);
   }
   for (const h of homes) {
     const s = at.get(h.stadium)!;
@@ -74,9 +76,9 @@ test('regras: noites de show, aluguel e público fora de casa', () => {
   assert.equal(takes({ startsOn: '2027-05-10', nights: 2 }, '2027-05-07') || takes({ startsOn: '2027-05-10', nights: 2 }, '2027-05-13'), false);
 });
 
-async function setup(t: TestContext) {
+async function setup(t: TestContext, config = CONFIG) {
   fakeEngine(t);
-  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, config, 7);
   const clubs = (await db.query<{ id: string; name: string }>('SELECT id, name FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id', [u])).rows, mine = clubs[0]!.id;
   const token = await x.login('dono'), me = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
   assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
@@ -172,4 +174,85 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
   assert.equal((await db.query(`SELECT 1 FROM infrastructure.venue v JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND v.reason <> 'home' GROUP BY v.stadium_id, f.world_day HAVING count(*) > 1`, [u])).rowCount, 0);
   const shows = (await db.query<{ people: number | null; capacity: number; club: string | null; answer: string }>('SELECT s.city_people people, s.capacity, x.club_id club, x.answer FROM infrastructure.show x JOIN infrastructure.stadium s ON s.id = x.stadium_id WHERE x.universe_id = $1', [u])).rows;
   assert.ok(shows.length > 10 && shows.every((s) => s.people && s.capacity >= STADIUM.minCapacity && s.answer), String(shows.length));
+});
+
+test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a torcida enche', () => {
+  const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
+  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 5_000_000_000n });
+  assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
+  assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
+  assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
+  assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
+  assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
+  const cost = Number(workPlan(30_000, 7500, 1).costCents);
+  assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
+});
+
+test('piso: a partida é jogada no piso do estádio em que acontece, e a tela mostra qual é', async (t) => {
+  const { db, u, me, mine } = await setup(t), game = (await clubStadium(db, me, mine)).inside!.games.find((g) => !g.neutral)!;
+  assert.equal((await clubStadium(db, me, mine)).home!.surface, 'grass');
+  await db.query(`UPDATE infrastructure.stadium SET surface = 'synthetic' WHERE id = (SELECT stadium_id FROM infrastructure.home WHERE club_id = $1)`, [mine]);
+  assert.equal((await clubStadium(db, me, mine)).home!.surface, 'synthetic');
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const { rows } = await db.query<{ stadium: string; match: string; mine: boolean }>(`SELECT s.surface stadium, m.surface match, m.fixture_id = $2 mine FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1`, [u, game.fixtureId]);
+  assert.ok(rows.some((r) => r.mine && r.match === 'synthetic') && rows.some((r) => r.match === 'dry_grass'));
+  assert.ok(rows.every((r) => (r.stadium === 'synthetic') === (r.match === 'synthetic')));
+});
+
+test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {
+  const x = await setup(t), { db, u, me, mine, token } = x, cash = async () => BigInt((await db.query(`SELECT coalesce(sum(e.amount_cents), 0)::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [mine])).rows[0].c);
+  const seats = async () => (await db.query<{ s: number; c: number }>('SELECT s.capacity s, c.stadium_capacity c FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id JOIN clubs.club c ON c.id = h.club_id WHERE c.id = $1', [mine])).rows[0]!;
+  const view = await clubStadium(db, me, mine), before = await seats(), pick = view.inside!.works[0]!;
+  assert.ok(view.work === null && pick.seats === STADIUM.minWork && before.s === before.c);
+  // Dinheiro de sobra, para a obra caber.
+  await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: view.currentDay, description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: BigInt(pick.costCents) }, { account: 'equity', cents: -BigInt(pick.costCents) }] }));
+  const had = await cash(), order = { seats: pick.seats, costCents: pick.costCents }, path = `/v1/clubs/${mine}/stadium/works`;
+  const stranger = (await x.call('GET', '/v1/me', { token: await x.login('outra') })).body['id'] as string;
+  await assert.rejects(orderWork(db, stranger, mine, order), code('forbidden'));
+  await assert.rejects(orderWork(db, me, mine, { ...order, costCents: '1' }), code('version_conflict', `cost:${pick.costCents}`));
+  await assert.rejects(orderWork(db, me, mine, { ...order, seats: 550 }), code('invalid_request', 'seats'));
+  await assert.rejects(orderWork(db, me, mine, { ...order, seats: 200_000 }), code('work_unavailable', 'too_big'));
+  const r = await x.call('POST', path, { token, body: order });
+  assert.deepEqual([r.status, r.body['replayed'], r.body['readyOn']], [200, false, pick.readyOn], JSON.stringify(r.body));
+  assert.equal((await orderWork(db, me, mine, order)).replayed, true);
+  await assert.rejects(orderWork(db, me, mine, { ...order, seats: 600 }), code('work_unavailable', 'under_way'));
+  assert.equal(had - await cash(), BigInt(pick.costCents), 'cobrada uma vez só');
+  const during = await seats(), now = await clubStadium(db, me, mine);
+  assert.deepEqual([during.s, during.c], [before.s - pick.closedSeats, before.s - pick.closedSeats]);
+  assert.deepEqual([now.work!.readyOn, now.inside!.works], [pick.readyOn, []]);
+  for (const sql of ['DELETE FROM infrastructure.work', 'UPDATE infrastructure.work SET seats = 9000', 'TRUNCATE infrastructure.work']) await assert.rejects(db.query(sql));
+
+  await runTo(db, u, pick.readyOn);
+  assert.equal((await seats()).s, during.s, 'a entrega é no fim do dia');
+  await runTo(db, u, new Date(Date.parse(pick.readyOn) + 86_400_000).toISOString().slice(0, 10));
+  assert.deepEqual(await seats(), { s: before.s + pick.seats, c: before.s + pick.seats });
+  assert.equal((await clubStadium(db, me, mine)).work, null);
+  assert.deepEqual(await balanceDrift(db), []);
+});
+
+test('clube da IA com empréstimo antigo e dinheiro livre amplia a casa pequena; com conta em atraso, não', async (t) => {
+  const { db, u, mine } = await setup(t, { ...CONFIG, clubsPerDivision: 20 }), one = async (sql: string, args: unknown[]) => (await db.query(sql, args)).rows[0];
+  const club = (await one(`SELECT c.id, h.stadium_id stadium FROM clubs.club c JOIN infrastructure.home h ON h.club_id = c.id JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'
+    WHERE c.universe_id = $1 AND h.tenure = 'owner' AND c.id <> $2 AND EXISTS (SELECT FROM finance.account a WHERE a.club_id = c.id AND a.code = 'loans' AND a.balance_cents < 0) ORDER BY c.reputation DESC, c.id LIMIT 1`, [u, mine])) as { id: string; stadium: string };
+  const day = (await one('SELECT current_day::text d, seed::text FROM world.universe WHERE id = $1', [u])) as { d: string; seed: string }, big = 100_000_000_000n;
+  // Casa pequena para a torcida do maior clube; com poucos jogos em casa por ano nenhuma obra se paga.
+  await inTx(db, async (tx) => { await tx.query('UPDATE infrastructure.stadium SET capacity = 9000 WHERE id = $1', [club.stadium]); await tx.query('UPDATE clubs.club SET stadium_capacity = 9000 WHERE id = $1', [club.id]); });
+  const post = (key: string, account: string, cents: bigint) => inTx(db, (tx) => postTransaction(tx, { clubId: club.id, worldDay: day.d, description: key, idempotencyKey: key, entries: [{ account: 'equity', cents: -cents }, { account, cents }] as never }));
+  await post('aporte', 'cash', big);
+  // O sorteio de cada mês depende do dia: em dez anos de tentativas, sem jogar nada, alguma cai.
+  const tryAll = async (): Promise<number> => {
+    for (let m = 0; m < 120; m++) {
+      const last = new Date(Date.UTC(2027, m + 1, 0)).toISOString().slice(0, 10);
+      await inTx(db, (tx) => aiWorks(tx, { id: u, seed: day.seed }, last));
+      const n = (await one('SELECT count(*)::int n FROM infrastructure.work WHERE club_id = $1', [club.id])).n as number;
+      if (n) return n;
+    }
+    return 0;
+  };
+  await post('atraso', 'payables', -1n);
+  assert.equal(await tryAll(), 0, 'conta em atraso vem antes');
+  await post('quitado', 'payables', 1n);
+  assert.equal(await tryAll(), 1);
+  assert.equal((await one('SELECT count(*)::int n FROM infrastructure.work WHERE club_id = $1', [mine])).n, 0, 'clube de pessoa decide sozinho');
+  assert.deepEqual(await balanceDrift(db), []);
 });

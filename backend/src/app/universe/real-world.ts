@@ -76,14 +76,14 @@ const INDONESIAN: NamePool = {
 interface About { name: string; confederation: string; title: string; /** Da segunda divisão. */ second?: string; wealth: number; names: NamePool; foreign: readonly string[] }
 const europe = (code: string, title: string, second?: string, foreign = ['DEN', 'NED', 'ENG', 'BRA']): About => ({ ...GUESTS[code]!, confederation: 'Europa', title, ...(second ? { second } : {}), foreign });
 const ABOUT: Readonly<Record<string, About>> = {
-  MEX: { name: 'México', confederation: 'América do Norte e Central', title: 'Liga MX', wealth: .9, names: SPANISH, foreign: ['ARG', 'COL', 'URU', 'BRA'] },
+  MEX: { name: 'México', confederation: 'América do Norte e Central', title: 'Liga MX', second: 'Liga de Expansión MX', wealth: .9, names: SPANISH, foreign: ['ARG', 'COL', 'URU', 'BRA'] },
   NOR: europe('NOR', 'Eliteserien da Noruega', 'OBOS-ligaen da Noruega'), SWE: europe('SWE', 'Allsvenskan da Suécia', 'Superettan da Suécia'),
   USA: { name: 'Estados Unidos', confederation: 'América do Norte e Central', title: 'Major League Soccer', wealth: 1.3, names: ENGLISH, foreign: ['BRA', 'ARG', 'MEX', 'ENG'] },
   KOR: { name: 'Coreia do Sul', confederation: 'Ásia', title: 'K League 1 da Coreia do Sul', second: 'K League 2 da Coreia do Sul', wealth: .5, names: KOREAN, foreign: ['BRA', 'CRO', 'COL'] },
   CHN: { name: 'China', confederation: 'Ásia', title: 'Super League da China', wealth: .7, names: CHINESE, foreign: ['BRA', 'POR', 'ARG'] },
-  IRL: europe('IRL', 'Premier Division da Irlanda', undefined, ['ENG', 'SCO']), KAZ: europe('KAZ', 'Premier Liga do Cazaquistão', undefined, ['RUS', 'SRB', 'BRA']), FIN: europe('FIN', 'Veikkausliiga'),
-  ISL: europe('ISL', 'Besta deild', undefined, ['DEN', 'NOR', 'SWE']), EST: europe('EST', 'Meistriliiga', undefined, ['UKR', 'BRA']), LVA: europe('LVA', 'Virslīga', undefined, ['UKR', 'BRA', 'SRB']),
-  GEO: europe('GEO', 'Erovnuli Liga', undefined, ['UKR', 'BRA']), BLR: europe('BLR', 'Premier Liga de Belarus', undefined, ['RUS', 'SRB']), FRO: europe('FRO', 'Premier Liga das Ilhas Faroé', undefined, ['DEN', 'SRB']),
+  IRL: europe('IRL', 'Premier Division da Irlanda', 'First Division da Irlanda', ['ENG', 'SCO']), KAZ: europe('KAZ', 'Premier Liga do Cazaquistão', undefined, ['RUS', 'SRB', 'BRA']), FIN: europe('FIN', 'Jalkapalloliiga', 'Ykkösliiga'),
+  ISL: europe('ISL', 'Besta deild', '1. deild da Islândia', ['DEN', 'NOR', 'SWE']), EST: europe('EST', 'Meistriliiga', 'Esiliiga', ['UKR', 'BRA']), LVA: europe('LVA', 'Virslīga', undefined, ['UKR', 'BRA', 'SRB']),
+  GEO: europe('GEO', 'Erovnuli Liga', 'Erovnuli Liga 2', ['UKR', 'BRA']), BLR: europe('BLR', 'Premier Liga de Belarus', undefined, ['RUS', 'SRB']), FRO: europe('FRO', 'Premier Liga das Ilhas Faroé', '1. deild das Ilhas Faroé', ['DEN', 'SRB']),
   CAN: { name: 'Canadá', confederation: 'América do Norte e Central', title: 'Canadian Premier League', wealth: .35, names: { given: [...ENGLISH.given, ...FRENCH.given], family: [...ENGLISH.family, ...FRENCH.family] }, foreign: ['ENG', 'FRA', 'BRA'] },
 };
 /** As que atravessam o ano, com o nome da liga no regulamento. */

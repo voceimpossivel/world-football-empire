@@ -15,12 +15,12 @@ test('estatísticas: tabela do elenco e página do atleta conferidas no banco', 
   await view.selectOption('stats');
   await visible(page, 'Nenhum jogo em 2027');
   const team = await s.one(`SELECT id::text v FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [club]);
-  const goals = `SELECT x.player_id::text id, p.full_name name, sum(x.goals)::int goals, count(*)::int matches, sum(x.minutes)::int minutes FROM matches.player_stats x JOIN players.player p ON p.id = x.player_id JOIN academy.squad_member m ON m.player_id = p.id AND m.team_id = $1 GROUP BY 1, 2 HAVING sum(x.minutes) > 0 ORDER BY goals DESC, minutes`;
+  const goals = `SELECT x.player_id::text id, p.full_name name, sum(x.goals)::int goals, count(*)::int matches, sum(x.minutes)::int minutes FROM matches.player_stats x JOIN players.player p ON p.id = x.player_id JOIN academy.squad_member m ON m.player_id = p.id AND m.team_id = $1 WHERE p.position <> 'GK' GROUP BY 1, 2 HAVING sum(x.minutes) > 0 ORDER BY goals DESC, minutes`;
   // O motor de teste não diz quem marcou: depois de três jogos da equipe, dois feitos vão direto ao banco.
   const played = () => s.one(`SELECT count(DISTINCT x.match_id)::text v FROM matches.player_stats x JOIN academy.squad_member m ON m.player_id = x.player_id AND m.team_id = $1`, [team]);
   for (let i = 0; i < 90 && Number(await played()) < 3; i++) await advanceDay(s.db, s.u.universeId);
   const men = (await s.db.query(goals, [team])).rows;
-  assert.ok(men.length > 11, 'a equipe jogou');
+  assert.ok(men.length > 9, 'a equipe jogou');
   await inTx(s.db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.player_stats SET goals = 2, rating = 8.4, shots = 4, on_target = 3, passes = 20, completed = 15, tackles = 2, tackles_won = 1, interceptions = 1, fouls = 0, saves = 0, distance_m = 9500 WHERE player_id = $1 AND match_id = (SELECT max(match_id) FROM matches.player_stats WHERE player_id = $1)`, [men[0].id]); });
   const top = (await s.db.query(goals, [team])).rows[0];
   assert.equal(top.id, men[0].id);

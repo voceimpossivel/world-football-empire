@@ -5,7 +5,7 @@ import { ClubPage, canOpen } from '../pages/club.tsx';
 import { EditionPage } from '../pages/competitions.tsx';
 import { HomePage } from '../pages/home.tsx';
 import { MatchPage } from '../pages/match.tsx';
-import { OperationsAuditPage, OperationsMatchPage, OperationsPage } from '../pages/operations.tsx';
+import { OperationsAuditPage, OperationsMatchPage, OperationsPage, OperationsWorldsPage } from '../pages/operations.tsx';
 import { PlayerPage } from '../pages/player.tsx';
 import { PreferencesPage } from '../pages/preferences.tsx';
 import { ChampionshipsPage } from '../pages/championships.tsx';
@@ -18,6 +18,9 @@ import { LiveNow } from './live-now.tsx';
 import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 import { plain } from './game.ts';
+import { keptInvite } from './invite.ts';
+import { WorldBar, WorldsProvider } from './worlds.tsx';
+import { JoinPage, NewWorldPage, WorldsPage } from '../pages/worlds.tsx';
 
 interface Destination { to: string; label: string; icon: IconName }
 const SECTION_ICON: Record<Section, IconName> = { overview: 'club', squad: 'squad', lineup: 'lineup', daily: 'daily', training: 'training', academy: 'academy', fixtures: 'fixtures', competitions: 'competitions', transfers: 'transfers', contracts: 'contracts', finance: 'finance', stadium: 'stadium', news: 'news', history: 'history' };
@@ -38,11 +41,17 @@ const BEAT = 20_000;
 function usePresence(status: 'online' | 'busy'): boolean {
   const { call } = useSession();
   const [lost, setLost] = useState(false);
+  // Um aviso por vez: atrasado na rede, o anterior chegaria depois e apagaria a escolha nova.
+  const last = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     let alive = true;
     const beat = () => {
       if (document.hidden) return;
-      call('setPresence', { body: { status } }).then(() => alive && setLost(false), (e: { code?: string }) => alive && setLost(e.code === 'offline'));
+      last.current = last.current.then(async () => {
+        if (!alive) return;
+        const e = await call('setPresence', { body: { status } }).then(() => null, (x: { code?: string }) => x);
+        if (alive) setLost(e?.code === 'offline');
+      });
     };
     beat();
     const timer = setInterval(beat, BEAT);
@@ -59,7 +68,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const all: Destination[] = [
     { to: href.home(), label: t('nav.home'), icon: 'home' },
     ...clubs.flatMap((c) => sections(c).map((d): Destination => ({ ...d, label: d.to === href.club(c.id) ? c.name : `${c.name}: ${d.label}` }))),
-    { to: href.championships(), label: t('champs.title'), icon: 'competitions' }, { to: href.nations(), label: t('nations.title'), icon: 'nations' }, { to: href.universes(), label: t('universes.title'), icon: 'world' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
+    { to: href.worlds(), label: t('worlds.title'), icon: 'world' }, { to: href.championships(), label: t('champs.title'), icon: 'competitions' }, { to: href.nations(), label: t('nations.title'), icon: 'nations' }, { to: href.universes(), label: t('universes.title'), icon: 'club' }, { to: href.account(), label: t('nav.account'), icon: 'account' }, { to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' },
     ...(profile.operator ? [{ to: href.operations(), label: t('ops.title'), icon: 'operations' } as const] : []),
   ];
   const [query, setQuery] = useState('');
@@ -155,6 +164,9 @@ function Frame() {
     if (localeCodes.includes(profile.locale as Locale)) setLocale(profile.locale as Locale);
   }, [profile.locale, setLocale]);
 
+  // Quem abriu um convite antes de entrar volta a ele, também depois de confirmar o e-mail em outra aba.
+  useEffect(() => { const code = keptInvite(); if (code) navigate(href.join(code)); }, []);
+
   const last = useRef(path);
   useEffect(() => {
     if (last.current === path) return;
@@ -183,9 +195,10 @@ function Frame() {
                 })}</ul></li>
                 : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
               <li><p className="nav-group">{t('nav.group.game')}</p><ul>
+                {item({ to: href.worlds(), label: t('worlds.title'), icon: 'world' }, path.startsWith(href.worlds()))}
                 {item({ to: href.championships(), label: t('champs.title'), icon: 'competitions' }, path === href.championships() || path.startsWith('/edition/'))}
                 {item({ to: href.nations(), label: t('nations.title'), icon: 'nations' }, path === href.nations() || path.startsWith('/nation/'))}
-                {item({ to: href.universes(), label: t('universes.title'), icon: 'world' })}
+                {item({ to: href.universes(), label: t('universes.title'), icon: 'club' }, path.startsWith(href.universes()))}
                 {item({ to: href.account(), label: t('nav.account'), icon: 'account' })}
                 {item({ to: href.preferences(), label: t('nav.preferences'), icon: 'preferences' })}
                 {profile.operator && item({ to: href.operations(), label: t('ops.title'), icon: 'operations' }, path.startsWith(href.operations()))}
@@ -201,19 +214,24 @@ function Frame() {
       </header>
       <main id="main" tabIndex={-1}>
         {lost && <Notice kind="error"><p>{t('app.offline')}</p></Notice>}
+        {open && route.page !== 'match' && route.page !== 'worlds' && <WorldBar key={open.universeId} club={open} />}
         <LiveNow />
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
         {route.page === 'championships' && <ChampionshipsPage />}
         {route.page === 'nations' && <NationsPage />}
         {route.page === 'nation' && <NationPage key={route.teamId} teamId={route.teamId} />}
-        {route.page === 'universes' && <UniversesPage />}
+        {route.page === 'universes' && <UniversesPage key={route.universeId} at={route.universeId} />}
+        {route.page === 'worlds' && <WorldsPage />}
+        {route.page === 'newWorld' && <NewWorldPage key={route.mode} mode={route.mode} />}
+        {route.page === 'join' && <JoinPage key={route.code} code={route.code} />}
         {route.page === 'player' && <PlayerPage key={route.playerId} playerId={route.playerId} />}
         {route.page === 'edition' && <EditionPage key={route.editionId} editionId={route.editionId} view={route.view} />}
         {route.page === 'match' && <MatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'account' && <AccountPage />}
         {route.page === 'preferences' && <PreferencesPage />}
         {route.page === 'operations' && <OperationsPage />}
+        {route.page === 'operationsWorlds' && <OperationsWorldsPage />}
         {route.page === 'operationsAudit' && <OperationsAuditPage />}
         {route.page === 'operationsMatch' && <OperationsMatchPage key={route.matchId} matchId={route.matchId} />}
         {route.page === 'notFound' && <><PageTitle>{t('notFound.title')}</PageTitle><p><Link to="/">{t('notFound.back')}</Link></p></>}
@@ -229,4 +247,4 @@ function Frame() {
   );
 }
 
-export const Shell = () => <MeProvider><Frame /></MeProvider>;
+export const Shell = () => <MeProvider><WorldsProvider><Frame /></WorldsProvider></MeProvider>;

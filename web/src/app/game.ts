@@ -82,6 +82,26 @@ export function parseDetail(detail: string): (key: string) => number | null {
   const f = new Map(detail.split(' ').map((p) => p.split('=') as [string, string]));
   return (key) => (/^\d{1,3}$/.test(f.get(key) ?? '') ? Number(f.get(key)) : null);
 }
+/** Semanas de um mês para o calendário, com nulo fora dele. `first` é o dia em que a semana começa: 0 domingo, 1 segunda. */
+export function weeksOf(month: string, first: 0 | 1): (string | null)[][] {
+  const days: (string | null)[] = Array.from({ length: (new Date(`${month}T00:00:00Z`).getUTCDay() - first + 7) % 7 }, () => null);
+  for (let d = month; d.slice(0, 7) === month.slice(0, 7); d = addDays(d, 1)) days.push(d);
+  while (days.length % 7) days.push(null);
+  return Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+}
+export interface Scorer { /** Índice na escalação de `from`; nulo quando a súmula não diz quem foi. */ player: number | null; from: 'home' | 'away'; own: boolean; type: 'goal' | 'red_card'; at: (Clock | null)[] }
+/** Gols e expulsões do lado, para o placar: um autor por linha, na ordem do primeiro lance. */
+export function scorersOf(events: readonly { tick: number; type: string; side: 'home' | 'away' | null; detail: string }[], side: 'home' | 'away', halfSeconds: number): Scorer[] {
+  const clocks = clocksOf(events, halfSeconds), rows: Scorer[] = [];
+  events.forEach((e, i) => {
+    if (e.side !== side || (e.type !== 'goal' && e.type !== 'red_card')) return;
+    const d = parseDetail(e.detail), own = e.type === 'goal' && d('own') === 1, player = d('player');
+    const same = rows.find((r) => r.type === e.type && r.player === player && r.own === own);
+    if (same) same.at.push(clocks[i]!);
+    else rows.push({ player, own, type: e.type, from: own ? (side === 'home' ? 'away' : 'home') : side, at: [clocks[i]!] });
+  });
+  return rows.sort((a, b) => Number(a.type === 'red_card') - Number(b.type === 'red_card'));
+}
 export const redReason = (detail: string): string | null => / reason=([a-z_]+)$/.exec(detail)?.[1] ?? null;
 /** Texto de uma revisão do VAR: o que se revê e, na decisão, o que ficou. Nulo se o motor mandar algo que esta versão não conhece. */
 export function varKey(type: string, detail: string): `var.${'goal' | 'penalty' | 'red_card'}.${'check' | 'confirmed' | 'overturned'}` | null {
@@ -146,10 +166,14 @@ export function place(d: Draft, group: 'starters' | 'bench', at: number, playerI
 }
 
 type Fits = { id: string; position: string; secondaryPositions?: readonly string[] };
+/** As formações só têm meio-campista, e volante e meia de ofício jogam ali quase como em casa, como na conta da comissão (familiarity em lineup.ts). */
+const MIDDLE = ['DM', 'CM', 'AM'];
+/** Joga ali também, sem ser a posição de origem. */
+export const alsoPlays = (p: Pick<Fits, 'position' | 'secondaryPositions'>, slot: string): boolean => (p.secondaryPositions?.includes(slot) ?? false) || (MIDDLE.includes(p.position) && MIDDLE.includes(slot));
 /** Preenche as vagas vazias de `starters` com quem joga na posição: primeiro os de origem, depois os que também jogam ali. */
 function seat<T extends Fits>(starters: readonly (string | null)[], slots: readonly string[], free: T[], score: (p: T, slot: string) => number = () => 0): (string | null)[] {
   const out = [...starters];
-  for (const fits of [(p: T, slot: string) => p.position === slot, (p: T, slot: string) => p.secondaryPositions?.includes(slot) ?? false]) {
+  for (const fits of [(p: T, slot: string) => p.position === slot, alsoPlays]) {
     for (const [i, slot] of slots.entries()) {
       if (out[i]) continue;
       const at = free.reduce((best, p, k) => (fits(p, slot) && (best < 0 || score(p, slot) > score(free[best]!, slot)) ? k : best), -1);
@@ -209,7 +233,7 @@ export function reshape(d: Draft, squad: readonly Fits[], formation: Formation |
   const starters = seat(kept, slots, known);
   // Dois atacantes para uma vaga: vai para o meio o que também joga ali, mesmo que a vaga de ataque já fosse dele.
   for (const [i, slot] of slots.entries()) if (!starters[i]) {
-    const from = starters.findIndex((id, k) => squad.find((p) => p.id === id)?.secondaryPositions?.includes(slot) && known.some((p) => p.position === slots[k]));
+    const from = starters.findIndex((id, k) => squad.some((p) => p.id === id && alsoPlays(p, slot)) && known.some((p) => p.position === slots[k]));
     if (from < 0) continue;
     starters[i] = starters[from]!;
     starters[from] = known.splice(known.findIndex((p) => p.position === slots[from]), 1)[0]!.id;

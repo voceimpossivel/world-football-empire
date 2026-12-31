@@ -13,7 +13,7 @@ import { hasLocks, Locks } from '../src/match3d/locks.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
 import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
-import { asides, holder, Lean, reaches } from '../src/match3d/touch.ts';
+import { asides, holder, Lean, reaches, runup } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
 import { town } from '../src/match3d/town.ts';
@@ -24,7 +24,8 @@ import { darkAt } from '../src/match3d/daylight.ts';
 import { CHEER, CLOSE, FACE, GoalShow, KICK } from '../src/match3d/goalshow.ts';
 import { cuesBetween, tension } from '../src/match3d/sound.ts';
 import { lineOf, Officials } from '../src/match3d/officials.ts';
-import { apart, kitsFor } from '../src/match3d/kit.ts';
+import { apart, kitOf, kitsFor } from '../src/match3d/kit.ts';
+import { PATTERNS, identityOf } from '../src/app/identity.ts';
 
 /** Quadro no formato de backend/src/modules/engine/frame.ts: 221 bytes. */
 interface Shot { ball?: [number, number, number]; speed?: [number, number, number]; men?: Record<number, [number, number]>; score?: [number, number]; off?: number[] }
@@ -287,7 +288,8 @@ test('uniformes: os dois times e os goleiros nunca se confundem', () => {
   // O visitante só larga a cor dele quando confunde: Palmeiras de verde contra listras brancas e pretas, e de branco contra outro verde.
   const club = (name: string, main: string, second: string) => ({ name, colours: { main, second } }), palmeiras = club('Palmeiras', '#006437', '#FFFFFF');
   for (const h of [club('Santos', '#FFFFFF', '#111111'), club('Corinthians', '#111111', '#FFFFFF'), club('Flamengo', '#C8102E', '#111111')]) assert.equal(kitsFor(h, palmeiras).away.shirt, '#006437', h.name);
-  assert.equal(kitsFor(club('Coritiba', '#00693E', '#FFFFFF'), { ...palmeiras, name: 'Palmeiras' }).away.shirt.toLowerCase().slice(0, 2), '#f');
+  assert.equal(kitsFor(club('Goiás', '#00693E', '#FFFFFF'), palmeiras).away.shirt.toLowerCase().slice(0, 2), '#f');
+  assert.equal(kitsFor(club('Coritiba', '#00693E', '#FFFFFF'), palmeiras).home.shirt, '#FFFFFF', 'branca com faixas verdes');
 });
 
 test('estádio: a torcida fica fora do gramado, sob a mesma cobertura que faz a sombra, com ala visitante', () => {
@@ -717,4 +719,49 @@ test('estádio oval com cobertura só nos lados: ela segue pela curva até o mei
   assert.deepEqual([0, 2, 4, 6].map((i) => { const b = oval[i]!.brim!; return b.b - b.a; }), [0.5, 0.5, 0.5, 0.5]);
   assert.deepEqual([1, 5].map((i) => oval[i]!.roof !== null), [true, true]); assert.equal(oval[3]!.roof, null);
   assert.ok(at('rounded').every((p) => !p.brim), 'canto fechado curto não muda');
+});
+
+test('fora de jogo, a camisa do clube nunca perde o desenho, e a do goleiro se distingue dela', () => {
+  for (let i = 0; i < 400; i++) {
+    const c = { name: `Clube ${i}` }, own = identityOf(c).wear, k = kitOf(c);
+    assert.deepEqual([k.home.shirt, k.home.trim, PATTERNS[k.home.pattern]], [own.main, own.second, own.pattern], c.name);
+    assert.ok(apart(k.keeper.shirt, own.main) > 150, `${c.name}: ${k.keeper.shirt} e ${own.main}`);
+  }
+});
+
+test('clube com cores conhecidas veste o desenho tradicional ou camisa lisa, nunca um sorteio', () => {
+  const worn = (name: string, main: string, second: string) => { const { shirt, pattern } = kitOf({ name, colours: { main, second } }).home; return [shirt, PATTERNS[pattern]]; };
+  assert.deepEqual(worn('Flamengo', '#C8102E', '#111111'), ['#C8102E', 'hoops']);
+  assert.deepEqual(worn('Vasco da Gama', '#111111', '#FFFFFF'), ['#111111', 'sash']);
+  assert.deepEqual(worn('Corinthians', '#111111', '#FFFFFF'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('Bahia', '#0B4EA2', '#E30613'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('Athletico Paranaense', '#C8102E', '#111111'), ['#111111', 'sash']);
+  assert.deepEqual(worn('CRB', '#D2122E', '#FFFFFF'), ['#FFFFFF', 'band']);
+  assert.deepEqual(worn('Palmeiras', '#006437', '#FFFFFF'), ['#006437', 'plain']);
+  for (let i = 0; i < 100; i++) assert.equal(worn(`Clube ${i}`, '#0b3d91', '#ffffff')[1], 'plain');
+});
+
+test('bola parada: o cobrador recua, corre meio segundo antes da cobrança e chega na bola a tempo', () => {
+  const m = emptyMoment(); let end: number | null = null, from: number | null = 0;
+  const track = { settled: () => from, resumes: () => end } as unknown as Track, away = (tick: number) => { m.tick = tick; const r = runup(track, m)!; return Math.hypot(r.x, r.y); };
+  for (const p of m.players) p.on = true;
+  Object.assign(m, { phase: 1, restart: 5, owner: 9 }); Object.assign(m.ball, { x: 20, y: 5 }); m.players[0]!.x = -48;
+  assert.equal(away(20), 0, 'primeiro ajeita a bola'); assert.ok(away(400) > 1.9);
+  assert.ok(runup(track, m)!.x < 0, 'recua para longe do gol que ataca');
+  end = 1000; assert.ok(away(972) > 1.9); assert.ok(away(985) < away(975)); assert.equal(away(996), 0);
+  let last = away(960); for (let t = 961; t <= 1000; t++) { const d = away(t); assert.ok((last - d) * TICKS < 8, `corrida possível em ${t}`); last = d; }
+  // Escanteio: vem de fora do campo, sem passar pela bandeira.
+  Object.assign(m, { restart: 3 }); Object.assign(m.ball, { x: 52.2, y: 33.7 }); end = null; m.tick = 400; const c = runup(track, m)!; assert.ok(c.x < -1 && c.y > 1);
+  from = null; assert.equal(away(400), 0, 'ainda a caminho da bola');
+  m.restart = 1; assert.equal(runup(track, m), null, 'lateral é com as mãos'); m.phase = 0; assert.equal(runup(track, m), null);
+});
+
+test('falta sem carrinho: quem comete segura o rival com o braço e solta depois', () => {
+  const track = new Track(), men = { 3: [0, 0], 14: [0.9, 0] } as Record<number, [number, number]>;
+  track.add(join(...Array.from({ length: 101 }, (_, i) => frame(i * 2, { men }))), 101);
+  const acts = new Actions(track), m = emptyMoment(); acts.events = [{ tick: 100, type: 'foul', side: 'home', detail: 'player=3 x=0 y=0 victim=3' }];
+  const grip = (tick: number) => { track.sample(tick, m); return acts.read(m, 1)[3]!.guard ?? null; };
+  const at = grip(98)!;
+  assert.ok(at.w > 0.9 && at.x > 0.8, 'braço na direção de quem sofre');
+  assert.deepEqual([grip(60), grip(140)], [null, null]);
 });

@@ -12,6 +12,7 @@ import { Position, useClubLook } from '../ui/club.tsx';
 import { Button, Dialog, Empty, Failure, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Morale } from '../ui/morale.tsx';
 import '../ui/daily.css';
+import { DressingRoom } from './dressing-room.tsx';
 
 type Talk = Routes['talkToPlayer']['response'];
 type Do = (fn: (call: Call) => Promise<unknown>, done: string) => Promise<boolean>;
@@ -29,6 +30,7 @@ export function Alerts({ p, but }: { p: Man; /** Aviso que a tela já mostra de 
       <li key={a} data-alert={a}>{a === 'risk' ? `${t(`daily.risk.${p.risk!.level}`)}${p.risk!.reasons.length ? `: ${i18n.names(p.risk!.reasons.map((r) => t(`daily.riskWhy.${r}`)))}` : ''}.`
         : a === 'sad' ? t('daily.sad', { why: i18n.names(p.reasons.filter((r) => r.effect < 0).slice(0, 2).map((r) => t(`daily.mood.${r.code}`).toLocaleLowerCase(i18n.locale))) || t('daily.mood.none') })
         : a === 'bench' ? t('daily.bench', { played: pct(p.role.playedShare), expected: pct(p.role.expectedShare) })
+        : a === 'contract' ? t('daily.contract', { day: i18n.day(p.contractEnding!) })
         : t(`daily.settling.${p.settling!.kind}`, { n: i18n.percent(p.settling!.percent / 100) })}</li>
     ))}</ul>
   );
@@ -212,6 +214,7 @@ function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
           <div><span className="day-n">{risk}</span><div><strong>{t('daily.atRisk')}</strong><p>{t('daily.atRiskHint')}</p></div></div>
         </div>
       </Panel>
+      {life.category === 'men_first' && <DressingRoom clubId={life.clubId} talk={setOpen} changed={reload} />}
       <Panel title={t('daily.squad')}>
         <div className="filters"><Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`daily.order.${o}`)] as const)} onChange={setOrder} /></div>
         {!list.length ? <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty> : <ul className="men">{list.slice(0, many).map((p) => <Card key={p.playerId} p={p} captain={p === captain} open={() => setOpen(p.playerId)} />)}</ul>}

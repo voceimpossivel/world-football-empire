@@ -1,4 +1,5 @@
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
+import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { seedOf } from '../../platform/seed.ts';
@@ -17,8 +18,12 @@ import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
 import { lendingDay } from './lending.ts';
 import { marketDay } from './market.ts';
+import { preContractDay } from './pre-contracts.ts';
+import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
+import { aiWorks } from './works.ts';
+import { finishWorks, surfacesOf } from '../../modules/infrastructure/contract.ts';
 import { turnSeason } from './season.ts';
 import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
@@ -62,10 +67,10 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
     const clock = await lockUniverse(tx, universeId);
     await appointCoaches(tx, clock.id, clock.seed); // só faz algo em universo de antes dos treinadores
     await nationalDay(tx, clock);
-    await prepareMatches(tx, clock);
     await settleGrounds(tx, clock.id); // idem, de antes dos centros de treinamento
     await settleStadiums(tx, clock.id); // idem, de antes dos estádios
     await placeMatches(tx, clock);
+    await prepareMatches(tx, clock); // depois do lugar: o piso do estádio é o da partida
     await also?.(tx, clock);
     return clock;
   });
@@ -100,10 +105,14 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', 'observers')); // sem o dia: cada observador erra sempre para o mesmo lado, e a faixa não pula de um mês para o outro
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
+    await openEuro(tx, u);
     await matchdayRevenue(tx, u.id, u.day);
     await showRevenue(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); }
+    await finishWorks(tx, u.id, u.day);
+    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
+    await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
     await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
@@ -142,7 +151,8 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
-  const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys()])]));
+  const aside = await benchedByClub(tx, squads, u.day);
+  const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys(), ...(aside.get(t) ?? [])])]));
   const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
   const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct, easy: boolean) => {
@@ -160,6 +170,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     for (const c of xi) busy.add(c.playerId);
     return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready)), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
+  const surfaces = await surfacesOf(tx, rows.map((f) => f.id));
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];
   for (const f of rows) {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
@@ -170,7 +181,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const decider = deciderOf(f.regulation, f.stage, f.leg, f.format), second = f.regulation !== null && f.leg === 2;
     const knockout = !decider.shootout || (second && f.firstHome === null) ? {} : { ...decider, ...(second ? { aggregate: [f.firstAway!, f.firstHome!] as [number, number] } : {}) };
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
-    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, crowd: isNeutral(f.regulation, f.stage) ? 0 : HOME_CROWD,
+    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, surface: surfaces.get(f.id) === 'synthetic' ? 'synthetic' : 'dry_grass', crowd: isNeutral(f.regulation, f.stage) ? 0 : HOME_CROWD,
       var: hasVar(f.regulation, f.stage, f.format === null ? null : { category: f.category, format: f.format, tier: f.tier }), lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders], ...knockout });
   }
   const ids = await createMatches(tx, matches);

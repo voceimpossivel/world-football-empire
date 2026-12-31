@@ -80,7 +80,8 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
 export function windowOf(reg: Published, season: string, remaining?: number): Window {
   const first = reg.stages[0]!, europe = europeanDates(reg.name, first.kind === 'groups' ? datesOf(first, stageSizes(reg).get(first.key)!) : 0, remaining), dates = DATES[`${reg.name} ${reg.version}`] ?? DATES[reg.name] ?? (europe && (() => europe));
   if (!dates) throw new Error(`${reg.name}: sem calendário`);
-  const shift = Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
+  // Os torneios de seleções não são de todo ano: as datas deles já são as da edição.
+  const shift = regulations.NATION_DATES[reg.name] ? 0 : Math.round((time(`${season}-01-01`) - time('2027-01-01')) / (7 * DAY)) * 7 * DAY;
   const stages = Object.fromEntries(Object.entries(dates(reg.pools['clubes'])).filter(([k]) => reg.stages.some((s) => s.key === k)).map(([k, days]) => [k, days.map((d) => iso(time(d) + shift))])), all = Object.values(stages).flat().sort();
   return { from: all[0]!, to: all.at(-1)!, minRestDays: 3, stages };
 }
@@ -161,7 +162,7 @@ export async function openCupSeason(tx: Tx, c: { universeId: string; /** Nulo: t
 const PLAYOFFS = [
   ...regulations.EUROPE.map((e) => ({ code: e.code, first: e.first.name, second: e.second.name, playoffs: e.playoff ? [e.playoff] : [] })),
   ...regulations.AUTUMN_SINGLE.map((e) => ({ code: e.code, first: e.first.name, second: e.second?.league.name, playoffs: e.playoffs ?? [] })),
-  ...regulations.WORLD_CALENDAR.map((e) => ({ code: e.code, first: e.league.name, second: e.second?.league.name, playoffs: e.playoff ? [e.playoff] : [] })),
+  ...regulations.WORLD_CALENDAR.map((e) => ({ code: e.code, first: e.league.name, second: e.second?.league.name, playoffs: e.playoffs ?? [] })),
 ];
 /** Os mata-matas entre a primeira e a segunda divisão, à espera de quem vai a eles. Chamar com as duas já abertas. Devolve quantos abriu. */
 export async function openDecider(tx: Tx, c: { universeId: string; countryId: string; code: string; seed: string }, season: string): Promise<number> {

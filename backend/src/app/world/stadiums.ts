@@ -5,8 +5,8 @@ import { homesOf, offerShows, recordVenues, showsBetween, stadiumsOf, venueReque
 import type { UniverseClock } from '../../modules/world/contract.ts';
 import { insert, reserve } from '../universe/save.ts';
 import { homeOf, REAL_STADIUMS, stadiumById } from '../universe/stadiums.ts';
-import { attendance, draw, ticketPrice, type ClubEconomy } from './economy.ts';
-import { attendanceAway, distance, expectedShows, fanBase, nightFee, nightsPerYear, showKind, STADIUM, type Distance } from './stadium-rules.ts';
+import { attendance, draw, fanBase, ticketPrice, type ClubEconomy } from './economy.ts';
+import { attendanceAway, distance, expectedShows, nightFee, nightsPerYear, showKind, STADIUM, type Distance } from './stadium-rules.ts';
 
 export const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
@@ -25,7 +25,7 @@ export async function settleStadiums(tx: Tx, universeId: string): Promise<void> 
     const s = stadiumById(id);
     if (!stadiums.has(id)) stadiums.set(id, {
       key: id, country_id: countries.get(s.country), name: s.name, city: s.city, region: s.region, capacity: s.capacity, opened_year: s.opened, owner_kind: s.owner?.kind ?? null, owner_name: s.owner?.name ?? null,
-      city_people: s.people, plan: s.plan, source: s.source, content_origin: 'public',
+      city_people: s.people, plan: s.plan, surface: s.surface ?? 'grass', source: s.source, content_origin: 'public',
     });
     return id;
   };
@@ -35,7 +35,7 @@ export async function settleStadiums(tx: Tx, universeId: string): Promise<void> 
     if (c.stadium === null || c.capacity === null) continue;
     const key = `clube:${c.name}`;
     // De quem é um estádio real sem ficha ninguém sabe: fica sem dono, e o clube o administra.
-    stadiums.set(key, { key, country_id: c.countryId, name: c.stadium, city: c.city, region: c.region, capacity: c.capacity, owner_kind: c.real ? null : 'club', owner_name: c.real ? null : c.name, content_origin: c.real ? 'public' : 'procedural' });
+    stadiums.set(key, { key, country_id: c.countryId, name: c.stadium, city: c.city, region: c.region, capacity: c.capacity, surface: 'grass', owner_kind: c.real ? null : 'club', owner_name: c.real ? null : c.name, content_origin: c.real ? 'public' : 'procedural' });
     homes.push({ club_id: c.id, key, tenure: c.real ? 'concession' : 'owner' });
   }
   // Os outros do cadastro são alternativa para quem perde a casa por um dia.

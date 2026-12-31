@@ -12,6 +12,8 @@ export const ERRORS = {
   team_not_found: { status: 404, retry: false },
   player_not_found: { status: 404, retry: false },
   edition_not_found: { status: 404, retry: false },
+  /** Código errado, trocado ou vencido: a resposta não diz qual. */
+  world_invite_not_found: { status: 404, retry: false },
   universe_not_found: { status: 404, retry: false },
   match_not_found: { status: 404, retry: false },
   negotiation_not_found: { status: 404, retry: false },
@@ -30,6 +32,13 @@ export const ERRORS = {
   handle_taken: { status: 409, retry: false },
   /** Outra pessoa gravou antes: leia de novo antes de decidir. */
   version_conflict: { status: 409, retry: false },
+  /** Só um mundo é criado por vez na instalação. */
+  world_being_created: { status: 409, retry: false },
+  /** Já há mundos demais. fields: person (os que ela criou), week (os que pediu nestes dias) ou server. */
+  world_limit: { status: 409, retry: false },
+  world_full: { status: 409, retry: false },
+  /** O mundo anda pela hora marcada, ou a pessoa não tem clube nele. */
+  not_your_pace: { status: 409, retry: false },
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },
@@ -74,6 +83,8 @@ export const ERRORS = {
   offer_closed: { status: 409, retry: false },
   /** O motivo vem em fields: show, other_game, neutral, too_late. */
   venue_unavailable: { status: 409, retry: false },
+  /** O motivo vem em fields: not_owner, under_way, too_big. */
+  work_unavailable: { status: 409, retry: false },
   /** Cedo demais para repetir: conversa, papel no elenco ou capitão. fields: retry_on:<dia>; team quando o limite é da equipe. */
   too_soon: { status: 409, retry: false },
   /** O clube fez uma peneira há pouco. fields: retry_on:<dia>. */
@@ -81,7 +92,7 @@ export const ERRORS = {
   work_limit: { status: 409, retry: false },
   /** A peneira já fechou, ou o clube já assinou com quantos podia. fields: closed, signed_limit. */
   tryout_closed: { status: 409, retry: false },
-  /** O motivo vem em fields: too_late, under_18, injured, on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place. */
+  /** O motivo vem em fields: too_late, under_18, injured, contract_ending (renove antes), on_loan, ended, too_soon com retry_on:<dia>, host_not_available, host_abroad, host_debt, host_full, host_no_place, not_offered, guests_limit com maximum:<n>. */
   loan_refused: { status: 409, retry: false },
   /** O cargo tem alguém sem data para sair: encerre antes. */
   post_taken: { status: 409, retry: false },

@@ -31,7 +31,7 @@ function Campaign({ c }: { c: Entry }) {
 }
 
 /** Temporadas encerradas deste clube: títulos, acessos, quedas e reputação. */
-function Past({ clubId }: { clubId: string }) {
+export function Past({ clubId }: { clubId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const query = useQuery('getClubHistory', { params: { clubId } }, WORLD_REFRESH);

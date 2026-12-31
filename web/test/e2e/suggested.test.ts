@@ -23,6 +23,13 @@ test('escalação sugerida: titulares e reservas aptos, na formação da pessoa,
   await page.getByRole('button', { name: 'Salvar escalação' }).click();
   await toast(page).getByText('Escalação salva.').waitFor();
   assert.deepEqual((await s.db.query<{ id: string }>(`SELECT player_id::text id FROM matches.preferred_player WHERE team_id = $1 ORDER BY slot`, [team])).rows.map((r) => r.id), [...eleven, ...bench]);
+  // Titular exausto: o aviso está na própria escalação, com o motivo.
+  await s.db.query('UPDATE academy.condition SET fatigue = 6500 WHERE player_id = $1', [eleven[10]]);
+  await page.reload();
+  const watch = page.locator('.eleven-watch li').filter({ hasText: await s.one('SELECT full_name v FROM players.player WHERE id = $1', [eleven[10]]) });
+  await watch.first().getByText(/Risco (muito )?alto de lesão: .*cansaço/).waitFor();
+  assert.deepEqual(await audit(page, 'avisos na escalação'), []);
+  if (process.env.WFE_SHOTS) { await page.setViewportSize({ width: 390, height: 844 }); await page.locator('.eleven-watch').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.WFE_SHOTS}/escalacao-avisos.png` }); }
   // O placar da disputa vem do servidor, ao lado do placar do jogo.
   const drawn = await s.one(`SELECT m.id v FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.status = 'completed' AND $1 IN (f.home_team_id, f.away_team_id) ORDER BY f.world_day DESC LIMIT 1`, [team]);
   // Partida encerrada não muda; só este banco descartável aceita, com as proteções suspensas nesta transação.

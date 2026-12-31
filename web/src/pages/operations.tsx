@@ -4,7 +4,8 @@ import { Link, usePath, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { duration, matchMinute } from '../app/game.ts';
 import { href } from '../app/paths.ts';
-import { Button, Failure, Loaded, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
+import { Button, Failure, Field, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
 type Overview = Routes['getOperations']['response'];
 type Entry = Routes['getOperationsAudit']['response']['entries'][number];
@@ -31,7 +32,7 @@ function Grid({ title, note, head, num = [], rows, empty }: { title: string; not
 function Tabs() {
   const { i18n: { t } } = useUi();
   const path = usePath();
-  return <nav className="tabs" aria-label={t('ops.title')}><ul>{([[href.operations(), 'ops.now'], [href.operationsAudit(), 'ops.audit']] as const).map(([to, k]) => <li key={to}><Link to={to} aria-current={path === to ? 'page' : undefined}>{t(k)}</Link></li>)}</ul></nav>;
+  return <nav className="tabs" aria-label={t('ops.title')}><ul>{([[href.operations(), 'ops.now'], [href.operationsWorlds(), 'ops.newWorld'], [href.operationsAudit(), 'ops.audit']] as const).map(([to, k]) => <li key={to}><Link to={to} aria-current={path === to ? 'page' : undefined}>{t(k)}</Link></li>)}</ul></nav>;
 }
 
 function Now({ o }: { o: Overview }) {
@@ -77,6 +78,53 @@ export function OperationsPage() {
   const { i18n: { t } } = useUi();
   const query = useQuery('getOperations', {}, REFRESH);
   return <><PageTitle>{t('ops.title')}</PageTitle><Tabs /><Loaded query={query}>{(o) => <Now o={o} />}</Loaded></>;
+}
+
+type Worlds = Routes['getWorldRequests']['response'];
+/** Minutos reais de um dia do mundo; vazio, o mundo nasce parado. */
+const DAYS = ['30', '60', '120', '1440', ''] as const;
+
+function NewWorld({ w, reload }: { w: Worlds; reload: () => Promise<unknown> }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [name, setName] = useState('');
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [day, setDay] = useState<(typeof DAYS)[number]>('60');
+  const { busy, error, run } = useAction();
+  const creating = w.latest?.status === 'creating', ready = name.trim().length >= 3;
+  const create = () => run(async (call) => {
+    await call('requestWorld', { body: { name: name.trim(), leagues: [...picked], dayMinutes: day === '' ? null : Number(day) } });
+    setName('');
+    await reload();
+  });
+  return (
+    <>
+      {w.latest && (
+        <Panel title={t('ops.lastWorld')}>
+          <p role="status">{t(`ops.world.${w.latest.status}`, { name: w.latest.name, when: i18n.dateTime(w.latest.requestedAt) })}</p>
+          {w.latest.error && <p className="hint">{w.latest.error}</p>}
+          {w.latest.status === 'created' && <p><Link to={href.universes()}>{t('ops.seeWorlds')}</Link></p>}
+        </Panel>
+      )}
+      <Panel title={t('ops.newWorld')}>
+        <form className="new-world" onSubmit={(e) => { e.preventDefault(); if (ready && !busy && !creating) void create(); }}>
+          <Field label={t('ops.worldName')} hint={t('ops.worldNameHint')} value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
+          <Select label={t('ops.dayLength')} hint={t('ops.dayLengthHint')} value={day} options={DAYS.map((d) => [d, d === '' ? t('ops.dayStopped') : i18n.code('ops.dayLength', d)] as const)} onChange={setDay} />
+          <p>{t('ops.defaultWorld', { n: i18n.number(w.defaultClubs) })}</p>
+          <LeaguePicker w={w} picked={picked} onPick={setPicked} />
+          <LeagueTotal w={w} picked={picked} />
+          <Failure error={error} />
+          <div className="actions"><Button type="submit" kind="primary" busy={busy || creating} disabled={!ready}>{t(creating ? 'ops.creating' : 'ops.create')}</Button></div>
+        </form>
+      </Panel>
+    </>
+  );
+}
+
+export function OperationsWorldsPage() {
+  const { i18n: { t } } = useUi();
+  const query = useQuery('getWorldRequests', {}, 5000);
+  return <><PageTitle>{t('ops.title')}</PageTitle><Tabs /><Loaded query={query}>{(w) => <NewWorld w={w} reload={query.reload} />}</Loaded></>;
 }
 
 // Cada leitura das duas telas abaixo fica registrada na auditoria: só releem a pedido.

@@ -114,6 +114,17 @@ A receita sobe 2% e menos clubes ficam no vermelho. O caixa parado, que já cres
 
 Com a casa de mais 220 clubes, uma temporada medida do mesmo jeito (2027, `dc5df7a` contra `27afbef`): receita de 68,2 para 68,4 bilhões, caixa de 25,5% para 25,8% da receita e clubes no vermelho de 76 para 70. Diferença pequena, de uma semente só.
 
+Com obras no estádio, duas temporadas em dois mundos reais de 1.349 clubes (sementes 1 e 2, placares do motor falso, `9f58c103` sem obras contra `58f4bb92` com obras):
+
+| Semente | Ano | Versão | Receita (bi) | Caixa/receita | Clubes no vermelho | Transferências |
+|---|---|---|---|---|---|---|
+| 1 | 2027 | sem / com | 83,2 / 83,2 | 28,7% / 28,6% | 23 / 23 | 773 / 772 |
+| 1 | 2028 | sem / com | 83,5 / 83,6 | 31,6% / 31,4% | 53 / 50 | 843 / 875 |
+| 2 | 2027 | sem / com | 82,8 / 82,8 | 28,7% / 28,6% | 26 / 26 | 815 / 815 |
+| 2 | 2028 | sem / com | 83,2 / 83,2 | 31,7% / 31,3% | 64 / 68 | 845 / 844 |
+
+O vermelho desce 3 numa semente e sobe 4 na outra: nenhuma direção clara com duas sementes. Os clubes no vermelho mais que dobram do primeiro para o segundo ano com e sem obras, então isso não vem daqui: ver "O corte antes do atraso". As obras são raras: até novembro de 2028, na semente 2, só Palmeiras, Arsenal, Barcelona e Tottenham construíram, 19.200 lugares por 322 milhões. A primeira versão também limitava a bilheteria ao tamanho da torcida: tirava receita de 223 clubes, 93 deles em mais de 5%, e foi descartada.
+
 ### 25 temporadas com o motor real
 
 Regras do `main` em `da18c51`, 14.448 partidas, nenhum universo parou. Dados em `docs/load/temporadas-25-da18c51.json`; a primeira medição, com regras anteriores, em `temporadas-25.json`. A, B e C têm 2 países e divisões de 4 clubes; D tem 1 país e divisões de 8. Todos têm 16 clubes.
@@ -327,6 +338,58 @@ clubes, 861 partidas por ano em cada. Os oito primeiros anos têm o balanço com
 - **O caixa ainda sobe,** 2 pontos por ano em média. Nas décadas simuladas sem o motor ele para perto de 40%; aqui isso ainda não foi visto.
 - Gols por jogo entre 1,87 e 2,25: são clubes médios. Não vale para as ligas reais.
 
+### Um ano inteiro do mundo real: o que o mercado mostrou
+
+Mundo real, semente 7, 1º de janeiro a 31 de dezembro de 2027, motor de verdade, código `abd7d4e4` (antes das correções abaixo): 24.736 partidas, 2,39 gols
+por jogo, 42% de vitórias do mandante, 26% de empates, 1,5% com cinco gols ou mais de diferença. Houve 805 transferências, somando 2,4 bilhões, a maior de
+36 milhões. Clubes em aperto: nenhum até julho, 19 no fechamento de dezembro e 25 na virada. É uma semente e um ano.
+
+Três coisas não pareciam futebol, e cada uma tinha causa no código:
+
+- **Craque barato.** O preço quase não subia com o nível: um atleta de nível 86 valia menos de um ano do próprio salário. Agora `value()` multiplica por
+  `(nível / 60)^5`, e a idade pesa mais depois dos 30.
+- **Craque que desce.** Atleta no auge aceitava clube 30 pontos de reputação menor. `drop()` limita a descida de quem se destacaria no comprador; veterano desce mais.
+- **Rico que não compra.** Os clubes do topo ficavam sem verba e não tentavam nada. `purse()` dá uma verba por ano para o primeiro reforço.
+
+`bench/window-lab.ts` mede as duas janelas do primeiro ano sem jogar as partidas. Antes é o código do PR 151; depois, com as regras novas:
+
+| Duas janelas, sem partidas | Semente 1, antes | Depois | Semente 7, antes | Depois |
+|---|---|---|---|---|
+| Transferências | 472 | 1.456 | 506 | 1.450 |
+| Total pago, em milhões | 1.106 | 5.096 | 1.201 | 5.261 |
+| Compras dos 40 maiores clubes | 10 | 33 | 7 | 32 |
+| Vendas para clube 15 ou mais pontos de reputação abaixo | 18% | 4% | 16% | 5% |
+| Atletas que saem assim de clube de reputação 85 ou mais | 10 | 2 | 9 | 3 |
+| Preço mediano em janeiro, em salários mensais | 12,7 | 38,3 | 12,7 | 39,8 |
+| Clubes em aperto no fim | 47 | 15 | 49 | 18 |
+
+O preço de veteranos também caiu (`CURVE`): John Stones, com 33 anos, custava 43 milhões na primeira versão destas regras e agora sai por 11 a 13.
+
+Ainda irreal: as maiores compras são de clubes médios (Sampdoria para Blackburn, 60 milhões), Mario Hermoso, com 32 anos, custa 26 a 27, e o mesmo atleta
+às vezes troca de clube nas duas janelas. Serve para comparar, não para prever um ano jogado.
+
+### O corte antes do atraso
+
+A thread dos estádios mediu, em dois mundos reais, 23 e 26 clubes no vermelho no fim de 2027 e de 50 a 68 no fim de 2028, com ou sem obras. A causa: clubes
+endividados e em reconstrução abrem gastando em salários de 85% a 95% da receita, e a folha só era cortada na virada de quem **já** tinha contas em atraso.
+
+`payrollTarget` agora trata o clube da IA que gasta mais do que sustenta (`careful`): a folha desce até o que as contas sustentam mais o que o caixa cobre em 12
+meses, no máximo 20% por virada (`carefulMonths`, `carefulCut`). Clube de pessoa não muda. Sem o limite de 20%, os elencos perdiam atletas de 25 a 29 anos e o
+teste das dez viradas falhava.
+
+`market-lab`, 24 clubes, sementes 11 e 12, soma dos clubes no vermelho no fim de cada ano, de 2028 a 2034 (resultados sorteados, sem o motor):
+
+| | Semente 11 | Semente 12 |
+|---|---|---|
+| Só com as regras novas do mercado | 17 | 16 |
+| Com o corte antecipado | 12 | 12 |
+
+O efeito é de cerca de um quarto, em duas sementes.
+
+No mundo real, a thread dos estádios repetiu 2027 com resultados sorteados. Clubes no vermelho no fim do ano: 7 e 12 (sementes 1 e 2), contra 23 e 26
+antes. Só com as regras do mercado, a semente 1 dá os mesmos 7: a queda do primeiro ano vem do mercado e dos elencos, porque o corte só age na virada.
+Transferências: de 773 para 1.721 e de 815 para 1.772. Foi antes do último ajuste no preço dos veteranos. **O efeito do corte em 2028 ainda não foi medido.**
+
 ## Séries A a D no primeiro ano
 
 Medido em 29/12/2026, um ano do mundo real, semente 7, com o motor falso dos testes (placares sorteados). Clubes em aperto financeiro no fim de 2027:
@@ -413,3 +476,34 @@ Medida: mundo real, semente 7, doze fechamentos de mês seguidos, sem partidas. 
 | Outros países (64) | 28 | 0 |
 
 É uma semente e um ano. O nível dos atletas dos 75 pequenos não mudou, só o salário: alguns podem sair no mercado por ganharem menos do que outros pagariam.
+
+### O segundo ano e o peso de uma compra (30/12/2026)
+
+Duas temporadas do mundo real (1.349 clubes), com placares sorteados em vez do motor de futebol. "Antes" é o main 9f58c103; "depois" tem elencos de fora mais desiguais (PR 151), mercado e corte da folha (PR 167).
+
+| | Semente 1, antes | depois | Semente 2, antes | depois |
+|---|---|---|---|---|
+| Clubes no vermelho, fim de 2027 | 23 | 7 | 26 | 12 |
+| Clubes no vermelho, fim de 2028 | 53 | 33 | 64 | 37 |
+| Transferências em 2028 | 843 | 1.524 | 845 | 1.540 |
+| Caixa sobre a receita, 2028 | 31,6% | 29,7% | 31,7% | 29,5% |
+
+Só o mercado e os elencos, sem o corte da folha, deixam 39 clubes no vermelho na semente 1. **O número ainda sobe do primeiro para o segundo ano.** A causa está abaixo.
+
+As compras diante da receita anual do comprador, em duas janelas e duas sementes (`bench/window-lab.ts`): a mediana fica entre 4% e 7% em todos os tamanhos de clube, e sobram de 3 a 5 folhas em caixa. O exagero era raro: 29 de 2.470 compradores pagaram mais de 30% da receita por um atleta, e o pior pagou 67%. O teto por atleta (`dearest`) caiu de 0,8 para 0,4 da folha de um ano: restam 20 casos, o pior com 40%, e o volume do mercado quase não muda (3.540 para 3.536 milhões em janeiro, na semente 7).
+
+### De onde vêm os clubes no vermelho no segundo ano
+
+Semente 1, com as contas de cada clube gravadas no fim de cada mês (`bench/seasons.ts --clubs-csv`), placares sorteados. No fim de 2028 há 43 clubes com conta atrasada ou caixa negativo, 3% dos 1.349. A contagem não é a mesma da tabela acima, que olha só o caixa.
+
+| Grupo | No mundo | No vermelho no fim de 2028 |
+|---|---|---|
+| Empréstimo de abertura acima de 40% da receita prevista **e** rebaixado | 26 | 18 (69%) |
+| Sem nenhuma das duas coisas | 860 | 8 (menos de 1%) |
+
+- O vermelho do primeiro ano (17 clubes) é todo de perfil endividado.
+- O que aparece no segundo ano vem de quem já abriu devendo e caiu de divisão: a receita encolhe e os contratos continuam. Todos os 18 rebaixados no vermelho tinham o empréstimo alto.
+- A receita prevista no primeiro ano não é a causa: a recebida ficou em 1,02 da prevista na mediana.
+
+No futebol de verdade, o rebaixado com dívida também sofre, e algumas ligas pagam uma ajuda de queda (a Inglaterra, por exemplo). Essa ajuda não existe no jogo. Nenhuma regra foi mudada por causa desta medida.
+

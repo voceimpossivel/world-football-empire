@@ -45,7 +45,9 @@ test('resposta do atleta: o que ele pede ele aceita, e contrato curto custa mais
     assert.deepEqual(ask(a.asks!.wage, a.asks!.years), { ok: true }, `${seasonAge} ${years}`);
     assert.equal(ask(a.asks!.wage - 1000, a.asks!.years).ok, false, 'pede o mínimo, sem folga');
     const small = { ...club, reputation: 20, name: 'B' }, b = ask(100_000, years, small);
-    if (!b.ok) assert.deepEqual(ask(b.asks!.wage, b.asks!.years, small), { ok: true });
+    // No auge e bom demais para o clube pequeno, salário nenhum o convence.
+    if (!b.ok && b.reason === 'ambition') { assert.equal(b.asks, null); assert.equal(ask(9e12, years, small).ok, false); }
+    else if (!b.ok) assert.deepEqual(ask(b.asks!.wage, b.asks!.years, small), { ok: true });
   }
   assert.equal(refused, 1200);
   const wants = (years: number) => { const a = answerDeal('s', 2027, base, club, [], club, 5_000_000, 1, years); return a.ok ? 0 : a.asks!.wage; };
@@ -203,7 +205,12 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   await walkTo(db, u, '2028-01-02');
   const free = { position: 'CB' as const, limit: 100 }, found = (await Promise.all((['CB', 'CM', 'ST', 'GK', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { ...free, position })))).flatMap((r) => r.players);
   assert.ok(found.length >= 3, `${found.length} livres`);
-  assert.deepEqual(Object.keys(found[0]!).sort(), ['age', 'countryId', 'guideWageCentsMonth', 'id', 'level', 'name', 'position']);
+  assert.deepEqual(Object.keys(found[0]!).sort(), ['age', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'year']);
+  // Pé, altura e posições são os da ficha, e o ano acabou de começar: ninguém jogou.
+  for (const p of found.slice(0, 5)) {
+    const { rows: [card] } = await db.query<{ foot: string; height: number; other: string[] }>('SELECT preferred_foot foot, height_cm height, secondary_positions other FROM players.player WHERE id = $1', [p.id]);
+    assert.deepEqual([p.preferredFoot, p.heightCm, p.secondaryPositions, p.year], [card!.foot, card!.height, card!.other, { matches: 0, goals: 0, assists: 0 }]);
+  }
   // O teto de salário compara com a régua mostrada, e quem está exatamente no teto entra.
   const cbs = (await freeAgents(db, me, mine, free)).players, wage = (p: { guideWageCentsMonth: string }) => Number(p.guideWageCentsMonth), cap = wage([...cbs].sort((a, b) => wage(a) - wage(b))[cbs.length >> 1]!);
   assert.deepEqual((await freeAgents(db, me, mine, { ...free, maxWageCentsMonth: cap })).players, cbs.filter((p) => wage(p) <= cap));

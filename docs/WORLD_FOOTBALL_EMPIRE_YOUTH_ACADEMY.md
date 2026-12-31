@@ -89,7 +89,15 @@ Medido em `bench/loans-lab.ts`, com o motor de teste e campeonato curto, cinco g
 
 Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais com e sem a regra: os mesmos 85 atletas jogaram em média 1.366, 1.353 e 1.379 minutos emprestados, contra 1.409, 1.266 e 1.404 sem a regra, e evoluíram 0,68, 0,56 e 0,66 ponto contra 0,67, 0,53 e 0,64. O ganho é muito pequeno: em casa já jogavam no sub-20, e o que muda é jogar entre profissionais. No mundo de clubes verdadeiros, as duas primeiras quartas-feiras de janela fizeram 125 e 45 empréstimos, em 2,6 s e 2,2 s; nenhum foi para clube de reputação maior e 5 eram goleiros. Antes dessas duas travas eram 258 empréstimos, 31 para clube maior e 101 goleiros.
 
-**Falta:** clube da IA pedir atleta de uma pessoa, empréstimo entre pessoas, ao exterior e com opção de compra.
+**Pedido a uma pessoa:** na mesma quarta-feira e pelas mesmas regras, um clube da IA pede um atleta ao clube de uma pessoa (`transfers.loan_request`). No máximo um pedido novo por semana e dois à espera; ela responde até a terça seguinte, e ninguém pede o mesmo atleta de novo por 28 dias. Os pedidos vêm em `getClubLoans`, com a conta do dia: aceitar é `lendPlayer`, recusar é `declineLoan`. O pedido some da lista se já não dá para aceitar (atleta lesionado, vendido ou emprestado, janela fechada, clube sem lugar para ele).
+
+**Contrato acabando:** o clube de uma pessoa só empresta quem tem contrato para o ano seguinte (`loan_refused`, `contract_ending`), porque ele volta na véspera da virada, sem dia para renovar. Quem recebe vê o dono em `loanedFrom` (`getClubContracts`) e não renova, dispensa nem muda o atleta de equipe.
+
+**Notícia:** cada empréstimo combinado no profissional vira notícia pública no mesmo dia (código `loan`, migração 0105), sem dizer a divisão do salário. O pedido não vira notícia: só o clube que o recebeu o vê.
+
+**Pegar emprestado:** `getLoanMarket` mostra quem os clubes da IA do país emprestariam hoje ao clube de uma pessoa, e `borrowPlayer` fecha o acordo. Valem as regras dos empréstimos entre clubes da IA (sobra no dono, dono de reputação igual ou maior, titular em quem recebe, no máximo dois recebidos). O dono recusa se um clube da IA com reputação mais de 5 pontos acima também o escalaria. O nível vem na faixa que os observadores enxergam. No mundo real de 10/01/2027: Ceará 49 oferecidos, Avaí 21, Maringá 4, Brasiliense 3; Palmeiras nenhum; em até 0,9 s. Os números são escolha nossa, não medida de clubes reais.
+
+**Falta:** empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
 

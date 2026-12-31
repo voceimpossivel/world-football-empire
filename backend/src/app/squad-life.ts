@@ -5,6 +5,7 @@ import { AppError } from '../platform/errors.ts';
 import { seedOf } from '../platform/seed.ts';
 import type { TeamHead } from '../modules/clubs/contract.ts';
 import { athletePlansOn, conditionsOf, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
+import { contractsOn } from '../modules/contracts/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { answerTalk, captainsOf, chooseMentor, lastMentors, LIFE, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type SquadRole, type Topic } from '../modules/squad/contract.ts';
@@ -21,11 +22,13 @@ import { settlingOn } from './world/settling.ts';
  */
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const monday = (day: string): string => shift(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+/** Meio ano: na vida real é quando o atleta já pode acertar com outro clube. */
+const ENDING = 183;
 const two = (n: number): number => Math.round(100 * n) / 100 || 0;
 const AUTO: AthletePlan = { load: 'auto', focus: null };
 
 /** As partes da moral que aparecem de fato, da que mais pesa à que menos pesa. */
-const reasons = (m: Mood) => (['team', 'captain', 'minutes', 'role', 'talks', 'armband'] as const)
+const reasons = (m: Mood) => (['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row'] as const)
   .map((code) => ({ code, effect: two(m[code]) })).filter((r) => r.effect !== 0).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
 
 const guides = (age: number, lead: number | null): boolean => age >= LIFE.mentor.age && lead !== null && lead >= LIFE.mentor.leadership;
@@ -40,6 +43,8 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   const promises = new Map((await promisesOf(tx, [team.id], day)).map((p) => [p.playerId, p])), thisWeek = talks.filter((t) => t.talkedOn >= week).length, named = (await captainsOf(tx, [team.id], day))[0];
   const again = (since: string, days: number): string | null => { const on = shift(since, days); return since === day || on <= day ? null : on; };
   const captain = morale.captain(team.id), mentors = new Map((await mentorsOf(tx, [team.id], day)).map((m) => [m.playerId, m])), busy = new Set([...mentors.values()].map((m) => m.mentorId));
+  // Quem renovou hoje já tem contrato amanhã com outro fim: vale o de amanhã.
+  const ends = new Map((await contractsOn(tx, team.clubId, ids, shift(day, 1))).map((c) => [c.playerId, c.endsOn])), soon = shift(day, ENDING);
   const lastMentor = await lastMentors(tx, team.id, day);
   const year = Number(day.slice(0, 4)), names = new Map(people.map((p) => [p.id, p.name]));
   return {
@@ -61,6 +66,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
         mentor: mentors.has(p.id) ? { playerId: mentors.get(p.id)!.mentorId, name: names.get(mentors.get(p.id)!.mentorId)!, since: mentors.get(p.id)!.since } : null,
         mentorChangeOn: lastMentor.has(p.id) ? again(lastMentor.get(p.id)!.since, LIFE.mentor.days) : null, canHaveMentor: year - Number(p.birthDate.slice(0, 4)) <= LIFE.mentor.pupilAge, canBeMentor: !busy.has(p.id) && guides(p.age, morale.leadership(team.id, p.id)),
         settling: settle ? { since: settle.since, kind: settle.kind, percent: Math.round(100 * settle.progress) } : null,
+        contractEnding: ends.has(p.id) && ends.get(p.id)! <= soon ? ends.get(p.id)! : null,
         talk: {
           last: last ? { on: last.talkedOn, topic: last.topic, reaction: last.reaction, reason: last.reason } : null,
           nextOn: last && shift(last.talkedOn, LIFE.talkDays) > day ? shift(last.talkedOn, LIFE.talkDays) : null,

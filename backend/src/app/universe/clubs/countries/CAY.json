@@ -9,7 +9,7 @@
     {"competition": "Division One", "season": 2026, "tier": 2, "entries": {"clubes": ["cay-roma-united-sc", "cay-prospect-academy-fc", "cay-george-town-sc", "cay-alliance-fc"]}}
   ],
   "clubs": [
-    {"id": "cay-elite-sc", "name": "Elite SC", "short": "ELI", "region": null, "city": "George Town", "founded": 2006, "stadium": "T.E. McField Sports Centre", "capacity": 2500, "colours": ["#00BBDD", "#000000"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q5361945"},
+    {"id": "cay-elite-sc", "name": "Elite SC", "short": "ELI", "region": null, "city": "George Town", "founded": 2006, "stadium": "T.E. McField Sports Centre", "capacity": 2500, "colours": ["#00BBDD", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q5361945"},
     {"id": "cay-academy-sc", "name": "Academy SC", "short": "ACA", "region": null, "city": null, "founded": 1995, "stadium": "Academy Sports Field", "capacity": 500, "colours": ["#0929BA", "#F5220D"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q4671375"},
     {"id": "cay-scholars-international-sc", "name": "Scholars International SC", "short": "SIS", "region": null, "city": "West Bay", "founded": 1977, "stadium": "Ed Bush Stadium", "capacity": 2500, "colours": ["#FECD37", "#1952CD"], "tier": 1, "ranking": null, "reputation": 21, "wikidata": "Q2248634"},
     {"id": "cay-bodden-town-fc", "name": "Bodden Town FC", "short": "BTF", "region": null, "city": "Bodden Town", "founded": 1970, "stadium": "Haig Bodden Stadium", "capacity": 1500, "colours": ["#5B0CB3", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 20, "wikidata": "Q687639"},
@@ -19,10 +19,10 @@
     {"id": "cay-east-end-united-fc", "name": "East End United FC", "short": "EEU", "region": null, "city": "East End", "founded": null, "stadium": "Donovan Rankine Stadium", "capacity": 1500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q1277829"},
     {"id": "cay-future-sc", "name": "Future SC", "short": "FUT", "region": null, "city": "West Bay", "founded": 1998, "stadium": "Ed Bush Stadium", "capacity": 2500, "colours": ["#FFFFFF", "#000000"], "tier": 1, "ranking": null, "reputation": 19, "wikidata": "Q1475603"},
     {"id": "cay-latinos-fc", "name": "Latinos FC", "short": "LAT", "region": null, "city": "George Town", "founded": 1982, "stadium": "The Annex Playfield", "capacity": 2500, "colours": ["#000040", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q1806987"},
-    {"id": "cay-cayman-brac-fc", "name": "Cayman Brac FC", "short": "CBF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": null},
+    {"id": "cay-cayman-brac-fc", "name": "Cayman Brac FC", "short": "CBF", "region": null, "city": null, "founded": 2006, "stadium": "Cayman Brac Stadium", "capacity": 1000, "colours": null, "tier": 1, "ranking": null, "reputation": 18, "wikidata": "Q135650225"},
     {"id": "cay-roma-united-sc", "name": "Roma United SC", "short": "RUS", "region": null, "city": "George Town", "founded": 2002, "stadium": "Annex Stadium", "capacity": 1500, "colours": ["#EEEE00", "#000000"], "tier": 2, "ranking": null, "reputation": 16, "wikidata": "Q2164436"},
     {"id": "cay-prospect-academy-fc", "name": "Prospect Academy FC", "short": "PAF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null},
-    {"id": "cay-george-town-sc", "name": "George Town SC", "short": "GTS", "region": null, "city": "George Town", "founded": 1996, "stadium": "T.E. McField Sports Centre", "capacity": 2500, "colours": ["#FFFFFF", "#000000"], "tier": 2, "ranking": null, "reputation": 16, "wikidata": "Q1442313"},
+    {"id": "cay-george-town-sc", "name": "George Town SC", "short": "GTS", "region": null, "city": "George Town", "founded": 1996, "stadium": "T.E. McField Sports Centre", "capacity": 2500, "colours": ["#D0021B", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 16, "wikidata": "Q1442313"},
     {"id": "cay-alliance-fc", "name": "Alliance FC", "short": "ALL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 16, "wikidata": null}
   ]
 }

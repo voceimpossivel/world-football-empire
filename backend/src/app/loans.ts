@@ -3,18 +3,18 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { movePlayer, rating } from '../modules/academy/contract.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
-import { recallContract } from '../modules/contracts/contract.ts';
+import { dealOn, recallContract } from '../modules/contracts/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { ATTRIBUTES } from '../modules/players/contract.ts';
-import { currentWindow, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
-import { act, own, type Desk } from './contracts.ts';
+import { currentWindow, declineLoanRequest, hostedBy, loanRequestsOf, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
+import { act, affordable, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
-import { arrange, backOn, daysBetween, judge, LOAN, placeIn, type HostView } from './world/lending.ts';
+import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn, type HostView } from './world/lending.ts';
 import { candidates } from './world/lineup.ts';
-import { marketClubs, marketPlayers } from './world/market.ts';
-import { limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
+import { marketClubs, marketPlayers, profilesOf } from './world/market.ts';
+import { limit, observe, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
 import { compareText, SQUAD } from './world/season-plan.ts';
 
 /**
@@ -27,6 +27,8 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
 async function blockers(d: Pick<Desk, 'tx' | 'universeId' | 'day' | 'tomorrow' | 'club' | 'squad'>, p: MarketPlayer, back: string): Promise<AppError | null> {
   if (p.age < LOAN.youngest) return new AppError('loan_refused', ['under_18']);
   if (!(await currentWindow(d.tx, d.universeId, d.day, d.club.id))?.open) return new AppError('window_closed');
+  // Ele volta na véspera da virada, sem dia para renovar: com o contrato acabando ali, iria embora de graça.
+  if (p.until <= shift(back, 1)) return new AppError('loan_refused', ['contract_ending']);
   if (daysBetween(d.tomorrow, back) < LOAN.least) return new AppError('loan_refused', ['too_late']);
   if ((await injuriesOn(d.tx, [p.id], d.tomorrow)).has(p.id)) return new AppError('loan_refused', ['injured']);
   const no = limit(p, d.squad, [], p.category);
@@ -87,6 +89,55 @@ export const lend = (db: Db, userId: string, clubId: string, playerId: string, r
   return agreed((await loansOf(d.tx, clubId, d.day)).find((l) => l.playerId === playerId && !l.recalled)!, false);
 });
 
+/** Por que o clube não pode pegar ninguém emprestado hoje, seja quem for, ou nulo. */
+async function closed(tx: Tx, universeId: string, day: string, club: MarketClub, back: string): Promise<AppError | null> {
+  if (day.endsWith('-12-31')) return new AppError('window_closed', ['season_turn']);
+  if (!(await currentWindow(tx, universeId, day, club.id))?.open) return new AppError('window_closed');
+  if (daysBetween(shift(day, 1), back) < LOAN.least) return new AppError('loan_refused', ['too_late']);
+  if (club.recovering) return new AppError('insufficient_funds', ['debt_agreement']);
+  const guests = (await hostedBy(tx, club.id, day)).size;
+  if (guests >= LENDING.into) return new AppError('loan_refused', ['guests_limit', `maximum:${LENDING.into}`]);
+  return (await marketPlayers(tx, universeId, day, null, club.id)).filter((x) => x.category === 'men_first').length + guests >= SQUAD.men_first.max ? new AppError('squad_limit', ['to.maximum']) : null;
+}
+/** Atletas que outros clubes emprestariam hoje a este, até 40, dos melhores aos piores pelo que os observadores do clube enxergam: a ordem não pode contar o nível verdadeiro. */
+export const loanMarket = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
+  const c = (await clubHeads(tx, [clubId]))[0];
+  if (!c) throw new AppError('club_not_found');
+  await mustSee(tx, userId, c.universeId, 'club_not_found');
+  const can = await permissionsOf(tx, userId, clubId), day = c.currentDay, back = backOn(day);
+  if (!can.includes('contracts.view')) throw new AppError('forbidden');
+  const clubs = await marketClubs(tx, c.universeId, false), me = clubs.get(clubId)!, no = await closed(tx, c.universeId, day, me, back);
+  const seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
+  const levels = (p: MarketPlayer) => { const { low, high } = observe(seed, me, p, Number(day.slice(0, 4))); return { low, high }; };
+  const found = (no ? [] : await offeredTo(tx, { id: c.universeId, day }, me, clubs)).map((x) => ({ ...x, level: levels(x.player) }))
+    .sort((a, b) => b.level.low + b.level.high - a.level.low - a.level.high || compareText(a.player.key, b.player.key)).slice(0, 40);
+  const profiles = await profilesOf(tx, found.map((x) => x.player.id), day), named = await labels(tx, [...new Set(found.map((x) => x.owner.id))]);
+  return {
+    currentDay: day, canManage: can.includes('contracts.manage'), startsOn: shift(day, 1), endsOn: shift(back, -1), blocked: no && { code: no.code, fields: no.fields ?? [] },
+    athletes: found.map(({ owner, player: p, view: v, level }) => ({
+      player: { id: p.id, name: p.name, position: p.position, age: p.age }, owner: named.get(owner.id)!, reputation: owner.reputation, level, role: v.role, ...profiles.get(p.id)!,
+      wageCentsMonth: String(p.wage), wePayCentsMonth: String(v.hostPaysCentsMonth), theyPayCents: String(v.subsidyCents),
+    })),
+  };
+});
+
+/** Pega emprestado a partir de amanhã. O contrato inteiro entra na folha; theyPayCents é a parte do dono, paga hoje de uma vez. */
+export const borrow = (db: Db, userId: string, clubId: string, playerId: string, r: { ownerClubId: string; theyPayCents: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
+  const deal = async () => (await loansOf(d.tx, r.ownerClubId, d.day)).find((l) => l.playerId === playerId && l.hostClubId === clubId && !l.recalled);
+  const known = await deal();
+  if (known?.agreedOn === d.day) return agreed(known, true);
+  const no = await closed(d.tx, d.universeId, d.day, d.club, backOn(d.day));
+  if (no) throw no;
+  if (!d.clubs.has(r.ownerClubId)) throw new AppError('club_not_found');
+  const found = (await offeredTo(d.tx, { id: d.universeId, day: d.day }, d.club, d.clubs, r.ownerClubId)).find((x) => x.player.id === playerId);
+  if (!found) throw new AppError('loan_refused', ['not_offered']);
+  if (found.view.subsidyCents !== BigInt(r.theyPayCents)) throw new AppError('version_conflict', [`subsidy:${found.view.subsidyCents}`]);
+  await affordable(d, 0n, BigInt(found.player.wage));
+  await arrange(d.tx, { universeId: d.universeId, day: d.day, owner: found.owner, host: d.club, player: found.player, wageCentsMonth: String(found.player.wage), view: found.view });
+  await audit(d.tx, userId, 'transfers.borrow', `player:${playerId}`, { clubId, ownerClubId: found.owner.id, subsidyCents: String(found.view.subsidyCents) });
+  return agreed((await deal())!, false);
+});
+
 /** Chama de volta a partir de amanhã, com a janela aberta. O que o dono pagou adiantado não volta. */
 export const recall = (db: Db, userId: string, clubId: string, playerId: string, r: { loanId: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
   const l = (await loansOf(d.tx, clubId, `${d.year - 1}-12-31`)).find((x) => x.id === r.loanId && x.playerId === playerId);
@@ -105,7 +156,38 @@ export const recall = (db: Db, userId: string, clubId: string, playerId: string,
   return agreed({ ...l, until: d.tomorrow, recalled: true }, false);
 });
 
-/** Emprestados do clube neste ano, com o que cada um jogou e quanto evoluiu lá. */
+/** Recusa o pedido de um clube. Ninguém pede o mesmo atleta de novo por algumas semanas. */
+export const decline = (db: Db, userId: string, clubId: string, playerId: string, r: { requestId: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
+  const q = (await loanRequestsOf(d.tx, clubId, shift(d.day, -LENDING.again))).find((x) => x.id === r.requestId && x.playerId === playerId);
+  if (!q) throw new AppError('loan_not_found');
+  if (q.declined) return { requestId: q.id, replayed: true };
+  if (q.validUntil < d.day) throw new AppError('loan_refused', ['ended']);
+  await declineLoanRequest(d.tx, q.id, d.day);
+  await audit(d.tx, userId, 'transfers.decline_loan', `player:${playerId}`, { clubId, requestId: q.id });
+  return { requestId: q.id, replayed: false };
+});
+
+/** Pedidos à espera que ainda dá para aceitar hoje, com a conta de hoje. O clube que já não teria lugar para ele some da lista. */
+async function requests(tx: Tx, universeId: string, clubId: string, day: string) {
+  const waiting = day.endsWith('-12-31') ? [] : (await loanRequestsOf(tx, clubId, shift(day, -LENDING.answer))).filter((r) => !r.declined && r.validUntil >= day);
+  if (!waiting.length) return [];
+  const tomorrow = shift(day, 1), back = backOn(day), clubs = await marketClubs(tx, universeId, false), club = clubs.get(clubId)!, squad = await marketPlayers(tx, universeId, day, null, clubId);
+  const named = await labels(tx, waiting.map((r) => r.hostClubId)), out = [];
+  for (const r of waiting) {
+    const p = squad.find((x) => x.id === r.playerId), host = clubs.get(r.hostClubId)!, at = host.teams.get('men_first'), deal = p && (await dealOn(tx, p.id, tomorrow));
+    if (!p || !at || !deal || deal.clubId !== clubId || deal.startsOn > day || (await blockers({ tx, universeId, day, tomorrow, club, squad }, p, back))) continue;
+    const home = club.teams.get(p.category)!, fit = await candidates(tx, [home, at], day), me = fit.get(home)!.find((x) => x.playerId === p.id);
+    const v = me && judge(daysBetween(tomorrow, back), club, p, me, host, await marketPlayers(tx, universeId, day, null, host.id), fit.get(at)!);
+    if (!v || typeof v === 'string') continue;
+    out.push({
+      requestId: r.id, contractId: deal.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: p.category, host: named.get(host.id)!, reputation: host.reputation, askedOn: r.askedOn, answerUntil: r.validUntil,
+      role: v.role, startsOn: tomorrow, endsOn: shift(back, -1), hostPaysCentsMonth: String(v.hostPaysCentsMonth), subsidyCents: String(v.subsidyCents),
+    });
+  }
+  return out;
+}
+
+/** Emprestados do clube neste ano, com o que cada um jogou e quanto evoluiu lá, e os pedidos à espera de resposta. */
 export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
   if (!c) throw new AppError('club_not_found');
@@ -124,7 +206,7 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
      WHERE l.id = ANY($1)`, [loans.map((l) => l.id), day]);
   const hosts = await labels(tx, loans.map((l) => l.hostClubId)), by = new Map(rows.map((r) => [r.id, r])), tenth = (n: number): number => Math.round(n * 10) / 10;
   return {
-    currentDay: day, canManage: can.includes('contracts.manage'), window: await currentWindow(tx, c.universeId, day, clubId),
+    currentDay: day, canManage: can.includes('contracts.manage'), window: await currentWindow(tx, c.universeId, day, clubId), requests: await requests(tx, c.universeId, clubId, day),
     loans: loans.map((l) => {
       const r = by.get(l.id)!, keeper = r.position === 'GK', level = rating(r.now, keeper);
       return {

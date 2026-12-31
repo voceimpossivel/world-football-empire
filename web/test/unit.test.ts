@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CONTRACT, toType } from '../scripts/generate-api.ts';
+import { contract, toType } from '../scripts/generate-api.ts';
 import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, scorersOf, weeksOf, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -29,7 +29,7 @@ test('todos os idiomas têm as mesmas variáveis em cada texto', () => {
 });
 
 test('todo código de erro do servidor tem texto', () => {
-  const { errors } = JSON.parse(readFileSync(CONTRACT, 'utf8')) as { errors: object };
+  const { errors } = contract();
   for (const e of Object.keys(errors)) assert.ok(`error.${e}` in LOCALES['pt-BR'].messages, `falta o texto de error.${e} em web/src/i18n (pt-BR, en e es)`);
 });
 
@@ -55,12 +55,15 @@ test('escolha de idioma e formatos', () => {
 test('rotas, preferências e nome do aparelho', () => {
   assert.deepEqual(matchPath('/club/12/'), { page: 'club', clubId: '12', section: 'overview', teamId: null });
   assert.deepEqual(matchPath('/club/12/lineup/7'), { page: 'club', clubId: '12', section: 'lineup', teamId: '7' });
+  assert.deepEqual(matchPath('/universes/4'), { page: 'universes', universeId: '4' });
+  assert.deepEqual(matchPath('/worlds/new/shared'), { page: 'newWorld', mode: 'shared' });
+  assert.deepEqual(matchPath('/join/AB2C-DE3F'), { page: 'join', code: 'AB2C-DE3F' });
   assert.deepEqual(matchPath('/match/9'), { page: 'match', matchId: '9' });
   assert.deepEqual(matchPath('/championships'), { page: 'championships' });
   assert.deepEqual(matchPath('/nation/4'), { page: 'nation', teamId: '4' });
   assert.deepEqual(matchPath('/edition/3'), { page: 'edition', editionId: '3', view: 'table' });
   assert.deepEqual(matchPath('/edition/3/games'), { page: 'edition', editionId: '3', view: 'games' });
-  for (const p of ['/edition/3/x', '/nation/x', '/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin']) assert.equal(matchPath(p).page, 'notFound', p);
+  for (const p of ['/edition/3/x', '/nation/x', '/club/0', '/club/1x', '/club/1/../2', '/club/1/finance/2', '/club/1/youth', '/match/', '/admin', '/worlds/new', '/join/', '/join/a%2Fb']) assert.equal(matchPath(p).page, 'notFound', p);
   const d = { theme: 'dark', contrast: false, scale: 100, motion: false, keys: true, notify: false, pitch: true, sound: false };
   for (const bad of [null, '', 'null', '[]', '{"scale":9999,"theme":"x","contrast":"sim"}']) assert.deepEqual(parsePrefs(bad), d);
   assert.equal(parsePrefs('{"scale":150,"contrast":true}').scale, 150);
@@ -153,7 +156,7 @@ test('escalação: trocar, completar e localizar problemas', () => {
   const p = (id: string, position: string, condition: number | null) => ({ id, position, condition });
   const full = fillByPosition({ ...d, starters: Array<null>(11).fill(null), bench: Array<null>(7).fill(null) }, [p('10', 'GK', null), p('11', 'GK', .5), p('12', 'CB', .9), p('13', 'CB', 1), p('14', 'AM', 1)]);
   assert.deepEqual(full.starters.slice(0, 4), ['11', null, '13', '12']);
-  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'RW', 'sem meia de ofício ali, entra alguém da mesma linha, e não na defesa nem no ataque');
+  assert.equal(FORMATION_SLOTS['4-4-2'][full.starters.indexOf('14')], 'CM', 'o meia de ofício joga no meio, não aberto nem na defesa');
   assert.ok(full.bench.includes('10'), 'goleiro não joga na linha');
   assert.equal(fillByPosition({ ...d, starters: Array<null>(11).fill(null) }, [p('30', 'CB', 1)]).starters[0], null, 'nem o zagueiro vai para o gol');
   const men = ['GK', 'GK', 'CB', 'CB', 'CB', 'CM', 'CM', 'CM', 'ST', 'ST', 'ST', 'LW', 'RB', 'LB', 'LB', 'RW', 'CM', 'CB', 'CM', 'GK'].map((position, i) => p(`m${i}`, position, 1 - i / 100));
@@ -255,7 +258,8 @@ test('identidade do clube: igual em qualquer aparelho, variada e com iniciais qu
 
 test('cores que a API manda valem mais que as do nome, e as iniciais sempre se leem', () => {
   const name = 'Náutico Cadave', own = identityOf({ name }), sent = identityOf({ name, colours: { main: '#C8102E', second: '#000000' } });
-  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink }, own);
+  assert.deepEqual({ ...sent, main: own.main, second: own.second, ink: own.ink, wear: own.wear }, own);
+  assert.deepEqual(sent.wear, { main: '#C8102E', second: '#000000', pattern: 'plain' });
   assert.deepEqual([sent.main, sent.second], ['#C8102E', '#000000']);
   for (const main of ['#C8102E', '#000000', '#FFFFFF', '#F2B705', '#777777', '#1F2937']) for (const second of ['#000000', '#FFFFFF', '#C8102E']) {
     assert.ok(contrast(main, identityOf({ name, colours: { main, second } }).ink) >= 3, `${main} ${second}`);
@@ -388,4 +392,25 @@ test('alcance da busca: parte do caixa e da folha, nunca mais do que a folha ain
   assert.equal(capsOf({ ...m, wages: '100' }, 'sensible')!.wage, '100');
   assert.deepEqual(capsOf({ ...m, wages: null }, 'sensible'), { fee: '46261290', wage: null });
   assert.equal(capsOf({ ...m, cash: null }, 'sensible'), null);
+});
+
+test('todo país do catálogo tem nome na tela, e não a sigla', async () => {
+  const { countryName } = await import('../src/app/country.ts');
+  const codes = readdirSync(new URL('../../backend/src/app/universe/clubs/countries', import.meta.url)).map((f) => f.replace('.json', ''));
+  assert.ok(codes.length > 200);
+  for (const locale of ['pt-BR', 'en', 'es']) assert.deepEqual(codes.filter((c) => countryName(c, locale) === c), [], locale);
+  assert.deepEqual(['BOL', 'RSA', 'TAN'].map((c) => countryName(c, 'pt-BR')), ['Bolívia', 'África do Sul', 'Tanzânia']);
+});
+
+test('placar: gols do mesmo autor numa linha, gol contra com o autor do outro time e expulso no fim', () => {
+  const T = 50 * 60, e = (m: number, type: string, side: 'home' | 'away', detail: string) => ({ tick: m * T, type, side, detail });
+  const events = [e(9.5, 'goal', 'home', 'player=9 assist=7'), e(20.5, 'red_card', 'home', 'player=3 reason=violent'), e(30.5, 'goal', 'home', 'player=4 own=1'), e(40.5, 'goal', 'home', 'player=9'), e(41, 'goal', 'away', 'player=10')];
+  assert.deepEqual(scorersOf(events, 'home', 2700).map((r) => [r.type, r.from, r.player, r.own, r.at.map((c) => clockText(c!)).join()]), [['goal', 'home', 9, false, '10,41'], ['goal', 'away', 4, true, '31'], ['red_card', 'home', 3, false, '21']]);
+  assert.equal(scorersOf(events, 'away', 2700).length, 1);
+});
+
+test('calendário: semanas do mês começam no domingo ou na segunda e cobrem todos os dias', () => {
+  const feb = weeksOf('2027-02-01', 0);
+  assert.deepEqual([feb.length, feb[0]![0], feb[0]![1], feb.flat().filter(Boolean).length], [5, null, '2027-02-01', 28]);
+  assert.deepEqual([weeksOf('2027-02-01', 1).length, weeksOf('2027-08-01', 1)[0]![6], weeksOf('2028-02-01', 0).flat().filter(Boolean).at(-1)], [4, '2027-08-01', '2028-02-29']);
 });

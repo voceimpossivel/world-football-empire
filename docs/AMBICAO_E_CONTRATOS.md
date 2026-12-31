@@ -1,0 +1,79 @@
+# Ambição do atleta e fim de contrato
+
+Regras em `backend/src/app/world/ambition.ts` (puras) e `backend/src/app/world/pre-contracts.ts` (a semana do mundo). Migração 0110. Os números são suposições nossas, ajustadas em mundos simulados; nenhum vem de estudo.
+
+## O que cada atleta quer
+
+- **O clube que ele merece.** Cada nível corresponde a uma reputação: a do clube em que um atleta assim é o terceiro melhor do elenco, medida no mundo real do primeiro dia. Nível 75 merece um clube de reputação 80; nível 82, um de 90.
+- **Craque não desce.** Dos 18 aos 31 anos (goleiro, até 34), ele recusa por qualquer salário um clube mais de 12 pontos abaixo do que merece. Para voltar ao próprio país, a folga sobe para 22. Trocar por um clube até 4 pontos menor que o atual não conta como descer. Veterano e garoto continuam nas regras de [MERCADO.md](MERCADO.md).
+- **Renovar.** Se o próprio clube ficou pequeno para ele, o atleta se nega a renovar. Cada um tem a sua paciência, de 4 a 16 pontos, sorteada pela semente do mundo a cada ano, e a moral a aumenta ou diminui em até 8. Com moral muito baixa (−0,45 ou menos), seis em cada dez se negam mesmo sem ambição.
+
+## Pré-contrato
+
+- De 1 de julho a 10 de dezembro, um clube pode procurar quem tem contrato só até o fim do ano, completa 20 anos ou mais e já fez 18.
+- Se a proposta agrada, o atleta pensa por pelo menos 14 dias e decide na segunda-feira seguinte. Nesse prazo o clube atual pode renovar, mas precisa cobrir o salário de fora, e pode ouvir um não.
+- Quem assina joga até o fim do ano onde está e chega ao clube novo na virada, sem valor de transferência. O contrato novo é um contrato comum; `transfers.pre_contract` guarda de onde ele veio.
+- O que pesa: salário, tamanho do clube, estar no banco, moral e temperamento.
+- Clube da IA contrata até 2 e perde até 3 por ano desse modo. O limite de perda não vale para o clube de uma pessoa.
+- A pessoa vê em Contratos quem a procura, quem não quer renovar e por quê; em Transferências, quem pode contratar.
+- Na virada, atleta de clube da IA que não quer ficar vai ao mercado de livres. Se ninguém o contrata, sete em cada dez voltam atrás.
+
+O prazo de seis meses segue o costume do futebol. Não confirmamos o texto do regulamento da FIFA em fonte oficial.
+
+## Vestiário
+
+Só no profissional masculino de clube de pessoa. Regras em `backend/src/modules/squad/unrest.ts`, a semana do mundo em `backend/src/app/world/unrest.ts`, a tela em `web/src/pages/dressing-room.tsx`. Migração 0111. Brigas são sorteadas pelo jogo e não usam nada da vida real dos atletas.
+
+- **Queixa.** Toda segunda-feira cada atleta guarda três quartos da queixa anterior e soma o que ainda incomoda: poucos minutos, papel prometido e não cumprido, proposta de clube maior recusada, salário baixo para o nível, ambição, saída prometida e não cumprida, afastamento. Com 40 ele reclama; com 75 pede para sair, e só desiste abaixo de 50. A moral cai até 0,15.
+- **Briga.** No máximo uma por semana em cada clube. Fica mais provável com moral baixa e com quem reclama ou quer sair; um bom capitão evita até metade. Quem quer sair pode discutir com o treinador. Os envolvidos perdem moral por 28 dias.
+- **Respostas.** Em até 14 dias: conversar, que pode falhar, ou multar em 10% do salário do mês, descontados do salário. A qualquer momento: prometer a saída, que acalma por 120 dias e pesa mais se não for cumprida, ou afastar por 14 dias, no máximo dois atletas por vez.
+- Conversar e afastar pedem a permissão de escalar; prometer a saída e multar, a de contratos.
+
+Uma temporada em 24 clubes de pessoa que ninguém administrou, em quatro mundos pequenos com placares simplificados (`node bench/unrest-lab.ts --seed=11` e `--seed=21`): 46 atletas reclamaram, 10 pediram para sair, houve 14 brigas entre atletas e 2 com o treinador. O motivo mais comum foi jogar pouco.
+
+## Medidas de 30/12/2026
+
+Mundo real padrão, semente 7, de 1 de agosto de 2027 à virada, sem jogos (`node bench/window-lab.ts --seed=7 --year --from=2027-08-01`):
+
+| Medida | Valor |
+|---|---|
+| Procuras | 1.120 |
+| Pré-contratos assinados | 462 |
+| Ouviram e ficaram | 569 |
+| Assinaram com clube maior em 3 pontos ou mais | 307 (66%) |
+| Assinaram com clube menor em 3 a 9 pontos | 22 (5%); nenhum desceu 10 ou mais |
+| Negaram-se a renovar e saíram na virada | 62, todos com clube novo |
+| Transferências pagas na janela | 774, com 32 descidas de 15 pontos ou mais (4%) |
+
+É uma execução só, de um semestre, e sem o efeito de jogos na moral.
+
+Seis temporadas em dois mundos pequenos (16 clubes, sementes 1 e 2, placares do motor simplificado, `bench/seasons.ts`), antes e depois desta mudança:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Gols por jogo, média das seis temporadas | 2,49 | 2,47 |
+| Atletas de nível 75 ou mais no sexto ano | 18 e 18 | 18 e 17 |
+| Clubes no vermelho no sexto ano | 1 e 0 | 0 e 0 |
+| Transferências pagas do segundo ao sexto ano, nos dois mundos | 89 | 41 |
+| Atletas que trocaram de clube, de 2027 a março de 2029, nos dois mundos | 439 | 457 |
+
+As vendas pagas caem pela metade, mas o total de trocas não: em 2028 nenhum atleta recusou proposta nesses mundos, e os clubes fizeram menos ofertas (de 27 para 10). A leitura é que eles já se reforçam de graça na virada. São mundos pequenos, com poucos destinos para um craque; falta repetir várias temporadas no mundo inteiro.
+
+## Três anos no mundo inteiro
+
+Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.
+
+| Transferências pagas | 2027 | 2028 | 2029 |
+|---|---|---|---|
+| Antes desta mudança | 1.455 | 517 | 704 |
+| Com ela | 1.459 | 495 | 677 |
+| Com ela e os clubes da IA renovando cedo e oferecendo à venda | 1.555 | 477 | 604 |
+
+A queda do segundo ano aparece também sem esta mudança, mas a causa não está demonstrada: esta medição não joga partidas, então não há bilheteria e a despesa passa a receita. Uma medição de dois anos com placar sorteado, feita pela frente de arquitetura, teve receita 12% acima da despesa e vendas de 1.745 para 1.543. A reação dos clubes da IA não foi adotada: depois do primeiro ano vendeu menos.
+
+## O que ainda falta
+
+- Clube da IA não passa pelo vestiário: os atletas dele saem só pela ambição.
+- Queixa e briga não viram notícia; aparecem só na tela do elenco.
+- Medir o vestiário com o motor real e com alguém respondendo.
+- O atleta não olha idioma, família nem adaptação.
