@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HAPPENINGS } from '../app/happenings.ts';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
@@ -448,7 +449,7 @@ export const PlayerStats = z.strictObject({
 export const TeamStats = z.strictObject({ teamId: id, currentDay: day, year: z.int(), players: z.array(z.strictObject({ playerId: id, name: z.string(), position: z.string(), ...totals })) });
 export const Player = z.strictObject({
   id, universeId: id, currentDay: day, name: z.string(), position: z.string(), secondaryPositions: z.array(z.string()), birthDate: day, age: z.int(),
-  /** A fonte do atleta real só diz o setor: a posição foi sorteada pelo jogo. */ positionEstimated: z.boolean(),
+  /** Do atleta real, o que nenhuma fonte dá e o jogo sorteou. Vazio no inventado, que é todo do jogo. */ estimated: z.array(z.enum(['position', 'foot', 'height', 'birth', 'secondary'])),
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
   club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(), team: z.strictObject({ id, category: z.string() }).nullable(),
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
@@ -543,6 +544,8 @@ export const Targets = z.strictObject({
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), fitsPayroll: z.boolean(),
+    /** offer: está em fim de contrato e dá para propor pré-contrato agora; waiting: já pensa em uma proposta deste clube. */
+    preContract: z.enum(['offer', 'waiting']).nullable(),
     ...profile,
   })),
   nextCursor: z.string().nullable(),
@@ -619,11 +622,11 @@ export const PreContractTargets = z.strictObject({
   })),
   nextCursor: z.string().nullable(),
 });
-/** in: vem para este clube; out: sai dele. day: quando ele decide ou quando assinou. Salário e prazo só de quem vem. */
+/** in: vem para este clube; out: sai dele. day: quando ele decide ou quando assinou. declined: não aceitou a proposta deste clube nos últimos 14 dias. Salário e prazo só de quem vem. */
 export const PreContracts = z.strictObject({
   currentDay: day, period: seeking, startsOn: day,
   deals: z.array(z.strictObject({
-    player: athlete, club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }), direction: z.enum(['in', 'out']), state: z.enum(['deciding', 'signed']), day,
+    player: athlete, club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }), direction: z.enum(['in', 'out']), state: z.enum(['deciding', 'signed', 'declined']), day,
     wageCentsMonth: cents.nullable(), contractEndsOn: day.nullable(),
   })),
 });
@@ -682,6 +685,8 @@ const World = z.strictObject({
   universeId: id, name: text, mode: z.enum(['solo', 'shared']), currentDay: day, host: z.boolean(), maxMembers: n, /** Nulo: anda quando as pessoas mandam. */ dayMinutes: z.number().nullable(), paused: z.boolean(), goingTo: day.nullable(),
   /** Em mundo que anda quando as pessoas mandam: quanto se espera por quem não responde, nulo para sempre, e a hora em que o mundo segue sem quem falta. */ waitHours: n.nullable(), movesAt: when.nullable(),
   members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean() })),
+  /** O que surgiu para o clube da pessoa desde o último avanço, que para quando surge algo assim. Nulo: nada a contar, ou o mundo está andando. */
+  arrived: z.strictObject({ since: day, items: z.array(z.strictObject({ kind: z.enum(HAPPENINGS), day, player: z.strictObject({ id, name: text }).nullable() })) }).nullable(),
   /** Só para o anfitrião de mundo com amigos. Nulo: ninguém entra. */ invite: z.strictObject({ code: text, expiresAt: when }).nullable(),
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
 });

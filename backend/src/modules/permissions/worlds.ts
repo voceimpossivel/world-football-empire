@@ -130,3 +130,18 @@ export async function moveOn(tx: Tx, universeId: string): Promise<void> {
   await tx.query('UPDATE permissions.private_world SET moves_at = $2 WHERE universe_id = $1 AND moves_at IS DISTINCT FROM $2::timestamptz', [universeId, waiting ? r.at : null]);
   await goUntil(tx, universeId, r.go ? r.until : null);
 }
+
+/** De onde o avanço em curso, ou o último, saiu, e o que já pedia decisão então. Nulo: não há o que comparar. */
+export async function watchOf(db: Db | Tx, universeId: string): Promise<{ wentFrom: string | null; seen: string[] } | undefined> {
+  return (await db.query<{ wentFrom: string | null; seen: string[] }>('SELECT went_from::text "wentFrom", seen FROM permissions.private_world WHERE universe_id = $1 AND closed_at IS NULL', [universeId])).rows[0];
+}
+/** Nulo esquece o avanço anterior. */
+export async function setWatch(tx: Tx, universeId: string, wentFrom: string | null, seen: string[]): Promise<void> {
+  await tx.query('UPDATE permissions.private_world SET went_from = $2, seen = $3 WHERE universe_id = $1', [universeId, wentFrom, seen]);
+}
+/** Para o mundo e desfaz os "pode avançar": cada um olha o que chegou e manda de novo. */
+export async function haltWorld(tx: Tx, universeId: string): Promise<void> {
+  await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL WHERE universe_id = $1', [universeId]);
+  await tx.query('UPDATE permissions.private_world SET moves_at = NULL WHERE universe_id = $1', [universeId]);
+  await goUntil(tx, universeId, null);
+}

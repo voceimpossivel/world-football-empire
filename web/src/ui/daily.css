@@ -44,3 +44,4 @@
 .meeting { border: 1px solid var(--on); border-radius: .5rem; padding: .75rem; margin: .75rem 0; display: grid; gap: .5rem; } .meeting:empty { display: none; }
 .meeting[data-reaction='bad'] { border-color: var(--danger); } .meeting ~ .quiet { display: none; }
 .man .alerts { font-size: .875rem; line-height: 1.3; } .man { padding-block: .75rem; }
+.who-risk { display: flex; flex-wrap: wrap; gap: .5rem; }

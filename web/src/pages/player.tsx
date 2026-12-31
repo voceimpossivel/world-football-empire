@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { known } from '../app/academy.ts';
+import { known, overall } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, type Attribute } from '../app/game.ts';
@@ -68,18 +68,21 @@ export function PlayerPage({ playerId }: { playerId: string }) {
     <Loaded query={query}>{(p) => {
       const now = p.attributeHistory?.[0], first = p.attributeHistory?.at(-1);
       const grew = now && first && now !== first ? first : null;
+      const guess = (field: (typeof p.estimated)[number], value: string): string => (p.estimated.includes(field) ? t('player.estimatedValue', { value }) : value);
       const facts: [string, string][] = [
-        [t('player.age'), t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) })], [t('player.country'), p.country.name], [t('player.foot'), t(`foot.${p.preferredFoot}`)], [t('player.height'), t('player.cm', { n: p.heightCm })],
-        ...(p.positionEstimated ? [[t('player.positionGuess'), t('player.positionGuessValue', { position: i18n.code('position', p.position) })] as [string, string]] : []),
-        [t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('player.onlyThis')],
+        // Data sorteada não aparece: dia e mês não são da pessoa.
+        [t('player.age'), p.estimated.includes('birth') ? guess('birth', t('player.ageOnly', { age: p.age })) : t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) })], [t('player.country'), p.country.name], [t('player.foot'), guess('foot', t(`foot.${p.preferredFoot}`))], [t('player.height'), guess('height', t('player.cm', { n: p.heightCm }))],
+        ...(p.estimated.includes('position') ? [[t('player.positionGuess'), t('player.positionGuessValue', { position: i18n.code('position', p.position) })] as [string, string]] : []),
+        // Sem fonte, a segunda posição sorteada (ou a falta dela) não diz nada sobre a pessoa: não aparece.
+        ...(p.estimated.includes('secondary') ? [] : [[t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('player.onlyThis')] as [string, string]]),
       ];
       // Os três maiores atributos medidos, só para quem pode vê-los.
       const best = now && ATTRIBUTES.filter((a) => a !== 'goalkeeping' || p.position === 'GK').sort((a, b) => now[b] - now[a]).slice(0, 3);
       return (
         <>
-          <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<><p className="lede who"><Position code={p.position} full />{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>
+          <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<><p className="lede who"><Position code={p.position} full />{p.estimated.includes('position') && <span>{t('player.estimatedTag')}</span>}{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>
             <dl className="facts bio">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
+            {best && now && <dl className="best" aria-label={t('player.best')}><div data-overall><dt>{t('development.level')}</dt><dd>{Math.round(overall(now, p.position === 'GK'))}</dd></div>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
@@ -109,10 +112,10 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           <Panel title={t('player.attributes')} aside={now && <p className="hint">{t('player.measured', { day: i18n.day(now.effectiveOn) })}</p>}>
             {now && <Web values={now} keeper={p.position === 'GK'} />}
             {!now ? <p>{t(p.attributeHistory ? 'player.noAttributes' : 'player.hiddenAttributes')}</p> : (
-              <TableWrap><table>
+              <details><summary>{t('player.attributesTable')}</summary><TableWrap><table>
                 <thead><tr><th scope="col">{t('player.attribute')}</th><th scope="col">{t('player.now')}</th>{grew && <th scope="col" className="num">{t('player.since', { day: i18n.day(grew.effectiveOn) })}</th>}</tr></thead>
                 <tbody>{ATTRIBUTES.map((a) => <tr key={a}><th scope="row">{t(`attribute.${a}`)}</th><td className="with-bar"><span className="num">{now[a]}</span><Bar value={now[a]} /></td>{grew && <td className="num">{i18n.signed(now[a] - grew[a])}</td>}</tr>)}</tbody>
-              </table></TableWrap>
+              </table></TableWrap></details>
             )}
           </Panel>
           </div>

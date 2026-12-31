@@ -17,6 +17,8 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Notícias: o que chegou desde a última visita, resultados compactos | `pages/news.tsx` | 31/12/2026 |
 | Base: jogos dos garotos, o que fazer com o principal cheio, peneiras explicadas | `pages/academy.tsx`, `move.tsx`, `investment.tsx` | 31/12/2026 |
 | Dia a dia: poupar com um toque quem está em risco; fichas mais baixas; resultados em uma linha nas notícias | `pages/daily.tsx`, `ui/style.css` | 31/12/2026 |
+| Dia a dia: escolher o capitão e ver quem está em risco | `pages/daily.tsx` | 31/12/2026 |
+| Calendário abre no time principal | `pages/fixtures.tsx` | 31/12/2026 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |

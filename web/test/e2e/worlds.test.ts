@@ -87,6 +87,7 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await host.getByRole('button', { name: 'Criar convite' }).click();
   const link = await host.locator('.invite-link').innerText();
   assert.match(link, /\/join\/[2-9A-Z]{8}$/);
+  await visible(host, /Vence em \d+ dias, no relógio de verdade/);
   looks.push(...await audit(host, 'convite aberto'));
   await shot(host, 'convite');
 
@@ -105,6 +106,9 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await friend.goto(`${s.origin}/`);
   await visible(friend, /Você está no mundo Liga da turma/);
   await friend.locator('.who li').getByText('coach0').waitFor({ timeout: 15_000 });
+  await friend.getByRole('link', { name: 'Escolher um clube' }).waitFor();
+  assert.equal(await friend.locator('.doors').isVisible(), false, 'o clube de outro mundo fica recolhido');
+  assert.equal(await friend.getByRole('link', { name: 'Ir para a partida' }).count(), 0, 'nem aviso de partida de outro mundo');
   await shot(friend, 'inicio-sem-clube');
 
   const take = async (page: typeof host, n: number) => {
