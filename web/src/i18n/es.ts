@@ -2906,4 +2906,11 @@ export const es: Messages = {
   'academy.canReach': 'puede llegar de {low} a {high}',
   'academy.levelNow': 'Nivel {n}',
   'academy.earns': 'Gana {value}',
+  'market.sort': 'Ordenar por',
+  'market.sort.default': 'Sugeridos',
+  'market.sort.level': 'Mayor nivel',
+  'market.sort.value': 'Menor valor',
+  'market.sort.wage': 'Menor salario',
+  'market.sort.age': 'Más jóvenes',
+  'market.also': 'o {positions}',
 };
