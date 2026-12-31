@@ -49,7 +49,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   process.env['WFE_FAKE_SCORERS'] = '1';
   t.after(() => { delete process.env['WFE_FAKE_SCORERS']; });
   const { db, s, call, login } = await start(t);
-  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 12); // semente com pelo menos um caso de cada notícia conferida
+  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 7);
   const team = (await db.query<{ t: string }>(`SELECT min(id) t FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u])).rows[0]!.t;
   // As fases da copa são marcadas ao longo do ano: a agenda é relida a cada jogo.
   const dayOf = async (n: number) => (await db.query<{ d: string }>(`SELECT world_day::text d FROM calendar.team_day WHERE team_id = $1 AND world_day < '2028-01-01' ORDER BY 1 OFFSET $2 LIMIT 1`, [team, n])).rows[0]?.d;
@@ -166,7 +166,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   await t.test('repetir o dia não muda nada; o banco recusa notícia sem fato, alterada ou apagada', async () => {
     const back = <T>(work: (tx: Tx) => Promise<T>) => { let out: T; return inTx(db, async (tx) => { out = await work(tx); throw new Error('desfaz'); }).catch((e: Error) => { if (e.message !== 'desfaz') throw e; return out; }); };
     const print = () => db.query(`SELECT md5(string_agg(n::text, '|' ORDER BY id)) h FROM press.news n`).then((r) => r.rows[0].h as string), before = await print();
-    for (const day of [...new Set(news.map((n) => n.day))]) assert.equal(await inTx(db, (tx) => pressDay(tx, { id: u, day, seed: '12' })), 0, day);
+    for (const day of [...new Set(news.map((n) => n.day))]) assert.equal(await inTx(db, (tx) => pressDay(tx, { id: u, day, seed: '7' })), 0, day);
     assert.equal(await print(), before);
 
     const win = of('big_win')[0]!, title = of('title_league')[0]!, absence = of('absence')[0]!;
