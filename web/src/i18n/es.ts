@@ -2913,7 +2913,7 @@ export const es: Messages = {
   'academy.openCost': 'Coste por año',
   'academy.openWages': 'De eso, salarios',
   'academy.openRunning': 'De eso, gastos',
-  'academy.getsSquad': 'Un sub-20 con {n} chicos de 16 a 19 años, todos inventados.',
+  'academy.getsSquad': 'Un sub-20 con {n} chicos de 15 a 19 años, todos inventados.',
   'academy.getsTryouts': 'Pruebas locales para encontrar más chicos.',
   'academy.getsCup': 'Copa sub-20 a partir de la temporada siguiente.',
   'academy.openLater': 'El club cerró la cantera hace poco. Se puede crear de nuevo a partir del {day}.',
