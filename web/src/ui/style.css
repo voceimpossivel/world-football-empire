@@ -838,3 +838,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .club-roster li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .last-result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .625rem; margin-top: .5rem; padding: .625rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
 .last-result > span { flex-basis: 100%; text-align: center; } .last-result .score { font-size: 1.5rem; font-weight: 700; }
+.arrived { grid-column: 1 / -1; width: 100%; }
+.arrived summary { min-height: 2.75rem; cursor: pointer; font-weight: 600; }
+.arrived li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }

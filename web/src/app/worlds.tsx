@@ -37,6 +37,19 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
   return <WorldsContext value={query}>{children}</WorldsContext>;
 }
 
+const SECTION = { offer: 'transfers', counter: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers' } as const;
+
+/** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
+function Arrived({ clubId, news }: { clubId: string; news: NonNullable<World['arrived']> }) {
+  const { i18n: { t, day } } = useUi();
+  return (
+    <details className="arrived" open={news.items.length <= 4}>
+      <summary>{t('worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
+      <ul>{news.items.map((x, i) => <li key={i}><Link to={href.club(clubId, SECTION[x.kind])}>{t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' })}</Link><span className="hint">{day(x.day)}</span></li>)}</ul>
+    </details>
+  );
+}
+
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
 export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { i18n } = useUi();
@@ -65,6 +78,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
           : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
           : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
+      {!going && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />
     </section>
   );
