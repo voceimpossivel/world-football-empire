@@ -100,8 +100,9 @@ test('perfil: apelido único, sem diferenciar maiúsculas, e validado', async (t
   const a = await login('coach0'), b = await login('coach1');
   assert.equal((await call('PATCH', '/v1/me', { token: a, body: { handle: 'João_10', locale: 'es' } })).body['locale'], 'es');
   assert.equal((await call('PATCH', '/v1/me', { token: b, body: { handle: 'joão_10' } })).body['code'], 'handle_taken');
-  for (const handle of ['ab', 'com espaço', '<b>oi</b>', 'apagado-1']) assert.equal((await call('PATCH', '/v1/me', { token: b, body: { handle } })).status, 400, handle);
+  for (const handle of ['ab', 'dois  espaços', ' na ponta', 'na ponta ', '<b>oi</b>', 'apagado-1']) assert.equal((await call('PATCH', '/v1/me', { token: b, body: { handle } })).status, 400, handle);
   assert.equal((await call('PATCH', '/v1/me', { token: b, body: { id: '1' } })).status, 400);
+  assert.equal((await call('PATCH', '/v1/me', { token: b, body: { handle: 'João da Silva' } })).status, 200);
 });
 
 test('presença: só colegas de clube veem, e ela expira', async (t) => {

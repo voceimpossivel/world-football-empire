@@ -32,6 +32,12 @@ export async function administered(db: Db | Tx, userId: string): Promise<{ clubI
   return rows;
 }
 
+/** A pessoa que as telas mostram como treinador do clube: quem tem o cargo de treinador; sem ela, quem comanda. */
+export async function managerOf(db: Db | Tx, clubId: string): Promise<string | null> {
+  const { rows } = await db.query<{ user: string }>(`SELECT user_id "user" FROM permissions.club_role WHERE club_id = $1 AND role IN ('coach', 'owner') ORDER BY role <> 'coach' LIMIT 1`, [clubId]);
+  return rows[0]?.user ?? null;
+}
+
 export async function permissionsOf(db: Db | Tx, userId: string, clubId: string): Promise<string[]> {
   const { rows } = await db.query<{ permission: string }>(
     `SELECT DISTINCT p.permission FROM permissions.club_role r JOIN permissions.role_permission p USING (role)

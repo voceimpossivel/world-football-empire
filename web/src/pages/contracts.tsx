@@ -214,6 +214,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
           {atRisk.length > 0 && <AtRisk clubId={clubId} list={atRisk} today={d.currentDay} renew={d.canManage ? (c) => set({ what: 'renew', c }) : null} />}
           <Panel title={t('contracts.wages')}>
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
+            {d.wagesLimitBeforeRelegationCentsMonth !== null && <Notice kind="info"><p>{t('contracts.relegated', { now: i18n.money(d.wagesLimitCentsMonth), before: i18n.money(d.wagesLimitBeforeRelegationCentsMonth) })}</p></Notice>}
             <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>
           </Panel>
           <PreContractDeals quiet clubId={clubId} />

@@ -9,6 +9,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { decisionDay, preContractDay, seekingOn } from '../src/app/world/pre-contracts.ts';
 import { renewalDay } from '../src/app/world/early-renewals.ts';
 import { answerOffer, askingPrice, leaving, type MarketPlayer } from '../src/app/world/market-rules.ts';
+import { replaceContract } from '../src/modules/contracts/contract.ts';
 import { postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
@@ -173,6 +174,32 @@ test('sozinhos, os clubes da IA disputam quem acaba contrato, e o segundo semest
   assert.ok(a.sum.approaches > 0 && a.sum.signed === a.list.length, JSON.stringify(a.sum));
   await walkTo(a.x.db, a.x.u, '2027-12-31');
   await turn(a.x.db, a.x.u, '2027-12-31');
+});
+
+test('clube da IA: quem chegou hoje não trava o dia ao ser olhado para renovação', async (t) => {
+  const x = await setup(t), { db, u } = x, seed = (await db.query('SELECT seed::text s FROM world.universe WHERE id = $1', [u])).rows[0].s as string;
+  await db.query(`UPDATE clubs.club SET control = 'ai' WHERE universe_id = $1`, [u]);
+  // Quem renovaria hoje; desfaz e faz o contrato dele começar amanhã, como o de quem o clube acabou de comprar.
+  const found: { club: string; player: string }[] = [], undo = new Error('desfaz');
+  let day = '', next = '';
+  for (const [d, n] of [['2027-03-01', '2027-03-02'], ['2027-03-08', '2027-03-09'], ['2027-03-15', '2027-03-16'], ['2027-03-22', '2027-03-23']]) {
+    day = d!; next = n!;
+    await walkTo(db, u, day);
+    await assert.rejects(inTx(db, async (tx) => {
+    await renewalDay(tx, { id: u, day, seed });
+    found.push(...(await tx.query<{ club: string; player: string }>(`SELECT club_id::text club, player_id::text player FROM contracts.offer WHERE universe_id = $1 AND kind = 'renewal'`, [u])).rows);
+    throw undo;
+    }), undo);
+    if (found.length) break;
+  }
+  assert.ok(found.length > 0);
+  await inTx(db, async (tx) => { for (const f of found) {
+    const c = (await tx.query<{ until: string; wage: string }>(`SELECT upper(period)::text "until", wage_cents_month::text wage FROM contracts.contract WHERE player_id = $1 AND club_id = $2 AND period @> $3::date`, [f.player, f.club, next])).rows[0]!;
+    await replaceContract(tx, { universeId: u, playerId: f.player, from: f.club, to: f.club, on: next, until: c.until, wageCentsMonth: c.wage });
+  } });
+  await inTx(db, (tx) => renewalDay(tx, { id: u, day, seed }));
+  const again = await db.query('SELECT 1 FROM contracts.offer WHERE universe_id = $1 AND player_id = ANY($2::bigint[])', [u, found.map((f) => f.player)]);
+  assert.equal(again.rowCount, 0);
 });
 
 test('clube da IA: renova cedo com o titular que aceita ficar, e põe à venda quem sairia de graça', async (t) => {
