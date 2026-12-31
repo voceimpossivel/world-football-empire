@@ -2929,6 +2929,8 @@ export const ptBR = {
   'training.results.minutesEffect': 'Quem jogou ({played}): {a} em média. Quem não jogou ({bench}): {b}.',
   'training.results.still': 'Nenhuma mudança grande neste período.',
   'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
+  'academy.friendlies': 'Amistosos do sub-20',
+  'academy.toPlay': 'a jogar',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

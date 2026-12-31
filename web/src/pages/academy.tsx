@@ -207,6 +207,19 @@ function YouthResults({ clubId, today }: { clubId: string; today: string }) {
   ) : null;
 }
 
+/** Sub-20 recém-criado ainda não tem campeonato: enquanto isso, joga amistosos. */
+function Friendlies({ list }: { list: Routes['getAcademy']['response']['friendlies'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return list.length ? (
+    <Panel title={t('academy.friendlies')}>
+      <ul className="scores by-team">{list.map((f) => { const [ours = 0, theirs = 0] = f.score ?? [], is = f.score && (ours > theirs ? 'win' : ours < theirs ? 'loss' : 'draw'); return (
+        <li key={f.day}><span className="hint">{i18n.day(f.day)}</span><span>{f.opponent} ({t(`fixtures.${f.home ? 'home' : 'away'}`)})</span><strong>{f.score ? `${f.score[0]}–${f.score[1]}` : t('academy.toPlay')}</strong>{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</li>
+      ); })}</ul>
+    </Panel>
+  ) : null;
+}
+
 const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
@@ -221,6 +234,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
           <YouthResults clubId={club.id} today={club.currentDay} />
+          <Friendlies list={notes.friendlies} />
           {(() => {
             const list = (deals?: Deals) => <List key={shown} deals={deals} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />;
             return mine?.permissions.includes('contracts.view') ? <WithDeals clubId={club.id}>{list}</WithDeals> : list();

@@ -2930,4 +2930,6 @@ export const en: Messages = {
   'training.results.minutesEffect': 'Played ({played}): {a} on average. Did not play ({bench}): {b}.',
   'training.results.still': 'No big change in this period.',
   'academy.minutesRule': 'Players who play improve more. Without minutes, a youngster barely keeps what he has.',
+  'academy.friendlies': 'Under-20 friendlies',
+  'academy.toPlay': 'to play',
 };

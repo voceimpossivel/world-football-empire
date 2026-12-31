@@ -191,6 +191,7 @@ test('clube sem base: a tela oferece criar com o custo do servidor, e fechar sol
   await toast(page).getByText('Base criada.').waitFor();
   await page.locator('.ladder').waitFor();
   assert.ok(Number(await youths()) > 0);
+  await page.getByRole('heading', { name: 'Amistosos do sub-20' }).or(page.getByText('Amistosos do sub-20')).first().waitFor();
   const looks = await audit(page, 'base criada 390');
 
   await page.getByRole('button', { name: 'Investimento' }).click();
