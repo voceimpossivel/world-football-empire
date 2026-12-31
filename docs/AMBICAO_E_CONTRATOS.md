@@ -74,6 +74,20 @@ Mundo real, semente 7, 2027 inteiro com placar sorteado (`fake-engine.mjs`), 60 
 
 Só o primeiro ano foi medido com jogos, e as finanças dos dois lados não foram comparadas. Uma medição anterior sem jogos (abaixo) indicou menos vendas do segundo ano em diante com esta reação; sem bilheteria, ela não é conclusiva.
 
+## Forçar a saída e pedir aumento
+
+Só no profissional de clube de pessoa, junto da conta semanal do vestiário.
+
+- Quem pediu para sair, sem saída prometida e sem estar afastado, pode treinar mal (tira a moral dele por duas semanas) ou dizer à imprensa que quer sair (tira um pouco da moral de todos por três semanas e vira notícia). Conversar corta a chance pela metade; afastar quase apaga o efeito no grupo.
+- O empresário pede aumento quando o atleta ganha menos de 75% do usual para o nível dele, ou depois de uma proposta recusada. Uma vez a cada seis meses, no máximo dois pedidos abertos por clube. Aceitar troca o salário a partir de amanhã, com o mesmo prazo e os tetos de uma renovação. Recusar ou não responder em 21 dias aumenta a queixa.
+
+Medido com placar sorteado, 16 clubes de pessoa sem ninguém, um ano, uma execução: 11 treinos ruins, 5 declarações e 30 pedidos de aumento (cerca de 1 ocorrência e 2 pedidos por clube).
+
+### Teto e contraproposta
+
+- O pedido nunca passa do dobro do salário de hoje, nem de 1,2 vez o maior salário do elenco.
+- Em vez de aceitar ou recusar, a pessoa pode propor o valor do meio (o empresário aceita em 50% das vezes), o valor do meio com mais um ano (75%) ou um bônus de seis meses da diferença sem mexer no salário (60%). Ele responde na hora, pela semente do mundo, uma vez por pedido; a recusa vale como um não.
+
 ## Três anos no mundo inteiro
 
 Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.

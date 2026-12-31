@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
+import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
@@ -9,10 +9,12 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from './dashboard.tsx';
-import { NextUp, ended } from './fixtures.tsx';
+import { EndingContracts, Headlines, LoanAsks, MiniTable, RoomAsks, useCompetitions } from './dashboard.tsx';
+import { NextUp, ended, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { PendingOffers } from './transfers.tsx';
+
+const SPAN = 60;
 
 /** Uma porta do menu. O número é uma leitura do servidor; sem ele, a porta diz o que há dentro. */
 function Tile({ club, section, icon = section as IconName, value, children }: { club: MyClub; section: Section; icon?: IconName; value?: ReactNode; children?: ReactNode }) {
@@ -37,6 +39,15 @@ function TeamNumbers({ club, teamId }: { club: MyClub; teamId: string }) {
     </>
   );
 }
+/** O próximo adversário já está em cena logo acima: a porta dos jogos conta como foi o último. */
+function FixturesTile({ club, teamId, next }: { club: MyClub; teamId: string; next: Fixture | undefined }) {
+  const { i18n: { t, dayParts } } = useUi();
+  const d = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(club.currentDay, -SPAN), to: club.currentDay, limit: '100', teamId } }, WORLD_REFRESH).data;
+  const last = d?.fixtures.filter((f) => formOf(f)).at(-1), is = last && formOf(last), score = last?.match?.score;
+  if (last && is && score) return <Tile club={club} section="fixtures" value={`${score.home}–${score.away}`}>{`${t(`fixtures.${is}`)}, ${last.opponent.name} (${t(`fixtures.${last.venue}`)})`}</Tile>;
+  const [, date, month] = next ? dayParts(next.day) : [];
+  return <Tile club={club} section="fixtures" value={next && `${date} ${month}`}>{next?.opponent.name}</Tile>;
+}
 /** Quantos do principal ficam sem contrato até o fim do ano do mundo. */
 function ContractsTile({ club, teamId }: { club: MyClub; teamId: string }) {
   const { i18n: { t } } = useUi();
@@ -54,11 +65,12 @@ function MoneyTile({ club }: { club: MyClub }) {
   return <Tile club={club} section="finance" value={cash && i18n.compact(Number(cash.balanceCents) / 100)}>{d && i18n.t(`dash.health.${d.health.status}`)}</Tile>;
 }
 
+/** As manchetes estão logo abaixo: a porta diz só de quando é a última. */
 function NewsTile({ club }: { club: MyClub }) {
   const { i18n: { t, locale, dayParts } } = useUi();
   const last = useQuery('getClubNews', { params: { clubId: club.id }, query: { locale, limit: '1' } }, WORLD_REFRESH).data?.news[0];
   const [, date, month] = last ? dayParts(last.day) : [];
-  return <Tile club={club} section="news" value={last && `${date} ${month}`}>{last?.headline ?? t('menu.news')}</Tile>;
+  return <Tile club={club} section="news" value={last && `${date} ${month}`}>{t('menu.news')}</Tile>;
 }
 function HistoryTile({ club }: { club: MyClub }) {
   const { i18n: { t } } = useUi();
@@ -72,13 +84,12 @@ function ClubMenu({ club }: { club: MyClub }) {
   const { t } = i18n;
   const next = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((f) => !ended(f));
   const league = mainLeague(useCompetitions(club.id));
-  const [, date, month] = next ? i18n.dayParts(next.day) : [];
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
       {next && <NextUp club={club} f={next} />}
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>
         {canOpen(club, 'lineup') && <TeamTiles club={club} teamId={league?.teamId} />}
-        <Tile club={club} section="fixtures" value={next && `${date} ${month}`}>{next && next.opponent.name}</Tile>
+        {league ? <FixturesTile club={club} teamId={league.teamId} next={next} /> : <Tile club={club} section="fixtures">{next?.opponent.name}</Tile>}
         <Tile club={club} section="competitions" value={league && (league.league!.position === null ? seasonName(league.edition) : t('dash.place', { n: league.league!.position }))}>{league?.edition.competition.name}</Tile>
         {canOpen(club, 'transfers') && <MarketTile club={club} />}
         {canOpen(club, 'finance') && <MoneyTile club={club} />}
@@ -165,6 +176,7 @@ export function HomePage() {
       </div>
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
+      {clubs.filter((c) => c.permissions.includes('squad.view')).map((c) => <RoomAsks key={c.id} club={c} />)}
       {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <Fragment key={c.id}><LoanAsks club={c} /><EndingContracts club={c} /></Fragment>)}
       {clubs.map((c) => <ClubMenu key={c.id} club={c} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}

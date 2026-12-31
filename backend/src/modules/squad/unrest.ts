@@ -4,7 +4,7 @@ import type { Db, Tx } from '../../platform/db.ts';
  * Insatisfação e brigas. Os números são suposições de projeto. A queixa tem memória: cada semana guarda três quartos da anterior e soma o que ainda
  * incomoda, então um motivo passageiro some sozinho e um que dura vira pedido para sair.
  */
-export const CAUSES = ['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined'] as const;
+export const CAUSES = ['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise'] as const;
 export type Cause = (typeof CAUSES)[number];
 export const STAGES = ['calm', 'complains', 'wants_out'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -24,6 +24,8 @@ export const UNREST = {
   ambition: 8, sidelined: 10,
   /** Prometeram deixá-lo sair e não deixaram. */
   exit: 15, exitDays: 120,
+  /** Aumento pedido e negado, ou sem resposta: pesa menos a cada dia. */
+  raise: 14, raiseDays: 90,
   /** Do mais explosivo ao mais paciente. */
   temper: [1.25, .75],
   /** O máximo que a queixa tira da moral. */
@@ -38,6 +40,8 @@ export interface Pressures {
   /** Salário sobre o usual para ele. */
   paid: number; ambition: boolean; sidelined: boolean;
   exit: 'waiting' | 'broken' | null;
+  /** Dias desde o aumento negado; nulo: nenhum. */
+  raiseDays?: number | null;
   /** De 0, explosivo, a 1, paciente. */
   calm: number;
 }
@@ -47,6 +51,7 @@ export function grow(before: { heat: number; stage: Stage; causes: readonly Caus
     ['minutes', short ? UNREST.minutes * p.gap : 0], ['promise', short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? UNREST.promise : 0],
     ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
     ['ambition', p.ambition ? UNREST.ambition : 0], ['exit', p.exit === 'broken' ? UNREST.exit : 0], ['sidelined', p.sidelined ? UNREST.sidelined : 0],
+    ['raise', p.raiseDays == null ? 0 : UNREST.raise * Math.max(0, 1 - p.raiseDays / UNREST.raiseDays)],
   ];
   // Enquanto espera a saída prometida, só o afastamento ainda o irrita.
   const felt = why.filter(([c, n]) => n > 0 && (p.exit !== 'waiting' || c === 'sidelined')).sort((a, b) => b[1] - a[1]);
@@ -119,3 +124,45 @@ export async function reinstate(tx: Tx, clubId: string, playerId: string, on: st
   await tx.query('DELETE FROM squad.sideline WHERE club_id = $1 AND player_id = $2 AND lower(period) >= $3::date', [clubId, playerId, on]);
   await tx.query('UPDATE squad.sideline SET period = daterange(lower(period), $3::date) WHERE club_id = $1 AND player_id = $2 AND period @> $3::date', [clubId, playerId, on]);
 }
+
+/** Quem pediu para sair força a saída. chance: por semana, num atleta de paciência média; conversa recente a corta pela metade. Efeitos na moral somem aos poucos. */
+export const OUTBURST = { chance: .15, statement: .3, statementEvery: 28, talked: 14, slack: -.1, slackFades: 14, group: -.04, groupFades: 21, groupMost: -.08, shown: 30 } as const;
+export interface Outburst { clubId: string; playerId: string; on: string; days: number; kind: 'slack' | 'statement' }
+export async function outburstsOf(db: Db | Tx, clubIds: readonly string[], day: string, back: number = OUTBURST.shown): Promise<Outburst[]> {
+  return (await db.query<Outburst>(`SELECT club_id "clubId", player_id "playerId", happened_on::text "on", $2::date - happened_on days, kind FROM squad.outburst
+    WHERE club_id = ANY($1::bigint[]) AND happened_on <= $2::date AND happened_on > $2::date - $3::int ORDER BY happened_on DESC, player_id`, [clubIds, day, back])).rows;
+}
+export const recordOutburst = (tx: Tx, o: { universeId: string; clubId: string; playerId: string; on: string; kind: Outburst['kind'] }) =>
+  tx.query('INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,$4,$5)', [o.universeId, o.clubId, o.playerId, o.on, o.kind]);
+/** O que pesa hoje na moral de um atleta: o treino mal feito é só dele; a declaração é do grupo todo, e afastar quem falou quase a apaga. */
+export function outburstEffect(list: readonly Pick<Outburst, 'playerId' | 'kind' | 'days'>[], playerId: string, aside: ReadonlySet<string>): number {
+  let own = 0, group = 0;
+  for (const o of list) {
+    if (o.kind === 'slack' && o.playerId === playerId && o.days < OUTBURST.slackFades) own = Math.min(own, OUTBURST.slack * (1 - o.days / OUTBURST.slackFades));
+    if (o.kind === 'statement' && o.days < OUTBURST.groupFades) group += OUTBURST.group * (1 - o.days / OUTBURST.groupFades) * (aside.has(o.playerId) ? QUARREL.settled : 1);
+  }
+  return own + Math.max(OUTBURST.groupMost, group);
+}
+
+/** Pedido de aumento. Sobre o salário atual: paid abaixo de valued, ou proposta recente recusada. */
+export const RAISE = { valued: .75, over: 1.25, offer: 1.3, chance: .12, every: 180, open: 2, answer: 21, shown: 45, most: 2, top: 1.2 } as const;
+/** Quanto o empresário pede: o usual para o nível dele (ou um quarto a mais), e 30% a mais depois de uma proposta. Nunca mais que o dobro, nem muito acima do maior salário do elenco. */
+export const raiseAsk = (reason: 'valued' | 'offer', wage: number, usual: number, top: number): number => Math.ceil(Math.min(
+  reason === 'valued' ? Math.max(usual, wage * RAISE.over) : wage * RAISE.offer, wage * RAISE.most, Math.max(top, wage) * RAISE.top) / 1000) * 1000;
+/** Contrapropostas e a chance de o empresário aceitar. Meio do caminho no salário; o mesmo com mais um ano de contrato; ou o salário de hoje e um bônus de seis meses da diferença. */
+export const COUNTER = { middle: .5, longer: .75, bonus: .6, bonusMonths: 6, longest: 4 } as const;
+export type Counter = 'middle' | 'longer' | 'bonus';
+export function counterTerms(kind: Counter, wage: string, asked: string): { wageCentsMonth: string; bonusCents: string | null } {
+  const now = BigInt(wage), more = BigInt(asked) > now ? BigInt(asked) - now : 0n;
+  return kind === 'bonus' ? { wageCentsMonth: wage, bonusCents: String(more * BigInt(COUNTER.bonusMonths)) } : { wageCentsMonth: String(now + more / 2n), bonusCents: null };
+}
+export interface Raise { id: string; clubId: string; playerId: string; madeOn: string; days: number; reason: 'valued' | 'offer'; wageCentsMonth: string; answeredOn: string | null; accepted: boolean | null; offer: Counter | 'full' | null }
+export async function raisesOf(db: Db | Tx, clubIds: readonly string[], day: string, back: number): Promise<Raise[]> {
+  return (await db.query<Raise>(`SELECT r.id, r.club_id "clubId", r.player_id "playerId", r.made_on::text "madeOn", $2::date - r.made_on days, r.reason, r.wage_cents_month::text "wageCentsMonth", a.answered_on::text "answeredOn", a.accepted, a.offer
+    FROM squad.raise_request r LEFT JOIN squad.raise_answer a ON a.request_id = r.id WHERE r.club_id = ANY($1::bigint[]) AND r.made_on <= $2::date AND r.made_on > $2::date - $3::int ORDER BY r.made_on DESC, r.id DESC`, [clubIds, day, back])).rows;
+}
+export const openRaise = (r: Pick<Raise, 'accepted' | 'days'>): boolean => r.accepted === null && r.days < RAISE.answer;
+export const recordRaise = (tx: Tx, r: { universeId: string; clubId: string; playerId: string; on: string; reason: Raise['reason']; wageCentsMonth: string }) =>
+  tx.query('INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,$4,$5,$6)', [r.universeId, r.clubId, r.playerId, r.on, r.reason, r.wageCentsMonth]);
+export const answerRaiseRow = (tx: Tx, requestId: string, on: string, accepted: boolean, offer: Counter | 'full') =>
+  tx.query('INSERT INTO squad.raise_answer (request_id, answered_on, accepted, offer) VALUES ($1,$2,$3,$4)', [requestId, on, accepted, offer]);

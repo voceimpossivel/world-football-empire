@@ -62,6 +62,9 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   assert.equal(await s.one(`SELECT t.category v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE m.player_id = $1 AND m.period @> '2027-01-13'::date`, [young.id]), 'men_first');
 
   await visible(page, 'Se o ano acabasse hoje');
+  // Recolhido até pedir.
+  assert.equal(await page.getByLabel('Mostrar destinos').count(), 0);
+  await page.getByRole('button', { name: 'Ver atleta por atleta' }).click();
   await page.getByLabel('Mostrar destinos').selectOption('all');
   await page.getByRole('row', { name: /Renovaria/ }).first().waitFor();
   const looks = await audit(page, 'contratos');
@@ -98,15 +101,14 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
   const page = await s.signedIn('coach0');
   await page.goto(`${s.origin}/club/${club}/transfers`);
+  await page.getByRole('button', { name: 'Sem clube' }).click();
   const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Atletas sem clube' }) });
   await panel.waitFor();
   let name: string | null = null;
   const told: string[] = [];
   const dialog = page.getByRole('dialog'), asks = dialog.getByRole('button', { name: 'Usar o que ele pede' });
   for (const position of ['Goleiro', 'Zagueiro', 'Volante', 'Meio-campista', 'Atacante', 'Lateral-direito', 'Lateral-esquerdo']) {
-    const option = panel.getByLabel('Posição do atleta livre').locator('option', { hasText: position });
-    if (!(await option.count())) continue;
-    await panel.getByLabel('Posição do atleta livre').selectOption((await option.first().getAttribute('value'))!);
+    await panel.getByRole('group', { name: 'Posição do atleta livre' }).getByRole('button', { name: new RegExp(`, ${position}$`) }).click();
     await page.waitForFunction(() => !document.querySelector('.loading'));
     const buttons = panel.getByRole('button', { name: /^Contratar / });
     // Nem todo atleta livre cabe no elenco ou aceita o clube, conforme o ano que passou: tenta alguns de cada posição.
