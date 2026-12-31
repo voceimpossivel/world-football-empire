@@ -77,7 +77,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Etiópia (`ETH`) | 18 | 88 | 83 | 100 | 77 | 77 | Premier League (18) |
 | Fiji (`FIJ`) | 20 | 70 | 65 | 60 | 100 | 95 | Premier League (10, 2026); Senior League (10, 2026) |
 | Filipinas (`PHI`) | 10 | 90 | 90 | 100 | 90 | 90 | Philippines Football League (10) |
-| Finlândia (`FIN`) | 34 | 97 | 94 | 100 | 94 | 94 | Veikkausliiga (12); Ykkösliiga (10); Ykkösliiga (10, 2026); Ykkönen (12, 2026) |
+| Finlândia (`FIN`) | 34 | 100 | 97 | 100 | 94 | 94 | Veikkausliiga (12); Ykkösliiga (10); Ykkösliiga (10, 2026); Ykkönen (12, 2026) |
 | França (`FRA`) | 216 | 96 | 85 | 99 | 77 | 88 | Ligue 1 (18); Ligue 2 (18); Ligue 3 (18); National 1 (49); National 2 (111) |
 | Gabão (`GAB`) | 20 | 75 | 60 | 90 | 50 | 40 | National Foot 1 (14); National Foot 2 (8, 2026) |
 | Gâmbia (`GAM`) | 32 | 34 | 31 | 65 | 31 | 21 | GFA League (16); GFA League Second Division (18, 2026) |
@@ -125,7 +125,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Libéria (`LBR`) | 30 | 30 | 26 | 70 | 30 | 30 | First Division (18); Second Division (16, 2026) |
 | Líbia (`LBY`) | 28 | 53 | 50 | 78 | 50 | 42 | Premier League (28) |
 | Lituânia (`LTU`) | 56 | 44 | 39 | 78 | 48 | 66 | II lyga A (15, 2026); II lyga B (15, 2026); TOPLYGA (10, 2026); I Lyga (16, 2026) |
-| Luxemburgo (`LUX`) | 32 | 100 | 96 | 100 | 96 | 96 | Divisão Nacional (16); Divisão de Honra (16) |
+| Luxemburgo (`LUX`) | 32 | 100 | 100 | 100 | 96 | 96 | Divisão Nacional (16); Divisão de Honra (16) |
 | Macau (`MAC`) | 32 | 15 | 15 | 31 | 15 | 12 | Liga de Elite (10, 2026); 2ª Divisão (10, 2026); 3ª Divisão (12, 2026) |
 | Macedônia do Norte (`MKD`) | 24 | 100 | 100 | 91 | 100 | 91 | Primeira Liga (10); Segunda Liga (14) |
 | Madagascar (`MAD`) | 24 | 25 | 25 | 100 | 20 | 20 | Pro League (24) |
@@ -189,8 +189,8 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Suíça (`SUI`) | 40 | 82 | 82 | 95 | 82 | 92 | Super League (12); Challenge League (10); Promotion League (18) |
 | Suriname (`SUR`) | 18 | 55 | 55 | 66 | 50 | 55 | Major League (9, 2026); Eerste Divisie (8, 2026) |
 | Tailândia (`THA`) | 103 | 100 | 53 | 100 | 99 | 55 | Thai League 1 (16); Thai League 2 (18); Thai League 3, Região Norte (12); Thai League 3, Região Nordeste (12); Thai League 3, Região Leste (11); Thai League 3, Região Centro (12); Thai League 3, Região Oeste (12); Thai League 3, Região Sul (10) |
-| Taiti (`TAH`) | 24 | 70 | 70 | 70 | 50 | 45 | Ligue 1 (16); Ligue 2 Mooréa (8) |
-| Taiwan (`TPE`) | 18 | 50 | 44 | 44 | 72 | 83 | Premier League (8); Football League 2 (10) |
+| Taiti (`TAH`) | 24 | 100 | 83 | 70 | 50 | 45 | Ligue 1 (16); Ligue 2 Mooréa (8) |
+| Taiwan (`TPE`) | 18 | 55 | 44 | 44 | 72 | 83 | Premier League (8); Football League 2 (10) |
 | Tajiquistão (`TJK`) | 28 | 50 | 39 | 71 | 50 | 39 | Higher League (12, 2026); First League (16, 2026) |
 | Tanzânia (`TAN`) | 40 | 80 | 80 | 82 | 47 | 40 | Premier League (16, 2026); Championship League (16, 2026); First League (8, 2026) |
 | Tchéquia (`CZE`) | 82 | 50 | 47 | 100 | 75 | 63 | Primeira Liga (16); Liga Nacional (16); ČFL (32); MSFL (18) |
@@ -336,6 +336,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - **Estádio pela Wikidata.** 57 estádios e 81 capacidades vieram do estádio registrado na ficha do clube (P115 e P1083), só em campo vazio. Ficaram de fora estádios encerrados, clubes com mais de um estádio sem preferência e estádios de país diferente do clube. A capacidade da Wikidata pode estar desatualizada: não foi conferida em segunda fonte.
 
 - **Cores de clubes do mundo padrão.** Sete clubes que apareciam em cinza ganharam as cores escritas no artigo da Wikipédia (o Celta Fortuna usa as do Celta). A Wikidata não tem cor para nenhum deles. Seguem sem fonte outros 21 sem cores e 5 sem estádio.
+
+- **Estádio pela tabela do campeonato.** 9 estádios e 6 capacidades vieram das tabelas de participantes dos artigos da Wikipédia já citados como fonte, só em campo vazio.
 
 ## Acrescentar um país
 

@@ -49,6 +49,6 @@
     {"id": "fin-inter-turku-ii", "name": "Inter Turku II", "short": "ITI", "region": "19", "city": "Turku", "founded": null, "stadium": "Veritas Stadion", "capacity": 9072, "colours": null, "tier": 3, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true},
     {"id": "fin-salpa", "name": "SalPa", "short": "SAL", "region": "19", "city": "Salo", "founded": 1956, "stadium": "Salon Urheilupuisto", "capacity": 1000, "colours": ["#FFFFFF", "#0000FF"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q7405675"},
     {"id": "fin-tpv", "name": "TPV", "short": "TPV", "region": "11", "city": "Tampere", "founded": 1930, "stadium": "Kauppi 3", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": "Q1633948"},
-    {"id": "fin-kups-akatemia", "name": "KuPS Akatemia", "short": "KUA", "region": "15", "city": "Kuopio", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFDD00", "#000000"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true}
+    {"id": "fin-kups-akatemia", "name": "KuPS Akatemia", "short": "KUA", "region": "15", "city": "Kuopio", "founded": null, "stadium": "Väre Areena", "capacity": 5000, "colours": ["#FFDD00", "#000000"], "tier": 3, "ranking": null, "reputation": 16, "wikidata": null, "reserve": true}
   ]
 }

@@ -1,5 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
-import { exitPromisesOf, grow, openRaise, OUTBURST, outburstsOf, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf } from '../../modules/squad/contract.ts';
+import { exitPromisesOf, grow, openRaise, OUTBURST, outburstsOf, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf } from '../../modules/squad/contract.ts';
 import { talksOf } from '../../modules/squad/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { patience, stance } from './ambition.ts';
@@ -32,6 +32,7 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
   const talked = new Set((await talksOf(tx, teams, u.day, OUTBURST.talked)).map((x) => `${x.teamId}/${x.playerId}`));
   for (const c of clubs) {
     const team = c.teams.get('men_first')!, squad = players.filter((p) => p.clubId === c.id), men = squad.filter((p) => p.category === 'men_first').sort((a, b) => compareText(a.key, b.key)), stages = new Map<string, string>();
+    const top = men.reduce((n, p) => Math.max(n, p.wage), 0);
     let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r)).length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
     for (const p of men) {
       const key = `${c.id}/${p.id}`, mood = morale.mood(team, p.id), was = before.get(key) ?? null, exit = exits.get(key), promise = promises.get(`${team}/${p.id}`);
@@ -46,8 +47,8 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
       const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : null;
       if (reason && p.age >= 18 && waiting < RAISE.open && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
         && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(RAISE.chance)) {
-        const wage = reason === 'valued' ? Math.max(usualWage(squad, 'men_first', p.level, p.seasonAge), p.wage * RAISE.over) : p.wage * RAISE.offer;
-        await recordRaise(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, reason, wageCentsMonth: String(Math.ceil(wage / 1000) * 1000) });
+        const wage = raiseAsk(reason, p.wage, usualWage(squad, 'men_first', p.level, p.seasonAge), top);
+        await recordRaise(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, reason, wageCentsMonth: String(wage) });
         waiting++; done.raises++;
       }
       if (!now.heat) continue;
