@@ -8,9 +8,12 @@ import type { TestContext } from 'node:test';
 const opt = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 if (!process.argv.includes('--real')) process.env['WFE_MATCH_RUNNER'] = fileURLToPath(new URL('../test/fake-engine.mjs', import.meta.url));
 const { smallUniverse } = await import('../src/app/universe/generate.ts'), { advanceDay } = await import('../src/app/world/clock.ts'), { foundUniverse } = await import('../src/app/world/found.ts');
+const room = await import('../src/app/dressing-room.ts');
 const { connect, migrate } = await import('../src/platform/db.ts'), { cluster } = await import('../test/cluster.ts');
 
 const worlds = Number(opt('worlds', '2')), seasons = Number(opt('seasons', '1')), seed = Number(opt('seed', '11')), people = Number(opt('people', '6'));
+// --press: alguém aperta todo botão que aparece, toda semana. Se isso resolvesse tudo, os botões estariam fortes demais.
+const press = process.argv.includes('--press');
 const config = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: Number(opt('clubs', '8')), squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
 const cleanups: (() => unknown)[] = [];
 const server = await cluster({ after: (f: () => unknown) => { cleanups.unshift(f); } } as unknown as TestContext), db = connect(server.url);
@@ -22,7 +25,21 @@ try {
     const u = (await foundUniverse(db, config, seed + w)).universeId;
     await db.query(`UPDATE clubs.club SET control = 'human' WHERE id IN (SELECT id FROM (SELECT id, row_number() OVER (ORDER BY reputation DESC, name) n, count(*) OVER () c FROM clubs.club WHERE universe_id = $1) x WHERE (n - 1) % greatest(1, c / $2) = 0 LIMIT $2)`, [u, people]);
     const year = Number((await db.query<{ y: string }>('SELECT left(current_day::text, 4) y FROM world.universe WHERE id = $1', [u])).rows[0]!.y);
-    while ((await advanceDay(db, u, { parallel: 1 })).closedDay !== `${year + seasons - 1}-12-31`);
+    const bosses: [string, string][] = [];
+    if (press) for (const [i, c] of (await db.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND control = 'human' ORDER BY name`, [u])).rows.entries()) {
+      const who = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ($1) RETURNING id`, [`medida-${w}-${i}`])).rows[0]!.id;
+      await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [who, c.id]);
+      bosses.push([who, c.id]);
+    }
+    for (let closed = ''; closed !== `${year + seasons - 1}-12-31`;) {
+      closed = (await advanceDay(db, u, { parallel: 1 })).closedDay;
+      if (new Date(`${closed}T00:00:00Z`).getUTCDay() !== 1) continue;
+      for (const [who, club] of bosses) {
+        const view = await room.dressingRoom(db, who, club);
+        for (const p of view.players) if (p.canPromise) await room.promiseGames(db, who, club, p.player.id).catch(() => {});
+        for (const o of view.outbursts) if (o.fineCents) await room.fineOutburst(db, who, club, o.player.id, o.on, o.fineCents).catch(() => {});
+      }
+    }
     return u;
   }));
   const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql, [us])).rows;
