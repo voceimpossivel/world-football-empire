@@ -125,7 +125,7 @@
       {"name": "Lautaro López", "pos": "DM", "country": "ARG", "birth": "2005-03-30", "height": 184, "wikidata": "Q130258634"},
       {"name": "Ronaldo", "pos": "GK", "birth": "1996-08-22", "height": 194},
       {"name": "Kayky", "pos": "W", "birth": "2003-06-11"},
-      {"name": "Sidney", "pos": "DM", "birth": "2006-03-12"},
+      {"name": "Sidney", "pos": "DM", "yearGuess": 2006},
       {"name": "Fredi", "pos": "CB", "yearGuess": 2006},
       {"name": "Wagner Leonardo", "pos": "CB", "birth": "1999-07-23", "height": 183, "wikidata": "Q61995785"}
     ]},
@@ -1113,7 +1113,7 @@
       {"name": "Lucas Rian", "pos": "FW", "birth": "2000-06-03", "wikidata": "Q123136894"},
       {"name": "Marco Antônio", "pos": "DM", "birth": "2000-09-24"},
       {"name": "Anderson Jesus", "pos": "CB", "birth": "1995-03-02", "wikidata": "Q105660375"},
-      {"name": "Kleiton Pego", "pos": "FW", "birth": "1999-04-23"}
+      {"name": "Kleiton Pego", "pos": "FW", "yearGuess": 1999}
     ]},
     {"name": "Operário Ferroviário", "short": "OPE", "tier": 2, "city": "Ponta Grossa", "region": "PR", "founded": 1912, "stadium": "Germano Krüger", "capacity": 10632, "reputation": 49, "profile": "conservative", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-25", "players": [
       {"name": "Elias Curzel", "pos": "GK", "birth": "1995-07-12", "height": 186, "wikidata": "Q28051496"},
