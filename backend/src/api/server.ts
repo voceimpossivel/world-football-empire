@@ -253,6 +253,7 @@ export function createApi(deps: Deps): Server {
     submitCommand: ({ auth, params, body }) =>
       deps.live.submit({ matchId: params.matchId, userId: auth.userId, side: body.side === 'home' ? 0 : 1, clientKey: body.clientKey, ...toEngine(body) }),
     attendMatch: ({ auth, params, body }) => deps.live.attend(params.matchId, auth.userId, body.side === 'home' ? 0 : 1),
+    finishMatch: ({ auth, params }) => worlds.finishMatch(db, auth.userId, params.matchId),
     getReplay: async ({ auth, params }) => { const r = await getReplay(db, params.matchId, auth.userId); return { ...r, orders: r.orders.map((o) => ({ ...o, type: orderName(o.type) })) }; },
     getOperations: async ({ auth }) => wire({
       ...await overview(db, auth.userId),

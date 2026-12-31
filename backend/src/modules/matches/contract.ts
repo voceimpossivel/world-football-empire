@@ -1,4 +1,4 @@
-export { submitCommand, completeMatch, concludeOverdue, verifyReplay, type CommandInput } from './service.ts';
+export { submitCommand, completeMatch, concludeOverdue, concludeNow, verifyReplay, type CommandInput } from './service.ts';
 export { attendanceOf, recordAttendance, type Crowd } from './attendance.ts';
 export { matchView, matchesOfFixtures, scorelessByEdition, type MatchView, type MatchSummary } from './read.ts';
 export {
@@ -12,3 +12,4 @@ export { LiveMatches } from './supervisor.ts';
 export { endMessage, type Watcher } from './broadcast.ts';
 export { decide, POLICIES } from './policy.ts';
 export { clubTotals, lastMatchesOf, NO_GAMES, rate, RATING, seasonsOfPlayer, teamTotals, type Performance, type PlayedMatch, type SeasonLine, type Totals } from './stats.ts';
+export { viewer } from './viewer.ts';
