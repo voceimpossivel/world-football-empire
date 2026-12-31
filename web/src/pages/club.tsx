@@ -13,6 +13,7 @@ import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
+import { DayNews } from './day-report.tsx';
 import { EndingContracts, Headlines, LoanAsks, MiniTable, Pulse, RoomAsks } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
@@ -113,6 +114,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <Taken clubId={club.id} />)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+      {mine?.permissions.includes('lineup.edit') && <DayNews club={club} />}
       {canOpen(mine, 'daily') && <RoomAsks club={club} />}
       {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
       <Pulse club={club} permissions={mine?.permissions ?? []} />

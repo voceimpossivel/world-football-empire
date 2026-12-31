@@ -119,6 +119,29 @@ test('pré-contrato: procura, prazo para o dono, assinatura, e a virada o encont
   assert.deepEqual((await checkIntegrity(db, 4)).flatMap((c) => c.problems), []);
 });
 
+test('proposta de fora se cobre: abaixo do valor ele não conversa, a partir dele a resposta volta a ser sobre o contrato', async (t) => {
+  const x = await setup(t), { db, big, small, rich, poor } = x;
+  await walkTo(db, x.u, '2027-07-01');
+  const listed = [];
+  for (const position of ['CB', 'CM', 'ST', 'RB', 'LB', 'AM', 'DM', 'RW', 'LW', 'GK'] as const) listed.push(...(await preContractTargets(db, rich.id, big, { position, limit: 100 })).players);
+  const send = (id: string, wage: string) => x.call('POST', `/v1/clubs/${big}/pre-contracts`, { token: rich.token, body: { playerId: id, wageCentsMonth: wage, seasons: 2 } });
+  let seen = 0;
+  for (const p of listed.filter((q) => q.club.id === small && q.interest === 'likely')) {
+    const low = await send(p.id, '1');
+    if (!low.body['asks']) continue;
+    await send(p.id, String(3n * BigInt(low.body['asks'].wageCentsMonth)));
+    const c = (await clubContracts(db, poor.id, small)).contracts.find((y) => y.player.id === p.id)!;
+    if (c.willReason !== 'outside_offer') continue;
+    const below = await renewContract(db, poor.id, small, p.id, { contractId: c.contractId, seasons: 3, wageCentsMonth: String(BigInt(c.keepWageCentsMonth!) - 1000n) });
+    assert.equal(below.outcome === 'refused' && below.reason === 'outside_offer', c.will === 'refuses');
+    const over = await renewContract(db, poor.id, small, p.id, { contractId: c.contractId, seasons: 3, wageCentsMonth: c.keepWageCentsMonth! });
+    assert.notEqual(over.reason, 'outside_offer');
+    seen++;
+    break;
+  }
+  assert.equal(seen, 1, 'ninguém foi tentado por proposta de fora neste mundo');
+});
+
 test('sozinhos, os clubes da IA disputam quem acaba contrato, e o segundo semestre se repete igual', async (t) => {
   const run = async () => {
     const x = await setup(t), sum = { approaches: 0, signed: 0, stayed: 0 };
