@@ -301,6 +301,78 @@
                 "type": "null"
               }
             ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "formation": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "4-4-2",
+                        "4-3-3",
+                        "3-5-2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "line": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intensity": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "tick",
+                "formation",
+                "line",
+                "width",
+                "intensity"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -311,7 +383,8 @@
           "shortName",
           "colours",
           "lineup",
-          "orders"
+          "orders",
+          "changes"
         ],
         "additionalProperties": false
       },
@@ -461,6 +534,78 @@
                 "type": "null"
               }
             ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "formation": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "4-4-2",
+                        "4-3-3",
+                        "3-5-2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "line": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intensity": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "tick",
+                "formation",
+                "line",
+                "width",
+                "intensity"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -471,7 +616,8 @@
           "shortName",
           "colours",
           "lineup",
-          "orders"
+          "orders",
+          "changes"
         ],
         "additionalProperties": false
       },

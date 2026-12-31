@@ -184,6 +184,8 @@ test('partida: escalações para os dois lados, ordens táticas só do próprio'
   const own = (await get(path, 'coach')).body;
   assert.deepEqual([own['home'].orders, own['away'].orders], [{ formation: null, line: null, width: null, intensity: 70 }, null]);
   assert.deepEqual([m['home'].orders, m['away'].orders], [null, null], 'o outro lado não vê, e quem não deu ordem antes do apito tem o padrão');
+  const lines = (t: { changes: { tick: number; line: number | null }[] }) => t.changes.map((c) => [c.tick > 0, c.line]);
+  assert.deepEqual([lines(own['home']), lines(own['away']), lines(m['home']), lines(m['away'])], [[[true, 60]], [], [], [[true, 70]]], 'a recusada não entra');
   await denied(path, 'nobody', 403, 'forbidden');
   await denied('/v1/matches/999999', 'owner', 404, 'match_not_found');
 });

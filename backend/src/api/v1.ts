@@ -235,6 +235,8 @@ const MatchSide = z.strictObject({
   lineup: z.array(z.strictObject({ rosterIndex: z.int().min(0), playerId: id, name: z.string(), heightCm: z.int(), rating: z.number().nullable() })),
   // Ordens com que a equipe começou o jogo. Só do próprio lado; nulo quando valeu o padrão (4-4-2, 50, 50, 50) ou quando o lado não é seu.
   orders: z.strictObject({ formation: z.enum(FORMATIONS).nullable(), line: z.int().nullable(), width: z.int().nullable(), intensity: z.int().nullable() }).nullable(),
+  // Ordens que passaram a valer com o jogo andando, em ordem; em cada uma, um só campo preenchido. Só do próprio lado.
+  changes: z.array(z.strictObject({ tick: z.int().min(0), formation: z.enum(FORMATIONS).nullable(), line: z.int().nullable(), width: z.int().nullable(), intensity: z.int().nullable() })),
 });
 // Formato do estádio, para desenhar. Nulo é o que a fonte não diz. main: lado dos bancos; left e right: atrás dos gols. tiers 0: lado sem arquibancada.
 const stand = z.strictObject({ tiers: z.int().min(0).nullable(), roof: z.enum(['none', 'partial', 'full']).nullable() });
