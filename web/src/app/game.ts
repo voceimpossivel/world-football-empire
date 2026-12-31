@@ -118,9 +118,9 @@ const ORDERS = ['formation', 'line', 'width', 'intensity'] as const;
 const SHAPES = ['4-4-2', '4-3-3', '3-5-2'] as const; // na ordem do motor
 /** A ordem que um aceite carrega: o que mudou e para quanto. */
 export type GivenOrder = { field: 'formation'; shape: string } | { field: 'line' | 'width' | 'intensity'; step: 0 | 1 | 2 | 3 | 4; value: number };
-export function orderOf(e: { type: string; detail: string }): GivenOrder | null {
+export function orderOf(e: { type: string; order?: string }): GivenOrder | null {
   if (e.type !== 'command_applied') return null;
-  const d = parseDetail(e.detail), field = ORDERS[d('order') ?? -1], v = d('value');
+  const d = parseDetail(e.order ?? ''), field = ORDERS[d('order') ?? -1], v = d('value');
   if (!field || v === null) return null;
   // Na formação, o nome dela; nas outras, o degrau de 0 a 4 e o número.
   return field === 'formation' ? { field, shape: SHAPES[v] ?? String(v) } : { field, step: (v < 20 ? 0 : v < 40 ? 1 : v <= 60 ? 2 : v <= 80 ? 3 : 4) as 0 | 1 | 2 | 3 | 4, value: v };

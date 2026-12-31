@@ -2,7 +2,8 @@ import type { Advance } from '../engine/contract.ts';
 import type { Control } from './policy.ts';
 import { SIDES } from './viewer.ts';
 
-export type LiveEvent = Advance['events'][number];
+/** `order` é a ordem que um aceite aplicou. Fica fora de `detail`, que é igual ao da súmula oficial. */
+export type LiveEvent = Advance['events'][number] & { order?: string };
 /** Quem assiste. `send` recebe a mensagem pronta e não pode lançar erro; `close` avisa que esta transmissão acabou. */
 export interface Watcher { send(message: Buffer): void; close(): void }
 type Mask = 0 | 1 | 2 | 3; // bit 0: tem cargo no mandante; bit 1: no visitante
@@ -43,7 +44,7 @@ export class Broadcast {
     // O aceite sai dizendo qual ordem valeu: a súmula de quem mandou precisa disso.
     events = events.map((e) => {
       const o = e.type === 'command_applied' ? this.#orders.get(`${e.team}.${e.seq}`) : undefined;
-      return o && FIELDS[o.type] ? { ...e, detail: `order=${o.type} value=${o.a}` } : e;
+      return o && FIELDS[o.type] ? { ...e, order: `order=${o.type} value=${o.a}` } : e;
     });
     for (const e of events) {
       const o = e.type === 'command_applied' ? this.#orders.get(`${e.team}.${e.seq}`) : undefined, field = o && FIELDS[o.type];
@@ -55,7 +56,7 @@ export class Broadcast {
     return fresh;
   }
   #id(m: Mask): string { return `${this.#epoch}.${m}.${this.#seen[m].length}`; }
-  static #event = (e: LiveEvent) => ({ tick: e.tick, type: e.type, side: e.team < 0 ? null : SIDES[e.team]!, detail: e.detail });
+  static #event = (e: LiveEvent) => ({ tick: e.tick, type: e.type, side: e.team < 0 ? null : SIDES[e.team]!, detail: e.detail, ...(e.order ? { order: e.order } : {}) });
   static #control = (c: readonly [Control, Control]) => ({ home: c[0], away: c[1] });
 
   /**
