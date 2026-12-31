@@ -7,6 +7,7 @@ import { checkIntegrity } from '../src/app/integrity.ts';
 import { suggestedLineup } from '../src/app/management.ts';
 import { squadLife } from '../src/app/squad-life.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
+import { goalOf } from '../src/app/world/pledges.ts';
 import { unrestDay } from '../src/app/world/unrest.ts';
 import { balance } from '../src/modules/finance/contract.ts';
 import { counterTerms, grow, OUTBURST, raiseAsk, outburstEffect, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage } from '../src/modules/squad/contract.ts';
@@ -206,10 +207,11 @@ test('contraproposta: o empresário responde na hora, uma vez, e o contrato e o 
 });
 
 test('mais jogos prometidos aliviam por um tempo e voltam piores se não vierem', () => {
-  const at = (play: 'waiting' | 'due' | null, gap = .75) => weeks({ gap, play }, 8).at(-1)!;
-  assert.ok(at('waiting').heat < at(null).heat * .5 && at('due').heat > at(null).heat, `${at('waiting').heat} ${at(null).heat} ${at('due').heat}`);
-  // Quem passou a jogar não cobra a promessa.
-  assert.equal(at('due', 0).heat, 0);
+  const at = (play: 'waiting' | 'broken' | null, gap = .75) => weeks({ gap, play }, 8).at(-1)!;
+  assert.ok(at('waiting').heat < at(null).heat * .5 && at('broken').heat > at(null).heat, `${at('waiting').heat} ${at(null).heat} ${at('broken').heat}`);
+  // Meta não cumprida pesa mesmo em quem esperava pouco.
+  assert.ok(at('broken', 0).heat > 0);
+  assert.deepEqual([goalOf(.3, 8), goalOf(.5, 4), goalOf(.3, 0), goalOf(.3, 1)], [3, 2, 0, 1]);
 });
 
 test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cada', async (t) => {
@@ -219,7 +221,9 @@ test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cad
   await assert.rejects(promiseGames(db, who, club, b.id), code('invalid_request', 'promise'));
   const after = await promiseGames(db, who, club, a.id), mine = after.players.find((p) => p.player.id === a.id)!;
   assert.ok(mine.promisedUntil === '2027-04-02' && !mine.canPromise);
-  assert.ok(mine.pledge?.until === '2027-04-02' && mine.pledge.played <= mine.pledge.games && mine.pledge.left >= 0);
+  assert.ok(mine.pledge?.until === '2027-04-02' && mine.pledge.played <= mine.pledge.games && mine.pledge.left > 0);
+  // Há sempre meta, mesmo para quem esperava jogar pouco.
+  assert.ok(mine.pledge.need >= 1 && mine.promiseGoal === null);
   await promiseGames(db, who, club, a.id);
   assert.equal((await db.query('SELECT 1 FROM squad.play_promise')).rowCount, 1);
   await db.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,'2027-02-01','slack')`, [x.u, club, b.id]);

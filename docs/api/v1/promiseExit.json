@@ -178,29 +178,10 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "share": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
                     "need": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -208,7 +189,6 @@
                     "games",
                     "played",
                     "left",
-                    "share",
                     "need"
                   ],
                   "additionalProperties": false
@@ -220,6 +200,33 @@
             },
             "canPromise": {
               "type": "boolean"
+            },
+            "promiseGoal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "need": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "games": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "need",
+                    "games"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "brokeTrust": {
               "type": "boolean"
@@ -235,6 +242,7 @@
             "promisedUntil",
             "pledge",
             "canPromise",
+            "promiseGoal",
             "brokeTrust"
           ],
           "additionalProperties": false

@@ -64,6 +64,9 @@ function useAsk() {
   return { busy, error: at === from ? error : null, clear: () => setFrom((n) => n + 1), run: (fn: (call: Call) => Promise<unknown>) => { setAt(from); return run(fn); } };
 }
 
+/** Cumprida, ainda dá ou já não dá. */
+export const pledgeSays = (x: { played: number; need: number; left: number }) => x.played >= x.need ? 'room.pledgeMet' as const : x.need - x.played > x.left ? 'room.pledgeLost' as const : 'room.pledgeGames' as const;
+
 function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask) => void; talk: (playerId: string) => void }) {
   const { i18n } = useUi();
   const { t } = i18n, player = p.player.name, params = { clubId: room.clubId, playerId: p.player.id };
@@ -76,10 +79,10 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
       {p.exitPromisedUntil && <p className="hint">{t('room.exitUntil', { day: i18n.day(p.exitPromisedUntil) })}</p>}
       {p.sidelinedUntil && <p className="hint">{t('room.asideUntil', { day: i18n.day(p.sidelinedUntil) })}</p>}
       {p.promisedUntil && <p className="hint">{t('room.promisedUntil', { day: i18n.day(p.promisedUntil) })}</p>}
-      {p.pledge && <p className="hint">{t('room.pledgeGames', { played: p.pledge.played, games: p.pledge.games, left: p.pledge.left })}{!!p.pledge.need && ` ${p.pledge.share === null ? t('room.pledgeNeed', { need: p.pledge.need }) : t('room.pledgeShare', { share: p.pledge.share, need: p.pledge.need })}`}</p>}
+      {p.pledge && <p className="hint">{t(pledgeSays(p.pledge), { ...p.pledge, miss: p.pledge.need - p.pledge.played })}</p>}
       {p.brokeTrust && <p className="hint">{t('room.brokeTrust')}</p>}
       <div className="actions">
-        {p.canPromise && <Button aria-label={t('room.promiseOne', { player })} onClick={() => ask({ title: t('room.promiseOne', { player }), text: t('room.promiseText', { n: room.promiseDays }), yes: t('room.promise'), done: t('room.promiseDone', { player }), send: (call) => call('promiseGames', { params }) })}>{t('room.promise')}</Button>}
+        {p.canPromise && <Button aria-label={t('room.promiseOne', { player })} onClick={() => ask({ title: t('room.promiseOne', { player }), text: t('room.promiseText', { n: room.promiseDays, ...p.promiseGoal! }), yes: t('room.promise'), done: t('room.promiseDone', { player }), send: (call) => call('promiseGames', { params }) })}>{t('room.promise')}</Button>}
         {room.canManage && p.causes.includes('wage') && <Link className="btn" to={href.club(room.clubId, 'contracts')}>{t('room.raiseNow')}</Link>}
         {room.canLead && p.stage !== 'calm' && <Button aria-label={`${t('room.mediate')}: ${player}`} onClick={() => talk(p.player.id)}>{t('room.mediate')}</Button>}
         {room.canManage && p.stage === 'wants_out' && !p.exitPromisedUntil && !p.causes.includes('exit') && <Button aria-label={t('room.letGoOne', { player })} onClick={() => ask({ title: t('room.letGoOne', { player }), text: t('room.letGoText', { n: room.exitDays }), yes: t('room.letGo'), done: t('room.letGoDone', { player }), send: (call) => call('promiseExit', { params }) })}>{t('room.letGo')}</Button>}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pledgeSays } from './dressing-room.tsx';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
@@ -136,7 +137,7 @@ export function PledgeAsks({ club }: { club: DashClub }) {
   const { i18n } = useUi(), { t } = i18n, d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
   if (!d?.canLead) return null;
   const near = d.players.filter((p) => p.pledge && Date.parse(p.pledge.until) - Date.parse(d.currentDay) <= 14 * 86_400_000);
-  return <>{near.map((p) => <Notice key={p.player.id} kind="info"><p>{t('dash.pledge', { player: p.player.name, day: i18n.day(p.pledge!.until), played: p.pledge!.played, games: p.pledge!.games, left: p.pledge!.left })} <Link to={href.club(club.id, 'lineup')}>{t('dash.pledgeSee')}</Link></p></Notice>)}</>;
+  return <>{near.map((p) => <Notice key={p.player.id} kind="info"><p>{t('dash.pledge', { player: p.player.name, day: i18n.day(p.pledge!.until) })} {t(pledgeSays(p.pledge!), { ...p.pledge!, miss: p.pledge!.need - p.pledge!.played })} <Link to={href.club(club.id, 'lineup')}>{t('dash.pledgeSee')}</Link></p></Notice>)}</>;
 }
 
 /** O mesmo número no menu. Quem lê a tela ouve o que ele conta. */

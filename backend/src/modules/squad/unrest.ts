@@ -30,7 +30,7 @@ export const UNREST = {
    * Mais jogos prometidos: por days a falta deles pesa só eased; se ao fim continuar de fora, pesa broken por brokenDays. Uma promessa a cada again dias,
    * e quem viu uma quebrada há menos de distrust não acredita em outra.
    */
-  play: { days: 60, eased: .3, broken: 18, brokenDays: 120, again: 180, distrust: 365 },
+  play: { floor: .3, days: 60, eased: .3, broken: 18, brokenDays: 120, again: 180, distrust: 365 },
   /** Multa que não pegou: ele volta-se contra o clube, menos a cada dia. */
   fined: 12, finedDays: 56,
   /** Do mais explosivo ao mais paciente. */
@@ -48,7 +48,7 @@ export interface Pressures {
   paid: number; ambition: boolean; sidelined: boolean;
   exit: 'waiting' | 'broken' | null;
   /** Mais jogos prometidos: dentro do prazo, ou vencido há pouco. */
-  play?: 'waiting' | 'due' | null;
+  play?: 'waiting' | 'broken' | null;
   /** Dias desde a multa que não pegou; nulo: nenhuma. */
   finedDays?: number | null;
   /** Dias desde o aumento negado; nulo: nenhum. */
@@ -59,7 +59,7 @@ export interface Pressures {
 /** A queixa desta semana, a partir da anterior. */
 export function grow(before: { heat: number; stage: Stage; causes: readonly Cause[] } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
   const short = p.games >= UNREST.games && p.gap > UNREST.slack, wait = p.play === 'waiting' ? UNREST.play.eased : 1;
-  const broken = short && p.play === 'due' ? UNREST.play.broken : 0, why: [Cause, number][] = [
+  const broken = p.play === 'broken' ? UNREST.play.broken : 0, why: [Cause, number][] = [
     ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? wait * UNREST.promise : 0)],
     ['fined', p.finedDays == null ? 0 : UNREST.fined * Math.max(0, 1 - p.finedDays / UNREST.finedDays)],
     ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
@@ -160,13 +160,13 @@ export function outburstEffect(list: readonly Pick<Outburst, 'playerId' | 'kind'
 /** Multa por forçar a saída: parte do salário do mês; a chance de baixar a cabeça cresce com a paciência; se pegar, ele para por quiet dias. */
 export const DISCIPLINE = { fine: .1, base: .2, calm: .6, quiet: 28 } as const;
 
-export interface PlayPromise { clubId: string; playerId: string; madeOn: string; until: string }
+export interface PlayPromise { clubId: string; playerId: string; madeOn: string; until: string ; share: number }
 /** A última promessa de mais jogos de cada atleta, feita há menos de um ano. */
 export async function playPromisesOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<PlayPromise[]> {
-  return (await db.query<PlayPromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text FROM squad.play_promise
+  return (await db.query<PlayPromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text, share::float8 share FROM squad.play_promise
     WHERE club_id = ANY($1::bigint[]) AND made_on <= $2::date AND made_on > $2::date - $3::int ORDER BY club_id, player_id, made_on DESC`, [clubIds, day, UNREST.play.distrust])).rows;
 }
-export const promisePlay = (tx: Tx, p: PlayPromise & { universeId: string }) => tx.query('INSERT INTO squad.play_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,$5)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until]);
+export const promisePlay = (tx: Tx, p: PlayPromise & { universeId: string }) => tx.query('INSERT INTO squad.play_promise (universe_id, club_id, player_id, made_on, until, share) VALUES ($1,$2,$3,$4,$5,$6)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until, p.share]);
 export interface OutburstFine { clubId: string; playerId: string; on: string; days: number; cents: string; worked: boolean }
 export async function outburstFinesOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<OutburstFine[]> {
   return (await db.query<OutburstFine>(`SELECT club_id "clubId", player_id "playerId", happened_on::text "on", $2::date - fined_on days, fine_cents::text cents, worked FROM squad.outburst_fine

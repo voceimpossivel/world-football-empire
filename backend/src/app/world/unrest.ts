@@ -4,6 +4,7 @@ import { talksOf } from '../../modules/squad/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { patience, stance } from './ambition.ts';
 import { candidates, type Candidate } from './lineup.ts';
+import { pledgeKey, pledgesProgress } from './pledges.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { usualWage } from './market-rules.ts';
 import { moraleOn } from './morale.ts';
@@ -28,7 +29,7 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
     `SELECT n.seller_club_id || '/' || n.player_id "key", min($2::date - m.made_on)::int days FROM transfers.move m JOIN transfers.negotiation n ON n.id = m.negotiation_id
      JOIN clubs.club s ON s.id = n.seller_club_id JOIN clubs.club b ON b.id = n.buyer_club_id
      WHERE n.seller_club_id = ANY($1::bigint[]) AND m.kind = 'reject' AND m.side = 'seller' AND m.control = 'human' AND m.made_on BETWEEN $2::date - 56 AND $2::date AND b.reputation >= s.reputation + 4 GROUP BY 1`, [ids, u.day])).rows.map((r) => [r.key, r.days]));
-  const pledges: Map<string, Awaited<ReturnType<typeof playPromisesOf>>[number]> = at(await playPromisesOf(tx, ids, u.day)), fines = await outburstFinesOf(tx, ids, u.day);
+  const pledged = await playPromisesOf(tx, ids, u.day), pledges = await pledgesProgress(tx, pledged, u.day), fines = await outburstFinesOf(tx, ids, u.day);
   const recent = await quarrelsOf(tx, ids, u.day, 7), bursts = await outburstsOf(tx, ids, u.day, OUTBURST.statementEvery), asked = await raisesOf(tx, ids, u.day, RAISE.every);
   const talked = new Set((await talksOf(tx, teams, u.day, OUTBURST.talked)).map((x) => `${x.teamId}/${x.playerId}`));
   for (const c of clubs) {
@@ -41,9 +42,10 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
       const key = `${c.id}/${p.id}`, mood = morale.mood(team, p.id), was = before.get(key) ?? null, exit = exits.get(key), promise = promises.get(`${team}/${p.id}`);
       if (!mood) { if (was) await recordUnrest(tx, { ...was, universeId: u.id, week: u.day }); continue; }
       const denied = asked.find((r) => r.clubId === c.id && r.playerId === p.id && !openRaise(r)), paid = p.wage / usualWage(squad, 'men_first', p.level, p.seasonAge);
-      const pledge = pledges.get(key), fined = fines.find((f) => f.clubId === c.id && f.playerId === p.id);
+      const pledge = pledges.get(pledgeKey(c.id, p.id)), fined = fines.find((f) => f.clubId === c.id && f.playerId === p.id);
       const now = grow(was, {
-        play: !pledge ? null : pledge.until > u.day ? 'waiting' : Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'due' : null,
+        // Vencido o prazo sem a meta, a promessa fica quebrada por um tempo, mesmo que ele não esperasse muito.
+        play: !pledge ? null : pledge.until >= u.day ? 'waiting' : pledge.played < pledge.need && Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'broken' : null,
         finedDays: fined && !fined.worked ? fined.days : null,
         gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
         paid, raiseDays: denied && !denied.accepted ? Math.max(0, denied.days - (denied.answeredOn ? 0 : RAISE.answer)) : null, ambition: stance(u.seed, year, p, c).reason === 'ambition', sidelined: aside.has(key),
