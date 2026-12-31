@@ -28,3 +28,4 @@ Registro próprio desta frente. Complementa `docs/WORLD_FOOTBALL_EMPIRE_MASTER_P
 - Celular deitado: câmera de TV um pouco mais perto, só com a bola rolando e longe da lateral de baixo (senão cortava quem cobra). No escanteio, o assistente fica atrás da bandeira.
 - Câmera de TV no celular: gramado com relevo e falhas leves onde mais se joga, placas com degradê, perfil, escoras e clarão fraco, torcida fora de grade.
 - No celular deitado a câmera de TV fecha mais; gramado com grão visível de longe; bandeiras tremulando na arquibancada.
+- [x] Arquibancada com cadeiras vazias, gente em pé e manchas de tom; quatro desenhos de bandeira; sombra dos pés mais leve; gramado menos manchado (31/12).

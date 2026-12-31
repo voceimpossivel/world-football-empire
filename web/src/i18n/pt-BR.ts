@@ -2449,6 +2449,7 @@ export const ptBR = {
   'worlds.toMatch': "Ir até o próximo jogo",
   'worlds.ahead': "Avançar duas semanas",
   'worlds.oneDay': "Avançar um dia",
+  'worlds.resultOnly': "Só o resultado",
   'worlds.stop': "Parar",
   'worlds.notReady': "Ainda não estou pronto",
   'error.world_invite_not_found': "Este convite não vale mais.",
@@ -2528,6 +2529,8 @@ export const ptBR = {
   'market.noOffers': 'Nenhuma proposta em aberto',
   'market.noOffersHint': 'Procure um atleta e faça a primeira proposta. A resposta aparece aqui.',
   'market.talking': 'Ver a minha proposta',
+  'preview.closed': 'Quem sairia, subiria ou renovaria se ninguém decidisse nada.',
+  'preview.open': 'Ver atleta por atleta',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

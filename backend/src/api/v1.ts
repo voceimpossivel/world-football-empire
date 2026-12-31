@@ -689,8 +689,8 @@ export const MyWorlds = z.strictObject({
 });
 export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** Contando quem cria. Em mundo solo é sempre 1. */ maxMembers: z.int().min(1).max(20) }).refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] });
 export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional() });
-/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. */
-export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable() });
+/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso, com day: os jogos de hoje do clube saem na hora, sem partida ao vivo. */
+export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable(), live: z.boolean().optional() });
 export const WorldInvite = z.strictObject({ universeId: id, name: text, host: text, members: n, maxMembers: n, currentDay: day, dayMinutes: z.number().nullable(), joined: z.boolean() });
 const WorldParams = z.strictObject({ universeId: id }), CodeParams = z.strictObject({ code: z.string().min(1).max(20) });
 export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, actorUserId: id.nullable(), action: text, target: text, detail: z.record(z.string(), z.unknown()), at: when })) });

@@ -2450,6 +2450,7 @@ export const es: Messages = {
   'worlds.toMatch': "Ir al próximo partido",
   'worlds.ahead': "Avanzar dos semanas",
   'worlds.oneDay': "Avanzar un día",
+  'worlds.resultOnly': "Solo el resultado",
   'worlds.stop': "Parar",
   'worlds.notReady': "Aún no estoy listo",
   'error.world_invite_not_found': "Esta invitación ya no es válida.",
@@ -2529,4 +2530,6 @@ export const es: Messages = {
   'market.noOffers': 'Ninguna oferta abierta',
   'market.noOffersHint': 'Busca un jugador y haz la primera oferta. La respuesta aparece aquí.',
   'market.talking': 'Ver mi oferta',
+  'preview.closed': 'Quién se iría, subiría o renovaría si nadie decidiera nada.',
+  'preview.open': 'Ver jugador por jugador',
 };
