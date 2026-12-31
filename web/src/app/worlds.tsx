@@ -93,12 +93,28 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   return (
     <details className="arrived" open={!!onRead || (front && news.items.length <= 6)}>
       <summary>{t(news.items.length === 1 ? 'worlds.arrivedOne' : 'worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
-      {([['waiting', waiting], ['happened', happened]] as const).map(([group, items]) => items.length > 0 && <div key={group}>
-        <h3>{t(`worlds.arrived.${group}`)}</h3>
-        {group === 'happened' && games > 1 && <p className="record">{count('games', games)}: {[won > 0 && count('wins', won), drew > 0 && count('draws', drew), lost > 0 && count('losses', lost)].filter(Boolean).join(', ')}</p>}
-        <ul>{items.filter((x) => !grouped || x.kind !== 'injury').map(row)}</ul>
-        {group === 'happened' && grouped && <details className="hurt"><summary>{t('worlds.arrived.injuries', { n: hurt.length, out: hurt.filter((x) => x.out).length })}</summary><ul>{hurt.map(row)}</ul></details>}
-      </div>)}
+      {/* Quem ficou fora lê o que passou, nesta ordem, e o que espera resposta no fim. Num avanço que parou, o que espera vem primeiro. */}
+      {(news.away ? ['happened', 'waiting'] as const : ['waiting', 'happened'] as const).map((group) => {
+        const items = group === 'waiting' ? waiting : happened, away = group === 'happened' ? news.away : null;
+        if (!items.length && !(away && (away.position || away.cash || away.returned.length))) return null;
+        const tally = group === 'happened' && games > 1 && <p className="record">{count('games', games)}: {[won > 0 && count('wins', won), drew > 0 && count('draws', drew), lost > 0 && count('losses', lost)].filter(Boolean).join(', ')}</p>;
+        const injured = grouped && <details className="hurt"><summary>{t('worlds.arrived.injuries', { n: hurt.length, out: hurt.filter((x) => x.out).length })}</summary><ul>{hurt.map(row)}</ul></details>;
+        const rest = items.filter((x) => x.kind !== 'result' && x.kind !== 'injury');
+        return <div key={group}>
+          <h3>{t(`worlds.arrived.${group}`)}</h3>
+          {tally}
+          {group === 'waiting' ? <ul>{items.map(row)}</ul> : <>
+            <ul>{items.filter((x) => x.kind === 'result').map(row)}</ul>
+            {away?.position && <p>{away.position.before === null || away.position.before === away.position.now
+              ? t(away.position.before === null ? 'worlds.arrived.position' : 'worlds.arrived.positionSame', { now: away.position.now, competition: away.position.competition })
+              : t('worlds.arrived.positionMoved', { before: away.position.before, now: away.position.now, competition: away.position.competition })}</p>}
+            {injured || <ul>{items.filter((x) => x.kind === 'injury').map(row)}</ul>}
+            {!!away?.returned.length && <p>{t('worlds.arrived.returned', { names: away.returned.map((x) => x.name).join(', ') })}</p>}
+            {away?.cash && <p>{t(away.cash.netCents.startsWith('-') ? 'worlds.arrived.cashDown' : 'worlds.arrived.cashUp', { value: money(away.cash.netCents.replace('-', '')) })}{away.cash.top && ` ${t('worlds.arrived.cashTop', { what: t(`worlds.arrived.out.${away.cash.top.account}`), value: money(away.cash.top.cents) })}`}</p>}
+            <ul>{rest.map(row)}</ul>
+          </>}
+        </div>;
+      })}
       {onRead && <Button onClick={onRead}>{t('worlds.arrivedRead')}</Button>}
     </details>
   );
@@ -137,8 +153,10 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
       {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
+      {/* Todos ficam sabendo de quem o mundo não espera. */}
+      {w.members.some((m) => m.absent && !m.you) && <p className="hint">{t('worlds.awayNow', { names: w.members.filter((m) => m.absent && !m.you).map((m) => m.handle).join(', ') })}</p>}
       {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}
-      {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
+      {(!going || me.absent || w.arrived?.unread) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} onRead={w.arrived.unread ? () => void run(async (call) => { await call('putWorldSeen', { params: { universeId: w.universeId }, body: { dismiss: true } }); await reload(); }) : undefined} />}
       <Failure error={error} />
     </section>
   );

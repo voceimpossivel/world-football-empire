@@ -261,12 +261,18 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   const missed = (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
   assert.equal(missed.since, first);
   assert.ok(missed.items.some((x: any) => x.kind === 'quarrel'));
+  assert.ok(Array.isArray(missed.away.returned) && missed.away.cash.netCents !== undefined, 'o que mudou no clube vem junto');
   // Daí em diante o mundo não espera o prazo inteiro por ela a cada dia.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo !== null, (await mine()).movesAt], [true, null]);
   await as('coach0', 'PUT', `${world}/ready`, { to: null });
   await as('ana', 'PUT', `${world}/ready`, { to: null });
   assert.equal(await away(), 0, 'quem responde volta a ser esperado');
+  // Responder não apaga o que ela perdeu: fica até dizer que leu.
+  const back = async () => (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
+  assert.deepEqual([(await back()).since, (await back()).unread], [first, true]);
+  await as('ana', 'PUT', `${world}/seen`, { dismiss: true });
+  assert.notEqual((await back())?.unread, true);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo, (await mine()).movesAt !== null], [null, true]);
   await as('coach0', 'PUT', `${world}/ready`, { to: null });
@@ -526,4 +532,31 @@ test('no solo já criado, o resumo dos jogos sem pessoas liga e desliga', async 
     const r = await as('coach0', 'PATCH', world, { summaryMatches: on });
     assert.deepEqual([r.status, r.body['summaryMatches']], [200, on]);
   }
+});
+
+test('o anfitrião vê quem sumiu, marca como ausente e desmarca; quem volta a responder sai da ausência', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  const other = (w: { members: { you: boolean; userId: string; absent: boolean; lastSeenAt: string | null }[] }) => w.members.find((m) => !m.you)!;
+  const ana = other(await of('coach0')).userId, host = other(await of('ana')).userId;
+  await db.query(`INSERT INTO multiplayer.presence (user_id, status, seen_at) VALUES ($1, 'online', now() - interval '3 days'), ($2, 'online', now()) ON CONFLICT (user_id) DO UPDATE SET seen_at = excluded.seen_at`, [ana, host]);
+  assert.ok(Date.parse(other(await of('coach0')).lastSeenAt!) < Date.now() - 2 * 86_400_000);
+  assert.equal(other(await of('ana')).lastSeenAt, null, 'só o anfitrião vê');
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  assert.equal((await of('coach0')).goingTo, null, 'espera por ela');
+  assert.equal((await as('ana', 'PUT', `${world}/members/${host}/away`, { away: true })).status, 403);
+  assert.equal((await as('coach0', 'PUT', `${world}/members/${host}/away`, { away: true })).status, 400, 'não a si mesmo');
+  const marked = await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
+  assert.equal(marked.status, 200);
+  assert.equal(other(marked.body as never).absent, true);
+  assert.notEqual((await of('ana')).goingTo, null, 'o mundo segue sem ela');
+  await stepUniverse(db, u);
+  assert.equal((await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: false })).status, 200);
+  assert.equal(other(await of('coach0')).absent, false);
+  await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
+  await as('ana', 'PUT', `${world}/ready`, { to: null });
+  assert.equal(other(await of('coach0')).absent, false, 'respondeu, voltou');
 });

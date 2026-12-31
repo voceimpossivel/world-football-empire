@@ -3,15 +3,16 @@ import { inShortTx, inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
-import { statusOf } from '../modules/multiplayer/contract.ts';
+import { lastSeen, statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, setAway, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
-import { clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
+import { currentEntries, editionHeads, standings } from '../modules/competitions/contract.ts';
+import { cashSince, returnedSince, clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
 import { snapshot } from './reads.ts';
 import { seasonResumesOn } from './world/season-over.ts';
 import { EXTRA_OPTIONS, DEFAULT_CLUBS } from './universe/leagues.ts';
@@ -32,10 +33,10 @@ async function matchDays(tx: Tx, clubId: string, today: string): Promise<{ match
 
 async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const u = (await universesNamed(tx, [w.universeId]))[0]!, pace = (await paceOf(tx, [w.universeId])).get(w.universeId), members = await worldMembers(tx, w.universeId);
-  const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids);
+  const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids), seenAt = w.hostUserId === userId ? await lastSeen(tx, ids) : new Map<string, Date>();
   const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
   // Quem ficou fora: o mundo à mão seguiu sem a pessoa, ou o de hora marcada virou dias sem ela olhar.
-  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : pace && !pace.byHand ? me?.missedFrom ?? null : null;
+  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : me?.missedFrom ?? null;
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
   const games = await clubGames(tx, w.universeId, rows.map((r) => r.club)), own = mine ? games.get(mine.club) : undefined;
   const days = mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null };
@@ -44,12 +45,12 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, summaryMatches: await summaryOn(tx, w.universeId), goingTo: pace?.goingTo ?? null,
     members: members.map((m) => {
       const r = at.get(m.userId);
-      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false), match: (m.userId !== userId && r && games.get(r.club)) || null };
+      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', lastSeenAt: (m.userId !== userId && seenAt.get(m.userId)) || null, club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false), match: (m.userId !== userId && r && games.get(r.club)) || null };
     }),
     invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
     // O meu jogo no ar: é o botão do andamento. O acabado já está na tela inicial.
     liveMatchId: own?.live ? own.id : null,
-    arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
+    arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine, u.currentDay, awayFrom, !me!.absent && !!me!.missedFrom) : null,
     stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.
@@ -57,21 +58,37 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   };
 }
 /** O que surgiu para o clube desde que o mundo saiu pela última vez, ou desde que seguiu sem a pessoa (aí com os placares). Nulo: nada a contar. */
-async function arrived(tx: Tx, universeId: string, clubId: string, today: string, awayFrom: string | null) {
+async function arrived(tx: Tx, universeId: string, { club: clubId, owner }: { club: string; owner: boolean }, today: string, awayFrom: string | null, back: boolean) {
   const w = await watchOf(tx, universeId), since = awayFrom ?? w?.wentFrom;
   if (!since || since >= today) return null;
   const seen = new Set(awayFrom ? [] : w!.seen), fresh = (await happenings(tx, universeId, [clubId], since)).filter((h) => !seen.has(h.key) && (!awayFrom || h.day >= since));
   const games = awayFrom ? await resultsSince(tx, universeId, clubId, since) : [];
   const done = await settled(tx, fresh, today), news = fresh.filter((h) => done.get(h.key) !== null);
-  if (!news.length && !games.length) return null;
-  const names = new Map((await playersOn(tx, news.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
+  const returned = awayFrom ? await returnedSince(tx, universeId, clubId, since, today) : [];
+  // As contas são de quem manda no clube.
+  const cash = awayFrom && owner ? await cashSince(tx, clubId, since) : null;
+  if (!news.length && !games.length && !returned.length && !(cash && (cash.netCents !== '0' || cash.top))) return null;
+  const names = new Map((await playersOn(tx, [...returned, ...news.flatMap((h) => (h.playerId ? [h.playerId] : []))], today)).map((p) => [p.id, p.name]));
+  const away = awayFrom ? { position: await positionSince(tx, clubId, since), cash, returned: returned.map((id) => ({ id, name: names.get(id)! })) } : null;
   const out = await stillOut(tx, news, today), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
   return {
-    since, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
+    since, unread: back, away, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
       ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false, back: null })),
       ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
     ],
   };
+}
+/** Posição na liga da equipe principal, na saída e agora. Nulo: sem liga de tabela única, ou ainda sem jogo. */
+async function positionSince(tx: Tx, clubId: string, since: string) {
+  const entry = (await currentEntries(tx, clubId)).find((e) => e.category === 'men_first');
+  const edition = entry && (await editionHeads(tx, [entry.editionId]))[0];
+  if (!entry || edition?.competition.format !== 'league') return null;
+  const at = async (before: string | null) => {
+    const table = await standings(tx, entry.editionId, before), row = table.find((r) => r.teamId === entry.teamId);
+    return row && table.some((r) => r.played > 0) ? row.position : null;
+  };
+  const now = await at(null);
+  return now === null ? null : { competition: edition.competition.name, before: await at(since), now };
 }
 type WorldView = Awaited<ReturnType<typeof view>>;
 
@@ -202,6 +219,19 @@ export function removeMember(db: Db, userId: string, universeId: string, memberI
     // O código que a pessoa conhece deixa de valer: senão, quem foi tirado voltava em seguida.
     if (memberId !== userId && w.inviteCode) await setInvite(tx, universeId, true);
     await audit(tx, userId, memberId === userId ? 'worlds.leave' : 'worlds.remove', `universe:${universeId}`, { member: memberId, ...r });
+  });
+}
+
+/** Só o anfitrião, de outra pessoa com clube, em mundo que anda à mão: é o único que espera por alguém. */
+export function away(db: Db, userId: string, universeId: string, memberId: string, is: boolean): Promise<WorldView> {
+  return inTx(db, async (tx) => {
+    await open(tx, userId, universeId, 'host');
+    if (!(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
+    if (memberId === userId || !(await rolesInUniverse(tx, memberId, universeId)).some((r) => r.role === 'owner')) throw new AppError('invalid_request', ['userId']);
+    await setAway(tx, universeId, memberId, is);
+    await moveOn(tx, universeId);
+    await audit(tx, userId, is ? 'worlds.away' : 'worlds.back', `universe:${universeId}`, { member: memberId });
+    return again(tx, userId, universeId);
   });
 }
 
