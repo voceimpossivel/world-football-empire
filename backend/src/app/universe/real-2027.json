@@ -1110,11 +1110,11 @@
       {"name": "Ronald", "pos": "W", "birth": "1997-02-05", "height": 160, "wikidata": "Q111169335"},
       
       {"name": "Isaque Ferreira", "pos": "FW", "birth": "2008-02-25"},
-      {"name": "Felipe Santana", "pos": "DF", "yearGuess": 2005},
+      {"name": "Felipe Santana", "pos": "DF", "birth": "2005-03-08"},
       {"name": "Alemão", "pos": "RB", "birth": "1990-10-18", "height": 186, "wikidata": "Q35647141"},
       {"name": "Enzo Bizzotto", "pos": "DM", "yearGuess": 2003},
       {"name": "Lucas Rian", "pos": "FW", "birth": "2000-06-03", "wikidata": "Q123136894"},
-      {"name": "Marco Antônio", "pos": "DM", "yearGuess": 2000},
+      {"name": "Marco Antônio", "pos": "DM", "birth": "2000-09-24"},
       {"name": "Anderson Jesus", "pos": "CB", "birth": "1995-03-02", "wikidata": "Q105660375"},
       {"name": "Kleiton Pego", "pos": "FW", "yearGuess": 1999}
     ]},
@@ -1185,7 +1185,7 @@
       {"name": "Sávio", "pos": "LB", "birth": "1995-05-26"},
       {"name": "Renan Henrique", "pos": "FW", "yearGuess": 1997, "height": 184},
       {"name": "Hélio Borges", "pos": "FW", "birth": "2000-05-15", "wikidata": "Q107400159"},
-      {"name": "João Vitor", "pos": "DM", "yearGuess": 1998}
+      {"name": "João Vitor", "pos": "DM", "birth": "1998-03-31"}
     ]},
     {"name": "São Bernardo", "short": "SBE", "tier": 2, "city": "São Bernardo do Campo", "region": "SP", "founded": 2004, "stadium": "Primeiro de Maio", "capacity": 15159, "reputation": 45, "profile": "investor", "colours": ["#FFD100", "#111111"], "squadAsOf": null, "players": [
       {"name": "Hélder Maciel", "pos": "CB", "birth": "1990-05-24", "wikidata": "Q132178662"},
