@@ -11,7 +11,7 @@ import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
 import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from '../src/match3d/frames.ts';
 import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
-import { asides, holder, Lean, reaches, runup } from '../src/match3d/touch.ts';
+import { asides, holder, Lean, reaches, runup, tuck } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
 import { InstancedMesh, Matrix4, Vector3, Texture } from 'three';
 import { town } from '../src/match3d/town.ts';
@@ -756,4 +756,18 @@ test('falta sem carrinho: quem comete segura o rival com o braço e solta depois
   const at = grip(98)!;
   assert.ok(at.w > 0.9 && at.x > 0.8, 'braço na direção de quem sofre');
   assert.deepEqual([grip(60), grip(140)], [null, null]);
+});
+
+test('condução: entre dois toques a bola é desenhada mais perto; nos toques e no passe ela não se mexe', () => {
+  const touch = (at: number, player: number, strike: object | null = null) => ({ at, tick: at, player, kind: 'foot', strike });
+  const seen = (tick: number, next: ReturnType<typeof touch>) => {
+    const list = [touch(100, 9), next], m = emptyMoment(), p = m.players[9]!;
+    m.phase = 0; m.tick = tick; p.on = true; p.x = 10; p.y = 0; m.ball.x = 11.2; m.ball.y = 0;
+    tuck({ lastTouch: () => list.findLast((t) => t.at <= tick) ?? null, touchesNear: () => list } as unknown as Track, m);
+    return m.ball.x;
+  };
+  assert.ok(Math.abs(seen(125, touch(150, 9)) - 10.75) < 1e-9, 'no meio, o que passa de 45 cm encolhe 60%');
+  assert.equal(seen(100, touch(150, 9)), 11.2);
+  assert.equal(seen(125, touch(150, 12)), 11.2, 'outro toca a seguir: é do servidor');
+  assert.equal(seen(400, touch(700, 9)), 11.2);
 });

@@ -78,6 +78,22 @@ export function runup(track: Track, m: Moment): { player: number; x: number; y: 
   return { player: m.owner, x: Math.cos(a) * BACK * w, y: Math.sin(a) * BACK * w };
 }
 
+/** Até onde a bola se afasta de quem conduz sem a tela encurtar, em metros. */
+const LEASH = 0.45;
+/**
+ * Na condução, entre dois toques do mesmo jogador, a bola é desenhada mais perto dele. Nos toques ela está onde o
+ * servidor diz, e ninguém mais toca nela entre um e outro: muda só o desenho, nunca o lance.
+ */
+export function tuck(track: Track, m: Moment): void {
+  if (m.phase !== 0) return;
+  const a = track.lastTouch(m.tick), b = track.touchesNear(m.tick, 3 * TICKS).find((t) => t.at > m.tick);
+  if (!a || !b || a.player !== b.player || a.kind !== 'foot' || b.kind !== 'foot' || a.strike !== null || b.at - a.at > 3 * TICKS) return;
+  const p = m.players[a.player]!, x = m.ball.x - p.x, y = m.ball.y - p.y, d = Math.hypot(x, y);
+  if (!p.on || d <= LEASH) return;
+  const k = 1 - (0.6 * (d - LEASH) * Math.sin((Math.PI * (m.tick - a.at)) / (b.at - a.at))) / d;
+  m.ball.x = p.x + x * k; m.ball.y = p.y + y * k;
+}
+
 /** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
 export function holder(track: Track, m: Moment): number {
   if (m.phase === PHASE.keeperHolds) return keeperNear(m);

@@ -1,5 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { asides, holder, keeperNear, Lean, reaches, runup } from './touch.ts';
+import { asides, holder, keeperNear, Lean, reaches, runup, tuck } from './touch.ts';
 import { SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
@@ -429,6 +429,7 @@ export class Viewer {
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     if (!this.#seen || reach === null) this.#sound?.step(false, 0, false, []);
     if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;
+    tuck(this.track, this.#now);
     const seen = this.#now.tick, step = seen - this.#shown;
     this.#shown = seen;
     if (step < 0 || step > 4 * TICKS || !this.#winded) this.#wind(seen);
