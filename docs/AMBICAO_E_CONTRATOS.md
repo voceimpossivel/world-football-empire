@@ -110,3 +110,7 @@ A queda do segundo ano aparece também sem esta mudança, mas a causa não está
 - Queixa e briga não viram notícia; aparecem só na tela do elenco.
 - Medir o vestiário com o motor real e com alguém respondendo.
 - O atleta não olha idioma, família nem adaptação.
+
+## Avisos na tela inicial e na do clube
+
+Proposta de outro clube por quem está em fim de contrato aparece como aviso, com o prazo e o botão que abre a renovação ali mesmo. Quem já assinou para o ano seguinte também aparece. Antes, os dois casos só eram vistos na tela de contratos. Vale para quem pode ver contratos; emprestado de outro clube não entra.
