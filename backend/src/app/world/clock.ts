@@ -146,14 +146,14 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await showRevenue(tx, u.id, u.day);
     await finishWorks(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
-    await decide('market', () => marketDay(tx, u)); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await marketDay(tx, u, decide); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     await decide('renewals', () => renewalDay(tx, u));
-    await decide('pre_contracts', () => preContractDay(tx, u)); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
-    await decide('unrest', () => unrestDay(tx, u)); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
+    await preContractDay(tx, u, decide); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
+    await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
     await decide('tryouts', () => tryoutDay(tx, u)); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
-    await decide('loans', () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
+    await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
-    await decide('press', () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
+    await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     const day = await nextDay(tx, u.id, u.day);
     await startNextDay(tx, u.id); // só marca a hora do próximo, e só em universo com ritmo

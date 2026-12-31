@@ -9,7 +9,6 @@ import { inTx, type Db } from '../src/platform/db.ts';
 import { start } from './api-support.ts';
 import { walkTo } from './support.ts';
 
-const DECISIONS = ['shows', 'works', 'market', 'renewals', 'pre_contracts', 'unrest', 'tryouts', 'loans', 'press'];
 const config = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4 };
 
 /** O que as decisões não escrevem, e que por isso tem de sair igual com ou sem uma delas. */
@@ -18,32 +17,33 @@ const rest = async (db: Db, u: string) => (await db.query(`SELECT u.current_day:
   FROM world.universe u WHERE u.id = $1`, [u])).rows[0];
 
 test('dia travado: cada decisão da IA que falha é desfeita e registrada, e o resto do dia sai igual', async (t) => {
-  // Último dia de um mês e segunda-feira de maio: passam por todas as decisões.
-  const day = '2027-05-31';
-  {
+  // Fim de mês (palco de shows e obras) e uma segunda-feira de julho, com a janela aberta e a procura por quem acaba contrato.
+  const covered = new Set<string>();
+  for (const day of ['2027-05-31', '2027-07-12']) {
     const base = await start(t), { universeId: u } = await foundUniverse(base.db, config, 11);
     await walkTo(base.db, u, day);
-    const seen: string[] = [];
-    await advanceDay(base.db, u, { inject: (d) => seen.push(d) });
-    assert.deepEqual([...seen].sort(), [...DECISIONS].sort());
+    const seen = new Set<string>();
+    await advanceDay(base.db, u, { inject: (d) => seen.add(d) });
     const expected = await rest(base.db, u);
 
-    for (const broken of DECISIONS) {
+    for (const broken of seen) {
+      covered.add(broken);
       const x = await start(t), { universeId: id } = await foundUniverse(x.db, config, 11);
       await walkTo(x.db, id, day);
-      const clock = await openDay(x.db, id), ran: string[] = [];
+      const clock = await openDay(x.db, id), ran = new Set<string>();
       await playDay(x.db, clock);
-      const inject = (d: string) => { ran.push(d); if (d === broken) throw new Error(`falha em ${d}`); };
+      const inject = (d: string) => { ran.add(d); if (d === broken) throw new Error(`falha em ${d}`); };
       await assert.rejects(closeDay(x.db, clock, { inject }), /falha em/, 'sem falhas anteriores, o fechamento cai como antes');
-      ran.length = 0;
+      ran.clear();
       await closeDay(x.db, clock, { inject, aside: true });
-      assert.deepEqual([...ran].sort(), [...DECISIONS].sort(), `${broken}: as outras rodaram`);
+      assert.deepEqual([...ran].sort(), [...seen].sort(), `${broken}: as outras rodaram`);
       assert.deepEqual(await rest(x.db, id), expected, broken);
-      const log = (await x.db.query(`SELECT detail->>'decision' d FROM platform.audit WHERE action = 'world.decision_skipped' AND target = $1`, [`universe:${id}`])).rows;
+      const log = (await x.db.query(`SELECT DISTINCT detail->>'decision' d FROM platform.audit WHERE action = 'world.decision_skipped' AND target = $1`, [`universe:${id}`])).rows;
       assert.deepEqual(log.map((r) => r.d), [broken]);
       await advanceDay(x.db, id); // e o mundo continua
     }
   }
+  for (const d of ['shows', 'works', 'renewals', 'tryouts', 'market', 'pre_contracts']) assert.ok(covered.has(d), d);
 });
 
 test('dia travado: o que o banco só recusaria no commit é desfeito junto com a decisão', async (t) => {
