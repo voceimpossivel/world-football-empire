@@ -7,7 +7,7 @@ import type { Db } from '../src/platform/db.ts';
 import { inTx } from '../src/platform/db.ts';
 import { EngineSession, type EngineInput } from '../src/modules/engine/contract.ts';
 import { completeMatch, concludeNow, setLiveSpeed, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
-import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
+import { engineInput, lockMatch, readyForRestart } from '../src/modules/matches/service.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { freshDb, seed } from './support.ts';
 import { idle, start } from './api-support.ts';
@@ -336,15 +336,21 @@ test('intervalo entre duas pessoas segura o relógio, anda o prazo junto e não 
   assert.ok(Number(received_tick) <= head + 100, received_tick); // a troca feita na parada vale no reinício
   await live.syncSpeed();
   assert.equal(live.paused, true);
-  await db.query('UPDATE matches.live SET paused_until = clock_timestamp()');
+  assert.deepEqual(await readyForRestart(db, s.match, 0, s.users[0]!), { resumed: false });
+  await live.syncSpeed();
+  assert.equal(live.paused, true); // um só não basta
+  await assert.rejects(readyForRestart(db, s.match, 1, s.users[0]!), code('forbidden'));
+  assert.deepEqual(await readyForRestart(db, s.match, 1, s.users[1]!), { resumed: true });
   await live.syncSpeed();
   assert.equal(live.paused, false);
+  const stopped = await stoppedFor();
+  assert.ok(stopped < 30, String(stopped)); // o prazo devolve o que não foi usado
   await live.advanceTo(4500);
   assert.equal(live.head, 4500);
   await live.stop();
   live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
   assert.equal(live.paused, false);
-  assert.equal(await stoppedFor(), 30);
+  assert.equal(await stoppedFor(), stopped);
   await live.stop();
 });
 

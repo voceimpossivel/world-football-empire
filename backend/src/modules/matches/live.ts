@@ -72,6 +72,8 @@ export class LiveMatch {
   #horizon = 0;
   #bothHuman = false;
   #halt = false;
+  #holding = false;
+  #released = false;
   #replayTo = 0; // numa retomada, o que já tinha sido reservado não para de novo
   #session!: EngineSession;
   #seen: [number | null, number | null] = [null, null];
@@ -174,6 +176,7 @@ export class LiveMatch {
     if (!row) return false;
     const flipped = row.paused !== this.paused;
     this.paused = row.paused;
+    if (this.#holding && !row.paused) { this.#holding = false; this.#released = true; }
     if (!row.speed || row.speed === this.speed) return flipped;
     await this.#run(async () => { this.#pace(row.speed!); this.#announce = true; });
     return true;
@@ -217,17 +220,17 @@ export class LiveMatch {
     for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
     const hold = this.#bothHuman && a.events.some((e) => e.type === 'half_time' && e.tick > this.#replayTo) ? this.#o.halfTimeSeconds : 0;
     this.#halt ||= hold > 0;
-    this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined, hold || undefined);
-    this.#announce = false;
+    this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined, hold || (this.#released ? 0 : undefined));
+    this.#announce = this.#released = false;
   }
 
   /** Intervalo entre duas pessoas: o relógio para para as duas trocarem com calma, e o prazo anda junto. */
   async #halfTime(): Promise<void> {
     this.#halt = false;
-    const r = await this.db.query(`UPDATE matches.live SET paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int WHERE match_id = $1 AND owner = $2`,
+    const r = await this.db.query(`UPDATE matches.live SET paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int, ready = 0 WHERE match_id = $1 AND owner = $2`,
       [this.matchId, this.owner, this.#o.halfTimeSeconds]);
     if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
-    this.paused = true;
+    this.paused = this.#holding = true;
   }
 
   async #reserve(): Promise<void> {

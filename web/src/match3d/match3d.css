@@ -123,3 +123,4 @@
 .ratings .tag { margin-inline-start: .5rem; font-size: .75rem; text-transform: uppercase; opacity: .85; }
 .ratings .tag.bad { color: #ff9a9d; }
 .out { margin-block: .25rem .75rem; padding-inline-start: 1.1rem; }
+.coach-wait { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin: 0; }
