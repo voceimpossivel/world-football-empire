@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verificação completa; com "servidor" ou "interface", só essa parte; "servidor 1/3", "servidor 2/3" e "servidor 3/3" dividem os arquivos de teste entre três máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
+# Verificação completa; com "servidor" ou "interface", só essa parte; "servidor N/TOTAL" e "interface N/TOTAL" dividem os arquivos de teste entre várias máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 part=${1:-tudo}; shard=${2:-}
@@ -38,7 +38,7 @@ export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | t
 [ -d node_modules ] || npm ci
 npm run -s typecheck & types=$!
 # Os arquivos mais demorados primeiro, em ordem de peso medido no GitHub: por ordem de nome, vários caíam na mesma máquina e ela passava do limite.
-heavy=(real nations academy-program world-seconds divisions loans clock universe-transfer europe-lower cup squad-life season)
+heavy=(europe-lower clock academy-program nations loans-clubs europe loans divisions cup determinism posts press championships pace crew injuries)
 files=(); for f in "${heavy[@]}"; do files+=("test/$f.test.ts"); done
 for f in test/*.test.ts; do case " ${files[*]} " in *" $f "*) ;; *) files+=("$f") ;; esac; done
 if [ -n "$shard" ]; then
@@ -61,7 +61,17 @@ fi
 [ -d backend/node_modules ] || (cd backend && npm ci)
 cd web
 [ -d node_modules ] || npm ci
+if [ -z "$shard" ] || [ "${shard%/*}" = 1 ]; then
 echo "== interface: tipos"; npm run -s typecheck
 echo "== interface: unidade"; npm test -s
+fi
 # Navegador real, API real e o mesmo PostgreSQL. WFE_BROWSER aponta para um Chrome ou Chromium se não estiver no lugar padrão.
-echo "== interface: navegador"; npm run -s test:e2e
+# Os mais demorados primeiro, para a divisão entre máquinas ficar equilibrada.
+slow=(play season pitch accessibility contracts pre-contracts loans resilience live paced)
+e2e=(); for f in "${slow[@]}"; do e2e+=("test/e2e/$f.test.ts"); done
+for f in test/e2e/*.test.ts; do case " ${e2e[*]} " in *" $f "*) ;; *) e2e+=("$f") ;; esac; done
+if [ -n "$shard" ]; then
+  mine=(); for i in "${!e2e[@]}"; do [ $((i % ${shard#*/} + 1)) != "${shard%/*}" ] || mine+=("${e2e[$i]}"); done
+  e2e=("${mine[@]}")
+fi
+echo "== interface: navegador, ${#e2e[@]} arquivos"; npm run -s build && node --test --test-concurrency=3 "${e2e[@]}"

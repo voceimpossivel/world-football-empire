@@ -100,7 +100,7 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.ok(unused.length > 0 && unused.every((p) => p.role.playedShare === 0 && !p.reasons.some((r) => r.code === 'minutes' && r.effect > 0)), JSON.stringify(unused.map((p) => [p.name, p.role.playedShare])));
   await assert.rejects(squadLife(db, rival, team), code('forbidden'));
 
-  const fit = before.players.filter((p) => p.morale !== null), star = fit.find((p) => p.role.sees === 'regular')!, other = fit.find((p) => p !== star && p.playerId !== before.captain!.playerId)!;
+  const fit = before.players.filter((p) => p.morale !== null), star = fit.find((p) => p.role.sees === 'regular')!, other = fit.find((p) => p !== star && p.position !== 'GK' && p.playerId !== before.captain!.playerId)!;
   const of = (l: z.infer<typeof SquadLife>, id: string) => l.players.find((p) => p.playerId === id)!;
   await assert.rejects(putRole(db, rival, team, star.playerId, 'key'), code('forbidden'));
   await assert.rejects(putRole(db, user, team, '999999', 'key'), code('player_not_found'));

@@ -156,7 +156,7 @@ test('treino: só a próxima semana, por papel, com condição e sem fatores ocu
   const before = (await get(path, 'sporting_director')).body; // 10/01/2027 é domingo
   assert.deepEqual([before['canEdit'], before['current'], before['next']], [false, { weekStart: '2027-01-04', focus: 'balanced', intensity: 50, source: 'default' }, { weekStart: '2027-01-11', focus: 'balanced', intensity: 50, source: 'default' }]);
   const condition = new Map(before['players'].map((p: { playerId: string; condition: number }) => [p.playerId, p.condition]));
-  assert.deepEqual([condition.get(squad[0]!), condition.get(squad[1]!), condition.get(squad[15]!), condition.size], [0.985, 0.65, null, 16]);
+  assert.deepEqual([condition.get(squad[0]!), condition.get(squad[1]!), condition.get(squad[15]!), condition.size], [0.985, 0.7, null, 16]);
   assert.deepEqual(Object.keys(before['players'][0]), ['playerId', 'name', 'condition']);
   for (const who of ['finance_director', 'rival', 'nobody']) await fails(get(path, who), 403, 'forbidden');
   for (const who of ['sporting_director', 'finance_director', 'youth_coordinator', 'rival', 'nobody']) await fails(send('PUT', path, who, plan), 403, 'forbidden');

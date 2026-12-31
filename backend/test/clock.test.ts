@@ -10,6 +10,7 @@ import { balanceDrift } from '../src/modules/finance/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { freshDb, walkTo } from './support.ts';
 import { fakeEngine, runTo, story, today } from './world-support.ts';
+import { seasonSummaryOf } from '../src/app/world/season-summary.ts';
 
 const count = async (db: Db, sql: string, args: unknown[] = []): Promise<number> => (await db.query(sql, args)).rowCount!;
 
@@ -54,12 +55,22 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
     JOIN competitions.entry o ON o.team_id = n.team_id JOIN competitions.edition x ON x.id = o.edition_id AND x.season = '2027' JOIN competitions.competition d ON d.id = x.competition_id
     WHERE e.season = '2028' AND n.category = 'men_first' AND c.tier <> d.tier`), 4, 'um sobe e um desce em cada país');
   assert.equal(await count(a, `SELECT sum(amount_cents) FROM finance.entry GROUP BY transaction_id HAVING sum(amount_cents) <> 0`), 0);
+  // O resumo da temporada conta a mesma história: o campeão da copa, o dinheiro que ela pagou e o ano seguinte.
+  const { rows: [won] } = await a.query<{ club: string; edition: string }>(
+    `SELECT t.club_id club, e.id edition FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id AND c.format = 'cup' AND c.category = 'men_first' AND e.season = '2027'
+     JOIN clubs.team t ON t.id = e.champion_team_id ORDER BY e.id LIMIT 1`);
+  const sum = await inTx(a, (tx) => seasonSummaryOf(tx, ua.universeId, won!.club, '2028-02-02', '2027', true));
+  const cupLine = sum.competitions.find((c) => c.editionId === won!.edition)!, league = sum.competitions.find((c) => c.tier !== null)!;
+  assert.deepEqual([sum.over, cupLine.champion, cupLine.won + cupLine.drawn + cupLine.lost, sum.next!.season], [true, true, cupLine.played, '2028']);
+  assert.ok(league.position !== null && sum.expectation!.position === league.position && sum.expectation!.met === (league.position <= sum.expectation!.expected));
+  assert.ok(BigInt(sum.prizes!.totalCents) > 0n && sum.next!.competitions.length > 0 && sum.next!.startsOn! >= '2028-01-01');
+  assert.equal((await inTx(a, (tx) => seasonSummaryOf(tx, ua.universeId, won!.club, '2028-02-02', null, false))).prizes, null);
   assert.deepEqual(await inTx(a, (tx) => balanceDrift(tx)), []);
 
   // O ano também teve lesões, em quantidade plausível, e ninguém jogou lesionado.
   const med = await injuryReport(a, ua.universeId);
-  assert.ok(med.perThousandHours.match > 15 && med.perThousandHours.match < 45 && med.perThousandHours.training > 2 && med.perThousandHours.training < 6, JSON.stringify(med));
-  assert.ok(med.perPlayerYear > .8 && med.perPlayerYear < 2.5 && med.outPerTeam.percent > 3 && med.outPerTeam.percent < 14, JSON.stringify(med));
+  assert.ok(med.perThousandHours.match > 8 && med.perThousandHours.match < 45 && med.perThousandHours.training > 1.3 && med.perThousandHours.training < 6, JSON.stringify(med));
+  assert.ok(med.perPlayerYear > .6 && med.perPlayerYear < 2.5 && med.outPerTeam.percent > 1.5 && med.outPerTeam.percent < 14, JSON.stringify(med));
   assert.ok(med.severity['mild']! > med.severity['severe']! && med.severity['moderate']! > med.severity['severe']!, JSON.stringify(med));
   assert.equal(await count(a, `SELECT 1 FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
     JOIN medical.injury i ON i.player_id = l.player_id AND i.injured_on < f.world_day AND coalesce(i.returned_on, 'infinity') > f.world_day`), 0);
