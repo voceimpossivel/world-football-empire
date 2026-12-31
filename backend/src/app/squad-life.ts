@@ -8,13 +8,13 @@ import { athletePlansOn, conditionsOf, recentLoad, setAthletePlan, squadOn, type
 import { contractsOn } from '../modules/contracts/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { answerTalk, captainsOf, chooseMentor, lastMentors, LIFE, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type SquadRole, type Topic } from '../modules/squad/contract.ts';
+import { answerMeeting, answerTalk, captainsOf, meetingsOf, recordMeeting, chooseMentor, lastMentors, LIFE, lockSquad, mentorsOf, nameCaptain, promiseRole, promisesOf, recordTalk, talksOf, TOPICS, type Tone, type SquadRole, type Topic } from '../modules/squad/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { editable, readable } from './management.ts';
 import { snapshot } from './reads.ts';
 import { candidates } from './world/lineup.ts';
 import { reasons } from './world/day-note.ts';
-import { moraleOn } from './world/morale.ts';
+import { moraleOn, type Morale } from './world/morale.ts';
 import { settlingOn } from './world/settling.ts';
 
 /**
@@ -47,6 +47,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   return {
     teamId: team.id, clubId: team.clubId, category: team.category, currentDay: day, canLead, canTrain,
     talks: { left: Math.max(0, LIFE.talksPerWeek - thisWeek), renewOn: shift(week, 7) },
+    meeting: await meetingView(tx, team.id, day, morale),
     captain: captain && { ...captain, nextChangeOn: named ? again(named.namedOn, LIFE.captainDays) : null },
     players: people.map((p) => {
       const mood = morale.mood(team.id, p.id), last = talks.find((t) => t.playerId === p.id), settle = settling.get(`${team.id}:${p.id}`), promise = promises.get(p.id);
@@ -75,6 +76,37 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   };
 }
 export type SquadLife = Awaited<ReturnType<typeof lifeView>>;
+
+/** low: a equipe rende abaixo do esperado e uma reunião pode ajudar. */
+async function meetingView(tx: Tx, teamId: string, day: string, morale: Morale) {
+  const last = (await meetingsOf(tx, [teamId], day, 366))[0], chief = morale.captain(teamId);
+  const mood = chief ? morale.mood(teamId, chief.playerId) : null, phase = mood ? mood.team + mood.captain : 0;
+  return {
+    low: phase <= LIFE.meeting.low,
+    last: last ? { on: last.heldOn, tone: last.tone, reaction: last.reaction } : null,
+    nextOn: last && shift(last.heldOn, LIFE.meeting.days) > day ? shift(last.heldOn, LIFE.meeting.days) : null,
+  };
+}
+
+export const holdMeeting = (db: Db, userId: string, teamId: string, tone: Tone) => inShortTx(db, async (tx) => {
+  const { universeId } = await editable(tx, userId, teamId, 'lineup.edit');
+  await lockUniverse(tx, universeId);
+  await lockSquad(tx, teamId);
+  const team = await editable(tx, userId, teamId, 'lineup.edit'), day = team.currentDay; // o dia pode ter virado enquanto esperava
+  const held = await meetingsOf(tx, [teamId], day, 90), last = (await meetingsOf(tx, [teamId], day, LIFE.meeting.days))[0];
+  if (last) {
+    if (last.heldOn === day && last.tone === tone) return { tone, reaction: last.reaction, replayed: true, squad: await fresh(tx, userId, team) };
+    throw new AppError('too_soon', [`retry_on:${shift(last.heldOn, LIFE.meeting.days)}`]);
+  }
+  const morale = await moraleOn(tx, await candidates(tx, [teamId], day), day), chief = morale.captain(teamId);
+  const mood = chief ? morale.mood(teamId, chief.playerId) : null;
+  const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [team.universeId])).rows[0]!;
+  const club = (await tx.query<{ name: string }>('SELECT name FROM clubs.club WHERE id = $1', [team.clubId])).rows[0]!.name;
+  const a = answerMeeting(tone, mood ? mood.team + mood.captain : 0, chief?.leadership ?? 0, held.length, seedOf(seed, 'meeting', day, club, team.category) / 2 ** 53);
+  await recordMeeting(tx, { universeId: team.universeId, teamId, on: day, tone, ...a });
+  await audit(tx, userId, 'squad.meeting', `team:${teamId}`, { tone, reaction: a.reaction });
+  return { tone, reaction: a.reaction, replayed: false, squad: await fresh(tx, userId, team) };
+});
 
 /** O assunto a que cada atleta responde melhor. Sorteado do universo e do atleta: em gente de verdade, é só ficção do jogo. */
 async function favourites(tx: Tx, team: TeamHead, people: readonly { id: string; name: string; birthDate: string }[]): Promise<Map<string, Topic>> {
