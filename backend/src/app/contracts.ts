@@ -18,7 +18,7 @@ import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, p
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
-import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason } from './world/season-plan.ts';
+import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
 import { load } from './world/season.ts';
 import { mustSee, snapshot } from './reads.ts';
 
@@ -179,7 +179,7 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   if (minor && s.seasons > MARKET.maxSeasonsMinor) throw new AppError('invalid_request', ['seasons']);
   if (!d.club.teams.has(s.category)) throw new AppError('invalid_request', ['category']);
   if (p.seasonAge > MAX_AGE[s.category]) throw new AppError('squad_limit', ['to.over_age']);
-  if (d.squad.filter((x) => x.category === s.category).length >= SQUAD[s.category].max) throw new AppError('squad_limit', ['to.maximum']);
+  if (d.squad.filter((x) => x.category === s.category).length >= squadMax(s.category, d.club.control)) throw new AppError('squad_limit', ['to.maximum']);
   if (d.club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   await affordable(d, 0n, BigInt(s.wageCentsMonth));
   // O nível verdadeiro de quem não é do clube é segredo, e o salário pedido o contaria: vale o que um observador neutro vê, como nos limites de preço.
@@ -264,7 +264,7 @@ export const reassignPlayer = (db: Db, userId: string, clubId: string, playerId:
     const view = async (replayed: boolean) => ({ playerId, teamId: to.id, category: to.category, startsOn: d.tomorrow, inSavedLineup: await inLineup(), replayed });
     if (p.category === target) return view(true);
     if (d.club.teams.get(p.category) !== from.id) throw new AppError('version_conflict');
-    const blocked = limit(p, d.squad, d.squad, target);
+    const blocked = limit(p, d.squad, d.squad, target, squadMax(target, d.club.control));
     if (blocked) throw new AppError('squad_limit', [PLACES[blocked]]);
     await movePlayer(d.tx, { universeId: d.universeId, playerId, teamId: to.id, on: d.tomorrow });
     // A escalação salva não muda: ela mostra o problema na vaga, e o relógio a preenche até a pessoa decidir.
@@ -340,7 +340,7 @@ export const seasonPreview = (db: Db, userId: string, clubId: string) => snapsho
       }];
     }).sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.player.id.length - b.player.id.length || compareText(a.player.id, b.player.id)),
     teams: teams.map((category) => {
-      const stay = outcomes.filter((o) => o.club && o.category === category), keepers = stay.filter((o) => o.athlete.position === 'GK').length, { min, max, keepers: need } = SQUAD[category];
+      const stay = outcomes.filter((o) => o.club && o.category === category), keepers = stay.filter((o) => o.athlete.position === 'GK').length, { min, keepers: need } = SQUAD[category], max = squadMax(category, 'human');
       // missing: quantos o jogo ainda traria para a equipe poder jogar: livres, gente da categoria de baixo ou, no sub-17, a nova geração.
       return { category, size: stay.length, goalkeepers: keepers, minimum: min, maximum: max, missing: Math.max(0, min - stay.length, need - keepers) };
     }),
