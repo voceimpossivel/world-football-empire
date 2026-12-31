@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -66,5 +66,15 @@ test('abrir o jogo na própria máquina: do banco vazio a um dia que passa, e fe
   assert.equal(spawnSync(SCRIPT, ['dia'], { env }).status, 1, 'fechado, o mundo não anda');
   stop = await open();
   assert.deepEqual(await today(), [['Meu mundo', '2027-01-13']], 'o mundo e a sessão continuam de onde pararam');
+
+  // A cópia feita ao reabrir traz o mundo de volta depois de ele andar mais.
+  const [copy] = readdirSync(join(dir, 'copias'));
+  assert.equal(pace('dia').status, 0);
+  assert.equal(pace('restaurar', join(dir, 'copias', copy!)).status, 1, 'com o jogo aberto, não restaura');
+  assert.equal(await stop(), 0);
+  const restored = pace('restaurar', join(dir, 'copias', copy!));
+  assert.equal(restored.status, 0, restored.stderr);
+  stop = await open();
+  assert.deepEqual(await today(), [['Meu mundo', '2027-01-13']]);
   assert.equal(await stop(), 0);
 });
