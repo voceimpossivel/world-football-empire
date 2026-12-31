@@ -1,6 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Regulation } from '../../modules/competitions/contract.ts';
-import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, ownRole, promisesOf, quarrelEffect, quarrelsOf, roleEffect, talkEffect, talksOf, unrestEffect, unrestOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
+import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, outburstEffect, OUTBURST, outburstsOf, ownRole, sidelinedOn, promisesOf, quarrelEffect, quarrelsOf, roleEffect, talkEffect, talksOf, unrestEffect, unrestOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
 import { candidates, FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts';
 
 /**
@@ -131,6 +131,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
   // Vestiário: só o profissional tem, e fica gravado por clube.
   const clubOf = new Map((await db.query<{ id: string; club: string }>(`SELECT id, club_id club FROM clubs.team WHERE id = ANY($1::bigint[]) AND category = 'men_first' AND club_id IS NOT NULL`, [teamIds])).rows.map((r) => [r.id, r.club])), clubIds = [...clubOf.values()];
   const upset = new Map((await unrestOf(db, clubIds, day)).map((x) => [`${x.clubId}:${x.playerId}`, unrestEffect(x.heat)])), quarrels = await quarrelsOf(db, clubIds, day);
+  const bursts = await outburstsOf(db, clubIds, day, OUTBURST.groupFades), apart = new Set((await sidelinedOn(db, clubIds, day)).map((x) => x.playerId));
   const group = new Map<string, { team: number; captain: number }>(), moods = new Map<string, Mood>(), leads = new Map<string, number>(), chiefs = new Map<string, { playerId: string; chosen: boolean; leadership: number }>();
   for (const [team, squad] of squads) {
     const games = rows.filter((r) => r.team === team).map((r): PlayedGame => {
@@ -155,7 +156,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
       const said = talks.filter((t) => t.teamId === team && t.playerId === c.playerId).reduce((n, t) => n + talkEffect(t.effect, t.days), 0);
       const armband = named && before?.playerId === c.playerId && named.playerId !== c.playerId ? armbandEffect(named.days) : 0;
       const asked = Math.max(-LIFE.most, Math.min(LIFE.most, role + said + armband));
-      const club = clubOf.get(team), unrest = upset.get(`${club}:${c.playerId}`) ?? 0;
+      const club = clubOf.get(team), unrest = (upset.get(`${club}:${c.playerId}`) ?? 0) + outburstEffect(bursts.filter((b) => b.clubId === club), c.playerId, apart);
       const row = Math.max(-.15, quarrels.filter((q) => q.clubId === club && (q.playerId === c.playerId || q.otherId === c.playerId)).reduce((n, q) => n + quarrelEffect(q, c.playerId), 0));
       moods.set(at, { unrest, row, total: round(mood + held + minutes + asked + unrest + row), team: mood, captain: held, minutes, role, talks: said, armband,
         ownRole: own, promised: promise && { role: promise.role, madeOn: promise.madeOn, days: promise.days }, expected, share: p?.share ?? 0, games: p?.games ?? 0 });

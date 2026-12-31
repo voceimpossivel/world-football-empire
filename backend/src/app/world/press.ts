@@ -19,7 +19,7 @@ const FIRST = `('men_first', 'women_first')`;
  * Sem rivalidade no banco, não há clássico; aperto financeiro é segredo do clube, e não vira notícia.
  */
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
-  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await showsToday(tx, u)];
+  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
   if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first), ...await moved(tx, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
@@ -205,6 +205,14 @@ async function endings(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
        UNION ALL SELECT DISTINCT 'courted', a.player_id, a.to_club_id, a.from_club_id FROM transfers.approach a JOIN clubs.club c ON c.id = a.from_club_id WHERE a.universe_id = $1 AND a.made_on = $2 AND a.outcome = 'listening' AND c.control = 'human') x
      JOIN players.player p ON p.id = x.player_id JOIN clubs.club b ON b.id = x.to_club_id JOIN clubs.club s ON s.id = x.from_club_id ORDER BY 1, 2, 4`, [u.id, u.day]);
   return rows.map((r) => ({ code: r.code, importance: r.code === 'pre_contract' && r.big ? 2 : 1, category: 'men_first', clubId: r.to, otherClubId: r.from, playerId: r.playerId, params: { player: r.player, club: r.club, other: r.other } }));
+}
+
+/** Declarações de hoje de quem quer sair. */
+async function statements(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ playerId: string; player: string; clubId: string; club: string }>(
+    `SELECT p.id "playerId", p.full_name player, c.id "clubId", c.name club FROM squad.outburst o JOIN players.player p ON p.id = o.player_id JOIN clubs.club c ON c.id = o.club_id
+     WHERE o.universe_id = $1 AND o.happened_on = $2 AND o.kind = 'statement' ORDER BY c.name, p.full_name`, [u.id, u.day]);
+  return rows.map((r) => ({ code: 'statement', importance: 1, category: 'men_first', clubId: r.clubId, playerId: r.playerId, params: { player: r.player, club: r.club } }));
 }
 
 /** Empréstimos combinados hoje. Pedido sem resposta e a divisão do salário ficam entre os dois clubes. */
