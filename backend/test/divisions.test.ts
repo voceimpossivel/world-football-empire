@@ -79,6 +79,10 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual(exits.filter((x) => (x.exit === null) !== (x.team === x.champion)).map((x) => [x.name, x.team]), []);
   const lib = exits.filter((x) => x.name === 'Copa Libertadores' && x.exit);
   assert.ok(lib.some((x) => x.exit!.round === null && x.exit!.stage === 'grupos') && lib.some((x) => x.exit!.byTeamId !== null && x.exit!.stage === 'final'), JSON.stringify(lib.map((x) => x.exit!.stage)));
+  // Numa copa simples a fase tem nome pelo que faltava para a final: um vice, dois semifinalistas.
+  const stagesOf = (name: string) => exits.filter((x) => x.name === name && x.exit).map((x) => x.exit!.stage);
+  assert.deepEqual(['final', 'semifinal'].map((k) => stagesOf('Copa do Brasil').filter((s) => s === k).length), [1, 2]);
+  assert.ok(lib.filter((x) => x.exit!.round === null).every((x) => x.exit!.position !== null));
   // O resumo da temporada promete a vaga antes de as copas serem montadas: tem de ser a mesma que sai depois.
   const { rows: top } = await db.query<{ team: string }>(
     `SELECT s.team_id team FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id AND e.season = '2027' JOIN competitions.competition c ON c.id = e.competition_id AND c.tier = 1 AND c.category = 'men_first'
