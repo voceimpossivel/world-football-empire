@@ -997,7 +997,7 @@ export const ptBR = {
   'floor.keepers': 'A equipe precisa de pelo menos {min} goleiros e hoje tem {n}: o pedido será recusado.',
   'floor.windowOpens': 'A próxima janela abre em {day}.',
   'idle.until': 'Sem jogos até {day}',
-  'idle.none': 'Sem jogos marcados',
+  'idle.none': 'Sem jogos marcados até o fim de {year}',
   'idle.losing': 'Parado, o clube perde cerca de {value} por mês, sem contar prêmios, vendas e bilheteria.',
   'idle.covered': 'Mesmo parado, as contas se pagam: sobra cerca de {value} por mês.',
   'idle.lasts': 'O caixa de {cash} cobre {months} meses nesse ritmo.',

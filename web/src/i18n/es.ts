@@ -998,7 +998,7 @@ export const es: Messages = {
   'floor.keepers': 'El equipo necesita al menos {min} porteros y hoy tiene {n}: la solicitud será rechazada.',
   'floor.windowOpens': 'La próxima ventana abre el {day}.',
   'idle.until': 'Sin partidos hasta el {day}',
-  'idle.none': 'Sin partidos programados',
+  'idle.none': 'Sin partidos programados hasta fin de {year}',
   'idle.losing': 'Parado, el club pierde unos {value} al mes, sin contar premios, ventas ni taquilla.',
   'idle.covered': 'Aun parado, las cuentas se pagan solas: sobran unos {value} al mes.',
   'idle.lasts': 'La caja de {cash} cubre {months} meses a este ritmo.',

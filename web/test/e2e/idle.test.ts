@@ -18,7 +18,7 @@ test('sem jogo à frente: o Início diz até quando, o que as contas fazem parad
     await route.fulfill({ response: answer, json: body });
   });
   await page.reload();
-  await gap.getByRole('heading', { name: 'Sem jogos marcados' }).waitFor();
+  await gap.getByRole('heading', { name: /^Sem jogos marcados até o fim de 2027$/ }).waitFor();
   await gap.getByText(/por mês/).first().waitFor();
   if (process.env['SHOT']) await gap.screenshot({ path: `${process.env['SHOT']}-parado.png` });
   assert.deepEqual(await audit(page, 'sem jogos 390'), []);

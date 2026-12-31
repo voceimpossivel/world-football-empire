@@ -25,10 +25,12 @@ function Gap({ club, until }: { club: MyClub; until: string | undefined }) {
   const cash = books?.accounts.find((a) => a.code === 'cash')?.balanceCents;
   // O que se repete: sem prêmios, vendas, rescisões, bilheteria e shows.
   const regular = m ? m.in - m.out - m.once : null;
+  // Estimativa: arredondada, para não parecer conta exata.
+  const short = (cents: bigint) => i18n.compact(Number(cents) / 100);
   return (
-    <Panel title={until ? t('idle.until', { day: i18n.day(until) }) : t('idle.none')}>
-      {regular !== null && <p>{regular < 0n ? t('idle.losing', { value: i18n.money(String(-regular)) }) : t('idle.covered', { value: i18n.money(String(regular)) })}</p>}
-      {regular !== null && regular < 0n && cash !== undefined && BigInt(cash) > 0n && <p>{t('idle.lasts', { cash: i18n.money(cash), months: String(BigInt(cash) / -regular) })}</p>}
+    <Panel title={until ? t('idle.until', { day: i18n.day(until) }) : t('idle.none', { year: club.currentDay.slice(0, 4) })}>
+      {regular !== null && <p>{regular < 0n ? t('idle.losing', { value: short(-regular) }) : t('idle.covered', { value: short(regular) })}</p>}
+      {regular !== null && regular < 0n && cash !== undefined && BigInt(cash) > 0n && <p>{t('idle.lasts', { cash: short(BigInt(cash)), months: String(BigInt(cash) / -regular) })}</p>}
       <p className="hint">{t('idle.options')}</p>
       <div className="actions">
         <Link className="btn" to={href.club(club.id, 'contracts')}>{t('idle.squad')}</Link>
