@@ -9,13 +9,8 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-<<<<<<< Updated upstream
-import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from './dashboard.tsx';
-import { NextUp, ended, type Fixture } from './fixtures.tsx';
-=======
 import { EndingContracts, Headlines, LoanAsks, MiniTable, RoomAsks, useCompetitions } from './dashboard.tsx';
-import { NextUp, ended } from './fixtures.tsx';
->>>>>>> Stashed changes
+import { NextUp, ended, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { PendingOffers } from './transfers.tsx';
 
