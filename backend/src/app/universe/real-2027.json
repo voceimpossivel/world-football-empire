@@ -527,7 +527,6 @@
       {"name": "Jhuan Nunes", "pos": "FW", "birth": "2007-06-02", "wikidata": "Q139374670"}
     ]},
     {"name": "Santos", "short": "SAN", "tier": 1, "city": "Santos", "region": "SP", "founded": 1912, "stadium": "Vila Belmiro", "capacity": 16068, "reputation": 74, "profile": "indebted", "colours": ["#FFFFFF", "#111111"], "squadAsOf": "2026-12-28", "players": [
-      {"name": "Diógenes", "pos": "GK", "birth": "2001-01-06", "wikidata": "Q124528484"},
       {"name": "Vinicius Lira", "pos": "LB", "birth": "2007-10-12", "wikidata": "Q131935711"},
       {"name": "Lucas Veríssimo", "pos": "CB", "birth": "1995-07-02", "height": 188},
       {"name": "João Schmidt", "pos": "DM", "birth": "1993-05-19", "height": 184, "wikidata": "Q10312199"},
