@@ -5,7 +5,7 @@ import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
 import { ABROAD, COACHES, FEET, estimatedFields, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, SOUTH, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
-import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
+import { CAREERS, careerOf, experience, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
 
 
@@ -104,6 +104,16 @@ test('Europa: elencos reais da primeira divisão de sete países, todos com nasc
     assert.ok(squad.length >= 24 && squad.filter((p) => p.position === 'GK').length >= 2, c.id);
     assert.ok(invented.every((p) => p.country === at), `${c.id}: quem completa o elenco é do país do clube`);
   }
+});
+
+test('experiência: muitos jogos pesam mais que poucos, base não conta e tem teto', () => {
+  const top = new Set(CAREERS.players.flatMap((p) => p.clubs.filter((c) => c[1] === 'BRA').map((c) => c[0])));
+  const of = (p: (typeof CAREERS.players)[number]): number => experience(p.name, p.birth, 'CB', top, new Set());
+  const games = (p: (typeof CAREERS.players)[number]): number => p.clubs.reduce((n, c) => n + (c[5] ?? 0), 0);
+  assert.equal(experience('Ninguém', '2000-01-01', 'ST', top, new Set()), 0);
+  assert.ok(CAREERS.players.every((p) => of(p) >= 0 && of(p) <= 3), 'zagueiro não soma gol');
+  assert.ok(CAREERS.players.filter((p) => games(p) === 0).every((p) => of(p) === 0));
+  assert.ok(CAREERS.players.some((p) => of(p) === 3));
 });
 
 test('qualidades: cada ficha é de um atleta do arquivo, e quem fez mais joga mais sem mudar a força do clube', () => {

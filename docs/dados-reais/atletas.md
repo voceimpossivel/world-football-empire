@@ -194,3 +194,7 @@ Lotes de dez clubes (31/12/2026), em `real-conmebol-squads.json`: 1.217 atletas 
 Elencos dos 77 clubes lidos em 31/12/2026 (campo `squadAsOf` de cada clube). Rosario Central, Vélez e Lanús têm na Wikipédia o elenco de 2026: pode haver saída recente ainda não registrada. O mesmo vale para Platense, Belgrano e Metropolitanos (elenco de 2026). O ano do elenco de Liverpool e Nacional do Paraguai (2026) e do Carabobo (2027) foi confirmado pelo quadro do artigo em espanhol e pelo artigo em inglês de dezembro de 2026. No quarto lote, os quatro argentinos estão com o elenco de 2026.
 
 **Nível.** Destes atletas o jogo não usa nota nem estatística: o nível sai da reputação do clube, da posição sorteada dentro do setor, da ordem no elenco, da idade e do sorteio da semente. Depois, titulares e reservas são ajustados ao nível do elenco inventado que substituíram, para a troca de nomes não mudar a força do clube. Medido em cinco sementes, antes e depois: média do elenco até 0,8 ponto de diferença, onze melhores até 1,0, folha igual.
+
+## Experiência tirada da carreira
+
+Atleta real sem nenhum fato de qualidade, mas com carreira gravada, ganha ordem no elenco pelos jogos e gols: até 3 pontos de mérito pelos jogos (peso 1 nas cinco grandes ligas e em clube hoje na Série A, 0,6 em clube hoje na Série B, 0,35 no resto; base não conta) e, para meias, pontas e centroavantes, até 1 pelos gols acima do comum. A força do clube não muda. A carreira gravada não diz a divisão da época: o peso usa a divisão de hoje.
