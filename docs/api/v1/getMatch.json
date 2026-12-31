@@ -569,11 +569,67 @@
                 "enum": [
                   "home",
                   "show",
+                  "works",
                   "shared",
                   "chosen",
                   "demand",
                   "neutral"
                 ]
+              },
+              "weather": {
+                "type": "object",
+                "properties": {
+                  "rain": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "light",
+                      "heavy",
+                      "storm"
+                    ]
+                  },
+                  "pitch": {
+                    "type": "string",
+                    "enum": [
+                      "dry",
+                      "wet",
+                      "flooded"
+                    ]
+                  },
+                  "stop": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "minutes"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "rain",
+                  "pitch",
+                  "stop"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -582,7 +638,8 @@
               "city",
               "capacity",
               "plan",
-              "reason"
+              "reason",
+              "weather"
             ],
             "additionalProperties": false
           },

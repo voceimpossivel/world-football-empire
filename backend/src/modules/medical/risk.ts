@@ -9,6 +9,8 @@ export type InjuryType = 'muscle_strain' | 'bruise' | 'ankle_sprain' | 'tendon_o
 
 /** Lesões por 1000 horas de um atleta adulto, com o cansaço de costume e sem histórico. No jogo, só as que aparecem depois: em campo o motor mostra cerca de outras 12. */
 const RATE: Record<Origin, number> = { match: 12, training: 3.2 };
+/** Risco em campo alagado, sobre o comum. Estimativa: há estudo de campo apenas molhado, que não machuca mais (docs/ESTADIOS_REAIS.md), e nenhum confiável de campo com poças. */
+export const FLOODED = 1.5;
 /** Horas de campo em um dia de treino, na média da semana. A intensidade entra como risco, não como tempo. */
 export const TRAINING_HOURS = 1;
 /** Dias fora de cada gravidade, do menor ao maior. */
