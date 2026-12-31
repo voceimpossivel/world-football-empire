@@ -137,11 +137,11 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
 
 type Found = Routes['getTransferTargets']['response']['players'][number];
 /** A resposta que o atleta daria hoje a este clube. É conta do servidor, a mesma de quando a proposta chega. */
-function useReply(payroll: string | null): (p: Found) => { good: boolean; text: string } {
+function useReply(payroll: string | null): (p: Found) => { good: boolean; text: string; more?: string } {
   const { i18n } = useUi();
   const { t } = i18n;
   return (p) => {
-    if (p.interest === 'no') return { good: false, text: t(p.why === 'money' ? 'transfers.reply.no' : 'why.ambition') };
+    if (p.interest === 'no') return p.why === 'money' ? { good: false, text: t('transfers.reply.no') } : { good: false, text: t('why.ambition'), more: t('why.ambition.more') };
     const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
     return { good: key === 'likely' && p.fitsPayroll, text: `${t(`transfers.reply.${key}`, { value })}${payroll && payroll !== '0' ? ` ${t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) })}` : ''}${p.fitsPayroll ? '' : ` ${t('transfers.reply.noRoom')}`}` };
   };

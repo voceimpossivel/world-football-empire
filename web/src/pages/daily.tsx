@@ -198,6 +198,23 @@ const compare: Record<Order, (a: Man, b: Man) => number> = {
   position: (a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position),
 };
 
+/** Um toque para o que mais se repete no dia: poupar no treino de amanhã quem está com risco alto. */
+function RestRisky({ life, reload }: { life: Life; reload: () => Promise<void> }) {
+  const { i18n: { t }, say } = useUi();
+  const { busy, error, run } = useAction();
+  const due = life.players.filter((p) => risky(p) && !p.injured && p.training.tomorrow.load !== 'rest');
+  if (!life.canTrain || !due.length) return null;
+  const rest = async () => {
+    const ok = await run(async (call) => {
+      try {
+        for (const p of due) await call('putAthleteTraining', { params: { teamId: life.teamId, playerId: p.playerId }, body: { load: 'rest', focus: p.training.tomorrow.focus } });
+      } finally { await reload(); }
+    });
+    if (ok) say(t('daily.rested', { n: due.length }));
+  };
+  return <div className="stack"><Failure error={error} /><div className="actions"><Button kind="primary" busy={busy} onClick={() => void rest()}>{t('daily.restRisky', { n: due.length })}</Button></div><p className="hint">{t('daily.restRiskyHint')}</p></div>;
+}
+
 const PAGE = 12;
 function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
   const { i18n } = useUi();
@@ -213,6 +230,7 @@ function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
           <div><span className="day-n">{life.talks.left}</span><div><strong>{t('daily.talksLeft')}</strong><p>{t('daily.talksRenew', { day: i18n.day(life.talks.renewOn) })}</p></div></div>
           <div><span className="day-n">{risk}</span><div><strong>{t('daily.atRisk')}</strong><p>{t('daily.atRiskHint')}</p></div></div>
         </div>
+        <RestRisky life={life} reload={reload} />
       </Panel>
       {life.category === 'men_first' && <DressingRoom clubId={life.clubId} talk={setOpen} changed={reload} />}
       <Panel title={t('daily.squad')}>
