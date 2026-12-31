@@ -191,6 +191,8 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
     setReady(true);
     void restart.run(async (send) => { for (const s of mine) await send('readyMatch', { params: { matchId: match.id }, body: { side: s } }); });
   };
+  // Antes do apito o servidor espera quem joga avisar que o estádio está pronto; fora dessa espera o aviso não muda nada.
+  const whistle = () => { void restart.run(async (send) => { for (const s of mine) await send('readyMatch', { params: { matchId: match.id }, body: { side: s } }).catch(() => {}); }); };
   const go = (key: string) => {
     setDone(new Set([...done, key]));
     if (halted.current !== key) return;
@@ -204,7 +206,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {match.editionId && <BeforeTable match={{ ...match, editionId: match.editionId }} />}
-      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} />}
+      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} drawn={whistle} />}
       {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}

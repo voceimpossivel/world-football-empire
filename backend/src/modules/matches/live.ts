@@ -19,6 +19,7 @@ export interface LiveOptions {
   leaseMs?: number;           // sem renovar por este tempo, outro processo pode assumir
   now?: () => number;         // relógio monotônico em ms, só para ausência e ritmo
   halfTimeSeconds?: number;   // parada no intervalo quando os dois lados são de pessoas; 0 não para
+  kickoffSeconds?: number;    // teto da espera, antes do apito, pelas telas que ainda estão carregando; o servidor do jogo liga, 0 não espera
 }
 export interface Attendance { tick: number; control: Control; lastSeq: number; snapshot: string | null }
 /** Este processo não é mais o dono da partida. Não é erro de jogo: pare e deixe o outro seguir. */
@@ -90,7 +91,7 @@ export class LiveMatch {
   private constructor(db: Db, matchId: string, o: LiveOptions) {
     this.db = db;
     this.matchId = matchId;
-    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), halfTimeSeconds: 30, ...o };
+    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), halfTimeSeconds: 30, kickoffSeconds: 0, ...o };
     if (this.#o.checkpointEvery % SAFE || this.#o.horizonTicks % SAFE) throw new Error('intervals must be multiples of a safe point');
   }
   get totalTicks(): number { return this.#session.totalTicks; }
@@ -127,6 +128,14 @@ export class LiveMatch {
         live.#seen[s.side] = s.human ? live.#o.now() - away : null;
       }
       live.#bothHuman = sides.rows.every((s) => s.human);
+      // Antes do apito, espera as telas avisarem que o estádio está pronto: um lado sem pessoa já conta como pronto.
+      if (live.#horizon === 0 && live.#o.kickoffSeconds > 0 && sides.rows.some((s) => s.human)) {
+        const bots = sides.rows.reduce((n, s) => n | (s.human ? 0 : 1 << s.side), 0);
+        live.paused = (await tx.query<{ waiting: boolean }>(
+          `UPDATE matches.live SET ready = CASE WHEN (coalesce(ready, 0) | $2::int) = 3 THEN NULL ELSE coalesce(ready, 0) | $2::int END,
+             paused_until = CASE WHEN (coalesce(ready, 0) | $2::int) = 3 THEN NULL ELSE clock_timestamp() + make_interval(secs => $3::int) END
+           WHERE match_id = $1 RETURNING coalesce(paused_until > clock_timestamp(), false) waiting`, [matchId, bots, live.#o.kickoffSeconds])).rows[0]!.waiting;
+      }
       return {
         input: await engineInput(tx, m), rules: m.engine_rules_version,
         saved: (await tx.query<{ tick: number; hash: string; state: Buffer }>('SELECT tick::int, hash, state FROM matches.checkpoint WHERE match_id = $1 ORDER BY tick DESC', [matchId])).rows,

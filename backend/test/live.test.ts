@@ -361,3 +361,18 @@ test('intervalo contra a comissão não para o relógio', async (t) => {
   assert.equal(live.paused, false);
   await live.stop();
 });
+
+test('antes do apito o relógio espera as telas avisarem, até o teto; o aviso adiantado vale', async (t) => {
+  const { db, s } = await setup(t, true);
+  const waiting = async () => (await db.query<{ w: boolean }>('SELECT coalesce(paused_until > clock_timestamp(), false) w FROM matches.live')).rows[0]!.w;
+  // Avisou antes de o servidor assumir a partida: fica guardado.
+  assert.deepEqual(await readyForRestart(db, s.match, 0, s.users[0]!), { resumed: false });
+  const live = await LiveMatch.open(db, s.match, { kickoffSeconds: 20 });
+  t.after(() => live.stop());
+  assert.deepEqual([live.paused, await waiting()], [true, true]);
+  assert.deepEqual(await readyForRestart(db, s.match, 1, s.users[1]!), { resumed: true });
+  assert.equal(await waiting(), false);
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  assert.equal((await db.query<{ n: number }>('SELECT paused_seconds n FROM matches.live')).rows[0]!.n, 0, 'a espera antes do apito não mexe no prazo');
+});

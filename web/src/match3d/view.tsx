@@ -133,12 +133,19 @@ function OrderNote({ match, events, tick }: { match: Match; events: readonly Pla
 const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
 /** Lances que vale a pena rever durante a partida. */
 const MOMENTS = new Set(['goal', 'save', 'woodwork', 'yellow_card', 'red_card']);
-export function LiveView({ match, live, feed, pace }: { match: Match; live: Live; feed: LiveFeed; pace: boolean }) {
+export function LiveView({ match, live, feed, pace, drawn }: { match: Match; live: Live; feed: LiveFeed; pace: boolean; /** O estádio acabou de ficar pronto na tela. */ drawn?: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const view = useViewer({ match, pitch: feed.pitch!, track: feed.track, ready: (v) => { v.live = true; v.speed = feed.speed; } });
   const { viewer, status } = view;
   const [until, setUntil] = useState<number | null>(null);
+  const told = useRef(drawn);
+  told.current = drawn;
+  useEffect(() => {
+    if (!viewer) return;
+    const timer = setInterval(() => { if (viewer.filled) { clearInterval(timer); told.current?.(); } }, 250);
+    return () => clearInterval(timer);
+  }, [viewer]);
   const moment = live.events.findLast((e) => MOMENTS.has(e.type));
   const back = useCallback(() => { if (viewer) { viewer.live = true; viewer.speed = feed.speed; viewer.cut(); } setUntil(null); }, [viewer, feed]);
   useEffect(() => { if (viewer && until === null) viewer.speed = live.speed; }, [viewer, live.speed, until]);

@@ -1,5 +1,5 @@
 /** Porta de entrada da partida em 3D. O desenho em si, que é pesado, só é baixado quando alguém vai assistir. */
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useUi } from '../app/context.tsx';
@@ -26,14 +26,16 @@ function Loading() {
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** `pace`: a pessoa pode apressar a partida (mundo solo). */
-export function LivePitch({ match, live, feed, pace }: { match: Match; live: Live; feed: LiveFeed; pace: boolean }) {
+export function LivePitch({ match, live, feed, pace, drawn }: { match: Match; live: Live; feed: LiveFeed; pace: boolean; drawn?: () => void }) {
   const { i18n: { t }, prefs, setPrefs } = useUi();
   // Quem pediu menos movimento liga o campo a cada partida, se quiser.
   const [asked, ask] = useState(false);
   const on = prefs.pitch && (asked || !(prefs.motion || still()));
+  // Com o campo desligado não há o que carregar: avisa na hora, para o apito não esperar o teto.
+  useEffect(() => { if (!on) drawn?.(); }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Panel title={t('pitch.title')} aside={on && <Button kind="quiet" onClick={() => { ask(false); setPrefs({ pitch: false }); }}>{t('pitch.hide')}</Button>}>
-      {on ? <Suspense fallback={<Loading />}><LiveView match={match} live={live} feed={feed} pace={pace} /></Suspense>
+      {on ? <Suspense fallback={<Loading />}><LiveView match={match} live={live} feed={feed} pace={pace} {...(drawn ? { drawn } : {})} /></Suspense>
         : <div className="pitch3d-off"><p>{t('pitch.offLive')}</p><Button kind="primary" onClick={() => { ask(true); setPrefs({ pitch: true }); }}>{t('pitch.show')}</Button></div>}
     </Panel>
   );

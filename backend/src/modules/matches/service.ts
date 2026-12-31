@@ -38,14 +38,18 @@ export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId:
  * receivedTick vem do relógio do servidor de partida, nunca do cliente. owner: só grava se este
  * processo ainda for o dono da partida ao vivo; quem perdeu a partida não escreve mais no registro.
  */
-/** Intervalo entre duas pessoas: com os dois lados prontos o segundo tempo começa, e o prazo devolve o que sobrou. */
+/**
+ * Antes do apito e no intervalo entre duas pessoas: com os dois lados prontos o relógio anda, e o prazo devolve o que sobrou.
+ * Antes do apito o aviso pode chegar antes de o servidor assumir a partida; ele fica guardado.
+ */
 export async function readyForRestart(db: Db, matchId: string, side: 0 | 1, userId: string): Promise<{ resumed: boolean }> {
   return inTx(db, async (tx) => {
     await requireCoach(tx, matchId, side, userId);
-    const r = (await tx.query<{ ready: number }>(
-      'UPDATE matches.live SET ready = ready | $2::int WHERE match_id = $1 AND ready IS NOT NULL AND paused_until > clock_timestamp() RETURNING ready', [matchId, 1 << side])).rows[0];
-    if (r && r.ready !== 3) return { resumed: false };
-    if (r) await tx.query(`UPDATE matches.live SET paused_seconds = paused_seconds - floor(extract(epoch FROM paused_until - clock_timestamp()))::int, paused_until = NULL, ready = NULL WHERE match_id = $1`, [matchId]);
+    const r = (await tx.query<{ ready: number; waiting: boolean }>(
+      `UPDATE matches.live SET ready = coalesce(ready, 0) | $2::int WHERE match_id = $1 AND (horizon = 0 OR (ready IS NOT NULL AND paused_until > clock_timestamp()))
+       RETURNING ready, coalesce(paused_until > clock_timestamp(), false) waiting`, [matchId, 1 << side])).rows[0];
+    if (r && (r.ready !== 3 || !r.waiting)) return { resumed: false };
+    if (r) await tx.query(`UPDATE matches.live SET paused_seconds = paused_seconds - CASE WHEN horizon > 0 THEN floor(extract(epoch FROM paused_until - clock_timestamp()))::int ELSE 0 END, paused_until = NULL, ready = NULL WHERE match_id = $1`, [matchId]);
     return { resumed: true };
   });
 }

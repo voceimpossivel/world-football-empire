@@ -130,7 +130,7 @@ const order = (x: Eve, matchId: string, side: 0 | 1, a: number) => ({ matchId, u
 test('sem ordens, a história com ritmo e partida ao vivo é igual à do mundo por comando', async (t) => {
   const [a, b] = await Promise.all([eve(t), eve(t)]);
   await pace(a.db, a.u);
-  const live = new LiveMatches(a.db, { speed: 20 });
+  const live = new LiveMatches(a.db, { speed: 20, halfTimeSeconds: 0 });
   t.after(() => live.stop());
   live.start(20);
   const m = await open(a);
@@ -176,7 +176,7 @@ test('duas pessoas jogam ao vivo uma partida do calendário, o servidor cai no m
   await once(w, 'close');
   assert.equal(await status(x, m), 'live');
 
-  const live = new LiveMatches(db, { speed: 2, leaseMs: 1000 });
+  const live = new LiveMatches(db, { speed: 2, leaseMs: 1000, halfTimeSeconds: 0 });
   t.after(() => live.stop());
   live.start(20);
   await until(() => live.running.has(m));
@@ -213,7 +213,7 @@ test('com dois horários, os jogos se dividem; outro servidor cuidando do univer
   await until(async () => (await stepUniverse(db, u)) === 'opened');
   assert.deepEqual((await db.query(`SELECT round(extract(epoch FROM k.kickoff_at - p.day_starts_at))::int at, k.speed, extract(epoch FROM k.deadline_at - k.kickoff_at)::int took FROM matches.kickoff k, world.pace p ORDER BY 1`)).rows,
     [{ at: 130, speed: 4, took: 638 }, { at: 400, speed: 4, took: 638 }]); // 120 s de jogo e até 30 s de acréscimos a 4x, mais dez minutos de folga
-  const live = new LiveMatches(db);
+  const live = new LiveMatches(db, { halfTimeSeconds: 0 });
   await live.poll();
   assert.equal(live.running.size, 0, 'ninguém começa antes da hora');
   await live.stop();
