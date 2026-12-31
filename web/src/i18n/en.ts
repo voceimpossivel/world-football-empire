@@ -2681,4 +2681,8 @@ export const en: Messages = {
   'daily.restRisky': 'Rest at-risk players in tomorrow’s training ({n})',
   'daily.restRiskyHint': 'It only sets their training load to rest. Who plays is still your lineup.',
   'daily.rested': 'Rest in tomorrow’s training for {n} players.',
+  'daily.who': 'See who the {n} are',
+  'daily.pickCaptain': 'Choose the captain',
+  'daily.captainOption': '{player}, leadership {n}',
+  'daily.captainChoose': 'Choose a player',
 };
