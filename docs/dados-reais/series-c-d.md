@@ -2,12 +2,12 @@
 
 Parte de [Clubes e atletas reais](../DADOS_REAIS.md). As contagens desta página são só destas duas divisões.
 
-São 1.095 atletas de 89 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
+São 1.106 atletas de 89 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), lidos em 29 e 30/12/2026. `source` traz a página do elenco, ou o site principal onde os anúncios foram lidos, e `squadAsOf`, a data que ela dá.
 
 | | Clubes com atletas reais | Atletas reais | Nascimento | Só o ano | Só prova de maioridade |
 |---|---|---|---|---|---|
-| Série C | 24 de 24 | 374 | 243 | 127 | 4 |
-| Série D | 65 de 96 | 721 | 282 | 424 | 15 |
+| Série C | 24 de 24 | 381 | 243 | 131 | 7 |
+| Série D | 65 de 96 | 725 | 282 | 428 | 15 |
 
 - **Nome real só com prova de que a pessoa é maior de 18 anos**, e um teste confere uma a uma: nascimento, ano ou presença num elenco profissional de 2024 (`seenPro`; o contrato profissional só é permitido a partir dos 16). Quase 500 atletas dos elencos lidos ficaram de fora por falta dessa prova, não por serem menores. O lugar deles é de atletas inventados.
 - **Elencos:** da Wikipédia em português ou inglês, só com data de 2026, e dos sites oficiais. Caxias, Floresta, Maranhão, Altos, América de Natal, Manaus e Ferroviário já têm atletas que os próprios clubes anunciaram para 2027, só renovações e contratações com idade informada; quem não foi anunciado ficou de fora, mesmo podendo ter contrato. No Guarani, três reforços vêm das notícias do clube. O do Marcílio Dias é o da Copa Santa Catarina de 2026. O Figueirense é de 16/1/2026, já bem desatualizado. O do Velo Clube é de fevereiro. Nesses dois, parte dos atletas já deve ter saído.
@@ -16,6 +16,7 @@ São 1.095 atletas de 89 clubes, com o `id` do [catálogo](../CLUBES_REAIS.md), 
 - **Imprensa regional, segundo lote de 30/12/2026:** Jacuipense (interiordabahia.com.br e bahianoticias.com.br), Jequié (charlesmeira.com.br e bahianoticias.com.br), Foz do Iguaçu (catve.com), Tocantinópolis (bico24horas.com.br) e Fluminense-PI (jornalopiniao.net). As idades de Foz, Tocantinópolis e Fluminense-PI vêm quase todas de notícias mais antigas do mesmo atleta, conferidas por posição e clubes.
 - **Terceiro lote de 30/12/2026:** Boavista (boavistasaf.com.br, com nascimento; entram só os contratos que chegam a 2027), Jequié (adjequie.com.br, que traz agora quase o elenco inteiro), Águia de Marabá (aguiademarabafc.com e correiodecarajas.com.br), Murici (nn1.com.br) e IAPE (imirante.com).
 - **Quarto lote de 30/12/2026:** Iguatu (www.jornalapraca.com.br, com a idade de quase todos), Madureira (madureiraec.com.br), Horizonte (horizontefc.com.br) e Retrô (meusport.com, com nascimento da Wikipédia ou idade em notícia antiga). O Piauí ganhou os oito reforços que o ge perfilou (jornalopiniao.net).
+- **Lote de 31/12/2026:** Serra Branca (pbesportes.net e jornalopiniao.net), Itabaiana e Guarani (jornalopiniao.net), Volta Redonda e Amazonas (boainformacao.com.br). Emerson Vagalume, Jean Victor e Lucas Adell entram por elenco profissional de 2024.
 - **Ypiranga:** o elenco de outubro de 2026 deu lugar à lista de dezembro; os que não aparecem nela saíram.
 - **Nascimento:** da Wikidata, pelo artigo que o elenco aponta para o atleta, ou da página do atleta nos sites do Floresta, do Figueirense, do Londrina, do Ferroviário e do Marcílio Dias. Em quatro casos (`byName`) a ligação com a Wikidata é pelo nome: completo, ou o do elenco igual ao de alguém que ela põe no clube. Dois atletas receberam a data que o site de outro clube dá a alguém de mesmo nome. **Só o ano:** do título do artigo ou da idade que o clube informa (Guarani e os clubes com elenco de 2027), com erro possível de um ano.
 - **Joinville:** o elenco é o que o clube apresentou para a Copa Santa Catarina de 2026, em agosto; saíram dele quem já acertou com outro clube e quem não dá para separar de um homônimo. A lista anterior era a de 2019: a página da Wikipédia foi editada em 2026, mas a lista de atletas não. Um teste recusa elenco com média de idade acima de 35 anos. Data de edição recente não prova elenco recente: comparar com uma versão antiga da página.
