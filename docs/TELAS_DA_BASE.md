@@ -56,3 +56,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 | Treino: cada intensidade diz o que se ganha e o risco, com os números medidos (GESTAO_DO_ELENCO) | testes daily, accessibility e resilience no navegador |
 | Escalação: "Quem trocar hoje" com o motivo, comparar dois atletas e melhores por posição | testes world, matchday, suggested, menu, accessibility e resilience no navegador |
 - Base e Contratos mostram o preço de renovar; a Base soma os cinco melhores e quanto é a mais que hoje.
+- Emprestados mês a mês: quanto jogou, alerta de quem não joga ou não evolui, e o que custa chamar de volta.
