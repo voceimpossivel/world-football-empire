@@ -4,7 +4,7 @@ import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
-import { useWaitingWorlds, useWorlds, WorldControls, type World } from './worlds.tsx';
+import { Missed, useWaitingWorlds, useWorlds, WorldControls, type World } from './worlds.tsx';
 
 /**
  * O tempo do mundo e quem está nele. No início, um bloco para cada mundo em que a pessoa tem clube, os que ela manda primeiro;
@@ -25,6 +25,7 @@ function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
   return (
     <div className="time-block">
       {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : <Clock club={club} world={w} />}
+      {w && w.dayMinutes !== null && <Missed w={w} clubId={club.id} />}
       {full && <LastResult club={club} />}
       {full && w?.mode === 'shared' && <Who w={w} />}
     </div>
@@ -78,7 +79,11 @@ export function Who({ w }: { w: World }) {
         <li key={m.userId}>
           <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong></span>
           {m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : <span className="hint">{t('worlds.noClub')}</span>}
-          <span className="hint">{[t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
+          {/* Desconectado ao lado de "jogando agora" parecia contradição: quem está em campo é o time. */}
+          <span className="hint">{m.match?.live && m.status === 'offline' ? t('time.teamPlaying') : [t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
+          {m.match && (m.match.live
+            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}</span><Link className="btn" to={href.match(m.match.id)}>{t('time.watchGo')}</Link></span>
+            : <Link className="game" to={href.match(m.match.id)}>{t('time.played', { score: `${m.match.home} ${m.match.homeScore} × ${m.match.awayScore} ${m.match.away}` })}</Link>)}
         </li>
       ))}</ul>
       <Link to={href.worlds()}>{t(w.members.length < 2 ? 'time.invite' : 'time.seeWorld')}</Link>
