@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAction } from '../app/data.ts';
 import { useUi } from '../app/context.tsx';
 import { useMe } from '../app/me.tsx';
 import { CRESTS } from '../app/identity.ts';
 import { SCALES } from '../app/prefs.ts';
+import { canPush, disablePush, enablePush, pushOn } from '../app/push.ts';
 import { LOCALES, localeCodes, type Locale } from '../i18n/index.ts';
 import { Check, Failure, PageTitle, Panel, Select } from '../ui/kit.tsx';
 
@@ -33,6 +34,14 @@ export function PreferencesPage() {
     refuse(on && !ok);
     setPrefs({ notify: ok });
   };
+  // O aviso fora do jogo é deste aparelho: quem diz se está ligado é o próprio navegador.
+  const [away, setAway] = useState(false), [awayRefused, refuseAway] = useState(false), push = useAction();
+  useEffect(() => { void pushOn().then(setAway); }, []);
+  const notifyAway = (on: boolean) => void push.run(async (call) => {
+    if (!on) { await disablePush(call); setAway(false); return; }
+    const ok = await enablePush(call, locale);
+    refuseAway(!ok); setAway(ok);
+  });
   return (
     <>
       <PageTitle>{t('prefs.title')}</PageTitle>
@@ -52,7 +61,9 @@ export function PreferencesPage() {
       </Panel>
       <Panel title={t('prefs.notices')} aside={<p className="hint">{t('prefs.displayHint')}</p>}>
         <Check label={t('prefs.notify')} hint={t('prefs.notifyHint')} checked={prefs.notify} onChange={(on) => void notify(on)} />
-        <div role="status">{refused && <p>{t('prefs.notifyRefused')}</p>}</div>
+        {canPush() && <Check label={t('prefs.away')} hint={t('prefs.awayHint')} checked={away} onChange={notifyAway} />}
+        <Failure error={push.error} />
+        <div role="status">{(refused || awayRefused) && <p>{t('prefs.notifyRefused')}</p>}</div>
       </Panel>
       <Panel title={t('prefs.crests')}>
         <p>{t('prefs.crestsNotice')}</p>
