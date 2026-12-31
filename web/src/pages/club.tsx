@@ -5,6 +5,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { addDays } from '../app/game.ts';
 import { useWorlds } from '../app/worlds.tsx';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
+import { useNickname, useShownName } from '../app/nickname.tsx';
 import { href, type Section, type TeamSection } from '../app/paths.ts';
 import { ClubColours } from '../ui/club.tsx';
 import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx';
@@ -59,15 +60,16 @@ function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
   const { reloadClubs } = useMe();
   const [asking, ask] = useState(false);
   const { busy, error, run, clear } = useAction();
+  const nick = useNickname({ required: false });
   const close = () => { ask(false); clear(); };
   const confirm = async () => {
-    if (await run(async (call) => { await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); navigate(href.home()); }
+    if (await run(async (call) => { await nick.save(call); await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); navigate(href.home()); }
   };
   return (
     <>
       {club.claimFrom && <p>{t('claim.wait', { day: day(club.claimFrom) })}</p>}
       <div className="actions"><Button kind="primary" disabled={club.claimFrom !== null} onClick={() => ask(true)}>{t('claim.action')}</Button></div>
-      {asking && <Confirm title={t('claim.title', { club: club.name })} action={t('claim.confirm')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('claim.explain')}</p></Confirm>}
+      {asking && <Confirm title={t('claim.title', { club: club.name })} action={t('claim.confirm')} busy={busy} off={!nick.ready} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('claim.explain')}</p>{nick.field}</Confirm>}
     </>
   );
 }
@@ -110,8 +112,9 @@ function Release({ club }: { club: Club }) {
 /** Num mundo com amigos, diz quem comanda o clube e se a pessoa está conectada. */
 function Taken({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi();
+  const shown = useShownName();
   const owner = useWorlds().data?.worlds.flatMap((w) => w.members).find((m) => m.club?.id === clubId);
-  return <p>{owner ? <span className={`presence ${owner.status}`}><i aria-hidden="true" />{t('club.takenBy', { name: owner.handle, status: t(`presence.${owner.status}`) })}</span> : t('club.taken')}</p>;
+  return <p>{owner ? <span className={`presence ${owner.status}`}><i aria-hidden="true" />{t('club.takenBy', { name: shown(owner.handle), status: t(`presence.${owner.status}`) })}</span> : t('club.taken')}</p>;
 }
 
 function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined; reload: () => Promise<void> }) {

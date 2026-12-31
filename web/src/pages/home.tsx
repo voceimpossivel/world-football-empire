@@ -5,11 +5,12 @@ import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } fro
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Who } from '../app/time.tsx';
-import { useWaitingWorlds } from '../app/worlds.tsx';
+import { autoHandle } from '../app/nickname.tsx';
+import { useWaitingWorlds, useWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
-import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
+import { Icon, Notice, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
 import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
@@ -163,6 +164,15 @@ function FreeClubs({ universeId, country, tier }: { universeId: string; country:
   );
 }
 
+/** Quem divide um mundo com alguém e ainda não tem nome é lembrado de escolher um. */
+function NameAsk() {
+  const { i18n: { t } } = useUi();
+  const { profile } = useMe();
+  const shared = useWorlds().data?.worlds.some((w) => w.members.length > 1) ?? false;
+  if (!shared || !autoHandle(profile.handle)) return null;
+  return <Notice kind="info"><p>{t('home.noName')} <Link to={href.account()}>{t('home.chooseName')}</Link></p></Notice>;
+}
+
 export function HomePage() {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -184,6 +194,7 @@ export function HomePage() {
         )}
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
+      <NameAsk />
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}

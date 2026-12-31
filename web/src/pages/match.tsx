@@ -3,6 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
+import { useShownName } from '../app/nickname.tsx';
 import { KEY_EVENTS, SLOTS, TICKS_PER_SECOND, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock, orderOf, orderText } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
@@ -102,8 +103,9 @@ function Scorers({ match, events, side }: { match: Match; events: readonly Event
 /** Num mundo com amigos, diz quando o outro lado é uma pessoa. */
 function Rivals({ match }: { match: Match }) {
   const { i18n: { t } } = useUi();
+  const shown = useShownName();
   const members = useWorlds().data?.worlds.flatMap((w) => w.members) ?? [];
-  const rivals = [match.home, match.away].flatMap((side) => members.filter((x) => !x.you && x.club?.id === side.clubId).map((x) => ({ name: x.handle, status: x.status, club: side.name })));
+  const rivals = [match.home, match.away].flatMap((side) => members.filter((x) => !x.you && x.club?.id === side.clubId).map((x) => ({ name: shown(x.handle), status: x.status, club: side.name })));
   return <>{rivals.map((r) => <p key={r.name} className="rival"><span className={`presence ${r.status}`}><i aria-hidden="true" />{t('match.rival', { name: r.name, club: r.club, status: t(`presence.${r.status}`) })}</span></p>)}</>;
 }
 
