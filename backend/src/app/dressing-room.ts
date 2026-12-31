@@ -6,13 +6,14 @@ import { contractsOn, dealOn, offersOf, recordOffer, replaceContract } from '../
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
+import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, LOYAL, LEADER, satisfied, type Stage, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
 import { act, affordable, manages, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { patience } from './world/ambition.ts';
 import { Rng } from './universe/rng.ts';
 import { candidates } from './world/lineup.ts';
 import { moraleOn } from './world/morale.ts';
+import { goalOf, pledgeKey, pledgesProgress } from './world/pledges.ts';
 
 /**
  * O vestiário do profissional: quem está insatisfeito e por quê, as brigas e o que a pessoa responde. Conversar com um atleta e combinar o papel dele
@@ -24,11 +25,35 @@ const open = (q: Quarrel): boolean => q.kind === null && q.days < QUARREL.answer
 const disciplineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * DISCIPLINE.fine))));
 const fineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * QUARREL.fine))));
 
+/** O que uma promessa feita hoje pediria de cada atleta: em quantos dos jogos já marcados até o prazo ele precisa entrar. A parte é a que ele espera jogar, menos a folga, com um mínimo para a reserva. */
+async function promiseGoals(tx: Tx, clubId: string, day: string) {
+  const team = (await tx.query<{ id: string; u: string }>(`SELECT id, universe_id u FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [clubId])).rows[0]!;
+  const mood = await moraleOn(tx, await candidates(tx, [team.id], day), day);
+  const games = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM calendar.team_day d WHERE d.team_id = $1 AND d.world_day >= $2::date AND d.world_day <= $3::date
+    AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = d.fixture_id AND m.status = 'completed')`, [team.id, day, shift(day, UNREST.play.days)])).rows[0]!.n;
+  return (playerId: string) => {
+    const share = Math.round(Math.min(1, Math.max(UNREST.play.floor, (mood.mood(team.id, playerId)?.expected ?? 0) - UNREST.slack)) * 100) / 100;
+    return { share, games, need: goalOf(share, games) };
+  };
+}
+
+async function leadersOf(tx: Tx, clubId: string, day: string, felt: readonly { playerId: string; stage: Stage }[]): Promise<string[]> {
+  const team = (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [clubId])).rows[0]!.id;
+  const squads = await candidates(tx, [team], day), mood = await moraleOn(tx, squads, day);
+  return (squads.get(team) ?? []).map((p) => ({ id: p.playerId, lead: mood.leadership(team, p.playerId) ?? 0, m: mood.mood(team, p.playerId) }))
+    .filter((p) => p.m && p.lead >= LEADER.min && satisfied(p.m, felt.find((f) => f.playerId === p.id)?.stage ?? 'calm'))
+    .sort((a, b) => b.lead - a.lead || (BigInt(a.id) < BigInt(b.id) ? -1 : 1)).slice(0, 2).map((p) => p.id);
+}
+
 async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
   const [felt, exits, quarrels, aside] = [await unrestOf(tx, [clubId], day), await exitPromisesOf(tx, [clubId], day), await quarrelsOf(tx, [clubId], day, 60), await sidelinedOn(tx, [clubId], shift(day, 1))];
   const [bursts, raises] = [await outburstsOf(tx, [clubId], day), await raisesOf(tx, [clubId], day, RAISE.shown)];
   const [pledges, fines] = [await playPromisesOf(tx, [clubId], day), await outburstFinesOf(tx, [clubId], day)];
-  const ids = [...new Set([...bursts.map((b) => b.playerId), ...raises.map((r) => r.playerId), ...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
+  // Quem tem promessa valendo aparece mesmo que a queixa tenha baixado.
+  const leading = await leadersOf(tx, clubId, day, felt);
+  const progress = await pledgesProgress(tx, pledges, day), goalFor = await promiseGoals(tx, clubId, day);
+  const tracked = new Map(pledges.filter((p) => p.until >= day).map((p) => [p.playerId, progress.get(pledgeKey(clubId, p.playerId))!]));
+  const ids = [...new Set([...leading, ...tracked.keys(), ...bursts.map((b) => b.playerId), ...raises.map((r) => r.playerId), ...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
   const people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, { id: p.id, name: p.name, position: p.position }])), deals = new Map((await contractsOn(tx, clubId, ids, day)).map((c) => [c.playerId, c]));
   const mine = new Set((await tx.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND s.period @> $2::date`, [clubId, day])).rows.map((r) => r.id));
   const canAside = (id: string): boolean => leads(can) && mine.has(id) && !aside.some((a) => a.playerId === id) && aside.length < SIDELINE.perClub;
@@ -39,16 +64,19 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
     return (['middle', 'longer', 'bonus'] as const).filter((k) => k !== 'longer' || !long).map((kind) => ({ kind, ...counterTerms(kind, c.w, r.wageCentsMonth), seasons: kind === 'longer' ? 1 : 0 }));
   };
   const daysSince = (from: string): number => (Date.parse(day) - Date.parse(from)) / 86_400_000;
-  const broke = (p: { until: string } | undefined, f: { causes: readonly string[] } | undefined): boolean => !!p && p.until <= day && !!f?.causes.includes('promise');
+  const broke = (p: { playerId: string; until: string } | undefined): boolean => { const done = p && p.until < day ? progress.get(pledgeKey(clubId, p.playerId)) : undefined; return !!done && done.played < done.need; };
   return {
+    // Liderança: quem segura o vestiário hoje. No máximo dois, para a lista não virar o elenco.
+    leaders: leading.map((id) => people.get(id)!),
     clubId, currentDay: day, promiseDays: UNREST.play.days, canLead: leads(can), canManage: manages(can), sidelineDays: SIDELINE.days, exitDays: UNREST.exitDays,
     players: ids.filter((id) => mine.has(id) && deals.has(id)).map((id) => {
-      const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id), pledge = pledges.find((x) => x.playerId === id);
+      const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id), pledge = pledges.find((x) => x.playerId === id), goal = goalFor(id);
+      // Só quem reclama de jogar pouco, sem promessa nos últimos meses e com jogo marcado para cumprir.
+      const canPromise = leads(can) && f !== undefined && f.stage !== 'calm' && (f.causes.includes('minutes') || f.causes.includes('promise')) && goal.games > 0 && (!pledge || daysSince(pledge.madeOn) >= UNREST.play.again) && !broke(pledge);
       return { player: people.get(id)!, stage: f?.stage ?? 'calm' as const, causes: f?.causes ?? [], exitPromisedUntil: exit && exit.until > day ? exit.until : null, sidelinedUntil: a?.until ?? null, canSideline: canAside(id), heat: f?.heat ?? 0,
-        promisedUntil: pledge && pledge.until > day ? pledge.until : null,
-        // Só quem reclama de jogar pouco, sem promessa nos últimos meses. brokeTrust: viu uma quebrada e não acredita em outra.
-        canPromise: leads(can) && f !== undefined && f.stage !== 'calm' && (f.causes.includes('minutes') || f.causes.includes('promise')) && (!pledge || daysSince(pledge.madeOn) >= UNREST.play.again) && !broke(pledge, f),
-        brokeTrust: broke(pledge, f) };
+        promisedUntil: pledge && pledge.until >= day ? pledge.until : null, pledge: tracked.get(id) ?? null,
+        // brokeTrust: viu uma quebrada e não acredita em outra.
+        canPromise, promiseGoal: canPromise ? { need: goal.need, games: goal.games } : null, brokeTrust: broke(pledge) };
     }).sort((a, b) => b.heat - a.heat || (BigInt(a.player.id) < BigInt(b.player.id) ? -1 : 1)).map(({ heat: _, ...x }) => x),
     outbursts: bursts.filter((b) => mine.has(b.playerId)).map((b) => {
       const done = fines.find((f) => f.playerId === b.playerId && f.on === b.on);
@@ -58,7 +86,7 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
     // Só quem ainda é do clube. answerUntil nulo: respondido, ou o prazo passou e valeu como não.
     raises: raises.filter((r) => mine.has(r.playerId) && wages.has(r.playerId)).map((r) => ({
       id: r.id, player: people.get(r.playerId)!, on: r.madeOn, reason: r.reason, wageCentsMonth: r.wageCentsMonth, currentCentsMonth: wages.get(r.playerId)!.w,
-      answerUntil: openRaise(r) ? shift(r.madeOn, RAISE.answer - 1) : null, accepted: r.accepted, offer: r.offer, counters: openRaise(r) ? countersOf(r) : [],
+      answerUntil: openRaise(r) ? shift(r.madeOn, RAISE.answer - 1) : null, accepted: r.accepted, offer: r.offer, counters: openRaise(r) && r.reason !== 'loyal' ? countersOf(r) : [], seasons: r.reason === 'loyal' ? LOYAL.years : 0,
     })),
     quarrels: quarrels.map((q) => ({
       id: q.id, on: q.happenedOn, kind: q.otherId ? 'teammates' as const : 'coach' as const, answerUntil: open(q) ? shift(q.happenedOn, QUARREL.answer - 1) : null,
@@ -102,7 +130,7 @@ export const promiseGames = (db: Db, userId: string, clubId: string, playerId: s
   const view = await fresh(d), who = view.players.find((p) => p.player.id === playerId);
   if (who?.promisedUntil) return view;
   if (!who?.canPromise) throw new AppError('invalid_request', ['promise']);
-  await promisePlay(d.tx, { universeId: d.universeId, clubId, playerId, madeOn: d.day, until: shift(d.day, UNREST.play.days) });
+  await promisePlay(d.tx, { universeId: d.universeId, clubId, playerId, madeOn: d.day, until: shift(d.day, UNREST.play.days), share: (await promiseGoals(d.tx, clubId, d.day))(playerId).share });
   await audit(d.tx, userId, 'squad.play_promise', `player:${playerId}`, { clubId });
   return fresh(d);
 });
@@ -185,7 +213,10 @@ export const answerRaise = async (db: Db, userId: string, clubId: string, raiseI
       if (r.counter === 'longer' && Number(deal.until.slice(0, 4)) - Number(d.day.slice(0, 4)) >= COUNTER.longest) throw new AppError('invalid_request', ['counter']);
       // O empresário responde na hora, e cada pedido tem uma resposta só: não dá para tentar de novo.
       if (r.counter) accepted = new Rng(`${d.seed}/raise-counter/${q.madeOn}/${p.key}/${r.counter}`).chance(COUNTER[r.counter]);
-      const until = r.counter === 'longer' ? `${Number(deal.until.slice(0, 4)) + 1}${deal.until.slice(4)}` : deal.until;
+      // Quem pediu para ficar ganha mais temporadas, até o contrato mais longo; não há contraproposta a esse pedido.
+      if (q.reason === 'loyal' && r.counter) throw new AppError('invalid_request', ['counter']);
+      const more = q.reason === 'loyal' ? Math.max(0, Math.min(LOYAL.years, COUNTER.longest - (Number(deal.until.slice(0, 4)) - Number(d.day.slice(0, 4))))) : r.counter === 'longer' ? 1 : 0;
+      const until = `${Number(deal.until.slice(0, 4)) + more}${deal.until.slice(4)}`;
       const bonus = BigInt(terms.bonusCents ?? 0);
       if (bonus > 0n) {
         await openAccounts(d.tx, [clubId]);

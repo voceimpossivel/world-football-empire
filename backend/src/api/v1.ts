@@ -72,7 +72,8 @@ export const LiveStream = z.strictObject({
 });
 
 const time = z.iso.datetime();
-const handle = z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u);
+// Aceita acento e espaço ("João Silva"); sem espaço nas pontas nem dois seguidos.
+const handle = z.string().regex(/^(?!.*  )[\p{L}\p{N}_-][\p{L}\p{N}_ -]{1,22}[\p{L}\p{N}_-]$/u);
 export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192).regex(/^[\x21-\x7e]+$/), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
@@ -136,6 +137,8 @@ export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
   // Treinador fictício. Decide enquanto o clube é da IA. Nulo só em universo antigo que ainda não abriu um dia.
+  /** Nome escolhido pela pessoa que comanda o clube; com ela, `coach` é nulo. */
+  manager: z.string().nullable(),
   coach: z.strictObject({ name: z.string(), style: z.enum(STYLES) }).nullable(),
   // Quem largou outro clube deste universo espera por este: o primeiro dia em que pode assumi-lo. Nulo: não há espera.
   claimFrom: day.nullable(),
@@ -961,14 +964,14 @@ const roomPlayer = { id, name: z.string(), position: z.string() };
 /** O vestiário do profissional. causes: do que mais pesa ao que menos pesa. sidelinedUntil: o primeiro dia em que volta a poder jogar. fineCents: a multa que answerQuarrel espera. */
 export const DressingRoom = z.strictObject({
   clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(), promiseDays: z.int(),
-  players: z.array(z.strictObject({
+  leaders: z.array(z.strictObject(roomPlayer)), players: z.array(z.strictObject({
     player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise', 'fined'])),
     exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
-    promisedUntil: day.nullable(), canPromise: z.boolean(), brokeTrust: z.boolean(),
+    promisedUntil: day.nullable(), pledge: z.object({ until: day, games: z.number().int(), played: z.number().int(), left: z.number().int(), need: z.number().int() }).strict().nullable(), canPromise: z.boolean(), promiseGoal: z.object({ need: z.number().int(), games: z.number().int() }).strict().nullable(), brokeTrust: z.boolean(),
   })),
   outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']), fineCents: cents.nullable(), fined: z.strictObject({ cents, worked: z.boolean() }).nullable() })),
   raises: z.array(z.strictObject({
-    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(), offer: z.enum(['full', 'middle', 'longer', 'bonus']).nullable(),
+    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer', 'loyal']), seasons: z.number().int(), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(), offer: z.enum(['full', 'middle', 'longer', 'bonus']).nullable(),
     counters: z.array(z.strictObject({ kind: z.enum(['middle', 'longer', 'bonus']), wageCentsMonth: cents, bonusCents: cents.nullable(), seasons: n })),
   })),
   quarrels: z.array(z.strictObject({

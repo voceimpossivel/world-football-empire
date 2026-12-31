@@ -1,14 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Call } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, navigate, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { dropInvite, inviteIn } from '../app/invite.ts';
 import { useMe } from '../app/me.tsx';
+import { autoHandle, useNickname, useShownName } from '../app/nickname.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
 import { Button, Check, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
-import { validHandle } from './account.tsx';
 import { LeaguePicker, LeagueTotal } from './leagues.tsx';
 
 /** Minutos reais de um dia do mundo; vazio, ele anda quando as pessoas mandam. */
@@ -29,21 +28,6 @@ function SizeSelect({ value, onChange, min = 2 }: { value: string; onChange: (v:
 
 /** Horas de espera por quem não responde; vazio, sempre. */
 const WAITS = ['1', '6', '24', '72', ''] as const;
-
-const autoHandle = (h: string): boolean => /^treinador-/i.test(h);
-
-/** Quem ainda tem o apelido automático escolhe um antes de aparecer para os amigos. */
-function useNickname() {
-  const { i18n: { t } } = useUi();
-  const { profile, reload } = useMe();
-  const [handle, setHandle] = useState('');
-  const needed = autoHandle(profile.handle);
-  return {
-    ready: !needed || validHandle(handle.trim()),
-    field: needed ? <Field label={t('worlds.yourName')} hint={t('worlds.yourNameHint')} value={handle} maxLength={24} autoComplete="off" onChange={(e) => setHandle(e.target.value)} /> : null,
-    save: async (call: Call): Promise<void> => { if (needed) { await call('updateMe', { body: { handle: handle.trim() } }); await reload(); } },
-  };
-}
 
 /** Aceita o código sozinho ou o link inteiro colado. */
 const codeFrom = (text: string): string => (/\/join\/[^/?#\s]+/.exec(text) ? inviteIn(/\/join\/[^/?#\s]+/.exec(text)![0]) : null) ?? text.replace(/\s/g, '');
@@ -134,6 +118,7 @@ function Settings({ w, reload }: { w: World; reload: () => Promise<void> }) {
 type Asking = { what: 'remove'; member: World['members'][number] } | { what: 'leave' | 'close' } | null;
 function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
+  const shown = useShownName();
   const { t } = i18n;
   const { reloadClubs } = useMe();
   const { busy, error, run, clear } = useAction();
@@ -155,10 +140,10 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
         <h3>{t('worlds.members', { n: w.members.length, max: w.maxMembers })}</h3>
         <ul className="world-members">{w.members.map((m) => (
           <li key={m.userId}>
-            <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong><span className="sr">{t(`presence.${m.status}`)}</span></span>
+            <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.you ? m.handle : shown(m.handle)}</strong><span className="sr">{t(`presence.${m.status}`)}</span></span>
             <span className="hint">{[m.you && t('worlds.you'), m.host && t('worlds.host'), m.readyUntil && w.dayMinutes === null && t('worlds.isReady'), m.absent && t('worlds.isAway')].filter(Boolean).join(' · ')}</span>
             <span>{m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : t('worlds.noClub')}</span>
-            {w.host && !m.you && <Button kind="quiet" aria-label={t('worlds.removeOne', { name: m.handle })} onClick={() => ask({ what: 'remove', member: m })}>{t('worlds.remove')}</Button>}
+            {w.host && !m.you && <Button kind="quiet" aria-label={t('worlds.removeOne', { name: shown(m.handle) })} onClick={() => ask({ what: 'remove', member: m })}>{t('worlds.remove')}</Button>}
           </li>
         ))}</ul>
         {w.host && <><h3>{t('worlds.inviteTitle')}</h3><Invite w={w} reload={reload} /></>}
@@ -170,7 +155,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
       </div>
       {asking && (
         <Confirm danger busy={busy} error={error} onClose={close} onConfirm={confirm}
-          title={asking.what === 'remove' ? t('worlds.removeOne', { name: asking.member.handle }) : t(asking.what === 'leave' ? 'worlds.leaveAsk' : 'worlds.closeAsk', { name: w.name })}
+          title={asking.what === 'remove' ? t('worlds.removeOne', { name: shown(asking.member.handle) }) : t(asking.what === 'leave' ? 'worlds.leaveAsk' : 'worlds.closeAsk', { name: w.name })}
           action={t(asking.what === 'remove' ? 'worlds.remove' : asking.what === 'leave' ? 'worlds.leave' : 'worlds.close')}>
           <p>{t(asking.what === 'remove' ? 'worlds.removeHint' : asking.what === 'close' ? 'worlds.closeHint' : w.host ? 'worlds.leaveHostHint' : 'worlds.leaveHint')}</p>
         </Confirm>

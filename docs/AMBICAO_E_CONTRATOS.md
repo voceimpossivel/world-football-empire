@@ -142,6 +142,13 @@ Não há número real confiável sobre queixas e brigas para comparar; o julgame
 
 ## Promessa de mais jogos e multa (31/12/2026)
 
-- A quem reclama de jogar pouco dá para prometer mais jogos: por 60 dias a falta deles pesa 30%; se ao fim continuar de fora, soma 18 à queixa por até 120 dias e ele passa um ano sem aceitar outra. Uma promessa por atleta a cada 180 dias.
+- A quem reclama de jogar pouco dá para prometer mais jogos, com meta: entrar em uma parte dos jogos dos próximos 60 dias (a que ele espera jogar menos 20 pontos, nunca menos de 30%, gravada na promessa, migração 0116). Jogo com ele lesionado não conta. Enquanto vale, a falta de jogos pesa 30%; se o prazo passar sem a meta, soma 18 à queixa por até 120 dias, mesmo que ele esperasse pouco, e ele passa um ano sem aceitar outra. Uma promessa por atleta a cada 180 dias.
 - Quem força a saída pode ser multado em 10% do salário do mês. Chance de baixar a cabeça por quatro semanas: 20% mais 60% vezes a paciência; senão, a queixa sobe (12, sumindo em 56 dias). Números em `UNREST.play`, `UNREST.fined` e `DISCIPLINE`; todos suposições.
 - Medido (`bench/unrest-lab.ts --press`, 16 clubes, um ano, apertando todo botão sem escalar quem recebeu a promessa): pedidos para sair sobem de 0,4 para 0,9 por clube. Só multando, 0,4 para 0,4. Nenhum botão resolve sozinho.
+- Acompanhamento: o vestiário mostra em quantos jogos ele entrou desde a promessa, quantos faltam da meta, se ainda dá tempo; a duas semanas do prazo o aviso aparece no Início.
+
+## O atleta satisfeito (31/12/2026)
+
+- Titular (espera jogar metade ou mais) que joga o que esperava, sem queixa, de 21 a 33 anos, contrato acabando neste ano ou no próximo e salário na faixa pode se oferecer para ficar: 5% a mais por até 2 temporadas a mais (`LOYAL`, migração 0117). Quem sonha com clube maior não se oferece. Aparece em "Querem ficar", não conta como cobrança, não ocupa o lugar de pedido do empresário, e recusar ou deixar passar não magoa. Sem contraproposta.
+- Liderança: satisfeito com perfil de líder (`LEADER.min` 0,6) faz as queixas dos outros crescerem 20% menos. O vestiário mostra até dois.
+- Medido (`bench/unrest-lab.ts --worlds=6 --people=8`, 48 clubes de pessoa, um ano), antes e depois, por clube: reclamaram 2,19 e 1,33; pedidos para sair 0,29 e 0,19; brigas entre atletas 0,52 e 0,46; treinos ruins 0,27 e 0,19; declarações 0,15 e 0,08; pedidos do empresário 1,29 e 1,25; ofertas para ficar 0 e 0,42. Com 16 clubes as brigas tinham subido (0,44 para 0,56): era amostra pequena. Números são suposições.

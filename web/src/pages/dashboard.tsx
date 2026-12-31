@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pledgeSays } from './dressing-room.tsx';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
@@ -10,6 +11,7 @@ import { useWorlds } from '../app/worlds.tsx';
 import { ClubName } from '../ui/club.tsx';
 import { Button, Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
+import { Legend, useZones } from '../ui/zones.tsx';
 import { Renew } from './contracts.tsx';
 import type { Fixture } from './fixtures.tsx';
 
@@ -71,19 +73,44 @@ export function MiniTable({ club }: { club: DashClub }) {
   const league = mainLeague(useCompetitions(club.id));
   return league ? <Slice editionId={league.edition.id} name={league.edition.competition.name} teamId={league.teamId} /> : null;
 }
+/** Em que faixa a equipe está hoje e a quantos pontos fica da de cima e da de baixo. Antes do primeiro jogo não há o que dizer. */
+function Race({ table, teamId, known, at }: { table: NonNullable<ReturnType<typeof tableOf>>; teamId: string } & ReturnType<typeof useZones>) {
+  const { i18n: { t } } = useUi();
+  const own = table.find((r) => r.team.teamId === teamId);
+  if (!own || own.position === null || !own.played || !known.length) return null;
+  const mine = at(own.position), here = own.position;
+  const bad = (z: (typeof known)[number]) => z.tone === 'down' || z.tone === 'risk';
+  const fixed = known.filter((z) => z.best === null && z.worst === null);
+  // A faixa boa mais próxima acima; a ruim mais próxima abaixo, só para quem está fora dela.
+  const above = fixed.filter((z) => !bad(z) && z.to < here).sort((a, b) => b.to - a.to)[0];
+  const below = mine.some(bad) ? undefined : fixed.filter((z) => bad(z) && z.from > here).sort((a, b) => a.from - b.from)[0];
+  const points = (position: number) => table.find((r) => r.position === position)?.points;
+  const up = above && points(above.to), down = below && points(below.from);
+  return (
+    <div className="race">
+      <p><strong>{mine.length ? t('race.in', { n: here, zone: mine.map((z) => z.name).join(', ') }) : t('race.out', { n: here })}</strong></p>
+      {above && up !== undefined && <p>{t('race.above', { n: up - own.points, at: above.to, zone: above.name })}</p>}
+      {below && down !== undefined && <p>{t('race.below', { n: own.points - down, at: below.from, zone: below.name })}</p>}
+    </div>
+  );
+}
 function Slice({ editionId, name, teamId }: { editionId: string; name: string; teamId: string }) {
   const { i18n: { t } } = useUi();
   const d = useQuery('getStandings', { params: { editionId } }, WORLD_REFRESH).data;
   const table = tableOf(d, teamId);
+  // Faixas da tabela única, ou da fase em cujo grupo a equipe está.
+  const { known, at } = useZones(d?.table ? d.zones : d?.stages?.find((s) => s.groups.includes(table!))?.zones);
   if (!table?.length) return null;
   return (
     <Panel title={name} aside={<Link to={href.edition(editionId)}>{t('dash.fullTable')}</Link>}>
       <TableWrap><table className="league mini">
         <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['played', 'points']} /></tr></thead>
         <tbody>{around(table, (r) => r.team.teamId === teamId, 5).map((r) => (
-          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.side(r.team)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
+          <tr key={r.team.teamId} className={r.team.teamId === teamId ? 'mine' : undefined} data-tone={at(r.position)[0]?.tone}><td className="num">{r.position ?? '–'}</td><th scope="row"><Link to={href.side(r.team)}><ClubName club={r.team} /></Link></th><td className="num">{r.played}</td><td className="num strong">{r.points}</td></tr>
         ))}</tbody>
       </table></TableWrap>
+      <Race table={table} teamId={teamId} known={known} at={at} />
+      <Legend zones={known} />
     </Panel>
   );
 }
@@ -122,13 +149,28 @@ export function LoanAsks({ club }: { club: DashClub }) {
 export function useRoomAsks(clubId: string): number {
   const d = useQuery('getDressingRoom', { params: { clubId } }, WORLD_REFRESH).data;
   if (!d || (!d.canManage && !d.canLead)) return 0;
-  return (d.canManage ? d.raises.filter((r) => r.answerUntil).length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;
+  return (d.canManage ? d.raises.filter((r) => r.answerUntil && r.reason !== 'loyal').length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;
 }
 
 /** O vestiário pede resposta com prazo, e o quadro fica no dia a dia do elenco: este aviso diz quantos são e leva até lá. */
 export function RoomAsks({ club }: { club: DashClub }) {
   const { i18n: { t } } = useUi(), n = useRoomAsks(club.id);
   return n ? <Notice kind="info"><p>{t('dash.room', { club: club.name, n })} <Link to={`${href.club(club.id, 'daily')}#vestiario`}>{t('dash.roomSee')}</Link></p></Notice> : null;
+}
+
+/** Promessa de mais jogos a duas semanas do prazo: como anda, e o caminho para escalar. */
+export function PledgeAsks({ club }: { club: DashClub }) {
+  const { i18n } = useUi(), { t } = i18n, d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d?.canLead) return null;
+  const near = d.players.filter((p) => p.pledge && Date.parse(p.pledge.until) - Date.parse(d.currentDay) <= 14 * 86_400_000);
+  return <>{near.map((p) => <Notice key={p.player.id} kind="info"><p>{t('dash.pledge', { player: p.player.name, day: i18n.day(p.pledge!.until) })} {t(pledgeSays(p.pledge!), { ...p.pledge!, miss: p.pledge!.need - p.pledge!.played })} <Link to={href.club(club.id, 'lineup')}>{t('dash.pledgeSee')}</Link></p></Notice>)}</>;
+}
+
+/** Boa notícia, sem cobrança: quem se ofereceu para ficar. Não entra no número do menu. */
+export function StayOffers({ club }: { club: DashClub }) {
+  const { i18n } = useUi(), { t } = i18n, d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  const who = d?.canManage ? d.raises.filter((r) => r.reason === 'loyal' && r.answerUntil).map((r) => r.player.name) : [];
+  return who.length ? <Notice kind="info"><p>{t('dash.stay', { names: i18n.names(who) })} <Link to={href.club(club.id, 'daily')}>{t('dash.staySee')}</Link></p></Notice> : null;
 }
 
 /** O mesmo número no menu. Quem lê a tela ouve o que ele conta. */
