@@ -64,7 +64,7 @@ function SectorList({ seats }: { seats: Home['sectors'] }) {
   return <dl className="facts">{SECTORS.map((k) => <div key={k}><dt>{i18n.t(`stadium.sector.${k}`)}</dt><dd>{i18n.number(seats[k])}</dd></div>)}</dl>;
 }
 
-type Offered = { costCents: string; yearCents: string; readyOn: string; closedSeats: number; closed: boolean; affordable: boolean };
+type Offered = { costCents: string; yearCents: string; gameCents: string; homeGames: number; readyOn: string; closedSeats: number; closed: boolean; affordable: boolean };
 /** O que se diz de qualquer obra antes de contratar. */
 /** Acima disto, dizer o número de anos não ajuda a decidir. */
 const PAYS_WITHIN = 40;
@@ -76,8 +76,8 @@ function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) 
   const until = o.closed ? t('stadium.work.shut', { day: i18n.day(o.readyOn) }) : o.closedSeats ? t('stadium.work.until', { day: i18n.day(o.readyOn), closed: i18n.number(o.closedSeats) }) : t('stadium.work.ready', { day: i18n.day(o.readyOn) });
   return (
     <>
-      <p>{until}</p>
-      {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents) }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
+      <p>{t('stadium.work.cost', { value: i18n.money(o.costCents) })} {until}</p>
+      {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents), game: i18n.money(o.gameCents), n: o.homeGames }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
       {kind !== 'drainage' && BigInt(o.yearCents) > 0n && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t('stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
     </>
   );

@@ -42,7 +42,7 @@ export const STADIUM = {
   sectorCost: { popular: 1000, standard: 3000, premium: 10_000, box: 40_000 } satisfies Record<Sector, number>,
   sectorMost: { popular: 600, premium: 250, box: 100 }, sectorChange: .4, sectorDays: 60, sectorSeatsPerDay: 100,
   /** Serviços: custo de um nível por lugar da casa, dias e parte da casa fechada. */
-  serviceCost: 600, smallServiceCost: 200, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
+  serviceCost: 600, smallServiceCost: 100, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
   /** Gramado e drenagem: uma parte fixa e outra por lugar da casa (campo de estádio grande é mais caro de fazer), em reais, e os dias sem jogo. Conferido com a imprensa: sintético de R$ 4 a 12 milhões, em cerca de dois meses. */
   pitch: { synthetic: { fixed: 3_000_000, seat: 80, days: 60 }, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
   /** Noites de show a mais em gramado sintético, que não morre debaixo do palco. */
@@ -86,7 +86,8 @@ export function attendanceAway(g: Gate, venueCapacity: number, d: Distance): num
 /** De 0 na casa pequena a 1 na grande. */
 const bigness = (capacity: number): number => Math.min(1, Math.max(0, (capacity - STADIUM.smallHouse) / (STADIUM.bigHouse - STADIUM.smallHouse)));
 export const seatCost = (capacity: number): number => Math.round(STADIUM.smallSeatCost + (STADIUM.seatCost - STADIUM.smallSeatCost) * bigness(capacity));
-const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity));
+/** O preço dos bares sobe devagar no começo: casa média ainda vende pouco por lugar. Raiz quadrada é exata em qualquer máquina. */
+const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity) * Math.sqrt(bigness(capacity)));
 export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
 /** O que custa e quanto demora ter mais lugares. */
 export const workPlan = (capacity: number, seats: number, market: number): WorkPlan => ({

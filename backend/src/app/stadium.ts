@@ -197,7 +197,7 @@ export const quoteSectors = (db: Db, userId: string, clubId: string, want: Perce
 /** O que o clube pode gastar em obra hoje; nada durante um acordo de dívida. */
 const purse = async (tx: Tx, clubId: string): Promise<bigint> => ((await recoveries(tx, [clubId], { open: true })).length ? -1n : balance(tx, clubId, 'cash'));
 const offerOf = (p: Evolution, me: ClubEconomy, games: number, day: string, money: bigint) => ({
-  closedSeats: p.closedSeats, closed: p.closed, readyOn: shift(day, p.days), costCents: String(p.costCents), yearCents: String(Math.round(evolutionReturn(me, p, games) / 1000) * 100_000), affordable: money >= p.costCents,
+  closedSeats: p.closedSeats, closed: p.closed, readyOn: shift(day, p.days), costCents: String(p.costCents), yearCents: String(Math.round(evolutionReturn(me, p, games) / 1000) * 100_000), gameCents: String(Math.round(evolutionReturn(me, p, games) / games / 100) * 10_000), homeGames: games, affordable: money >= p.costCents,
 });
 
 /** Contrata a obra, paga hoje. Uma por vez em cada estádio, só na casa própria. Repetir no mesmo dia não cobra de novo. */

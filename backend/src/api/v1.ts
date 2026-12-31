@@ -234,7 +234,8 @@ const shape = z.strictObject({
 }).nullable();
 const ground = { id, name: z.string(), city: z.string().nullable(), capacity: z.int().positive() };
 const seatsIn = z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() });
-const offer = { closedSeats: z.int(), closed: z.boolean(), readyOn: day, costCents: cents, yearCents: cents, affordable: z.boolean() };
+// gameCents: o ganho do ano dividido pelos jogos em casa (homeGames).
+const offer = { closedSeats: z.int(), closed: z.boolean(), readyOn: day, costCents: cents, yearCents: cents, gameCents: cents, homeGames: z.int(), affordable: z.boolean() };
 const evolution = z.strictObject({ ...offer, surface: z.enum(['grass', 'synthetic']).nullable(), level: z.int().nullable() });
 /** Por cento dos lugares; o resto são cadeiras comuns. */
 const percents = { popular: z.int().min(0).max(60), premium: z.int().min(0).max(25), box: z.int().min(0).max(10) };
@@ -257,7 +258,7 @@ export const ClubStadium = z.strictObject({
   work: z.strictObject({ kind: z.enum(WORKS), surface: z.enum(['grass', 'synthetic']).nullable(), level: z.int().nullable(), closed: z.boolean(), seats: z.int(), closedSeats: z.int(), startedOn: day, readyOn: day }).nullable(),
   inside: z.strictObject({
     // Obras que o clube pode fazer hoje. yearCents: quanto um ano comum rende a mais, já com a manutenção nova; é estimativa, e negativo quando a torcida não enche os lugares novos.
-    works: z.array(z.strictObject({ seats: z.int(), closedSeats: z.int(), readyOn: day, costCents: cents, yearCents: cents, affordable: z.boolean() })),
+    works: z.array(z.strictObject({ seats: z.int(), closedSeats: z.int(), readyOn: day, costCents: cents, yearCents: cents, gameCents: cents, homeGames: z.int(), affordable: z.boolean() })),
     // Outras evoluções; nulo: não há o que melhorar, ou o clube não pode agora. sectors: pode pedir preço de outra divisão dos lugares. drainageFloodPercent: a chance depois da próxima drenagem.
     evolve: z.strictObject({ sectors: z.boolean(), services: evolution.nullable(), drainage: evolution.nullable(), pitch: evolution.nullable(), drainageFloodPercent: z.number().nullable() }),
     nightsPerYear: z.int(), year: z.strictObject({ showsCents: cents, rentalCents: cents, rentCents: cents }),
