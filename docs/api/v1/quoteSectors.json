@@ -72,6 +72,15 @@
                 "type": "string",
                 "pattern": "^(0|-?[1-9][0-9]*)$"
               },
+              "gameCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "homeGames": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               "affordable": {
                 "type": "boolean"
               },
@@ -119,6 +128,8 @@
               "readyOn",
               "costCents",
               "yearCents",
+              "gameCents",
+              "homeGames",
               "affordable",
               "capacity",
               "seats"

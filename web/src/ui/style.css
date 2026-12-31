@@ -188,7 +188,7 @@ td.end { text-align: right; padding-right: 0; }
 .clubs a span span { color: var(--side-soft); }
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 6; }
 .toast p { background: var(--ink); color: var(--ground); padding: .75rem 1.125rem; border-radius: var(--radius); font-weight: 620; animation: rise .18s ease-out; }
-@keyframes rise { from { transform: translateY(.5rem); opacity: 0; } }
+@keyframes rise { from { transform: translateY(.5rem); } }
 
 dialog { width: min(34rem, calc(100vw - 2rem)); border: max(1px, var(--border)) solid var(--control); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 0; }
 dialog::backdrop { background: rgb(4 18 12 / .6); }
@@ -849,14 +849,18 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 /* Tempo do mundo e quem está nele: um bloco por mundo. */
 .time-block { margin-bottom: 1rem; } .time-block .world-bar { margin-bottom: 0; }
 .time-clock { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--control); border-radius: var(--radius); }
-.world-kind { font-size: .8125rem; font-weight: 640; text-transform: uppercase; letter-spacing: .06em; }
+.world-kind { display: inline-flex; align-items: center; justify-self: start; gap: .5rem; padding: .375rem .75rem; border-radius: 999px; font-size: 1rem; font-weight: 760; text-transform: uppercase; letter-spacing: .04em; border: 2px solid var(--control); }
+.world-kind[data-kind='friends'] { background: var(--on); border-color: var(--on); color: #05130b; } .world-kind[data-kind='solo'] { background: var(--cta); border-color: var(--cta); color: var(--on-cta); }
 .stage-empty .btn.big { min-height: 3.5rem; font-size: 1.125rem; flex: 1 1 100%; justify-content: center; }
 .elsewhere > summary { display: list-item; padding: .625rem 0; cursor: pointer; }
 .who { padding: .5rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .who summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; } .who ul { display: grid; }
-.who li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; min-height: 2.75rem; border-top: 1px solid var(--line); white-space: nowrap; }
-.who li > .game { flex-basis: 100%; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; white-space: normal; overflow: visible; padding-block: .25rem; }
-.who li > * { overflow: hidden; text-overflow: ellipsis; } .who li > :last-child { margin-inline-start: auto; font-size: .8125rem; }
+.who ul { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; margin-bottom: .5rem; }
+.who li { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; min-width: 0; padding: .625rem; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); }
+.who li[data-wait] { border-color: var(--busy); border-width: 2px; } .who li > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.who .avatar { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--control); color: var(--surface); font-weight: 760; text-transform: uppercase; }
+.who .presence { white-space: nowrap; } .who li > :last-child { font-size: .8125rem; }
+.who li > .game { align-self: stretch; display: flex; flex-direction: column; gap: .375rem; }
 @media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
 .club-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0 1.5rem; }
 .club-roster li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
