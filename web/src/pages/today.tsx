@@ -15,8 +15,9 @@ import { DoneDeals, PendingOffers } from './transfers.tsx';
 const SAD = -.15;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
-function Task({ to, icon, title, hint, urgent }: { to: string; icon: IconName; title: string; hint: string; urgent?: boolean }) {
-  return <li data-urgent={urgent || undefined}><Link to={to}><Icon name={icon} /><span><strong>{title}</strong><span className="hint">{hint}</span></span></Link></li>;
+/** `step`: a tarefa que também é um dos primeiros passos; com o quadro na tela, ela não se repete aqui. */
+function Task({ to, icon, title, hint, urgent, step }: { to: string; icon: IconName; title: string; hint: string; urgent?: boolean; step?: boolean }) {
+  return <li data-urgent={urgent || undefined} data-first={step || undefined}><Link to={to}><Icon name={icon} /><span><strong>{title}</strong><span className="hint">{hint}</span></span></Link></li>;
 }
 
 function MatchTask({ club, teamId, next }: { club: MyClub; teamId: string; next: Fixture }) {
@@ -31,7 +32,7 @@ function MatchTask({ club, teamId, next }: { club: MyClub; teamId: string; next:
   const { closeAt, day } = d.deadline ?? {};
   const until = closeAt && day === next.day && Date.parse(closeAt) > now ? t('today.lineupUntil', { at: i18n.at(closeAt, now), left: i18n.left(closeAt, now) }) : '';
   const hint = out ? t('today.lineupOut', { n: out }) : t(staff ? 'today.lineupStaff' : 'today.lineupReady');
-  return <Task to={href.club(club.id, 'lineup')} icon="lineup" urgent={out > 0 || days <= 0} title={title} hint={until ? `${hint} ${until}` : hint} />;
+  return <Task to={href.club(club.id, 'lineup')} icon="lineup" urgent={out > 0 || days <= 0} step={staff && !out && !until} title={title} hint={until ? `${hint} ${until}` : hint} />;
 }
 
 function SquadTasks({ club, teamId }: { club: MyClub; teamId: string }) {
@@ -40,7 +41,7 @@ function SquadTasks({ club, teamId }: { club: MyClub; teamId: string }) {
   const hurt = life?.players.filter(risky).length ?? 0, sad = life?.players.filter((p) => p.morale !== null && p.morale < SAD).length ?? 0;
   return (
     <>
-      {plan?.canEdit && plan.next.source === 'default' && <Task to={href.club(club.id, 'training')} icon="training" title={t('today.training')} hint={t('today.trainingHint')} />}
+      {plan?.canEdit && plan.next.source === 'default' && <Task to={href.club(club.id, 'training')} icon="training" step title={t('today.training')} hint={t('today.trainingHint')} />}
       {hurt > 0 && <Task to={href.club(club.id, 'daily')} icon="alert" urgent title={t('today.risk', { n: hurt })} hint={t('today.riskHint')} />}
       {sad > 0 && <Task to={href.club(club.id, 'daily')} icon="daily" title={t('today.sad', { n: sad })} hint={t('today.sadHint')} />}
     </>
@@ -100,7 +101,7 @@ function Cycle({ club }: { club: MyClub }) {
 function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: string; onHide: () => void; children: ReactNode }) {
   const world = useWorlds().data?.worlds.find((w) => w.universeId === club.universeId);
   // O jeito de chegar ao dia do jogo depende do mundo: à mão no solo e entre amigos, pelo relógio no online.
-  const playHint = `first.playHint.${world?.mode ?? 'online'}` as const;
+  const playHint = `first.playHint.${world?.matchToday ? 'today' : world?.mode ?? 'online'}` as const;
   const { i18n: { t } } = useUi();
   // O dia em que a pessoa chegou: partida jogada antes disso não é dela.
   const [since] = useState(() => {

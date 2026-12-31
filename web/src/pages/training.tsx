@@ -47,7 +47,7 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
         {data.canEdit && <div className="presets">{PRESETS.map(([key, n]) => <button key={key} type="button" className="btn" aria-pressed={intensity === n} onClick={() => touch({ ...touched, intensity: n })}>{t(`training.preset.${key}`, { n })}</button>)}</div>}
         <p className="change" data-band={band(intensity)}>{t(`training.band.${band(intensity)}`)}</p>
         <Failure error={error} />
-        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty}>{t('app.save')}</Button></div>}
+        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty && next.source === 'plan'}>{t('app.save')}</Button></div>}
       </form>
     </Panel>
   );

@@ -101,6 +101,7 @@ export const en: Messages = {
   'first.training': 'Pick the training',
   'first.trainingHint': 'Set focus and intensity and save.',
   'first.play': 'Play your first match',
+  'first.playHint.today': 'The match is today: tap Play today\'s match at the top.',
   'first.playHint.solo': 'At the top, tap Go to the next match and, on the day, Play today\'s match.',
   'first.playHint.shared': 'At the top, tap Go to the next match: time moves once your friends ask too.',
   'first.playHint.online': 'In this online world you cannot move time forward: open the match on match day, or play solo.',

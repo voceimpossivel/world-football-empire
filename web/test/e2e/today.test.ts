@@ -21,14 +21,17 @@ test('Início: o que fazer agora a um toque, e os primeiros passos de quem assum
   await page.goto(s.origin);
   await guide.locator('li[data-done]').getByRole('link', { name: 'Veja o seu elenco' }).waitFor();
   const todo = page.locator('.todo');
-  await todo.getByRole('link', { name: /contra .+A comissão escolhe o time/ }).waitFor();
-  await todo.getByRole('link', { name: /treino da próxima semana/ }).waitFor();
+  // Com os passos na tela, escalação e treino não se repetem na lista de baixo.
+  await page.getByRole('heading', { name: 'O que fazer agora' }).waitFor();
+  assert.equal(await todo.getByRole('link', { name: /contra .+A comissão escolhe o time|treino da próxima semana/ }).count(), 0);
   const looks = await audit(page, 'início 390');
   await guide.getByRole('button', { name: 'Esconder os passos' }).click();
   await guide.waitFor({ state: 'detached' });
   await page.reload();
   await todo.waitFor();
   assert.equal(await page.getByRole('heading', { name: 'Primeiros passos' }).count(), 0, 'os passos escondidos não voltam sozinhos');
+  await todo.getByRole('link', { name: /contra .+A comissão escolhe o time/ }).waitFor();
+  await todo.getByRole('link', { name: /treino da próxima semana/ }).waitFor();
   await page.getByRole('button', { name: 'Como se joga' }).click();
   await page.getByRole('heading', { name: 'Como se joga' }).waitFor();
   await todo.getByRole('link', { name: /contra / }).click();

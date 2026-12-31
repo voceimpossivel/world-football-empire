@@ -101,6 +101,7 @@ export const es: Messages = {
   'first.training': 'Elige el entrenamiento',
   'first.trainingHint': 'Define enfoque e intensidad y guarda.',
   'first.play': 'Juega tu primer partido',
+  'first.playHint.today': 'El partido es hoy: toca Jugar el partido de hoy, arriba.',
   'first.playHint.solo': 'Arriba, toca Ir al próximo partido y, ese día, Jugar el partido de hoy.',
   'first.playHint.shared': 'Arriba, toca Ir al próximo partido: el tiempo avanza cuando tus amigos también lo piden.',
   'first.playHint.online': 'En este mundo en línea no puedes adelantar el tiempo: abre el partido ese día, o juega solo.',

@@ -100,6 +100,7 @@ export const ptBR = {
   'first.training': 'Escolha o treino',
   'first.trainingHint': 'Defina foco e intensidade e salve.',
   'first.play': 'Jogue a primeira partida',
+  'first.playHint.today': 'O jogo é hoje: toque em Jogar a partida de hoje, no alto.',
   'first.playHint.solo': 'No alto, toque em Ir até o próximo jogo e, no dia, em Jogar a partida de hoje.',
   'first.playHint.shared': 'No alto, toque em Ir até o próximo jogo: o tempo anda quando os amigos também pedem.',
   'first.playHint.online': 'Neste mundo online você não adianta o tempo: abra a partida no dia do jogo, ou jogue solo.',
