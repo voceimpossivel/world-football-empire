@@ -3117,6 +3117,17 @@ export const ptBR = {
   'sale.listed': 'À venda.',
   'sale.days': 'À venda há {n} dias.',
   'sale.since': 'À venda desde {day}.',
+  'compare.with': 'Comparar com…',
+  'compare.withOf': 'Comparar com… ({name})',
+  'compare.search': 'Buscar no mercado pelo nome',
+  'compare.market': 'Do mercado',
+  'compare.mine': 'Do meu clube',
+  'compare.free': 'sem clube',
+  'compare.may': 'Pode chegar',
+  'compare.about': 'cerca de {value}',
+  'compare.better': '(melhor)',
+  'compare.key': '▲ marca quem é melhor na linha. Faixas que se cruzam não têm vencedor.',
+  'compare.outside': 'De fora do clube só se vê o que os observadores estimam: atributos, condição e contrato ficam sem dado, e salário e valor são referências.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -14,6 +14,7 @@ import { Development } from './development.tsx';
 import { Numbers, RealCareer } from './career.tsx';
 import { Manage, Quick } from './manage.tsx';
 import { OwnLoan } from './loans.tsx';
+import { CompareWith } from '../ui/compare.tsx';
 import { PlayerPhoto } from '../ui/photo.tsx';
 import { Stats } from './stats.tsx';
 import { ProposeFor } from './transfers.tsx';
@@ -85,6 +86,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
             <dl className="facts bio">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
+          {!p.retired && <div className="actions"><CompareWith playerId={p.id} name={p.name} universeId={p.universeId} /></div>}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
           <Stats playerId={p.id} keeper={p.position === 'GK'} />
