@@ -11,6 +11,7 @@ import { start } from './api-support.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 import { freshDb } from './support.ts';
 import { seasonResumesOn } from '../src/app/world/season-over.ts';
+import { seasonSummaryOf } from '../src/app/world/season-summary.ts';
 
 const CODES = Object.keys(PARAMS) as Code[];
 
@@ -70,6 +71,12 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
     await inTx(db, (tx) => savePreferred(tx, { teamId: team, universeId: u, version, playerIds, orders: { formation: null, line: null, width: null, intensity: null }, userId: s.users[0]! }));
   }
   await runTo(db, u, '2028-02-01');
+  // No resumo da temporada, o artilheiro e o garçom são os que mais marcaram e serviram pelo clube.
+  const { rows: [mine] } = await db.query<{ club: string; goals: number }>(
+    `SELECT t.club_id club, (SELECT max(n) FROM (SELECT sum(x.goals)::int n FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN matches.player_stats x ON x.match_id = m.id AND x.side = CASE WHEN f.home_team_id = t.id THEN 0 ELSE 1 END
+       WHERE t.id IN (f.home_team_id, f.away_team_id) AND f.world_day < '2028-01-01' AND f.edition_id IS NOT NULL GROUP BY x.player_id) y) goals FROM clubs.team t WHERE t.id = $1`, [team]);
+  const summary = await inTx(db, (tx) => seasonSummaryOf(tx, u, mine!.club, '2028-02-01', '2027', false));
+  assert.equal(summary.topScorer!.total, mine!.goals);
 
   const news = (await db.query<Row>(`SELECT id, world_day::text "day", code, importance, club_id club, other_club_id other, player_id player, edition_id edition, match_id match, params FROM press.news WHERE universe_id = $1 ORDER BY id`, [u])).rows;
   const of = (...c: Code[]) => news.filter((n) => c.includes(n.code));
