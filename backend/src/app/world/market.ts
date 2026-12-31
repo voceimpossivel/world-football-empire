@@ -153,12 +153,15 @@ export async function wageCeiling(tx: Tx, universeId: string, day: string): Prom
  * qualquer salário. Em acordo de dívida vale só o que as contas sustentam.
  * Na temporada em que caiu de divisão, o teto é o que o clube sustenta com a receita nova; quem já gasta mais mantém a folha, sem aumentar.
  */
-export async function payrollCeiling(tx: Tx, clubId: string): Promise<bigint> {
+export const payrollCeiling = async (tx: Tx, clubId: string): Promise<bigint> => (await payrollLimit(tx, clubId)).limit;
+
+/** O teto e, quando a queda de divisão o baixou, quanto ele seria sem ela: é o que a tela precisa para explicar. */
+export async function payrollLimit(tx: Tx, clubId: string): Promise<{ limit: bigint; beforeRelegation: bigint | null }> {
   const h = (await financialHealth(tx, [clubId])).get(clubId)!, typical = h.projectedRevenueCents * BigInt(MARKET.humanPayrollPct) / 1200n;
   const usual = h.recovery || h.suggestedPayrollCents > typical ? h.suggestedPayrollCents : typical;
-  if (h.recovery || !await relegated(tx, clubId)) return usual;
   const held = h.payrollCents > h.suggestedPayrollCents ? h.payrollCents : h.suggestedPayrollCents;
-  return held < usual ? held : usual;
+  if (h.recovery || held >= usual || !await relegated(tx, clubId)) return { limit: usual, beforeRelegation: null };
+  return { limit: held, beforeRelegation: usual };
 }
 
 /** A liga nacional do profissional nesta temporada é de divisão mais baixa que a da anterior. Estadual não conta. */
