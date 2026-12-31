@@ -54,6 +54,12 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
   'Campeonato Amapaense': () => ({ liga: state2027('01-24', '01-31', '02-07', '02-14', '02-21', '02-28', '03-07'), semifinal: [M14, '2027-03-20'], final: ['2027-03-27'] }),
   'Campeonato Amazonense': () => ({ liga: state2027('01-10', '01-17', '01-20', '01-24', '01-31', '02-07', '02-14'), quartas: [F21, F28], semifinal: [M7, M10], final: [M14] }),
   'Campeonato Acreano': () => ({ liga: state2027('01-10', '01-17', '01-24', '01-31', '02-14', '02-21', '02-27'), semifinal: ['2027-03-06', '2027-03-13'], final: ['2027-03-22'] }),
+  'Campeonato Piauiense': () => ({ liga: state2027('01-10', '01-17', '01-24', '01-31', '02-14', '02-21', '02-28'), semifinal: ['2027-03-06', M10], final: [M14, '2027-03-20'] }),
+  'Campeonato Tocantinense': () => ({ liga: state2027('01-17', '01-24', '01-31', '02-07', '02-14', '02-21', '02-28'), semifinal: [M7, M10], final: [M14, '2027-03-21'] }),
+  'Campeonato Brasiliense': () => ({ liga: state2027('01-10', '01-13', '01-17', '01-20', '01-24', '01-31', '02-14', '02-21', '02-28'), semifinal: ['2027-03-06', '2027-03-13'], final: ['2027-03-20'] }),
+  'Campeonato Mato-Grossense': () => ({ liga: state2027('01-10', '01-13', '01-17', '01-20', '01-24', '01-31', '02-07', '02-14', '02-17'), quartas: [F21], semifinal: [F28, M3], final: [M7, M14] }),
+  'Campeonato Roraimense': () => ({ liga: state2027('01-17', '01-24', '01-31', '02-07', '02-14', '02-17', '02-21'), semifinal: [F28], final: ['2027-03-06'] }),
+  'Campeonato Rondoniense': () => ({ grupos: state2027('01-17', '01-24', '01-31', '02-07', '02-14', '02-21'), quartas: [F28], semifinal: [M7, M14], final: ['2027-03-21', '2027-03-28'] }),
   'Campeonato Sergipano': () => ({ grupos: [...SIX.slice(0, 5), ...state2027('01-31', '02-07', '02-14', '02-17', '02-21')], quartas: [F28], semifinal: [M3, M7], final: [M14, '2027-03-21'] }),
 };
 
