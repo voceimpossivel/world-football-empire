@@ -38,7 +38,7 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   await reader.route('**/v1/clubs/*/loan-market', async (r) => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ response: res, json: { ...body, athletes: body.athletes.map((x: object) => ({ ...x, wageCentsMonth: '2000000', theyPayCents: '6000050', wePayCentsMonth: '1500000' })) } }); });
   await reader.goto(`${s.origin}/club/${club}/transfers`);
   await visible(reader, 'Pegar emprestado');
-  await visible(reader, /O dono paga 60\.000,50 hoje, de uma vez\. No fim, custa 15\.000 por mês\./);
+  await visible(reader, /O dono ajuda com 60\.00[01], pagos de uma vez hoje\. Com a ajuda, sai por 15\.000 por mês\./);
   assert.equal(await reader.getByRole('button', { name: /^Pegar emprestado/ }).count(), 0, 'quem só lê não pega');
   looks.push(...await audit(reader, 'pegar 320'));
   assert.deepEqual(looks, []);

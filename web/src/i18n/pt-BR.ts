@@ -2373,7 +2373,7 @@ export const ptBR = {
   'borrow.hint': 'Titulares para o seu time que outros clubes emprestariam até {to}. Depois disso, voltam.',
   'borrow.none': 'Ninguém para emprestar hoje',
   'borrow.noneHint': 'Só clubes de reputação igual ou maior que a do seu emprestam a ele.',
-  'borrow.theyPay': 'O dono paga {value} hoje, de uma vez. No fim, custa {net} por mês.',
+  'borrow.theyPay': 'O dono ajuda com {value}, pagos de uma vez hoje. Com a ajuda, sai por {net} por mês.',
   'borrow.position': 'Posição',
   'borrow.price': 'Salário por mês',
   'borrow.wage': 'Seu clube paga o salário de {value} por mês.',

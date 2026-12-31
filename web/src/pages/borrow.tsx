@@ -19,16 +19,18 @@ type Asked = Market['asked'][number];
 const PAGE = 6;
 
 /** Do caixa sai o salário inteiro, todo mês; a parte do dono entra de uma vez, no dia do acordo. */
-function useTerms(): (x: Guest) => string | null {
+/** Na ficha, sem centavos; na confirmação, o valor exato. */
+function useTerms(): (x: Guest, exact?: boolean) => string | null {
   const { i18n } = useUi();
-  return (x) => (x.theyPayCents === '0' ? null : i18n.t('borrow.theyPay', { value: i18n.price(x.theyPayCents), net: i18n.price(x.wePayCentsMonth) }));
+  const show = (exact: boolean) => (exact ? i18n.price : i18n.money);
+  return (x, exact = false) => (x.theyPayCents === '0' ? null : i18n.t('borrow.theyPay', { value: show(exact)(x.theyPayCents), net: show(exact)(x.wePayCentsMonth) }));
 }
 
 /** O dono é outra pessoa: aqui só sai o pedido, e nada muda até ela aceitar. */
 function Ask({ clubId, x, reload, onClose }: { clubId: string; x: Guest; reload: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const terms = useTerms()(x), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
+  const terms = useTerms()(x, true), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
   const confirm = async () => {
     let until = '';
     const ok = await run(async (call) => {
@@ -69,7 +71,7 @@ function Sent({ asked }: { asked: Asked[] }) {
 function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Guest; d: Market; reload: () => Promise<unknown>; onDone: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const terms = useTerms()(x), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
+  const terms = useTerms()(x, true), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
   const confirm = async () => {
     const ok = await run(async (call) => {
       // Oferta que mudou ou acabou: relê a lista por trás do diálogo, e o motivo fica à vista.

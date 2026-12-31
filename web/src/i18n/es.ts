@@ -2374,7 +2374,7 @@ export const es: Messages = {
   'borrow.hint': 'Titulares para tu equipo que otros clubes cederían hasta el {to}. Después vuelven.',
   'borrow.none': 'Nadie para pedir cedido hoy',
   'borrow.noneHint': 'Solo ceden jugadores los clubes de reputación igual o mayor que la del tuyo.',
-  'borrow.theyPay': 'El dueño paga {value} hoy, de una vez. Al final cuesta {net} al mes.',
+  'borrow.theyPay': 'El dueño ayuda con {value}, pagados hoy de una vez. Con la ayuda, te cuesta {net} al mes.',
   'borrow.position': 'Posición',
   'borrow.price': 'Salario al mes',
   'borrow.wage': 'Tu club paga el salario de {value} al mes.',
