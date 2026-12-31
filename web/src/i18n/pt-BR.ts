@@ -1774,6 +1774,14 @@ export const ptBR = {
   'day.scorers': 'Gols: {names}.',
   'day.back': 'voltou de lesão.',
   'day.rested': 'Descanso encerrado, voltam ao treino: {names}.',
+  'day.assistant.title': 'Auxiliar cuida de descanso e carga',
+  'day.assistant.on': 'ligado',
+  'day.assistant.off': 'desligado',
+  'day.assistant.enable': 'Ligar',
+  'day.assistant.disable': 'Desligar',
+  'day.assistant.rest': 'O auxiliar deu descanso a {names}.',
+  'day.assistant.light': 'O auxiliar pôs em treino leve: {names}.',
+  'day.assistant.back': 'O auxiliar devolveu ao treino normal: {names}.',
   'day.quiet': 'Nada no treino, no físico ou no ânimo pede decisão hoje.',
   'day.group.tired': 'Cansaram: {n}, de {before} para cerca de {now}.',
   'day.group.rested': 'Recuperaram: {n}, cerca de {points} pontos de condição.',
@@ -3077,6 +3085,9 @@ export const ptBR = {
   'depth.missing': 'Falta titular da posição em: {positions}.',
   'depth.noBackup': 'Sem reserva da posição: {positions}.',
   'depth.cover': 'Quebra o galho: {names}',
+  'training.assistant': 'Auxiliar',
+  'training.assistantHint': 'Ligado, a cada dia ele dá descanso a quem está abaixo de 75% de condição, põe em treino leve quem está abaixo de 85% ou em risco alto de lesão, e devolve quem se recuperou. Não mexe no que você escolher para um atleta. Desligar desfaz o que ele decidiu.',
+  'training.assistantWhere': 'O que ele fez aparece no Início, em "Desde ontem no elenco".',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

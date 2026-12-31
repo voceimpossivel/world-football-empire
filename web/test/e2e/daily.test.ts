@@ -83,6 +83,12 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   assert.equal(await s.one("UPDATE academy.athlete_plan SET load = 'rest' WHERE player_id = $1 RETURNING load v", [id]), 'rest');
   await page.goto(`${s.origin}/club/${club}/training`);
   await page.getByText('O que o treino mudou').waitFor();
+  // O auxiliar se liga e desliga no Treino, com o que ele faz escrito ali.
+  await page.getByRole('button', { name: 'Ligar', exact: true }).click();
+  await page.getByRole('button', { name: 'Desligar', exact: true }).waitFor();
+  if (process.env['WFE_SHOTS']) { await page.getByRole('heading', { name: 'Auxiliar', exact: true }).evaluate((e) => e.scrollIntoView()); await page.waitForTimeout(600); await page.screenshot({ path: `${process.env['WFE_SHOTS']}/auxiliar.png` }); }
+  await page.getByRole('button', { name: 'Desligar', exact: true }).click();
+  await page.getByRole('button', { name: 'Ligar', exact: true }).waitFor();
   // Quem ficou em descanso aparece pelo nome e volta ao treino num toque: o descanso não vence sozinho.
   await page.getByRole('button', { name: /^Devolver ao treino/ }).click();
   await page.getByText(/^De volta ao treino:/).waitFor();

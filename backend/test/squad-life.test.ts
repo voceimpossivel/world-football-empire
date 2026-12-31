@@ -6,7 +6,7 @@ import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { getProfile } from '../src/modules/identity/contract.ts';
-import { holdMeeting, putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
+import { holdMeeting, putAssistant, putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { dayReport } from '../src/app/day-report.ts';
 import { trainingResults } from '../src/app/training-results.ts';
 import { DayReport, TrainingResults, SquadLife, TalkResult } from '../src/api/v1.ts';
@@ -287,4 +287,27 @@ test('cada um espera minutos pelo lugar na posição: há duas vagas de zagueiro
   assert.deepEqual(at('eleven'), ['1', '3', '4', '7', '8', '9', '10', '11', '12', '14', '15']);
   assert.deepEqual([p.get('5'), p.get('2'), p.get('22'), at('second').length], ['second', 'out', 'out', 7], 'o terceiro zagueiro disputa, o goleiro reserva não reveza');
   assert.ok([...placesOf(squad.slice(0, 9)).values()].every((x) => x === 'eleven'), 'sem onze atletas, todos jogam');
+});
+
+test('auxiliar: ligado, dá descanso ao exausto e alivia o cansado, respeita a escolha da pessoa e desfaz ao desligar', async (t) => {
+  const { db, user, rival, team, universe } = await manager(t);
+  const life = async () => SquadLife.parse(await squadLife(db, user, team));
+  const [spent, tired, chosen] = (await life()).players.filter((p) => !p.injured).map((p) => p.playerId) as [string, string, string];
+  await assert.rejects(putAssistant(db, rival, team, { on: true }), code('forbidden'));
+  assert.equal(SquadLife.parse(await putAssistant(db, user, team, { on: true })).assistant, true);
+  await putAthleteTraining(db, user, team, chosen, { load: 'extra', focus: null });
+  const set = (id: string, fatigue: number) => db.query('UPDATE academy.condition SET fatigue = $2 WHERE player_id = $1', [id, fatigue]);
+  await set(spent, 10000); await set(tired, 3400); await set(chosen, 10000);
+  const d = (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [universe])).rows[0]!.d;
+  await runTo(db, universe, new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10));
+  const load = async (id: string) => (await life()).players.find((p) => p.playerId === id)!.training.today.load;
+  const report = DayReport.parse(await dayReport(db, user, team));
+  assert.equal(report.assistant.on, true);
+  assert.equal(await load(chosen), 'extra');
+  assert.ok(report.assistant.rest.some((p) => p.playerId === spent), JSON.stringify(report.assistant));
+  assert.ok([...report.assistant.rest, ...report.assistant.light].some((p) => p.playerId === tired), JSON.stringify(report.assistant));
+  assert.equal(await load(spent), 'rest');
+  await putAssistant(db, user, team, { on: false });
+  assert.equal((await life()).players.find((p) => p.playerId === spent)!.training.tomorrow.load, 'auto');
+  assert.equal((await life()).players.find((p) => p.playerId === chosen)!.training.tomorrow.load, 'extra');
 });

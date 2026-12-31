@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useAction, useQuery } from '../app/data.ts';
+import { useAction, useQuery, refreshAll } from '../app/data.ts';
 import { mainLeague } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
@@ -76,6 +76,8 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
       {d.match && <p><strong>{t(d.match.goalsFor > d.match.goalsAgainst ? 'day.won' : d.match.goalsFor < d.match.goalsAgainst ? 'day.lost' : 'day.drew', { opponent: d.match.opponent, score: `${d.match.goalsFor}–${d.match.goalsAgainst}` })}</strong>{scorers.length > 0 && ` ${t('day.scorers', { names: i18n.names(scorers) })}`}</p>}
       {group.map((line) => <p key={line}>{line}</p>)}
       {d.rested.length > 0 && <p>{t('day.rested', { names: names(d.rested.map((p) => p.name)) })}</p>}
+      {(['rest', 'light', 'back'] as const).map((k) => d.assistant[k].length > 0 && <p key={k}>{t(`day.assistant.${k}`, { names: names(d.assistant[k].map((p) => p.name)) })}</p>)}
+      <Assistant teamId={teamId} on={d.assistant.on} />
       <Meeting teamId={teamId} />
       {alerts.length > 0 ? <ul className="day-news">{alerts}</ul> : <p className="hint quiet">{t('day.quiet')}</p>}
     </Panel>
@@ -83,6 +85,26 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
 }
 
 /** A resposta à queda de ânimo do grupo: só aparece com a equipe em baixa, ou no dia em que a reunião aconteceu. */
+/** Entrega a rotina ao auxiliar, ou a toma de volta. */
+export function Assistant({ teamId, on }: { teamId: string; on: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const life = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH);
+  const report = useQuery('getDayReport', { params: { teamId } }, WORLD_REFRESH);
+  const { busy, error, run } = useAction();
+  if (!life.data?.canTrain) return null;
+  const flip = () => void run(async (call) => {
+    try { await call('putAssistant', { params: { teamId }, body: { on: !on } }); } finally { await Promise.all([life.reload(), report.reload()]); refreshAll(); }
+  });
+  return (
+    <div className="actions">
+      <Failure error={error} />
+      <span>{t('day.assistant.title')}: <strong>{t(on ? 'day.assistant.on' : 'day.assistant.off')}</strong></span>
+      <Button disabled={busy} onClick={flip}>{t(on ? 'day.assistant.disable' : 'day.assistant.enable')}</Button>
+    </div>
+  );
+}
+
 function Meeting({ teamId }: { teamId: string }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
