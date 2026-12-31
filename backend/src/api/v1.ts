@@ -752,6 +752,8 @@ const World = z.strictObject({
   /** Quem saiu nos últimos dias. youHost: quem pergunta virou anfitrião por isso. */ departures: z.array(z.strictObject({ name: text, removed: z.boolean(), newHost: text.nullable(), youHost: z.boolean() })),
   /** Negociações em aberto do clube da pessoa: caem se ela sair. */ openDeals: n,
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
+  /** O dia corrente está aberto: played de total jogos prontos; mine é o meu, assim que acaba. Tabela, lesões, cartões e dinheiro ainda são os de antes. locked: o dia está sendo calculado, e avançar de novo ou decidir no clube responde day_closing. */
+  closing: z.strictObject({ locked: z.boolean(), played: n, total: n, mine: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), competition: text.nullable() }).nullable() }).nullable(),
 });
 export const MyWorlds = z.strictObject({
   worlds: z.array(World), /** Mundos que a pessoa fechou e ainda pode reabrir. */ closed: z.array(z.strictObject({ universeId: id, name: z.string(), until: when })), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
