@@ -103,6 +103,9 @@
           }
         ]
       },
+      "summaryMatches": {
+        "type": "boolean"
+      },
       "waitHours": {
         "anyOf": [
           {
@@ -573,6 +576,7 @@
       "dayMinutes",
       "paused",
       "goingTo",
+      "summaryMatches",
       "waitHours",
       "movesAt",
       "members",
