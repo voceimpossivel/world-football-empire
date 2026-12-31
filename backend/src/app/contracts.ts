@@ -15,7 +15,8 @@ import { approachesOf, currentWindow, hostedBy, preContractsFor, type Approach ,
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
-import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
+import { LAST_YEAR, PRE_CONTRACT, stance, type LastYear, type Stance } from './world/ambition.ts';
+import { lastYearOf } from './world/dispute.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
@@ -126,14 +127,19 @@ async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[],
 const moraleOf = async (d: Desk, p: MarketPlayer): Promise<number> => (await moraleIn(d.tx, d.club, [p], d.day)).get(p.id)!;
 
 /** A vontade de ficar, somando as propostas de fora que ele ainda estuda. */
-interface Will { will: Stance['will']; reason: NonNullable<Stance['reason']> | 'outside_offer' | null; /** O maior salário que lhe ofereceram. */ rival: number }
-function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: MarketPlayer, morale: number, approaches: readonly Approach[], out: boolean): Will {
+interface Will { will: Stance['will']; reason: NonNullable<Stance['reason']> | 'outside_offer' | null; /** O maior salário que lhe ofereceram. */ rival: number; /** A disputa do último ano. */ dispute?: LastYear | undefined }
+function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: MarketPlayer, morale: number, approaches: readonly Approach[], out: boolean, dispute?: LastYear): Will {
   const year = yearOf(d.day), own: Stance = out ? { will: 'refuses', reason: 'unhappy' } : stance(d.seed, year, p, d.club, morale);
+  const mine = ((): Stance => {
+    if (own.will === 'refuses' || !dispute || dispute.state === 'calm') return own;
+    const reason = dispute.gripes.includes('unhappy') || dispute.gripes.includes('bench') ? 'unhappy' as const : 'ambition' as const;
+    return { will: dispute.state === 'leaves' ? 'refuses' : 'hesitant', reason };
+  })();
   const offers = approaches.filter((a) => a.playerId === p.id && a.fromClubId === d.club.id && a.outcome === 'listening' && a.decidesOn! >= d.day)
     .map((a) => ({ wage: Number(a.wageCentsMonth), pull: pullOf(d.seed, year, p, d.club, d.squad, d.clubs.get(a.toClubId)!, Number(a.wageCentsMonth), morale) }));
   const rival = Math.max(0, ...offers.map((o) => o.wage)), tempted = Math.max(-Infinity, ...offers.map((o) => o.pull));
-  if (own.will === 'refuses') return { ...own, rival };
-  return tempted > PRE_CONTRACT.tempting ? { will: 'refuses', reason: 'outside_offer', rival } : tempted > 0 ? { will: 'hesitant', reason: 'outside_offer', rival } : { ...own, rival };
+  if (mine.will === 'refuses') return { ...mine, rival, dispute };
+  return tempted > PRE_CONTRACT.tempting ? { will: 'refuses', reason: 'outside_offer', rival, dispute } : tempted > 0 ? { will: 'hesitant', reason: 'outside_offer', rival, dispute } : { ...mine, rival, dispute };
 }
 
 /** O menor salário que cobre a proposta de fora. */
@@ -143,7 +149,7 @@ const toKeep = (rival: number): number => Math.ceil(rival * PRE_CONTRACT.match /
 function renewalAnswer(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: MarketPlayer, deal: { until: string }, mood: Will, morale: number, usual: number, wage: number, seasons: number): DealAnswer {
   // Proposta de fora se cobre com dinheiro; o resto da recusa, não.
   if (mood.will === 'refuses' && !(mood.reason === 'outside_offer' && wage >= toKeep(mood.rival))) return { ok: false, reason: mood.reason!, asks: null };
-  const base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale), mood.rival);
+  const base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale) * (mood.dispute?.state === 'demands' ? LAST_YEAR.raise : 1), mood.rival);
   return answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (p.age < 18 ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
 }
 
@@ -173,7 +179,8 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
   await affordable(d, BigInt(deal.wageCentsMonth), BigInt(r.wageCentsMonth));
   // Quem ganha mais do que rende hoje aceita metade da diferença: na virada ele só teria o salário usual.
   const usual = usualWage(d.squad, p.category, p.level, p.seasonAge), morale = await moraleOf(d, p);
-  const mood = willOf(d, p, morale, await approachesOf(d.tx, d.universeId, d.year, clubId), (await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out'));
+  const mood = willOf(d, p, morale, await approachesOf(d.tx, d.universeId, d.year, clubId), (await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out'),
+    (await lastYearOf(d.tx, d, d.club, d.squad, d.clubs)).get(playerId));
   const a = renewalAnswer(d, p, deal, mood, morale, usual, Number(r.wageCentsMonth), r.seasons);
   const offer = await answer(d, userId, o, past, a);
   if (a.ok && !(await replaceContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: clubId, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth }))) throw new AppError('version_conflict');
@@ -317,14 +324,16 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const men = squad.filter((p) => p.category === 'men_first'), morale = await moraleIn(tx, club, men, me.day), approaches = await approachesOf(tx, me.universeId, me.year, clubId), desk = { seed, day: me.day, club, clubs, squad };
   const leaving = new Set((await unrestOf(tx, [clubId], me.day)).filter((x) => x.stage === 'wants_out').map((x) => x.playerId));
   const listed = (await listedOf(tx, [clubId])).get(clubId);
-  const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches, leaving.has(p.id))]));
+  const disputes = await lastYearOf(tx, desk, club, squad, clubs);
+  const starters = new Set([...men].sort((a, b) => b.level - a.level).slice(0, LAST_YEAR.starters).map((p) => p.id));
+  const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches, leaving.has(p.id), disputes.get(p.id))]));
   const suitors = (id: string) => (gone.has(id) ? [] : approaches.filter((a) => a.playerId === id && a.fromClubId === clubId && a.outcome === 'listening' && a.decidesOn! >= me.day)
     .map((a) => ({ clubId: a.toClubId, name: clubs.get(a.toClubId)!.name, decidesOn: a.decidesOn! })));
   // Quanto ele pediria para renovar, também para a base. Só quem ainda é do clube e decide aqui.
   const own = squad.filter((p) => !gone.has(p.id)), mood = await moraleIn(tx, club, own, me.day), byId = new Map(own.map((p) => [p.id, p]));
   const renewal = (x: { playerId: string; until: string }) => {
     const p = byId.get(x.playerId);
-    return p ? renewalTerms({ seed, year: me.year, club, squad }, p, x, willOf(desk, p, mood.get(p.id)!, approaches, leaving.has(p.id)), mood.get(p.id)!) : null;
+    return p ? renewalTerms({ seed, year: me.year, club, squad }, p, x, willOf(desk, p, mood.get(p.id)!, approaches, leaving.has(p.id), disputes.get(p.id)), mood.get(p.id)!) : null;
   };
   const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
   const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0, ceiling = await payrollLimit(tx, clubId);
@@ -341,6 +350,9 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         keepWageCentsMonth: !gone.has(x.playerId) && wills.get(x.playerId)?.reason === 'outside_offer' ? String(toKeep(wills.get(x.playerId)!.rival)) : null,
         nextClub: gone.has(x.playerId) ? { clubId: gone.get(x.playerId)!.toClubId, name: clubs.get(gone.get(x.playerId)!.toClubId)!.name } : null,
         renewal: loanedFrom || !me.canManage ? null : renewal(x),
+        starter: starters.has(x.playerId),
+        // O que ele cobra no último ano; vazio quando não cobra nada.
+        gripes: gone.has(x.playerId) || disputes.get(x.playerId)?.state === 'calm' ? [] : disputes.get(x.playerId)?.gripes ?? [],
         listed: listed?.has(x.playerId) ?? false,
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };

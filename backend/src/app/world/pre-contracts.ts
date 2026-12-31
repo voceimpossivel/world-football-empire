@@ -3,6 +3,7 @@ import { clubDeals, signContract } from '../../modules/contracts/contract.ts';
 import { approachesOf, currentWindow, preContractsFor, recordApproach, recordPreContract, type Approach } from '../../modules/transfers/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { PRE_CONTRACT } from './ambition.ts';
+import { lastYearOf } from './dispute.ts';
 import { candidates } from './lineup.ts';
 import { marketClubs, openMarket, payrollCeiling, study, type Market } from './market.ts';
 import { courting, pullOf, STYLE, type EndingDeal, type MarketClub, type MarketPlayer } from './market-rules.ts';
@@ -65,8 +66,10 @@ export async function preContractDay(tx: Tx, u: { id: string; day: string; seed:
   for (const p of deciding) {
     const from = clubs.get(p.clubId)!, squad = m.squads.get(from.id)!, offers = byPlayer.get(p.id)!.filter((a) => a.fromClubId === from.id);
     const morale = from.control === 'human' ? (await moraleIn(tx, from, [p], u.day)).get(p.id)! : 0;
+    // Quem já não quer ficar aceita a melhor proposta, mesmo que ela não o puxasse por si.
+    const quits = (await lastYearOf(tx, u, from, squad, clubs)).get(p.id)?.state === 'leaves';
     const best = offers.map((a) => ({ a, to: clubs.get(a.toClubId)!, pull: pullOf(m.seed, year, p, from, squad, clubs.get(a.toClubId)!, Number(a.wageCentsMonth), morale) }))
-      .filter((x) => x.pull > 0).sort((x, y) => y.pull - x.pull || compareText(x.to.name, y.to.name));
+      .filter((x) => quits || x.pull > 0).sort((x, y) => y.pull - x.pull || compareText(x.to.name, y.to.name));
     let done = false;
     // Um clube da IA não perde meio time de uma vez: depois de alguns, ele faz de tudo para segurar os outros.
     if (from.control === 'human' || (left.get(from.id) ?? 0) < PRE_CONTRACT.departures) for (const { a, to } of best) {
@@ -104,6 +107,8 @@ export async function preContractDay(tx: Tx, u: { id: string; day: string; seed:
   // Sem isto, cada clube escolhia um só entre milhares, e quase nenhum craque era sequer procurado.
   const best = new Set([...m.players.values()].sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, PRE_CONTRACT.coveted).map((p) => p.id));
   const busy = new Set(waiting.map((a) => a.playerId));
+  // O bom jogador de um clube de pessoa que cobra algo no último ano também se oferece ao mercado.
+  for (const c of clubs.values()) if (c.control === 'human') for (const [id, x] of await lastYearOf(tx, u, c, m.squads.get(c.id) ?? [], clubs)) if (x.state !== 'calm') best.add(id);
   for (const p of pool.filter((x) => best.has(x.id) && !busy.has(x.id)).sort((a, b) => b.level - a.level || compareText(a.key, b.key))) {
     if (gone(p)) continue;
     let top: { c: MarketClub; d: EndingDeal } | null = null;
