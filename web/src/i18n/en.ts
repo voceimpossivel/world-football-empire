@@ -1876,7 +1876,7 @@ export const en: Messages = {
   'academy.fate.not_renewed': 'leave when their contract ends',
   'academy.fate.released': 'are released',
   'academy.none': 'This club has no academy teams',
-  'academy.noneHint': 'It only has a first team.',
+  'academy.noneHint': 'It only has a first team, and spends nothing on an academy.',
   'development.title': 'Development',
   'development.level': 'Level',
   'development.range': 'Where the staff think he can get to',

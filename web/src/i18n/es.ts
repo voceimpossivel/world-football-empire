@@ -1876,7 +1876,7 @@ export const es: Messages = {
   'academy.fate.not_renewed': 'se van al acabar el contrato',
   'academy.fate.released': 'son despedidos',
   'academy.none': 'Este club no tiene equipos de cantera',
-  'academy.noneHint': 'Solo tiene primer equipo.',
+  'academy.noneHint': 'Solo tiene primer equipo y no gasta nada en cantera.',
   'development.title': 'Desarrollo',
   'development.level': 'Nivel',
   'development.range': 'Hasta dónde cree el cuerpo técnico que llega',
