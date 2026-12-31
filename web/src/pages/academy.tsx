@@ -2,13 +2,14 @@ import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import { ApiError } from '../api/client.ts';
+import { refreshAll, useAction, useQuery } from '../app/data.ts';
 import { POSITIONS, addDays, formOf } from '../app/game.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
-import { Button, Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Button, Confirm, Empty, Filters, Loaded, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
 import { Score } from './fixtures.tsx';
 import { GroundPanel } from './ground.tsx';
@@ -222,13 +223,79 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         {tab === 'investment' && <>
           {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} seesCash={mine?.permissions.includes('finance.view') ?? false} reload={academy.reload} />}
           <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />
+          {notes.canInvest && notes.closable && <CloseAcademy clubId={club.id} reload={reload} />}
         </>}
       </div>
     )}</Loaded>
   );
 }
+/** A base que a pessoa fecha: criar de novo, só no ano seguinte. */
+function CloseAcademy({ clubId, reload }: { clubId: string; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const { busy, error, run, clear } = useAction();
+  const [asking, ask] = useState(false), [until, wait] = useState<string | null>(null);
+  const close = async () => {
+    let closed = false;
+    await run(async (call) => {
+      try { await call('closeAcademy', { params: { clubId } }); closed = true; }
+      catch (e) {
+        // Jogo marcado ou atleta emprestado: o servidor diz a partir de quando dá, e a frase é desta tela.
+        const day = e instanceof ApiError && e.code === 'work_limit' ? e.fields.find((f) => f.startsWith('retry_on:'))?.slice(9) : undefined;
+        if (!day) throw e;
+        wait(day); ask(false);
+      }
+    });
+    if (closed) { say(t('academy.closed')); refreshAll(); await reload(); }
+  };
+  return (
+    <Panel title={t('academy.close')}>
+      <p>{t('academy.closeHint')}</p>
+      {until && <Notice kind="info"><p>{t('academy.closeBlocked', { day: i18n.day(until) })}</p></Notice>}
+      <div className="actions"><Button kind="danger" disabled={until !== null} onClick={() => ask(true)}>{t('academy.close')}</Button></div>
+      {asking && <Confirm title={t('academy.close')} action={t('academy.close')} danger busy={busy} error={error} onConfirm={() => void close()} onClose={() => { clear(); ask(false); }}><p>{t('academy.closeConfirm')}</p></Confirm>}
+    </Panel>
+  );
+}
+
+/** Clube sem base: em vez de tela vazia, o que custa criar uma e o que ela dá. */
+function Founding({ club }: { club: Club }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH);
+  const { busy, error, run, clear } = useAction();
+  const [asking, ask] = useState(false);
+  return (
+    <Loaded query={query}>{({ offer, canInvest, currentDay }) => {
+      if (!offer) return <Empty title={t('academy.none')}><p>{t('academy.noneHint')}</p></Empty>;
+      const later = offer.availableOn > currentDay;
+      const open = async () => {
+        if (await run(async (call) => { await call('openAcademy', { params: { clubId: club.id }, body: { costCentsYear: offer.costCentsYear } }); })) { ask(false); say(t('academy.opened')); refreshAll(); }
+      };
+      return (
+        <Panel title={t('academy.open')}>
+          <p>{t('academy.noneHint')}</p>
+          <dl className="facts">
+            <div><dt>{t('academy.openCost')}</dt><dd>{i18n.money(offer.costCentsYear)}</dd></div>
+            <div><dt>{t('academy.openWages')}</dt><dd>{i18n.money(offer.wagesCentsYear)}</dd></div>
+            <div><dt>{t('academy.openRunning')}</dt><dd>{i18n.money(offer.runningCentsYear)}</dd></div>
+          </dl>
+          <ul className="gets">
+            <li>{t('academy.getsSquad', { n: offer.players })}</li>
+            <li>{t('academy.getsTryouts')}</li>
+            <li>{t('academy.getsCup')}</li>
+          </ul>
+          {later && <Notice kind="info"><p>{t('academy.openLater', { day: i18n.day(offer.availableOn) })}</p></Notice>}
+          {!canInvest && <p className="hint">{t('academy.openNoRight')}</p>}
+          <div className="actions"><Button kind="primary" disabled={!canInvest || later} onClick={() => ask(true)}>{t('academy.open')}</Button></div>
+          {asking && <Confirm title={t('academy.open')} action={t('academy.open')} busy={busy} error={error} onConfirm={() => void open()} onClose={() => { clear(); ask(false); }}><p>{t('academy.openConfirm', { cost: i18n.money(offer.costCentsYear) })}</p></Confirm>}
+        </Panel>
+      );
+    }}</Loaded>
+  );
+}
+
 export function AcademySection({ club, mine }: { club: Club; mine: MyClub | undefined }) {
-  const { i18n: { t } } = useUi();
-  if (!club.teams.some((x) => YOUTH.includes(x.category))) return <Empty title={t('academy.none')}><p>{t('academy.noneHint')}</p></Empty>;
+  if (!club.teams.some((x) => YOUTH.includes(x.category))) return <Founding club={club} />;
   return <Academy club={club} mine={mine} />;
 }

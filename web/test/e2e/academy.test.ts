@@ -172,3 +172,34 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   assert.deepEqual([...looks, ...await audit(coach, 'peneira 320')], []);
   assert.deepEqual(s.problems, []);
 });
+
+test('clube sem base: a tela oferece criar com o custo do servidor, e fechar solta os garotos', async (t) => {
+  const s = await world(t, '2027-02-04', CONFIG), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  // Como a maioria dos clubes do mundo real: só a equipe principal.
+  await s.db.query(`DELETE FROM academy.squad_member WHERE team_id IN (SELECT id FROM clubs.team WHERE club_id = $1 AND category <> 'men_first')`, [club]);
+  await s.db.query(`DELETE FROM calendar.fixture f USING clubs.team t WHERE t.id IN (f.home_team_id, f.away_team_id) AND t.club_id = $1 AND t.category <> 'men_first' AND NOT EXISTS (SELECT 1 FROM matches.match m WHERE m.fixture_id = f.id)`, [club]);
+  await s.db.query(`UPDATE transfers.loan SET recalled_on = '2027-02-04' WHERE $1 IN (owner_club_id, host_club_id) AND recalled_on IS NULL AND ends_on > '2027-02-04'`, [club]);
+  await s.db.query(`UPDATE clubs.team SET closed_on = '2026-01-01' WHERE club_id = $1 AND category <> 'men_first'`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  const youths = () => s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u20' AND m.period @> '2027-02-05'::date`, [club]);
+  const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await page.getByRole('button', { name: 'Criar a base' }).click();
+  await dialog.getByRole('button', { name: 'Criar a base' }).click();
+  await toast(page).getByText('Base criada.').waitFor();
+  await page.locator('.ladder').waitFor();
+  assert.ok(Number(await youths()) > 0);
+  const looks = await audit(page, 'base criada 390');
+
+  await page.getByRole('button', { name: 'Investimento' }).click();
+  await page.getByRole('button', { name: 'Fechar a base' }).click();
+  await dialog.getByRole('button', { name: 'Fechar a base' }).click();
+  await toast(page).getByText('Base fechada.').waitFor();
+  // Fechou este ano: a oferta volta, mas só para o ano que vem.
+  await visible(page, 'O clube fechou a base há pouco.');
+  assert.equal(await page.getByRole('button', { name: 'Criar a base' }).isDisabled(), true);
+  assert.equal(await youths(), '0');
+  assert.deepEqual([...looks, ...await audit(page, 'oferta 390')], []);
+  assert.deepEqual(s.problems, []);
+});
