@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTRIBUTES, type Attribute, type AttributeValues } from '../src/modules/players/contract.ts';
-import { advanceWeek, constant, drawCeiling, drawTraits, POINT, rating, roomLeft, type Athlete, type GrowthTraits, type Week } from '../src/modules/academy/growth.ts';
+import { advanceWeek, constant, drawCeiling, drawTraits, POINT, rating, roomLeft, type Athlete, type GrowthTraits, type Week, type Focus } from '../src/modules/academy/growth.ts';
 import { estimatePotential } from '../src/modules/academy/estimate.ts';
 import { normal } from '../src/modules/academy/random.ts';
 
@@ -194,4 +194,19 @@ test('até os 22, jogar entre profissionais ensina mais do que contra garotos; d
   assert.ok(year(18, 60, true) > year(18, 60, false) + 0.1);
   assert.equal(year(23, 60, true), year(23, 60, false));
   assert.equal(year(18, 0, true), year(18, 0, false));
+});
+
+test('o foco escolhido muda o desenho em três meses, sem mudar o nível geral; veterano forte no físico cai menos', () => {
+  const run = (age: number, focus: Focus, weeks: number) => {
+    const me = { seed: 77, goalkeeper: false, ...drawTraits(77) };
+    let values = constant(60), carry = constant(0);
+    const a = { ...me, ceiling: drawCeiling(me, 60, age * 365.25) };
+    for (let w = 0; w < weeks; w++) ({ values, carry } = advanceWeek(a, { ageDays: age * 365.25 + 7 * w, week: 3000 + w, focus, intensity: 70, minutes: 90, environment: 1, motivation: 1 }, values, carry, 0));
+    const at = (n: 'pace' | 'passing') => values[n] + carry[n] / POINT;
+    return { physical: at('pace'), technical: at('passing'), level: rating(values, false) + rating(carry, false) / POINT };
+  };
+  const balanced = run(26, 'balanced', 13), physical = run(26, 'physical', 13), technical = run(26, 'technical', 13);
+  assert.ok(physical.physical - balanced.physical > 0.8 && technical.technical - balanced.technical > 0.8);
+  assert.ok(Math.abs(physical.level - balanced.level) < 0.05 && Math.abs(technical.level - balanced.level) < 0.05);
+  assert.ok(run(34, 'physical', 52).physical - run(34, 'balanced', 52).physical > 2);
 });
