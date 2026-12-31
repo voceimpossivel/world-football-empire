@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { Button, Failure } from '../ui/kit.tsx';
+import { Button, Failure, Icon } from '../ui/kit.tsx';
 import { BeforeSkip } from '../pages/preseason.tsx';
 import { Link, useUi } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
@@ -10,6 +10,17 @@ import { href } from './paths.ts';
 
 export type MyWorlds = Routes['getMyWorlds']['response'];
 export type World = MyWorlds['worlds'][number];
+
+/** Que mundo é este, dito de cara: sozinho, com amigos ou aberto a todos. */
+export function WorldKind({ kind, people }: { kind: 'solo' | 'friends' | 'online'; people?: number }) {
+  const { i18n: { t } } = useUi();
+  return (
+    <>
+      <span className="world-kind" data-kind={kind}><Icon name={kind === 'solo' ? 'account' : kind === 'friends' ? 'squad' : 'world'} />{t(`time.${kind}`)}</span>
+      <span className="hint">{kind === 'friends' ? t(people === 1 ? 'time.withFriends.alone' : 'time.withFriends', { n: people ?? 0 }) : t(`time.${kind}Who`)}</span>
+    </>
+  );
+}
 const WorldsContext = createContext<Query<MyWorlds> | null>(null);
 export function useWorlds(): Query<MyWorlds> { const c = use(WorldsContext); if (!c) throw new Error('fora do WorldsProvider'); return c; }
 
@@ -121,7 +132,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
-      <p className="world-now"><span className="world-kind">{t(w.mode === 'solo' ? 'time.solo' : 'time.friends')}</span><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
+      <p className="world-now"><WorldKind kind={w.mode === 'solo' ? 'solo' : 'friends'} people={w.members.length} /><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
       {mine && <div className="actions">
