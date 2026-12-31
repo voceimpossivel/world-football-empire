@@ -19,7 +19,9 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   const page = await s.signedIn('coach1', PHONE);
   process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
   await shot(page, 'inicio');
-  await page.getByRole('link', { name: 'Mundo solo ou com amigos' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Jogar solo' }).getAttribute('href'), '/worlds/new/solo');
+  assert.equal(await page.getByRole('link', { name: 'Jogar com amigos' }).getAttribute('href'), '/worlds/new/shared');
+  await page.goto(`${s.origin}/worlds`);
   await page.getByRole('heading', { level: 1, name: 'Seus mundos' }).waitFor();
   looks.push(...await audit(page, 'seus mundos'));
   await shot(page, 'formas');
