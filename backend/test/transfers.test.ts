@@ -203,6 +203,15 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     for (let cursor = ''; ;) { const r = (await get(`position=ST&limit=7${cursor && `&cursor=${cursor}`}`)).body; paged.push(...r['players'].map((p: { id: string }) => p.id)); if (!r['nextCursor']) break; cursor = r['nextCursor']; }
     assert.ok(ids.length > 14);
     assert.deepEqual(paged, ids);
+    // Ordem pedida: a mesma lista, inteira e em páginas, na direção pedida.
+    for (const [sort, direction, of] of [['value', 'desc', (p: any) => Number(p.guideFeeCents)], ['age', 'asc', (p: any) => p.age], ['wage', 'desc', (p: any) => Number(p.guideWageCentsMonth)], ['level', 'desc', (p: any) => p.level.low + p.level.high]] as const) {
+      const q = `position=ST&sort=${sort}&direction=${direction}`, whole = (await get(`${q}&limit=100`)).body['players'], seen: string[] = [];
+      for (let cursor = ''; ;) { const r = (await get(`${q}&limit=7${cursor && `&cursor=${cursor}`}`)).body; seen.push(...r['players'].map((p: any) => p.id)); if (!r['nextCursor']) break; cursor = r['nextCursor']; }
+      assert.deepEqual(seen, whole.map((p: any) => p.id), sort);
+      assert.deepEqual([...seen].sort(), [...ids].sort(), sort);
+      assert.deepEqual(whole.map(of), whole.map(of).sort((a: number, b: number) => (direction === 'asc' ? a - b : b - a)), sort);
+    }
+    assert.equal((await get('position=ST&sort=age&cursor=0_100_5')).status, 400);
     // Atleta barato não pode aparecer valendo zero: a proposta nasce com a régua no campo de valor, e zero não se envia.
     assert.ok(full['players'].every((y: { guideFeeCents: string }) => Number(y.guideFeeCents) > 0));
     const p = full['players'][0], real = now.players.get(p.id)!, seen = sighted(now.seed, now.clubs.get(mine)!, real, 2027);

@@ -32,6 +32,9 @@ const WEIGHTS: Record<string, Partial<Record<Skill, number>>> = {
   ST: { finishing: 5, positioning: 2, pace: 1, strength: 1, composure: 1 },
 };
 
+// Montado uma vez: a nota é calculada centenas de milhares de vezes por dia.
+const WEIGHED = Object.fromEntries(Object.entries(WEIGHTS).map(([slot, w]) => [slot, Object.entries(w) as [Skill, number][]]));
+
 /** As formações só têm meio-campista: volante e meia de ofício jogam ali como em casa, quase sem perda. */
 const MIDDLE = new Set(['DM', 'CM', 'AM']);
 export const familiarity = (c: Pick<Candidate, 'position' | 'secondary'>, slot: string): number => {
@@ -43,7 +46,7 @@ export const familiarity = (c: Pick<Candidate, 'position' | 'secondary'>, slot: 
 /** Quanto o atleta rende naquela posição hoje: atributos, costume e cansaço. */
 export function rating(c: Candidate, slot: string): number {
   let sum = 0;
-  for (const [k, w] of Object.entries(WEIGHTS[slot]!) as [Skill, number][]) sum += c.skills[k] * w;
+  for (const [k, w] of WEIGHED[slot]!) sum += c.skills[k] * w;
   return sum / 10 * familiarity(c, slot) * (.5 + .5 * c.condition);
 }
 

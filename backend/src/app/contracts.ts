@@ -21,6 +21,7 @@ import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, us
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
 import { load } from './world/season.ts';
 import { mustSee, snapshot } from './reads.ts';
+import { sortedPage, usualPage } from './search-order.ts';
 
 /**
  * Contratos e elencos decididos por uma pessoa. Tudo o que se decide hoje vale a partir de amanhã, como nas transferências: as partidas de hoje já
@@ -192,7 +193,7 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   return offerView(offer, id, false);
 });
 
-export interface FreeAgentFilter { position: Position; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number }
+export interface FreeAgentFilter { position: Position; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { sum: number; id: string } | undefined; limit: number; sort?: 'level' | 'wage' | 'age' | undefined; direction?: 'asc' | 'desc' | undefined; after?: string | undefined }
 /** Livres que o clube poderia contratar, do melhor ao pior pelo que os observadores dele enxergam. O salário é só uma régua: quanto o clube costuma pagar por esse nível. */
 export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentFilter) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
@@ -212,15 +213,18 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     const a = answerDeal(seed, year, p, clubs.get(p.clubId) ?? club, [], club, guide, guide, 1, 0, MARKET.maxSeasons);
     const why = a.ok || a.reason === 'length' || a.reason === 'long_contract' ? null : a.reason === 'ambition' ? 'ambition' as const : a.reason === 'club_level' ? 'club_level' as const : null;
     return [{ p, low, high, sum, guide, why, asks: why === 'club_level' && !a.ok ? a.asks?.wage ?? null : null }];
-  }).sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
-  const page = found.slice(0, f.limit), last = page.at(-1), profiles = await profilesOf(tx, page.map((x) => x.p.id), day);
+  });
+  const { page, nextCursor } = f.sort
+    ? sortedPage(found, { ...f, cursor: f.after }, { level: (x) => x.sum, wage: (x) => x.guide, age: (x) => x.p.age }, (x) => x.p.id)
+    : usualPage(found.sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id)), f.limit, (x) => `${x.sum}_${x.p.id}`);
+  const profiles = await profilesOf(tx, page.map((x) => x.p.id), day);
   return {
     currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, guide, why, asks }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
       guideWageCentsMonth: String(guide), interest: why === 'ambition' ? 'no' as const : why ? 'unlikely' as const : 'likely' as const, why, askWageCentsMonth: asks === null ? null : String(asks), ...profiles.get(p.id)!,
     })),
-    nextCursor: found.length > page.length ? `${last!.sum}_${last!.p.id}` : null,
+    nextCursor,
   };
 });
 

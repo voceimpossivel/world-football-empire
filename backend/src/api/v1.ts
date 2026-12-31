@@ -565,7 +565,10 @@ const ceiling = price.transform(Number);
 /** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. maxWageCentsMonth compara com guideWageCentsMonth. */
 export const TargetsQuery = z.strictObject({
   position: z.enum(POSITIONS).optional(), name: z.string().trim().min(3).max(60).optional(), club: id.optional(), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), maxWageCentsMonth: ceiling.optional(), limit,
-  cursor: z.string().regex(/^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+  /** Ordem sobre a lista inteira. Sem sort: primeiro quem viria e cabe na folha, do melhor ao pior. level: meio da faixa; value: guideFeeCents; wage: guideWageCentsMonth.
+   * direction sem valor: level e value do maior para o menor, wage e age do menor para o maior. Ao trocar a ordem, começar sem cursor. */
+  sort: z.enum(['level', 'value', 'wage', 'age']).optional(), direction: z.enum(['asc', 'desc']).optional(),
+  cursor: z.string().regex(/^([01]_[1-9][0-9]{0,2}|s_[0-9]{1,17})_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono.
  * guideWageCentsMonth: salário que basta oferecer hoje para o atleta aceitar, arredondado para cima. interest: likely viria; unlikely acha o clube pequeno e só vem
@@ -629,7 +632,9 @@ export const MoveResult = z.strictObject({ playerId: id, teamId: id, category: z
 /** maxWageCentsMonth compara com guideWageCentsMonth: o atleta pode pedir mais. */
 export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true, name: true, club: true }).extend({
   position: z.enum(POSITIONS),
-  cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+  /** Como em TargetsQuery, sem value: livre não tem transferência. */
+  sort: z.enum(['level', 'wage', 'age']).optional(),
+  cursor: z.string().regex(/^([1-9][0-9]{0,2}|s_[0-9]{1,17})_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
 export const FreeAgents = z.strictObject({
@@ -646,7 +651,9 @@ export const PreContractAnswer = z.strictObject({
   playerId: id, outcome: z.enum(['listening', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'ambition']).nullable(), decidesOn: day.nullable(), wageCentsMonth: cents, contractEndsOn: day,
   asks: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), contractEndsOn: day }).nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
 });
-export const PreContractTargetsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true, name: true, club: true }).extend({ position: z.enum(POSITIONS) });
+export const PreContractTargetsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true, name: true, club: true, sort: true, direction: true }).extend({
+  position: z.enum(POSITIONS), cursor: z.string().regex(/^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
+});
 /** Quem está nos últimos seis meses de contrato com outro clube. Vazio fora de period. Os campos valem como em Targets. */
 export const PreContractTargets = z.strictObject({
   currentDay: day, period: seeking, canSign: z.boolean(),
@@ -723,9 +730,10 @@ const World = z.strictObject({
     match: z.strictObject({ id, home: text, away: text, live: z.boolean(), homeScore: n.nullable(), awayScore: n.nullable() }).nullable() })),
   /** A partida ao vivo do clube da pessoa, agora. */ liveMatchId: id.nullable(),
   /** O que surgiu para o clube da pessoa desde o último avanço, que para quando surge algo assim. Nulo: nada a contar, ou o mundo está andando. */
-  arrived: z.strictObject({ since: day, items: z.array(z.strictObject({ kind: z.enum(HAPPENINGS), day, player: z.strictObject({ id, name: text }).nullable(), /** Só no placar de quem ficou fora. */ match: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n }).nullable() })) }).nullable(),
+  arrived: z.strictObject({ since: day, /** Os jogos contados desde então, mesmo os que não entram na lista. */ record: z.strictObject({ won: n, drew: n, lost: n }), items: z.array(z.strictObject({ kind: z.enum([...HAPPENINGS, 'sold']), day, player: z.strictObject({ id, name: text }).nullable(), /** Só no placar de quem ficou fora. */ match: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), /** Nulo: amistoso. */ competition: text.nullable() }).nullable(), /** Só na venda fechada. */ feeCents: cents.nullable(), /** Em lesão: ainda não voltou. */ out: z.boolean() })) }).nullable(),
   /** Só para o anfitrião de mundo com amigos. Nulo: ninguém entra. */ invite: z.strictObject({ code: text, expiresAt: when }).nullable(),
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
+  /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
 });
 export const MyWorlds = z.strictObject({
   worlds: z.array(World), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
@@ -736,7 +744,7 @@ export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** 
   .refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] }).refine((w) => w.mode === 'solo' || !w.summaryMatches, { path: ['summaryMatches'] });
 export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional() });
 /** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso, com day: os jogos de hoje do clube saem na hora, sem partida ao vivo. */
-export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable(), live: z.boolean().optional() });
+export const WorldReady = z.strictObject({ to: z.enum(['day', 'match', 'preseason']).nullable(), live: z.boolean().optional() });
 /** Sem dismiss: a pessoa abriu o mundo. Com ele: já leu o que perdeu. */
 export const WorldSeen = z.strictObject({ dismiss: z.boolean().optional() });
 export const WorldInvite = z.strictObject({ universeId: id, name: text, host: text, members: n, maxMembers: n, currentDay: day, dayMinutes: z.number().nullable(), joined: z.boolean() });

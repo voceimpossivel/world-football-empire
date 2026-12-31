@@ -12,7 +12,7 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   const cash = async () => BigInt(await s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]));
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
   await page.goto(`${s.origin}/club/${club}/transfers`);
-  await page.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await page.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(page, 'Pegar emprestado');
   const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Pegar emprestado', exact: true }) }), buttons = panel.getByRole('button', { name: /^Pegar emprestado: / });
   await buttons.first().waitFor();
@@ -38,7 +38,7 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   // Neste mundo pequeno o dono raramente paga parte: aqui ela entra na resposta, para conferir a frase.
   await reader.route('**/v1/clubs/*/loan-market', async (r) => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ response: res, json: { ...body, athletes: body.athletes.map((x: object) => ({ ...x, wageCentsMonth: '2000000', theyPayCents: '6000050', wePayCentsMonth: '1500000' })) } }); });
   await reader.goto(`${s.origin}/club/${club}/transfers`);
-  await reader.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await reader.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(reader, 'Pegar emprestado');
   await visible(reader, /O dono ajuda com 60\.00[01], pagos de uma vez hoje\. Com a ajuda, sai por 15\.000 por mês\./);
   assert.equal(await reader.getByRole('button', { name: /^Pegar emprestado/ }).count(), 0, 'quem só lê não pega');
@@ -58,7 +58,7 @@ test('entre duas pessoas: um treinador pede, o outro recusa e depois aceita outr
   }
   const asker = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = asker.getByRole('dialog');
   await asker.goto(`${s.origin}/club/${small}/transfers`);
-  await asker.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await asker.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(asker, 'De outros treinadores');
   const asks = asker.getByRole('button', { name: /^Pedir: / });
   await asks.first().waitFor();
@@ -83,7 +83,7 @@ test('entre duas pessoas: um treinador pede, o outro recusa e depois aceita outr
   await answer.getByRole('button', { name: 'Recusar' }).click();
   await toast(owner).getByText(/recusado/).waitFor();
   await asker.reload();
-  await asker.getByRole('button', { name: 'Emprestar', exact: true }).click();
+  await asker.getByRole('button', { name: 'Empréstimos', exact: true }).click();
   await visible(asker, 'Recusado.');
 
   const second = await send();
