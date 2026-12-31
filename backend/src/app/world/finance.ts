@@ -19,19 +19,19 @@ import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
 
 /** Divisões nacionais de um país que o jogo mostra por inteiro. */
 const PYRAMID = 4;
-interface Club extends ClubEconomy { id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
+interface Club extends ClubEconomy { /** Tem alguma equipe de base: sem ela não há o que manter. */ youth: boolean; id: string; name: string; countryId: string; teamId: string | null; editionId: string | null; seat: number }
 interface League { context: LeagueContext; /** Do cabeça de chave 1 em diante. */ clubs: Club[] }
 
 /** Clubes do universo com a divisão da temporada (ano civil do dia) e as ligas profissionais. */
 export async function economy(tx: Tx, universeId: string, day: string, save: boolean): Promise<{ clubs: Map<string, Club>; leagues: Map<string, League>; grounds: Grounds }> {
   const { rows } = await tx.query<Club>(
-    `SELECT c.id, c.name, c.country_id "countryId", c.reputation, c.profile, c.stadium_capacity capacity, t.id "teamId", l.edition_id "editionId", l.tier, coalesce(l.seed, 0) seat
+    `SELECT c.id, c.name, c.country_id "countryId", c.reputation, c.profile, c.stadium_capacity capacity, t.id "teamId", EXISTS (SELECT 1 FROM clubs.team y WHERE y.club_id = c.id AND y.category <> 'men_first') youth, l.edition_id "editionId", l.tier, coalesce(l.seed, 0) seat
      FROM clubs.club c LEFT JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'
      LEFT JOIN LATERAL (SELECT e.edition_id, k.tier, e.seed FROM competitions.entry e JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
        WHERE e.team_id = t.id AND e.league_season = $2) l ON true
      WHERE c.universe_id = $1 ORDER BY c.id`, [universeId, day.slice(0, 4)]);
   const invested = await investmentsOn(tx, universeId, day);
-  const all = rows.map((c) => ({ ...c, market: 1, academy: investmentAt(invested.get(c.id) ?? USUAL_LEVEL).cost }));
+  const all = rows.map((c) => ({ ...c, market: 1, academy: c.youth ? investmentAt(invested.get(c.id) ?? USUAL_LEVEL).cost : 0 }));
   // O gerador sorteia a riqueza de cada país, mas o banco só a mostra na folha dos clubes: é dela que sai o tamanho do mercado.
   const sizes = await markets(tx, universeId, [...new Set(all.map((c) => c.countryId))].sort(), async (missing) => {
     const wages = await monthlyWages(tx, all.map((c) => c.id), day);
@@ -206,7 +206,7 @@ export async function postWages(tx: Tx, universeId: string, clubId: string, day:
 /** O que cada nível de investimento na base custa hoje a este clube, em centavos por mês, do 1 ao 5. */
 export async function academyCosts(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint[]> {
   const c = (await economy(tx, universeId, day, false)).clubs.get(clubId)!;
-  return INVESTMENT.map((i) => cents(academyCost({ ...c, academy: i.cost }) / 12));
+  return INVESTMENT.map((i) => (c.youth ? cents(academyCost({ ...c, academy: i.cost }) / 12) : 0n));
 }
 
 /** Um campo de treino custa parte do gasto usual da base num ano, seja qual for o investimento. */
@@ -220,6 +220,7 @@ export async function turnAcademies(tx: Tx, universeId: string, day: string): Pr
   const ai = (await tx.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND control = 'ai' ORDER BY id`, [universeId])).rows.map((r) => r.id);
   const money = await financialHealth(tx, ai), pitches = await pitchesOn(tx, universeId, day), building = await worksOn(tx, universeId, day), works: { id: string; cost: bigint }[] = [];
   for (const id of ai) {
+    if (!clubs.get(id)!.youth) continue;
     const c = clubs.get(id)!, h = money.get(id)!, costs = INVESTMENT.map((i) => academyCost({ ...c, academy: i.cost }) / 12);
     const level = INVESTMENT[academyChoice(c.profile, costs, USUAL_LEVEL - 1, { base: Number(h.baseCents) / 100, cash: Number(h.cashCents) / 100, troubled: h.payablesCents > 0n || h.recovery !== null })]!.level;
     if (level !== (now.get(id) ?? USUAL_LEVEL)) await setInvestment(tx, { universeId, clubId: id, startsOn, level });

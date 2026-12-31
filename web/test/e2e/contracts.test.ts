@@ -132,6 +132,19 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   assert.deepEqual(s.problems, []);
 });
 
+test('atletas sem clube com a janela fechada: a tela diz por que não há como contratar', async (t) => {
+  const s = await world(t, '2027-05-10', CONFIG), club = s.u.clubIds[0]!;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
+  const page = await s.signedIn('coach0');
+  await page.goto(`${s.origin}/club/${club}/transfers`);
+  await page.getByRole('button', { name: 'Sem clube' }).click();
+  const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Atletas sem clube' }) });
+  await panel.getByText(/A janela (de transferências )?está fechada/).waitFor();
+  assert.equal(await panel.getByRole('button', { name: /^Contratar / }).count(), 0);
+  assert.deepEqual(s.problems, []);
+});
+
 test('contratos acabando: o início avisa, com nomes, quem sai sem custo na virada, e só perto dela', async (t) => {
   const s = await world(t, '2027-11-20', CONFIG), club = s.u.clubIds[0]!;
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [club]);

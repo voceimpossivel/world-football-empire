@@ -178,6 +178,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
         </div>
       )}
       {started && <Report match={match} events={live.events} live />}
+      <Lineups match={match} events={live.events} />
       {(ordering || finishable) && (
         <div className="live-bar">
           {ordering && (['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
@@ -193,6 +194,35 @@ function Phase({ live, resume }: { live: Live; resume: () => void }) {
   if (live.phase === 'live') return null;
   const why = live.error && live.error.code !== 'match_server_unavailable' && live.phase !== 'ended' ? ` ${i18n.code('error', live.error.code)}` : '';
   return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p>{(live.phase === 'replaced' || (live.phase === 'ended' && live.error)) && <Button onClick={resume}>{t('live.resume')}</Button>}</Notice>;
+}
+
+/** Quem está em campo agora: quem entrou fica na vaga de quem saiu, e quem saiu desce para o banco. */
+function Lineups({ match, events }: { match: Match; events: readonly Event[] }) {
+  const { i18n: { t } } = useUi();
+  return (
+    <div className="columns">{(['home', 'away'] as const).map((s) => {
+      const all = match[s].lineup, field = SLOTS.map((_, i) => i), off = new Set<number>();
+      for (const e of events) {
+        if (e.type !== 'substitution' || e.side !== s) continue;
+        const d = parseDetail(e.detail), out = d('out'), slot = out === null ? -1 : field.indexOf(out), into = d('in');
+        if (slot < 0 || into === null) continue;
+        field[slot] = into;
+        off.add(out!);
+      }
+      const on = field.flatMap((i, slot) => { const p = all.find((x) => x.rosterIndex === i); return p ? [{ p, slot }] : []; });
+      const bench = all.filter((p) => !field.includes(p.rosterIndex));
+      return (
+        <Panel key={s} title={match[s].name}>
+          {all.length ? (
+            <>
+              <ol className="roster eleven">{on.map(({ p, slot }) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={match[s]} keeper={slot === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name, 11)}</Link><Position code={SLOTS[slot]!} /></li>)}</ol>
+              {bench.length > 0 && <><h3>{t('lineup.bench')}</h3><ul className="subs">{bench.map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={match[s]} /><Link to={href.player(p.playerId)}>{off.has(p.rosterIndex) ? t('match.off', { name: p.name }) : p.name}</Link></li>)}</ul></>}
+            </>
+          ) : <p className="hint">{t('match.noLineup')}</p>}
+        </Panel>
+      );
+    })}</div>
+  );
 }
 
 export function MatchPage({ matchId }: { matchId: string }) {
@@ -217,16 +247,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
             <Report match={m} events={m.events} />
           </>
         )}
-        <div className="columns">{(['home', 'away'] as const).map((s) => (
-          <Panel key={s} title={m[s].name}>
-            {m[s].lineup.length ? (
-              <>
-                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name, 11)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
-                {m[s].lineup.length > SLOTS.length && <><h3>{t('lineup.bench')}</h3><ul className="subs">{m[s].lineup.filter((p) => p.rosterIndex >= SLOTS.length).map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={m[s]} /><Link to={href.player(p.playerId)}>{p.name}</Link></li>)}</ul></>}
-              </>
-            ) : <p className="hint">{t('match.noLineup')}</p>}
-          </Panel>
-        ))}</div>
+        {!(m.status === 'live' && !upcoming(m, now) && !instant(m)) && <Lineups match={m} events={m.events} />}
       </>
     )}</Loaded>
   );
