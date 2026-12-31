@@ -3152,7 +3152,7 @@ export const ptBR = {
   'quick.manage': 'Decidir sobre ele',
   'quick.lineup': 'Escalação',
   'sale.column': 'Venda',
-  'sale.none': 'À venda, nenhuma proposta aberta.',
+  'sale.none': 'Nenhuma proposta aberta.',
   'sale.waiting': 'Proposta de {value} do {club} esperando sua resposta até {day}.',
   'sale.running': 'Proposta de {value} do {club} em andamento.',
   'sale.see': 'Ver a proposta',
@@ -3166,6 +3166,9 @@ export const ptBR = {
   'loan.flag.not_playing': 'Não joga',
   'loan.flag.playing_little': 'Joga pouco',
   'loan.flag.not_improving': 'Sem evoluir',
+  'sale.listed': 'À venda.',
+  'sale.days': 'À venda há {n} dias.',
+  'sale.since': 'À venda desde {day}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

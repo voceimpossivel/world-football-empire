@@ -3153,7 +3153,7 @@ export const es: Messages = {
   'quick.manage': 'Decidir sobre él',
   'quick.lineup': 'Alineación',
   'sale.column': 'Venta',
-  'sale.none': 'En venta, sin oferta abierta.',
+  'sale.none': 'Ninguna oferta abierta.',
   'sale.waiting': 'Oferta de {value} del {club} esperando tu respuesta hasta {day}.',
   'sale.running': 'Oferta de {value} del {club} en curso.',
   'sale.see': 'Ver la oferta',
@@ -3167,4 +3167,7 @@ export const es: Messages = {
   'loan.flag.not_playing': 'No juega',
   'loan.flag.playing_little': 'Juega poco',
   'loan.flag.not_improving': 'Sin progresar',
+  'sale.listed': 'En venta.',
+  'sale.days': 'En venta hace {n} días.',
+  'sale.since': 'En venta desde el {day}.',
 };

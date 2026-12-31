@@ -40,7 +40,7 @@ function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: strin
         </>}
       </div>
       <Failure error={listing.error} />
-      {c?.listed && <ForSale clubId={clubId} playerId={p.id} />}
+      {c?.listed && <ForSale clubId={clubId} playerId={p.id} since={c.listedOn} today={d!.currentDay} />}
       {c && doing === 'renew' && <Renew clubId={clubId} c={c} today={d!.currentDay} reload={done} onClose={close} />}
       {c && c.severanceCents !== null && doing === 'release' && <Release clubId={clubId} c={c} reload={done} onClose={close} />}
     </>

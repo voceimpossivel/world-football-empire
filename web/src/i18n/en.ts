@@ -3153,7 +3153,7 @@ export const en: Messages = {
   'quick.manage': 'Decide on him',
   'quick.lineup': 'Lineup',
   'sale.column': 'Sale',
-  'sale.none': 'For sale, no open offer.',
+  'sale.none': 'No open offers.',
   'sale.waiting': 'Offer of {value} from {club} waiting for your answer until {day}.',
   'sale.running': 'Offer of {value} from {club} in progress.',
   'sale.see': 'See the offer',
@@ -3167,4 +3167,7 @@ export const en: Messages = {
   'loan.flag.not_playing': 'Not playing',
   'loan.flag.playing_little': 'Playing little',
   'loan.flag.not_improving': 'Not improving',
+  'sale.listed': 'For sale.',
+  'sale.days': 'For sale for {n} days.',
+  'sale.since': 'For sale since {day}.',
 };
