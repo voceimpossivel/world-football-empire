@@ -97,7 +97,8 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
           : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
           : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
-      {!going && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
+      {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
+      {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />
     </section>
   );
