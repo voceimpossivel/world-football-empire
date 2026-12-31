@@ -39,7 +39,7 @@ Libere antes as portas 80 e 443 na rede da Oracle. `setup.sh` instala tudo, põe
 
 `npm start` em `backend/` exige `WFE_DATABASE_URL`, `WFE_OIDC_ISSUER`, `WFE_OIDC_AUDIENCE` e `WFE_OIDC_JWKS_URL`; sem elas o processo não sobe. Opcionais: `PORT`, `HOST`, `WFE_TRUST_PROXY`, `WFE_MATCH_RUNNER`, `WFE_METRICS_PORT` (liga `/metrics`, `/healthz` e `/readyz`), `WFE_METRICS_HOST` (padrão `127.0.0.1`; não exponha), `WFE_SERVER_NAME`, `WFE_ENGINE_ARCHIVE` e `WFE_ALERT_WEBHOOK` (para onde enviar os alertas; ver SECURITY).
 
-**Ao mudar `kRulesVersion` ou `kStateFormat`:** antes de publicar, copie o executável anterior para `WFE_ENGINE_ARCHIVE` como `wfe_match_runner-r<regras>-s<estado>` e espere as partidas em andamento terminarem. Sem ele, os replays antigos ficam indisponíveis, mas nenhum resultado se perde.
+**Ao mudar `kRulesVersion` ou `kStateFormat`:** o `scripts/play.sh` guarda em `WFE_ENGINE_ARCHIVE` (padrão `motores`, na pasta do jogo) o executável de antes e o de depois de recompilar, como `wfe_match_runner-r<regras>-s<estado>`. Partida aberta ou marcada termina no motor das regras dela. Em servidor que não usa o `play.sh`, copie o anterior antes de publicar: sem ele, essas partidas não fecham e o mundo para, e os replays antigos ficam indisponíveis.
 
 ## Criar e avançar um universo
 

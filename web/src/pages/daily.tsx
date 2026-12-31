@@ -198,6 +198,44 @@ const compare: Record<Order, (a: Man, b: Man) => number> = {
   position: (a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position),
 };
 
+/** Um toque para o que mais se repete no dia: poupar no treino de amanhã quem está com risco alto. */
+export function RestRisky({ life, reload }: { life: Life; reload: () => Promise<void> }) {
+  const { i18n: { t }, say } = useUi();
+  const { busy, error, run } = useAction();
+  const due = life.players.filter((p) => risky(p) && !p.injured && p.training.tomorrow.load !== 'rest');
+  if (!life.canTrain || !due.length) return null;
+  const rest = async () => {
+    const ok = await run(async (call) => {
+      try {
+        for (const p of due) await call('putAthleteTraining', { params: { teamId: life.teamId, playerId: p.playerId }, body: { load: 'rest', focus: p.training.tomorrow.focus } });
+      } finally { await reload(); }
+    });
+    if (ok) say(t('daily.rested', { n: due.length }));
+  };
+  return <div className="stack"><Failure error={error} /><div className="actions"><Button kind="primary" busy={busy} onClick={() => void rest()}>{t('daily.restRisky', { n: due.length })}</Button></div><p className="hint">{t('daily.restRiskyHint')}</p></div>;
+}
+
+/** Sem capitão escolhido, a escolha fica aqui mesmo, com os de maior liderança primeiro. */
+function PickCaptain({ life, reload }: { life: Life; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [picked, pick] = useState('none'), { busy, error, run } = useAction();
+  if (!life.canLead || life.captain?.chosen || life.captain?.nextChangeOn) return null;
+  const list = [...life.players].sort((a, b) => (b.leadership ?? 0) - (a.leadership ?? 0)), chosen = list.find((p) => p.playerId === picked);
+  const save = async () => {
+    if (chosen && await run(async (call) => { try { await call('putCaptain', { params: { teamId: life.teamId }, body: { playerId: chosen.playerId } }); } finally { await reload(); } })) say(t('daily.captainSaved', { player: chosen.name }));
+  };
+  return (
+    <details className="more"><summary>{t('daily.pickCaptain')}</summary>
+      <div className="stack">
+        <Select label={t('daily.captain')} value={picked} options={[['none', t('daily.captainChoose')], ...list.map((p) => [p.playerId, p.leadership === null ? p.name : t('daily.captainOption', { player: p.name, n: Math.round(p.leadership * 100) })] as [string, string])]} onChange={pick} />
+        <Failure error={error} />
+        {chosen && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.makeCaptain')}</Button></div>}
+      </div>
+    </details>
+  );
+}
+
 const PAGE = 12;
 function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
   const { i18n } = useUi();
@@ -213,6 +251,9 @@ function Squad({ life, reload }: { life: Life; reload: () => Promise<void> }) {
           <div><span className="day-n">{life.talks.left}</span><div><strong>{t('daily.talksLeft')}</strong><p>{t('daily.talksRenew', { day: i18n.day(life.talks.renewOn) })}</p></div></div>
           <div><span className="day-n">{risk}</span><div><strong>{t('daily.atRisk')}</strong><p>{t('daily.atRiskHint')}</p></div></div>
         </div>
+        {risk > 0 && <details className="more"><summary>{t('daily.who', { n: risk })}</summary><ul className="who-risk">{life.players.filter(risky).map((p) => <li key={p.playerId}><button type="button" className="btn plain" onClick={() => setOpen(p.playerId)}>{p.name}</button></li>)}</ul></details>}
+        <RestRisky life={life} reload={reload} />
+        <PickCaptain life={life} reload={reload} />
       </Panel>
       {life.category === 'men_first' && <DressingRoom clubId={life.clubId} talk={setOpen} changed={reload} />}
       <Panel title={t('daily.squad')}>

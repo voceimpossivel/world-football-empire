@@ -1,5 +1,5 @@
 import type { Db, Tx } from '../../platform/db.ts';
-import { LIFE, type OwnRole, type SquadRole, type TalkReason, type Topic } from './rules.ts';
+import { LIFE, type OwnRole, type SquadRole, type TalkReason, type Tone, type Topic } from './rules.ts';
 
 export interface RolePromise { teamId: string; playerId: string; role: SquadRole; ownRole: OwnRole; madeOn: string; days: number }
 export interface Talk { playerId: string; talkedOn: string; topic: Topic; reaction: 'good' | 'neutral' | 'bad'; reason: TalkReason; effect: number; days: number }
@@ -62,3 +62,13 @@ export async function lastMentors(db: Db | Tx, teamId: string, day: string): Pro
 export const chooseMentor = (tx: Tx, m: { universeId: string; teamId: string; playerId: string; mentorId: string | null; on: string }) => tx.query(
   `INSERT INTO squad.mentor (universe_id, team_id, player_id, mentor_id, chosen_on) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (team_id, player_id, chosen_on) DO UPDATE SET mentor_id = excluded.mentor_id`,
   [m.universeId, m.teamId, m.playerId, m.mentorId, m.on]);
+
+export interface Meeting { teamId: string; heldOn: string; tone: Tone; reaction: 'good' | 'neutral' | 'bad'; effect: number; days: number }
+/** Da mais nova à mais antiga. */
+export async function meetingsOf(db: Db | Tx, teamIds: readonly string[], day: string, back: number): Promise<Meeting[]> {
+  return (await db.query<Meeting>(
+    `SELECT team_id "teamId", held_on::text "heldOn", tone, reaction, effect, $2::date - held_on days FROM squad.meeting
+     WHERE team_id = ANY($1::bigint[]) AND held_on <= $2::date AND held_on > $2::date - $3::int ORDER BY held_on DESC, team_id`, [teamIds, day, back])).rows;
+}
+export const recordMeeting = (tx: Tx, m: { universeId: string; teamId: string; on: string } & Pick<Meeting, 'tone' | 'reaction' | 'effect'>) => tx.query(
+  'INSERT INTO squad.meeting (universe_id, team_id, held_on, tone, reaction, effect) VALUES ($1,$2,$3,$4,$5,$6)', [m.universeId, m.teamId, m.on, m.tone, m.reaction, m.effect]);

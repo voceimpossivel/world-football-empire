@@ -4,6 +4,7 @@ import { Link, navigate, usePath, useUi } from './context.tsx';
 import { useNow, useQuery } from './data.ts';
 import { addDays, instant, upcoming } from './game.ts';
 import { useMe, type MyClub } from './me.tsx';
+import { useWaitingWorlds } from './worlds.tsx';
 import type { Fixture } from '../pages/fixtures.tsx';
 import { href } from './paths.ts';
 import { setMark } from './title.ts';
@@ -20,7 +21,7 @@ export const watchNext = (clubId: string | null): void => { wanted = clubId; };
 function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n: number) => void }) {
   const { i18n, prefs } = useUi();
   const { t } = i18n;
-  const path = usePath();
+  const path = usePath(), waiting = useWaitingWorlds();
   const known = useRef(new Set<string>());
   // Um dia de folga para cada lado: o dia do mundo que esta tela conhece pode estar atrasado.
   // Relê também com a aba escondida: é quando o aviso faz mais falta.
@@ -46,6 +47,8 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
       catch { /* há celulares em que só um service worker pode avisar */ }
     }
   }, [data, now, prefs.notify, club.name, t]);
+  // O início de quem ainda escolhe o clube num mundo de amigos fala só desse mundo.
+  if (path === href.home() && waiting.length) return null;
   return [...live, ...soon].filter((f) => path !== href.match(f.match!.id)).map((f) => (
     <Notice key={f.id} kind="info"><p>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t('live.now', sides(club, f))} <Link to={href.match(f.match!.id)}>{t('live.go')}</Link></p></Notice>
   ));

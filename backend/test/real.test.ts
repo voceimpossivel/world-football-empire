@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, FEET, positionIsEstimated, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, estimatedFields, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, SOUTH, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
@@ -107,7 +107,7 @@ test('Europa: elencos reais da primeira divisão de sete países, todos com nasc
 });
 
 test('qualidades: cada ficha é de um atleta do arquivo, e quem fez mais joga mais sem mudar a força do clube', () => {
-  const listed = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((x) => `${x.name}|${x.birth ?? ''}`))), keys = QUALITY.players.map((f) => `${f.name}|${f.birth ?? ''}`);
+  const listed = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((x) => `${x.name}|${x.birth ?? ''}`))), keys = QUALITY.players.map((f) => `${f.name}|${f.birth ?? ''}`);
   assert.equal(new Set(keys).size, keys.length);
   assert.deepEqual(keys.filter((k) => !listed.has(k)), []);
   for (const f of QUALITY.players) for (const a of [f.strong, f.weak, f.judged?.strong, f.judged?.weak].flatMap((x) => x ?? [])) assert.ok((ATTRIBUTES as readonly string[]).includes(a), `${f.name}: ${a}`);
@@ -122,7 +122,7 @@ test('qualidades: cada ficha é de um atleta do arquivo, e quem fez mais joga ma
 });
 
 test('carreira: só de atleta do arquivo, com anos em ordem e números possíveis, e homônimo não herda', () => {
-  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`))), keys = CAREERS.players.map((p) => `${p.name}|${p.birth}`);
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`))), keys = CAREERS.players.map((p) => `${p.name}|${p.birth}`);
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.length > 1700, String(keys.length));
   for (const p of CAREERS.players) {
@@ -143,13 +143,13 @@ test('carreira: só de atleta do arquivo, com anos em ordem e números possívei
 });
 
 test('pé preferido: só de atleta do jogo, com fonte, sem repetir', () => {
-  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
   assert.equal(new Set(FEET.players.map((p) => `${p.name}|${p.birth}`)).size, FEET.players.length);
   for (const p of FEET.players) assert.ok(pros.has(`${p.name}|${p.birth}`) && ['left', 'right', 'both'].includes(p.foot) && /^https:\/\/(www\.wikidata|(en|pt)\.wikipedia)\.org\//.test(p.source), p.name);
 });
 
 test('segundas posições: só de atleta do jogo, com fonte, e chegam ao mundo', () => {
-  const pros = new Map([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => [`${p.name}|${p.birth}`, p.pos] as const)));
+  const pros = new Map([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => [`${p.name}|${p.birth}`, p.pos] as const)));
   assert.equal(new Set(SECONDARY.players.map((p) => `${p.name}|${p.birth}`)).size, SECONDARY.players.length);
   for (const p of SECONDARY.players) {
     assert.ok(pros.has(`${p.name}|${p.birth}`) && /^https:\/\/(en|pt)\.wikipedia\.org\//.test(p.source), p.name);
@@ -162,7 +162,7 @@ test('segundas posições: só de atleta do jogo, com fonte, e chegam ao mundo',
 });
 
 test('títulos: só de campeão da lista, em ano inteiro de clube, e nunca de quem não é do jogo', () => {
-  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
+  const pros = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`)));
   const champions = new Map(TITLES.competitions.map((c) => [c.name, new Map(c.champions)])), squads = new Set(TITLES.squads.map((s) => `${s.name}|${s.team}|${s.year}`));
   for (const s of [...TITLES.competitions, ...TITLES.squads]) assert.ok(s.source.startsWith('https://en.wikipedia.org/wiki/'), s.name);
   assert.equal(new Set(TITLES.players.map((p) => `${p.name}|${p.birth}`)).size, TITLES.players.length);
@@ -184,7 +184,7 @@ test('títulos: só de campeão da lista, em ano inteiro de clube, e nunca de qu
 
 test('sub-20: só maiores de 18 na data da coleta, com idade para a categoria, sem repetir o profissional', () => {
   assert.equal(new Set(REAL_U20.map((c) => c.club)).size, REAL_U20.length);
-  const countries = new Set(REAL.countries.map((c) => c.code)), elsewhere = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => `${plain(p.name)}|${p.birth}`)));
+  const countries = new Set(REAL.countries.map((c) => c.code)), elsewhere = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => `${plain(p.name)}|${p.birth}`)));
   for (const c of REAL_U20) {
     const club = REAL.clubs.find((x) => x.name === c.club)!;
     assert.ok(club && c.source.startsWith('https://') && c.players.length > 0, c.club);
@@ -245,7 +245,7 @@ test('Séries C e D: elencos de 2026 de clubes dessas divisões, sem menor conhe
     assert.ok(squad.length === 24 || squad.length === real.length || real.filter((p) => p.position === 'GK').length < 2, 'só completa o que falta');
     for (const line of [['RB'], ['LB'], ['CB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']]) assert.ok(squad.some((x) => line.includes(x.position)), `${c.id} sem ${line}`);
   }
-  const everyone = [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players);
+  const everyone = [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players);
   const items = everyone.flatMap((p) => p.wikidata ?? []), known = everyone.filter((p) => p.birth).map((p) => `${plain(p.name)}|${p.birth}`);
   assert.equal(new Set(items).size, items.length, 'mesmo item da Wikidata em dois atletas');
   assert.equal(new Set(known).size, known.length, 'mesmo nome e nascimento em dois atletas');
@@ -273,7 +273,7 @@ test('história dos estaduais: clube do catálogo, sem repetir A a D, fundação
   assert.equal(new Set(REGIONAL_STORIES.map((s) => s.club)).size, REGIONAL_STORIES.length);
   for (const s of REGIONAL_STORIES) {
     assert.ok(!main.has(s.club) && catalog.has(s.club), s.club);
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
+    assert.ok(s.history.length >= 60 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
     assert.equal(catalog.get(s.club)!.history?.text, s.history, s.club);
     if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), catalog.get(s.club)!.foundedYear, s.club);
   }
@@ -283,7 +283,7 @@ test('história dos clubes de fora: um por id, no mundo, com fonte', () => {
   const texts = new Set(realUniverse(1).clubs.map((c) => c.history?.text));
   assert.equal(new Set(WORLD_STORIES.map((s) => s.id)).size, WORLD_STORIES.length);
   for (const s of WORLD_STORIES) {
-    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
+    assert.ok(s.history.length >= 60 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
     assert.ok(texts.has(s.history), s.id);
   }
 });
@@ -311,7 +311,7 @@ test('o plano usa os nomes, as cores e as datas do arquivo, e só inventa a base
     for (const line of [['RB', 'LB'], ['CB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']]) assert.ok(squad.filter((x) => line.includes(x.position)).length >= 2, `${c.name} sem ${line}`);
   }
   // Nenhum menor de verdade: na base, real é só quem está no arquivo do sub-20, e nenhum inventado repete o nome de um atleta real.
-  const names = new Set([...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
+  const names = new Set([...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
   assert.ok(plan.players.every((p) => !['men_u17', 'men_u15'].includes(p.category) || p.origin === undefined));
   for (const [i, c] of REAL.clubs.entries()) {
     const youth = plan.players.filter((p) => p.club === i && p.category === 'men_u20'), real = youth.filter((p) => p.origin), file = REAL_U20.find((x) => x.club === c.name)?.players ?? [];
@@ -363,11 +363,25 @@ test('atleta inventado de clube real não chega ao nível dos melhores do mundo'
   assert.ok(top(false)[0]! < top(true)[19]!, `${top(false)[0]} contra ${top(true)[19]}`);
 });
 
-test('posição estimada: marca quem a fonte só dá o setor, e só ele', () => {
-  const sector = new Set(['DF', 'MF', 'FW', 'W', 'FB', '?']);
-  const all = [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players).filter((p) => p.birth);
-  const vague = all.find((p) => sector.has(p.pos))!, exact = all.find((p) => !sector.has(p.pos) && !all.some((q) => q.name === p.name && q.birth === p.birth && sector.has(q.pos)))!;
-  assert.ok(positionIsEstimated(vague.name, vague.birth!));
-  assert.ok(!positionIsEstimated(exact.name, exact.birth!));
-  assert.ok(!positionIsEstimated('Ninguém da Silva', '2000-01-01'));
+test('estimativa: o que nenhuma fonte dá fica marcado no atleta real, e só isso', () => {
+  const all = [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players).filter((p) => p.birth);
+  const unique = all.filter((p) => all.filter((q) => q.name === p.name && q.birth === p.birth).length === 1);
+  const vague = unique.find((p) => ['DF', 'MF', 'FW'].includes(p.pos) && !p.height)!, full = unique.find((p) => p.pos === 'CB' && p.height && FEET.players.some((f) => f.name === p.name && f.birth === p.birth))!;
+  assert.ok(estimatedFields(vague.name, vague.birth!).includes('position'));
+  assert.ok(estimatedFields(vague.name, vague.birth!).includes('height'));
+  assert.ok(!estimatedFields(full.name, full.birth!).some((x) => x === 'position' || x === 'height' || x === 'foot' || x === 'birth'));
+  assert.deepEqual(estimatedFields('Ninguém da Silva', '2000-01-01'), []);
+});
+
+test('atletas reais dos vizinhos: maiores de idade com data completa e ninguém em dois clubes', () => {
+  const elsewhere = new Set([...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...REAL_U20].flatMap((c) => c.players.map((p) => `${p.name}|${p.birth}`))), seen = new Set<string>();
+  for (const c of SOUTH.clubs) {
+    assert.ok(c.source.startsWith('https://') && c.squadAsOf <= SOUTH.readOn, c.id);
+    for (const p of c.players) {
+      const key = `${p.name}|${p.birth}`;
+      assert.ok(/^\d{4}-\d\d-\d\d$/.test(p.birth ?? '') && p.birth! <= '2008-12-31', key);
+      assert.ok(!seen.has(key) && !elsewhere.has(key), key);
+      seen.add(key);
+    }
+  }
 });

@@ -14,9 +14,9 @@ import { ContractsSection } from './contracts.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
 import { DayNews } from './day-report.tsx';
-import { EndingContracts, Headlines, LoanAsks, MiniTable, Pulse, RoomAsks } from './dashboard.tsx';
+import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks, Pulse, RoomAsks } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
-import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
+import { FixtureList, FixturesSection, NextOf, ended, nextGame } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
@@ -38,12 +38,16 @@ function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };
   // No dia corrente há jogos já encerrados e outros por jogar: cada um vai para a sua lista.
-  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + 1 + club.teams.length) } }, WORLD_REFRESH);
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: '100' } }, WORLD_REFRESH);
   const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: today, limit: '100' } }, WORLD_REFRESH);
-  const games = next.data?.fixtures.filter((f) => !ended(f)), /** O primeiro já está em cena, acima. */ ahead = games?.slice(games.length > 1 ? 1 : 0, SHOWN + 1);
+  const games = next.data?.fixtures.filter((f) => !ended(f)), featured = nextGame(games);
+  // O principal vem primeiro; a base joga muito mais vezes e encheria a lista sozinha.
+  const main = games?.filter((f) => f.category === 'men_first') ?? [], first = main.length ? main : games ?? [];
+  /** O que está em cena, acima, não se repete. */
+  const ahead = first.filter((f) => f !== featured || first.length === 1).slice(0, SHOWN), others = main.length ? games!.filter((f) => f.category !== 'men_first').slice(0, SHOWN) : [];
   return (
     <>
-      <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
+      <Panel title={t('club.next')}><Loaded query={next}>{() => (<>{ahead.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>}{others.length > 0 && <details><summary>{t('club.youthNext')}</summary><FixtureList fixtures={others} /></details>}</>)}</Loaded></Panel>
       <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureList fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
     </>
   );
@@ -113,10 +117,14 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
   return (
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <Taken clubId={club.id} />)}
-      {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
       {mine?.permissions.includes('lineup.edit') && <DayNews club={club} />}
-      {canOpen(mine, 'daily') && <RoomAsks club={club} />}
-      {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
+      {/* Do que vence antes para o que só informa; com três ou mais, viram uma lista só. */}
+      <div className="asks">
+        {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {canOpen(mine, 'contracts') && <ContractAsks club={club} />}
+        {canOpen(mine, 'daily') && <RoomAsks club={club} />}
+        {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
+      </div>
       <Pulse club={club} permissions={mine?.permissions ?? []} />
       {!mine && <Roster teams={club.teams} />}
       <NextOf club={club} />

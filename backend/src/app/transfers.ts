@@ -5,10 +5,11 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
-import { advance, clubNegotiations, currentWindow, movesOf, negotiation, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
+import { advance, approachesOf, clubNegotiations, currentWindow, movesOf, negotiation, preContractsFor, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer } from './world/market-rules.ts';
+import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
 
@@ -185,6 +186,11 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
   // As mesmas contas de quem confere a proposta: teto de salário do mundo e folga na folha.
   const most = Number(await wageCeiling(tx, me.universeId, me.day)), payroll = (await marketPlayers(tx, me.universeId, me.day, null, clubId)).reduce((n, p) => n + BigInt(p.wage), 0n);
   const room = Number(await payrollCeiling(tx, clubId) - payroll);
+  // Quem está nos últimos meses de contrato também pode ser contratado sem transferência, direto do resultado da busca.
+  const can = await permissionsOf(tx, userId, clubId), seeking = seekingOn(me.day) && can.includes('contracts.manage') && !club.recovering;
+  const taken = new Set(seeking ? (await preContractsFor(tx, me.universeId, nextTurn(me.day))).map((x) => x.playerId) : []);
+  const asked = new Set(seeking ? (await approachesOf(tx, me.universeId, year, clubId)).filter((a) => a.toClubId === clubId && a.outcome === 'listening').map((a) => a.playerId) : []);
+  const before = (p: MarketPlayer, why: string | null) => (!seeking || taken.has(p.id) || !ending(p, me.day) ? null : asked.has(p.id) ? 'waiting' as const : why === 'ambition' ? null : 'offer' as const);
   const found = all.flatMap((p) => {
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || (f.club && p.clubId !== f.club) || (wanted && !plain(p.name).includes(wanted)) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
@@ -206,7 +212,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
       const c = heads.get(p.clubId)!;
       return {
         id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
-        guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits,
+        guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits, preContract: before(p, why),
         ...profiles.get(p.id)!,
       };
     }),
