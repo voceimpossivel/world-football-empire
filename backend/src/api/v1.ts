@@ -550,6 +550,8 @@ export const Negotiation = z.strictObject({
   state: z.enum(['open', 'completed', 'rejected', 'withdrawn', 'expired', 'cancelled']), awaiting: z.enum(['buyer', 'seller']).nullable(),
   feeCents: cents, wageCentsMonth: cents.nullable(), contractEndsOn: day.nullable(), category: z.string(),
   openedOn: day, expiresOn: day, closedOn: day.nullable(), closeReason: reason.nullable(),
+  /** O vendedor não ouve propostas novas do comprador até este dia. */
+  blockedUntil: day.nullable(),
   // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
   history: z.array(z.strictObject({
     day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),
@@ -565,7 +567,8 @@ const seasons = z.int().min(1).max(MARKET.maxSeasons);
 export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, seasons, category: z.enum(CATEGORIES).default('men_first') });
 /** version: a última lida. O vendedor contrapropõe só o preço; retirar a proposta é só do comprador. */
 export const TransferAnswer = z.discriminatedUnion('action', [
-  z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']) }),
+  // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
+  z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']), block: z.boolean().optional() }),
   z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional() }),
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
@@ -591,6 +594,8 @@ export const Targets = z.strictObject({
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), fitsPayroll: z.boolean(),
     /** offer: está em fim de contrato e dá para propor pré-contrato agora; waiting: já pensa em uma proposta deste clube. */
     preContract: z.enum(['offer', 'waiting']).nullable(),
+    /** O clube dele não ouve propostas suas até este dia. */
+    blockedUntil: day.nullable(),
     ...profile,
   })),
   nextCursor: z.string().nullable(),

@@ -417,7 +417,7 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   assert.ok(price(star, { ...money, payables: 1 }) < .7 * price(star));
   assert.ok(price(squad[23]!) < price(star));
   const ask = price(star), seller = { ...s, squad };
-  assert.deepEqual([answerOffer(seller, star, ask, false).kind, answerOffer(seller, star, Math.round(.7 * ask), false).kind, answerOffer(seller, star, Math.round(.3 * ask), false).kind, answerOffer(seller, star, Math.round(.7 * ask), true).kind], ['accept', 'counter', 'reject', 'reject']);
+  assert.deepEqual([answerOffer(seller, star, ask).kind, answerOffer(seller, star, Math.round(.7 * ask)).kind, answerOffer(seller, star, Math.round(.3 * ask)).kind, answerOffer(seller, star, Math.round(.7 * ask), 2, ask).kind], ['accept', 'counter', 'reject', 'reject']);
   // Quem deve não compra; quem não tem espaço na folha também não.
   for (const m of [{ ...money, payables: 1 }, { ...money, suggested: .8 * money.payroll }, { ...money, cash: 0 }]) assert.equal(appraiser({ ...base, money: m, club: club('buyer') })(young, rival), null);
   // Empréstimo em dia só encolhe a compra: metade do caixa em dívida ainda deixa comprar, e dívida muito acima dele não.

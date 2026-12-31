@@ -57,6 +57,10 @@ export async function movesOf(db: Db | Tx, ids: readonly string[]): Promise<Move
 export async function spokeFor(db: Db | Tx, negotiationId: string, userId: string, side: 'buyer' | 'seller'): Promise<boolean> {
   return (await db.query('SELECT 1 FROM transfers.move WHERE negotiation_id = $1 AND actor_user_id = $2 AND side = $3 LIMIT 1', [negotiationId, userId, side])).rowCount === 1;
 }
+/** Este clube já abriu e encerrou uma conversa por este atleta hoje? Uma por dia. */
+export async function talkedOn(db: Db | Tx, playerId: string, buyerClubId: string, day: string): Promise<boolean> {
+  return (await db.query(`SELECT 1 FROM transfers.negotiation WHERE player_id = $1 AND buyer_club_id = $2 AND opened_on = $3 AND state <> 'open'`, [playerId, buyerClubId, day])).rowCount === 1;
+}
 /** Negócios fechados entre os dois clubes nesta janela, em qualquer sentido. */
 export async function dealsBetween(db: Db | Tx, a: string, b: string, season: number, windowCode: string): Promise<number> {
   return (await db.query<{ n: number }>(`SELECT count(*)::int n FROM transfers.transfer WHERE season = $3 AND window_code = $4 AND (from_club_id, to_club_id) IN (($1::bigint, $2::bigint), ($2::bigint, $1::bigint))

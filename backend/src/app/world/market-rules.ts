@@ -17,6 +17,8 @@ export const MARKET = {
   quietDays: 3,
   /** Propostas da IA esperando resposta: por comprador e por clube humano. */
   openPerBuyer: 2, openPerHumanSeller: 3,
+  /** Oferta abaixo desta parte do valor de referência, e do que o vendedor pede, ofende: o clube da IA não ouve mais o comprador por doorDays. */
+  insult: .5, doorDays: 30,
   /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
   maxSeasons: 5, maxSeasonsMinor: 3,
   /** Preço que uma pessoa paga, sobre a avaliação do mercado: a outra pessoa e, só o máximo, à IA, que pede no máximo perto disso por um titular. */
@@ -386,13 +388,25 @@ export function askingPrice(s: Seller, p: MarketPlayer): number {
   return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
 }
 export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } | { kind: 'reject'; reason: Reason };
-/** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
-export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
+/** O valor de referência que a busca do mercado mostra a este clube, em centavos. rate: a régua de salários da posição do atleta. */
+export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number): number {
+  const { low, high } = observe(seed, club, p, year), worth = value(rate, (low + high) / 2, p.seasonAge, p.position);
+  // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
+  return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
+}
+/**
+ * countered: quantas contrapropostas o vendedor já fez nesta conversa; asked: o valor da última. A primeira pede o preço dele; a segunda, sua última
+ * palavra, cede parte do caminho até a oferta, sem passar de 5% de desconto; depois é sim ou não.
+ */
+export function answerOffer(s: Seller, p: MarketPlayer, fee: number, countered = 0, asked = 0): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
   // Ficar sem cobertura na posição só por uma oferta fora do comum, para pagar um acordo de dívida, ou por quem sairia de graça no fim do ano.
   if (p.category === 'men_first' && !s.club.recovering && !leaving(s.seed, s.year, p, s.club) && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
-  if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
-  return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
+  const no = { kind: 'reject', reason: 'fee_too_low' } as const;
+  if (!countered) return fee >= ask ? { kind: 'accept' } : fee < .5 * ask ? no : { kind: 'counter', fee: ask };
+  if (countered > 1) return fee >= .98 * asked ? { kind: 'accept' } : no;
+  if (fee >= .95 * ask) return { kind: 'accept' };
+  return fee < .75 * asked ? no : { kind: 'counter', fee: round(Math.max(.95 * ask, (asked + fee) / 2)) };
 }
 
 // ===== atleta =====
