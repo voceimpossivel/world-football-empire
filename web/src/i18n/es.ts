@@ -1196,7 +1196,7 @@ export const es: Messages = {
   'transfers.blocked': '{club} no escucha tus ofertas hasta el {day}.',
   'transfers.blockedByYou': 'No recibes ofertas nuevas de {club} hasta el {day}.',
   'transfers.shut': 'No recibir ofertas de {club} durante 30 días',
-  'transfers.lastWord': 'Última palabra del club: aceptas o desistes.',
+  'transfers.lastWord': 'Última palabra del club: insistir por debajo cierra la conversación.',
   'transfers.tooLow': 'Muy por debajo del valor de referencia: el club puede rechazar y dejar de escucharte 30 días.',
   'transfers.reason.insulting_offer': 'oferta muy por debajo del valor',
   'error.talked_today': 'Ya hablaron de este jugador hoy. Intenta mañana.',

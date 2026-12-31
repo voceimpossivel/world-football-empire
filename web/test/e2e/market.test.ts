@@ -79,7 +79,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
   await buyer.getByRole('button', { name: `Aceitar a proposta por ${targets[0].name}` }).click();
   await buyer.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
-  await toast(buyer).getByText('Concluída: transferência feita.').waitFor();
+  await toast(buyer).getByText(/Negócio fechado: .* é seu a partir de amanhã\./).waitFor();
   const paid = BigInt(fee + 10_000) * 100n;
   assert.deepEqual([BigInt(await cash(mine)), BigInt(await cash(theirs))], [before[0] - paid, before[1] + paid]);
   assert.equal(await s.one(`SELECT club_id v FROM contracts.contract WHERE player_id = $1 AND period @> '2027-01-12'::date`, [targets[0].id]), mine);

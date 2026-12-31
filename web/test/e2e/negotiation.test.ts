@@ -54,7 +54,7 @@ test('negociação com o clube do computador no celular: responde na hora, últi
     await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
   };
   await again();
-  await visible(page, 'Última palavra do clube: agora é aceitar ou desistir.');
+  await visible(page, 'Última palavra do clube: insistir abaixo disso encerra a conversa.');
   await page.locator('.offers > li').first().scrollIntoViewIfNeeded();
   await shot(page, '2-ultima-palavra');
   looks.push(...await audit(page, 'última palavra'));
