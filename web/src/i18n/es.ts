@@ -2450,6 +2450,7 @@ export const es: Messages = {
   'worlds.toMatch': "Ir al próximo partido",
   'worlds.ahead': "Avanzar dos semanas",
   'worlds.oneDay': "Avanzar un día",
+  'worlds.resultOnly': "Solo el resultado",
   'worlds.stop': "Parar",
   'worlds.notReady': "Aún no estoy listo",
   'error.world_invite_not_found': "Esta invitación ya no es válida.",
