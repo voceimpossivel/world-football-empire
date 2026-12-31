@@ -79,7 +79,7 @@ function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Gu
       catch (e) { if (e instanceof ApiError) await reload(); throw e; }
       await onDone();
     });
-    if (ok) { say(t('borrow.done', { ...who, day: i18n.day(d.startsOn) })); onClose(); }
+    if (ok) { say(t('borrow.done', { ...who, day: i18n.day(d.startsOn), wage: i18n.price(x.wePayCentsMonth) })); onClose(); }
   };
   return (
     <Confirm title={t('borrow.takeTitle', who)} action={t('borrow.take')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>

@@ -65,3 +65,8 @@ export async function releasePlayer(tx: Tx, universeId: string, day: string, d: 
     [d.id, universeId, d.clubId, d.playerId, day, r.category, d.wageCentsMonth, d.until, r.injured, r.severanceCents, r.transactionId]);
   await publish(tx, { type: 'contracts.player_released', version: 1, source: 'contracts', universeId, dedupeKey: `player-released:${d.id}`, data: { contractId: d.id, clubId: d.clubId, playerId: d.playerId, releasedOn: day, severanceCents: String(r.severanceCents) } });
 }
+
+/** Acaba hoje, sem multa, o contrato que estes atletas têm com o clube. O assinado hoje vale um dia. */
+export async function endContracts(tx: Tx, clubId: string, playerIds: readonly string[], on: string): Promise<void> {
+  await tx.query('UPDATE contracts.contract SET period = daterange(lower(period), greatest($3::date, lower(period) + 1)) WHERE club_id = $1 AND player_id = ANY($2::bigint[]) AND upper(period) > $3::date', [clubId, playerIds, on]);
+}

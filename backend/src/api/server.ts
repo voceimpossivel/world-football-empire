@@ -188,6 +188,8 @@ export function createApi(deps: Deps): Server {
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
     putAcademyInvestment: ({ auth, params, body }) => academy.setAcademyInvestment(db, auth.userId, params.clubId, body),
     buildPitch: ({ auth, params, body }) => academy.buildPitch(db, auth.userId, params.clubId, body),
+    openAcademy: ({ auth, params, body }) => academy.openAcademy(db, auth.userId, params.clubId, body),
+    closeAcademy: ({ auth, params }) => academy.shutAcademy(db, auth.userId, params.clubId),
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
@@ -213,7 +215,7 @@ export function createApi(deps: Deps): Server {
     movePlayer: ({ auth, params, body }) => contracts.reassignPlayer(db, auth.userId, params.clubId, params.playerId, body),
     getFreeAgents: ({ auth, params, query: { cursor, ...q } }) => {
       const [sum, id] = cursor?.split('_') ?? [];
-      return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, cursor: sum && id ? { sum: Number(sum), id } : undefined });
+      return contracts.freeAgents(db, auth.userId, params.clubId, { ...q, after: q.sort ? cursor : undefined, cursor: !q.sort && sum && id ? { sum: Number(sum), id } : undefined });
     },
     signFreeAgent: async ({ auth, params, body }) => await contracts.signFreeAgent(db, auth.userId, params.clubId, body) as Out<Routes['signFreeAgent']['response']>,
     getPreContracts: ({ auth, params }) => preContracts.preContracts(db, auth.userId, params.clubId),
@@ -249,7 +251,7 @@ export function createApi(deps: Deps): Server {
     answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
     getTransferTargets: ({ auth, params, query: { cursor, ...q } }) => {
       const [rank, sum, id] = cursor?.split('_') ?? [];
-      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
+      return transfers.transferTargets(db, auth.userId, params.clubId, { ...q, after: q.sort ? cursor : undefined, cursor: !q.sort && rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
     getUniverseNews: ({ auth, params, query }) => reads.news(db, auth.userId, { universeId: params.universeId }, query),
     getClubNews: ({ auth, params, query }) => reads.news(db, auth.userId, { clubId: params.clubId }, query),
