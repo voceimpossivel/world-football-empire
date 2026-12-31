@@ -342,8 +342,8 @@ const table = { position: z.int().positive().nullable(), played: count, points: 
 export const ClubCompetitionsQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** clubId nulo: é uma seleção, e o nome é o do país. */
 const teamLabel = z.strictObject({ teamId: id, clubId: id.nullable(), name: z.string(), shortName: z.string(), colours });
-/** Onde a equipe foi eliminada; nulo se segue viva, foi campeã ou é liga. round nulo: caiu num grupo; by nulo: ninguém em particular, foi a tabela. */
-const cupExit = z.strictObject({ stage: z.string().nullable(), round: z.int().positive().nullable(), by: teamLabel.nullable() }).nullable();
+/** Onde a equipe foi eliminada; nulo se segue viva, foi campeã ou é liga. round nulo: caiu num grupo, e position é o lugar nele; by nulo: ninguém em particular, foi a tabela. Perder na fase final é ser vice. */
+const cupExit = z.strictObject({ stage: z.string().nullable(), round: z.int().positive().nullable(), position: z.int().positive().nullable(), by: teamLabel.nullable() }).nullable();
 export const ClubCompetitions = z.strictObject({
   /** As que têm o que mostrar, da mais nova à mais antiga. */
   seasons: z.array(z.string()),
