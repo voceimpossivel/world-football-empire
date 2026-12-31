@@ -528,7 +528,7 @@ const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
 const ceiling = price.transform(Number);
 /** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. maxWageCentsMonth compara com guideWageCentsMonth. */
 export const TargetsQuery = z.strictObject({
-  position: z.enum(POSITIONS), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), maxWageCentsMonth: ceiling.optional(), limit,
+  position: z.enum(POSITIONS).optional(), name: z.string().trim().min(3).max(60).optional(), club: id.optional(), country: id.optional(), minAge: small.optional(), maxAge: small.optional(), minLevel: small.optional(), maxFeeCents: ceiling.optional(), maxWageCentsMonth: ceiling.optional(), limit,
   cursor: z.string().regex(/^[01]_[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono.
@@ -589,7 +589,8 @@ export const NewMove = z.strictObject({ fromTeamId: id, toTeamId: id });
 /** inSavedLineup: ele está na escalação salva da equipe de onde saiu, que precisa ser refeita. */
 export const MoveResult = z.strictObject({ playerId: id, teamId: id, category: z.string(), startsOn: day, inSavedLineup: z.boolean(), replayed: z.boolean() });
 /** maxWageCentsMonth compara com guideWageCentsMonth: o atleta pode pedir mais. */
-export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true }).extend({
+export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true, name: true, club: true }).extend({
+  position: z.enum(POSITIONS),
   cursor: z.string().regex(/^[1-9][0-9]{0,2}_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
@@ -607,7 +608,7 @@ export const PreContractAnswer = z.strictObject({
   playerId: id, outcome: z.enum(['listening', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'ambition']).nullable(), decidesOn: day.nullable(), wageCentsMonth: cents, contractEndsOn: day,
   asks: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), contractEndsOn: day }).nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
 });
-export const PreContractTargetsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true });
+export const PreContractTargetsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true, name: true, club: true }).extend({ position: z.enum(POSITIONS) });
 /** Quem está nos últimos seis meses de contrato com outro clube. Vazio fora de period. Os campos valem como em Targets. */
 export const PreContractTargets = z.strictObject({
   currentDay: day, period: seeking, canSign: z.boolean(),
@@ -802,7 +803,7 @@ const offered = z.strictObject({
 export const LoanMarket = z.strictObject({
   currentDay: day, canManage: z.boolean(), startsOn: day, endsOn: day, blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(),
   athletes: z.array(offered),
-  // De clubes de outras pessoas: pedir é askLoan, e nada muda até o dono aceitar. asked: os seus pedidos à espera e os recusados.
+  // De clubes de outras pessoas: pedir é askLoan, e nada muda até o dono aceitar. asked: os seus pedidos à espera, os recusados e os vencidos (answerUntil antes de currentDay).
   askable: z.array(offered),
   asked: z.array(z.strictObject({ requestId: id, player: person, owner: namedClub, askedOn: day, answerUntil: day, declined: z.boolean() })),
 });

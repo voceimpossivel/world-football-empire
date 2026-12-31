@@ -834,3 +834,5 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 @media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
 .club-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0 1.5rem; }
 .club-roster li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.last-result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .625rem; margin-top: .5rem; padding: .625rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
+.last-result > span { flex-basis: 100%; text-align: center; } .last-result .score { font-size: 1.5rem; font-weight: 700; }

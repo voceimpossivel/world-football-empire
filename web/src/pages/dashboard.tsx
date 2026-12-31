@@ -57,7 +57,7 @@ export function Pulse({ club, permissions = [] }: { club: DashClub; permissions?
   return (
     <dl className="pulse">
       <div><dt>{league.edition.competition.name}</dt><dd><Link to={href.edition(league.edition.id)}>{league.league!.position === null ? '–' : t('dash.place', { n: league.league!.position })}</Link></dd><dd className="hint">{t('dash.points', { points: league.league!.points, played: league.league!.played })}</dd></div>
-      <div><dt>{t('dash.form')}</dt><dd>{played.length ? <Form fixtures={played} /> : '–'}</dd><dd className="hint">{played.length ? t('dash.formHint') : t('competitions.noResults')}</dd></div>
+      <div><dt>{t('dash.form')}</dt><dd>{played.length ? <Form fixtures={played} /> : '–'}</dd><dd className="hint">{played.length ? t('dash.formHint') : t(league.league!.played > 0 ? 'dash.formOld' : 'competitions.noResults')}</dd></div>
       {permissions.includes('squad.view') && <SquadTile clubId={club.id} teamId={league.teamId} />}
       {permissions.includes('finance.view') && <CashTile clubId={club.id} />}
     </dl>
