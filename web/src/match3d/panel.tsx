@@ -25,14 +25,15 @@ function Loading() {
 }
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function LivePitch({ match, live, feed }: { match: Match; live: Live; feed: LiveFeed }) {
+/** `pace`: a pessoa pode apressar a partida (mundo solo). */
+export function LivePitch({ match, live, feed, pace }: { match: Match; live: Live; feed: LiveFeed; pace: boolean }) {
   const { i18n: { t }, prefs, setPrefs } = useUi();
   // Quem pediu menos movimento liga o campo a cada partida, se quiser.
   const [asked, ask] = useState(false);
   const on = prefs.pitch && (asked || !(prefs.motion || still()));
   return (
     <Panel title={t('pitch.title')} aside={on && <Button kind="quiet" onClick={() => { ask(false); setPrefs({ pitch: false }); }}>{t('pitch.hide')}</Button>}>
-      {on ? <Suspense fallback={<Loading />}><LiveView match={match} live={live} feed={feed} /></Suspense>
+      {on ? <Suspense fallback={<Loading />}><LiveView match={match} live={live} feed={feed} pace={pace} /></Suspense>
         : <div className="pitch3d-off"><p>{t('pitch.offLive')}</p><Button kind="primary" onClick={() => { ask(true); setPrefs({ pitch: true }); }}>{t('pitch.show')}</Button></div>}
     </Panel>
   );

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
-import type { Query } from '../app/data.ts';
+import { useAction, type Query } from '../app/data.ts';
 import { clockAt, clocksOf, clockText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
@@ -41,7 +41,7 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
 }
 
 /** O quadro da imagem com o placar. O que está escrito aqui também está em texto na página, então o leitor de tela ouve só o nome da cena. */
-function Stage({ match, view, events, speed, badge, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; controls: ReactNode }) {
+function Stage({ match, view, events, speed, badge, corner, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; corner?: ReactNode; controls: ReactNode }) {
   const { i18n, prefs, setPrefs } = useUi();
   const { t } = i18n;
   const box = useRef<HTMLDivElement>(null);
@@ -79,6 +79,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
           {viewer && camera === 'air' && match.venue && <p className="place"><b>{match.venue.name}</b>{match.venue.city && <span>{match.venue.city}</span>}<span>{match.attendance !== null ? t('match.attendance', { n: i18n.number(match.attendance) }) : t('pitch.capacity', { n: i18n.number(match.venue.capacity) })}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
         </div>
+        {corner}
       </div>
       <div className="controls">
         {controls}
@@ -95,11 +96,30 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
 }
 
 const BEFORE = 7 * TICKS, AFTER = 4 * TICKS;
+const PACES = [1, 2, 4] as const;
+/** 1x, 2x, 4x sobre o campo. A transmissão só diz a velocidade final: a escolhida fica guardada no aparelho. */
+function Pace({ matchId }: { matchId: string }) {
+  const { i18n: { t } } = useUi();
+  const key = `wfe.pace.${matchId}`;
+  const [times, setTimes] = useState(() => Number(sessionStorage.getItem(key)) || 1);
+  const action = useAction();
+  const choose = (n: (typeof PACES)[number]) => void action.run(async (call) => {
+    await call('setMatchSpeed', { params: { matchId }, body: { times: n } });
+    sessionStorage.setItem(key, String(n));
+    setTimes(n);
+  });
+  return (
+    <div className="pace">
+      {action.error ? <Failure error={action.error} /> : null}
+      <div role="group" aria-label={t('pitch.speed')}>{PACES.map((n) => <button key={n} type="button" aria-pressed={times === n} disabled={action.busy} onClick={() => choose(n)}>{t('pitch.times', { n })}</button>)}</div>
+    </div>
+  );
+}
 /** O replay que abre sozinho depois do gol é mais curto, e espera a comemoração. */
 const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
 /** Lances que vale a pena rever durante a partida. */
 const MOMENTS = new Set(['goal', 'save', 'woodwork', 'yellow_card', 'red_card']);
-export function LiveView({ match, live, feed }: { match: Match; live: Live; feed: LiveFeed }) {
+export function LiveView({ match, live, feed, pace }: { match: Match; live: Live; feed: LiveFeed; pace: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const view = useViewer({ match, pitch: feed.pitch!, track: feed.track, ready: (v) => { v.live = true; v.speed = feed.speed; } });
@@ -138,7 +158,7 @@ export function LiveView({ match, live, feed }: { match: Match; live: Live; feed
     const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
     return () => clearTimeout(id);
   }, [due, viewer, play]);
-  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} controls={
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} corner={pace && until === null && <Pace matchId={match.id} />} controls={
     until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }
