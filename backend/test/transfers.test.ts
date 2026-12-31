@@ -232,6 +232,16 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.ok(rows.every((y, i) => !i || rank(rows[i - 1]!) < rank(y) || (rank(rows[i - 1]!) === rank(y) && sum(rows[i - 1]!) >= sum(y))));
     const top = rows.map(wage).sort((a, b) => a - b)[rows.length >> 1]!;
     assert.deepEqual((await get(`position=ST&limit=100&maxWageCentsMonth=${top}`)).body['players'], rows.filter((y) => wage(y) <= top));
+    // Sem posição: por trecho do nome, sem ligar para acento, ou pelo clube dono. Os números são os mesmos da busca por posição.
+    const bare = (n: string) => n.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(), word = bare(p.name).split(' ').at(-1)!;
+    const named = (await get(`name=${encodeURIComponent(word)}&limit=100`)).body['players'] as { id: string; name: string }[];
+    assert.ok(named.length && named.every((y) => bare(y.name).includes(word)));
+    assert.deepEqual(named.find((y) => y.id === p.id), p);
+    const squad = (await get(`club=${p.club.id}&limit=100`)).body['players'] as { id: string; position: string; club: { id: string } }[];
+    assert.ok(squad.length > 11 && squad.every((y) => y.club.id === p.club.id) && new Set(squad.map((y) => y.position)).size > 3);
+    assert.deepEqual(squad.find((y) => y.id === p.id), p);
+    assert.equal((await get(`club=${mine}`)).body['players'].length, 0);
+    for (const bad of ['', 'maxAge=20', 'name=ab']) assert.equal((await get(bad)).body['code'], 'invalid_request', bad);
     for (const [who, club] of [['rival', mine], ['stranger', mine]] as const) assert.equal((await get('position=ST', who, club)).body['code'], 'forbidden');
     for (const q of ['', 'position=XX', 'position=ST&cursor=1', 'position=ST&minAge=0', 'position=ST&maxFeeCents=0', 'position=ST&maxFeeCents=1.5', 'position=ST&maxWageCentsMonth=0', 'position=ST&cursor=2_90_1']) assert.equal((await get(q)).status, 400, q);
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/transfers`, { token: tokens.stranger })).body['code'], 'forbidden');
