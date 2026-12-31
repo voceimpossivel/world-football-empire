@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Call } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
@@ -28,15 +28,21 @@ export function DressingRoom({ clubId, talk, changed }: { clubId: string; /** Ab
     if (ok) { say(typeof ask.done === 'function' ? ask.done(after as Room) : ask.done); setOpen(null); }
   };
   const start = (a: Ask | Choice) => { clear(); pick(''); setOpen(a); };
+  // Quem chega por um aviso cai no quadro pedido, depois que ele carrega.
+  const here = useRef<HTMLDivElement>(null), loaded = !!query.data;
+  useEffect(() => {
+    if (!loaded || !here.current || (location.hash !== '#aumentos' && location.hash !== '#vestiario')) return;
+    (here.current.querySelector(location.hash) ?? here.current).scrollIntoView();
+  }, [loaded]);
   return (
-    <Panel title={t('room.title')}>
+    <div ref={here}><Panel title={t('room.title')}>
       <Loaded query={query}>{(room) => {
         const upset = room.players.filter((p) => p.stage !== 'calm' || p.sidelinedUntil);
         if (!upset.length && !room.quarrels.length && !room.outbursts.length && !room.raises.length) return <p role="status">{t('room.calm')}</p>;
         return (
           <div className="stack">
             {upset.length > 0 && <ul className="room">{upset.map((p) => <Complaint key={p.player.id} p={p} room={room} ask={start} talk={talk} />)}</ul>}
-            {room.raises.length > 0 && <section className="stack"><h3>{t('room.raises')}</h3><ul className="room">{room.raises.map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
+            {room.raises.length > 0 && <section id="aumentos" className="stack"><h3>{t('room.raises')}</h3><ul className="room">{room.raises.map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
             {room.outbursts.length > 0 && <section className="stack"><h3>{t('room.outbursts')}</h3><ul className="room">{room.outbursts.map((o) => <li key={`${o.player.id}/${o.on}`} data-stage="complains"><p>{t(`room.outburst.${o.kind}`, { player: o.player.name, day: i18n.day(o.on) })}</p></li>)}</ul><p className="hint">{t('room.outburstHint')}</p></section>}
             {room.quarrels.length > 0 && <section className="stack"><h3>{t('room.quarrels')}</h3><ul className="room">{room.quarrels.map((q) => <Row key={q.id} q={q} room={room} ask={start} />)}</ul></section>}
           </div>
@@ -50,7 +56,7 @@ export function DressingRoom({ clubId, talk, changed }: { clubId: string; /** Ab
           <div className="actions"><Button kind={ask.danger ? 'danger' : 'primary'} busy={busy} onClick={() => void send()}>{ask.yes}</Button><Button onClick={() => setOpen(null)}>{t('room.cancel')}</Button></div>
         </Dialog>
       )}
-    </Panel>
+    </Panel></div>
   );
 }
 function useAsk() {
@@ -96,7 +102,8 @@ function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask | Choice) =
   const closed = r.offer && r.offer !== 'full' ? (r.accepted ? 'room.counterAccepted' : 'room.counterRefused') : r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused';
   return (
     <li data-stage={r.answerUntil ? 'wants_out' : 'calm'}>
-      <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>
+      {/* Respondido, o pedido já não vale: "hoje são" mostraria o salário novo como se fosse o antigo. */}
+      {r.accepted === null && <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>}
       <p className="hint">{r.accepted === null ? (r.answerUntil ? t('room.answerBy', { day: i18n.day(r.answerUntil) }) : t('room.ignored')) : t(closed, { player })}</p>
       {r.answerUntil && <p className="hint">{t('room.raiseIf', { value: wage })}</p>}
       {r.answerUntil && room.canManage && (

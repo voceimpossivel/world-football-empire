@@ -65,11 +65,11 @@ async function arrived(tx: Tx, universeId: string, clubId: string, today: string
   const done = await settled(tx, fresh, today), news = fresh.filter((h) => done.get(h.key) !== null);
   if (!news.length && !games.length) return null;
   const names = new Map((await playersOn(tx, news.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
-  const out = await stillOut(tx, news), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
+  const out = await stillOut(tx, news, today), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
   return {
     since, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
-      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false })),
-      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key) })),
+      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false, back: null })),
+      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
     ],
   };
 }
