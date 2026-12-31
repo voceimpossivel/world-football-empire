@@ -1,4 +1,6 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { marketValueOf } from './transfers.ts';
+import type { Position } from './universe/generate.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
 import { administered, permissionsOf, seesUniverse, waitsUntil, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
@@ -251,6 +253,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
     season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },
     attributeHistory: history,
+    marketValueCents: ours && clubId !== undefined ? await marketValueOf(tx, card.universeId, currentDay, owner !== null && viewer.includes(owner) ? owner : clubId, playerId, card.position as Position) : null,
     injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
     potentialEstimates: estimates.map((e) => ({ ...e, ...seenPotential(e, levelOn(e.estimatedOn)) })),
   };

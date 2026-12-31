@@ -198,6 +198,9 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
   });
 
   await t.test('busca: páginas completas, filtros e só a estimativa do próprio clube', async () => {
+    // O próprio atleta mostra a régua de mercado na ficha.
+    const own = (await db.query<{ id: string }>("SELECT c.player_id id FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1", [mine])).rows[0]!.id;
+    assert.match((await x.call('GET', `/v1/players/${own}`, { token: tokens.owner })).body['marketValueCents'], /^[1-9]\d*$/);
     const get = (q: string, who: keyof typeof tokens = 'owner', club = mine) => x.call('GET', `/v1/clubs/${club}/transfer-targets?${q}`, { token: tokens[who] });
     const now = await photo(db, u), full = (await get('position=ST&limit=100')).body, ids = full['players'].map((p: { id: string }) => p.id), paged: string[] = [];
     for (let cursor = ''; ;) { const r = (await get(`position=ST&limit=7${cursor && `&cursor=${cursor}`}`)).body; paged.push(...r['players'].map((p: { id: string }) => p.id)); if (!r['nextCursor']) break; cursor = r['nextCursor']; }
@@ -220,6 +223,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     for (const y of full['players'].slice(0, 3)) {
       const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
       assert.deepEqual([y.preferredFoot, y.heightCm, y.secondaryPositions], [card['preferredFoot'], card['heightCm'], card['secondaryPositions']]);
+      // Atleta de outro clube: o valor de mercado não vai na ficha.
+      assert.equal(card['marketValueCents'], null);
       assert.deepEqual(y.year, { matches: total?.matches ?? 0, goals: total?.goals ?? 0, assists: total?.assists ?? 0 });
     }
     assert.deepEqual(p.level, { low: seen.low, high: seen.high });
