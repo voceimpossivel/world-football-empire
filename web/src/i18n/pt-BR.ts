@@ -2912,7 +2912,7 @@ export const ptBR = {
   'academy.openCost': 'Custo por ano',
   'academy.openWages': 'Desse total, salários',
   'academy.openRunning': 'Desse total, despesas',
-  'academy.getsSquad': 'Um sub-20 com {n} garotos de 16 a 19 anos, todos inventados.',
+  'academy.getsSquad': 'Um sub-20 com {n} garotos de 15 a 19 anos, todos inventados.',
   'academy.getsTryouts': 'Peneira local para achar mais garotos.',
   'academy.getsCup': 'Copa sub-20 a partir da temporada seguinte.',
   'academy.openLater': 'O clube fechou a base há pouco. Dá para criar de novo a partir de {day}.',
@@ -2967,6 +2967,7 @@ export const ptBR = {
   'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
   'academy.friendlies': 'Amistosos do sub-20',
   'academy.toPlay': 'a jogar',
+  'academy.allFriendlies': 'Ver os outros amistosos ({n} no total)',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
