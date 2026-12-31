@@ -10,7 +10,7 @@ import { moraleOn, type Mood } from './morale.ts';
 const KEPT_DAYS = 7;
 const two = (n: number): number => Math.round(100 * n) / 100 || 0;
 
-export const REASONS = ['team', 'captain', 'minutes', 'role', 'talks', 'armband', 'unrest', 'row'] as const;
+export const REASONS = ['team', 'captain', 'minutes', 'role', 'talks', 'meeting', 'armband', 'unrest', 'row'] as const;
 /** As partes da moral que aparecem de fato, da que mais pesa à que menos pesa. */
 export const reasons = (m: Mood) => REASONS.map((code) => ({ code, effect: two(m[code]) })).filter((r) => r.effect !== 0).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
 

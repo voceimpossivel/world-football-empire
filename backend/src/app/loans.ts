@@ -268,11 +268,15 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
      CROSS JOIN LATERAL (SELECT json_build_object(${values('x')}) v FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= l.agreed_on ORDER BY x.effective_on DESC LIMIT 1) b
      CROSS JOIN LATERAL (SELECT json_build_object(${values('x')}) v FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= least($2::date, coalesce(l.recalled_on, l.ends_on)) ORDER BY x.effective_on DESC LIMIT 1) w
      WHERE l.id = ANY($1)`, [loans.map((l) => l.id), day]);
-  const came = await arrivedAt(tx, clubId, shift(day, -ARRIVALS)), owners = await labels(tx, came.map((l) => l.ownerClubId));
-  const names = new Map((await playersOn(tx, came.map((l) => l.playerId), day)).map((x) => [x.id, x.name]));
+  const came = await arrivedAt(tx, clubId, shift(day, -ARRIVALS));
+  // Pedido meu a uma pessoa que não deu em nada há pouco: recusado, ou o prazo passou sem resposta.
+  const failed = (await loanRequestsBy(tx, clubId, shift(day, -LENDING.answer - ARRIVALS))).filter((r) => r.byPerson && (r.declined ? r.validUntil >= shift(day, -ARRIVALS) : r.validUntil < day && r.validUntil >= shift(day, -ARRIVALS)) && !came.some((l) => l.playerId === r.playerId));
+  const owners = await labels(tx, [...came, ...failed].map((l) => l.ownerClubId));
+  const names = new Map((await playersOn(tx, [...came, ...failed].map((l) => l.playerId), day)).map((x) => [x.id, x.name]));
   const hosts = await labels(tx, loans.map((l) => l.hostClubId)), by = new Map(rows.map((r) => [r.id, r])), tenth = (n: number): number => Math.round(n * 10) / 10;
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), window: await currentWindow(tx, c.universeId, day, clubId), requests: await requests(tx, c.universeId, clubId, day),
+    refused: failed.map((r) => ({ requestId: r.id, player: { id: r.playerId, name: names.get(r.playerId)! }, owner: owners.get(r.ownerClubId)!, expired: !r.declined })),
     arrivals: came.map((l) => ({ loanId: l.id, player: { id: l.playerId, name: names.get(l.playerId)! }, owner: owners.get(l.ownerClubId)!, startsOn: l.startsOn, endsOn: shift(l.until, -1) })),
     loans: loans.map((l) => {
       const r = by.get(l.id)!, keeper = r.position === 'GK', level = rating(r.now, keeper);

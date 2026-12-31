@@ -15,7 +15,7 @@ export class LiveFeed {
       if (m.data.reset) this.track.clear();
       this.pitch = m.data.pitch; this.speed = m.data.speed;
       this.track.add(bytesOf(m.data.frame), 1);
-    } else if (m.event === 'play') this.track.add(bytesOf(m.data.frames), m.data.count);
+    } else if (m.event === 'play') { this.speed = m.data.speed ?? this.speed; this.track.add(bytesOf(m.data.frames), m.data.count); }
   }
 }
 

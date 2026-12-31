@@ -159,14 +159,14 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
-  const end = () => { if (!sure) { setSure(true); return; } void finish.run(async (call) => { await call('finishMatch', { params: { matchId: match.id } }); reload(); }); };
-  const finisher = (place: string) => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : 'live.finish')}</Button>;
+  const end = () => { if (!sure) { setSure(true); return; } void finish.run(async (call) => { await call('finishMatch', { params: { matchId: match.id } }); reload(); window.scrollTo(0, 0); }); };
+  const finisher = (place: string, label: 'live.finish' | 'live.bar.finish') => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : label)}</Button>;
   return (
     <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
-      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
-      {finisher('finish-wide')}
+      {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} />}
+      {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
@@ -182,7 +182,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       {(ordering || finishable) && (
         <div className="live-bar">
           {ordering && (['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
-          {finisher('finish-bar')}
+          {finisher('finish-bar', 'live.bar.finish')}
         </div>
       )}
     </div>
@@ -239,6 +239,8 @@ export function MatchPage({ matchId }: { matchId: string }) {
         {m.venue?.weather.stop && <Notice kind="info">{m.venue.weather.stop.at === 0 ? t('match.flood.late', { n: m.venue.weather.stop.minutes }) : t('match.flood.stopped', { at: m.venue.weather.stop.at, n: m.venue.weather.stop.minutes })}</Notice>}
         {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : instant(m) ? <Playing match={m} reload={() => void query.reload()} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
+            {/* No celular, o placar já diz quem jogou: o título sai da vista e o resultado sobe. */}
+            <span className="match-over" hidden />
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
             {m.status === 'completed' && <ReplayPitch match={m} />}

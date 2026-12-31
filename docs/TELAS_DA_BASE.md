@@ -18,6 +18,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Base: jogos dos garotos, o que fazer com o principal cheio, peneiras explicadas | `pages/academy.tsx`, `move.tsx`, `investment.tsx` | 31/12/2026 |
 | Dia a dia: poupar com um toque quem está em risco; fichas mais baixas; resultados em uma linha nas notícias | `pages/daily.tsx`, `ui/style.css` | 31/12/2026 |
 | Dia a dia: escolher o capitão e ver quem está em risco | `pages/daily.tsx` | 31/12/2026 |
+| Calendário abre no time principal | `pages/fixtures.tsx` | 31/12/2026 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |
@@ -40,3 +41,5 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 - As listas mostram camisas, sem rostos.
 - Nos jogos de antes da contagem não há finalizações, passes, desarmes nem nota; a tela diz em quantos jogos cada média foi medida.
 - O número de campos de muitos centros é suposto, e a tela avisa.
+| Treino: quem está sobrecarregado, com o descanso a um toque; cada foco em uma linha | testes resilience, world, accessibility, season e daily no navegador |
+| Contratos: renovações em risco agrupadas pelo motivo, com o que fazer | testes why, accessibility, market e loan-requests no navegador |

@@ -1,3 +1,4 @@
+import { finishedSeasons } from './season-over.ts';
 import type { Tx } from '../../platform/db.ts';
 import type { UniverseClock } from '../../modules/world/contract.ts';
 import { recordNews, type NewNews } from '../../modules/press/contract.ts';
@@ -19,7 +20,7 @@ const FIRST = `('men_first', 'women_first')`;
  * Sem rivalidade no banco, não há clássico; aperto financeiro é segredo do clube, e não vira notícia.
  */
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
-  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u)];
+  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u), ...await seasonOver(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
   if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first), ...await moved(tx, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
@@ -27,6 +28,15 @@ export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
   const keyed = list.map((n) => ({ n, key: JSON.stringify([n.code, Object.values(n.params)]) }));
   keyed.sort((a, b) => a.n.importance - b.n.importance || compareText(a.key, b.key));
   return recordNews(tx, u.id, u.day, keyed.map((k) => k.n));
+}
+
+/**
+ * Aviso no dia em que a temporada do clube acaba.
+ * Só para clube de pessoa: os outros encheriam a imprensa do mundo de centenas de avisos no mesmo dia.
+ */
+async function seasonOver(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
+  const done = (await finishedSeasons(tx, u.id, u.day)).filter((f) => f.over === u.day);
+  return done.map((f): NewNews => ({ code: f.cross ? 'season_over_autumn' : 'season_over', importance: 2, category: 'men_first', clubId: f.clubId, params: { club: f.club, season: String(f.season), next: String(f.next) } }));
 }
 
 interface Side { teamId: string; clubId: string; club: string; goals: number }
