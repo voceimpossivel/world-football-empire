@@ -1,6 +1,7 @@
 import data from './real-2027.json' with { type: 'json' };
 import lowerSquads from './real-lower-2027.json' with { type: 'json' };
 import europeSquads from './real-europe-squads.json' with { type: 'json' };
+import southSquads from './real-conmebol-squads.json' with { type: 'json' };
 import feet from './real-feet.json' with { type: 'json' };
 import positionsFile from './real-positions.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
@@ -62,6 +63,8 @@ interface Squads { readOn: string; clubs: { id: string; squadAsOf: string; sourc
 export const LOWER = lowerSquads as Squads;
 /** Elencos reais da Europa, pelo identificador do catálogo. Só entra quem tem data de nascimento conferida numa base aberta. */
 export const ABROAD = europeSquads as Squads;
+/** Elencos reais de clubes de fora do Brasil na Libertadores e na Sul-Americana. Nome, posição e país da Wikipédia; só entra quem tem data completa na Wikidata e 18 anos ou mais. */
+export const SOUTH = southSquads as Squads;
 /** Quem treinava cada clube no fim de dezembro de 2026. Clube que estava sem treinador não aparece e ganha um inventado. */
 export const COACHES = coaches as { club: string; name: string; source: string }[];
 const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
@@ -122,7 +125,7 @@ const known = new Map<string, Set<Estimable>>();
 {
   const sourced = (list: readonly { name: string; birth: string }[]): Set<string> => new Set(list.map((p) => `${p.name}|${p.birth}`));
   const feet = sourced(FEET.players), second = sourced(SECONDARY.players);
-  for (const c of [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...REAL_U20]) for (const p of c.players) {
+  for (const c of [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs, ...REAL_U20]) for (const p of c.players) {
     const key = p.birth ? `${p.name}|${p.birth}` : p.name, have = known.get(key) ?? new Set<Estimable>();
     known.set(key, have);
     if (!SECTOR[p.pos]) have.add('position');
@@ -208,6 +211,20 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
     const age = size ? r.weighted(FIRST_AGES) : r.int(18, 23);
     return draftPlayer(r, { country: fill?.country ?? country(HOME), club: mind.index, category: 'men_first', position, age, level: levelAt(position, age, INVENTED.spread, undefined, LUCK) - (size ? 0 : 2), academy: 0, known: INVENTED.known }, SEASON, fill?.pool ?? BRAZILIAN, used);
   })];
+}
+
+/** Nome real não muda a força do clube: titulares (os onze melhores) e reservas voltam, cada grupo, ao nível do elenco inventado que substituíram. */
+function keepStrength<D extends Draft>(drafts: D[], invented: readonly Draft[]): D[] {
+  const rated = (d: Draft): (keyof Draft['attributes'])[] => (Object.keys(d.attributes) as (keyof Draft['attributes'])[]).filter((a) => a !== 'goalkeeping' || d.position === 'GK');
+  const score = (d: Draft): number => rated(d).reduce((n, a) => n + d.attributes[a], 0) / rated(d).length;
+  const mean = (list: readonly Draft[]): number => list.reduce((n, d) => n + score(d), 0) / Math.max(1, list.length);
+  const best = (list: readonly D[] | readonly Draft[]): Draft[] => [...list].sort((a, b) => score(b) - score(a));
+  const starters = new Set<Draft>(best(drafts).slice(0, 11)), ref = best(invented);
+  const gaps = [mean(ref.slice(0, 11)) - mean([...starters]), mean(ref.slice(11)) - mean(drafts.filter((d) => !starters.has(d)))].map(Math.round);
+  return drafts.map((d) => {
+    const gap = gaps[starters.has(d) ? 0 : 1]!;
+    return { ...d, level: d.level + gap, attributes: { ...d.attributes, ...Object.fromEntries(rated(d).map((a) => [a, Math.min(99, Math.max(1, d.attributes[a] + gap))])) } };
+  });
 }
 
 const LINES: readonly (readonly Position[])[] = [['GK'], ['RB', 'CB', 'LB'], ['DM', 'CM', 'AM'], ['RW', 'LW', 'ST']];
@@ -330,7 +347,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   };
   // A base é formada só em casa: uma origem basta.
   const origins = [{ pool: BRAZILIAN, confederation: countries[home]!.confederation }];
-  const used = new Set([...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
+  const used = new Set([...REAL.clubs, ...REAL_U20, ...LOWER.clubs, ...ABROAD.clubs, ...SOUTH.clubs].flatMap((c) => c.players.map((p) => plain(p.name))));
   const clubs: ClubPlan[] = [], players: PlayerPlan[] = [];
   for (const [index, c] of REAL.clubs.entries()) {
     const q = root.fork(`club/${c.name}`), profile = c.profile as Profile;
@@ -361,9 +378,10 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const mind: ClubMind = { index, country: at.country, profile, reputation: c.reputation, tier: at.tier, foundedYear: founded, revenue: (2_000_000 + c.reputation ** 3 * 330) * at.wealth * q.range(.95, 1.05) };
     // Público possível onde a fonte não diz: a mesma conta do mundo inventado, sem sorteio.
     const capacity = c.capacity ?? Math.round((2500 + c.reputation ** 2 * 7.5) / 100) * 100, s = q.fork('men_first');
-    const known = [LOWER, ABROAD].flatMap((x) => x.clubs).find((x) => x.id === c.id);
+    const known = [LOWER, ABROAD, SOUTH].flatMap((x) => x.clubs).find((x) => x.id === c.id);
     const strong = at.country === home ? mind : { ...mind, reputation: abroadStrength(c) };
-    const drafts = known ? professionals(s, known.players, strong, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...strong, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
+    const drafted = known ? professionals(s, known.players, strong, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...strong, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
+    const drafts = SOUTH.clubs.some((x) => x.id === c.id) ? keepStrength(drafted, squad(q.fork('men_first'), { ...strong, country: 0 }, 'men_first', config, SEASON, at.origins, new Set(used), INVENTED.spread, INVENTED.known)) : drafted;
     const signed = keepStars(sign(s, drafts, mind, 'men_first', SEASON));
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
