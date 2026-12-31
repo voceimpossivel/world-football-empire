@@ -71,6 +71,85 @@
           }
         ]
       },
+      "refused": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "player": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "shortName": {
+                  "type": "string"
+                },
+                "colours": {
+                  "type": "object",
+                  "properties": {
+                    "main": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "second": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "main",
+                    "second"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "shortName",
+                "colours"
+              ],
+              "additionalProperties": false
+            },
+            "expired": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "requestId",
+            "player",
+            "owner",
+            "expired"
+          ],
+          "additionalProperties": false
+        }
+      },
       "arrivals": {
         "type": "array",
         "items": {
@@ -503,6 +582,7 @@
       "currentDay",
       "canManage",
       "window",
+      "refused",
       "arrivals",
       "requests",
       "loans"

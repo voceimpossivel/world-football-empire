@@ -46,6 +46,11 @@
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
           },
+          "times": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
           "totalTicks": {
             "type": "integer",
             "minimum": 0,
@@ -307,6 +312,7 @@
           "matchId",
           "tickRate",
           "speed",
+          "times",
           "totalTicks",
           "tick",
           "pitch",
@@ -499,6 +505,16 @@
               ],
               "additionalProperties": false
             }
+          },
+          "speed": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "times": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [

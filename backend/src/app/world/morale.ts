@@ -1,6 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Regulation } from '../../modules/competitions/contract.ts';
-import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, outburstEffect, OUTBURST, outburstsOf, ownRole, sidelinedOn, promisesOf, quarrelEffect, quarrelsOf, roleEffect, talkEffect, talksOf, unrestEffect, unrestOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
+import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, outburstEffect, OUTBURST, outburstsOf, ownRole, sidelinedOn, promisesOf, quarrelEffect, quarrelsOf, roleEffect, talkEffect, meetingEffect, meetingsOf, talksOf, unrestEffect, unrestOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
 import { candidates, FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts';
 
 /**
@@ -63,6 +63,8 @@ export interface Mood {
   total: number;
   /** As partes: fase da equipe, quanto o capitão segura dela, minutos, reação ao papel combinado, conversas e braçadeira perdida. */
   team: number; captain: number; minutes: number; role: number; talks: number; armband: number;
+  /** A última reunião com o elenco, igual para todos. */
+  meeting: number;
   /** Queixa que dura semanas e briga recente. Só em clube de pessoa. */
   unrest: number; row: number;
   /** Como ele se vê, o que foi combinado e a parte dos minutos que espera e que jogou nos últimos jogos em que podia jogar. */
@@ -121,6 +123,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
   const played = new Map(minutes.rows.map((r) => [`${r.team}:${r.player}`, r]));
   const teamIds = [...squads.keys()], year = Number(day.slice(0, 4));
   const promises = new Map((await promisesOf(db, teamIds, day)).map((p) => [`${p.teamId}:${p.playerId}`, p]));
+  const meetings = await meetingsOf(db, teamIds, day, LIFE.meeting.fades);
   const talks = await talksOf(db, teamIds, day, LIFE.talkFades), captains = await captainsOf(db, teamIds, day);
   // Idade e tempo de clube: a equipe principal e a base contam juntas.
   const people = new Map((await db.query<{ team: string; player: string; age: number; born: number; years: number }>(
@@ -149,6 +152,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
     if (chief) chiefs.set(team, { playerId: chief.playerId, chosen: chief === chosen, leadership: lead(chief) });
     const mood = teamMorale(games), held = chief && mood < 0 ? -mood * LIFE.captain * lead(chief) : 0;
     group.set(team, { team: mood, captain: held });
+    const meeting = meetings.filter((m) => m.teamId === team).reduce((n, m) => n + meetingEffect(m.effect, m.days), 0);
     for (const c of order) {
       const at = `${team}:${c.playerId}`, p = played.get(at), promise = promises.get(at) ?? null, own = ownRole(places.get(c.playerId)!, year - people.get(at)!.born);
       const expected = expectedShare(own, promise), minutes = p ? ownMorale(expected, p.share, p.games) : 0;
@@ -158,7 +162,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
       const asked = Math.max(-LIFE.most, Math.min(LIFE.most, role + said + armband));
       const club = clubOf.get(team), unrest = (upset.get(`${club}:${c.playerId}`) ?? 0) + outburstEffect(bursts.filter((b) => b.clubId === club), c.playerId, apart);
       const row = Math.max(-.15, quarrels.filter((q) => q.clubId === club && (q.playerId === c.playerId || q.otherId === c.playerId)).reduce((n, q) => n + quarrelEffect(q, c.playerId), 0));
-      moods.set(at, { unrest, row, total: round(mood + held + minutes + asked + unrest + row), team: mood, captain: held, minutes, role, talks: said, armband,
+      moods.set(at, { unrest, row, total: round(mood + held + meeting + minutes + asked + unrest + row), meeting, team: mood, captain: held, minutes, role, talks: said, armband,
         ownRole: own, promised: promise && { role: promise.role, madeOn: promise.madeOn, days: promise.days }, expected, share: p?.share ?? 0, games: p?.games ?? 0 });
     }
   }

@@ -108,6 +108,7 @@ export function LoanAsks({ club }: { club: DashClub }) {
   // Só de amigo: o que se pega de um clube da inteligência artificial é fechado na hora, pela própria pessoa.
   const came = d?.arrivals.filter((x) => friends.has(x.owner.id)) ?? [];
   const arrived = came.map((x) => <Notice key={x.loanId} kind="info"><p>{t('dash.arrived', { club: club.name, player: x.player.name, owner: x.owner.name, day: day(x.startsOn) })} <Link to={href.player(x.player.id)}>{t('dash.arrivedSee')}</Link></p></Notice>);
+  for (const x of d?.refused.filter((r) => friends.has(r.owner.id)) ?? []) arrived.push(<Notice key={`r${x.requestId}`} kind="info"><p>{t(x.expired ? 'dash.askExpired' : 'dash.askDeclined', { club: club.name, player: x.player.name, owner: x.owner.name })}</p></Notice>);
   if (!d?.canManage || !d.requests.length) return <>{arrived}</>;
   const by = d.requests.map((x) => x.answerUntil).sort()[0]!, players = [...new Set(d.requests.map((x) => x.player.name))], more = players.length - NAMED;
   return <>{arrived}<Notice kind="info"><p>{t('dash.asks', { club: club.name, names: names(more > 0 ? [...players.slice(0, NAMED), t('dash.more', { n: more })] : players), day: day(by) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.asksSee')}</Link></p></Notice></>;
@@ -130,6 +131,20 @@ export function RoomAsks({ club }: { club: DashClub }) {
 export function RoomCount({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi(), n = useRoomAsks(clubId);
   return n ? <span className="count"><span aria-hidden="true">{n}</span><span className="sr">{t('dash.roomCount', { n })}</span></span> : null;
+}
+
+/** A resposta às propostas de pré-contrato do clube: quem ainda pensa, quem assinou e quem não aceitou, por duas semanas. */
+export function PreAsks({ club }: { club: DashClub }) {
+  const { i18n: { t, day } } = useUi();
+  const d = useQuery('getPreContracts', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  const mine = d?.deals.filter((x) => x.direction === 'in' && (x.state !== 'signed' || x.day >= addDays(d.currentDay, -14))) ?? [];
+  if (!d || !mine.length) return null;
+  return (
+    <Notice kind="info">
+      {mine.slice(0, NAMED).map((x) => <p key={x.player.id}>{t(`dash.pre.${x.state}`, { player: x.player.name, day: day(x.state === 'signed' ? d.startsOn : x.day) })}</p>)}
+      <p><Link to={href.club(club.id, 'transfers')}>{t('transfers.see')}</Link></p>
+    </Notice>
+  );
 }
 
 /** Atleta que outro clube procura, ou que já assinou para o ano que vem. Renovar tem prazo, e o botão abre a renovação aqui mesmo. */

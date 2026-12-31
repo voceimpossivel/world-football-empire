@@ -5,13 +5,13 @@ import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { getProfile } from '../src/modules/identity/contract.ts';
-import { putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
+import { holdMeeting, putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { dayReport } from '../src/app/day-report.ts';
 import { DayReport, SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
 import { motivation, placesOf } from '../src/app/world/morale.ts';
 import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
-import { answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
+import { answerMeeting, meetingChance, answerTalk, expectedShare, lastMentors, LIFE, mentorsOf, ownRole, roleEffect, talkEffect, type Mind } from '../src/modules/squad/contract.ts';
 import { nextFatigue } from '../src/modules/academy/condition.ts';
 import { outlook } from '../src/modules/medical/risk.ts';
 import { exportUniverse, importUniverse } from '../src/app/universe-transfer.ts';
@@ -45,6 +45,20 @@ test('conversa: vale o momento, repetir perde força e cobrar quem está no chã
   assert.ok(say('praise', {}, 1).effect < say('praise').effect && say('praise', {}, 0, .9, true).effect > say('praise').effect);
   assert.deepEqual([say('praise', {}, 0, .1).reason, say('praise', {}, 0, .1, true).reason], ['bad_day', 'fits']);
   assert.ok(talkEffect(10, 0) === .1 && talkEffect(10, 14) === .05 && talkEffect(10, 28) === 0);
+});
+
+test('reunião: só muda com a equipe em baixa, os dois tons podem dar errado e repetir cansa', () => {
+  const m = LIFE.meeting;
+  assert.deepEqual(answerMeeting('support', 0, 1, 0, 0), { reaction: 'neutral', effect: 0 });
+  assert.equal(answerMeeting('demand', 0, 1, 0, 0).reaction, 'bad');
+  const support = answerMeeting('support', -.4, .7, 0, 0), demand = answerMeeting('demand', -.4, .7, 0, 0);
+  assert.ok(support.effect > 0 && demand.effect > support.effect);
+  assert.deepEqual([answerMeeting('support', -.4, .7, 0, .99).effect, answerMeeting('demand', -.4, .7, 0, .99).effect], [Math.round(100 * m.supportFails), Math.round(100 * m.backfire)]);
+  // Valor esperado: compensa com capitão forte na primeira vez; não compensa com capitão fraco ou repetindo.
+  const worth = (tone: 'support' | 'demand', lead: number, before: number) => { const p = meetingChance(tone, -.4, lead, before); return p * m[tone] + (1 - p) * (tone === 'demand' ? m.backfire : m.supportFails); };
+  assert.ok(worth('support', .7, 0) > 0 && worth('demand', .7, 0) > 0);
+  assert.ok(worth('support', .3, 0) < 0 && worth('demand', .3, 0) < 0 && worth('support', .7, 1) < 0 && worth('demand', .7, 1) < 0);
+  assert.equal(meetingChance('demand', -.7, .7, 0), Math.round(50 * meetingChance('support', -.7, .7, 0)) / 100, 'grupo no chão aguenta menos cobrança');
 });
 
 test('carga, risco e adaptação: descanso recupera, treino extra cansa, volta recente e cansaço pesam', () => {
@@ -95,6 +109,11 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   const up = of(await putRole(db, user, team, star.playerId, 'key'), star.playerId);
   assert.ok(up.role.promised === 'key' && up.role.nextChangeOn === null && up.morale! >= star.morale!, 'no mesmo dia pode voltar atrás');
 
+  const met = await holdMeeting(db, user, team, 'support'), twice = await holdMeeting(db, user, team, 'support');
+  assert.deepEqual([met.replayed, twice.replayed, twice.reaction, met.squad.meeting.last!.tone], [false, true, met.reaction, 'support']);
+  assert.ok(met.squad.meeting.nextOn !== null);
+  await assert.rejects(holdMeeting(db, user, team, 'demand'), code('too_soon'));
+  await assert.rejects(holdMeeting(db, rival, team, 'support'), code('forbidden'));
   const named = await putCaptain(db, user, team, other.playerId);
   assert.deepEqual([named.captain!.playerId, named.captain!.chosen], [other.playerId, true]);
   const said = TalkResult.parse(await talkTo(db, user, team, star.playerId, 'praise')), again = await talkTo(db, user, team, star.playerId, 'praise');
@@ -119,7 +138,7 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.equal(later.talks.left, LIFE.talksPerWeek);
   await assert.rejects(putRole(db, user, team, star.playerId, 'rotation'), code('too_soon', /^retry_on:2027-07-02$/));
   await assert.rejects(putCaptain(db, user, team, star.playerId), code('too_soon'));
-  assert.equal((await db.query(`SELECT 1 FROM platform.audit WHERE action LIKE 'squad.%' AND actor_user_id = $1`, [user])).rowCount, 6);
+  assert.equal((await db.query(`SELECT 1 FROM platform.audit WHERE action LIKE 'squad.%' AND actor_user_id = $1`, [user])).rowCount, 7);
   assert.equal((await getProfile(db, user)).id, user);
 
   // Boletim: compara com o retrato de ontem à noite e não mostra nada a quem não treina o clube.
@@ -138,7 +157,7 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   const dir = await mkdtemp(join(tmpdir(), 'wfe-life-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const copy = (await importUniverse(db, await exportUniverse(db, universe, join(dir, 'u')).then(() => join(dir, 'u')))).universeId;
-  for (const table of ['squad.role_promise', 'squad.captain', 'squad.talk', 'academy.athlete_plan'])
+  for (const table of ['squad.role_promise', 'squad.captain', 'squad.talk', 'squad.meeting', 'academy.athlete_plan'])
     assert.deepEqual((await db.query<{ n: number }>(`SELECT count(*)::int n FROM ${table} WHERE universe_id = ANY($1) GROUP BY universe_id`, [[universe, copy]])).rows.map((r) => r.n).length, 2, table);
   assert.ok(club);
 });
