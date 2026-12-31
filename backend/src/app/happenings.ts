@@ -46,10 +46,11 @@ export async function settled(db: Db | Tx, items: Happening[], today: string): P
   return new Map(rows.map((r) => [r.key, r.fee]));
 }
 
-/** Das lesões que surgiram, as de quem ainda não voltou. */
-export async function stillOut(db: Db | Tx, items: Happening[]): Promise<Set<string>> {
+/** Das lesões que surgiram, as de quem ainda não voltou; back é a previsão de volta, nula se o dia já passou dela. */
+export async function stillOut(db: Db | Tx, items: Happening[], today: string): Promise<Map<string, { back: { from: string; to: string } | null }>> {
   const ids = items.filter((h) => h.kind === 'injury').map((h) => h.key.split(':')[1]!);
-  return new Set((await db.query<{ key: string }>(`SELECT 'injury:' || id key FROM medical.injury WHERE id = ANY($1::bigint[]) AND returned_on IS NULL`, [ids])).rows.map((r) => r.key));
+  const { rows } = await db.query<{ key: string; from: string; to: string }>(`SELECT 'injury:' || id key, expected_from::text "from", expected_to::text "to" FROM medical.injury WHERE id = ANY($1::bigint[]) AND returned_on IS NULL`, [ids]);
+  return new Map(rows.map((r) => [r.key, { back: r.to < today ? null : { from: r.from, to: r.to } }]));
 }
 
 /** Placares da equipe principal do clube de `from` em diante. Não param o avanço: servem para quem ficou fora. */

@@ -56,6 +56,7 @@ export function useUniverseName(): (u: { id: string; name: string }) => string {
 }
 
 const SECTION = { offer: 'transfers', counter: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers', sold: 'transfers' } as const;
+const ROOM: Partial<Record<Item['kind'], string>> = { raise: '#aumentos', wants_out: '#vestiario', quarrel: '#vestiario' };
 /** O que ainda pede resposta; o resto já aconteceu e só se lê. */
 const WAITING: ReadonlySet<string> = new Set(['offer', 'counter', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'contract', 'window']);
 type Item = NonNullable<World['arrived']>['items'][number];
@@ -76,12 +77,13 @@ export function Missed({ w, clubId }: { w: World; clubId: string }) {
 /** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
 function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<World['arrived']>; onRead?: () => void }) {
   const { i18n: { t, day, money } } = useUi();
-  const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]));
+  // O que é do vestiário fica no fim do "Dia a dia": o endereço diz à tela para rolar até lá.
+  const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]) + (ROOM[x.kind] ?? ''));
   const say = (x: Item) => x.match ? <><strong>{t(`worlds.arrived.${x.match.outcome}`)}</strong> {x.match.home} {x.match.homeScore} × {x.match.awayScore} {x.match.away} <small>{x.match.competition ?? t('worlds.arrived.friendly')}</small></>
     : x.kind === 'sold' ? t('worlds.arrived.sold', { player: x.player?.name ?? '', value: money(x.feeCents ?? '0') })
     : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' });
   const waiting = news.items.filter((x) => WAITING.has(x.kind)), happened = news.items.filter((x) => !WAITING.has(x.kind));
-  const row = (x: Item, i: number) => <li key={i} data-out={x.out || undefined}><Link to={to(x)}>{say(x)}{x.out && <small>{t('worlds.arrived.stillOut')}</small>}</Link><span className="hint">{day(x.day)}</span></li>;
+  const row = (x: Item, i: number) => <li key={i} data-out={x.out || undefined}><Link to={to(x)}>{say(x)}{x.out && <small>{x.back ? t('injury.expected', { from: day(x.back.from), to: day(x.back.to) }) : t('worlds.arrived.stillOut')}</small>}</Link><span className="hint">{day(x.day)}</span></li>;
   // Lesões viram uma linha só, com quem ainda está fora primeiro.
   const hurt = happened.filter((x) => x.kind === 'injury').sort((a, b) => Number(b.out) - Number(a.out)), grouped = hurt.length > 1;
   const { won, drew, lost } = news.record, games = won + drew + lost;
