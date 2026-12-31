@@ -79,7 +79,7 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   await inTx(s.db, async (tx) => {
     const open = (await tx.query(`SELECT a.* FROM transfers.approach a WHERE a.from_club_id = $1 AND a.decides_on = '2027-08-11' AND NOT EXISTS (SELECT 1 FROM transfers.pre_contract x WHERE x.approach_id = a.id)`, [club])).rows[0];
     if (!open) return;
-    await signContract(tx, { universeId: open.universe_id, clubId: open.to_club_id, playerId: open.player_id, on: '2028-01-01', until: '2030-01-01', wageCentsMonth: BigInt(open.wage_cents_month) });
+    await signContract(tx, { universeId: open.universe_id, clubId: open.to_club_id, playerId: open.player_id, on: '2028-01-01', until: '2030-01-01', wageCentsMonth: open.wage_cents_month });
     await recordPreContract(tx, { id: open.id, universeId: open.universe_id, playerId: open.player_id, fromClubId: open.from_club_id, toClubId: open.to_club_id, contractUntil: '2030-01-01', wageCentsMonth: open.wage_cents_month } as never, '2027-08-11', '2028-01-01');
   });
   await page.reload();
