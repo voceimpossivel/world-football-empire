@@ -145,13 +145,24 @@ export function outburstEffect(list: readonly Pick<Outburst, 'playerId' | 'kind'
 }
 
 /** Pedido de aumento. Sobre o salário atual: paid abaixo de valued, ou proposta recente recusada. */
-export const RAISE = { valued: .75, over: 1.25, offer: 1.3, chance: .12, every: 180, open: 2, answer: 21, shown: 45 } as const;
-export interface Raise { id: string; clubId: string; playerId: string; madeOn: string; days: number; reason: 'valued' | 'offer'; wageCentsMonth: string; answeredOn: string | null; accepted: boolean | null }
+export const RAISE = { valued: .75, over: 1.25, offer: 1.3, chance: .12, every: 180, open: 2, answer: 21, shown: 45, most: 2, top: 1.2 } as const;
+/** Quanto o empresário pede: o usual para o nível dele (ou um quarto a mais), e 30% a mais depois de uma proposta. Nunca mais que o dobro, nem muito acima do maior salário do elenco. */
+export const raiseAsk = (reason: 'valued' | 'offer', wage: number, usual: number, top: number): number => Math.ceil(Math.min(
+  reason === 'valued' ? Math.max(usual, wage * RAISE.over) : wage * RAISE.offer, wage * RAISE.most, Math.max(top, wage) * RAISE.top) / 1000) * 1000;
+/** Contrapropostas e a chance de o empresário aceitar. Meio do caminho no salário; o mesmo com mais um ano de contrato; ou o salário de hoje e um bônus de seis meses da diferença. */
+export const COUNTER = { middle: .5, longer: .75, bonus: .6, bonusMonths: 6, longest: 4 } as const;
+export type Counter = 'middle' | 'longer' | 'bonus';
+export function counterTerms(kind: Counter, wage: string, asked: string): { wageCentsMonth: string; bonusCents: string | null } {
+  const now = BigInt(wage), more = BigInt(asked) > now ? BigInt(asked) - now : 0n;
+  return kind === 'bonus' ? { wageCentsMonth: wage, bonusCents: String(more * BigInt(COUNTER.bonusMonths)) } : { wageCentsMonth: String(now + more / 2n), bonusCents: null };
+}
+export interface Raise { id: string; clubId: string; playerId: string; madeOn: string; days: number; reason: 'valued' | 'offer'; wageCentsMonth: string; answeredOn: string | null; accepted: boolean | null; offer: Counter | 'full' | null }
 export async function raisesOf(db: Db | Tx, clubIds: readonly string[], day: string, back: number): Promise<Raise[]> {
-  return (await db.query<Raise>(`SELECT r.id, r.club_id "clubId", r.player_id "playerId", r.made_on::text "madeOn", $2::date - r.made_on days, r.reason, r.wage_cents_month::text "wageCentsMonth", a.answered_on::text "answeredOn", a.accepted
+  return (await db.query<Raise>(`SELECT r.id, r.club_id "clubId", r.player_id "playerId", r.made_on::text "madeOn", $2::date - r.made_on days, r.reason, r.wage_cents_month::text "wageCentsMonth", a.answered_on::text "answeredOn", a.accepted, a.offer
     FROM squad.raise_request r LEFT JOIN squad.raise_answer a ON a.request_id = r.id WHERE r.club_id = ANY($1::bigint[]) AND r.made_on <= $2::date AND r.made_on > $2::date - $3::int ORDER BY r.made_on DESC, r.id DESC`, [clubIds, day, back])).rows;
 }
 export const openRaise = (r: Pick<Raise, 'accepted' | 'days'>): boolean => r.accepted === null && r.days < RAISE.answer;
 export const recordRaise = (tx: Tx, r: { universeId: string; clubId: string; playerId: string; on: string; reason: Raise['reason']; wageCentsMonth: string }) =>
   tx.query('INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,$4,$5,$6)', [r.universeId, r.clubId, r.playerId, r.on, r.reason, r.wageCentsMonth]);
-export const answerRaiseRow = (tx: Tx, requestId: string, on: string, accepted: boolean) => tx.query('INSERT INTO squad.raise_answer (request_id, answered_on, accepted) VALUES ($1,$2,$3)', [requestId, on, accepted]);
+export const answerRaiseRow = (tx: Tx, requestId: string, on: string, accepted: boolean, offer: Counter | 'full') =>
+  tx.query('INSERT INTO squad.raise_answer (request_id, answered_on, accepted, offer) VALUES ($1,$2,$3,$4)', [requestId, on, accepted, offer]);

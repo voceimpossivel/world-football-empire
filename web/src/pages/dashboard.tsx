@@ -56,7 +56,7 @@ export function Pulse({ club, permissions = [] }: { club: DashClub; permissions?
   return (
     <dl className="pulse">
       <div><dt>{league.edition.competition.name}</dt><dd><Link to={href.edition(league.edition.id)}>{league.league!.position === null ? '–' : t('dash.place', { n: league.league!.position })}</Link></dd><dd className="hint">{t('dash.points', { points: league.league!.points, played: league.league!.played })}</dd></div>
-      <div><dt>{t('dash.form')}</dt><dd>{played.length ? <Form fixtures={played} /> : '–'}</dd><dd className="hint">{played.length ? t('dash.formHint') : t('competitions.noResults')}</dd></div>
+      <div><dt>{t('dash.form')}</dt><dd>{played.length ? <Form fixtures={played} /> : '–'}</dd><dd className="hint">{played.length ? t('dash.formHint') : t(league.league!.played > 0 ? 'dash.formOld' : 'competitions.noResults')}</dd></div>
       {permissions.includes('squad.view') && <SquadTile clubId={club.id} teamId={league.teamId} />}
       {permissions.includes('finance.view') && <CashTile clubId={club.id} />}
     </dl>
@@ -104,6 +104,25 @@ export function LoanAsks({ club }: { club: DashClub }) {
   if (!d?.canManage || !d.requests.length) return null;
   const by = d.requests.map((x) => x.answerUntil).sort()[0]!, players = [...new Set(d.requests.map((x) => x.player.name))], more = players.length - NAMED;
   return <Notice kind="info"><p>{t('dash.asks', { club: club.name, names: names(more > 0 ? [...players.slice(0, NAMED), t('dash.more', { n: more })] : players), day: day(by) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.asksSee')}</Link></p></Notice>;
+}
+
+/** O que no vestiário ainda espera resposta: pedido de aumento, saída pedida e briga. */
+function useRoomAsks(clubId: string): number {
+  const d = useQuery('getDressingRoom', { params: { clubId } }, WORLD_REFRESH).data;
+  if (!d || (!d.canManage && !d.canLead)) return 0;
+  return (d.canManage ? d.raises.filter((r) => r.answerUntil).length : 0) + d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).length + d.quarrels.filter((q) => q.answerUntil).length;
+}
+
+/** O vestiário pede resposta com prazo, e o quadro fica no dia a dia do elenco: este aviso diz quantos são e leva até lá. */
+export function RoomAsks({ club }: { club: DashClub }) {
+  const { i18n: { t } } = useUi(), n = useRoomAsks(club.id);
+  return n ? <Notice kind="info"><p>{t('dash.room', { club: club.name, n })} <Link to={href.club(club.id, 'daily')}>{t('dash.roomSee')}</Link></p></Notice> : null;
+}
+
+/** O mesmo número no menu. Quem lê a tela ouve o que ele conta. */
+export function RoomCount({ clubId }: { clubId: string }) {
+  const { i18n: { t } } = useUi(), n = useRoomAsks(clubId);
+  return n ? <span className="count"><span aria-hidden="true">{n}</span><span className="sr">{t('dash.roomCount', { n })}</span></span> : null;
 }
 
 type Story = Routes['getClubNews']['response']['news'][number];

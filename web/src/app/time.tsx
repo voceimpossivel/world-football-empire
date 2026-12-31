@@ -1,0 +1,85 @@
+import { ended, Score } from '../pages/fixtures.tsx';
+import { useNow, useQuery } from './data.ts';
+import { addDays, formOf } from './game.ts';
+import { Link, useUi } from './context.tsx';
+import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
+import { href } from './paths.ts';
+import { useWorlds, WorldControls, type World } from './worlds.tsx';
+
+/**
+ * O tempo do mundo e quem está nele. No início, um bloco para cada mundo em que a pessoa tem clube, os que ela manda primeiro;
+ * na visão geral, o do clube em cena. Nas outras telas fica só o que a pessoa pode fazer, para não empurrar o trabalho para baixo.
+ */
+export function TimeBar({ open, home, overview }: { open: MyClub; home: boolean; overview: boolean }) {
+  const { clubs } = useMe(), worlds = useWorlds().data?.worlds;
+  if (!worlds) return null;
+  const byHand = (c: MyClub) => worlds.find((w) => w.universeId === c.universeId)?.dayMinutes === null;
+  const shown = home ? [...new Map(clubs.map((c) => [c.universeId, c])).values()].sort((a, b) => Number(byHand(b)) - Number(byHand(a))) : [open];
+  return <>{(home || overview || byHand(open) ? shown : []).map((c) => <WorldTime key={c.universeId} club={c} full={home || overview} />)}</>;
+}
+
+function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
+  const query = useWorlds(), w = query.data?.worlds.find((x) => x.universeId === club.universeId);
+  return (
+    <div className="time-block">
+      {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : <Clock club={club} world={w} />}
+      {full && <LastResult club={club} />}
+      {full && w?.mode === 'shared' && <Who w={w} />}
+    </div>
+  );
+}
+
+/** O placar de ontem do time principal: quem pediu só o resultado, ou não assistiu, vê sem procurar. */
+function LastResult({ club }: { club: MyClub }) {
+  const { i18n: { t } } = useUi();
+  const yesterday = addDays(club.currentDay, -1);
+  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: yesterday, to: yesterday, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((x) => x.category === 'men_first' && ended(x));
+  if (!f) return null;
+  const sides = f.venue === 'home' ? [club.name, f.opponent.name] : [f.opponent.name, club.name];
+  return (
+    <p className="last-result" data-is={formOf(f) ?? undefined}>
+      <span>{t('time.lastGame')}</span> <strong>{sides[0]}</strong> <Score match={f.match} /> <strong>{sides[1]}</strong>
+    </p>
+  );
+}
+
+/** Mundo com hora marcada: ninguém adianta. Diz quando o dia vira e onde se joga no próprio tempo. */
+function Clock({ club, world }: { club: MyClub; world: World | undefined }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const now = useNow(), pace = useQuery('getClub', { params: { clubId: club.id } }, WORLD_REFRESH).data?.pace;
+  const { clubs } = useMe(), worlds = useWorlds().data?.worlds ?? [];
+  const solo = clubs.find((c) => worlds.some((w) => w.universeId === c.universeId && w.mode === 'solo' && w.dayMinutes === null));
+  if (pace === undefined) return null;
+  const next = pace && !pace.paused && !pace.byHand ? pace.nextCloseAt : null;
+  const say = !pace || pace.byHand ? t('time.operator') : pace.paused ? t('pace.paused')
+    : next && Date.parse(next) > now ? t('time.turns', { at: i18n.at(next, now), left: i18n.left(next, now) }) : t('time.turning');
+  return (
+    <section className="time-clock" aria-label={t('time.clock', { club: club.name })}>
+      <p className="world-now"><span className="world-kind">{t(world ? (world.mode === 'solo' ? 'time.solo' : 'time.friends') : 'time.online')}</span><strong>{i18n.day(club.currentDay)}</strong></p>
+      <p className="world-say">{say} {t('time.alone')}</p>
+      {!world && (solo ? <Link className="btn primary" to={href.club(solo.id)}>{t('time.toSolo')}</Link> : <Link className="btn primary" to={href.newWorld('solo')}>{t('time.newSolo')}</Link>)}
+    </section>
+  );
+}
+
+/** Quem está no mundo, uma linha por pessoa: o clube, se está conectado e de quem se espera o próximo avanço. Com muita gente, começa fechado. */
+function Who({ w }: { w: World }) {
+  const { i18n: { t } } = useUi();
+  const state = (m: World['members'][number]) => w.dayMinutes !== null || !m.club?.owner || w.goingTo !== null ? null
+    : m.absent ? t('worlds.isAway') : t(m.readyUntil ? 'time.ready' : 'time.missing');
+  const others = w.members.filter((m) => !m.you);
+  return (
+    <details className="who" open={others.length <= 4}>
+      <summary>{t('time.people', { on: w.members.filter((m) => m.status !== 'offline').length, all: w.members.length })}</summary>
+      <ul>{others.map((m) => (
+        <li key={m.userId}>
+          <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong></span>
+          {m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : <span className="hint">{t('worlds.noClub')}</span>}
+          <span className="hint">{[t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
+        </li>
+      ))}</ul>
+      <Link to={href.worlds()}>{t(w.members.length < 2 ? 'time.invite' : 'time.seeWorld')}</Link>
+    </details>
+  );
+}

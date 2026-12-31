@@ -162,30 +162,39 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
   return (await views(tx, clubId, m.day, [after]))[0]!;
 });
 
-export interface TargetFilter { position: Position; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxFeeCents?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { rank: number; sum: number; id: string } | undefined; limit: number }
+/** Sem acento e sem maiúscula: "joao" acha "João". */
+const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export interface TargetFilter { position?: Position | undefined; name?: string | undefined; club?: string | undefined; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxFeeCents?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { rank: number; sum: number; id: string } | undefined; limit: number }
 /**
- * Atletas de outros clubes que podem ser procurados: primeiro quem viria e cabe na folha, e em cada parte do melhor ao pior aos olhos deste clube.
+ * Atletas de outros clubes que podem ser procurados, por posição, por trecho do nome ou por clube (ao menos um dos três): primeiro quem viria e cabe na folha, e em cada parte do melhor ao pior aos olhos deste clube.
  * Nada aqui é o nível verdadeiro: é a faixa que os observadores do clube enxergam, a mesma que a IA usaria. O salário é o que o atleta pediria a este
  * clube, arredondado. Atributos, potencial, salário atual e contrato dos outros não aparecem.
  */
 export const transferTargets = (db: Db, userId: string, clubId: string, f: TargetFilter) => snapshot(db, async (tx) => {
+  // Sem nenhum dos três, a busca seria o mundo inteiro.
+  if (!f.position && !f.name && !f.club) throw new AppError('invalid_request', ['position']);
   const me = await viewer(tx, userId, clubId), window = await currentWindow(tx, me.universeId, me.day, clubId), year = Number(me.day.slice(0, 4));
   const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [me.universeId])).rows[0]!;
-  const clubs = await marketClubs(tx, me.universeId, false), club = clubs.get(clubId)!, all = await marketPlayers(tx, me.universeId, me.day, f.position);
-  const rate = wageRate(all), squads = new Map<string, MarketPlayer[]>();
-  for (const p of all) squads.set(p.clubId, [...(squads.get(p.clubId) ?? []), p]);
+  const clubs = await marketClubs(tx, me.universeId, false), club = clubs.get(clubId)!, all = await marketPlayers(tx, me.universeId, me.day, f.position ?? null);
+  // A régua e a concorrência no elenco do dono são sempre por posição.
+  const squads = new Map<string, MarketPlayer[]>(), byPosition = new Map<Position, MarketPlayer[]>(), wanted = f.name ? plain(f.name) : null;
+  const add = <K,>(map: Map<K, MarketPlayer[]>, key: K, p: MarketPlayer) => { const list = map.get(key); if (list) list.push(p); else map.set(key, [p]); };
+  for (const p of all) { add(squads, `${p.clubId}:${p.position}`, p); add(byPosition, p.position, p); }
+  const rates = new Map([...byPosition].map(([position, players]) => [position, wageRate(players)]));
   // As mesmas contas de quem confere a proposta: teto de salário do mundo e folga na folha.
   const most = Number(await wageCeiling(tx, me.universeId, me.day)), payroll = (await marketPlayers(tx, me.universeId, me.day, null, clubId)).reduce((n, p) => n + BigInt(p.wage), 0n);
   const room = Number(await payrollCeiling(tx, clubId) - payroll);
   const found = all.flatMap((p) => {
-    if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
+    if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || (f.club && p.clubId !== f.club) || (wanted && !plain(p.name).includes(wanted)) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0)) return [];
-    const { ask, interest } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(p.clubId)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
+    const { ask, interest } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
-    const guide = Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7;
+    // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
+    const worth = value(rates.get(p.position)!, sum / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
     return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);

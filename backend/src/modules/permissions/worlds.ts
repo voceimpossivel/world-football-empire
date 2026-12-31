@@ -83,6 +83,18 @@ export async function setInvite(tx: Tx, universeId: string, open: boolean): Prom
   await tx.query(`UPDATE permissions.private_world SET invite_code = $2, invite_expires_at = CASE WHEN $2::text IS NOT NULL THEN now() + make_interval(days => $3) END WHERE universe_id = $1`, [universeId, code, INVITE_DAYS]);
 }
 
+/** O dono do clube quer só o resultado dos jogos de `day`; nulo, volta a querer assistir. */
+export async function setResultsOnly(tx: Tx, universeId: string, userId: string, day: string | null): Promise<void> {
+  await tx.query('UPDATE permissions.world_member SET results_only = $3 WHERE universe_id = $1 AND user_id = $2', [universeId, userId, day]);
+}
+/** Clubes cujo dono pediu só o resultado dos jogos deste dia. */
+export async function resultOnlyClubs(tx: Tx, universeId: string, day: string): Promise<Set<string>> {
+  const { rows } = await tx.query<{ id: string }>(
+    `SELECT r.club_id id FROM permissions.club_role r JOIN permissions.world_member m ON m.universe_id = r.universe_id AND m.user_id = r.user_id
+     WHERE r.universe_id = $1 AND r.role = 'owner' AND m.results_only = $2`, [universeId, day]);
+  return new Set(rows.map((r) => r.id));
+}
+
 /** Nulo: a pessoa está aqui, mas não está pronta. Quem já estava pronto e só mudou a data não recomeça o prazo dos outros. */
 export async function setReady(tx: Tx, universeId: string, userId: string, until: string | null): Promise<void> {
   await tx.query(
