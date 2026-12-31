@@ -127,8 +127,11 @@ void main() {
   vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.62 + 0.55 * fract(who.y * 17.0);
   // Manchas de alguns metros mais claras ou escuras: a arquibancada de verdade não tem um tom só.
   vTone *= 1.0 + 0.2 * sin(p.x * 0.53 + p.z * 0.31) * sin(p.z * 0.47 - p.x * 0.19 + p.y * 0.8);
-  // Sempre de frente para a câmera, em pé.
+  // Sempre de frente para a câmera.
   vec2 to = normalize(cameraPosition.xz - p.xz); vec3 side = vec3(to.y, 0.0, -to.x);
+  // Cada um numa postura: inclinado para um lado, afundado na cadeira ou esticado. Sem isso as fileiras saem em fila de soldados.
+  float sits = (1.0 - glad) * step(0.0, seat.y) * step(fract(who.y * 71.0), 0.42);
+  p += side * (fract(who.y * 43.0) - 0.5) * 0.34 * position.y; p.y -= sits * (0.16 + 0.2 * fract(who.y * 11.0)); p.y += position.y * (fract(who.y * 97.0) - 0.5) * 0.22;
   p += side * (position.x + sin(time * 0.7 + who.y * 50.0) * 0.012 * position.y) * ${CELL.wide.toFixed(2)} * seat.w; p.y += position.y * ${CELL.tall.toFixed(2)} * seat.w - 0.05;
   // Quem está colado na câmera sai da frente dela.
   if (distance(cameraPosition, seat.xyz) < 11.0) p = seat.xyz;
@@ -142,10 +145,11 @@ void main() {
   // De longe a miniatura da imagem fica transparente demais: devolve o corpo.
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.74);
-  // Um em cada três está de agasalho: branco, preto, cinza ou jeans por cima da camisa. Sem isso cada setor é um bloco de uma cor só.
+  // Um em cada três está de agasalho: preto, cinza-escuro ou jeans por cima da camisa. Sem isso cada setor é um bloco de uma cor só.
+  // Só cores escuras: um agasalho claro parecia um retângulo de vidro no meio da torcida.
   float coat = step(vCoat, 0.34) * step(0.42, vTall) * step(vTall, 0.69);
-  vec3 cloth = vCoat < 0.09 ? vec3(0.62, 0.62, 0.60) : vCoat < 0.18 ? vec3(0.025, 0.027, 0.032) : vCoat < 0.26 ? vec3(0.17, 0.18, 0.19) : vec3(0.05, 0.09, 0.17);
-  k = mix(k, cloth * (0.35 + 1.6 * dot(k, vec3(0.3, 0.6, 0.1))), coat * 0.85);
+  vec3 cloth = vCoat < 0.09 ? vec3(0.09, 0.035, 0.03) : vCoat < 0.18 ? vec3(0.025, 0.027, 0.032) : vCoat < 0.26 ? vec3(0.075, 0.08, 0.085) : vec3(0.05, 0.09, 0.17);
+  k = mix(k, cloth * (0.35 + 1.6 * min(0.3, dot(k, vec3(0.3, 0.6, 0.1)))), coat * 0.85);
   k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), mix(openSky(vGround), 1.0 - uNight, vOut) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
   k *= mix(vec3(1.0), vec3(0.40, 0.44, 0.54), uNight);
   gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);

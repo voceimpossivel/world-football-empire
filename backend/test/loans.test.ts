@@ -54,6 +54,23 @@ test('empréstimo: sai amanhã, joga lá, ninguém o negocia, e volta antes da v
   const l = (await x.call('GET', `/v1/clubs/${mine}/loans`, { token })).body['loans'][0];
   assert.deepEqual([l.state, l.player.id, l.host.id], ['running', id, host.club.id]);
   assert.ok(l.minutes > 0, 'jogou pelo clube que o recebeu');
+  // O boletim: um por mês desde a saída, somando o mesmo que o total, e o que a volta custaria hoje.
+  assert.deepEqual(l.months.map((m: any) => m.month), ['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06']);
+  const sum = (k: string): number => l.months.reduce((n: number, m: any) => n + m[k], 0);
+  assert.equal(sum('minutes'), l.minutes);
+  assert.equal(sum('matches'), l.matches);
+  assert.ok(Math.abs(sum('growth') - l.growth) < 0.35, `${sum('growth')} ${l.growth}`);
+  assert.ok(l.months.every((m: any) => m.matches <= m.games && m.starts <= m.matches));
+  // O aviso confere com os últimos quatro jogos do time que o recebeu.
+  const { rows: last } = await db.query<{ minutes: number }>(
+    `SELECT coalesce(s.minutes, 0)::int minutes FROM transfers.loan l JOIN clubs.team t ON t.club_id = l.host_club_id AND t.category = l.host_category
+     JOIN calendar.fixture f ON (f.home_team_id = t.id OR f.away_team_id = t.id) AND f.world_day >= l.starts_on AND f.world_day <= '2027-06-20'
+     JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' LEFT JOIN matches.player_stats s ON s.match_id = m.id AND s.player_id = l.player_id
+     WHERE l.id = $1 ORDER BY f.world_day DESC LIMIT 4`, [l.loanId]);
+  const played = last.reduce((n, r) => n + r.minutes, 0);
+  assert.equal(l.warning, l.injured || last.length < 3 ? null : played === 0 ? 'not_playing' : played < 90 * last.length / 4 ? 'playing_little' : null);
+  assert.equal(l.recall.blocked?.code ?? null, (await clubLoans(db, me, mine)).window?.open ? null : 'window_closed');
+  assert.ok(BigInt(l.recall.forfeitCents) > 0n && BigInt(l.recall.forfeitCents) < BigInt(l.subsidyCents), JSON.stringify(l.recall));
   // O dono segue vendo o atleta por dentro; quem não é de nenhum dos dois, não.
   const page = (await x.call('GET', `/v1/players/${id}`, { token })).body, outside = (await x.call('GET', `/v1/players/${id}`, { token: stranger })).body;
   // Quem já está perto do próprio teto pode não ter mudado: a página mostra o que está gravado, sem esconder nada do dono.

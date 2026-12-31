@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
 import { advanceWeek, drawCeiling, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
 import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
-import { MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
+import { endRests, MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
 import { estimatePotential } from './estimate.ts';
 import { derive, textKey } from './random.ts';
 
@@ -199,6 +199,7 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
      UPDATE academy.condition c SET fatigue = n.fatigue FROM n WHERE n.player_id = c.player_id AND n.fatigue <> c.fatigue`,
     [universeId, day, FATIGUE.max, RECOVERY.base, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity, FATIGUE.injured, injured,
       RECOVERY.stamina, RECOVERY.perPoint, RECOVERY.prime, RECOVERY.perYear, RECOVERY.min, RECOVERY.max, JSON.stringify(Object.fromEntries(recoveryByTeam)), FATIGUE.hard]);
+  await endRests(tx, universeId, day);
   await tx.query('UPDATE academy.clock SET last_day = $2 WHERE universe_id = $1', [universeId, day]);
   return { replayed: false };
 }
