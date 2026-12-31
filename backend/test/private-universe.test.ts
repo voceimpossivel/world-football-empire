@@ -13,7 +13,7 @@ const BODIES: Record<string, unknown> = {
   appointIdol: { post: 'ambassador', idolId: '1', wageCentsMonth: '100000' }, renewContract: { contractId: '1', seasons: 1, wageCentsMonth: '100000' }, releasePlayer: { contractId: '1', severanceCents: '1' }, movePlayer: { fromTeamId: '1', toTeamId: '2' },
   setSidelined: { sidelined: true }, answerQuarrel: { kind: 'mediate' }, signFreeAgent: { playerId: '1', seasons: 1, wageCentsMonth: '100000' }, offerPreContract: { playerId: '1', seasons: 1, wageCentsMonth: '100000' }, inviteMember: { userId: '1', handle: 'coach0', role: 'coach' },
   answerShow: { accept: true }, chooseVenue: { stadiumId: null }, startWork: { kind: 'expand', seats: 500, costCents: '1' }, putTicketPrices: { prices: { regional: 100, league: 100, cup: 100, continental: 100, decisive: 100 } },
-  lendPlayer: { contractId: '1', hostClubId: '1', subsidyCents: '0' }, recallPlayer: { loanId: '1' }, declineLoan: { requestId: '1' }, borrowPlayer: { ownerClubId: '1', theyPayCents: '0' },
+  lendPlayer: { contractId: '1', hostClubId: '1', subsidyCents: '0' }, recallPlayer: { loanId: '1' }, declineLoan: { requestId: '1' }, borrowPlayer: { ownerClubId: '1', theyPayCents: '0' }, askLoan: { ownerClubId: '1' },
   putAcademyInvestment: { level: 3, costCentsMonth: '1' }, buildPitch: { pitches: 3, costCents: '1' }, holdTryout: { focus: 'any', costCents: '1' },
   updateWorld: { maxMembers: 3 }, putWorldReady: { to: 'day' },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },

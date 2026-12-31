@@ -9,7 +9,7 @@ import { readFaces, readPlayer } from '../src/match3d/asset.ts';
 import { CUTS, lookFor, lookOf, type Portraits } from '../src/match3d/look.ts';
 import { Sculptor } from '../src/match3d/sculpt.ts';
 import { callAt, clipAt, highlights, kicksAt, LiveFeed, Reel, skipTo } from '../src/match3d/feed.ts';
-import { Clock, emptyMoment, PLAYERS, TICKS, Track } from '../src/match3d/frames.ts';
+import { Clock, emptyMoment, PHASE, PLAYERS, RESTART, TICKS, Track } from '../src/match3d/frames.ts';
 import { breathe, mannerOf, Motion } from '../src/match3d/motion.ts';
 import { asides, holder, Lean, reaches, runup } from '../src/match3d/touch.ts';
 import { benchSeats } from '../src/match3d/stadium.ts';
@@ -557,6 +557,24 @@ test('quadro novo: quem tocou e quem é o dono vêm do motor, e não de quem est
   track.sample(2, m); assert.equal(m.owner, -1); assert.equal(holder(track, m), -1);
 });
 
+test('escanteio: o assistente daquele lado sai de cima de quem cobra', () => {
+  const m = emptyMoment(), L = 52.5, W = 34, at = (phase: number) => { const o = new Officials(); m.phase = phase; m.restart = RESTART.corner; Object.assign(m.ball, { x: L, y: -W, z: 0 }); o.step(m, [], 0, L, W); return o.men[1]; };
+  assert.equal(at(PHASE.play).x, L); assert.ok(at(PHASE.restart).x > L + 3);
+});
+
+test('bola parada: o anel fica com quem vai cobrar, e não com quem fez a falta ao lado', () => {
+  const size = 16 + PLAYERS * 9 + 10, count = 2, bytes = new Uint8Array(size * count);
+  for (let i = 0; i < count; i++) {
+    const v = new DataView(bytes.buffer, i * size, size), end = size - 10; v.setUint32(0, i * 2, true);
+    // O 4 fez a falta e está ao lado da bola; o 18 vai cobrar: longe no primeiro quadro, junto dela no segundo.
+    for (let p = 0; p < PLAYERS; p++) { v.setUint8(16 + p * 9, p); v.setInt16(17 + p * 9, p === 4 ? 30 : p === 18 ? (i ? 90 : 900) : 3000, true); }
+    v.setUint8(end + 2, PHASE.restart); v.setUint8(end + 3, RESTART.direct); v.setUint8(end + 4, 255); v.setUint8(end + 5, 255); v.setUint8(end + 6, 255); v.setUint8(end + 7, 18); v.setUint8(end + 8, 255);
+  }
+  const track = new Track(), m = emptyMoment(); track.add(bytes, count);
+  assert.ok(track.sample(0, m)); assert.equal(holder(track, m), -1);
+  assert.ok(track.sample(2, m)); assert.equal(holder(track, m), 18);
+});
+
 test('estádio: a arquibancada acompanha o muro verdadeiro, lado a lado, e a cabine fica dentro dele', () => {
   const pitch = { length: 105, width: 68 }, all = { tiers: 3, roof: 'none' as const }, plan = { outline: 'rounded' as const, track: false, corners: 'closed' as const, stands: { main: all, opposite: all, left: all, right: all } };
   const wall = [[95, 50], [-95, 50], [-95, -80], [95, -80]] as const, venue = { name: 'Muro', capacity: 54000, plan }, land = layoutOf(pitch, { ...venue, wall }), old = layoutOf(pitch, venue);
@@ -704,6 +722,11 @@ test('clube com cores conhecidas veste o desenho tradicional ou camisa lisa, nun
   assert.deepEqual(worn('Vasco da Gama', '#111111', '#FFFFFF'), ['#111111', 'sash']);
   assert.deepEqual(worn('Corinthians', '#111111', '#FFFFFF'), ['#FFFFFF', 'plain']);
   assert.deepEqual(worn('Bahia', '#0B4EA2', '#E30613'), ['#FFFFFF', 'plain']);
+  assert.deepEqual(worn('AC Milan', '#D0021B', '#111111'), ['#D0021B', 'stripes']);
+  assert.deepEqual(worn('Boca Juniors', '#000080', '#D4AF37'), ['#000080', 'band']);
+  assert.deepEqual(worn('Barcelona', '#05003B', '#7A1022'), ['#05003B', 'stripes']);
+  // O homônimo de Guayaquil não herda as listras do espanhol.
+  assert.deepEqual(worn('Barcelona', '#FFF200', '#D0021B'), ['#FFF200', 'plain']);
   assert.deepEqual(worn('Athletico Paranaense', '#C8102E', '#111111'), ['#111111', 'sash']);
   assert.deepEqual(worn('CRB', '#D2122E', '#FFFFFF'), ['#FFFFFF', 'band']);
   assert.deepEqual(worn('Palmeiras', '#006437', '#FFFFFF'), ['#006437', 'plain']);

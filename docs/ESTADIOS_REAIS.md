@@ -82,7 +82,7 @@ Pedido da pessoa (30/12/2026): obras com custo e tempo parado e mais receita dep
 
 A receita total do mundo ficou de 0,2% a 0,4% menor com as regras novas, e a despesa não mudou de forma relevante. Na data dessa medição o clube da IA não fazia as obras novas nem mudava preço, então ela cobre o público (chuva, campeonato, fase), não o retorno das obras.
 
-Desde 31/12/2026 o clube da IA cobra 130% em jogo de muita procura (a partir de 1,2 vez a comum) e, sem o que ampliar, melhora serviços que se pagam no prazo ou, com dez vezes o preço em caixa livre, a drenagem.
+Desde 31/12/2026 o clube da IA cobra 130% em jogo de muita procura (a partir de 1,2 vez a comum) e, sem o que ampliar, melhora serviços que se pagam no prazo ou, com dez vezes o preço em caixa livre, a drenagem. Medido (duas temporadas, sementes 1 e 2, contra o jogo sem essas regras): clubes no vermelho no 2º ano 38 contra 40 e 32 contra 48; receita total igual (diferença de até 0,1%).
 
 Futebol com chuva, motor real, turno e returno da Série A duas vezes (760 jogos, `bench/league-lab.ts --rounds=2 --surface=wet_grass`): 2,50 gols na grama seca e 2,62 na molhada; amarelos 3,63 e 4,28 por jogo. Chove em cerca de 3 jogos em 10, então o efeito na temporada é pequeno.
 

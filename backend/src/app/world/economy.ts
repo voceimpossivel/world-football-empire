@@ -328,6 +328,11 @@ export function academyChoice(profile: Profile, costs: readonly number[], usual:
   for (let i = usual + 1; i < costs.length; i++) if ((costs[i]! - costs[usual]!) * 12 <= spare) best = i;
   return best;
 }
+/** Comissão que um clube da IA contrata no ano: só quem tem dinheiro em caixa e nada atrasado, e melhor quanto maior o nome. */
+export function aiCrewLevel(reputation: number, money: { base: number; cash: number; troubled: boolean }): 0 | 1 | 2 | 3 {
+  if (money.troubled || money.cash < money.base * RULES.ambitionReserve) return 0;
+  return reputation >= 70 ? 3 : reputation >= 45 ? 2 : 1;
+}
 export const creditLimit = (base: bigint): bigint => base * BigInt(Math.round(RULES.creditLimit * 1000)) / 1000n;
 
 // ===== acordo de dívida =====

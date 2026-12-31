@@ -11,6 +11,7 @@ Toda semana, em `src/modules/academy/growth.ts`, cada atributo muda por: curva d
 - **Teto oculto** (`academy.growth_ceiling`), um por atleta, em nível geral. Sai do nível que ele tem ao entrar no mundo, da idade, dos fatores e de um sorteio, e não muda mais. A evolução freia nos últimos 4 pontos e para no teto. Treino, minutos, estrutura e moral mudam só quanto ele se aproxima; nenhum deles levanta o teto. Em mundos que já andavam, o teto é sorteado na primeira semana depois da atualização.
 - **O treino sozinho forma um garoto, não um adulto:** dos 17 aos 22 anos o treino passa a valer 75% e o jogo 150% do que valiam.
 - **Jogo entre profissionais:** até os 20 anos, cada minuto no profissional vale 35% a mais do que na base; a diferença some aos 23. Nas contas puras, em dois anos dos 18 aos 20, 60 minutos por semana rendem 4,6 pontos no profissional, 4,4 na base e 3,2 para quem não joga. Com os cinco emprestados de `bench/loans-lab.ts`, a diferença não aparece: são poucos.
+- **Sem clube:** até os 24 anos, quem está sem clube treina por conta própria com carga 15 (a de um clube costuma ser 50). Antes não treinava: aos 20, num mundo jogado, quem saía do sub-20 sem contrato perdia 2 pontos no ano. Nas contas puras, com a carga nova fica perto de parado (0,10 aos 19, -0,02 aos 20), e quem tem clube e não joga ganha 0,78. A carga é escolha nossa.
 - **Ritmo com limite:** somar talento, treino no máximo, estrutura ótima e boa fase rende cada vez menos.
 - **Estimativa por clube:** todo mês o clube reavalia seus atletas de até 23 anos e recebe faixa e confiança. Mais tempo e mais jogos estreitam a faixa, que também pode estar errada. O erro de cada observador é um só: com o atleta parado, o meio da faixa anda em média 0,3 ponto entre duas revisões. Antes, o erro era sorteado de novo todo mês, e a faixa pulava. A primeira revisão ainda troca a estimativa de nascimento, que sai de outra conta.
 - **Ambiente** é o investimento do clube na base vezes o coordenador, quando há um. **Motivação** existe na fórmula, mas o relógio do mundo ainda não a informa e vale sempre o neutro.
@@ -97,6 +98,8 @@ Medido em `bench/ai-loans-lab.ts`, com o motor de teste e três mundos iguais co
 
 **Pegar emprestado:** `getLoanMarket` mostra quem os clubes da IA do país emprestariam hoje ao clube de uma pessoa, e `borrowPlayer` fecha o acordo. Valem as regras dos empréstimos entre clubes da IA (sobra no dono, dono de reputação igual ou maior, titular em quem recebe, no máximo dois recebidos). O dono recusa se um clube da IA com reputação mais de 5 pontos acima também o escalaria. O nível vem na faixa que os observadores enxergam. No mundo real de 10/01/2027: Ceará 49 oferecidos, Avaí 21, Maringá 4, Brasiliense 3; Palmeiras nenhum; em até 0,9 s. Os números são escolha nossa, não medida de clubes reais.
 
+**Entre duas pessoas** (migração 0106): `getLoanMarket` traz em `askable` os atletas de clubes de outras pessoas do país que dá para pedir (18 anos ou mais, sem lesão, contrato além do ano, com lugar no profissional de quem pede), e em `asked` os pedidos à espera ou recusados. `askLoan` grava o pedido; nada muda até o dono aceitar (`lendPlayer`) ou recusar (`declineLoan`), em até seis dias. Sem o pedido, ninguém manda atleta para o clube de outra pessoa. Na resposta, caixa, folha e vagas de quem pediu são conferidos de novo. No máximo quatro pedidos à espera por clube, um por atleta, e quem foi recusado não pede o mesmo por 28 dias. Pedido de pessoa não conta no limite de pedidos da IA. O dono não propõe o empréstimo: só responde. Os números são escolha nossa.
+
 **Falta:** empréstimo entre pessoas, ao exterior e com opção de compra.
 
 ## Campeonatos de base
@@ -172,3 +175,10 @@ São regras do jogo, inspiradas na proteção de menores, sem conferência com u
 ## O que falta para a etapa 36
 
 Motivação com efeito no mundo, instalações, telas integradas e muitas gerações medidas com o motor real.
+
+## Peneira dos clubes do computador e alcance dos observadores
+
+Cada clube da IA faz uma peneira por ano, numa segunda entre março e maio, se o caixa tem quatro vezes o preço. Leva no máximo um garoto, o de melhor estimativa, se o nível visto não fica abaixo do meio da categoria; ele ocupa a vaga que a nova geração daria a outro. Medido em `bench/seasons.ts` (um país, 8 clubes, motor real), 6 temporadas, antes e depois: nível médio 49,4 e 49,7, p95 69,0 e 69,0, caixa 0,32 e 0,34 da receita.
+
+A pessoa escolhe até onde os observadores procuram (`reach`, migração 0107): local (8 garotos, erro 25% maior, 60% do preço), regional (12, o usual) ou nacional (16, erro 25% menor, o dobro do preço). Não há regiões geográficas no jogo, e estrangeiro menor de 18 não vem: o alcance é isso. Os números são escolha nossa.
+

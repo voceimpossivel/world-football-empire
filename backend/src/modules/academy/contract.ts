@@ -10,6 +10,6 @@ export { GROUND, groundGrowth, groundOf, orderPitch, pitchesOn, usualPitches, wo
 export { rating, roomLeft, type Focus, type Room } from './growth.ts';
 export { seenPotential } from './estimate.ts';
 export {
-  INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, tryoutsOf, recordTryout, markSigned, tryoutNames,
-  type Tryout, type TryoutDraft, type TryoutFocus, type Candidate as TryoutCandidate,
+  INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, TRYOUT_REACH, tryoutsOf, recordTryout, markSigned, tryoutNames,
+  type Tryout, type TryoutDraft, type TryoutFocus, type TryoutReach, type Candidate as TryoutCandidate,
 } from './program.ts';

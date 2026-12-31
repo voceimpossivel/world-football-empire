@@ -21,7 +21,10 @@ Notas desta frente ficam aqui, para não disputar os documentos comuns.
 - **Estatísticas do atleta** (`GET /v1/players/{playerId}/stats` e `GET /v1/teams/{teamId}/stats`). O motor conta por atleta e o servidor guarda por partida: minutos, gols, assistências, chutes, passes, desarmes, interceptações, faltas, defesas, gols sofridos com ele em campo, distância e cartões. A nota vai de 0 a 10, parte de 6,55 e só existe a partir de 10 minutos; compara o volume com o normal da função. Em 120 partidas do motor com elencos reais, a média ficou perto de 6,7, quem marca perto de 8 e o melhor em campo perto de 8,4. Partidas anteriores à migração 0092 têm só o que a súmula diz: o resto vem nulo, nunca zero. Tudo é público para quem enxerga o universo.
 - **Volantes e meias.** As três formações só têm vaga de meio-campista. Quem é volante ou meia de ofício entra ali com 5% de desconto, e não mais 12%. No mundo real recém-criado (1.349 equipes principais), 432 equipes trocam de titulares, 441 no total. O time novo contra o antigo, em 1.728 jogos com o motor de regras 7, fez 49,9% dos pontos (erro de 1,0): escolhe gente da posição certa, sem ficar mais forte nem mais fraco.
 - **Avisos.** A escalação lista, entre os titulares escolhidos, quem corre risco alto de lesão e quem ainda se adapta ou se entrosa. O dia a dia avisa quando o contrato do atleta acaba em até 183 dias (`contractEnding`); o aviso some quando ele renova.
-- **Clubes de IA** não contratam comissão, não conversam, não combinam papéis nem escolhem mentor; o capitão é o atleta mais indicado.
+- **Clubes de IA** não conversam nem combinam papéis; o capitão é o atleta mais indicado. Contratam comissão e escolhem mentor:
+  - No primeiro fechamento de mês de cada ano, o clube com caixa (a mesma folga que pede para investir na base) e sem nada atrasado contrata as três funções num nível pelo nome: 1, 2 (reputação 45 ou mais) ou 3 (70 ou mais). Paga por mês o mesmo preço que a pessoa. Sem caixa, fica o ano sem comissão. Guardado em `staff.ai_crew`; deixa de valer quando uma pessoa assume o clube.
+  - Na equipe principal, um garoto de até 21 anos para cada veterano em condições de guiar (até três, os melhores primeiro) evolui 3% a mais na semana. A escolha não é gravada.
+  - **Medido** em 30/12/2026, antes e depois: `squad-lab.ts` (dois mundos, segunda temporada) deu lesões em jogo 37,9 e 37,7 por mil horas, recaídas 1.264 e 1.168, condição dos escalados 92,9% e 93,2%, evolução até 23 anos 1,82 e 1,84, gols 2,43 e 2,52, vitória do mandante 39% e 43% (duas sementes só). `seasons.ts` (24 clubes, semente 3, dois anos): caixa somado 422 para 402 milhões no segundo ano (5% a menos), clubes no vermelho 1 para 2, transferências 12 para 9. Amostra pequena; o dinheiro em muitos anos não foi medido.
 
 **Medido** com o motor real, só com clubes de IA (`backend/bench/squad-lab.ts`): três mundos, as mesmas sementes, a segunda temporada, 597 jogos adultos.
 
@@ -59,6 +62,8 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra.
 
 As referências vieram dos resumos da busca, não dos textos completos. Dia e jogo não são a mesma medida na última linha.
 
+**Emprestado para rodízio.** Parado há três jogos (menos de 45 minutos somados), entra de titular no lugar do mais fraco da posição dele, um por jogo, fora das copas e só quando ninguém salvou a escalação. Medido em 31/12/2026 com o motor real (`10` clubes, semente 7, de janeiro a agosto, sete emprestados de rodízio): média de cerca de 200 para 370 minutos, nenhum zerado (antes um); quem vai como titular segue perto de 900. Uma semente só.
+
 ## Banco
 
 Migrações 0090 a 0099 são desta frente.
@@ -69,6 +74,7 @@ Migrações 0090 a 0099 são desta frente.
 | 0091 | comissão técnica contratada por mês |
 | 0092 | o que cada atleta fez em cada partida, com nota; refaz pela súmula o que já foi jogado |
 | 0093 | mentor de um garoto |
+| 0094 | comissão técnica dos clubes de IA, um nível por ano |
 
 ## Testes
 

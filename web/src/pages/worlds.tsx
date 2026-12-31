@@ -138,7 +138,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
         <ul className="world-members">{w.members.map((m) => (
           <li key={m.userId}>
             <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong><span className="sr">{t(`presence.${m.status}`)}</span></span>
-            <span className="hint">{[m.you && t('worlds.you'), m.host && t('worlds.host'), m.readyUntil && t('worlds.isReady')].filter(Boolean).join(' · ')}</span>
+            <span className="hint">{[m.you && t('worlds.you'), m.host && t('worlds.host'), m.readyUntil && t('worlds.isReady'), m.absent && t('worlds.isAway')].filter(Boolean).join(' · ')}</span>
             <span>{m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : t('worlds.noClub')}</span>
             {w.host && !m.you && <Button kind="quiet" aria-label={t('worlds.removeOne', { name: m.handle })} onClick={() => ask({ what: 'remove', member: m })}>{t('worlds.remove')}</Button>}
           </li>

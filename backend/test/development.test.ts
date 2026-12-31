@@ -5,7 +5,7 @@ import { inTx, type Db } from '../src/platform/db.ts';
 import { fingerprint, compare } from '../src/platform/fingerprint.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeValues } from '../src/modules/players/contract.ts';
 import * as academy from '../src/modules/academy/contract.ts';
-import { advanceWeek, constant, drawCeiling, drawTraits } from '../src/modules/academy/growth.ts';
+import { advanceWeek, constant, drawCeiling, drawTraits, rating } from '../src/modules/academy/growth.ts';
 import { conditionOf, nextFatigue, recoveryOf } from '../src/modules/academy/condition.ts';
 import { freshDb, seed } from './support.ts';
 
@@ -250,5 +250,15 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
+  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
+});
+
+test('sem clube: o garoto treina por conta e não regride, mas rende menos do que quem está em um', async (t) => {
+  const w = await world(t), { db } = w, free = w.all.slice(0, 16);
+  await db.query('DELETE FROM academy.squad_member WHERE player_id = ANY($1)', [free]);
+  for (const monday of days(MONDAY, 7 * 40).filter((_, i) => i % 7 === 0)) await week(db, w.universe, monday);
+  const { rows } = await db.query<AttributeValues & { player_id: string }>('SELECT DISTINCT ON (player_id) * FROM players.attribute_history WHERE player_id = ANY($1) ORDER BY player_id, effective_on DESC', [w.all]);
+  const gain = (ids: string[]) => ids.reduce((n, id) => n + rating(rows.find((r) => r.player_id === id)!, w.all.indexOf(id) % 16 === 0) - 50, 0) / ids.length;
+  t.diagnostic(`sem clube ${gain(free).toFixed(2)}, com clube ${gain(w.all.slice(16)).toFixed(2)}`);
+  assert.ok(gain(free) > -0.5 && gain(free) < gain(w.all.slice(16)));
 });

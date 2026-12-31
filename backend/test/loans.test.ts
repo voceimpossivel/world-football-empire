@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
-import { borrow, clubLoans, decline, lend, loanMarket, loanOptions, recall } from '../src/app/loans.ts';
-import { judge, LENDING, LOAN } from '../src/app/world/lending.ts';
+import { ask, borrow, clubLoans, decline, lend, loanMarket, loanOptions, recall } from '../src/app/loans.ts';
+import { giveTurn, judge, LENDING, LOAN } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
 import { athletePlansOn } from '../src/modules/academy/contract.ts';
@@ -261,4 +261,57 @@ test('a pessoa pega emprestado: só o que sobra num clube que não é menor, at�
   assert.equal((await db.query(`SELECT 1 FROM academy.squad_member m JOIN clubs.team c ON c.id = m.team_id WHERE m.player_id = ANY($1) AND c.club_id = $2 AND m.period @> DATE '2028-01-02'`, [[a.player.id, b.player.id], mine])).rowCount, 0, 'voltaram');
   assert.deepEqual(await balanceDrift(db), []);
   assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
+});
+
+test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra atleta para o outro', async (t) => {
+  fakeEngine(t);
+  const x = await setup(t, { ...CONFIG, clubsPerDivision: 6 }, 8), { db, u, me, mine, token } = x;
+  const theirs = (await db.query<{ id: string }>('SELECT b.id FROM clubs.club a JOIN clubs.club b ON b.universe_id = a.universe_id AND b.country_id = a.country_id AND b.id <> a.id WHERE a.id = $1 ORDER BY b.reputation DESC, b.id LIMIT 1', [mine])).rows[0]!.id;
+  const friend = await x.login('amigo'), them = (await x.call('GET', '/v1/me', { token: friend })).body['id'] as string;
+  // Antes de o amigo assumir, o clube é da IA; depois, só com pedido dele.
+  assert.equal((await x.call('POST', `/v1/clubs/${theirs}/claim`, { token: friend })).status, 200);
+  const market = async () => (await x.call('GET', `/v1/clubs/${theirs}/loan-market`, { token: friend })).body, page = async () => (await x.call('GET', `/v1/clubs/${mine}/loans`, { token })).body;
+  const first = await market();
+  t.diagnostic(`${first['askable'].length} que dá para pedir`);
+  assert.ok(first['askable'].length >= 2 && first['askable'].every((a: { owner: { id: string } }) => a.owner.id === mine) && first['asked'].length === 0);
+  const [a, b] = first['askable'], deal = (await clubContracts(db, me, mine)).contracts.find((c) => c.player.id === a.player.id)!;
+  const lending = { contractId: deal.contractId, hostClubId: theirs, subsidyCents: a.theyPayCents };
+  await assert.rejects(lend(db, me, mine, a.player.id, lending), code('loan_refused', 'host_not_available'));
+
+  const path = `/v1/clubs/${theirs}/players/${a.player.id}/ask-loan`, body = { ownerClubId: mine };
+  assert.equal((await x.call('POST', path, { token, body })).status, 403);
+  const asked = await x.call('POST', path, { token: friend, body });
+  assert.deepEqual([asked.status, asked.body['replayed'], asked.body['answerUntil']], [200, false, '2027-01-16'], JSON.stringify(asked.body));
+  assert.equal((await x.call('POST', path, { token: friend, body })).body['replayed'], true);
+  const waiting = await market();
+  assert.deepEqual(waiting['asked'].map((r: { player: { id: string }; declined: boolean }) => [r.player.id, r.declined]), [[a.player.id, false]]);
+  assert.ok(!waiting['askable'].some((y: { player: { id: string } }) => y.player.id === a.player.id));
+  // Recusar: some da fila do dono, quem pediu vê a recusa e não pede de novo tão cedo.
+  await ask(db, them, theirs, b.player.id, body);
+  const q = (await page())['requests'];
+  assert.deepEqual(q.map((r: { player: { id: string }; host: { id: string } }) => [r.player.id, r.host.id]).sort(), [[a.player.id, theirs], [b.player.id, theirs]].sort());
+  await decline(db, me, mine, b.player.id, { requestId: q.find((r: { player: { id: string } }) => r.player.id === b.player.id).requestId });
+  await assert.rejects(ask(db, them, theirs, b.player.id, body), code('loan_refused', 'declined'));
+  assert.equal((await market())['asked'].find((r: { player: { id: string } }) => r.player.id === b.player.id).declined, true);
+
+  const r = q.find((y: { player: { id: string } }) => y.player.id === a.player.id);
+  const done = await x.call('POST', `/v1/clubs/${mine}/players/${a.player.id}/loan`, { token, body: { contractId: r.contractId, hostClubId: theirs, subsidyCents: r.subsidyCents } });
+  assert.deepEqual([done.status, done.body['hostClubId']], [200, theirs], JSON.stringify(done.body));
+  assert.deepEqual([(await page())['requests'], (await market())['asked'].map((y: { player: { id: string } }) => y.player.id)], [[], [b.player.id]]);
+  await runTo(db, u, '2027-03-01');
+  assert.ok((await db.query('SELECT sum(minutes)::int n FROM academy.match_minutes WHERE player_id = $1', [a.player.id])).rows[0].n > 0, 'jogou no clube do amigo');
+  assert.deepEqual(await balanceDrift(db), []);
+  assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
+});
+
+test('emprestado de rodízio parado: entra de titular na posição dele e o titular vai para o banco', () => {
+  const skills = (v: number) => ({ pace: v, acceleration: v, stamina: v, strength: v, passing: v, dribbling: v, finishing: v, tackling: v, positioning: v, composure: v, goalkeeping: v });
+  const man = (playerId: string, position: string, v: number): Candidate => ({ playerId, position, secondary: [], heightCm: 180, foreign: false, condition: 1, skills: skills(v) });
+  const xi = [...SLOTS.map((p, i) => man(String(i + 1), p, p === 'CB' && i === 3 ? 60 : 70)), man('12', 'GK', 50), man('13', 'ST', 55)], loanee = man('99', 'CB', 40);
+  const out = giveTurn(xi, [...xi, loanee], new Set(['99']));
+  assert.equal(out[3]!.playerId, '99', 'no lugar do zagueiro mais fraco');
+  assert.deepEqual([out.length, out.at(-1)!.playerId], [xi.length, '4']);
+  // Já no banco, só troca de lugar; goleiro e quem não tem posição parecida ficam como estavam.
+  assert.equal(giveTurn([...xi.slice(0, 12), loanee], [...xi, loanee], new Set(['99']))[12]!.playerId, '4');
+  assert.deepEqual(giveTurn(xi, [...xi, man('98', 'GK', 40)], new Set(['98'])), xi);
 });

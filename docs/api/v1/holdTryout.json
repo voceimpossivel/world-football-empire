@@ -37,6 +37,14 @@
           "attack"
         ]
       },
+      "reach": {
+        "type": "string",
+        "enum": [
+          "local",
+          "regional",
+          "national"
+        ]
+      },
       "costCents": {
         "type": "string",
         "pattern": "^(0|-?[1-9][0-9]*)$"
@@ -77,6 +85,14 @@
               "defence",
               "midfield",
               "attack"
+            ]
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "local",
+              "regional",
+              "national"
             ]
           },
           "costCents": {
@@ -228,6 +244,7 @@
           "heldOn",
           "closesOn",
           "focus",
+          "reach",
           "costCents",
           "signsLeft",
           "candidates"

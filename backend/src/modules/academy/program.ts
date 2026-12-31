@@ -43,26 +43,28 @@ export async function setInvestment(tx: Tx, p: { universeId: string; clubId: str
 
 export const TRYOUT_FOCUS = ['any', 'goalkeeper', 'defence', 'midfield', 'attack'] as const;
 export type TryoutFocus = (typeof TRYOUT_FOCUS)[number];
+export const TRYOUT_REACH = ['local', 'regional', 'national'] as const;
+export type TryoutReach = (typeof TRYOUT_REACH)[number];
 export interface TryoutDraft {
   fullName: string; birthDate: string; foot: 'left' | 'right' | 'both'; heightCm: number; position: string; secondary: string[]; attributes: Record<string, number>;
 }
 export interface Candidate {
   number: number; draft: TryoutDraft; levelLow: number; levelHigh: number; potentialLow: number; potentialHigh: number; confidence: number; wageCentsMonth: string; playerId: string | null;
 }
-export interface Tryout { id: string; heldOn: string; closesOn: string; focus: TryoutFocus; costCents: string; candidates: Candidate[] }
+export interface Tryout { id: string; heldOn: string; closesOn: string; focus: TryoutFocus; reach: TryoutReach; costCents: string; candidates: Candidate[] }
 
 /** Da mais nova para a mais antiga. */
 export async function tryoutsOf(db: Db | Tx, clubId: string, limit: number): Promise<Tryout[]> {
   const { rows } = await db.query<Omit<Tryout, 'candidates'>>(
-    `SELECT id, held_on::text "heldOn", closes_on::text "closesOn", focus, cost_cents::text "costCents" FROM academy.tryout WHERE club_id = $1 ORDER BY held_on DESC LIMIT $2`, [clubId, limit]);
+    `SELECT id, held_on::text "heldOn", closes_on::text "closesOn", focus, reach, cost_cents::text "costCents" FROM academy.tryout WHERE club_id = $1 ORDER BY held_on DESC LIMIT $2`, [clubId, limit]);
   const people = (await db.query<Candidate & { tryoutId: string }>(
     `SELECT tryout_id "tryoutId", number, draft, level_low "levelLow", level_high "levelHigh", potential_low "potentialLow", potential_high "potentialHigh", confidence::float8 confidence,
        wage_cents_month::text "wageCentsMonth", player_id "playerId" FROM academy.tryout_candidate WHERE tryout_id = ANY($1) ORDER BY tryout_id, number`, [rows.map((r) => r.id)])).rows;
   return rows.map((t) => ({ ...t, candidates: people.filter((c) => c.tryoutId === t.id).map(({ tryoutId: _, ...c }) => c) }));
 }
 export async function recordTryout(tx: Tx, universeId: string, clubId: string, t: Omit<Tryout, 'id' | 'candidates'>, candidates: readonly Omit<Candidate, 'playerId'>[]): Promise<string> {
-  const id = (await tx.query<{ id: string }>('INSERT INTO academy.tryout (universe_id, club_id, held_on, closes_on, focus, cost_cents) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-    [universeId, clubId, t.heldOn, t.closesOn, t.focus, t.costCents])).rows[0]!.id;
+  const id = (await tx.query<{ id: string }>('INSERT INTO academy.tryout (universe_id, club_id, held_on, closes_on, focus, cost_cents, reach) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+    [universeId, clubId, t.heldOn, t.closesOn, t.focus, t.costCents, t.reach])).rows[0]!.id;
   await tx.query(
     `INSERT INTO academy.tryout_candidate (tryout_id, universe_id, number, draft, level_low, level_high, potential_low, potential_high, confidence, wage_cents_month)
      SELECT $1, $2, x.number, x.draft, x."levelLow", x."levelHigh", x."potentialLow", x."potentialHigh", x.confidence, x."wageCentsMonth"

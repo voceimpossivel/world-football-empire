@@ -16,8 +16,10 @@ import { appointCoaches, benches, coachSide } from './coaches.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
 import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
-import { lendingDay } from './lending.ts';
+import { lendingDay, giveTurn, owedTurns } from './lending.ts';
+import { tryoutDay } from './tryout.ts';
 import { marketDay } from './market.ts';
+import { renewalDay } from './early-renewals.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
@@ -111,8 +113,10 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await finishWorks(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await renewalDay(tx, u);
     await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
     await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
+    await tryoutDay(tx, u); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
     await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
@@ -151,11 +155,11 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
-  const aside = await benchedByClub(tx, squads, u.day);
+  const aside = await benchedByClub(tx, squads, u.day), turns = await owedTurns(tx, teams, u.day);
   const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys(), ...(aside.get(t) ?? [])])]));
   const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
-  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct, easy: boolean) => {
+  const side = async (team: string, rival: string, home: boolean, rules: { halfSeconds: number; maxSubstitutions: number }, conduct: Conduct, easy: boolean, cup: boolean) => {
     waiting.delete(team);
     // Quem está inscrito em duas equipes joga uma vez por dia, e suspenso ou não inscrito não entra neste campeonato. Com desfalques demais, o clube completa a equipe.
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
@@ -165,7 +169,8 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
     const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules, easy) : null;
-    const xi = coached ? coached.xi : pickLineup(squad, conduct.bench, mine);
+    const usual = coached ? coached.xi : pickLineup(squad, conduct.bench, mine), owed = mine || cup ? undefined : turns.get(team);
+    const xi = usual && owed ? giveTurn(usual, squad, owed) : usual;
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
     return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready)), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
@@ -175,7 +180,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   for (const f of rows) {
     const r = f.half === null ? FRIENDLY : { half: f.half, subs: f.subs, length: f.length, width: f.width };
     const rules = { halfSeconds: r.half, maxSubstitutions: r.subs }, conduct = conductOf(f.regulation), easy = f.region !== null && f.category === 'men_first' && (f.stage === 'liga' || f.stage === 'grupos'); // estadual antes do mata-mata
-    const sides = [await side(f.home, f.away, true, rules, conduct, easy), await side(f.away, f.home, false, rules, conduct, easy)] as const;
+    const sides = [await side(f.home, f.away, true, rules, conduct, easy, f.format === 'cup'), await side(f.away, f.home, false, rules, conduct, easy, f.format === 'cup')] as const;
     for (const [i, s] of sides.entries()) if (s.coached) plans.push({ fixtureId: f.id, side: i as 0 | 1, coachId: s.coached.coachId, ...s.coached.plan });
     // No jogo de volta, a soma começa com a ida, em que o mando era do outro. Copa sem regulamento não tem ida: o segundo jogo é desempate.
     const decider = deciderOf(f.regulation, f.stage, f.leg, f.format), second = f.regulation !== null && f.leg === 2;
