@@ -141,7 +141,7 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
   const { i18n } = useUi();
   const { t } = i18n;
   return (p) => {
-    if (p.interest === 'no') return { good: false, text: t('transfers.reply.no') };
+    if (p.interest === 'no') return { good: false, text: t(p.why === 'money' ? 'transfers.reply.no' : 'why.ambition') };
     const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
     return { good: key === 'likely' && p.fitsPayroll, text: `${t(`transfers.reply.${key}`, { value })}${payroll && payroll !== '0' ? ` ${t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) })}` : ''}${p.fitsPayroll ? '' : ` ${t('transfers.reply.noRoom')}`}` };
   };
@@ -182,7 +182,7 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
-            action={talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)} />
+            action={talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && p.why !== 'ambition' && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)} />
         ))}</ul>
       ); }}</Loaded>
       <More list={list} />

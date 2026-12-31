@@ -9,6 +9,7 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
+import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
@@ -177,6 +178,7 @@ export function HomePage() {
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
       <MyInvites />
+      {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
     </>

@@ -24,6 +24,7 @@ export function InvestmentPanel({ clubId, investment: d, canInvest, reload }: { 
   return (
     <Panel title={t('invest.title')}>
       <p className="hint">{t('invest.hint')}</p>
+      <p className="hint">{t('invest.columns')}</p>
       {d.next && <Notice kind="info"><p>{t('invest.next', { name: i18n.code('invest.level', String(d.next.level)), day: i18n.day(d.next.startsOn) })}</p></Notice>}
       {!canInvest && <Notice kind="info"><p>{t('invest.readOnly')}</p></Notice>}
       <ul className="levels">{d.options.map((o) => (

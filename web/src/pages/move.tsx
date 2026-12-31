@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useUi } from '../app/context.tsx';
+import { Link, useUi } from '../app/context.tsx';
+import { href } from '../app/paths.ts';
 import { useAction, useQuery } from '../app/data.ts';
 import { LADDER, nextStep } from '../app/academy.ts';
 import type { MyClub } from '../app/me.tsx';
@@ -41,7 +42,7 @@ export function MoveButton({ clubId, who, to, onDone, full }: { clubId: string; 
   const { i18n } = useUi();
   const [open, set] = useState(false), up = to.find((x) => x.category === nextStep(who.category));
   if (!to.length) return null;
-  if (up && full) return <p className="hint out">{i18n.t('move.fullShort', { team: i18n.code('academy.step', up.category) })}</p>;
+  if (up && full) return <p className="hint out">{i18n.t('move.fullShort', { team: i18n.code('academy.step', up.category) })}{up.category === 'men_first' && <>. <Link to={href.club(clubId, 'contracts')}>{i18n.t('move.makeRoom')}</Link></>}</p>;
   const text = up ? i18n.t('academy.promote', { team: i18n.code('academy.step', up.category) }) : i18n.t('contracts.move');
   return <><Button aria-label={`${text}: ${who.name}`} onClick={() => set(true)}>{text}</Button>{open && <MoveDialog clubId={clubId} who={who} to={to} onDone={onDone} onClose={() => set(false)} />}</>;
 }

@@ -63,7 +63,7 @@ test('operação: cria um mundo escolhendo as ligas, sem linha de comando', asyn
   const page = await s.signedIn('coach0');
   await page.goto(`${s.origin}/operations`);
   await page.getByRole('link', { name: 'Criar mundo' }).click();
-  await visible(page, 'Total: 1.348 clubes.');
+  await visible(page, 'Total: 1.367 clubes.');
   const create = page.getByRole('button', { name: 'Criar mundo', exact: true });
   assert.equal(await create.isDisabled(), true, 'sem nome não cria');
   await page.getByLabel('Nome do mundo').fill('Mundo da Croácia');
@@ -71,7 +71,7 @@ test('operação: cria um mundo escolhendo as ligas, sem linha de comando', asyn
   await visible(page, /Total: até [12]\.\d{3} clubes\./);
   await page.getByRole('button', { name: 'Desmarcar todos: Países a mais' }).click();
   await page.getByLabel('Croácia', { exact: true }).check();
-  await visible(page, 'Total: até 1.351 clubes.');
+  await visible(page, 'Total: até 1.370 clubes.');
   const looks = await audit(page, 'criar mundo');
   if (process.env['SHOT']) await page.screenshot({ path: `${process.env['SHOT']}-criar.png`, fullPage: true });
   await create.click();
