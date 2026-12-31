@@ -193,7 +193,10 @@ Qualquer clube da IA do país, maior ou menor. Entram os garotos que sobram (at�
 
 ## Quem assume um clube sem base
 
-Na hora de assumir (e, para quem já tinha assumido, no primeiro dia que passar) o clube ganha um sub-20 com 18 garotos inventados de 16 a 19 anos, do país e no nível do clube. Paga um quarto da despesa usual da base mais os salários. A peneira é só a local, e quem chega dela entra no sub-20. Clubes da IA continuam sem. O sub-20 novo só entra em copa ou liga na temporada seguinte, onde o país já tem competição de base; fora do Brasil, evolui só por treino.
+O jogo oferece criar a base, com o custo por ano antes de confirmar. A pessoa aceita agora, depois ou nunca; nada é cobrado enquanto não aceita. Aceitando, o clube ganha um sub-20 com 18 garotos inventados de 16 a 19 anos, do país e no nível do clube, paga um quarto da despesa usual da base mais os salários e tem peneira local. Clubes da IA continuam sem.
 
-Medido no mundo real com o motor de teste, com o Trem (Série D) assumido e sem nenhuma decisão, 2027 e 2028: despesa da base 442 mil, folha do sub-20 perto de 150 mil por ano, receita 15,3 milhões no período (a base fica perto de 5%). O caixa foi de 2,57 milhões em julho de 2027 a 0,86 milhão em janeiro de 2029; a folha toda somou 12,7 milhões. No fim do segundo ano o sub-20 tinha 17.
+Dá para fechar depois: os garotos saem sem multa e a despesa para. Com jogo marcado ou emprestado em curso, só depois dele. Reabrir, só no ano seguinte. Quem larga o clube fecha a base junto, se der.
 
+O sub-20 novo não joga na temporada em que nasce, porque os campeonatos dela já foram sorteados em janeiro. Entra na copa nacional sub-20 da temporada seguinte, onde o país a tem. Não entra na liga sub-20, que tem número fixo de vagas, preenchidas pela divisão do profissional. Não existe estadual sub-20 no jogo.
+
+Conferido no mundo real com o motor de teste: o sub-20 aberto pelo Trem em fevereiro de 2027 estava na Copa Sub-20 do Brasil de 2028. Custo para o Trem na oferta: 395 mil por ano (151 mil de salários e 244 mil da estrutura).
