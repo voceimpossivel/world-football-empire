@@ -109,7 +109,7 @@ function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract
             <section className="urgent">
               <h3>{t('contracts.risk.now', { n: leaving.length })}</h3>
               <ul>{leaving.map((c) => (
-                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}</span></span>
+                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}{c.will !== 'refuses' && c.renewal && `. ${t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}`}</span></span>
                   {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
               ))}</ul>
             </section>

@@ -202,3 +202,16 @@ O sub-20 novo não joga na temporada em que nasce, porque os campeonatos dela j�
 Conferido no mundo real com o motor de teste: o sub-20 aberto pelo Trem em fevereiro de 2027 estava na Copa Sub-20 do Brasil de 2028. Custo para o Trem na oferta: 395 mil por ano (151 mil de salários e 244 mil da estrutura).
 
 **Amistosos da primeira temporada.** O sub-20 recém-criado não tem campeonato até o ano seguinte, então ao criar a base o jogo marca até 6 amistosos, um a cada 35 dias até 30 de novembro, contra sub-20 de clubes do computador do mesmo país, os de reputação mais próxima. Não têm bilheteria, os minutos contam na evolução e os placares vêm em `friendlies` (getAcademy). Fechar a base desmarca os que ainda não foram abertos.
+
+## Boletim do emprestado
+
+`getClubLoans` entrega, para cada atleta emprestado:
+
+- `months`: um boletim por mês no clube que o recebeu (o atual é parcial): jogos do time, partidas em que atuou, como titular, minutos, nota média (nula quando não há nota), nível no fim do mês e quanto mudou.
+- `warning`: `not_playing` (nenhum minuto nos últimos 4 jogos do time) ou `playing_little` (menos de um quarto deles). Só com 3 jogos ou mais; lesionado não recebe aviso. Quem joga, mas depois de 180 dias fora, com até 23 anos, não subiu de nível, recebe `not_improving`.
+- `recall`: se dá para chamar de volta hoje e, se não, o motivo (`too_soon`, `window_closed`, `squad_limit`). Regra: 30 dias depois da saída, com janela aberta e vaga na categoria. Não há multa: `forfeitCents` é o que o dono pagou adiantado pelos dias que faltam e não volta, e o salário inteiro volta à folha dele (`wageCentsMonth`).
+
+Medir: `bench/loan-report-lab.ts` (boletim, motor real) e `bench/loans-lab.ts` (emprestado contra quem ficou).
+
+Vale a pena emprestar? Medido com `bench/loan-growth-lab.ts` (mundo padrão de um país, três sementes, os mesmos 12 atletas emprestados ou não, até 30/11, motor de teste): a evolução segue os minutos. Quem jogou mais fora subiu mais (+0,5 a +1,3); quem jogou menos fora subiu menos (até -0,8); com minutos iguais, ficou igual. Na média não houve ganho (0,90 fora, 0,88 em casa), porque o campeonato sub-20 já dá muitos minutos.
+

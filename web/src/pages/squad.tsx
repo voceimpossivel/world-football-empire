@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { levelOf } from '../app/academy.ts';
 import { useQuery } from '../app/data.ts';
@@ -74,6 +74,8 @@ function Compare({ players }: { players: readonly SquadPlayer[] }) {
 export function SquadSection({ clubId, teamId }: { clubId: string; teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
+  // Primeiro dos primeiros passos do Início: ver o elenco.
+  useEffect(() => localStorage.setItem(`wfe.guide.squad.${clubId}`, '1'), [clubId]);
   const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubLook(), away = useCallUps(clubId);
   // Jogos e gols vêm das estatísticas; sem elas a coluna fica com traço e o resto da tela segue.
   const played = new Map(useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH).data?.players.map((p) => [p.playerId, p]));
@@ -92,6 +94,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
       const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} num={!['name', 'position', 'ends', 'morale'].includes(by)} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
       return (
         <>
+          <p className="hint">{t('squad.legend')}</p>
           <Filters active={[search.trim(), position && i18n.code('position', position), t(`squad.view.${view}`)]}>
             <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />

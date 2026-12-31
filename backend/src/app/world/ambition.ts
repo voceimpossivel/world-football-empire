@@ -73,11 +73,14 @@ export const PRE_CONTRACT = {
   gain: 4,
   /** O que segura o atleta onde está, em pontos de reputação; e quanto pesam o salário, o banco, a moral e o temperamento. */
   roots: 7, wage: 12, bench: 6, morale: 8, temper: 6,
+  /** De graça, o comprador paga luvas no salário: oferece até este múltiplo do que o atleta ganha, se couber na folha. */
+  freeRaise: 1.3,
   /** Proposta que o atrai mais do que isto: nem senta para renovar. */
   tempting: 6,
 } as const;
 /** Quanto uma proposta de fora o puxa: positivo, ele vai. down: o tamanho da descida aos olhos dele. calm: null para quem não o conhece por dentro. */
-export function pull(p: { wage: number }, down: number, wage: number, spare: boolean, calm: number | null, morale = 0): number {
+export function pull(p: { wage: number }, down: number, wage: number, spare: boolean, calm: number | null, morale = 0, free = false): number {
   const more = Math.min(1, Math.max(-.5, wage / Math.max(1, p.wage) - 1)), c = PRE_CONTRACT;
-  return c.wage * more - down - c.roots + (spare ? c.bench : 0) - c.morale * morale - (calm === null ? 0 : c.temper * (2 * calm - 1));
+  // Quem deixou o contrato correr para ouvir o mercado já não tem raiz que o segure.
+  return c.wage * more - down - (free ? 0 : c.roots) + (spare ? c.bench : 0) - c.morale * morale - (calm === null ? 0 : c.temper * (2 * calm - 1));
 }

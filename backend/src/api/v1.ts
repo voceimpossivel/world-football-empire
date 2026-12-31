@@ -367,7 +367,7 @@ export const ClubHistory = z.strictObject({
     season: z.string(), seasonStartsYear: z.int(),
     competitions: z.array(z.strictObject({
       editionId: id, category: z.string(), competitionId: id, name: z.string(), format: z.enum(['league', 'cup', 'staged']), tier: z.int().nullable(), champion: z.boolean(), teams: count,
-      position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(), lastRound: z.int().positive().nullable(),
+      position: z.int().positive().nullable(), points: count.nullable(), outcome: z.enum(['promoted', 'relegated']).nullable(), lastRound: z.int().positive().nullable(), lastStage: z.string().nullable(),
     })),
     reputation: z.strictObject({
       before: z.int(), after: z.int(), parts: z.strictObject({ performance: z.int(), titles: z.int(), division: z.int(), finance: z.int(), adjustment: z.int() }).nullable(),
@@ -596,13 +596,15 @@ export const Targets = z.strictObject({
 
 const category = z.enum(CATEGORIES);
 const athlete = z.strictObject({ id, name: z.string(), position: z.string(), age: z.int() });
-/** Contratos que valem a partir de amanhã. severanceCents: quanto custa dispensar hoje; nulo para quem ainda não começou. wagesLimitCentsMonth: folha até a qual cabe salário novo. */
+/** Contratos que valem a partir de amanhã. severanceCents: quanto custa dispensar hoje; nulo para quem ainda não começou. wagesLimitCentsMonth: folha até a qual cabe salário novo. wagesLimitBeforeRelegationCentsMonth: preenchido só quando a queda de divisão baixou o teto, com o teto que valeria sem ela. */
 /** will: o que o atleta do profissional diria hoje a uma renovação, com willReason; gone já assinou com nextClub para o ano que vem. suitors: clubes cuja proposta ele estuda. */
 export const ClubContracts = z.strictObject({
-  currentDay: day, canManage: z.boolean(), wagesCentsMonth: cents, wagesLimitCentsMonth: cents, debtAgreement: z.boolean(),
+  currentDay: day, canManage: z.boolean(), wagesCentsMonth: cents, wagesLimitCentsMonth: cents, debtAgreement: z.boolean(), wagesLimitBeforeRelegationCentsMonth: cents.nullable(),
   contracts: z.array(z.strictObject({
     contractId: id, player: athlete, category: category.nullable(), startsOn: day, endsOn: day, wageCentsMonth: cents, endsThisSeason: z.boolean(), injured: z.boolean(),
     severanceCents: cents.nullable(), offersLeft: z.int().min(0),
+    /** O menor salário mensal que ele assinaria hoje numa renovação, e por quantas temporadas (contando a atual). Nulo: não renova. Não gasta proposta. */
+    renewal: z.strictObject({ wageCentsMonth: cents, seasons: z.int().min(2) }).nullable(),
     will: z.enum(['stays', 'hesitant', 'refuses', 'gone']).nullable(), willReason: z.enum(['ambition', 'unhappy', 'outside_offer']).nullable(),
     suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), listed: z.boolean(), keepWageCentsMonth: cents.nullable(), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
     // Dono do atleta, se ele está aqui emprestado: quem o recebe não renova, dispensa, muda de equipe nem empresta.
@@ -734,16 +736,17 @@ export const WorldRequests = z.strictObject({
 export const NewWorld = z.strictObject({ name: z.string().trim().min(3).max(40), leagues: z.array(z.string().max(10)).max(100), dayMinutes: z.int().min(30).max(1440).nullable() });
 /** Mundos de pessoas. readyUntil: até que dia o membro já deixou o mundo andar; o mundo anda quando todos os donos de clube deixaram. */
 const World = z.strictObject({
-  universeId: id, name: text, mode: z.enum(['solo', 'shared']), currentDay: day, host: z.boolean(), maxMembers: n, /** Nulo: anda quando as pessoas mandam. */ dayMinutes: z.number().nullable(), paused: z.boolean(), goingTo: day.nullable(),
+  universeId: id, name: text, mode: z.enum(['solo', 'shared']), currentDay: day, host: z.boolean(), maxMembers: n, /** Nulo: anda quando as pessoas mandam. */ dayMinutes: z.number().nullable(), paused: z.boolean(), goingTo: day.nullable(), /** Jogo sem clube de gente sai por um cálculo curto. */ summaryMatches: z.boolean(),
   /** Em mundo que anda quando as pessoas mandam: quanto se espera por quem não responde, nulo para sempre, e a hora em que o mundo segue sem quem falta. */ waitHours: n.nullable(), movesAt: when.nullable(),
   members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean(),
     /** De outra pessoa: o jogo do clube dela que está no ar, ou o último acabado. Sem placar enquanto está no ar e nada foi fechado. */
     match: z.strictObject({ id, home: text, away: text, live: z.boolean(), homeScore: n.nullable(), awayScore: n.nullable(), /** Só no ar: estimativa de quanto falta. */ minutesLeft: n.nullable() }).nullable() })),
   /** A partida ao vivo do clube da pessoa, agora. */ liveMatchId: id.nullable(),
   /** O que surgiu para o clube da pessoa desde o último avanço, que para quando surge algo assim. Nulo: nada a contar, ou o mundo está andando. */
-  arrived: z.strictObject({ since: day, /** Os jogos contados desde então, mesmo os que não entram na lista. */ record: z.strictObject({ won: n, drew: n, lost: n }), items: z.array(z.strictObject({ kind: z.enum([...HAPPENINGS, 'sold']), day, player: z.strictObject({ id, name: text }).nullable(), /** Só no placar de quem ficou fora. */ match: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), /** Nulo: amistoso. */ competition: text.nullable() }).nullable(), /** Só na venda fechada. */ feeCents: cents.nullable(), /** Em lesão: ainda não voltou. */ out: z.boolean() })) }).nullable(),
+  arrived: z.strictObject({ since: day, /** Os jogos contados desde então, mesmo os que não entram na lista. */ record: z.strictObject({ won: n, drew: n, lost: n }), items: z.array(z.strictObject({ kind: z.enum([...HAPPENINGS, 'sold']), day, player: z.strictObject({ id, name: text }).nullable(), /** Só no placar de quem ficou fora. */ match: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), /** Nulo: amistoso. */ competition: text.nullable() }).nullable(), /** Só na venda fechada. */ feeCents: cents.nullable(), /** Em lesão: ainda não voltou. */ out: z.boolean(), /** Em lesão: previsão de volta de quem está fora. Nulo: já voltou ou passou da previsão. */ back: z.strictObject({ from: day, to: day }).nullable() })) }).nullable(),
   /** Só para o anfitrião de mundo com amigos. Nulo: ninguém entra. */ invite: z.strictObject({ code: text, expiresAt: when }).nullable(),
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
+  /** Outras pessoas com assunto que parou o último avanço. */ stoppedFor: z.array(text),
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
 });
 export const MyWorlds = z.strictObject({
@@ -751,9 +754,9 @@ export const MyWorlds = z.strictObject({
   defaultClubs: n, options: WorldRequests.shape.options,
 });
 export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** Contando quem cria. Em mundo solo é sempre 1. */ maxMembers: z.int().min(1).max(20),
-  /** Só em mundo solo novo: jogo sem clube de gente sai por um cálculo curto, fora do motor. */ summaryMatches: z.boolean().optional() })
-  .refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] }).refine((w) => w.mode === 'solo' || !w.summaryMatches, { path: ['summaryMatches'] });
-export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional() });
+  /** Jogo sem clube de gente sai por um cálculo curto, fora do motor. */ summaryMatches: z.boolean().optional() })
+  .refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] });
+export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional(), summaryMatches: z.boolean().optional() });
 /** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso, com day: os jogos de hoje do clube saem na hora, sem partida ao vivo. */
 export const WorldReady = z.strictObject({ to: z.enum(['day', 'match', 'preseason']).nullable(), live: z.boolean().optional() });
 /** Sem dismiss: a pessoa abriu o mundo. Com ele: já leu o que perdeu. */
@@ -781,6 +784,8 @@ export const DayReport = z.strictObject({
   compared: z.boolean(),
   // O próximo jogo, se for em até 3 dias, e quem está abaixo de 75% de condição para ele.
   next: z.strictObject({ day, opponent: z.string() }).nullable(), low: z.array(z.strictObject({ playerId: id, name: z.string(), condition: z.number() })),
+  // Quem o jogo tirou do descanso: volta a treinar hoje.
+  rested: z.array(z.strictObject({ playerId: id, name: z.string() })),
   match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), condition: change.nullable(),
@@ -973,6 +978,13 @@ export const ClubLoans = z.strictObject({
   loans: z.array(z.strictObject({
     loanId: id, player: person, host: namedClub, role: loanRole, category: z.enum(CATEGORIES), startsOn: day, endsOn: day, state: z.enum(['agreed', 'running', 'ended']), recalled: z.boolean(), recallFrom: day,
     wageCentsMonth: cents, subsidyCents: cents, matches: z.int().min(0), minutes: z.int().min(0), level: z.number(), growth: z.number(), injured: z.boolean(),
+    // Boletim de cada mês no clube que o recebeu, do mais antigo ao atual (parcial). games: jogos do time; rating: nota média, nula sem nota.
+    months: z.array(z.strictObject({ month: z.string(), games: z.int().min(0), matches: z.int().min(0), starts: z.int().min(0), minutes: z.int().min(0), rating: z.number().nullable(), level: z.number(), growth: z.number() })),
+    // not_playing: nenhum minuto nos últimos 4 jogos do time; playing_little: menos de um quarto deles. Só com 3 jogos ou mais, e sem lesão.
+    // not_improving: joga, mas depois de 180 dias fora, com até 23 anos, o nível não subiu.
+    warning: z.enum(['not_playing', 'playing_little', 'not_improving']).nullable(),
+    // Nulo quando já não há o que chamar de volta. forfeitCents: o que foi pago adiantado pelos dias que faltam e não volta.
+    recall: z.strictObject({ blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(), forfeitCents: cents }).nullable(),
   })),
 });
 

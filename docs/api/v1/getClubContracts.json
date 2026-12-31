@@ -47,6 +47,17 @@
       "debtAgreement": {
         "type": "boolean"
       },
+      "wagesLimitBeforeRelegationCentsMonth": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "contracts": {
         "type": "array",
         "items": {
@@ -134,6 +145,32 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "renewal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "wageCentsMonth": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
+                    "seasons": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "wageCentsMonth",
+                    "seasons"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "will": {
               "anyOf": [
@@ -289,6 +326,7 @@
             "injured",
             "severanceCents",
             "offersLeft",
+            "renewal",
             "will",
             "willReason",
             "suitors",
@@ -307,6 +345,7 @@
       "wagesCentsMonth",
       "wagesLimitCentsMonth",
       "debtAgreement",
+      "wagesLimitBeforeRelegationCentsMonth",
       "contracts"
     ],
     "additionalProperties": false

@@ -128,7 +128,7 @@ export function useRoomAsks(clubId: string): number {
 /** O vestiário pede resposta com prazo, e o quadro fica no dia a dia do elenco: este aviso diz quantos são e leva até lá. */
 export function RoomAsks({ club }: { club: DashClub }) {
   const { i18n: { t } } = useUi(), n = useRoomAsks(club.id);
-  return n ? <Notice kind="info"><p>{t('dash.room', { club: club.name, n })} <Link to={href.club(club.id, 'daily')}>{t('dash.roomSee')}</Link></p></Notice> : null;
+  return n ? <Notice kind="info"><p>{t('dash.room', { club: club.name, n })} <Link to={`${href.club(club.id, 'daily')}#vestiario`}>{t('dash.roomSee')}</Link></p></Notice> : null;
 }
 
 /** O mesmo número no menu. Quem lê a tela ouve o que ele conta. */

@@ -46,7 +46,7 @@ export function Past({ clubId }: { clubId: string }) {
           <tbody role="rowgroup">{seasons.flatMap((s) => s.competitions.map((c) => (
             <tr key={c.editionId} role="row">
               <th scope="row" role="rowheader">{seasonName(s)}</th><td role="cell" data-label={t('fixtures.competition')}><Link to={href.edition(c.editionId)}>{c.name}</Link></td><td role="cell" data-label={t('club.team')}>{i18n.code('category', c.category)}</td>
-              <td role="cell" data-label={t('competitions.standing')}>{c.champion ? <strong>{t('competitions.cup.champion')}</strong> : c.position !== null ? t('history.position', { n: c.position, of: c.teams }) : c.lastRound !== null ? t('history.out', { n: c.lastRound }) : '–'}{c.outcome && `, ${t(`history.${c.outcome}`)}`}</td>
+              <td role="cell" data-label={t('competitions.standing')}>{c.champion ? <strong>{t('competitions.cup.champion')}</strong> : c.position !== null ? t('history.position', { n: c.position, of: c.teams }) : c.lastStage === 'final' ? t('competitions.cup.runnerUp') : c.lastStage && c.lastStage !== 'liga' ? t('history.outStage', { stage: i18n.code('stage', c.lastStage) }) : c.lastRound !== null ? t('history.out', { n: c.lastRound }) : '–'}{c.outcome && `, ${t(`history.${c.outcome}`)}`}</td>
               <td role="cell" className="num" data-label={t('table.points')}>{c.points ?? '–'}</td>
             </tr>
           )))}</tbody>

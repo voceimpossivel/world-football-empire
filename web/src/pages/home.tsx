@@ -88,12 +88,11 @@ function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /*
   const { t } = i18n;
   const next = nextGame(useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: NEXT_SEARCH } }, WORLD_REFRESH).data?.fixtures);
   const league = mainLeague(useCompetitions(club.id));
+  const top = <>{next && <NextUp club={club} f={next} />}<SeasonCard clubId={club.id} {...(several && { club: club.name })} /></>;
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
-      {next && <NextUp club={club} f={next} />}
-      <SeasonCard clubId={club.id} {...(several && { club: club.name })} />
+      {guide ? <Guide club={club} teamId={league?.teamId}>{top}</Guide> : top}
       <Today club={club} teamId={league?.teamId} next={next} several={several} />
-      {guide && <Guide club={club} />}
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>
         {canOpen(club, 'lineup') && <TeamTiles club={club} teamId={league?.teamId} />}
         {league ? <FixturesTile club={club} teamId={league.teamId} next={next} /> : <Tile club={club} section="fixtures">{next?.opponent.name}</Tile>}

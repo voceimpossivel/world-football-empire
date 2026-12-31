@@ -80,7 +80,7 @@ if (part == 6 || part == 4) {
     // Na testa os fios rareiam aos poucos: perto da linha só sobram alguns, finos e claros, que deixam ver a pele.
     float front = jaw ? 1.0 : smoothstep(0.001, 0.019, (f.r - 0.5) / 8.0 - recess(vRest) + 0.004 * (noise(vec3(vRest.x * 420.0, 1.0, 2.0)) - 0.5));
     if (noise(vec3(q.x * 2100.0, q.y * 190.0, q.z * 260.0)) > 0.18 + 0.85 * front) discard;
-    if (wild < mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.2, 0.9, there)) * 1.2 || (jaw && uBeard.y < 0.001)) discard;
+    if (wild < mix(jaw ? 0.26 : 0.10, jaw ? 0.72 : 0.64, vLayer) * mix(1.0, 0.72, flat_) + flat_ * smoothstep(0.35, 1.0, vLayer) * smoothstep(0.62, 0.30, lock_) * 0.75 + (1.0 - smoothstep(0.35, 0.95, there)) * 1.3 /* na borda rala, nenhum fio solto */ || (jaw && uBeard.y < 0.001)) discard;
     vec3 dye = jaw ? uHair : mix(uHair, uTips, smoothstep(0.35, 0.85, vLayer) * smoothstep(1.735, 1.765, vRest.y) * smoothstep(-0.03, 0.05, vRest.z) * smoothstep(0.35, 0.62, lock_));
     tone = dye * mix(0.30, 1.25, vLayer) * mix(0.30 + 1.35 * wild, (0.62 + 0.62 * wild) * mix(0.55 + 0.9 * lock_, 0.25 + 2.3 * lock_ * lock_, ring), flat_) * mix(1.5, 1.0, front); rough = 0.82; bump = wild * 1.6;
 #else
@@ -130,7 +130,9 @@ if (part == 6 || part == 4) {
     float near_ = 1.0 - 0.75 * smoothstep(0.0009, 0.0035, fwidth(vRest.y));
     tone *= 1.0 - lid * mix(0.16, 0.66, above) * near_;
     // Raiz do cabelo e da barba pintada na pele: fios soltos na borda, em vez de uma linha.
-    float strand = noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), root = noise(vRest * 1700.0), dots = 0.72 + 0.56 * root;
+    // De longe um ponto da tela cobre vários fios: o desenho fio a fio vira quadradinhos, e por isso tende à média.
+    float far_ = smoothstep(0.00035, 0.0014, length(fwidth(vRest)));
+    float strand = mix(noise(vec3(vRest.x * 1300.0, vRest.y * 260.0, vRest.z * 420.0)), 0.55, far_), root = mix(noise(vRest * 1700.0), 0.5, far_), dots = 0.72 + 0.56 * root;
     float line_ = (f.r - 0.5) / 8.0 - recess(vRest), loose = smoothstep(-0.007, 0.003, line_) * smoothstep(0.35, 0.8, strand) * uCut.z * mix(1.0, fadeAt(vRest.y), uCut.y) * 0.55;
     // Degradê: dos lados o cabelo vai ficando curto, até virar sombra, antes de sumir perto da orelha.
     float sides = max(much, smoothstep(-0.003, 0.006, line_) * uCut.z * uCut.y * 0.78 * smoothstep(1.655, 1.705, vRest.y));
@@ -217,6 +219,11 @@ const FLESH = /* glsl */ `
 if ((part == 6 || (part == 0 && vRest.y > uSock)) && uHair.r >= 0.0) {
   float lit = dot(geometryNormal, directLight.direction), wrap = max(0.0, (lit + 0.42) / 1.42) - max(0.0, lit), shine = pow(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 4.0);
   reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * wrap * vec3(0.70, 0.24, 0.15) + directLight.color * diffuseColor.rgb * shine * 0.05 * max(0.0, lit + 0.3);
+  // O gramado devolvia luz verde e a pele ficava oliva: na pele a luz do ambiente chega quase sem cor,
+  // e menos a quem olha para baixo (debaixo do queixo, do nariz e da sobrancelha), o que dá volume ao rosto.
+  vec3 bounce = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.004));
+  float facing = dot(geometryNormal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  reflectedLight.indirectDiffuse = mix(bounce, vec3(dot(bounce, vec3(0.3, 0.55, 0.15))), 0.7) * diffuseColor.rgb * mix(0.68, 1.18, smoothstep(-0.55, 0.65, facing));
 }
 #endif`;
 const GLOVES = '#f3f5f7';
