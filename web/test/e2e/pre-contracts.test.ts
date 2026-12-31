@@ -21,6 +21,7 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
   const page = await s.signedIn('coach0');
   await page.goto(`${s.origin}/club/${club}/transfers`);
+  await page.getByRole('button', { name: 'Sem clube' }).click();
   const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Em fim de contrato' }) }), dialog = page.getByRole('dialog');
   await panel.getByText(/Dá para procurar até/).waitFor();
   let name: string | null = null;
@@ -57,6 +58,7 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   looks.push(...await audit(page, 'contratos 360'));
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/contratos-celular.png` });
   await page.goto(`${s.origin}/club/${club}/transfers`);
+  await page.getByRole('button', { name: 'Sem clube' }).click();
   await panel.scrollIntoViewIfNeeded();
   await panel.locator('.card').first().waitFor();
   looks.push(...await audit(page, 'mercado 360'));
