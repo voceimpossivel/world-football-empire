@@ -83,6 +83,11 @@ Só no profissional de clube de pessoa, junto da conta semanal do vestiário.
 
 Medido com placar sorteado, 16 clubes de pessoa sem ninguém, um ano, uma execução: 11 treinos ruins, 5 declarações e 30 pedidos de aumento (cerca de 1 ocorrência e 2 pedidos por clube).
 
+### Teto e contraproposta
+
+- O pedido nunca passa do dobro do salário de hoje, nem de 1,2 vez o maior salário do elenco.
+- Em vez de aceitar ou recusar, a pessoa pode propor o valor do meio (o empresário aceita em 50% das vezes), o valor do meio com mais um ano (75%) ou um bônus de seis meses da diferença sem mexer no salário (60%). Ele responde na hora, pela semente do mundo, uma vez por pedido; a recusa vale como um não.
+
 ## Três anos no mundo inteiro
 
 Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.

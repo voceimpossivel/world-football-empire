@@ -3,6 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, navigate, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { addDays } from '../app/game.ts';
+import { useWorlds } from '../app/worlds.tsx';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section, type TeamSection } from '../app/paths.ts';
 import { ClubColours } from '../ui/club.tsx';
@@ -81,11 +82,17 @@ function Release({ club }: { club: Club }) {
   );
 }
 
-function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined; reload: () => Promise<void> }) {
+/** Num mundo com amigos, diz quem comanda o clube e se a pessoa está conectada. */
+function Taken({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi();
+  const owner = useWorlds().data?.worlds.flatMap((w) => w.members).find((m) => m.club?.id === clubId);
+  return <p>{owner ? <span className={`presence ${owner.status}`}><i aria-hidden="true" />{t('club.takenBy', { name: owner.handle, status: t(`presence.${owner.status}`) })}</span> : t('club.taken')}</p>;
+}
+
+function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined; reload: () => Promise<void> }) {
   return (
     <>
-      {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
+      {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <Taken clubId={club.id} />)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
       {canOpen(mine, 'daily') && <RoomAsks club={club} />}
       {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}

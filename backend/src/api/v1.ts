@@ -687,8 +687,8 @@ export const MyWorlds = z.strictObject({
 });
 export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** Contando quem cria. Em mundo solo é sempre 1. */ maxMembers: z.int().min(1).max(20) }).refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] });
 export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional() });
-/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. */
-export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable() });
+/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso, com day: os jogos de hoje do clube saem na hora, sem partida ao vivo. */
+export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable(), live: z.boolean().optional() });
 export const WorldInvite = z.strictObject({ universeId: id, name: text, host: text, members: n, maxMembers: n, currentDay: day, dayMinutes: z.number().nullable(), joined: z.boolean() });
 const WorldParams = z.strictObject({ universeId: id }), CodeParams = z.strictObject({ code: z.string().min(1).max(20) });
 export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, actorUserId: id.nullable(), action: text, target: text, detail: z.record(z.string(), z.unknown()), at: when })) });
@@ -822,7 +822,8 @@ export const DressingRoom = z.strictObject({
   })),
   outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']) })),
   raises: z.array(z.strictObject({
-    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(),
+    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(), offer: z.enum(['full', 'middle', 'longer', 'bonus']).nullable(),
+    counters: z.array(z.strictObject({ kind: z.enum(['middle', 'longer', 'bonus']), wageCentsMonth: cents, bonusCents: cents.nullable(), seasons: n })),
   })),
   quarrels: z.array(z.strictObject({
     id, on: day, kind: z.enum(['teammates', 'coach']), answerUntil: day.nullable(), players: z.array(z.strictObject({ ...roomPlayer, fineCents: cents.nullable() })),
@@ -830,7 +831,8 @@ export const DressingRoom = z.strictObject({
   })),
 });
 /** Com fine, blamedId e fineCents são obrigatórios. */
-export const NewRaiseAnswer = z.strictObject({ accept: z.boolean(), wageCentsMonth: cents });
+/** counter: em vez de pagar o pedido, propõe outra coisa (com accept verdadeiro); o empresário aceita ou não na hora. */
+export const NewRaiseAnswer = z.strictObject({ accept: z.boolean(), wageCentsMonth: cents, counter: z.enum(['middle', 'longer', 'bonus']).optional() });
 export const NewRuling = z.strictObject({ kind: z.enum(['mediate', 'fine']), blamedId: id.optional(), fineCents: cents.optional() });
 export const NewSideline = z.strictObject({ sidelined: z.boolean() });
 export const ClubLoans = z.strictObject({

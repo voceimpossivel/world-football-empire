@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState , type ReactNode } from 'react';
 import { localeCodes, type Locale } from '../i18n/index.ts';
 import { AccountPage } from '../pages/account.tsx';
+import { RoomCount } from '../pages/dashboard.tsx';
 import { ClubPage, canOpen } from '../pages/club.tsx';
 import { EditionPage } from '../pages/competitions.tsx';
 import { HomePage } from '../pages/home.tsx';
@@ -142,7 +143,7 @@ function Frame() {
   const lastClub = useRef<string | null>(null);
   if (route.page === 'club' && clubs.some((c) => c.id === route.clubId)) lastClub.current = route.clubId;
   const open = clubs.find((c) => c.id === lastClub.current) ?? clubs[0];
-  const item = (d: Destination, on = d.to === path) => <li key={d.to}><Link to={d.to} aria-current={on ? 'page' : undefined}><Icon name={d.icon} />{d.label}</Link></li>;
+  const item = (d: Destination, on = d.to === path, extra: ReactNode = null) => <li key={d.to}><Link to={d.to} aria-current={on ? 'page' : undefined}><Icon name={d.icon} />{d.label}{extra}</Link></li>;
   const [status, setStatus] = useState<'online' | 'busy'>('online');
   const lost = usePresence(status);
   const [overlay, setOverlay] = useState<'palette' | 'help' | null>(null);
@@ -182,7 +183,7 @@ function Frame() {
       <header className={`side ${menu ? 'open' : ''}`}>
         <div className="side-top">
           <Link to="/" className="brand"><Flag /><span>{t('app.name')}</span></Link>
-          <button ref={opener} type="button" className="menu-btn" aria-expanded={menu} aria-controls="side-body" onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} />{t(menu ? 'nav.close' : 'nav.menu')}</button>
+          <button ref={opener} type="button" className="menu-btn" aria-expanded={menu} aria-controls="side-body" onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} />{t(menu ? 'nav.close' : 'nav.menu')}{!menu && open && canOpen(open, 'daily') && <RoomCount clubId={open.id} />}</button>
         </div>
         <div className="side-body" id="side-body">
           <button type="button" className="search-btn" aria-keyshortcuts="Control+K Meta+K" onClick={() => setOverlay('palette')}><Icon name="search" />{t('nav.goTo')}<kbd>{modKey} K</kbd></button>
@@ -192,7 +193,7 @@ function Frame() {
               {clubs.map((c) => (c === open
                 ? <li key={c.id} className="nav-club" style={colours(c)}><p className="nav-crest"><Crest club={c} size="m" /><span>{c.name}</span></p><ul>{GROUPS.map(([group, of]) => {
                   const shown = sections(c).filter((d) => of.some((s) => d.to === href.club(c.id, s)));
-                  return shown.length ? <li key={group}><p className="nav-group">{t(`nav.group.${group}`)}</p><ul>{shown.map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`))))}</ul></li> : null;
+                  return shown.length ? <li key={group}><p className="nav-group">{t(`nav.group.${group}`)}</p><ul>{shown.map((d) => item(d, d.to === path || (d.to !== href.club(c.id) && path.startsWith(`${d.to}/`)), d.to === href.club(c.id, 'daily') ? <RoomCount clubId={c.id} /> : null))}</ul></li> : null;
                 })}</ul></li>
                 : item({ to: href.club(c.id), label: c.name, icon: 'club' })))}
               <li><p className="nav-group">{t('nav.group.game')}</p><ul>

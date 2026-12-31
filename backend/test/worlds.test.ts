@@ -142,6 +142,25 @@ test('o mundo à mão só anda quando todos os donos de clube estão prontos, e 
   assert.deepEqual([await one(db, `SELECT count(*)::int FROM clubs.club WHERE universe_id = $1 AND control = 'human'`, [u]), (await as('ana', 'GET', '/v1/worlds')).body['worlds'], (await as('ana', 'GET', `/v1/clubs/${clubs[1]}`)).status], [0, [], 404]);
 });
 
+test('só o resultado: no dia do jogo, o mundo joga na hora e fecha o dia, sem partida ao vivo', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  let w: any;
+  for (let n = 0; n < 60; n++) {
+    w = (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+    if (w.matchToday) break;
+    if (!w.goingTo) await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+    await stepUniverse(db, u);
+  }
+  assert.ok(w.matchToday, 'chegou a um dia de jogo');
+  const before = await today(db, u);
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day', live: false });
+  assert.equal(await stepUniverse(db, u), 'closed');
+  assert.ok((await today(db, u)) > before);
+  assert.equal(await one(db, 'SELECT count(*)::int FROM matches.kickoff'), 0);
+  assert.equal(await one(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status <> 'completed'`, [u, before]), 0);
+});
+
 test('solo é de uma pessoa só; conta apagada fecha o mundo dela', async (t) => {
   const { db, as, u, world, clubs, s } = await setup(t, 'solo', 1);
   assert.deepEqual(failure(await as('coach0', 'POST', `${world}/invite`)), [403, 'forbidden']);
