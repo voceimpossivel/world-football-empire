@@ -30,6 +30,8 @@ function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; toda
   const effect = useEffectText(), [doing, set] = useState<{ kind: 'hire'; name: string } | { kind: 'end'; term: Hired } | null>(null), { busy, error, run, clear } = useAction();
   const open = j.terms.some((x) => x.endsOn === null), starts = addDays(j.terms.at(-1)?.endsOn ?? today, 1), name = t(`crew.job.${j.job}`);
   // Com o diálogo aberto, o salário mostrado e enviado é sempre o da última leitura.
+  // Para comparar: o que rende mais primeiro, com o mais barato marcado.
+  const ranked = [...j.candidates].sort((a, b) => b.level - a.level || Number(a.wageCentsMonth) - Number(b.wageCentsMonth)), cheapest = [...ranked].sort((a, b) => Number(a.wageCentsMonth) - Number(b.wageCentsMonth))[0];
   const chosen: Candidate | undefined = doing?.kind === 'hire' ? j.candidates.find((c) => c.name === doing.name) : undefined;
   const close = () => { set(null); clear(); };
   const send = async () => {
@@ -53,13 +55,13 @@ function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; toda
           {canManage && !x.endsOn && <Button aria-label={t('crew.endOne', { who: x.name })} onClick={() => { clear(); set({ kind: 'end', term: x }); }}>{t('posts.end')}</Button>}
         </div>
       ))}
-      {!open && (j.candidates.length > 0 ? <details className="more"><summary>{t('crew.candidates', { n: j.candidates.length })}</summary>{j.candidates.map((c) => (
+      {!open && (j.candidates.length > 0 ? <details className="more"><summary>{t('crew.candidates', { n: ranked.length })} <span className="hint">{t('crew.range', { from: i18n.money(cheapest!.wageCentsMonth), effect: effect(j.job, ranked[0]!.effect) })}</span></summary>{ranked.map((c) => (
         <div key={c.name} className="crew-row">
-          <div><strong>{c.name}</strong><Level n={c.level} /><p>{effect(j.job, c.effect)}</p><p className="hint">{t('posts.wage', { value: i18n.money(c.wageCentsMonth) })}</p></div>
+          <div><strong>{c.name}</strong>{ranked.length > 1 && (c === ranked[0] || c === cheapest) && <span className="crew-tags">{c === ranked[0] && <em>{t('crew.best')}</em>}{c === cheapest && <em>{t('crew.cheapest')}</em>}</span>}<Level n={c.level} /><p>{effect(j.job, c.effect)}</p><p className="hint">{t('posts.wage', { value: i18n.money(c.wageCentsMonth) })}</p></div>
           {canManage && <Button aria-label={t('crew.hireOne', { who: c.name })} onClick={() => { clear(); set({ kind: 'hire', name: c.name }); }}>{t('crew.hire')}</Button>}
         </div>
       ))}</details> : <p className="hint">{t('crew.nobody')}</p>)}
-      {chosen && <Confirm title={t('crew.hireTitle', { who: chosen.name })} action={t('crew.hire')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{name}. {effect(j.job, chosen.effect)}</p><p>{t('posts.callHint', { day: i18n.day(starts), value: i18n.price(chosen.wageCentsMonth) })}</p></Confirm>}
+      {chosen && <Confirm title={t('crew.hireTitle', { who: chosen.name })} action={t('crew.hire')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{name}. {effect(j.job, chosen.effect)}</p><p>{t('posts.callHint', { day: i18n.day(starts), value: i18n.price(chosen.wageCentsMonth) })}</p><p>{t('crew.year', { value: i18n.money(String(BigInt(chosen.wageCentsMonth) * 12n)) })}</p></Confirm>}
       {doing?.kind === 'hire' && !chosen && <Confirm title={t('crew.hireTitle', { who: doing.name })} action={t('app.close')} busy={false} error={error} onConfirm={close} onClose={close}><p>{t('error.candidate_gone')}</p></Confirm>}
       {doing?.kind === 'end' && <Confirm danger title={t('crew.endTitle', { who: doing.term.name })} action={t('posts.end')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{t('crew.endHint')}</p></Confirm>}
     </li>

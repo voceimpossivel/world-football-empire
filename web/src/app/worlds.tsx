@@ -3,6 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
 import { Link, useUi } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
+import { watchNext } from './live-now.tsx';
 import { useMe } from './me.tsx';
 import { href } from './paths.ts';
 
@@ -59,8 +60,9 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {mine && <div className="actions">
         {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
-        {going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
-          : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => say('day')}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
+        {/* Com a partida do dia em campo, não há o que parar: ela vai até o fim. */}
+        {going && w.matchToday ? null : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
+          : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
           : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       <Failure error={error} />
