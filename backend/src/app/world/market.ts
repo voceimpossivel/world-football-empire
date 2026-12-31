@@ -1,4 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
+import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
@@ -319,6 +320,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
       const n = await shop(tx, m, c, now, shelves, tried, asked);
       if (n) { now.push(n); out.offers++; }
     }
+    out.offers += await salesDay(tx, m, u, now, buying, tried);
   }
   for (const n of now) if (n.state === 'open') {
     const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);

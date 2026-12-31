@@ -145,7 +145,7 @@ export function PreAsks({ club }: { club: DashClub }) {
   if (!d || !mine.length) return null;
   return (
     <Notice kind="info">
-      {mine.slice(0, NAMED).map((x) => <p key={x.player.id}>{t(`dash.pre.${x.state}`, { player: x.player.name, day: day(x.state === 'signed' ? d.startsOn : x.day) })}</p>)}
+      {mine.slice(0, NAMED).map((x) => <p key={x.player.id}>{t(`dash.pre.${x.state}`, { player: x.player.name, day: day(x.state === 'signed' ? d.startsOn : x.day) })}{x.why && ` ${t(`pre.why.${x.why}`)}`}</p>)}
       <p><Link to={href.club(club.id, 'transfers')}>{t('transfers.see')}</Link></p>
     </Notice>
   );
