@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { audit, visible, world } from './stack.ts';
 
 const SHOTS = process.env['WFE_SHOTS'];
@@ -44,7 +45,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await page.reload();
   await visible(page, 'Show internacional');
   const offers = page.locator('.panel', { has: page.getByRole('heading', { name: 'Propostas de show' }) });
-  assert.match(await offers.innerText(), new RegExp(`2\\.980\\.000 de aluguel[\\s\\S]*vão para outro estádio: ${game!.opponent}`));
+  assert.match(await offers.innerText(), new RegExp(`2\\.980\\.000 de aluguel[\\s\\S]*Seu jogo contra ${game!.opponent}[\\s\\S]*sai daqui`));
   looks.push(...await audit(page, 'dono'));
   await shot('maracana');
 
@@ -103,6 +104,8 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   // Preço do ingresso e setores: a pessoa escolhe, vê o efeito e salva.
   const tickets = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Ticket prices' }) });
   await tickets.getByRole('combobox', { name: 'League' }).selectOption('150');
+  await tickets.getByRole('combobox', { name: 'Boxes' }).selectOption('130');
+  await tickets.getByText(/paying fans in .* seats/).first().waitFor();
   await tickets.getByRole('button', { name: 'Save prices' }).click();
   await visible(coach, 'Prices saved.');
   assert.equal(await s.one(`SELECT percent::text v FROM infrastructure.ticket_price WHERE club_id = $1 AND kind = 'league'`, [inter]), '150');
@@ -122,6 +125,44 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await coach.getByRole('dialog').getByRole('button', { name: 'Start the works' }).click();
   await visible(coach, 'Under way: 500 more seats');
   assert.equal(Number(await s.one('SELECT stadium_capacity::text v FROM clubs.club WHERE id = $1', [inter])), seats - 250);
+  // Depois da partida em casa, o borderô aparece na tela do jogo para quem cuida do clube.
+  const tenant = await s.one(`SELECT h.club_id::text v FROM infrastructure.home h JOIN clubs.club c ON c.id = h.club_id WHERE h.tenure = 'tenant' ORDER BY c.reputation DESC, c.id LIMIT 1`);
+  await s.db.query(`UPDATE clubs.club SET control = 'ai' WHERE id = $1`, [inter]);
+  await s.db.query('DELETE FROM permissions.club_role WHERE user_id = $1', [s.s.users[1]]);
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [tenant]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[1], tenant]);
+  const { rows: [home] } = await s.db.query<{ id: string; day: string }>(
+    `SELECT f.id::text, f.world_day::text "day" FROM calendar.fixture f JOIN clubs.team h ON h.id = f.home_team_id AND h.category = 'men_first'
+     WHERE h.club_id = $1 AND f.world_day >= (SELECT current_day FROM world.universe WHERE id = h.universe_id) ORDER BY f.world_day, f.id LIMIT 1`, [tenant]);
+  await s.db.query(`INSERT INTO infrastructure.ticket_price (universe_id, club_id, kind, percent) SELECT h.universe_id, h.club_id, k, 150 FROM infrastructure.home h, unnest(ARRAY['regional','league','cup','continental','decisive']) k WHERE h.club_id = $1
+    ON CONFLICT (club_id, kind) DO UPDATE SET percent = 150`, [tenant]);
+  for (let day = ''; day <= home!.day;) day = (await advanceDay(s.db, s.u.universeId)).day;
+  await coach.goto(`${s.origin}/preferences`);
+  await coach.locator('main select').first().selectOption('pt-BR');
+  await coach.waitForFunction(() => document.documentElement.lang === 'pt-BR');
+  await coach.setViewportSize({ width: 390, height: 844 });
+  await coach.goto(`${s.origin}/match/${await s.one('SELECT id::text v FROM matches.match WHERE fixture_id = $1', [home!.id])}`);
+  const gate = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Borderô' }) });
+  await gate.getByText(/pagantes em .* lugares/).waitFor();
+  assert.match(await gate.innerText(), /Aluguel do estádio: [\s\S]*Ocupação|Ocupação[\s\S]*Sobrou do jogo, líquido/);
+  assert.match(await gate.innerText(), /Aluguel do estádio:/);
+  assert.equal(await gate.getByRole('link', { name: 'Mudar o preço dos próximos jogos' }).count(), 1);
+  assert.match(await gate.innerText(), /Ingresso a 150[\s\S]*Ao preço de costume/);
+  if (SHOTS) await gate.screenshot({ path: `${SHOTS}/bordero-celular.png` });
+  if (SHOTS) {
+    await s.db.query(`INSERT INTO infrastructure.sector_price (universe_id, club_id, sector, percent) SELECT universe_id, club_id, 'premium', 130 FROM infrastructure.home WHERE club_id = $1`, [tenant]);
+    await coach.goto(`${s.origin}/club/${tenant}/stadium`);
+    const prices = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Preço do ingresso' }) });
+    await prices.getByRole('combobox', { name: 'Camarotes' }).waitFor();
+    await prices.getByText(/o setor mais vazio foi/).waitFor();
+    await prices.getByText(/o preço por setor muda pouco|o melhor preço em cada setor rende/).waitFor();
+    await coach.setViewportSize({ width: 390, height: 3200 });
+    await prices.screenshot({ path: `${SHOTS}/preco-por-setor-celular.png` });
+    await coach.goto(`${s.origin}/match/${await s.one('SELECT id::text v FROM matches.match WHERE fixture_id = $1', [home!.id])}`);
+    await gate.waitFor();
+    await coach.setViewportSize({ width: 390, height: 844 });
+  }
+  looks.push(...await audit(coach, 'borderô'));
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems.filter((p) => !p.includes('409')), s.logged], [[], []]);
 });

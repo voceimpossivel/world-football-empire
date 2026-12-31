@@ -685,6 +685,159 @@
           }
         ]
       },
+      "gate": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pricePercent": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "priceCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "revenueCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "rentCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "usualSpectators": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "usualRevenueCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "sectors": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "popular": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "standard": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "premium": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "box": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "popular",
+                      "standard",
+                      "premium",
+                      "box"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "capacity",
+              "pricePercent",
+              "priceCents",
+              "revenueCents",
+              "rentCents",
+              "usualSpectators",
+              "usualRevenueCents",
+              "sectors"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "events": {
         "type": "array",
         "items": {
@@ -755,6 +908,7 @@
       "away",
       "venue",
       "attendance",
+      "gate",
       "events"
     ],
     "additionalProperties": false

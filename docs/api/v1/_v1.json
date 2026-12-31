@@ -245,6 +245,10 @@
       "status": 409,
       "retry": false
     },
+    "tenancy_unavailable": {
+      "status": 409,
+      "retry": false
+    },
     "work_unavailable": {
       "status": 409,
       "retry": false
