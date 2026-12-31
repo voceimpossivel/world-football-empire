@@ -131,7 +131,7 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
   );
 }
 
-function Works({ clubId, home, work, inside, canManage, reload }: { clubId: string; home: Home; work: Ground['work']; inside: Inside | null; canManage: boolean; reload: Reload }) {
+function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubId: string; home: Home; work: Ground['work']; shows: Ground['shows']; inside: Inside | null; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [picked, pick] = useState<Picked | null>(null);
@@ -143,6 +143,8 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
   };
   const choose = (p: Picked) => { clear(); pick(p); };
   const sizes = inside?.works ?? [], more = inside?.evolve;
+  // Show assinado não se desfaz: obra que fecha a casa não começa com um no caminho, e a tela diz antes do toque.
+  const clash = picked?.offer.closed ? shows.filter((s) => s.closedFrom <= picked.offer.readyOn).at(-1) : undefined;
   const under = () => {
     const w = work!, day = i18n.day(w.readyOn), closed = i18n.number(w.closedSeats);
     if (w.kind === 'expand') return t('stadium.work.under', { n: i18n.number(w.seats), day, closed });
@@ -189,8 +191,9 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
           </>
         )}
         {picked && (
-          <Confirm title={picked.title} action={t('stadium.work.start')} busy={busy} error={error} onConfirm={() => void send()} onClose={() => pick(null)}>
+          <Confirm title={picked.title} action={t('stadium.work.start')} off={clash !== undefined} busy={busy} error={error} onConfirm={() => void send()} onClose={() => pick(null)}>
             <Terms offer={picked.offer} kind={picked.order.kind} />
+            {clash && <p className="hint out">{t('stadium.work.show', { day: i18n.day(clash.startsOn), after: i18n.day(clash.closedTo) })}</p>}
             <p className="hint">{t('stadium.work.final')}</p>
           </Confirm>
         )}
@@ -345,7 +348,7 @@ export function StadiumSection({ clubId }: { clubId: string }) {
         {inside && <Money inside={inside} today={currentDay} />}
         {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} canManage={canManage} reload={reload} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
-        <Works clubId={clubId} home={home} work={work} inside={inside} canManage={canManage} reload={reload} />
+        <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>
         {inside && <Games clubId={clubId} home={home} inside={inside} canManage={canManage} reload={reload} />}
       </div>

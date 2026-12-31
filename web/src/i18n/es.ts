@@ -1880,6 +1880,7 @@ export const es: Messages = {
   'stadium.work.gain': 'Rinde cerca de {value} más por año, ya con el nuevo mantenimiento. Es una estimación.',
   'stadium.work.payback': 'Se paga en unos {n} años.',
   'stadium.work.payback.one': 'Se paga en alrededor de {n} año.',
+  'stadium.work.show': 'Hay un show el {day}. La obra solo puede empezar después del {after}.',
   'stadium.work.neverPays': 'No se paga en {n} años con el público de hoy.',
   'stadium.work.noGain': 'La afición del club hoy no llena esos lugares: la obra no traería más ingresos.',
   'stadium.work.start': 'Empezar la obra',
