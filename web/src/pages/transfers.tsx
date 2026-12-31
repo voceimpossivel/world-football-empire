@@ -106,6 +106,8 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
   const [doing, set] = useState<Doing | null>(null);
   const { busy, error, run, clear } = useAction();
   const errorText = useErrorText();
+  // Do outro lado pode estar um amigo: aí não há virada de dia que traga a resposta.
+  const friend = useWorlds().data?.worlds.some((w) => w.members.some((m) => !m.you && m.club?.id === n.counterpart.clubId)) ?? false;
   const send = async (a: Answer) => {
     let after: Negotiation | null = null;
     const ok = await run(async (call) => {
@@ -127,7 +129,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
       {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} />}
-      {n.state === 'open' && !mine(n) && <p className="hint">{t('market.waitDay')}</p>}
+      {n.state === 'open' && !mine(n) && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
       <History n={n} />
       {canAct && n.state === 'open' && <div className="actions">{mine(n) && (['accept', 'counter', 'reject'] as const).map(act)}{buying && act('withdraw')}</div>}
       {!doing && <Failure error={error} />}

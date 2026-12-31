@@ -143,11 +143,14 @@ export async function watchOf(db: Db | Tx, universeId: string): Promise<{ wentFr
 export async function setWatch(tx: Tx, universeId: string, wentFrom: string | null, seen: string[]): Promise<void> {
   await tx.query(`UPDATE permissions.private_world SET went_from = $2, seen = $3, stopped_for = '{}' WHERE universe_id = $1`, [universeId, wentFrom, seen]);
 }
-/** Para o mundo e desfaz os "pode avançar": cada um olha o que chegou e manda de novo. `because`: de quem é o assunto. */
-export async function haltWorld(tx: Tx, universeId: string, because: string[] = []): Promise<void> {
+/**
+ * Para o mundo por causa de `because`: só o "pode avançar" deles é desfeito, e o prazo de quem não responde conta daqui.
+ * Quem não tem nada a decidir continua pronto, e o mundo segue quando os outros pedirem de novo.
+ */
+export async function haltWorld(tx: Tx, universeId: string, because: string[]): Promise<void> {
+  await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL, answered_at = clock_timestamp() WHERE universe_id = $1 AND user_id = ANY($2::bigint[])', [universeId, because]);
   await tx.query('UPDATE permissions.private_world SET stopped_for = $2::bigint[] WHERE universe_id = $1', [universeId, because]);
-  await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL WHERE universe_id = $1', [universeId]);
-  await tx.query('UPDATE permissions.private_world SET moves_at = NULL WHERE universe_id = $1', [universeId]);
+  await moveOn(tx, universeId);
   await goUntil(tx, universeId, null);
 }
 

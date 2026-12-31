@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { clubContracts } from '../src/app/contracts.ts';
-import { answerQuarrel, answerRaise, dressingRoom, letGo, setSidelined } from '../src/app/dressing-room.ts';
+import { answerQuarrel, answerRaise, dressingRoom, fineOutburst, letGo, promiseGames, setSidelined } from '../src/app/dressing-room.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { suggestedLineup } from '../src/app/management.ts';
 import { squadLife } from '../src/app/squad-life.ts';
@@ -203,4 +203,29 @@ test('contraproposta: o empresário responde na hora, uma vez, e o contrato e o 
     await assert.rejects(answerRaise(db, who, club, id, { accept: true, wageCentsMonth: asked }), code('version_conflict'));
   }
   assert.deepEqual((await checkIntegrity(db)).flatMap((c) => c.problems), []);
+});
+
+test('mais jogos prometidos aliviam por um tempo e voltam piores se não vierem', () => {
+  const at = (play: 'waiting' | 'due' | null, gap = .75) => weeks({ gap, play }, 8).at(-1)!;
+  assert.ok(at('waiting').heat < at(null).heat * .5 && at('due').heat > at(null).heat, `${at('waiting').heat} ${at(null).heat} ${at('due').heat}`);
+  // Quem passou a jogar não cobra a promessa.
+  assert.equal(at('due', 0).heat, 0);
+});
+
+test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cada', async (t) => {
+  const x = await setup(t), { db, club, who, men } = x, [a, b] = men as [typeof men[number], typeof men[number]];
+  await walkTo(db, x.u, '2027-02-01');
+  await db.query(`INSERT INTO squad.unrest VALUES ($1,$2,$3,'2027-02-01',60,'complains','{minutes}'), ($1,$2,$4,'2027-02-01',80,'wants_out','{ambition}')`, [x.u, club, a.id, b.id]);
+  await assert.rejects(promiseGames(db, who, club, b.id), code('invalid_request', 'promise'));
+  const after = await promiseGames(db, who, club, a.id), mine = after.players.find((p) => p.player.id === a.id)!;
+  assert.ok(mine.promisedUntil === '2027-04-02' && !mine.canPromise);
+  await promiseGames(db, who, club, a.id);
+  assert.equal((await db.query('SELECT 1 FROM squad.play_promise')).rowCount, 1);
+  await db.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,'2027-02-01','slack')`, [x.u, club, b.id]);
+  const burst = (await dressingRoom(db, who, club)).outbursts[0]!;
+  await assert.rejects(fineOutburst(db, who, club, b.id, burst.on, '1'), code('version_conflict'));
+  const fined = (await fineOutburst(db, who, club, b.id, burst.on, burst.fineCents!)).outbursts[0]!;
+  assert.ok(fined.fineCents === null && fined.fined?.cents === burst.fineCents);
+  await fineOutburst(db, who, club, b.id, burst.on, burst.fineCents!);
+  assert.equal((await db.query('SELECT 1 FROM squad.outburst_fine')).rowCount, 1);
 });

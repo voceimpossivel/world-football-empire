@@ -12,3 +12,10 @@ async function heads(db: Db | Tx, where: string, args: unknown[]): Promise<Unive
      FROM world.universe u WHERE ${where} ORDER BY u.id`, args);
   return rows;
 }
+
+/** Mundo com partida resumida: jogo sem clube de gente sai por um cálculo curto. Vale do próximo jogo em diante. */
+export const summaryOn = async (db: Db | Tx, universeId: string): Promise<boolean> =>
+  (await db.query<{ on: boolean }>('SELECT summary_matches "on" FROM world.universe WHERE id = $1', [universeId])).rows[0]?.on ?? false;
+export async function setSummary(tx: Tx, universeId: string, on: boolean): Promise<void> {
+  await tx.query('UPDATE world.universe SET summary_matches = $2 WHERE id = $1', [universeId, on]);
+}

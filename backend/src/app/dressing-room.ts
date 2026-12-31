@@ -6,9 +6,10 @@ import { contractsOn, dealOn, offersOf, recordOffer, replaceContract } from '../
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel } from '../modules/squad/contract.ts';
+import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
 import { act, affordable, manages, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
+import { patience } from './world/ambition.ts';
 import { Rng } from './universe/rng.ts';
 import { candidates } from './world/lineup.ts';
 import { moraleOn } from './world/morale.ts';
@@ -20,11 +21,13 @@ import { moraleOn } from './world/morale.ts';
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const leads = (can: string[]): boolean => can.includes('lineup.edit');
 const open = (q: Quarrel): boolean => q.kind === null && q.days < QUARREL.answer;
+const disciplineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * DISCIPLINE.fine))));
 const fineOf = (wage: string): string => String(BigInt(Math.max(100, Math.round(Number(wage) * QUARREL.fine))));
 
 async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
   const [felt, exits, quarrels, aside] = [await unrestOf(tx, [clubId], day), await exitPromisesOf(tx, [clubId], day), await quarrelsOf(tx, [clubId], day, 60), await sidelinedOn(tx, [clubId], shift(day, 1))];
   const [bursts, raises] = [await outburstsOf(tx, [clubId], day), await raisesOf(tx, [clubId], day, RAISE.shown)];
+  const [pledges, fines] = [await playPromisesOf(tx, [clubId], day), await outburstFinesOf(tx, [clubId], day)];
   const ids = [...new Set([...bursts.map((b) => b.playerId), ...raises.map((r) => r.playerId), ...felt.filter((f) => f.stage !== 'calm').map((f) => f.playerId), ...aside.map((a) => a.playerId), ...quarrels.flatMap((q) => [q.playerId, ...(q.otherId ? [q.otherId] : [])])])];
   const people = new Map((await playersOn(tx, ids, day)).map((p) => [p.id, { id: p.id, name: p.name, position: p.position }])), deals = new Map((await contractsOn(tx, clubId, ids, day)).map((c) => [c.playerId, c]));
   const mine = new Set((await tx.query<{ id: string }>(`SELECT s.player_id id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE t.club_id = $1 AND t.category = 'men_first' AND s.period @> $2::date`, [clubId, day])).rows.map((r) => r.id));
@@ -35,13 +38,23 @@ async function roomView(tx: Tx, clubId: string, day: string, can: string[]) {
     const c = wages.get(r.playerId)!, long = Number(c.until.slice(0, 4)) - Number(day.slice(0, 4)) >= COUNTER.longest;
     return (['middle', 'longer', 'bonus'] as const).filter((k) => k !== 'longer' || !long).map((kind) => ({ kind, ...counterTerms(kind, c.w, r.wageCentsMonth), seasons: kind === 'longer' ? 1 : 0 }));
   };
+  const daysSince = (from: string): number => (Date.parse(day) - Date.parse(from)) / 86_400_000;
+  const broke = (p: { until: string } | undefined, f: { causes: readonly string[] } | undefined): boolean => !!p && p.until <= day && !!f?.causes.includes('promise');
   return {
-    clubId, currentDay: day, canLead: leads(can), canManage: manages(can), sidelineDays: SIDELINE.days, exitDays: UNREST.exitDays,
+    clubId, currentDay: day, promiseDays: UNREST.play.days, canLead: leads(can), canManage: manages(can), sidelineDays: SIDELINE.days, exitDays: UNREST.exitDays,
     players: ids.filter((id) => mine.has(id) && deals.has(id)).map((id) => {
-      const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id);
-      return { player: people.get(id)!, stage: f?.stage ?? 'calm' as const, causes: f?.causes ?? [], exitPromisedUntil: exit && exit.until > day ? exit.until : null, sidelinedUntil: a?.until ?? null, canSideline: canAside(id), heat: f?.heat ?? 0 };
+      const f = felt.find((x) => x.playerId === id), exit = exits.find((x) => x.playerId === id), a = aside.find((x) => x.playerId === id), pledge = pledges.find((x) => x.playerId === id);
+      return { player: people.get(id)!, stage: f?.stage ?? 'calm' as const, causes: f?.causes ?? [], exitPromisedUntil: exit && exit.until > day ? exit.until : null, sidelinedUntil: a?.until ?? null, canSideline: canAside(id), heat: f?.heat ?? 0,
+        promisedUntil: pledge && pledge.until > day ? pledge.until : null,
+        // Só quem reclama de jogar pouco, sem promessa nos últimos meses. brokeTrust: viu uma quebrada e não acredita em outra.
+        canPromise: leads(can) && f !== undefined && f.stage !== 'calm' && (f.causes.includes('minutes') || f.causes.includes('promise')) && (!pledge || daysSince(pledge.madeOn) >= UNREST.play.again) && !broke(pledge, f),
+        brokeTrust: broke(pledge, f) };
     }).sort((a, b) => b.heat - a.heat || (BigInt(a.player.id) < BigInt(b.player.id) ? -1 : 1)).map(({ heat: _, ...x }) => x),
-    outbursts: bursts.filter((b) => mine.has(b.playerId)).map((b) => ({ player: people.get(b.playerId)!, on: b.on, kind: b.kind })),
+    outbursts: bursts.filter((b) => mine.has(b.playerId)).map((b) => {
+      const done = fines.find((f) => f.playerId === b.playerId && f.on === b.on);
+      // fineCents: quanto sai do salário dele se for multado agora.
+      return { player: people.get(b.playerId)!, on: b.on, kind: b.kind, fineCents: !done && manages(can) && wages.has(b.playerId) ? disciplineOf(wages.get(b.playerId)!.w) : null, fined: done ? { cents: done.cents, worked: done.worked } : null };
+    }),
     // Só quem ainda é do clube. answerUntil nulo: respondido, ou o prazo passou e valeu como não.
     raises: raises.filter((r) => mine.has(r.playerId) && wages.has(r.playerId)).map((r) => ({
       id: r.id, player: people.get(r.playerId)!, on: r.madeOn, reason: r.reason, wageCentsMonth: r.wageCentsMonth, currentCentsMonth: wages.get(r.playerId)!.w,
@@ -80,6 +93,32 @@ export const letGo = (db: Db, userId: string, clubId: string, playerId: string) 
   if (!(await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.stage === 'wants_out')) throw new AppError('invalid_request', ['stage']);
   await promiseExit(d.tx, { universeId: d.universeId, clubId, playerId, madeOn: d.day, until: shift(d.day, UNREST.exitDays) });
   await audit(d.tx, userId, 'squad.exit_promise', `player:${playerId}`, { clubId });
+  return fresh(d);
+});
+
+/** Mais jogos até o prazo. Sem custo hoje; se ele continuar de fora, volta pior e passa um ano sem acreditar. */
+export const promiseGames = (db: Db, userId: string, clubId: string, playerId: string) => act(db, userId, clubId, playerId, leads, async (d) => {
+  member(d, playerId);
+  const view = await fresh(d), who = view.players.find((p) => p.player.id === playerId);
+  if (who?.promisedUntil) return view;
+  if (!who?.canPromise) throw new AppError('invalid_request', ['promise']);
+  await promisePlay(d.tx, { universeId: d.universeId, clubId, playerId, madeOn: d.day, until: shift(d.day, UNREST.play.days) });
+  await audit(d.tx, userId, 'squad.play_promise', `player:${playerId}`, { clubId });
+  return fresh(d);
+});
+
+/** Multa por forçar a saída. Pode fazê-lo baixar a cabeça ou piorar tudo: depende do temperamento, que ninguém vê. fineCents é o que a pessoa leu. */
+export const fineOutburst = (db: Db, userId: string, clubId: string, playerId: string, happenedOn: string, fineCents: string) => act(db, userId, clubId, playerId, manages, async (d) => {
+  const p = member(d, playerId);
+  if ((await outburstFinesOf(d.tx, [clubId], d.day)).some((f) => f.playerId === playerId && f.on === happenedOn)) return fresh(d);
+  if (!(await outburstsOf(d.tx, [clubId], d.day)).some((b) => b.playerId === playerId && b.on === happenedOn)) throw new AppError('invalid_request', ['outburst']);
+  const cents = disciplineOf(String(p.wage));
+  if (cents !== fineCents) throw new AppError('version_conflict');
+  const worked = new Rng(`${d.seed}/discipline/${happenedOn}/${d.club.name}/${p.key}`).chance(DISCIPLINE.base + DISCIPLINE.calm * patience(d.seed, Number(d.day.slice(0, 4)), p.key));
+  await openAccounts(d.tx, [clubId]);
+  await postTransaction(d.tx, { clubId, worldDay: d.day, description: `Multa disciplinar de ${p.name}`, idempotencyKey: `outburst:${happenedOn}:${p.key}`, entries: [{ account: 'cash', cents: BigInt(cents) }, { account: 'wages', cents: -BigInt(cents) }] });
+  await fineRow(d.tx, { universeId: d.universeId, clubId, playerId, happenedOn, on: d.day, cents, worked });
+  await audit(d.tx, userId, 'squad.outburst_fine', `player:${playerId}`, { clubId, happenedOn });
   return fresh(d);
 });
 
