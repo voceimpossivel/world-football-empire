@@ -115,9 +115,9 @@ export class Crowd {
     this.mesh = new Mesh(g, new ShaderMaterial({
       uniforms: this.#u, alphaToCoverage: true,
       vertexShader: /* glsl */ `
-attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy, heat; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat;
+attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy, heat; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat; varying float vSide;
 void main() {
-  vCoat = fract(who.y * 53.0);
+  vSide = position.x; vCoat = fract(who.y * 53.0);
   vOut = step(seat.y, -0.01);
   float away = step(23.5, who.x), glad = step(who.y * 0.9 + 0.05, away > 0.5 ? joy.y : joy.x), beat = time * (5.0 + who.y * 3.0) + who.y * 40.0;
   vec2 cell = vec2(mod(who.x, ${COLS}.0), floor(who.x / ${COLS}.0) + glad * 2.0);
@@ -138,17 +138,18 @@ void main() {
   vec4 v = viewMatrix * vec4(p, 1.0); vDepth = -v.z; gl_Position = projectionMatrix * v;
 }`,
       fragmentShader: /* glsl */ `
-uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat;
+uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat; varying float vSide;
 ${sunGlsl(roof)}
 void main() {
   vec4 c = texture2D(map, vAt);
   // De longe a miniatura da imagem fica transparente demais: devolve o corpo.
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.74);
-  // Um em cada três está de agasalho: branco, preto, cinza ou jeans por cima da camisa. Sem isso cada setor é um bloco de uma cor só.
-  float coat = step(vCoat, 0.34) * step(0.42, vTall) * step(vTall, 0.69);
-  vec3 cloth = vCoat < 0.09 ? vec3(0.62, 0.62, 0.60) : vCoat < 0.18 ? vec3(0.025, 0.027, 0.032) : vCoat < 0.26 ? vec3(0.17, 0.18, 0.19) : vec3(0.05, 0.09, 0.17);
-  k = mix(k, cloth * (0.35 + 1.6 * dot(k, vec3(0.3, 0.6, 0.1))), coat * 0.85);
+  // Um em cada três está de agasalho: preto, cinza-escuro ou jeans por cima da camisa. Sem isso cada setor é um bloco de uma cor só.
+  // Só cores escuras: um agasalho claro parecia um retângulo de vidro no meio da torcida.
+  float coat = step(vCoat, 0.34) * step(0.42, vTall) * step(vTall, 0.69) * step(abs(vSide), 0.15);
+  vec3 cloth = vCoat < 0.18 ? vec3(0.025, 0.027, 0.032) : vCoat < 0.26 ? vec3(0.075, 0.08, 0.085) : vec3(0.05, 0.09, 0.17);
+  k = mix(k, cloth * (0.35 + 1.6 * min(0.3, dot(k, vec3(0.3, 0.6, 0.1)))), coat * 0.85);
   k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), mix(openSky(vGround), 1.0 - uNight, vOut) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
   k *= mix(vec3(1.0), vec3(0.40, 0.44, 0.54), uNight);
   gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);

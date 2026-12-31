@@ -207,7 +207,7 @@ test('solo é de uma pessoa só; conta apagada fecha o mundo dela', async (t) =>
 test('qualquer pessoa cria o próprio mundo, dentro dos limites, sem virar mundo de todos', async (t) => {
   const { db, call, login } = await start(t), token = await login('coach0'), stranger = await login('coach1');
   const ask = (body: object = {}) => call('POST', '/v1/worlds', { token, body: { name: 'Só meu', mode: 'solo', maxMembers: 1, leagues: [], dayMinutes: null, ...body } });
-  for (const bad of [{ maxMembers: 4 }, { mode: 'shared' }, { mode: 'shared', maxMembers: 21 }, { leagues: ['XXX'] }, { dayMinutes: 5 }, { mode: 'shared', maxMembers: 3, summaryMatches: true }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ maxMembers: 4 }, { mode: 'shared' }, { mode: 'shared', maxMembers: 21 }, { leagues: ['XXX'] }, { dayMinutes: 5 }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad));
   assert.equal((await ask({ summaryMatches: true })).status, 202);
   assert.deepEqual(failure(await ask()), [409, 'world_being_created']);
   const mine = async () => (await call('GET', '/v1/worlds', { token })).body;
@@ -484,4 +484,38 @@ test('quando o avanço para pelo assunto de um, os outros sabem de quem é', asy
   assert.deepEqual(host.stoppedFor, [host.members.find((m: { you: boolean }) => !m.you).handle]);
   await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
   assert.deepEqual((await of('coach0')).stoppedFor, [], 'novo pedido esquece');
+});
+
+test('entre amigos, o resumo é escolha de quem cria, e uma parada só desfaz o pedido de quem tem o assunto', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  assert.equal((await as('ana', 'PATCH', world, { summaryMatches: true })).status, 403, 'só o anfitrião');
+  assert.equal((await as('coach0', 'PATCH', world, { summaryMatches: true })).status, 200);
+  assert.equal((await of('ana')).summaryMatches, true, 'todos veem');
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, u);
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, w.current_day FROM contracts.contract c JOIN world.universe w ON w.id = c.universe_id WHERE c.club_id = $1 LIMIT 1`, [clubs[0]]);
+  await haltOnNews(db, { id: u });
+  const host = await of('coach0'), mine = (w: { members: { you: boolean; readyUntil: string | null }[] }) => w.members.find((m) => m.you)!.readyUntil;
+  assert.equal(host.goingTo, null);
+  assert.notEqual(mine(host), null, 'quem não tem o assunto continua pronto');
+  assert.equal(mine(await of('ana')), null);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' });
+  assert.notEqual((await of('ana')).goingTo, null, 'bastou o pedido de quem tinha o assunto');
+});
+
+test('no dia de jogo, um toque dá o resultado e segue até o próximo jogo', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const of = () => as('ana', 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  for (let n = 0; n < 60 && !(await of()).matchToday; n++) { await as('ana', 'PUT', `${world}/ready`, { to: 'day' }); await stepUniverse(db, u); }
+  const first = await today(db, u), next = (await of()).nextMatchOn;
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match', live: false });
+  for (let n = 0; n < 60 && (await today(db, u)) < next; n++) await stepUniverse(db, u);
+  assert.equal(await today(db, u), next, 'chegou ao próximo jogo sem outro toque');
+  assert.equal(await one<number>(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND t.category = 'men_first' AND f.world_day = $2::date AND m.status = 'completed'`, [clubs[0], first]), 1);
 });

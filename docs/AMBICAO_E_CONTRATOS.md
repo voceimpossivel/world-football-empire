@@ -139,3 +139,9 @@ Não há número real confiável sobre queixas e brigas para comparar; o julgame
 - Metade dos atletas no auge, do tamanho do clube para cima, não renova antes de ouvir o mercado (`WAITS`). Contratos iniciais dos craques reais vencem espalhados entre um e dois anos.
 - Em clube rebaixado, quem é do tamanho dele ou maior quer sair, e pode ser vendido.
 - De graça, o comprador oferece até 30% acima do que o atleta ganha, se couber na folha (`PRE_CONTRACT.freeRaise`), e quem deixou o contrato correr não tem apego ao clube na hora de decidir. Janela de julho a dezembro de 2031 (mundo real, placar sorteado), 200 melhores: procurados 23 para 28, pré-contratos 8 para 10; no mundo, 552 para 599.
+
+## Promessa de mais jogos e multa (31/12/2026)
+
+- A quem reclama de jogar pouco dá para prometer mais jogos: por 60 dias a falta deles pesa 30%; se ao fim continuar de fora, soma 18 à queixa por até 120 dias e ele passa um ano sem aceitar outra. Uma promessa por atleta a cada 180 dias.
+- Quem força a saída pode ser multado em 10% do salário do mês. Chance de baixar a cabeça por quatro semanas: 20% mais 60% vezes a paciência; senão, a queixa sobe (12, sumindo em 56 dias). Números em `UNREST.play`, `UNREST.fined` e `DISCIPLINE`; todos suposições.
+- Medido (`bench/unrest-lab.ts --press`, 16 clubes, um ano, apertando todo botão sem escalar quem recebeu a promessa): pedidos para sair sobem de 0,4 para 0,9 por clube. Só multando, 0,4 para 0,4. Nenhum botão resolve sozinho.

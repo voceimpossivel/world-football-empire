@@ -188,7 +188,7 @@ td.end { text-align: right; padding-right: 0; }
 .clubs a span span { color: var(--side-soft); }
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 6; }
 .toast p { background: var(--ink); color: var(--ground); padding: .75rem 1.125rem; border-radius: var(--radius); font-weight: 620; animation: rise .18s ease-out; }
-@keyframes rise { from { transform: translateY(.5rem); opacity: 0; } }
+@keyframes rise { from { transform: translateY(.5rem); } }
 
 dialog { width: min(34rem, calc(100vw - 2rem)); border: max(1px, var(--border)) solid var(--control); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 0; }
 dialog::backdrop { background: rgb(4 18 12 / .6); }
