@@ -2773,7 +2773,7 @@ export const en: Messages = {
   'contracts.risk.now': 'Ending this year: {n}',
   'contracts.risk.later': 'Still under contract after this year: {n}',
   'contracts.risk.talk': 'Talk in Day to day',
-  'contracts.risk.plusHesitant': 'This includes those still unsure ({n}).',
+  'contracts.risk.plusHesitant': 'Refusing: {refuse}. Unsure: {n}.',
   'daily.groupSad': '{n} of {total} are low on morale.',
   'daily.groupWhy': 'What weighs most: {why}.',
   'transfers.openCard': 'See {player}’s card',

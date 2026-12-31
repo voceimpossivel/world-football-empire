@@ -118,7 +118,7 @@ function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract
         return (
           <section key={key}>
             <h3>{t(first.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', why) })}</h3>
-            {first.will === 'refuses' && players.some((c) => c.will === 'hesitant') && <p>{t('contracts.risk.plusHesitant', { n: players.filter((c) => c.will === 'hesitant').length })}</p>}
+            {first.will === 'refuses' && players.some((c) => c.will === 'hesitant') && <p>{t('contracts.risk.plusHesitant', { refuse: players.filter((c) => c.will === 'refuses').length, n: players.filter((c) => c.will === 'hesitant').length })}</p>}
             {why !== 'outside_offer' && <p className="hint">{t(`why.keep.${why as 'ambition' | 'unhappy'}`)}</p>}
             {why === 'outside_offer' ? <ul>{later.map((c) => (
               <li key={c.contractId}>{name(c)} {c.keepWageCentsMonth && <span className="hint">{t('why.cover', { value: i18n.money(c.keepWageCentsMonth) })}</span>}

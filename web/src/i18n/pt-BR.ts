@@ -2772,7 +2772,7 @@ export const ptBR = {
   'contracts.risk.now': 'Acabam este ano: {n}',
   'contracts.risk.later': 'Ainda com contrato depois deste ano: {n}',
   'contracts.risk.talk': 'Conversar no Dia a dia',
-  'contracts.risk.plusHesitant': 'O grupo soma quem recusa e quem está em dúvida ({n} em dúvida).',
+  'contracts.risk.plusHesitant': 'Recusam: {refuse}. Em dúvida: {n}.',
   'daily.groupSad': '{n} dos {total} estão abatidos.',
   'daily.groupWhy': 'O que mais pesa no grupo: {why}.',
   'transfers.openCard': 'Ver a ficha de {player}',
