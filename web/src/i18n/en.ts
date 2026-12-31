@@ -3032,4 +3032,9 @@ export const en: Messages = {
   'academy.renewalAsk': 'Renewal: {value} a month, {n} seasons',
   'academy.renewTop': 'Renewing the best {n} costs {value} a month.',
   'academy.renewMore': 'That is {value} a month more than they earn today.',
+  'unfit.title': 'Starters who cannot play ({n})',
+  'unfit.into': '{name} comes in ({position}, level {n}).',
+  'unfit.nobody': 'No one in the squad is available to replace them.',
+  'unfit.swap': 'Swap now ({n})',
+  'unfit.done': 'Lineup fixed and saved.',
 };

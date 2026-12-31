@@ -3032,4 +3032,9 @@ export const es: Messages = {
   'academy.renewalAsk': 'Renovar: {value} al mes, {n} temporadas',
   'academy.renewTop': 'Renovar a los {n} mejores cuesta {value} al mes.',
   'academy.renewMore': 'Son {value} al mes más de lo que ganan hoy.',
+  'unfit.title': 'Titulares que no pueden jugar ({n})',
+  'unfit.into': 'Entra {name} ({position}, nivel {n}).',
+  'unfit.nobody': 'No hay sustituto disponible en la plantilla.',
+  'unfit.swap': 'Cambiar ahora ({n})',
+  'unfit.done': 'Alineación corregida y guardada.',
 };

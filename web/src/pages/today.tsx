@@ -6,6 +6,7 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds } from '../app/worlds.tsx';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
+import { UnfitHome } from '../ui/unfit.tsx';
 import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
 import { TurnTask } from './summary.tsx';
@@ -60,6 +61,9 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
   const { i18n: { t } } = useUi();
   const may = (p: string) => club.permissions.includes(p);
   return (
+    <>
+    {/* Titular que não pode jogar vem antes de tudo, com a troca num toque. */}
+    {teamId && may('squad.view') && <UnfitHome teamId={teamId} />}
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
       <div className="asks">
         {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
@@ -76,6 +80,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
         {may('transfers.view') && <Task to={href.club(club.id, 'transfers')} icon="transfers" title={t('today.market')} hint={t('today.marketHint')} />}
       </ul>
     </Panel>
+    </>
   );
 }
 
