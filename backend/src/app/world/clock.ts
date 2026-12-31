@@ -18,6 +18,7 @@ import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
 import { lendingDay, giveTurn, owedTurns } from './lending.ts';
 import { marketDay } from './market.ts';
+import { renewalDay } from './early-renewals.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
@@ -111,6 +112,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await finishWorks(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
     await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await renewalDay(tx, u);
     await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
     await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
     await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
