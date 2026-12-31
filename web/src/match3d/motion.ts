@@ -7,6 +7,7 @@ export interface Spot { x: number; y: number; z: number; miss: boolean }
 export type Action =
   | { kind: 'kick'; /** Segundos de jogo desde o toque; negativo antes dele. */ at: number; power: number; left: boolean }
   | { kind: 'fall'; at: number; /** Segundos no chão, quando o motor diz. */ long?: number }
+  | { kind: 'sling'; at: number }
   | { kind: 'head' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number; /** Onde a bola estava quando o goleiro chegou nela, no campo. */ ball?: Spot }
   | { kind: 'raise'; at: number; /** Segundos que faltam para baixar o braço. */ left: number }
   | { kind: 'slide'; /** Negativo antes de ir ao chão. */ at: number; /** Segundos no chão. */ long: number; left: boolean }
@@ -380,6 +381,9 @@ export class Motion {
   #watch = 0;
   #alert(s: Step): void {
     const w = !s.keeper || s.action ? 0 : (1 - smooth(16, 28, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
+    // Saindo do gol em cima da bola: braços abertos e baixos para fechar o ângulo, em vez de correr como jogador de linha.
+    const rush = !s.keeper || s.action ? 0 : smooth(3, 4.5, this.#speed) * (1 - smooth(7, 11, Math.hypot(s.bx, s.by)));
+    if (rush > 0.01) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.62, 0.22], [0.62, -0.5, 0.6], rush * 0.8);
     this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
     const k = this.#watch, bob = Math.sin(this.#idle * 5 + this.#own * 6) * 0.015; if (k < 0.02) return;
     for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.055 * k);
@@ -570,6 +574,20 @@ export class Motion {
       }
       case 'throw': { const gone = a.gone ?? 0; this.#over('reach', 0.5 - 0.36 * smooth(0, 0.25, gone), smooth(0, 0.2, a.at) * (1 - smooth(0.15, 0.5, gone)), true); return; }
       case 'hold': this.#hug(smooth(0, 0.2, a.at)); return;
+      case 'sling': {
+        // Passada com a perna esquerda, tronco inclinado e o braço direito solto para a frente, como quem rola a bola.
+        const gone = smooth(-0.04, 0.12, a.at), w = smooth(-0.2, -0.06, a.at) * (1 - smooth(0.35, 0.6, a.at));
+        if (a.at < 0) this.#hug(1 - smooth(-0.14, -0.02, a.at));
+        const feet = this.ankles();
+        this.hips[1]! -= 0.14 * w;
+        for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.2 * w);
+        this.#lift(this.#neck, 0.3 * w);
+        this.#leg('L', [0.14, feet.L[1], this.hips[2]! + 0.42], w);
+        this.#leg('R', [-0.14, feet.R[1] + 0.06, this.hips[2]! - 0.3], w);
+        this.#arm('R', [0.22, -0.95 + 0.5 * gone, -0.35 + 1.25 * gone], [0, -0.6 + 0.55 * gone, -0.2 + 1.2 * gone], w);
+        this.#arm('L', [0.7, -0.55, 0.45], [0.2, -0.3, 0.9], w);
+        return;
+      }
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
       case 'sit': return;
       case 'wings': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(7, 8, a.at)), true); return;
