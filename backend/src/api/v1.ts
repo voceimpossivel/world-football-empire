@@ -687,8 +687,8 @@ export const MyWorlds = z.strictObject({
 });
 export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** Contando quem cria. Em mundo solo é sempre 1. */ maxMembers: z.int().min(1).max(20) }).refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] });
 export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional() });
-/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. */
-export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable() });
+/** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso, com day: os jogos de hoje do clube saem na hora, sem partida ao vivo. */
+export const WorldReady = z.strictObject({ to: z.enum(['day', 'match']).nullable(), live: z.boolean().optional() });
 export const WorldInvite = z.strictObject({ universeId: id, name: text, host: text, members: n, maxMembers: n, currentDay: day, dayMinutes: z.number().nullable(), joined: z.boolean() });
 const WorldParams = z.strictObject({ universeId: id }), CodeParams = z.strictObject({ code: z.string().min(1).max(20) });
 export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, actorUserId: id.nullable(), action: text, target: text, detail: z.record(z.string(), z.unknown()), at: when })) });
@@ -835,8 +835,12 @@ const roomPlayer = { id, name: z.string(), position: z.string() };
 export const DressingRoom = z.strictObject({
   clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(),
   players: z.array(z.strictObject({
-    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined'])),
+    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise'])),
     exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
+  })),
+  outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']) })),
+  raises: z.array(z.strictObject({
+    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(),
   })),
   quarrels: z.array(z.strictObject({
     id, on: day, kind: z.enum(['teammates', 'coach']), answerUntil: day.nullable(), players: z.array(z.strictObject({ ...roomPlayer, fineCents: cents.nullable() })),
@@ -844,6 +848,7 @@ export const DressingRoom = z.strictObject({
   })),
 });
 /** Com fine, blamedId e fineCents são obrigatórios. */
+export const NewRaiseAnswer = z.strictObject({ accept: z.boolean(), wageCentsMonth: cents });
 export const NewRuling = z.strictObject({ kind: z.enum(['mediate', 'fine']), blamedId: id.optional(), fineCents: cents.optional() });
 export const NewSideline = z.strictObject({ sidelined: z.boolean() });
 export const ClubLoans = z.strictObject({
@@ -920,6 +925,7 @@ export const routes = {
   promiseExit: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/exit-promise', 200, ClubPlayerParams, null, DressingRoom),
   setSidelined: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/sidelined', 200, ClubPlayerParams, NewSideline, DressingRoom),
   answerQuarrel: route('PUT', '/v1/clubs/{clubId}/quarrels/{quarrelId}', 200, z.strictObject({ clubId: id, quarrelId: id }), NewRuling, DressingRoom),
+  answerRaise: route('PUT', '/v1/clubs/{clubId}/raises/{raiseId}', 200, z.strictObject({ clubId: id, raiseId: id }), NewRaiseAnswer, DressingRoom),
   getClubLoans: route('GET', '/v1/clubs/{clubId}/loans', 200, ClubParams, null, ClubLoans),
   getLoanOptions: route('GET', '/v1/clubs/{clubId}/players/{playerId}/loan-options', 200, ClubPlayerParams, null, LoanOptions),
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),

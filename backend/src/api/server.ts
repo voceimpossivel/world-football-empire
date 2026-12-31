@@ -194,6 +194,7 @@ export function createApi(deps: Deps): Server {
     promiseExit: ({ auth, params }) => room.letGo(db, auth.userId, params.clubId, params.playerId),
     setSidelined: ({ auth, params, body }) => room.setSidelined(db, auth.userId, params.clubId, params.playerId, body.sidelined),
     answerQuarrel: ({ auth, params, body }) => room.answerQuarrel(db, auth.userId, params.clubId, params.quarrelId, body),
+    answerRaise: ({ auth, params, body }) => room.answerRaise(db, auth.userId, params.clubId, params.raiseId, body),
     getClubLoans: ({ auth, params }) => loans.clubLoans(db, auth.userId, params.clubId),
     getLoanOptions: ({ auth, params }) => loans.loanOptions(db, auth.userId, params.clubId, params.playerId),
     lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
@@ -268,7 +269,7 @@ export function createApi(deps: Deps): Server {
     closeWorld: ({ auth, params }) => worlds.closeWorld(db, auth.userId, params.universeId),
     openWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.changeInvite(db, auth.userId, params.universeId, true)) as World; },
     closeWorldInvite: async ({ auth, params }) => wire(await worlds.changeInvite(db, auth.userId, params.universeId, false)) as World,
-    putWorldReady: async ({ auth, params, body }) => wire(await worlds.ready(db, auth.userId, params.universeId, body.to)) as World,
+    putWorldReady: async ({ auth, params, body }) => wire(await worlds.ready(db, auth.userId, params.universeId, body.to, body.live)) as World,
     removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
     // Sem o limite, daria para procurar códigos por tentativa.
     getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },

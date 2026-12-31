@@ -19,7 +19,8 @@ import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 import { plain } from './game.ts';
 import { keptInvite } from './invite.ts';
-import { WorldBar, WorldsProvider } from './worlds.tsx';
+import { TimeBar } from './time.tsx';
+import { WorldsProvider } from './worlds.tsx';
 import { JoinPage, NewWorldPage, WorldsPage } from '../pages/worlds.tsx';
 
 interface Destination { to: string; label: string; icon: IconName }
@@ -214,7 +215,7 @@ function Frame() {
       </header>
       <main id="main" tabIndex={-1}>
         {lost && <Notice kind="error"><p>{t('app.offline')}</p></Notice>}
-        {open && route.page !== 'match' && route.page !== 'worlds' && <WorldBar key={open.universeId} club={open} />}
+        {open && route.page !== 'match' && route.page !== 'worlds' && <TimeBar key={open.universeId} open={open} home={route.page === 'home'} overview={route.page === 'club' && route.section === 'overview'} />}
         <LiveNow />
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}

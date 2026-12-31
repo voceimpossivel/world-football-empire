@@ -1,5 +1,5 @@
 /** Torcida: o próprio boneco do jogo, com roupas variadas, fotografado uma vez e repetido milhares de vezes nas fileiras. */
-import { DirectionalLight, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, BufferAttribute, Mesh, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { BufferAttribute, Color, DirectionalLight, DoubleSide, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import type { PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
 import { SUN, sunGlsl, type Opening } from './light.ts';
@@ -50,6 +50,40 @@ function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset
 }
 
 /** Quem ataca perto do gol levanta a própria torcida; a do outro lado levanta menos. `own`: lado do gol do mandante, -1 ou 1. */
+/** Bandeiras na arquibancada: uma a cada tantos torcedores, na cor do time daquele setor, tremulando. */
+function flags(seats: Seat[], colours: [string, string], time: { value: number }, night: { value: number }): Mesh {
+  const roll = dice(41), some = seats.filter((p) => p.y >= 0.5 && roll() < 0.04).slice(0, 420), g = new InstancedBufferGeometry().copy(new PlaneGeometry(1.25, 0.8, 6, 2).translate(0.66, 1.85, 0) as never) as InstancedBufferGeometry;
+  const at = new Float32Array(some.length * 4), tint = new Float32Array(some.length * 3), c = new Color();
+  some.forEach((p, i) => { at.set([p.x, p.y, p.z, roll() * 6.283], i * 4); c.set(roll() < 0.22 ? '#e9ebee' : colours[p.away ? 1 : 0]); tint.set([c.r, c.g, c.b], i * 3); });
+  g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('tint', new InstancedBufferAttribute(tint, 3)); g.instanceCount = some.length;
+  const m = new Mesh(g, new ShaderMaterial({
+    uniforms: { time, night }, side: DoubleSide,
+    vertexShader: /* glsl */ `
+attribute vec4 seat; attribute vec3 tint; uniform float time; varying vec3 vTint; varying float vFold; varying vec2 vCloth; varying float vKind;
+void main() {
+  vTint = tint; vCloth = uv; vKind = fract(seat.w * 3.7);
+  // Sempre quase de frente para a câmera; o pano ondula mais longe do mastro.
+  vec2 to = normalize(cameraPosition.xz - seat.xz); vec3 side = vec3(to.y, 0.0, -to.x), front = vec3(to.x, 0.0, to.y);
+  float wave = sin(position.x * 4.0 - time * 5.0 + seat.w) * position.x / 1.3; vFold = wave;
+  float large = 0.7 + 0.6 * fract(seat.w * 7.3);
+  vec3 p = seat.xyz + vec3(0.0, 1.85 * (1.0 - large), 0.0) + side * (position.x * large * (0.9 + 0.1 * sin(time + seat.w))) + front * wave * 0.22 + vec3(0.0, position.y * large + wave * 0.08 + sin(time * 1.7 + seat.w) * 0.12, 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform float night; varying vec3 vTint; varying float vFold; varying vec2 vCloth; varying float vKind;
+void main() {
+  // Quatro desenhos (faixa, listras em pé, metades e diagonal), para não serem todas a mesma, e o mastro na beirada.
+  float mark = vKind < 0.25 ? step(abs(vCloth.y - 0.5), 0.17) : vKind < 0.5 ? step(0.5, fract(vCloth.x * 2.5)) : vKind < 0.75 ? step(0.5, vCloth.y) : step(abs(vCloth.x - vCloth.y), 0.2);
+  vec3 k = mix(vTint, vTint.g > 0.6 ? vTint * 0.25 : vec3(0.75), mark);
+  if (vCloth.x < 0.06) k = vec3(0.04);
+  gl_FragColor = vec4(k * (1.0 - 0.55 * night) * (0.85 + 0.3 * vFold), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  }));
+  m.frustumCulled = false;
+  return m;
+}
 export function heatOf(x: number, length: number, own: number): [number, number] {
   const near = Math.min(1, Math.max(0, (Math.abs(x) - length / 2 + 32) / 20)), home = Math.sign(x) !== own;
   return own === 0 ? [0, 0] : home ? [near * 0.85, near * 0.3] : [near * 0.3, near * 0.85];
@@ -71,15 +105,19 @@ export class Crowd {
     const roll = dice(97), g = this.#geometry;
     if (!bench) for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
     const at = new Float32Array(seats.length * 4), who = new Float32Array(seats.length * 2);
-    seats.forEach((p, i) => { at.set([p.x, p.y, p.z, 0.92 + roll() * 0.14], i * 4); who.set([p.away ? away[bench ? i % away.length : Math.floor(roll() * away.length)]! : home[bench ? i % home.length : Math.floor(roll() * home.length)]!, roll()], i * 2); });
+    // Ninguém senta no mesmo ponto da cadeira nem tem a mesma altura: sem isso a torcida vira uma grade. Banco e gente de fora ficam no lugar.
+    const loose = (v: number, k: number, free: boolean) => (free ? v + (roll() - 0.5) * k : v);
+    // Cadeiras vazias aqui e ali (tamanho zero) e alguns em pé: é o que desfaz as fileiras de soldados.
+    seats.forEach((p, i) => { const free = !bench && p.y >= 0, chance = free ? roll() : 0.5; at.set([loose(p.x, 0.36, free), free ? p.y + roll() * 0.09 + (chance > 0.9 ? 0.28 : 0) : p.y, loose(p.z, 0.36, free), chance < 0.07 ? 0 : 0.82 + roll() * 0.33], i * 4); who.set([p.away ? away[bench ? i % away.length : Math.floor(roll() * away.length)]! : home[bench ? i % home.length : Math.floor(roll() * home.length)]!, roll()], i * 2); });
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('who', new InstancedBufferAttribute(who, 2));
     g.instanceCount = seats.length;
     this.mesh = new Mesh(g, new ShaderMaterial({
       uniforms: this.#u, alphaToCoverage: true,
       vertexShader: /* glsl */ `
-attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy, heat; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut;
+attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy, heat; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat;
 void main() {
+  vCoat = fract(who.y * 53.0);
   vOut = step(seat.y, -0.01);
   float away = step(23.5, who.x), glad = step(who.y * 0.9 + 0.05, away > 0.5 ? joy.y : joy.x), beat = time * (5.0 + who.y * 3.0) + who.y * 40.0;
   vec2 cell = vec2(mod(who.x, ${COLS}.0), floor(who.x / ${COLS}.0) + glad * 2.0);
@@ -87,6 +125,8 @@ void main() {
   ${poses > 2 ? 'cell.y += (1.0 - glad) * step(fract(who.y * 29.0) * 0.9 + 0.08, away > 0.5 ? heat.y : heat.x) * 4.0;' : ''}
   vAt = (cell + vec2(fract(who.y * 7.0) > 0.5 ? 0.5 - position.x : position.x + 0.5, position.y)) / vec2(${COLS}.0, ${rows}.0); vTall = position.y;
   vec3 p = seat.xyz; p.y += glad * abs(sin(beat)) * 0.16; vGround = p + vec3(0.0, 1.2, 0.0); vTone = 0.62 + 0.55 * fract(who.y * 17.0);
+  // Manchas de alguns metros mais claras ou escuras: a arquibancada de verdade não tem um tom só.
+  vTone *= 1.0 + 0.2 * sin(p.x * 0.53 + p.z * 0.31) * sin(p.z * 0.47 - p.x * 0.19 + p.y * 0.8);
   // Sempre de frente para a câmera, em pé.
   vec2 to = normalize(cameraPosition.xz - p.xz); vec3 side = vec3(to.y, 0.0, -to.x);
   p += side * (position.x + sin(time * 0.7 + who.y * 50.0) * 0.012 * position.y) * ${CELL.wide.toFixed(2)} * seat.w; p.y += position.y * ${CELL.tall.toFixed(2)} * seat.w - 0.05;
@@ -95,13 +135,17 @@ void main() {
   vec4 v = viewMatrix * vec4(p, 1.0); vDepth = -v.z; gl_Position = projectionMatrix * v;
 }`,
       fragmentShader: /* glsl */ `
-uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut;
+uniform sampler2D map; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat;
 ${sunGlsl(roof)}
 void main() {
   vec4 c = texture2D(map, vAt);
   // De longe a miniatura da imagem fica transparente demais: devolve o corpo.
   float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.12) + 0.5, 0.0, 1.0); if (a < 0.05) discard;
   vec3 k = c.rgb / max(c.a, 0.2) * vTone; k = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.74);
+  // Um em cada três está de agasalho: branco, preto, cinza ou jeans por cima da camisa. Sem isso cada setor é um bloco de uma cor só.
+  float coat = step(vCoat, 0.34) * step(0.42, vTall) * step(vTall, 0.69);
+  vec3 cloth = vCoat < 0.09 ? vec3(0.62, 0.62, 0.60) : vCoat < 0.18 ? vec3(0.025, 0.027, 0.032) : vCoat < 0.26 ? vec3(0.17, 0.18, 0.19) : vec3(0.05, 0.09, 0.17);
+  k = mix(k, cloth * (0.35 + 1.6 * dot(k, vec3(0.3, 0.6, 0.1))), coat * 0.85);
   k *= mix(vec3(0.34, 0.355, 0.385), vec3(1.5, 1.38, 1.2), mix(openSky(vGround), 1.0 - uNight, vOut) * ${(0.55 + 0.45 * SUN.y).toFixed(2)}) * mix(0.35, 1.0, smoothstep(0.12, 0.55, vTall));
   k *= mix(vec3(1.0), vec3(0.40, 0.44, 0.54), uNight);
   gl_FragColor = vec4(mix(k, mix(vec3(0.55, 0.62, 0.70), vec3(0.02, 0.03, 0.05), uNight), smoothstep(90.0, 420.0, vDepth) * 0.5), a);
@@ -110,6 +154,7 @@ void main() {
 }`,
     }));
     this.mesh.frustumCulled = false;
+    if (!bench) this.mesh.add(flags(seats, [kits.home.shirt, kits.away.shirt], this.#u.time, roof.night));
   }
   /** Parte do público que cabe no aparelho, de 0 a 1. */
   set share(k: number) { this.#geometry.instanceCount = Math.round(this.#total * k); }

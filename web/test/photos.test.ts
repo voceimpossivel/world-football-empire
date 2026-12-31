@@ -10,7 +10,10 @@ const photos = JSON.parse(readFileSync(new URL('../src/app/photos.json', import.
 
 test('cada foto tem autor, licença livre e origem, é de um atleta do arquivo, e ninguém era menor nela', () => {
   const squads = (file: string) => (JSON.parse(readFileSync(new URL(`../../backend/src/app/universe/${file}`, import.meta.url), 'utf8')) as { clubs: { players: { name: string; birth?: string; wikidata?: string }[] }[] }).clubs;
-  const known = new Map(['real-2027.json', 'real-lower-2027.json'].flatMap(squads).flatMap((c) => c.players).map((p) => [`${p.name}|${p.birth}`, p.wikidata]));
+  const known = new Map(['real-2027.json', 'real-lower-2027.json', 'real-europe-squads.json'].flatMap(squads).flatMap((c) => c.players).map((p) => [`${p.name}|${p.birth}`, p.wikidata]));
+  // Quem não tem o item da Wikidata no elenco o tem na carreira.
+  const career = JSON.parse(readFileSync(new URL('../../backend/src/app/universe/real-careers.json', import.meta.url), 'utf8')) as { players: { name: string; birth: string; item?: string }[] };
+  for (const p of career.players) { const k = `${p.name}|${p.birth}`; if (known.has(k) && !known.get(k)) known.set(k, p.item); }
   assert.equal(new Set(photos.map((p) => `${p.name}|${p.birth}`)).size, photos.length);
   for (const p of photos) {
     assert.equal(known.get(`${p.name}|${p.birth}`), p.file.split('.')[0], p.name);
