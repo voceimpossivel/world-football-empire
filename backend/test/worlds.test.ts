@@ -312,6 +312,13 @@ test('o avanço à mão para quando surge algo que pede decisão, e conta o que 
   const w = await me();
   assert.equal(w.goingTo, null);
   assert.equal(w.members[0].readyUntil, null);
+
+  // Jogo que aparece antes do dia pedido (mata-mata sorteado no meio do avanço) para o mundo.
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, universe);
+  await db.query(`UPDATE calendar.fixture SET world_day = $2::date WHERE id = (SELECT f.id FROM calendar.fixture f JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) AND t.category = 'men_first' WHERE t.club_id = $1 AND f.world_day > $2::date ORDER BY f.world_day LIMIT 1)`, [clubs[0], today]);
+  await haltOnNews(db, { id: universe });
+  assert.equal((await me()).goingTo, null, 'jogo no dia para o avanço');
 });
 
 test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async (t) => {
