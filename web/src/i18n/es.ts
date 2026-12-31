@@ -3187,4 +3187,6 @@ export const es: Messages = {
   'finance.yearShort': 'A este ritmo la caja se agota hacia el {day}. Para cerrar el año faltan {gap}, ya contando los ingresos de este ritmo.',
   'finance.roomLosing': 'No es momento de subir la nómina: el mes está en números rojos.',
   'finance.roomWhy': 'Por el tamaño del club cabrían {value} más de nómina al mes. Esa cuenta usa los ingresos esperados de un año entero y parte de la caja guardada; el resultado del mes, arriba, es lo que de verdad entró y salió en los últimos días.',
+  'day.recovered': '{name} (condición {before} → {now})',
+  'training.results.chosen': 'Con el entrenamiento elegido (foco {focus}, intensidad {n}): en los atributos del foco {focusUp} avanzaron y {focusDown} retrocedieron; en la nota general {up} subieron y {down} bajaron. La cuenta incluye el efecto de los partidos.',
 };

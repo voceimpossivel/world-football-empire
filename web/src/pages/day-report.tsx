@@ -75,7 +75,8 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
     <Panel title={t('day.title')}>
       {d.match && <p><strong>{t(d.match.goalsFor > d.match.goalsAgainst ? 'day.won' : d.match.goalsFor < d.match.goalsAgainst ? 'day.lost' : 'day.drew', { opponent: d.match.opponent, score: `${d.match.goalsFor}–${d.match.goalsAgainst}` })}</strong>{scorers.length > 0 && ` ${t('day.scorers', { names: i18n.names(scorers) })}`}</p>}
       {group.map((line) => <p key={line}>{line}</p>)}
-      {d.rested.length > 0 && <p>{t('day.rested', { names: names(d.rested.map((p) => p.name)) })}</p>}
+      {/* Quem voltou do descanso aparece com o que a condição fez desde a última leitura. */}
+      {d.rested.length > 0 && <p>{t('day.rested', { names: names(d.rested.map((r) => { const c = d.players.find((p) => p.playerId === r.playerId)?.condition; return c && c.now > c.before ? t('day.recovered', { name: r.name, before: i18n.percent(c.before), now: i18n.percent(c.now) }) : r.name; })) })}</p>}
       {(['rest', 'light', 'back'] as const).map((k) => d.assistant[k].length > 0 && <p key={k}>{t(`day.assistant.${k}`, { names: names(d.assistant[k].map((p) => p.name)) })}</p>)}
       <Assistant teamId={teamId} on={d.assistant.on} />
       <Meeting teamId={teamId} />

@@ -3187,4 +3187,6 @@ export const en: Messages = {
   'finance.yearShort': 'At this pace the cash runs out around {day}. The year closes {gap} short, income at this pace included.',
   'finance.roomLosing': 'Not the time to raise wages: the month is running at a loss.',
   'finance.roomWhy': 'For a club this size there is room for {value} more in monthly wages. That figure uses a full year of expected income and part of the saved cash; the monthly result above is what actually came in and went out lately.',
+  'day.recovered': '{name} (condition {before} → {now})',
+  'training.results.chosen': 'With the training you chose ({focus}, intensity {n}): in the focus attributes {focusUp} moved up and {focusDown} moved back; in overall rating {up} rose and {down} fell. Matches count too.',
 };
