@@ -115,3 +115,9 @@
 .ratings th[scope="row"] { text-align: start; font-weight: 400; }
 .best { font-weight: 600; }
 .next { display: flex; justify-content: center; }
+
+.ratings tr[data-mark="top"] td, .ratings tr[data-mark="top"] th { background: color-mix(in srgb, #2fbf71 22%, transparent); }
+.ratings tr[data-mark="low"] td, .ratings tr[data-mark="low"] th { background: color-mix(in srgb, #e5484d 22%, transparent); }
+.ratings .tag { margin-inline-start: .5rem; font-size: .75rem; text-transform: uppercase; opacity: .85; }
+.ratings .tag.bad { color: #ff9a9d; }
+.out { margin-block: .25rem .75rem; padding-inline-start: 1.1rem; }
