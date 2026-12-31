@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, FEET, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
@@ -276,6 +276,15 @@ test('história dos estaduais: clube do catálogo, sem repetir A a D, fundação
     assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.club);
     assert.equal(catalog.get(s.club)!.history?.text, s.history, s.club);
     if (s.foundedOn) assert.equal(Number(s.foundedOn.slice(0, 4)), catalog.get(s.club)!.foundedYear, s.club);
+  }
+});
+
+test('história dos clubes de fora: um por id, no mundo, com fonte', () => {
+  const texts = new Set(realUniverse(1).clubs.map((c) => c.history?.text));
+  assert.equal(new Set(WORLD_STORIES.map((s) => s.id)).size, WORLD_STORIES.length);
+  for (const s of WORLD_STORIES) {
+    assert.ok(s.history.length >= 100 && s.history.length <= 400 && s.source.startsWith('https://'), s.id);
+    assert.ok(texts.has(s.history), s.id);
   }
 });
 

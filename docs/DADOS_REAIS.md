@@ -64,3 +64,5 @@ Edite o JSON: uma linha por atleta. `pos` aceita a posição do jogo (`GK RB CB 
 ## História dos clubes dos estaduais
 
 `backend/src/app/universe/real-history-regional.json` traz texto curto e data de fundação de 71 clubes brasileiros do mundo padrão que ficam fora das Séries A a D. Os textos são nossos, escritos a partir dos fatos do artigo da Wikipédia em português citado em cada um (CC BY-SA 4.0), sem cópia de trechos e sem ídolos. A data só entra quando o artigo a traz por inteiro e o ano bate com o catálogo. Ficam sem história: QFC (sem artigo achado), Lago Verde (artigo sem texto de história) e Olímpia-MA (sem ano de fundação).
+
+`backend/src/app/universe/real-history-world.json` faz o mesmo, pelo id do catálogo, para 96 clubes de fora: os da primeira divisão da Inglaterra, Espanha, Itália, Alemanha e França. Os demais clubes de fora ainda estão sem história.

@@ -1,0 +1,578 @@
+[
+ {
+  "id": "eng-liverpool",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73800722",
+  "history": "Fundado em 1892, entrou na Football League no ano seguinte e joga em Anfield desde o começo. É um dos clubes mais vitoriosos da Inglaterra, com uma das maiores torcidas do mundo."
+ },
+ {
+  "id": "eng-manchester-city",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73857254",
+  "history": "Nasceu em 1880 como St. Mark's, passou a Ardwick e adotou o nome atual em 1894. Veste azul-celeste, jogou em Maine Road desde 1923 e mudou-se para o Etihad em 2003."
+ },
+ {
+  "id": "eng-arsenal",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73393814",
+  "history": "Clube de Islington, no norte de Londres, é um dos gigantes ingleses. Conquistou um campeonato sem perder um só jogo e é recordista de títulos da Copa da Inglaterra."
+ },
+ {
+  "id": "eng-chelsea",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73847746",
+  "history": "Fundado em 1905 no bairro de Fulham, tomou o nome do vizinho Chelsea e joga em Stamford Bridge desde a origem. A camisa azul rendeu o apelido de Blues."
+ },
+ {
+  "id": "eng-aston-villa",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73706384",
+  "history": "Criado em 1874 por integrantes de um time de críquete, o Villa joga no Villa Park desde 1897. Foi um dos fundadores da primeira liga de futebol do mundo, em 1888, e da Premier League."
+ },
+ {
+  "id": "eng-manchester-united",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73857256",
+  "history": "Fundado em 1878, manda seus jogos em Old Trafford. Tornou-se um dos clubes mais populares e vitoriosos da Inglaterra e do mundo."
+ },
+ {
+  "id": "eng-tottenham-hotspur",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73857695",
+  "history": "Fundado em 1882 no norte de Londres, os Spurs têm como símbolo um galo sobre uma bola. Jogam no Tottenham Hotspur Stadium desde 2019."
+ },
+ {
+  "id": "eng-bournemouth",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73846036",
+  "history": "Os Cherries jogam no Dean Court desde 1910. Passaram boa parte da história nas divisões de baixo, até o título da segunda divisão em 2015 abrir as portas da elite."
+ },
+ {
+  "id": "eng-brighton-hove-albion",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73338000",
+  "history": "Fundado em 1901 no litoral sul da Inglaterra, o Brighton jogou no Withdean Stadium de 1999 a 2011, quando se mudou para o estádio de Falmer, conhecido como Amex."
+ },
+ {
+  "id": "eng-newcastle-united",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73640238",
+  "history": "Formado em 1892, quando o Newcastle East End absorveu o West End, manda seus jogos no St. James' Park, no centro de Newcastle."
+ },
+ {
+  "id": "eng-brentford",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73547466",
+  "history": "Nascido em 1889 no oeste de Londres, em meio aos clubes de remo e de críquete da cidade, tem como rivais Queens Park Rangers, Fulham e Chelsea."
+ },
+ {
+  "id": "eng-fulham",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73212832",
+  "history": "Fundado em 1879, o clube londrino joga desde 1896 no Craven Cottage, à beira do Tâmisa, um dos estádios mais charmosos da Inglaterra."
+ },
+ {
+  "id": "eng-sunderland",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73875692",
+  "history": "Fundado em 1879 pelo professor James Allan como um time de professores de Sunderland, foi várias vezes campeão inglês e também venceu a Copa da Inglaterra."
+ },
+ {
+  "id": "eng-crystal-palace",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73706973",
+  "history": "Clube do sul de Londres, sediado em Croydon, manda seus jogos no Selhurst Park, na capital inglesa, e disputa a Premier League, a principal divisão do país."
+ },
+ {
+  "id": "eng-everton",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73821264",
+  "history": "Fundado em 1878 em Liverpool, é um dos clubes com mais temporadas na primeira divisão inglesa, onde está desde os primeiros anos da liga."
+ },
+ {
+  "id": "eng-nottingham-forest",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73514257",
+  "history": "Fundado em 1865, o Forest é um dos clubes mais antigos do futebol inglês. Seu maior feito foi ganhar duas vezes a Copa dos Campeões da Europa."
+ },
+ {
+  "id": "eng-leeds-united",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72951682",
+  "history": "Fundado em 1919, joga em Elland Road. Foi três vezes campeão inglês, venceu a Copa da Inglaterra e a Copa da Liga e chegou à final europeia em 1975."
+ },
+ {
+  "id": "eng-coventry-city",
+  "foundedOn": "1883-08-13",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73637588",
+  "history": "Fundado em 1883 como Singers, o Coventry ganhou o apelido de Sky Blues pelo azul-celeste. Venceu a Copa da Inglaterra e voltou à elite com o título da Championship em 2026."
+ },
+ {
+  "id": "eng-hull-city",
+  "foundedOn": "1904-06-28",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73822086",
+  "history": "Fundado em 1904 numa cidade em que o rúgbi era mais popular, o Hull City persistiu e se firmou como o clube de futebol de Kingston upon Hull."
+ },
+ {
+  "id": "eng-ipswich-town",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73826260",
+  "history": "Fundado em 1878, só entrou nas ligas profissionais nos anos 1930. Conhecido como Tractor Boys, foi campeão inglês em 1962, da Copa em 1978 e da Copa da Uefa em 1981."
+ },
+ {
+  "id": "esp-real-madrid",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73595533",
+  "history": "Fundado em 1902 como Madrid Football Club, joga de branco e ganhou o título de Real em 1920. O Santiago Bernabéu é sua casa desde 1947."
+ },
+ {
+  "id": "esp-barcelona",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73743128",
+  "history": "Fundado em 1899 por um grupo de catalães, suíços, alemães e ingleses liderado por Joan Gamper, tornou-se símbolo da Catalunha, sob o lema Més que un club."
+ },
+ {
+  "id": "esp-atletico-madrid",
+  "foundedOn": "1903-04-26",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73636113",
+  "history": "Fundado em 1903 por estudantes bascos simpatizantes do Athletic de Bilbao, o Atleti joga no Metropolitano desde 2017."
+ },
+ {
+  "id": "esp-real-betis",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73663083",
+  "history": "Um dos grandes de Sevilha, o Betis foi campeão espanhol em 1935 e venceu a Copa do Rei. Tem torcida numerosa e uma das rivalidades mais fortes da Espanha, com o Sevilla."
+ },
+ {
+  "id": "esp-villarreal",
+  "foundedOn": "1923-03-10",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73858138",
+  "history": "Fundado em 1923 numa pequena cidade de Castellón, o Submarino Amarelo viveu seu maior dia em 2021, ao vencer a Liga Europa nos pênaltis contra o Manchester United."
+ },
+ {
+  "id": "esp-real-sociedad",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73626153",
+  "history": "Fundada em 1909 em San Sebastián como Unión Ciclista, a Real Sociedad é um dos clubes de referência do País Basco e joga em Anoeta."
+ },
+ {
+  "id": "esp-celta-vigo",
+  "foundedOn": "1923-08-23",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73398502",
+  "history": "Nasceu em 1923 da fusão entre Real Vigo Sporting e Real Fortuna. O nome homenageia os celtas, a camisa azul-clara deu o apelido e Balaídos é a casa do clube."
+ },
+ {
+  "id": "esp-athletic-bilbao",
+  "foundedOn": "1898-07-18",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73547970",
+  "history": "Fundado em 1898 em Bilbau, é um dos maiores vencedores da Espanha, sobretudo na Copa do Rei, e joga no San Mamés."
+ },
+ {
+  "id": "esp-rayo-vallecano",
+  "foundedOn": "1924-05-29",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73835412",
+  "history": "Fundado em 1924 por Prudencia Priego, o Rayo é o clube do bairro operário de Vallecas, em Madri, onde joga no estádio inaugurado em 1976."
+ },
+ {
+  "id": "esp-getafe",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73398548",
+  "history": "Fundado em 1983 na região de Madri, o Getafe chegou à primeira divisão em 2004 e ali permaneceu por doze temporadas seguidas."
+ },
+ {
+  "id": "esp-valencia",
+  "foundedOn": "1919-03-18",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73398499",
+  "history": "Fundado em 1919, o Valencia joga no Mestalla e está entre os maiores campeões espanhóis, com conquistas nacionais e europeias."
+ },
+ {
+  "id": "esp-espanyol",
+  "foundedOn": "1900-10-28",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73398501",
+  "history": "Fundado em 1900 em Barcelona, tem um periquito como mascote e disputa com o Barça o Dérbi Catalão. Ganhou quatro vezes a Copa do Rei."
+ },
+ {
+  "id": "esp-osasuna",
+  "foundedOn": "1920-11-17",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662781",
+  "history": "Clube de Pamplona, seu nome significa saúde em basco. A data exata do nascimento, no fim de 1920, ainda gera alguma dúvida."
+ },
+ {
+  "id": "esp-sevilla",
+  "foundedOn": "1890-01-25",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73398504",
+  "history": "Fundado em 1890, é o clube mais vitorioso da Andaluzia, campeão espanhol em 1946, e joga no Ramón Sánchez-Pizjuán, no bairro de Nervión."
+ },
+ {
+  "id": "esp-alaves",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73398542",
+  "history": "O clube de Vitoria-Gasteiz, no País Basco, veste azul e branco, joga no Mendizorroza, construído em 1924, e teve como melhor campanha o sexto lugar em 2000."
+ },
+ {
+  "id": "esp-elche",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73821016",
+  "history": "Representante da cidade de Elche, na província de Alicante, joga no Manuel Martínez Valero e foi campeão da segunda divisão em 1959 e 2013."
+ },
+ {
+  "id": "esp-levante",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73845983",
+  "history": "Fundado em 1909, com o nome de uma praia de Valência, foi pioneiro do futebol profissional na cidade. Veste azul e grená e disputa o dérbi com o Valencia."
+ },
+ {
+  "id": "esp-deportivo-a-coruna",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73663072",
+  "history": "O Dépor, fundado em 1906 na Galiza, conquistou seu primeiro título em 1912 e tem no Celta de Vigo o grande rival do Dérbi Galego."
+ },
+ {
+  "id": "esp-malaga",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73845855",
+  "history": "Clube da Costa do Sol, viveu seus grandes momentos no começo do século 21, com a Intertoto e a campanha até as quartas de final da Liga dos Campeões em 2013."
+ },
+ {
+  "id": "esp-racing-santander",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73858098",
+  "history": "O futebol em Santander já tinha partidas em 1902, antes mesmo do Racing. O clube voltou à elite em 2026, catorze anos depois da última participação."
+ },
+ {
+  "id": "ita-inter-milan",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73901101",
+  "history": "Fundada em 1908 em Milão, a Inter nunca foi rebaixada: disputa a primeira divisão italiana sem interrupção desde a estreia, em 1909."
+ },
+ {
+  "id": "ita-roma",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73828405",
+  "history": "Nasceu em 1927 da fusão de três clubes da capital. Só ficou fora da primeira divisão em 1951–52 e foi campeã italiana em 1942, 1983 e 2001."
+ },
+ {
+  "id": "ita-atalanta",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73717641",
+  "history": "Fundada em 1907 por estudantes de um liceu de Bérgamo, veste listras azuis e pretas e é chamada de La Dea, a deusa."
+ },
+ {
+  "id": "ita-fiorentina",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73638022",
+  "history": "Clube de Florença, fundado em 1926. Sua torcida mantém alianças antigas com as de outros clubes, como Hellas Verona e Torino, e rivaliza com a Juventus."
+ },
+ {
+  "id": "ita-juventus",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73723449",
+  "history": "Fundada em 1897 em Turim, a Velha Senhora é o clube de maior sucesso do futebol italiano e manda seus jogos no Allianz Stadium."
+ },
+ {
+  "id": "ita-ac-milan",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73840905",
+  "history": "Fundado em 1899, o Milan passou por vários campos de Milão até se instalar em San Siro, e se tornou um dos grandes clubes da Europa."
+ },
+ {
+  "id": "ita-napoli",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73706712",
+  "history": "Fundado em 1926 pela fusão de dois clubes de Nápoles, veste azul-celeste e branco e joga no estádio que hoje leva o nome de Diego Maradona."
+ },
+ {
+  "id": "ita-como",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73646703",
+  "history": "Fundado em 1907 à beira do lago de Como, veste azul e joga no Giuseppe Sinigaglia desde 1928. Nos últimos anos ganhou donos muito ricos."
+ },
+ {
+  "id": "ita-lazio",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73820972",
+  "history": "Fundada em 1900, a Lazio é um clube poliesportivo de Roma. Passou quase toda a história na elite e foi campeã italiana em 1974 e 2000."
+ },
+ {
+  "id": "ita-bologna",
+  "foundedOn": "1909-10-03",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73283239",
+  "history": "Fundado em 1909, o Bologna está entre os clubes italianos mais bem-sucedidos da história, com um passado de muitas conquistas."
+ },
+ {
+  "id": "ita-udinese",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73364442",
+  "history": "Um dos clubes mais antigos da Itália, fundado em 1896, veste o preto e branco do brasão de Údine, de onde vêm os apelidos Bianconeri e Zebrette."
+ },
+ {
+  "id": "ita-torino",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73487125",
+  "history": "Fundado em 1906 em Turim, o Toro está entre os clubes históricos da Itália, com sete campeonatos e cinco Copas nacionais."
+ },
+ {
+  "id": "ita-genoa",
+  "foundedOn": "1893-09-07",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73014839",
+  "history": "Fundado em 1893, é o clube mais antigo em atividade no futebol italiano. Divide o estádio Luigi Ferraris com a Sampdoria, a rival do clássico da cidade."
+ },
+ {
+  "id": "ita-cagliari",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72970995",
+  "history": "Fundado em 1920, é o clube mais tradicional da Sardenha. Viveu o auge em 1970, campeão italiano com Luigi Riva como grande destaque."
+ },
+ {
+  "id": "ita-parma",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73093470",
+  "history": "Fundado em 1913, joga no Ennio Tardini e viveu nos anos 1990 o período mais brilhante de sua história."
+ },
+ {
+  "id": "ita-sassuolo",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73422373",
+  "history": "Fundado em 1920 na Emília-Romanha, veste verde e preto e manda os jogos em Reggio Emilia, fora da própria cidade."
+ },
+ {
+  "id": "ita-lecce",
+  "foundedOn": "1908-03-15",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73776275",
+  "history": "Fundado em 1908 como Sporting Club Lecce, na Apúlia, começou com futebol, atletismo e ciclismo, vestindo preto e branco."
+ },
+ {
+  "id": "ita-frosinone",
+  "foundedOn": "1906-03-05",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73639187",
+  "history": "Fundado em 1906 como Unione Sportiva Frusinate, começou de vermelho e azul e depois adotou o amarelo e azul. É um dos clubes mais antigos do Lácio."
+ },
+ {
+  "id": "ita-monza",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72994967",
+  "history": "Fundado em 1912, o clube da Lombardia veste vermelho e branco e passou grande parte da história nas divisões de baixo, batendo várias vezes à porta da elite."
+ },
+ {
+  "id": "ita-venezia",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73391514",
+  "history": "Fundado em 1907, chamou-se Serenissima nos anos 1930 e alcançou seu maior feito com a Copa da Itália de 1941, num time com Ezio Loik e Valentino Mazzola."
+ },
+ {
+  "id": "ger-bayern-munich",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73827830",
+  "history": "Fundado em 1900 por onze jogadores de futebol, o clube de Munique cresceu até se tornar o gigante do futebol alemão, com seções em vários esportes."
+ },
+ {
+  "id": "ger-bayer-leverkusen",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73783991",
+  "history": "Fundado em 1904 por funcionários da empresa Bayer, manda seus jogos na BayArena, em Leverkusen. Disputa a Bundesliga."
+ },
+ {
+  "id": "ger-borussia-dortmund",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73616399",
+  "history": "Fundado em 1909 por dezoito rapazes de Dortmund, veste preto e amarelo, que lhe renderam o apelido de Schwarzgelben."
+ },
+ {
+  "id": "ger-eintracht-frankfurt",
+  "foundedOn": "1899-03-08",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73750644",
+  "history": "Fundado em 1899, foi um dos fundadores da Bundesliga. Venceu o Campeonato Alemão, a Copa da Alemanha e a Liga Europa."
+ },
+ {
+  "id": "ger-rb-leipzig",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73640644",
+  "history": "Criado em 2009 por iniciativa da empresa austríaca Red Bull, que assumiu a licença de um clube pequeno, subiu rapidamente até a Bundesliga."
+ },
+ {
+  "id": "ger-sc-freiburg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73640623",
+  "history": "Fundado em 1904, o clube de Freiburg alternou por muito tempo entre a primeira e a segunda divisão, e a torcida chegou a cantar essa gangorra."
+ },
+ {
+  "id": "ger-vfb-stuttgart",
+  "foundedOn": "1893-09-09",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73604667",
+  "history": "Fundado em 1893, é um dos clubes tradicionais do sudoeste da Alemanha e joga no Neckarpark, em Stuttgart."
+ },
+ {
+  "id": "ger-tsg-hoffenheim",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73545927",
+  "history": "Clube de um distrito de Sinsheim, fez uma subida notável: estava na quinta divisão em 2000 e chegou à Bundesliga poucos anos depois."
+ },
+ {
+  "id": "ger-mainz-05",
+  "foundedOn": "1905-03-16",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73388640",
+  "history": "Fundado em 1905 em Mogúncia, quase nasceu como clube de carnaval. Além do futebol, mantém seções de handebol e tênis de mesa."
+ },
+ {
+  "id": "ger-fc-augsburg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73734027",
+  "history": "Fundado em 1907 na Baviera, acumulou títulos nas divisões inferiores antes de se firmar na Bundesliga."
+ },
+ {
+  "id": "ger-borussia-monchengladbach",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73541357",
+  "history": "Fundado em 1900, viveu uma era de ouro com cinco títulos da Bundesliga, além de três Copas da Alemanha e duas Copas da Uefa."
+ },
+ {
+  "id": "ger-union-berlin",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73598038",
+  "history": "Suas raízes vêm do Olympia Oberschöneweide, de 1906. O clube de Köpenick, no lado oriental durante a Guerra Fria, tem o nome atual desde 1966."
+ },
+ {
+  "id": "ger-werder-bremen",
+  "foundedOn": "1899-02-04",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73604515",
+  "history": "Fundado em 1899, foi um dos fundadores da Bundesliga. Ganhou quatro campeonatos, seis Copas da Alemanha e a Recopa Europeia."
+ },
+ {
+  "id": "ger-hamburger-sv",
+  "foundedOn": "1887-09-29",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73603526",
+  "history": "Fundado em 1887, é um dos clubes mais antigos e tradicionais da Alemanha, campeão europeu, e joga no Volksparkstadion."
+ },
+ {
+  "id": "ger-1-fc-koln",
+  "foundedOn": "1948-02-13",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73388638",
+  "history": "Nasceu em 1948 da fusão de dois clubes de Colônia. Foi três vezes campeão alemão, quatro vezes campeão da Copa e finalista da Copa da Uefa em 1986."
+ },
+ {
+  "id": "ger-schalke-04",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73794281",
+  "history": "Surgiu em 1904 no bairro de Schalke, em Gelsenkirchen, de onde vêm o nome e o número. Em 2026 foi campeão da segunda divisão e voltou à elite."
+ },
+ {
+  "id": "ger-sc-paderborn",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73232040",
+  "history": "Suas origens vêm de um clube de Neuhaus criado em 1907. Uma fusão em 1985 uniu forças da cidade, e o nome atual é usado desde 1997."
+ },
+ {
+  "id": "ger-sv-elversberg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73014716",
+  "history": "Clube do Sarre fundado em 1907 como Germania Elversberg, chegou em 2026 pela primeira vez à elite do futebol alemão."
+ },
+ {
+  "id": "fra-paris-saint-germain",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73807941",
+  "history": "Fundado em 1970 a partir de uma fusão, tornou-se o principal clube de Paris e joga no Parc des Princes."
+ },
+ {
+  "id": "fra-lille",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73554195",
+  "history": "Nasceu em 1944 da união entre SC Fives e Olympique Lillois. Desde 2012 joga no Stade Pierre-Mauroy. Já foi campeão francês."
+ },
+ {
+  "id": "fra-lyon",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73402791",
+  "history": "Surgiu em 1950 depois de um desentendimento entre o rúgbi e o futebol no Lyon Olympique. Veste azul, vermelho e branco."
+ },
+ {
+  "id": "fra-marseille",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73716921",
+  "history": "Fundado em 1899, o OM joga no Vélodrome desde 1937 e tem como lema Droit au But, direto ao gol. É um gigante francês."
+ },
+ {
+  "id": "fra-monaco",
+  "foundedOn": "1924-08-23",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73307823",
+  "history": "Fundado em 1924 pela fusão de clubes locais, representa o principado, disputa o campeonato francês e joga no Estádio Louis II."
+ },
+ {
+  "id": "fra-rennes",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73723229",
+  "history": "Fundado em 1901 por estudantes como clube poliesportivo, uniu-se depois a um rival da cidade. Veste vermelho e preto e joga no Roazhon Park."
+ },
+ {
+  "id": "fra-lens",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73787166",
+  "history": "Fundado em 1906, o clube do norte da França é conhecido como Sang et Or, sangue e ouro, pelas cores, e tem longa história na primeira divisão."
+ },
+ {
+  "id": "fra-strasbourg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73502136",
+  "history": "Clube da Alsácia, foi campeão francês em 1979 e venceu a Copa da França em 1951, 1966 e 2001. Voltou à elite em 2017."
+ },
+ {
+  "id": "fra-toulouse",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73122139",
+  "history": "Fundado em 1970, veste roxo e branco, joga no Stade de Toulouse e foi campeão da Copa da França em 2023."
+ },
+ {
+  "id": "fra-brest",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73875463",
+  "history": "Nasceu em 1950 da fusão de cinco clubes de Brest, na Bretanha. Em 2024 terminou em terceiro no Francês e garantiu vaga europeia."
+ },
+ {
+  "id": "fra-nice",
+  "foundedOn": "1904-07-09",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72650758",
+  "history": "Fundado em 1904, abriu o departamento de futebol em 1908. Foi quatro vezes campeão francês e três vezes campeão da Copa, de vermelho e preto."
+ },
+ {
+  "id": "fra-angers",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73575025",
+  "history": "Fundado em 1919 na região do Loire, veste preto e branco e foi campeão da segunda divisão francesa em 1969 e 1976."
+ },
+ {
+  "id": "fra-auxerre",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73485013",
+  "history": "Fundado em 1905, o AJA marcou época nos anos 1990, com o título francês de 1996, e tem no currículo quatro Copas da França."
+ },
+ {
+  "id": "fra-lorient",
+  "foundedOn": "1926-04-02",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73872951",
+  "history": "Fundado em 1926 a partir do La Marée Sportive, nome ligado ao mar e à pesca do porto bretão. Sua maior conquista é a Copa da França de 2002."
+ },
+ {
+  "id": "fra-le-havre",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73450555",
+  "history": "Suas raízes estão num clube de rúgbi do porto de Le Havre. É o decano do futebol francês e famoso por formar jogadores."
+ },
+ {
+  "id": "fra-paris-fc",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73723341",
+  "history": "Fundado em 1969, o clube do leste de Paris é chamado de Les Bleus, leva a Torre Eiffel no escudo e joga no Stade Jean-Bouin."
+ },
+ {
+  "id": "fra-le-mans",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72872732",
+  "history": "Nasceu em 1985 de uma fusão, como Le Mans Union Club 72, e adotou o nome atual em 2010. Voltou à primeira divisão em 2026."
+ },
+ {
+  "id": "fra-troyes",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73225819",
+  "history": "O ESTAC representa a cidade de Troyes, veste azul e branco, joga no Stade de l'Aube e integra o City Football Group."
+ }
+]
