@@ -81,7 +81,12 @@ export function runup(track: Track, m: Moment): { player: number; x: number; y: 
 /** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
 export function holder(track: Track, m: Moment): number {
   if (m.phase === PHASE.keeperHolds) return keeperNear(m);
-  if (m.phase === PHASE.restart) return nearest(m, 1.4);
+  if (m.phase === PHASE.restart) {
+    // O motor diz quem vai cobrar. Sem isso, o anel ia para quem fez a falta, só por estar ao lado da bola.
+    if (m.owner === null) return nearest(m, 1.4);
+    const p = m.owner >= 0 ? m.players[m.owner] : undefined;
+    return p?.on && Math.hypot(p.x - m.ball.x, p.y - m.ball.y) < 1.4 ? m.owner : -1;
+  }
   if (m.owner !== null) return m.owner >= 0 && m.players[m.owner]!.on ? m.owner : -1;
   const t = track.lastTouch(m.tick), p = t && m.players[t.player];
   if (!t || !p?.on || m.ball.z > 2.2) return -1;
