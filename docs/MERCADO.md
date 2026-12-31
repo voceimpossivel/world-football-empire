@@ -32,6 +32,7 @@ Regra em `reply` (`backend/src/app/world/market.ts`) e `answerOffer` (`market-ru
 - **Contrapropostas.** O vendedor faz até três. A primeira pede o preço dele; a segunda cede até 6%; a terceira, a última palavra, até mais 4%. A paciência acaba antes se a pessoa não sobe a oferta ou fica longe do pedido (menos de 70% dele na primeira insistência, 80% na segunda).
 - **Preço pedido.** Titular e destaque custam mais, reserva menos; contrato longo encarece e último ano barateia; quem não quer renovar sai mais 10% barato; clube em acordo de dívida vende por menos.
 - **Porta fechada.** Oferta abaixo da metade do valor de referência, e da metade do que o vendedor pede, é recusada e o clube não ouve o comprador por 30 dias, por nenhum atleta.
+- **Prazo de verdade entre pessoas.** Proposta, contraproposta, pedido de empréstimo e porta fechada não vencem antes de 24 horas de relógio (vale o que for mais tarde entre isso e o prazo do mundo). O fim da janela continua encerrando a conversa para todos. O número está em `PERSON_HOLD`.
 - **A porta vale para qualquer pedido.** Proposta, empréstimo (pedir, pegar, pedido pendente) e pré-contrato do clube barrado.
 - **Antes de acabar, a tela avisa.** Na conversa com o clube do computador, o cartão e a contraproposta dizem o valor abaixo do qual ele pode encerrar.
 - **Compra na hora pede confirmação.** Toda proposta e contraproposta de compra passa por "Confirmar compra por X", com o salário.

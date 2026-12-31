@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { PERSON_HOLD } from '../src/modules/transfers/contract.ts';
 import assert from 'node:assert/strict';
 import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
@@ -208,12 +209,25 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   const wanted = (await market())['askable'][0].player.id, offer = (feeCents: string) => proposeTransfer(db, them, theirs, { playerId: wanted, feeCents, wageCentsMonth: '100000', seasons: 2, category: 'men_first' });
   const floor = await offer('1').then(() => '', (e: { fields: string[] }) => e.fields.find((f) => f.startsWith('minimum:'))!.slice(8));
   const sent = await offer(floor);
+  // Outra proposta entre os dois fica sem resposta, para vencer.
+  const kept2 = (await market())['askable'][1].player.id, pend = (feeCents: string) => proposeTransfer(db, them, theirs, { playerId: kept2, feeCents, wageCentsMonth: '100000', seasons: 2, category: 'men_first' });
+  const unanswered = await pend(await pend('1').then(() => '', (e: { fields: string[] }) => e.fields.find((f) => f.startsWith('minimum:'))!.slice(8)));
+  assert.ok(unanswered.holdUntil && Date.parse(unanswered.holdUntil) - Date.now() > 23 * 3_600_000);
+  const state = async () => (await db.query('SELECT state FROM transfers.negotiation WHERE id = $1', [unanswered.id])).rows[0].state as string;
   await answerTransfer(db, me, mine, sent.id, { version: sent.version, action: 'reject', block: true });
   const blocked = code('offers_blocked', 'until:2027-02-09');
   await assert.rejects(ask(db, them, theirs, (await market())['askable'][0].player.id, body), blocked);
   await assert.rejects(borrow(db, them, theirs, wanted, { ownerClubId: mine, theyPayCents: '0' }), blocked);
   assert.deepEqual((await page())['requests'], [], 'o pedido que esperava some da fila do dono');
+  // O mundo passou do prazo em segundos: entre pessoas nada vence antes de um dia de relógio.
   await runTo(db, u, '2027-01-20');
+  const early = await market(), kept = early['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
+  assert.deepEqual([kept.declined, kept.answerUntil >= early['currentDay'], typeof kept.holdUntil, await state()], [false, true, 'string', 'open']);
+  // Passado o relógio, vale o dia do mundo.
+  PERSON_HOLD.hours = 0;
+  t.after(() => { PERSON_HOLD.hours = 24; });
+  await runTo(db, u, '2027-01-21');
+  assert.equal(await state(), 'expired');
   const late = await market(), gone = late['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
   assert.deepEqual([gone.requestId, gone.declined, gone.answerUntil < late['currentDay']], [sentC.requestId, false, true]);
   await runTo(db, u, '2027-03-01');

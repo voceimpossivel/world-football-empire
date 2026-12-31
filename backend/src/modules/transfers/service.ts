@@ -10,6 +10,8 @@ export interface Terms { feeCents: bigint; wageCentsMonth: bigint; /** Fim, excl
 export interface Negotiation extends Terms {
   id: string; universeId: string; playerId: string; sellerClubId: string; buyerClubId: string;
   windowCode: string; openedOn: string; expiresOn: string; toCategory: string;
+  /** Hora do último passo de uma pessoa, quando há uma de cada lado. */
+  personAt?: Date | string | null;
   state: 'open' | 'completed' | 'rejected' | 'withdrawn' | 'expired' | 'cancelled';
   awaiting: 'buyer' | 'seller' | null; version: number; closedOn: string | null; closeReason: string | null;
 }

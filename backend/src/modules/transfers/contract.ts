@@ -8,3 +8,4 @@ export { arrivedAt, askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsB
 export { approachesOf, preContractsFor, recordApproach, recordPreContract, type Approach, type ApproachReason, type PreContract } from './ending.ts';
 export { listedOf, recordListing } from './listing.ts';
 export { closeDoor, closedDoors, doorsOf } from './door.ts';
+export { holdOf, PERSON_HOLD } from './hold.ts';

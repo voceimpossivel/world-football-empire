@@ -308,6 +308,12 @@
                 }
               ]
             },
+            "holdUntil": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "athlete": {
               "anyOf": [
                 {
@@ -469,6 +475,7 @@
             "closeReason",
             "blockedUntil",
             "keepTalkingFeeCents",
+            "holdUntil",
             "athlete",
             "history"
           ],
