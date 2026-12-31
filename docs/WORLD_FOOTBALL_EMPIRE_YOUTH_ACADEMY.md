@@ -190,3 +190,10 @@ Clube que só tem o profissional (no mundo real do jogo, as Séries C e D e quem
 ## Quem empresta a uma pessoa
 
 Qualquer clube da IA do país, maior ou menor. Entram os garotos que sobram (até 22 anos, os 4 melhores) e, à parte, até 2 reservas de 23 a 31 anos. O clube menor que o do dono só leva quem seria titular; o maior leva também quem entraria no rodízio. O dono ainda prefere um clube bem maior que o da pessoa, se ele escalaria o atleta. Medido no mundo real no dia inicial, antes e depois: Flamengo 0 e 16 nomes, Palmeiras 0 e 15, Vitória 0 e 53, Figueirense (C) 6 e 13, CSA (D) 10 e 47. A tela mostra até 40.
+
+## Quem assume um clube sem base
+
+Na hora de assumir (e, para quem já tinha assumido, no primeiro dia que passar) o clube ganha um sub-20 com 18 garotos inventados de 16 a 19 anos, do país e no nível do clube. Paga um quarto da despesa usual da base mais os salários. A peneira é só a local, e quem chega dela entra no sub-20. Clubes da IA continuam sem. O sub-20 novo só entra em copa ou liga na temporada seguinte, onde o país já tem competição de base; fora do Brasil, evolui só por treino.
+
+Medido no mundo real com o motor de teste, com o Trem (Série D) assumido e sem nenhuma decisão, 2027 e 2028: despesa da base 442 mil, folha do sub-20 perto de 150 mil por ano, receita 15,3 milhões no período (a base fica perto de 5%). O caixa foi de 2,57 milhões em julho de 2027 a 0,86 milhão em janeiro de 2029; a folha toda somou 12,7 milhões. No fim do segundo ano o sub-20 tinha 17.
+

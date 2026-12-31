@@ -86,14 +86,15 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
      WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
-     UNION ALL SELECT t.club_id, CASE WHEN y.id IS NOT NULL AND extract(year FROM n.signed_on) - left(n.draft->>'birthDate', 4)::int <= 15 THEN 'men_u15' ELSE 'men_u17' END, (-sum(n.wage_cents_month))::text
+     UNION ALL SELECT t.club_id, CASE WHEN y.id IS NOT NULL AND extract(year FROM n.signed_on) - left(n.draft->>'birthDate', 4)::int <= 15 THEN 'men_u15'
+       WHEN NOT EXISTS (SELECT 1 FROM clubs.team z WHERE z.club_id = t.club_id AND z.category = 'men_u17') THEN 'men_u20' ELSE 'men_u17' END, (-sum(n.wage_cents_month))::text
        FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id LEFT JOIN clubs.team y ON y.club_id = t.club_id AND y.category = 'men_u15' WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;
     budgets.set(k, Math.max(0, (budgets.get(k) ?? 0) + Number(t.cents)));
   }
 
-  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teams = (await tx.query<{ id: string; club_id: string; category: Category }>('SELECT id, club_id, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND closed_on IS NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const teamOf = new Map(teams.map((t) => [t.id, t]));
   const clubRows = (await tx.query<{ id: string; name: string; control: 'human' | 'ai'; reputation: number; profile: Profile; country: string; confederation: string | null }>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation FROM clubs.club c JOIN world.country k ON k.id = c.country_id
@@ -283,7 +284,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
          WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL
            AND x.season = (SELECT max(e.season) FROM competitions.edition e JOIN competitions.competition d ON d.id = e.competition_id WHERE d.universe_id = $1 AND d.country_id = $2 AND d.category = 'men_first' AND d.tier IS NOT NULL AND e.season <= $3) GROUP BY 1)
        SELECT y.id team FROM clubs.team y JOIN clubs.club k ON k.id = y.club_id LEFT JOIN pro ON pro.club_id = k.id
-       WHERE k.universe_id = $1 AND k.country_id = $2 AND y.category = $4 AND EXISTS (SELECT 1 FROM pro) ORDER BY pro.tier NULLS LAST, pro.seed, k.reputation DESC, k.name`, [universeId, g.country, nextSeason, base])).rows.map((r) => r.team);
+       WHERE k.universe_id = $1 AND k.country_id = $2 AND y.category = $4 AND y.closed_on IS NULL AND EXISTS (SELECT 1 FROM pro) ORDER BY pro.tier NULLS LAST, pro.seed, k.reputation DESC, k.name`, [universeId, g.country, nextSeason, base])).rows.map((r) => r.team);
     if (youth.length) {
       const leagues = (await tx.query<{ tier: number; n: number }>(
         `SELECT c.tier, x.entrants n FROM competitions.edition x JOIN competitions.competition c ON c.id = x.competition_id
