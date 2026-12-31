@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
-import { decisions } from '../src/app/world/aside.ts';
+import { ASIDE_AFTER, decisions, partOf } from '../src/app/world/aside.ts';
 import { advanceDay, closeDay, openDay, playDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
+import { dayTrouble, paceFailed, setPace } from '../src/modules/world/contract.ts';
 import { recordOffer } from '../src/modules/contracts/contract.ts';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { start } from './api-support.ts';
@@ -82,4 +83,24 @@ test('dia travado: falha em jogos ou no caixa não é engolida, mesmo depois de 
   await b.db.query('CREATE TRIGGER boom BEFORE INSERT ON finance.transaction FOR EACH ROW EXECUTE FUNCTION public.boom()');
   await assert.rejects(closeDay(b.db, clock, { aside: true }), /caixa quebrado/);
   await stays(b, clock.day);
+});
+
+test('dia travado: quando o dia para, o anfitrião vê em palavras o que travou', async (t) => {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, config, 11);
+  await inTx(db, (tx) => setPace(tx, u, { daySeconds: 3600, lineupSeconds: 0, kickoffSeconds: [60], speed: 8 }));
+  // Notícias: parte que não se pula.
+  await db.query(`CREATE FUNCTION public.boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'imprensa quebrada'; END $$`);
+  await db.query('CREATE TRIGGER boom BEFORE INSERT ON press.news FOR EACH ROW EXECUTE FUNCTION public.boom()');
+  // Anda até o primeiro dia que tem notícia: é nele que o fechamento para.
+  let clock = await openDay(db, u), error: unknown = null;
+  for (let n = 0; n < 60 && !error; n++) {
+    await playDay(db, clock);
+    error = await closeDay(db, clock, { aside: true }).then(() => null, (e: unknown) => e);
+    if (!error) clock = await openDay(db, u);
+  }
+  assert.ok(error, 'nenhum dia com notícia');
+  assert.equal(partOf(error), 'news');
+  assert.deepEqual(await dayTrouble(db, u, clock.day, ASIDE_AFTER), { trouble: null, stalledOn: null });
+  for (let i = 0; i < ASIDE_AFTER; i++) await paceFailed(db, u, (error as Error).message, partOf(error));
+  assert.deepEqual(await dayTrouble(db, u, clock.day, ASIDE_AFTER), { trouble: 'stalled', stalledOn: 'news' });
 });

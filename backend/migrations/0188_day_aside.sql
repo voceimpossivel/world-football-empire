@@ -1,5 +1,5 @@
 -- O último dia em que o mundo fechou deixando uma decisão da inteligência artificial de lado, para o anfitrião saber.
-ALTER TABLE world.pace ADD COLUMN aside_day date;
+ALTER TABLE world.pace ADD COLUMN aside_day date, ADD COLUMN failed_part text CHECK (failed_part IN ('games', 'money', 'unrest', 'loans', 'news'));
 
 -- A decisão de quem foi procurado só pode ser adiada: quando ela falha, o dia fecha e ele decide no dia seguinte. Nada mais muda.
 CREATE FUNCTION transfers.approach_only_waits() RETURNS trigger LANGUAGE plpgsql AS $$

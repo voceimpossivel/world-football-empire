@@ -64,6 +64,24 @@
           }
         ]
       },
+      "stalledOn": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "games",
+              "money",
+              "unrest",
+              "loans",
+              "news",
+              "other"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "maxMembers": {
         "type": "integer",
         "minimum": 0,
@@ -648,6 +666,7 @@
       "currentDay",
       "host",
       "trouble",
+      "stalledOn",
       "maxMembers",
       "dayMinutes",
       "paused",

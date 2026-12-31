@@ -94,7 +94,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
     // Só quem criou o mundo vê que o fechamento do dia está com problema.
-    trouble: w.hostUserId === userId ? await dayTrouble(tx, w.universeId, u.currentDay, ASIDE_AFTER) : null,
+    ...(w.hostUserId === userId ? await dayTrouble(tx, w.universeId, u.currentDay, ASIDE_AFTER) : { trouble: null, stalledOn: null }),
     // No mundo de hora marcada o dia fica aberto o tempo todo: não é fechamento.
     closing: pace?.byHand ? await closingDay(tx, w.universeId, u.currentDay, mine?.club) : null,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.

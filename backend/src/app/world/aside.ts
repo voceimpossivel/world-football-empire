@@ -45,3 +45,18 @@ export function decisions(tx: Tx, u: { id: string; day: string }, o: { aside?: b
     }
   };
 }
+
+/** As partes do dia que nunca são puladas. O nome vai junto com a falha, para o aviso dizer em palavras o que travou. */
+export type DayPart = 'games' | 'money' | 'unrest' | 'loans' | 'news';
+export const partOf = (e: unknown): DayPart | null => (e as { dayPart?: DayPart } | null)?.dayPart ?? null;
+
+export async function part(tx: Tx, name: DayPart, o: { aside?: boolean | undefined }, work: () => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+    // Depois de falhas seguidas, o que o banco só recusaria no commit é cobrado aqui, para se saber de quem é.
+    if (o.aside) { await tx.query('SET CONSTRAINTS ALL IMMEDIATE'); await tx.query('SET CONSTRAINTS ALL DEFERRED'); }
+  } catch (e) {
+    if (e && typeof e === 'object') (e as { dayPart?: DayPart }).dayPart ??= name;
+    throw e;
+  }
+}
