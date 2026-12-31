@@ -2716,7 +2716,7 @@ export const ptBR = {
   'time.seeWorld': 'Ver o mundo',
   'time.you': 'Você',
   'time.ready': 'pronto',
-  'time.missing': 'falta avançar',
+  'time.missing': 'não pediu o próximo dia',
   'worlds.going': "Avançando até {day}…",
   'worlds.playing': 'Dia de jogo em andamento.',
   'worlds.waitingFor': "Você está pronto. Falta: {names}.",
@@ -2871,9 +2871,9 @@ export const ptBR = {
   'training.preset.light': 'Leve ({n})',
   'training.preset.normal': 'Normal ({n})',
   'training.preset.hard': 'Forte ({n})',
-  'training.band.light': 'Semana leve: evolui menos, chega mais descansado ao jogo e se machuca menos no treino.',
-  'training.band.normal': 'Semana normal: evolução, descanso e risco de lesão em equilíbrio.',
-  'training.band.hard': 'Semana forte: evolui mais, mas cansa e aumenta o risco de lesão no treino.',
+  'training.band.light': 'Leve, medido em 30: menos lesões (31 por ano no elenco, contra 38 no normal) e condição 1,4 ponto melhor, mas rende menos em jogo (1,28 ponto por partida, contra 1,34).',
+  'training.band.normal': 'Normal, medido em 50: cerca de 38 lesões por ano no elenco e 1,34 ponto por partida.',
+  'training.band.hard': 'Forte, medido em 80: rende mais em jogo (1,41 ponto por partida, contra 1,34 no normal), mas machuca mais (49 lesões por ano, contra 38) e deixa a condição 3,2 pontos pior.',
   'training.currentHint': 'Esta semana já está definida.',
   'training.toDaily': 'Para mudar o treino de amanhã, abra o Dia a dia.',
   'training.rested': 'Os {n} atletas estão descansados (85% ou mais).',
@@ -2973,6 +2973,7 @@ export const ptBR = {
   'daily.restingNow': 'Em descanso ({n}), sem treinar e caindo de rendimento com o tempo: {names}.',
   'daily.back': 'Devolver ao treino ({n})',
   'daily.backDone': 'De volta ao treino: {n}.',
+  'training.measured': 'Números de testes do jogo com um time; no seu, variam.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

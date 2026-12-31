@@ -74,7 +74,7 @@ export function Who({ w }: { w: World }) {
   const others = w.members.filter((m) => !m.you);
   return (
     <details className="who" open={others.length <= 4}>
-      <summary>{t('time.people', { on: w.members.filter((m) => m.status !== 'offline').length, all: w.members.length })}</summary>
+      <summary>{t('time.people', { on: w.members.filter((m) => m.you || m.status !== 'offline').length, all: w.members.length })}</summary>
       <ul>{others.map((m) => (
         <li key={m.userId}>
           <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong></span>
