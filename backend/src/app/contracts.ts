@@ -139,12 +139,18 @@ function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: M
 /** O menor salário que cobre a proposta de fora. */
 const toKeep = (rival: number): number => Math.ceil(rival * PRE_CONTRACT.match / 1000) * 1000;
 
+/** A partir de que idade ele é veterano na renovação (goleiro dura mais), e quantas temporadas além da atual aceita. */
+const VETERAN = { age: 32, keeper: 35, seasons: 1 } as const;
+
 /** O que ele responde a uma renovação de `seasons` temporadas (contando a atual) por `wage`. Só conta: não grava nem gasta proposta. */
 function renewalAnswer(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: MarketPlayer, deal: { until: string }, mood: Will, morale: number, usual: number, wage: number, seasons: number): DealAnswer {
   // Proposta de fora se cobre com dinheiro; o resto da recusa, não.
   if (mood.will === 'refuses' && !(mood.reason === 'outside_offer' && wage >= toKeep(mood.rival))) return { ok: false, reason: mood.reason!, asks: null };
-  const base = Math.max(Math.max(usual, (usual + p.wage) / 2) * (1 - DEALS.morale * morale), mood.rival);
-  return answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), (p.age < 18 ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1);
+  // Veterano em queda pede contrato curto e não pede aumento: só uma proposta de fora sobe o preço dele.
+  const veteran = p.seasonAge >= (p.position === 'GK' ? VETERAN.keeper : VETERAN.age), fair = Math.max(usual, (usual + p.wage) / 2);
+  const base = Math.max((veteran ? Math.min(fair, p.wage) : fair) * (1 - DEALS.morale * morale), mood.rival);
+  const longest = veteran ? VETERAN.seasons : (p.age < 18 ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1;
+  return answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), longest);
 }
 
 /**

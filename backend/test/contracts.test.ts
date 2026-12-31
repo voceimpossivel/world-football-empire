@@ -289,6 +289,18 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   assert.deepEqual(x.logged, []);
 });
 
+test('veterano em queda pede uma temporada e não pede aumento', async (t) => {
+  const x = await setup(t), { db } = x;
+  const d = (await x.deals()).find((y) => y.renewal && y.category === 'men_first' && y.player.position !== 'GK' && y.endsThisSeason && y.player.age < 32)!;
+  await db.query(`UPDATE players.player SET birth_date = '1993-03-01' WHERE id = $1`, [d.player.id]);
+  const old = (await x.deals()).find((y) => y.player.id === d.player.id)!;
+  assert.equal(old.player.age, 33);
+  assert.ok(old.renewal, JSON.stringify(old));
+  assert.equal(old.renewal!.seasons, 2);
+  // A moral pode mexer até 7,5% para cima; fora isso, ele não passa do que ganha.
+  assert.ok(Number(old.renewal!.wageCentsMonth) <= Number(old.wageCentsMonth) * 1.08, `${old.wageCentsMonth} ${old.renewal!.wageCentsMonth}`);
+});
+
 test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-los é aceito', async (t) => {
   const x = await setup(t), { db, mine, me } = x, list = await x.deals();
   assert.equal(await one(db, 'SELECT count(*)::int FROM contracts.offer'), 0);
