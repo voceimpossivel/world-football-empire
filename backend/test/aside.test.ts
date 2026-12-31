@@ -59,3 +59,27 @@ test('dia travado: o que o banco só recusaria no commit é desfeito junto com a
   assert.equal((await db.query('SELECT 1 FROM contracts.offer WHERE universe_id = $1', [u])).rowCount, 0);
   assert.equal((await db.query(`SELECT 1 FROM platform.audit WHERE action = 'world.decision_skipped'`)).rowCount, 1);
 });
+
+test('dia travado: falha em jogos ou no caixa não é engolida, mesmo depois de várias tentativas', async (t) => {
+  const world = async () => { const { db } = await start(t), { universeId: u } = await foundUniverse(db, config, 11); return { db, u }; };
+  const stays = async ({ db, u }: { db: Db; u: string }, day: string) => {
+    assert.equal((await db.query('SELECT current_day::text d FROM world.universe WHERE id = $1', [u])).rows[0].d, day);
+    assert.equal((await db.query(`SELECT 1 FROM platform.audit WHERE action = 'world.decision_skipped'`)).rowCount, 0);
+  };
+  // Jogos sem placar: o dia tem de continuar parado.
+  const a = await world(), { db, u } = a;
+  const match = (await db.query<{ d: string }>(`SELECT min(world_day)::text d FROM calendar.fixture WHERE universe_id = $1 AND world_day > (SELECT current_day FROM world.universe WHERE id = $1)`, [u])).rows[0]!.d;
+  await walkTo(db, u, match);
+  const games = await openDay(db, u);
+  await assert.rejects(closeDay(db, games, { aside: true }));
+  await stays(a, match);
+  // Caixa: o lançamento do fechamento do mês falha no banco.
+  const b = await world();
+  await walkTo(b.db, b.u, '2027-05-31'); // fim de mês e segunda-feira: fecha as contas e há decisões da IA
+  const clock = await openDay(b.db, b.u);
+  await playDay(b.db, clock);
+  await b.db.query(`CREATE FUNCTION public.boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'caixa quebrado'; END $$`);
+  await b.db.query('CREATE TRIGGER boom BEFORE INSERT ON finance.transaction FOR EACH ROW EXECUTE FUNCTION public.boom()');
+  await assert.rejects(closeDay(b.db, clock, { aside: true }), /caixa quebrado/);
+  await stays(b, clock.day);
+});
