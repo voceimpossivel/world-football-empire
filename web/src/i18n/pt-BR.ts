@@ -1358,6 +1358,7 @@ export const ptBR = {
   'contracts.limit': 'Teto para novos salários',
   'contracts.limitHint': 'Acima do teto, só é aceito o que não aumenta a folha.',
   'contracts.debt': 'O acordo de recuperação não deixa contratar.',
+  'contracts.actionsOf': 'Ações de {name}',
   'contracts.title': 'Contratos do clube',
   'contracts.tomorrow': 'Tudo o que se decide hoje vale a partir de amanhã. No dia 31 de dezembro nada é aceito.',
   'contracts.ending': 'Só os que acabam nesta temporada',

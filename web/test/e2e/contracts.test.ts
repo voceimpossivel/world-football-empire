@@ -66,6 +66,14 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   await page.getByRole('row', { name: /Renovaria/ }).first().waitFor();
   const looks = await audit(page, 'contratos');
   await page.setViewportSize({ width: 320, height: 800 });
+  // No celular as ações ficam recolhidas, e cada atleta abre as suas.
+  await page.getByLabel('Equipe', { exact: true }).selectOption({ label: 'Principal masculino' });
+  const more = page.getByRole('button', { name: `Ações de ${first.name}`, exact: true }), lend = page.getByRole('button', { name: `Mudar de equipe: ${first.name}`, exact: true });
+  await more.waitFor();
+  assert.equal(await lend.isVisible(), false, 'recolhidas até pedir');
+  await more.click();
+  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  await lend.waitFor();
   assert.deepEqual([...looks, ...await audit(page, 'contratos 320')], []);
 
   // O diretor financeiro vê tudo e não muda nada.

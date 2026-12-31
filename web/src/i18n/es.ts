@@ -1359,6 +1359,7 @@ export const es: Messages = {
   'contracts.limit': 'Tope para nuevos salarios',
   'contracts.limitHint': 'Por encima del tope solo se acepta lo que no aumenta los salarios.',
   'contracts.debt': 'El acuerdo de recuperación no permite fichar.',
+  'contracts.actionsOf': 'Acciones de {name}',
   'contracts.title': 'Contratos del club',
   'contracts.tomorrow': 'Lo que se decide hoy vale desde mañana. El 31 de diciembre no se acepta nada.',
   'contracts.ending': 'Solo los que acaban esta temporada',
