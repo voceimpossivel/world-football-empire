@@ -9,11 +9,12 @@
 namespace wfe {
 
 constexpr double kBackSeen = 1.0, kBackError = 1.0;  // finalizar de costas: quanto tira do valor e soma ao erro
-constexpr double kMarked = 0.5;  // parte do valor que o marcador colado tira
+constexpr double kMarked = 0.8;  // parte do valor que o marcador colado tira
 constexpr double kShort = 0.8;  // com rival perto o toque encurta
 constexpr double kPushOn = 1.0, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
-constexpr double kDare = 0.021;  // em gols: driblar com risco só compensa quando leva a algum lugar
+constexpr double kDare = 0.025;  // em gols: driblar com risco só compensa quando leva a algum lugar
 constexpr double kThrough = 0.003;  // em gols: passe para trás com a bola à frente do corpo pede um toque para arrumá-la antes
+constexpr double kLob = 0.008, kLobFar = 32.0;  // em gols: levantar uma bola curta é difícil para quem passa e para quem domina
 constexpr double kNextTouch = 0.7;  // s
 constexpr double kLinger = 0.015;  // em gols, por toque de condução na própria área
 constexpr double kCarryCost = -0.0065, kTurnCost = 0.008;  // em gols: com espaço, ficar com a bola vale um pouco mais que passar por passar
@@ -213,7 +214,7 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
     if (j == i || !m.active || (kind == Restart::Penalty && restart)) continue;
     if (j == 0 && at.x > 0) continue;
     const Vec3 mp = own(t, m.pos), mv = own(t, m.vel);
-    if (canOffside && mp.x > at.x && mp.x > line + 3.5 + 2.6 * rng_.gauss() * (1.3 - p.composure)) {
+    if (canOffside && mp.x > at.x && mp.x > line + 1.6 + 2.6 * rng_.gauss() * (1.3 - p.composure)) {
       if (watch_) watch_->back().offside.push_back(m.roster);
       continue;
     }
@@ -256,7 +257,8 @@ Match::Option Match::bestOption(int t, int i, double difficulty, bool restart, R
         const double received = gain > 0.12 ? 0.6 * gain : 0.9 * gain;
         // No escanteio, a bola disputada na área ainda sobra para alguém; o toque curto não.
         const double scramble = kind == Restart::Corner && restart && to.x > halfL() - 13.0 && std::fabs(to.y) < 10.0 ? kScramble : 0.0;
-        offer({Option::Loft, ok * received + (1 - ok) * loss + scramble - turnFirst, abs, 0, j, ok, received + scramble - turnFirst, loss + scramble - turnFirst});
+        const double lob = restart || to.x > halfL() - 17.0 ? 0.0 : kLob * clamp((kLobFar - dist) / 10.0, 0, 1);
+        offer({Option::Loft, ok * received + (1 - ok) * loss + scramble - turnFirst - lob, abs, 0, j, ok, received + scramble - turnFirst - lob, loss + scramble - turnFirst - lob});
       }
     }
   }

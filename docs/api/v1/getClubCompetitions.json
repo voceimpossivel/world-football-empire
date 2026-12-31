@@ -1,0 +1,316 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/competitions",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "season": {
+        "type": "string",
+        "pattern": "^[0-9]{4}$"
+      }
+    },
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "seasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "competitions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "teamId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "category": {
+              "type": "string"
+            },
+            "edition": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "season": {
+                  "type": "string"
+                },
+                "seasonStartsYear": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "scheduled",
+                    "running",
+                    "finished"
+                  ]
+                },
+                "championTeamId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "competition": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "league",
+                        "cup",
+                        "staged"
+                      ]
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "tier": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "format",
+                    "category",
+                    "tier"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "season",
+                "seasonStartsYear",
+                "state",
+                "championTeamId",
+                "competition"
+              ],
+              "additionalProperties": false
+            },
+            "champion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "teamId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "clubId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,17}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "type": "object",
+                      "properties": {
+                        "main": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        },
+                        "second": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "second"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "teamId",
+                    "clubId",
+                    "name",
+                    "shortName",
+                    "colours"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "matchesWithoutScore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "league": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "played": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "position",
+                    "played",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cup": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "round": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "rounds": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "alive",
+                        "eliminated",
+                        "champion"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "round",
+                    "rounds",
+                    "stage",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "teamId",
+            "category",
+            "edition",
+            "champion",
+            "matchesWithoutScore",
+            "league",
+            "cup"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "seasons",
+      "competitions"
+    ],
+    "additionalProperties": false
+  }
+}
