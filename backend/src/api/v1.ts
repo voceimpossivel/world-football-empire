@@ -777,7 +777,7 @@ export const ClubContracts = z.strictObject({
     /** O menor salário mensal que ele assinaria hoje numa renovação, e por quantas temporadas (contando a atual). Nulo: não renova. Não gasta proposta. */
     renewal: z.strictObject({ wageCentsMonth: cents, seasons: z.int().min(2) }).nullable(),
     will: z.enum(['stays', 'hesitant', 'refuses', 'gone']).nullable(), willReason: z.enum(['ambition', 'unhappy', 'outside_offer']).nullable(),
-    suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), listed: z.boolean(), starter: z.boolean(), gripes: z.array(z.enum(['bigger', 'bench', 'results', 'wage', 'unhappy'])), listedOn: day.nullable(), keepWageCentsMonth: cents.nullable(), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
+    suitors: z.array(z.strictObject({ clubId: id, name: z.string(), decidesOn: day })), listed: z.boolean(), starter: z.boolean(), gripes: z.array(z.enum(['bigger', 'bench', 'results', 'wage', 'unhappy', 'continental'])), listedOn: day.nullable(), keepWageCentsMonth: cents.nullable(), nextClub: z.strictObject({ clubId: id, name: z.string() }).nullable(),
     // Dono do atleta, se ele está aqui emprestado: quem o recebe não renova, dispensa, muda de equipe nem empresta.
     loanedFrom: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(),
   })),

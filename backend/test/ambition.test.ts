@@ -42,7 +42,7 @@ test('renovação: quem ficou grande demais recusa, a paciência varia de um par
 });
 
 test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o garoto não', () => {
-  const base: LastYearFacts = { seasonAge: 26, level: 70, reputation: merit(70), rank: 8, share: .8, wageRatio: 1, morale: 0, behind: 0, calm: .5 };
+  const base: LastYearFacts = { seasonAge: 26, level: 70, reputation: merit(70), rank: 8, share: .8, wageRatio: 1, morale: 0, behind: 0, calm: .5, campaign: { title: false, falling: false, continental: false } };
   // Clube do tamanho dele, jogando e bem pago: nada pesa o bastante.
   assert.equal(lastYear(base, true).state, 'calm');
   // Encostado: o titular cobra com menos da metade dos minutos, o reserva só quando quase não entra.
@@ -55,6 +55,12 @@ test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o
   // Antes de julho só recusa quem acumulou muita queixa.
   assert.equal(lastYear({ ...sits, wageRatio: .5 }, false).state, 'calm');
   assert.equal(lastYear({ ...sits, wageRatio: .5, morale: -.5, rank: LAST_YEAR.star }, false).state, 'leaves');
+  // A campanha pesa no titular: título e continente seguram, a queda empurra, e a estrela sem continente cobra.
+  const flat = { ...base, share: .2, campaign: { title: false, falling: false, continental: false } };
+  assert.equal(lastYear(flat, true).state, 'leaves');
+  assert.equal(lastYear({ ...flat, campaign: { ...flat.campaign, title: true } }, true).state, 'calm');
+  assert.deepEqual(lastYear({ ...base, level: 60, reputation: 75, campaign: { title: false, falling: true, continental: false } }, true).gripes, ['results']);
+  assert.deepEqual(lastYear({ ...base, rank: 1, campaign: { title: false, falling: false, continental: false } }, true).gripes, ['bigger', 'continental']);
   // Fora da idade, ou sem queixa nenhuma.
   assert.equal(lastYear({ ...sits, seasonAge: 19 }, true).state, 'calm');
   assert.equal(lastYear({ ...base, reputation: 99, rank: 1, calm: 0 }, true).state, 'calm');
