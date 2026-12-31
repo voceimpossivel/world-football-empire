@@ -2113,6 +2113,7 @@ export const es: Messages = {
   'gripe.results': 'el equipo está por debajo de lo esperado',
   'gripe.wage': 'gana menos de lo que vale',
   'gripe.unhappy': 'está descontento',
+  'gripe.continental': 'quiere jugar competición continental',
   'dash.more': '{n} más',
   'dash.endingSee': 'Ver contratos',
   'day.title': 'Desde ayer en la plantilla',

@@ -193,7 +193,7 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   const x = await setup(t), { db, mine, theirs, me, u } = x;
   // Gente sem clube de verdade só existe depois de uma virada.
   await walkTo(db, u, '2027-12-29');
-  const list = await x.deals(), ending = list.filter((d) => d.endsThisSeason && d.category === 'men_first'), saved = ending.find((d) => d.player.age < 31)!;
+  const list = await x.deals(), ending = list.filter((d) => d.endsThisSeason && d.category === 'men_first'), saved = ending.find((d) => d.player.age < 31 && d.will !== 'refuses')!;
   assert.ok(ending.length > 2 && saved, `${ending.length} contratos vencem`);
   const no = await renewContract(db, me, mine, saved.player.id, { contractId: saved.contractId, wageCentsMonth: '100000', seasons: 4 });
   assert.equal((await renewContract(db, me, mine, saved.player.id, { contractId: saved.contractId, ...no.asks! })).outcome, 'accepted');
