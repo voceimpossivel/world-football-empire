@@ -1812,6 +1812,7 @@ export const ptBR = {
   'stadium.work.sizeLabel': 'Tamanho da ampliação',
   'stadium.work.shortPays': 'se paga em {n} temporadas',
   'stadium.work.shortNever': 'não se paga',
+  'stadium.work.shortFloods': 'menos jogos alagados',
   'stadium.work.tooDear': 'não cabe no caixa',
   'stadium.work.gain': 'Ganho estimado: cerca de {game} por jogo em casa, {value} por temporada ({n} jogos), já com a manutenção nova.',
   'stadium.work.payback': 'Se paga em cerca de {n} temporadas.',

@@ -1813,6 +1813,7 @@ export const es: Messages = {
   'stadium.work.sizeLabel': 'Tamaño de la ampliación',
   'stadium.work.shortPays': 'se paga en {n} temporadas',
   'stadium.work.shortNever': 'no se paga',
+  'stadium.work.shortFloods': 'menos partidos anegados',
   'stadium.work.tooDear': 'no alcanza la caja',
   'stadium.work.gain': 'Ganancia estimada: unos {game} por partido en casa, {value} por temporada ({n} partidos), ya con el nuevo mantenimiento.',
   'stadium.work.payback': 'Se paga en unas {n} temporadas.',

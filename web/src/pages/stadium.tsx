@@ -148,7 +148,7 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
   /** O que a linha fechada diz: custo, prazo para se pagar e se cabe no caixa. */
   const short = (o: Offered, kind: WorkOrder['kind']) => [
     i18n.price(o.costCents),
-    kind === 'drainage' ? null : BigInt(o.yearCents) <= 0n || paybackYears(o) > PAYS_WITHIN ? t('stadium.work.shortNever') : t('stadium.work.shortPays', { n: paybackYears(o) }),
+    kind === 'drainage' ? t('stadium.work.shortFloods') : BigInt(o.yearCents) <= 0n || paybackYears(o) > PAYS_WITHIN ? t('stadium.work.shortNever') : t('stadium.work.shortPays', { n: paybackYears(o) }),
     o.affordable ? null : t('stadium.work.tooDear'),
   ].filter(Boolean).join(' · ');
   /** Quantas vezes o campo alaga nos jogos em casa do clube. */

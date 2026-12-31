@@ -1813,6 +1813,7 @@ export const en: Messages = {
   'stadium.work.sizeLabel': 'Size of the expansion',
   'stadium.work.shortPays': 'pays for itself in {n} seasons',
   'stadium.work.shortNever': 'does not pay for itself',
+  'stadium.work.shortFloods': 'fewer flooded matches',
   'stadium.work.tooDear': 'more than the club has',
   'stadium.work.gain': 'Estimated gain: about {game} per home match, {value} a season ({n} matches), with the new upkeep already counted.',
   'stadium.work.payback': 'Pays for itself in about {n} seasons.',
