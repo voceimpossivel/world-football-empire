@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EmailReturn, LoginProvider } from '../api/login.ts';
 import { useAction } from '../app/data.ts';
 import { inviteIn } from '../app/invite.ts';
+import { keepSignUp, takeSignUp } from '../app/signup.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { LOCALES, localeCodes } from '../i18n/index.ts';
 import { Button, Check, Failure, Field, Flag, Notice, Select } from '../ui/kit.tsx';
@@ -19,7 +20,7 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
   const [warn, setWarn] = useState(arrival?.kind === 'expired' ? t('login.linkExpired') : session.notice ? t(`login.${session.notice}`) : '');
   // O aviso pode chegar depois da tela: sair responde na hora e confirma com o servidor em seguida.
   useEffect(() => { if (session.notice) setWarn(t(`login.${session.notice}`)); }, [session.notice, t]);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(arrival?.kind === 'confirmed' ? arrival.email ?? '' : '');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(false);
@@ -29,18 +30,29 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
 
   const heading = useRef<HTMLHeadingElement>(null);
   const go = (m: Mode) => { setMode(m); setInfo(''); setWarn(''); setPassword(''); clear(); heading.current?.focus(); if (m === 'signIn') onDone(); };
-  const enter = async (loginToken: string) => {
-    await session.signIn(loginToken, remember);
+  const enter = async (loginToken: string, keep = remember) => {
+    await session.signIn(loginToken, keep);
     void provider.discard(loginToken);
   };
+  // Link de confirmação aberto no mesmo navegador do cadastro: entra sem pedir a senha de novo.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (tried.current || arrival?.kind !== 'confirmed') return;
+    tried.current = true;
+    const mine = takeSignUp(arrival.email);
+    if (mine) void run(() => enter(arrival.token, mine.remember));
+  });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setInfo(''); setWarn('');
     void run(async () => {
       if (mode === 'signIn') return enter(await provider.signIn(email, password));
       if (mode === 'create') {
-        const token = await provider.signUp(email, password);
+        const code = inviteIn(location.pathname);
+        // Quem abre o link do e-mail em outro navegador volta para o convite, não só para a tela de entrar.
+        const token = await provider.signUp(email, password, code ? `/join/${code}` : '/');
         if (token) return enter(token);
+        keepSignUp(email, remember);
         // A senha fica: depois de abrir o link do e-mail, é só tocar em Entrar.
         go('signIn'); setPassword(password); setInfo(t('login.checkEmail', { email }));
       } else if (mode === 'reset') {
