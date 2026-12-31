@@ -1139,6 +1139,8 @@ export const ptBR = {
   'transfers.ended': '{state}: {reason}.',
   'transfers.pending': '{club}: {n} propostas esperando a sua resposta. A primeira vence em {day}.',
   'transfers.see': 'Ver propostas',
+  'transfers.doneSell': '{club}: venda concluída. {player} foi para o {other} por {value}.',
+  'transfers.doneBuy': '{club}: compra concluída. {player} veio do {other} por {value}.',
   'ops.action.clubs.transfer': 'Transferiu um clube',
   'ops.action.permissions.role_invite_added': 'Convidou para um cargo',
   'ops.action.permissions.role_invite_changed': 'Encerrou um convite de cargo',

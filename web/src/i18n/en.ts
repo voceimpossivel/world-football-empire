@@ -1140,6 +1140,8 @@ export const en: Messages = {
   'transfers.ended': '{state}: {reason}.',
   'transfers.pending': '{club}: {n} offers waiting for your answer. The first expires on {day}.',
   'transfers.see': 'See offers',
+  'transfers.doneSell': '{club}: sale completed. {player} joined {other} for {value}.',
+  'transfers.doneBuy': '{club}: signing completed. {player} arrived from {other} for {value}.',
   'ops.action.clubs.transfer': 'Transferred a club',
   'ops.action.permissions.role_invite_added': 'Invited to a role',
   'ops.action.permissions.role_invite_changed': 'Closed a role invitation',

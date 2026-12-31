@@ -1140,6 +1140,8 @@ export const es: Messages = {
   'transfers.ended': '{state}: {reason}.',
   'transfers.pending': '{club}: {n} ofertas esperando tu respuesta. La primera vence el {day}.',
   'transfers.see': 'Ver ofertas',
+  'transfers.doneSell': '{club}: venta cerrada. {player} fue a {other} por {value}.',
+  'transfers.doneBuy': '{club}: compra cerrada. {player} llegó desde {other} por {value}.',
   'ops.action.clubs.transfer': 'Transfirió un club',
   'ops.action.permissions.role_invite_added': 'Invitó a un cargo',
   'ops.action.permissions.role_invite_changed': 'Cerró una invitación de cargo',
