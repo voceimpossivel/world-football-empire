@@ -174,7 +174,7 @@ export class LiveMatch {
   }
   /** Parada, a partida não grava checkpoint: a posse se renova por aqui, para outro servidor não assumir. */
   hold(): Promise<void> {
-    return this.#run(async () => { await inTx(this.db, (tx) => this.#fence(tx)); });
+    return this.#run(async () => { await inTx(this.db, (tx) => this.#fence(tx)); this.#air.ping(); });
   }
 
   #run<T>(work: () => Promise<T>): Promise<T> {
