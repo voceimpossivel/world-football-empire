@@ -49,7 +49,8 @@
       {"name": "Zé Breno", "pos": "DM", "yearGuess": 2004},
       {"name": "Nathan Pescador", "pos": "AM", "birth": "1996-03-13"},
       {"name": "Hudson", "pos": "DM", "birth": "2001-01-14"},
-      {"name": "Kayon", "pos": "FW", "yearGuess": 2004}
+      {"name": "Kayon", "pos": "FW", "yearGuess": 2004},
+      {"name": "Jean Dias", "pos": "FW", "birth": "1990-10-22", "wikidata": "Q117536504"}
     ]},
     {"id": "bra-ponte-preta", "squadAsOf": "2026-12-04", "source": "https://en.wikipedia.org/wiki/Associação_Atlética_Ponte_Preta", "players": [
       {"name": "Guilherme Viana", "pos": "GK", "seenPro": "2024-11-29"},
