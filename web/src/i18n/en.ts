@@ -1193,6 +1193,7 @@ export const en: Messages = {
   'prefs.notifyHint': 'Shows a browser notification while this tab is open, even hidden. It can take up to a minute.',
   'prefs.away': 'Notify my phone when something is waiting for me',
   'prefs.awayHint': 'With the game closed: an offer, a loan request, or a friend waiting for you to move on. This device only; if the game’s address changes, turn it on again.',
+  'prefs.awayFailed': 'This browser could not turn the notice on. Open the game outside a private tab, in Chrome for example, and try again.',
   'prefs.notifyRefused': 'The browser did not allow notifications from this site. Allow them in its settings and try again.',
   'prefs.crests': 'Club crests',
   'prefs.crestsNotice': 'These crests are listed as public domain on Wikimedia Commons and are registered trademarks of each club. No club has authorised, endorsed or sponsored this game. Other clubs appear with a generic design. Each name links to its source page.',

@@ -1193,6 +1193,7 @@ export const es: Messages = {
   'prefs.notifyHint': 'Muestra un aviso del navegador mientras esta pestaña esté abierta, aunque esté oculta. Puede tardar hasta un minuto.',
   'prefs.away': 'Avisar en el móvil cuando algo me espere',
   'prefs.awayHint': 'Con el juego cerrado: una oferta, una petición de cesión o un amigo esperándote para avanzar. Solo en este dispositivo; si cambia la dirección del juego, actívalo de nuevo.',
+  'prefs.awayFailed': 'Este navegador no pudo activar el aviso. Abre el juego fuera de una pestaña privada, en Chrome por ejemplo, e inténtalo de nuevo.',
   'prefs.notifyRefused': 'El navegador no permitió avisos de este sitio. Permítelos en su configuración e inténtalo de nuevo.',
   'prefs.crests': 'Escudos de los clubes',
   'prefs.crestsNotice': 'Estos escudos constan como dominio público en Wikimedia Commons y son marcas registradas de cada club. Ningún club autorizó, apoya ni patrocina este juego. Los demás clubes aparecen con un diseño genérico. Cada nombre lleva a la página de origen.',
