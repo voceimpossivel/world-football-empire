@@ -227,7 +227,7 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     const { low, high } = sighted(seed, club, p, year), sum = low + high, priced = observe(seed, club, p, year);
     if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
     const seen = (priced.low + priced.high) / 2, usual = usualWage(squad, 'men_first', seen, p.seasonAge);
-    const guide = Math.ceil(Math.max(Math.round(usual / 1e4) * 1e4, freeFloor(scale, seed, year, p)) / 1e4) * 1e4;
+    const guide = Math.ceil(Math.max(Math.round(usual / 1e4) * 1e4, freeFloor(scale, seed, year, p, clubs.get(p.clubId), club)) / 1e4) * 1e4;
     if (guide > (f.maxWageCentsMonth ?? Infinity)) return [];
     // O que ele diria a uma oferta desse salário, pela mesma conta de quando ela chega.
     const a = answerFree(seed, year, p, clubs.get(p.clubId), club, scale, guide, guide, 1);

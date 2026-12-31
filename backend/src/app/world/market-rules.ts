@@ -300,10 +300,10 @@ export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): numb
   from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas);
 
 /**
- * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo esta parte do salário mediano do nível dele. Sem último clube,
- * escolhe como quem vem do clube que o nível merece.
+ * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo share do salário mediano do nível dele. Sem último clube, ainda
+ * pesa a distância até o clube que o nível merece: perPoint a mais por ponto de reputação abaixo, e recusa além de reach, que varia de um para outro.
  */
-export const FREE = { level: 66, share: .8 } as const;
+export const FREE = { level: 66, share: .8, perPoint: .0125, reach: [6, 20] } as const;
 export type Scale = (level: number) => number;
 /** Salário mediano dos profissionais contratados, por nível (um ponto para cada lado). */
 export function wageScale(players: Iterable<Pick<MarketPlayer, 'level' | 'wage' | 'category'>>): Scale {
@@ -316,17 +316,19 @@ export function wageScale(players: Iterable<Pick<MarketPlayer, 'level' | 'wage' 
     return v;
   };
 }
+/** Quantos pontos de reputação o clube fica abaixo do que o nível dele merece; só conta para quem não tem último clube. */
+const shortfall = (p: MarketPlayer, last: MarketClub | undefined, club: MarketClub): number => (last || p.level < FREE.level ? 0 : Math.max(0, merit(p.level) - club.reputation));
 /** O piso vale o mesmo para todos: sai da estimativa de um observador neutro, para um clube que o subestima não o levar de graça nem o pedido contar o nível. */
-export function freeFloor(scale: Scale, seed: string, year: number, p: MarketPlayer): number {
+export function freeFloor(scale: Scale, seed: string, year: number, p: MarketPlayer, last: MarketClub | undefined, club: MarketClub): number {
   const seen = observe(seed, { name: '', country: p.country }, p, year).level;
-  return seen >= FREE.level ? Math.ceil(FREE.share * scale(seen) / 1000) * 1000 : 0;
+  return seen >= FREE.level ? Math.ceil((FREE.share + FREE.perPoint * shortfall(p, last, club)) * scale(seen) / 1000) * 1000 : 0;
 }
 
 /** A resposta de um atleta sem contrato. */
 export function answerFree(seed: string, year: number, p: MarketPlayer, last: MarketClub | undefined, club: MarketClub, scale: Scale, usual: number, wage: number, years: number, cap: number = MARKET.maxSeasons): DealAnswer {
-  const floor = freeFloor(scale, seed, year, p);
-  const from = last ?? (floor ? { ...club, country: p.country, confederation: p.confederation, reputation: Math.max(club.reputation, merit(p.level)), profile: 'traditional' as const } : club);
-  const a = answerDeal(seed, year, p, from, [], club, usual, wage, years, 0, cap);
+  const [least, most] = FREE.reach;
+  if (shortfall(p, last, club) > least + (most - least) * patience(seed, year, p.key)) return { ok: false, reason: 'ambition', asks: null };
+  const floor = freeFloor(scale, seed, year, p, last, club), a = answerDeal(seed, year, p, last ?? club, [], club, usual, wage, years, 0, cap);
   if (a.ok) return wage >= floor ? a : { ok: false, reason: 'wage', asks: { wage: floor, years } };
   return a.asks ? { ...a, asks: { ...a.asks, wage: Math.max(a.asks.wage, floor) } } : a;
 }
