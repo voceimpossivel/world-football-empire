@@ -240,6 +240,8 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
       {closing?.mine && <DayScore mine={closing.mine} />}
       <p className="world-say" role="status">{count && <><strong>{count}</strong> </>}{text}{until && ` ${until}`}{limit && ` ${limit}`}</p>
       {w.trouble && <p className="notice" role="alert">{w.trouble === 'stalled' ? t('worlds.stalled', { what: t(`worlds.part.${w.stalledOn ?? 'other'}`) }) : t('worlds.skipped')}</p>}
+      {/* A regra dita antes do apito, onde se escolhe jogar ou não. */}
+      {mine && !going && w.matchToday && w.mode === 'shared' && w.dayMinutes === null && <p className="hint">{t('worlds.openInTime')}</p>}
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
       {mine && !closingLast && (stop || !locked) && <div className="actions">
         {me.absent && !going && !locked && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}

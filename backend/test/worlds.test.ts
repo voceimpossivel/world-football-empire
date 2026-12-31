@@ -493,9 +493,16 @@ test('entre amigos, a partida de quem saiu e que ninguém vê termina sem espera
   await move('1 minute');
   await seen('90 seconds');
   assert.equal(await concludeUnwatched(db, nobody), 0, 'o dono saiu há pouco');
-  await seen('10 minutes');
-  assert.equal(await concludeUnwatched(db, { running: new Map([[match, { watchers: 1 }]]) }), 0, 'alguém assiste');
-  assert.equal(await concludeUnwatched(db, nobody), 1);
+  // Quem abriu a partida e foi para outra tela continua sendo esperado enquanto está no jogo.
+  const opened = new Set<string>();
+  await move('5 minutes');
+  await seen('1 second');
+  assert.equal(await concludeUnwatched(db, { running: new Map([[match, { watchers: 1 }]]) }, opened), 0, 'alguém assiste');
+  assert.equal(await concludeUnwatched(db, nobody, opened), 0, 'abriu e o dono segue no jogo');
+  await move('1 minute');
+  assert.equal(await concludeUnwatched(db, nobody), 0, 'ninguém abriu, mas ainda está no prazo');
+  await move('2 minutes');
+  assert.equal(await concludeUnwatched(db, nobody), 1, 'ninguém abriu no prazo: não segura o dia nem com o dono online');
   assert.equal(await one(db, 'SELECT status FROM matches.match WHERE id = $1', [match]), 'completed');
   await stepUniverse(db, u);
   assert.notEqual(await today(db, u), before, 'o dia virou');
