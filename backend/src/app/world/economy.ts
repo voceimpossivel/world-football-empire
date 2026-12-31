@@ -83,7 +83,7 @@ export interface ClubEconomy {
   /** Receita anual esperada de shows no estádio, em reais. Ausente é 0. */
   shows?: number;
   /** Divisão dos lugares, serviços e piso do estádio. Ausentes: a divisão de costume, nenhum serviço além do básico e grama. */
-  sectors?: Sectors | null; services?: number; synthetic?: boolean;
+  sectors?: Sectors | null; services?: number; /** Lugares que obras acrescentaram à casa. */ added?: number; synthetic?: boolean;
   /** Quanto o clube gasta na base, sobre o usual do porte dele. Ausente: 1, como em todo clube da IA. */
   academy?: number;
 }
@@ -152,7 +152,7 @@ function filled(s: Sectors, capacity: number, occupancy: number, reputation: num
   return { people, money };
 }
 /** Cada nível de serviços (bares, lojas, estacionamento) rende esta parte a mais da bilheteria, já descontado o que custa manter. */
-export const SERVICE_GAIN = .05;
+export const SERVICE_GAIN = .1;
 /** Manutenção do estádio com gramado sintético, sobre a comum. */
 const SYNTHETIC_UPKEEP = .85;
 
@@ -205,14 +205,27 @@ function occupancyOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
   return Math.min(clamp(occupancy, .05, 1) * crowd * appeal * weather * priced(price, appeal), 1);
 }
+/**
+ * Lugar que veio de obra enche conforme a procura: com a torcida bem maior que a casa, mais que os de sempre; com a casa já do
+ * tamanho da torcida, quase nada. É o que separa a obra que se paga da que não se paga.
+ */
+export const NEW_SEATS = { least: .25, most: 1.8, from: 1, to: 2, full: .95, /** Arquibancada nova pede menos manutenção que o estádio antigo, por lugar. */ upkeep: .4 } as const;
+function withNewSeats(c: ClubEconomy, capacity: number, x: number): number {
+  const added = Math.min(c.added ?? 0, capacity);
+  if (!added) return x;
+  // A metade dos lugares novos já conta como casa: quanto maior a obra, menos procura sobra para cada lugar.
+  const pressure = fanBase(c.reputation) / (capacity - added / 2), n = NEW_SEATS;
+  const times = clamp(n.least + (n.most - n.least) * (pressure - n.from) / (n.to - n.from), n.least, n.most);
+  return (x * (capacity - added) + Math.min(n.full, x * times) * added) / capacity;
+}
 export function attendance(g: Gate): number {
-  const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), half = g.friendly ? .5 : 1;
+  const c = g.home, capacity = c.capacity ?? 0, x = withNewSeats(c, capacity, occupancyOf(g)), half = g.friendly ? .5 : 1;
   if (!c.sectors) return Math.floor(capacity * x * half);
   return Math.floor(capacity * Math.min(1, x * filled(c.sectors, capacity, x, c.reputation).people / filled(USUAL_SECTORS, capacity, x, c.reputation).people) * half);
 }
 /** Bilheteria do jogo na casa, em reais inteiros: público vezes preço médio, mais o que a divisão dos lugares e os serviços mudam. */
 export function gateMoney(g: Gate): number {
-  const c = g.home, capacity = c.capacity ?? 0, x = occupancyOf(g), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
+  const c = g.home, capacity = c.capacity ?? 0, x = withNewSeats(c, capacity, occupancyOf(g)), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
   return Math.round(base * more * (c.sectors ? filled(c.sectors, capacity, x, c.reputation).money / filled(USUAL_SECTORS, capacity, x, c.reputation).money : 1));
 }
 /** Os últimos cinco jogos pesam mais que a temporada. */
@@ -263,7 +276,7 @@ export function unseenLeague(c: ClubEconomy): { tv: number; tickets: number } {
 }
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
-export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * (c.synthetic ? SYNTHETIC_UPKEEP : 1) * openSeats(c) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
+export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * (c.synthetic ? SYNTHETIC_UPKEEP : 1) * (openSeats(c) - (1 - NEW_SEATS.upkeep) * Math.min(c.added ?? 0, openSeats(c))) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 
