@@ -8,7 +8,8 @@ import {
   enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
-import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed, lockDayStart } from '../modules/world/contract.ts';
+import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed, lockDayStart, dayTrouble } from '../modules/world/contract.ts';
+import { ASIDE_AFTER } from './world/aside.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
 import { clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
@@ -92,6 +93,8 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
     stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
+    // Só quem criou o mundo vê que o fechamento do dia está com problema.
+    trouble: w.hostUserId === userId ? await dayTrouble(tx, w.universeId, u.currentDay, ASIDE_AFTER) : null,
     // No mundo de hora marcada o dia fica aberto o tempo todo: não é fechamento.
     closing: pace?.byHand ? await closingDay(tx, w.universeId, u.currentDay, mine?.club) : null,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.

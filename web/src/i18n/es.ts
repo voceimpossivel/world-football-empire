@@ -2788,6 +2788,8 @@ export const es: Messages = {
   'worlds.summaryHint': 'El tiempo avanza mucho más rápido; los partidos de las personas se juegan completos. Vale solo para este mundo.',
   'worlds.others': 'Partidos sin personas',
   'worlds.summarised': 'Resumidos',
+  'worlds.stalled': 'El día no se está cerrando: el servidor ya lo intentó tres veces y seguirá intentándolo. El fallo quedó registrado.',
+  'worlds.skipped': 'El mundo tuvo un problema en un día reciente y siguió sin parte de las decisiones de los demás clubes de ese día. El fallo quedó registrado.',
   'worlds.stoppedFor': 'El avance se detuvo: surgió un asunto que {names} debe decidir. Quien ya lo había pedido no tiene que pedirlo de nuevo.',
   'worlds.seasonOver': 'La temporada de tu club terminó. La próxima empieza el {day}.',
   'worlds.toPreseason': 'Ir a la pretemporada',

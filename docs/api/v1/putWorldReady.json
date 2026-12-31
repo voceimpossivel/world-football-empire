@@ -77,6 +77,20 @@
       "host": {
         "type": "boolean"
       },
+      "trouble": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "stalled",
+              "skipped"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "maxMembers": {
         "type": "integer",
         "minimum": 0,
@@ -660,6 +674,7 @@
       "mode",
       "currentDay",
       "host",
+      "trouble",
       "maxMembers",
       "dayMinutes",
       "paused",

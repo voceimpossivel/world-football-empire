@@ -3,6 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { concludeOverdue, scheduleKickOff } from '../../modules/matches/contract.ts';
 import { lockUniverse, markOpened, pacedUniverses, paceFailed, paceHealthy, paceState, skipMissed, type UniverseClock } from '../../modules/world/contract.ts';
 import { lockWorld, moveOn, overdueWorlds, resultOnlyClubs } from '../../modules/permissions/contract.ts';
+import { ASIDE_AFTER } from './aside.ts';
 import { haltOnNews, watchAdvance } from '../happenings.ts';
 import { closeDay, openDay, playDay, playResultsFirst } from './clock.ts';
 
@@ -57,7 +58,7 @@ async function step(db: Db, id: string, o: PacerOptions): Promise<Step> {
   const now = (await paceState(db, id))!;
   if (now.paused || !now.closeDue) return done;
   if (live.some((m) => !m.overdue)) return 'waiting';
-  await closeDay(db, u);
+  await closeDay(db, u, { aside: s.failures >= ASIDE_AFTER });
   await haltOnNews(db, u);
   return 'closed';
 }

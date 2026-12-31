@@ -2788,6 +2788,8 @@ export const en: Messages = {
   'worlds.summaryHint': 'Time moves much faster; people’s matches are still played in full. Applies to this world only.',
   'worlds.others': 'Matches without people',
   'worlds.summarised': 'Summarised',
+  'worlds.stalled': 'The day isn’t closing: the server has tried three times and will keep trying. The failure has been recorded.',
+  'worlds.skipped': 'The world had a problem on a recent day and carried on without some of the other clubs’ decisions for that day. The failure has been recorded.',
   'worlds.stoppedFor': 'The advance stopped: something came up for {names} to decide. Whoever had already asked doesn’t need to ask again.',
   'worlds.seasonOver': "Your club's season is over. The next one starts on {day}.",
   'worlds.toPreseason': 'Skip to pre-season',

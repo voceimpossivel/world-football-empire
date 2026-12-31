@@ -2787,6 +2787,8 @@ export const ptBR = {
   'worlds.summaryHint': 'O tempo anda bem mais rápido; os jogos das pessoas continuam jogados por inteiro. Vale só para este mundo.',
   'worlds.others': 'Jogos sem pessoas',
   'worlds.summarised': 'Resumidos',
+  'worlds.stalled': 'O dia não está fechando: o servidor já tentou três vezes e vai continuar tentando. A falha ficou registrada.',
+  'worlds.skipped': 'O mundo teve um problema num dia recente e seguiu sem parte das decisões dos outros clubes daquele dia. A falha ficou registrada.',
   'worlds.stoppedFor': 'O avanço parou: surgiu um assunto para {names} decidir. Quem já tinha pedido não precisa pedir de novo.',
   'worlds.seasonOver': 'A temporada do seu clube acabou. A próxima começa em {day}.',
   'worlds.toPreseason': 'Ir até a pré-temporada',

@@ -110,6 +110,17 @@ export async function skipMissed(tx: Tx, universeId: string): Promise<void> {
 export async function paceFailed(db: Db, universeId: string, message: string): Promise<void> {
   await db.query(`UPDATE world.pace SET failures = failures + 1, last_error = $2, retry_at = clock_timestamp() + least(600, 5 * 2 ^ least(failures, 10)) * interval '1 s' WHERE universe_id = $1`, [universeId, message.slice(0, 500)]);
 }
+/** O dia fechou deixando algo de lado. */
+export async function markAside(tx: Tx, universeId: string, day: string): Promise<void> {
+  await tx.query('UPDATE world.pace SET aside_day = $2 WHERE universe_id = $1', [universeId, day]);
+}
+
+/** stalled: o dia falhou várias vezes e ainda não fechou. skipped: fechou há menos de uma semana do mundo deixando algo de lado. */
+export async function dayTrouble(db: Db | Tx, universeId: string, today: string, after: number): Promise<'stalled' | 'skipped' | null> {
+  const r = (await db.query<{ stalled: boolean; skipped: boolean }>('SELECT failures >= $3 stalled, coalesce(aside_day > $2::date - 7, false) skipped FROM world.pace WHERE universe_id = $1', [universeId, today, after])).rows[0];
+  return r?.stalled ? 'stalled' : r?.skipped ? 'skipped' : null;
+}
+
 export async function paceHealthy(db: Db, universeId: string): Promise<void> {
   await db.query('UPDATE world.pace SET failures = 0, last_error = NULL, retry_at = NULL WHERE universe_id = $1 AND failures > 0', [universeId]);
 }
