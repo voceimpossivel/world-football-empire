@@ -8,7 +8,7 @@ import {
   enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
-import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
+import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
 import { clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
@@ -41,7 +41,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const days = mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null };
   return {
     universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers, waitHours: w.waitHours, movesAt: w.movesAt,
-    dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, goingTo: pace?.goingTo ?? null,
+    dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, summaryMatches: await summaryOn(tx, w.universeId), goingTo: pace?.goingTo ?? null,
     members: members.map((m) => {
       const r = at.get(m.userId);
       return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false), match: (m.userId !== userId && r && games.get(r.club)) || null };
@@ -90,11 +90,12 @@ async function open(tx: Tx, userId: string, universeId: string, as: 'host' | 'me
 }
 const again = async (tx: Tx, userId: string, universeId: string): Promise<WorldView> => view(tx, userId, (await privateWorld(tx, universeId))!);
 
-export function updateWorld(db: Db, userId: string, universeId: string, p: { dayMinutes?: number | null | undefined; maxMembers?: number | undefined; waitHours?: number | null | undefined; paused?: boolean | undefined }): Promise<WorldView> {
+export function updateWorld(db: Db, userId: string, universeId: string, p: { dayMinutes?: number | null | undefined; maxMembers?: number | undefined; waitHours?: number | null | undefined; paused?: boolean | undefined; summaryMatches?: boolean | undefined }): Promise<WorldView> {
   return inShortTx(db, async (tx) => {
     if (!(await isWorldMember(tx, userId, universeId))) throw new AppError('universe_not_found');
     await lockDay(tx, universeId); // o universo antes do mundo, como quem larga um clube
     const w = await open(tx, userId, universeId, 'host');
+    if (p.summaryMatches !== undefined) await setSummary(tx, universeId, p.summaryMatches);
     if (p.maxMembers !== undefined) await setMaxMembers(tx, w, p.maxMembers);
     if (p.waitHours !== undefined) await setWait(tx, universeId, p.waitHours);
     if (p.dayMinutes !== undefined) await setPace(tx, universeId, paceFor(p.dayMinutes));

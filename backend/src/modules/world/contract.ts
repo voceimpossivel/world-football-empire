@@ -1,5 +1,5 @@
 export { lockDay, lockUniverse, nextDay, type UniverseClock } from './service.ts';
-export { officialUniverses, universesNamed, type UniverseHead } from './read.ts';
+export { officialUniverses, setSummary, summaryOn, universesNamed, type UniverseHead } from './read.ts';
 export { createUniverse, currentVersion, upgradeUniverse, type Approval, type UniverseStep, type UpgradeResult } from './versions.ts';
 export {
   goUntil, markOpened, pacedUniverses, paceFailed, paceHealthy, paceOf, paceState, pausePace, setPace, skipMissed, SPEEDS, startNextDay, stopPace,
