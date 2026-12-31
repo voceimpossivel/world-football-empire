@@ -1774,6 +1774,7 @@ export const es: Messages = {
   'day.drew': 'Empate con {opponent}, {score}.',
   'day.scorers': 'Goles: {names}.',
   'day.back': 'volvió de lesión.',
+  'day.rested': 'Descanso terminado, vuelven a entrenar: {names}.',
   'day.quiet': 'Nada en el entrenamiento, el físico o el ánimo pide una decisión hoy.',
   'day.group.tired': 'Cansados: {n}, de {before} a cerca de {now}.',
   'day.group.rested': 'Recuperados: {n}, unos {points} puntos de condición.',
