@@ -2652,4 +2652,7 @@ export const es: Messages = {
   'academy.results': 'Últimos partidos de la cantera',
   'move.makeRoom': 'Ceder o dar de baja a un profesional para abrir plaza',
   'invest.columns': 'Nivel de los nuevos: cuánto llegan por encima (+) o por debajo (−) de lo normal. Error en las pruebas: cuánto puede fallar la estimación del cuerpo técnico; cuanto menor, mejor.',
+  'daily.restRisky': 'Dar descanso mañana a los que están en riesgo ({n})',
+  'daily.restRiskyHint': 'Solo cambia la carga de entrenamiento a descanso. Quién juega sigue siendo tu alineación.',
+  'daily.rested': 'Descanso en el entrenamiento de mañana para {n} jugadores.',
 };

@@ -2652,4 +2652,7 @@ export const en: Messages = {
   'academy.results': 'Latest youth matches',
   'move.makeRoom': 'Loan out or release a first-team player to open a place',
   'invest.columns': 'Intake level: how far above (+) or below (−) normal the trial players arrive. Trial error: how far off the staff estimate can be; the lower, the better.',
+  'daily.restRisky': 'Rest at-risk players in tomorrow’s training ({n})',
+  'daily.restRiskyHint': 'It only sets their training load to rest. Who plays is still your lineup.',
+  'daily.rested': 'Rest in tomorrow’s training for {n} players.',
 };
