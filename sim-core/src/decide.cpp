@@ -11,7 +11,7 @@ namespace wfe {
 constexpr double kBackSeen = 1.0, kBackError = 1.0;  // finalizar de costas: quanto tira do valor e soma ao erro
 constexpr double kMarked = 0.8;  // parte do valor que o marcador colado tira
 constexpr double kShort = 0.8;  // com rival perto o toque encurta
-constexpr double kPushOn = 1.3, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
+constexpr double kPushOn = 1.0, kPushOff = 0.4;  // m/s que o toque de condução dá a mais que a corrida
 constexpr double kWeakFoot = 0.35;  // quanto o erro cresce com o pé ruim, na pressa toda
 constexpr double kDare = 0.065;  // em gols: driblar com risco só compensa quando leva a algum lugar; quem dribla bem arrisca mais
 constexpr double kThrough = 0.003;  // em gols: passe para trás com a bola à frente do corpo pede um toque para arrumá-la antes
