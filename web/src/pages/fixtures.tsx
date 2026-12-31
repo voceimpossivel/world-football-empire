@@ -56,10 +56,15 @@ export function NextUp({ club, f }: { club: ClubLook; f: Fixture }) {
   );
 }
 
-/** Na tela inicial, um por clube. Os jogos já encerrados de hoje não são o próximo; cada equipe joga no máximo um por dia. */
+/** O próximo compromisso do time principal; a base só entra em destaque quando o principal não tem jogo à vista. Encerrados de hoje não contam. */
+export const nextGame = (list: readonly Fixture[] | undefined): Fixture | undefined => { const open = list?.filter((x) => !ended(x)); return open?.find((x) => x.category === 'men_first') ?? open?.[0]; };
+/** Jogos pedidos para achar o do principal: a base tem três equipes e pode encher vários dias antes dele. */
+export const NEXT_SEARCH = '30';
+
+/** Na tela inicial, um por clube; cada equipe joga no máximo um por dia. */
 export function NextOf({ club }: { club: ClubLook & { id: string; currentDay: string } }) {
-  const f = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((x) => !ended(x));
-  return f ? <NextUp club={club} f={f} /> : null;
+  const next = nextGame(useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: NEXT_SEARCH } }, WORLD_REFRESH).data?.fixtures);
+  return next ? <NextUp club={club} f={next} /> : null;
 }
 
 const PER_DAY = 2;
@@ -67,13 +72,15 @@ const PER_DAY = 2;
 function Month({ month, today, fixtures }: { month: string; today: string; fixtures: Fixture[] }) {
   const { i18n } = useUi();
   const weeks = weeksOf(month, i18n.locale === 'es' ? 1 : 0), names = weeks[1]!.map((d) => i18n.dayParts(d!)[0]);
+  const next = fixtures.find((f) => f.day >= today && !ended(f))?.day, { t } = i18n;
   return (
     <div className="calendar" aria-hidden="true">
       {names.map((n) => <span key={n} className="week">{n}</span>)}
       {weeks.flat().map((d, i) => { const games = fixtures.filter((f) => f.day === d); return (
-        <div key={i} className="date" data-off={d ? undefined : ''} data-today={d === today ? '' : undefined} data-is={games.length === 1 ? formOf(games[0]!) ?? 'next' : games.length ? 'next' : undefined}>
+        <div key={i} className="date" data-off={d ? undefined : ''} data-today={d === today ? '' : undefined} data-next={d && d === next ? '' : undefined} data-is={games.length === 1 ? formOf(games[0]!) ?? 'next' : games.length ? 'next' : undefined}>
           {d && <span className="num">{Number(d.slice(8))}</span>}
-          {games.slice(0, PER_DAY).map((f) => { const s = f.match?.status === 'completed' ? f.match.score : null; return <span key={f.id} className="date-game" data-venue={f.venue}><Crest club={f.opponent} size="s" /><b>{f.opponent.name}</b>{s && <i data-is={formOf(f) ?? undefined}>{`${s.home}–${s.away}`}</i>}</span>; })}
+          {games.slice(0, PER_DAY).map((f) => { const s = f.match?.status === 'completed' ? f.match.score : null; return <span key={f.id} className="date-game" data-venue={f.venue}><Crest club={f.opponent} size="s" /><b>{f.opponent.name}</b>{s && <i data-is={formOf(f) ?? undefined}>{`${t(`fixtures.${formOf(f) ?? 'draw'}`).charAt(0).toLocaleUpperCase(i18n.locale)} ${f.venue === 'home' ? `${s.home}–${s.away}` : `${s.away}–${s.home}`}`}</i>}</span>; })}
+          {d && d === next && <span className="date-next">{t('fixtures.nextMark')}</span>}
           {games.length > PER_DAY && <span className="hint">{`+${games.length - PER_DAY}`}</span>}
         </div>
       ); })}
@@ -93,7 +100,8 @@ export function FixturesSection({ clubId, today, teams }: { clubId: string; toda
   const { i18n } = useUi();
   const { t } = i18n;
   const [from, setFrom] = useState(() => monthStart(today));
-  const [team, setTeam] = useState('');
+  // O calendário abre no time principal: com a base junto, o mês vira um amontoado. "Todas" continua a um toque.
+  const [team, setTeam] = useState(() => teams.find((x) => x.category === 'men_first')?.id ?? '');
   const list = usePages('getClubFixtures', { params: { clubId }, query: { from, to: addDays(monthStart(from, 1), -1), limit: '100', ...(team && { teamId: team }) } }, WORLD_REFRESH);
   const shown = list.pages.flatMap((p) => p.fixtures);
   return (

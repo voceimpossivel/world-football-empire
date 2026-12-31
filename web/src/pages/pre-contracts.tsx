@@ -27,7 +27,7 @@ export function PreContractDeals({ clubId, quiet }: { clubId: string; /** Só ap
             <tr key={`${x.player.id}/${x.club.id}`} role="row">
               <th scope="row" role="rowheader"><Link to={href.player(x.player.id)}>{x.player.name}</Link> <span className="hint">{i18n.code('position.short', x.player.position)}, {t('transfers.years', { n: x.player.age })}</span></th>
               <td role="cell" data-label={t('pre.move')}>{t(x.direction === 'in' ? 'pre.in' : 'pre.out', { club: x.club.name })}</td>
-              <td role="cell" data-label={t('pre.state')}>{t(x.state === 'signed' ? 'pre.signed' : 'pre.deciding', { day: i18n.day(x.day) })}</td>
+              <td role="cell" data-label={t('pre.state')}>{t(`pre.${x.state}`, { day: i18n.day(x.day) })}</td>
               <td role="cell" data-label={t('contracts.until')}>{x.contractEndsOn ? `${i18n.day(x.contractEndsOn)}, ${i18n.money(x.wageCentsMonth!)}` : '–'}</td>
             </tr>
           ))}</tbody>
@@ -39,13 +39,12 @@ export function PreContractDeals({ clubId, quiet }: { clubId: string; /** Só ap
 
 /** Atletas nos últimos seis meses de contrato com outro clube: dá para assinar agora e recebê-los em janeiro, sem pagar transferência. */
 export function PreContractTargets({ clubId, universeId }: { clubId: string; universeId: string }) {
-  const { i18n, say } = useUi();
+  const { i18n } = useUi();
   const { t } = i18n;
   const [position, setPosition] = useState<Position>('ST'), [maxAge, setMaxAge] = useState(''), [target, setTarget] = useState<Target | null>(null);
   const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
   const list = usePages('getPreContractTargets', { params: { clubId }, query: { position, limit: '12', ...(maxAge && { maxAge }) } });
   const note = (p: Target) => (p.interest === 'likely' ? { good: p.fitsPayroll, text: t(p.fitsPayroll ? 'pre.likely' : 'pre.tooDear') } : { good: false, text: t(p.why === 'ambition' ? 'why.ambition' : p.why === 'club_level' ? 'why.club_level' : p.interest === 'no' ? 'pre.no' : 'pre.unlikely'), ...((p.why === 'ambition' || p.why === 'club_level') && { more: t(`why.${p.why}.more`) }) });
-  let decides = '';
   return (
     <Panel title={t('pre.title')}>
       <Loaded query={list.first}>{(first) => {
@@ -66,10 +65,20 @@ export function PreContractTargets({ clubId, universeId }: { clubId: string; uni
         );
       }}</Loaded>
       <More list={list} />
-      {target && <Deal title={t('pre.offerTitle', { player: target.name })} wage={target.guideWageCentsMonth} seasons={2} seasonsHint={t('pre.seasonsHint')} offersLeft={null} onClose={() => setTarget(null)}
-        extra={<p className="hint">{t('pre.thinks', { club: target.club.name })}</p>}
-        send={async (call, terms) => { const a = await call('offerPreContract', { params: { clubId }, body: { ...terms, playerId: target.id } }); if (a.decidesOn) decides = i18n.day(a.decidesOn); return { ...a, outcome: a.outcome === 'listening' ? 'accepted' : 'refused' }; }}
-        onSigned={() => { say(t('pre.sent', { player: target.name, day: decides })); setTarget(null); void list.first.reload(); }} />}
+      {target && <PreOffer clubId={clubId} target={target} onClose={() => setTarget(null)} onSent={() => { setTarget(null); void list.first.reload(); }} />}
     </Panel>
+  );
+}
+
+/** A proposta para o ano que vem: a mesma da lista de fim de contrato e do resultado da busca. */
+export function PreOffer({ clubId, target, onClose, onSent }: { clubId: string; target: { id: string; name: string; club: { name: string }; guideWageCentsMonth: string }; onClose: () => void; onSent: () => void }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  let decides = '';
+  return (
+    <Deal title={t('pre.offerTitle', { player: target.name })} wage={target.guideWageCentsMonth} seasons={2} seasonsHint={t('pre.seasonsHint')} offersLeft={null} onClose={onClose}
+      extra={<p className="hint">{t('pre.thinks', { club: target.club.name })}</p>}
+      send={async (call, terms) => { const a = await call('offerPreContract', { params: { clubId }, body: { ...terms, playerId: target.id } }); if (a.decidesOn) decides = i18n.day(a.decidesOn); return { ...a, outcome: a.outcome === 'listening' ? 'accepted' : 'refused' }; }}
+      onSigned={() => { say(t('pre.sent', { player: target.name, day: decides })); onSent(); }} />
   );
 }

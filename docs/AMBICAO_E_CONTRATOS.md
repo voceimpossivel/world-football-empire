@@ -114,3 +114,15 @@ A queda do segundo ano aparece também sem esta mudança, mas a causa não está
 ## Avisos na tela inicial e na do clube
 
 Proposta de outro clube por quem está em fim de contrato aparece como aviso, com o prazo e o botão que abre a renovação ali mesmo. Quem já assinou para o ano seguinte também aparece. Antes, os dois casos só eram vistos na tela de contratos. Vale para quem pode ver contratos; emprestado de outro clube não entra.
+
+## Pré-contrato a partir da busca do mercado
+
+O resultado da busca de atletas traz "Assinar para janeiro" em quem está em fim de contrato. A resposta aparece no Início: até quando ele decide, que aceitou e quando chega, ou que não aceitou (por duas semanas). Com três avisos ou mais, eles viram uma lista só, do que vence antes para o que só informa.
+
+## Quanto isso aparece, e o intervalo por clube
+
+Mundo real inteiro, duas temporadas, placar sorteado, 60 clubes de pessoa sem ninguém respondendo (o pior caso). Por clube e ano, na média, 2027 e 2028: 5,5 e 5,9 atletas reclamam, 0,5 e 1,0 pedem saída, 1,2 e 1,4 brigas, 0,8 e 2,3 declarações ou treinos ruins, 0,9 e 2,6 pedidos de aumento. Os clubes do computador assinaram 533 e 454 pré-contratos, ao lado de 2.045 e 1.905 vendas pagas. Dos 500 maiores salários, 1 por ano saiu por pré-contrato, e 19 e 35 deixaram o clube sem taxa (inclui quem parou).
+
+Sem resposta, um clube chegava a 27 incidentes e 16 pedidos num ano. Agora há intervalo por clube: um pedido de aumento novo a cada 30 dias, um incidente a cada 14, e o mesmo atleta só força de novo depois de 28. Em `bench/unrest-lab.ts` (2 mundos, 16 clubes, 2 temporadas), a média por clube e ano foi de 5,4 para 2,6 incidentes e de 5,7 para 4,0 pedidos.
+
+Não há número real confiável sobre queixas e brigas para comparar; o julgamento de que não cansa é meu.
