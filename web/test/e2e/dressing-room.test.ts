@@ -62,6 +62,15 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   await page.getByRole('button', { name: `Afastar ${men[0].name}` }).click();
   await dialog.getByRole('button', { name: 'Afastar', exact: true }).click();
   await visible(page, 'Afastado. Pode voltar a jogar em 24 de fev. de 2027.');
+  const fight = page.locator('li', { has: page.getByRole('button', { name: `Multar: ${men[1].name} e ${men[2].name}` }) });
+  await fight.getByText('O que cada resposta faz').click();
+  await fight.getByText(/Sem resposta, o mal-estar pesa/).waitFor();
+  if (process.env['WFE_SHOTS']) {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await fight.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/briga.png` });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
   await page.getByRole('button', { name: `Multar: ${men[1].name} e ${men[2].name}` }).click();
   await dialog.getByLabel('Quem leva a multa').selectOption({ label: men[2].name });
   await visible(page, `Multar ${men[2].name}`);

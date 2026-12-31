@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { installedRunner, orderLine, protocol, type EngineInput, type EngineResult } from './runner.ts';
+import { installedRunner, runnerFor, orderLine, protocol, type EngineInput, type EngineResult } from './runner.ts';
 
 export interface Advance { tick: number; hash: string; finished: boolean; /** Duração conhecida: cresce com acréscimos, prorrogação e pênaltis. */ totalTicks?: number; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[] }
 export interface Play { from: number; every: number; frames: string[]; tick: number; hash: string }
@@ -51,7 +51,7 @@ export class EngineSession {
   }
 
   /** input.commands é ignorado: quem abre envia o que ainda não está no checkpoint. */
-  static async open(input: EngineInput, checkpoint?: string, runner = installedRunner()): Promise<EngineSession> {
+  static async open(input: EngineInput, checkpoint?: string, runner = input.rules === undefined ? installedRunner() : runnerFor(input.rules, null)): Promise<EngineSession> {
     if (!runner) throw new Error('WFE_MATCH_RUNNER is not set');
     const s = new EngineSession(runner);
     const setup = protocol({ ...input, commands: [] }).replace(/RUN\n$/, '');

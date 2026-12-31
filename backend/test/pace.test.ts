@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inTx, type Db } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -214,6 +218,30 @@ test('com dois horários, os jogos se dividem; outro servidor cuidando do univer
   assert.equal(live.running.size, 0, 'ninguém começa antes da hora');
   await live.stop();
   assert.deepEqual(evaluate(await summary(db)), []);
+});
+
+test('atualizar o motor não trava partida aberta: ela termina no executável arquivado das regras dela', async (t) => {
+  const x = await eve(t), { db, u } = x;
+  await pace(db, u);
+  const m = await open(x, { graceSeconds: 1 });
+  const real = process.env['WFE_MATCH_RUNNER']!, dir = mkdtempSync(join(tmpdir(), 'wfe-eng-')), archive = join(dir, 'motores');
+  t.after(() => { process.env['WFE_MATCH_RUNNER'] = real; delete process.env['WFE_ENGINE_ARCHIVE']; rmSync(dir, { recursive: true, force: true }); });
+  process.env['WFE_ENGINE_ARCHIVE'] = archive;
+  execFileSync(process.execPath, [fileURLToPath(new URL('../src/app/engine-archive.ts', import.meta.url))]);
+  // A atualização: o motor instalado passa a declarar outras regras.
+  const newer = join(dir, 'novo');
+  writeFileSync(newer, `#!/bin/sh\n'${real}' | sed -u 's/"rulesVersion":[0-9]*/"rulesVersion":9999/'\n`, { mode: 0o755 });
+  process.env['WFE_MATCH_RUNNER'] = newer;
+  let held: LiveMatch | undefined;
+  await until(async () => LiveMatch.open(db, m).then((l) => { held = l; return true; }, () => false), 5000);
+  await held!.advanceTo(1000);
+  await held!.stop(); // o servidor cai para ser atualizado
+  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.kickoff SET kickoff_at = kickoff_at - interval '1 hour', deadline_at = clock_timestamp()`); });
+  process.env['WFE_ENGINE_ARCHIVE'] = join(dir, 'vazio');
+  await assert.rejects(concludeOverdue(db, m), /engine rules 9999/, 'sem o motor guardado, a partida não fecha');
+  process.env['WFE_ENGINE_ARCHIVE'] = archive;
+  await concludeOverdue(db, m);
+  assert.equal((await verifyReplay(db, m)).ok, true);
 });
 
 test('partida ao vivo abandonada ou presa não segura o mundo: no prazo, o motor a conclui com as ordens aceitas', async (t) => {
