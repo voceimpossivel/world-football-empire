@@ -9,11 +9,12 @@ import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { CoachCall } from './coach.tsx';
-import { callKey, coachCall, scoreOf, type Live } from '../app/broadcast.ts';
+import { SPENT, callKey, coachCall, legs, scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
+import { BeforeTable, FullTime, TableMove } from './full-time.tsx';
 import { LanceMark } from '../ui/lance.tsx';
 import { Button, Check, Empty, Failure, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 import { useWorlds } from '../app/worlds.tsx';
@@ -157,6 +158,8 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   // O cartão do treinador vale até a pessoa seguir; no intervalo, o alto do placar diz o mesmo que ele.
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const call = ordering && !sheet ? coachCall(live.events, live.tick, mine, done) : null;
+  // Sem lance que peça atenção, o fôlego avisa: uma vez por partida, para não insistir a cada um que cansa.
+  const spent = ordering && !sheet && !call && !done.has('tired') && (legs(live.stats, live.events, mine, (s) => match[s].lineup.map((p) => p.rosterIndex))[0]?.energy ?? 100) < SPENT;
   const who = useWho(match);
   const lance = live.events.findLast((e) => KEY_EVENTS.has(e.type) && e.type !== 'command_applied');
   // Acelerar e terminar agora: só o dono, num mundo que anda à mão, sem outra pessoa no comando do outro lado. O servidor confere a mesma coisa.
@@ -187,13 +190,14 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
     <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{call && call.side === null && live.tick - call.tick < KICK_AGAIN ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
+      {match.editionId && <BeforeTable match={{ ...match, editionId: match.editionId }} />}
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} pace={finishable} />}
       {finisher('finish-wide', 'live.finish')}
       {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
-      {call && <CoachCall match={match} events={live.events} event={call} mine={mine} close={() => go(callKey(call))} stopped={halt !== null && !clockwork.error} open={open} />}
+      {(call || spent) && <CoachCall match={match} events={live.events} stats={live.stats} event={call} mine={mine} close={() => (call ? go(callKey(call)) : setDone(new Set([...done, 'tired'])))} stopped={halt !== null && !clockwork.error} open={open} />}
       {ordering && (
         <div className="live-orders" data-open={sheet ?? undefined}>
           <Button kind="quiet" className="close" onClick={() => open(null)}>{t('live.close')}</Button>
@@ -266,6 +270,8 @@ export function MatchPage({ matchId }: { matchId: string }) {
             <span className="match-over" hidden />
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
+            {m.status === 'completed' && <TableMove match={m} />}
+            {m.status === 'completed' && <FullTime match={m} />}
             {m.status === 'completed' && <ReplayPitch match={m} />}
             <Report match={m} events={m.events} />
           </>
