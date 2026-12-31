@@ -2500,7 +2500,6 @@ export const en: Messages = {
   'worlds.everyHint': "It moves on its own, even with everyone away. Matches have set times.",
   'worlds.minutes': "{n} minutes",
   'worlds.default': "The world starts with {n} clubs.",
-  'worlds.small': "Smaller, faster world: Brazil and South America only, no national teams",
   'worlds.leagues': "Add more leagues (optional)",
   'worlds.createSolo': "Create solo world",
   'worlds.createShared': "Create world with friends",

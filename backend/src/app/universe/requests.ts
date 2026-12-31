@@ -9,7 +9,7 @@ import { countWorlds, isOperator, registerWorld, type WorldMode } from '../../mo
 import { setPace } from '../../modules/world/contract.ts';
 import { foundUniverse } from '../world/found.ts';
 import { settings } from '../world/pace.ts';
-import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, SMALL } from './leagues.ts';
+import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS } from './leagues.ts';
 
 /** leagues: siglas de EXTRA_LEAGUES. dayMinutes nulo: o mundo oficial nasce parado e só anda por comando; o de pessoas anda quando elas mandam. owned ausente: oficial. */
 export interface WorldRequest { name: string; leagues: string[]; dayMinutes: number | null; owned?: Owned | undefined }
@@ -57,8 +57,8 @@ const failed = (tx: Tx, userId: string, target: string, e: string): Promise<void
 
 /** Um mundo de cada vez, em todos os servidores: criar dois juntos encheria a máquina. Responde assim que o pedido está gravado. */
 export async function requestWorld(db: Db, userId: string, w: WorldRequest): Promise<RequestedWorld> {
-  const leagues = [...new Set(w.leagues)].sort(), unknown = leagues.filter((c) => c !== SMALL && !EXTRA_LEAGUES.includes(c));
-  if (unknown.length || (leagues.includes(SMALL) && leagues.length > 1)) throw new AppError('invalid_request', ['leagues']);
+  const leagues = [...new Set(w.leagues)].sort(), unknown = leagues.filter((c) => !EXTRA_LEAGUES.includes(c));
+  if (unknown.length) throw new AppError('invalid_request', ['leagues']);
   const target = `request:${randomUUID()}`, order = { name: w.name, leagues, dayMinutes: w.dayMinutes, ...(w.owned ? { owned: w.owned } : {}) };
   const saved = await inTx(db, async (tx) => {
     if (!w.owned) await operator(tx, userId);

@@ -116,8 +116,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     }
     if (world === 'real') {
       await createNationalTeams(tx, u.universeId);
-      // No mundo menor faltam as seleções de outros continentes, e os torneios de seleções não abrem.
-      if (!plan.small) await openNations(tx, { universeId: u.universeId, seed: plan.seed });
+      await openNations(tx, { universeId: u.universeId, seed: plan.seed });
     }
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
