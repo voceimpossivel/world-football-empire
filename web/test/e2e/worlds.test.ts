@@ -51,13 +51,15 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await bar.getByText(/Avançando até|Dia de jogo em andamento/).waitFor();
   let step = await stepUniverse(s.db, u.id);
   if (step === 'waiting') {
-    // O clube joga hoje: o aviso da partida chega sozinho. Sem servidor ao vivo neste teste, o prazo a encerra.
-    await visible(page, /começa|em andamento/);
+    // O clube joga hoje: a tela abre a partida sozinha. Sem servidor ao vivo neste teste, o prazo a encerra.
+    await page.waitForURL(/\/match\/\d+$/);
     await shot(page, 'dia-de-jogo');
     await inTx(s.db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.kickoff SET kickoff_at = kickoff_at - interval '1 hour', deadline_at = clock_timestamp()`); });
     step = await stepUniverse(s.db, u.id);
   }
   assert.equal(step, 'closed');
+  // A tela da partida não tem a faixa do mundo: volta ao clube.
+  if (/\/match\//.test(page.url())) await page.goBack();
   await bar.getByRole('button', { name: /Avançar um dia|Jogar a partida/ }).waitFor({ timeout: 15_000 });
   assert.notEqual((await s.db.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [u.id])).rows[0]!.day, u.day);
   await page.goto(`${s.origin}/worlds`);
