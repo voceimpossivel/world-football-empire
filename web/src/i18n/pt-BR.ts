@@ -2412,7 +2412,6 @@ export const ptBR = {
   'loan.recall': 'Chamar de volta',
   'loan.recallTitle': 'Chamar {player} de volta?',
   'loan.recallText': 'Ele volta amanhã para a equipe em que estava.',
-  'loan.recallPaid': 'Ele volta amanhã para a equipe em que estava. A parte do salário já paga não volta.',
   'loan.recalled': '{player} volta amanhã.',
   'error.why.season_turn': 'É o último dia da temporada.',
   'error.why.loan_late': 'Falta pouco para o fim do ano: ele quase não jogaria.',
@@ -3054,6 +3053,16 @@ export const ptBR = {
   'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
   'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
   'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
+  'loan.warning.not_playing': 'Não está jogando lá.',
+  'loan.warning.playing_little': 'Está jogando pouco lá.',
+  'loan.warning.not_improving': 'Joga, mas não está evoluindo lá.',
+  'loan.months': 'Mês a mês',
+  'loan.monthPlayed': 'jogou {matches} de {games}, {minutes} min',
+  'loan.monthRating': 'nota {n}',
+  'loan.monthGrowth': 'evolução {n}',
+  'loan.recallFull': 'Para voltar, falta vaga na equipe.',
+  'loan.recallWage': 'O salário de {value} por mês volta para a sua folha.',
+  'loan.recallLost': 'Dos dias que faltam, {value} já pagos não voltam.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
