@@ -11,7 +11,7 @@ import { arrivedAt, askLoan, currentWindow, declineLoanRequest, hostedBy, loanRe
 import { act, affordable, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
-import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn, type HostView } from './world/lending.ts';
+import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn, stalled, type HostView } from './world/lending.ts';
 import { loanReports } from './loan-report.ts';
 import { candidates } from './world/lineup.ts';
 import { marketClubs, marketPlayers, profilesOf } from './world/market.ts';
@@ -309,7 +309,9 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
         loanId: l.id, player: { id: l.playerId, name: r.name, position: r.position, age: r.age }, host: hosts.get(l.hostClubId)!, role: l.role, category: l.ownerCategory as Category,
         startsOn: l.startsOn, endsOn: shift(l.until, -1), state: l.startsOn > day ? 'agreed' as const : l.until <= day ? 'ended' as const : 'running' as const, recalled: l.recalled, recallFrom: shift(l.startsOn, LOAN.stay - 1),
         wageCentsMonth: l.wageCentsMonth, subsidyCents: l.subsidyCents, matches: r.matches, minutes: r.minutes, level: tenth(level), growth: tenth(level - rating(r.before, keeper)), injured: r.hurt,
-        months: report.months(l.id, keeper), warning: l.until <= day || r.hurt ? null : report.warning(l.id),
+        months: report.months(l.id, keeper),
+        warning: l.until <= day || r.hurt ? null : report.warning(l.id)
+          ?? (stalled({ days: daysBetween(l.startsOn, day), age: r.age, growth: tenth(level - rating(r.before, keeper)) }) ? 'not_improving' as const : null),
         recall: recallOf(l, l.ownerCategory as Category),
       };
     }),
