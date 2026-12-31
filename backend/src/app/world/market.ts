@@ -13,7 +13,7 @@ import {
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
 import { financialHealth } from './finance.ts';
 import {
-  answerOffer, answerPlayer, appraiser, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wantedSize,
+  answerOffer, answerPlayer, appraiser, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
 import { compareText, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
@@ -275,9 +275,12 @@ async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], sh
   return n;
 }
 
+const scales = new WeakMap<Market, Scale>();
 /** O clube contrata um atleta livre, se algum serve. Vale a partir de amanhã, e fica no mesmo registro das propostas feitas por pessoas. */
 async function signFree(tx: Tx, m: Market, club: MarketClub, free: Map<string, MarketPlayer>): Promise<boolean> {
-  const d = pickFree(buyerOf(m, club.id), free.values(), m.clubs);
+  let scale = scales.get(m);
+  if (!scale) scales.set(m, scale = wageScale(m.players.values()));
+  const d = pickFree(buyerOf(m, club.id), free.values(), m.clubs, scale);
   if (!d) return false;
   const p = d.player, until = contractEnd(m.year, d.seasons), wageCentsMonth = String(d.wage);
   // Se uma pessoa dirigia o clube neste mês, as tentativas dela contam no mesmo limite.
