@@ -1247,6 +1247,38 @@
                   "additionalProperties": false
                 }
               },
+              "sectorPrices": {
+                "type": "object",
+                "properties": {
+                  "popular": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "standard": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "premium": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "box": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "popular",
+                  "standard",
+                  "premium",
+                  "box"
+                ],
+                "additionalProperties": false
+              },
               "tickets": {
                 "type": "array",
                 "items": {
@@ -1398,6 +1430,7 @@
               "tenants",
               "noticeDays",
               "games",
+              "sectorPrices",
               "tickets",
               "usual",
               "options"

@@ -38,6 +38,20 @@ export async function setTicketPrices(tx: Tx, universeId: string, clubId: string
     ON CONFLICT (club_id, kind) DO UPDATE SET percent = excluded.percent`, [universeId, clubId, GAMES, GAMES.map((k) => p[k])]);
 }
 
+export type SectorPercents = Record<'popular' | 'standard' | 'premium' | 'box', number>;
+export const USUAL_SECTOR_PRICES: SectorPercents = { popular: 100, standard: 100, premium: 100, box: 100 };
+/** Sem lista de clubes: todos os do universo. */
+export async function sectorPricesOf(tx: Tx, universeId: string): Promise<Map<string, SectorPercents>> {
+  const { rows } = await tx.query<{ club: string; sector: keyof SectorPercents; percent: number }>('SELECT club_id club, sector, percent FROM infrastructure.sector_price WHERE universe_id = $1', [universeId]), out = new Map<string, SectorPercents>();
+  for (const r of rows) out.set(r.club, { ...(out.get(r.club) ?? USUAL_SECTOR_PRICES), [r.sector]: r.percent });
+  return out;
+}
+export async function setSectorPrices(tx: Tx, universeId: string, clubId: string, p: SectorPercents): Promise<void> {
+  const names = Object.keys(USUAL_SECTOR_PRICES) as (keyof SectorPercents)[];
+  await tx.query(`INSERT INTO infrastructure.sector_price (universe_id, club_id, sector, percent) SELECT $1, $2, k, p FROM unnest($3::text[], $4::int[]) x(k, p)
+    ON CONFLICT (club_id, sector) DO UPDATE SET percent = excluded.percent`, [universeId, clubId, names, names.map((k) => p[k])]);
+}
+
 export interface NewShow {
   stadiumId: string; kind: ShowKind; startsOn: string; nights: number; answerBy: string; feeCents: bigint; clubId: string | null;
   /** Já respondida no ato; nulo espera uma pessoa. */

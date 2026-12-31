@@ -277,13 +277,15 @@ export const ClubStadium = z.strictObject({
     // busy: estádios de options tomados por show naquele dia.
     games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
     // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.
+    sectorPrices: z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() }),
     tickets: z.array(z.strictObject({ kind: z.enum(GAMES), percent: z.int(), options: z.array(z.strictObject({ percent: z.int(), priceCents: cents, crowd: z.int(), netCents: cents })) })),
     usual: z.strictObject({ crowd: z.int(), netCents: cents }),
     options: z.array(z.strictObject({ ...ground, distance: z.enum(['city', 'region', 'country']), rentPercent: z.number(), crowd: z.int(), netCents: cents })),
   }).nullable(),
 });
 const ticketPercent = z.int().min(50).max(200).multipleOf(10);
-export const TicketPrices = z.strictObject({ prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
+const sectorPercents = z.strictObject({ popular: ticketPercent, standard: ticketPercent, premium: ticketPercent, box: ticketPercent });
+export const TicketPrices = z.strictObject({ sectors: sectorPercents.optional(), prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
 export const TenancyEnded = z.strictObject({ endsOn: day, movesTo: z.string(), replayed: z.boolean() });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });

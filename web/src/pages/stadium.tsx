@@ -269,13 +269,15 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
   const { t } = i18n;
   const [changed, set] = useState<Partial<Record<Inside['tickets'][number]['kind'], number>>>({});
   const { busy, error, run } = useAction(), errorText = useErrorText();
-  const at = (x: Inside['tickets'][number]) => changed[x.kind] ?? x.percent, dirty = inside.tickets.some((x) => at(x) !== x.percent);
+  const [sectors, setSectors] = useState<Partial<Inside['sectorPrices']>>({}), sectorAt = (k: keyof Inside['sectorPrices']) => sectors[k] ?? inside.sectorPrices[k];
+  const sectorNames = ['popular', 'standard', 'premium', 'box'] as const, sectorsDirty = sectorNames.some((k) => sectorAt(k) !== inside.sectorPrices[k]);
+  const at = (x: Inside['tickets'][number]) => changed[x.kind] ?? x.percent, dirty = sectorsDirty || inside.tickets.some((x) => at(x) !== x.percent);
   const best = (x: Inside['tickets'][number]) => x.options.reduce((a, b) => (BigInt(b.netCents) > BigInt(a.netCents) ? b : a));
   const signed = (cents: bigint) => `${cents < 0n ? '−' : '+'}${i18n.money(String(cents < 0n ? -cents : cents))}`;
   const send = async () => {
     const prices = Object.fromEntries(inside.tickets.map((x) => [x.kind, at(x)])) as Routes['putTicketPrices']['body']['prices'];
-    const ok = await run(async (call) => { try { await call('putTicketPrices', { params: { clubId }, body: { prices } }); } finally { await reload(); } });
-    if (ok) { say(t('stadium.tickets.saved')); set({}); }
+    const ok = await run(async (call) => { try { await call('putTicketPrices', { params: { clubId }, body: { prices, ...(sectorsDirty ? { sectors: Object.fromEntries(sectorNames.map((k) => [k, sectorAt(k)])) as Inside['sectorPrices'] } : {}) } }); } finally { await reload(); } });
+    if (ok) { say(t('stadium.tickets.saved')); set({}); setSectors({}); }
   };
   return (
     <Panel title={t('stadium.tickets')}>
@@ -292,6 +294,14 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
           </li>
         );
       })}</ul>
+      <h3>{t('stadium.tickets.bySector')}</h3>
+      <p className="hint">{t('stadium.tickets.bySectorHint')}</p>
+      <ul className="posts">{sectorNames.map((k) => (
+        <li key={k}>
+          {canManage ? <Select label={t(`stadium.sector.${k}`)} value={String(sectorAt(k))} onChange={(v) => setSectors({ ...sectors, [k]: Number(v) })}
+            options={Array.from({ length: 16 }, (_, i) => 50 + i * 10).map((p) => [String(p), `${i18n.percent(p / 100)}${p === 100 ? ` (${t('stadium.tickets.usual')})` : ''}`] as const)} /> : <p>{t(`stadium.sector.${k}`)}: {i18n.percent(sectorAt(k) / 100)}</p>}
+        </li>
+      ))}</ul>
       {error ? <Notice kind="error">{errorText(error)}</Notice> : null}
       {canManage && dirty && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void send()}>{t('stadium.tickets.save')}</Button></div>}
     </Panel>

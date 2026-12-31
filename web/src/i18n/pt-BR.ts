@@ -1959,6 +1959,8 @@ export const ptBR = {
   'stadium.tickets.decisive': 'Jogo decisivo (quartas em diante)',
   'stadium.tickets.usual': 'de costume',
   'stadium.tickets.result': 'Cerca de {crowd} pagantes, {net} para o clube.',
+  'stadium.tickets.bySector': 'Preço por setor',
+  'stadium.tickets.bySectorHint': 'Em cima do preço do jogo. O popular sente mais o aumento; premium e camarote, menos. Os números de cada jogo acima contam o que está salvo.',
   'stadium.tickets.save': 'Salvar os preços',
   'stadium.tickets.saved': 'Preços salvos.',
   'match.venue.works': 'Fora de casa por causa de obra no campo.',

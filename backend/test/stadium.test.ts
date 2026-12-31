@@ -10,7 +10,7 @@ import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
-import { aiPercent, appealOf, decisive, DEMAND, attendance, gateMoney, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
+import { aiPercent, appealOf, decisive, crowdBySector, DEMAND, attendance, gateMoney, type Gate, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
@@ -221,6 +221,17 @@ test('piso: a partida é jogada no piso do estádio em que acontece, e a tela mo
   // Show não se apaga (é registro): primeiro o antigo demais, depois o do último dia que ainda conta.
   assert.equal(await show(WORN_DAYS + 1), false);
   assert.equal(await show(WORN_DAYS), true);
+});
+
+test('setores: cada um tem a própria procura e o próprio preço; no jogo comum ao preço de costume nada muda', () => {
+  const c = club(70, 40_000, { sectors: USUAL_SECTORS }), plain = gate(club(70, 40_000)), usual = gate(c), big: Gate = { ...usual, appeal: 1.33, homeForm: .7 };
+  assert.equal(gateMoney(usual), attendance(plain) * ticketPrice(plain.home));
+  const rate = (g: Gate, k: 'popular' | 'standard' | 'premium') => { const s = crowdBySector(g, attendance(g))[k]; return s.sold / s.seats; };
+  assert.ok(rate(big, 'popular') > rate(usual, 'popular') && rate(big, 'premium') / rate(usual, 'premium') > rate(big, 'standard') / rate(usual, 'standard'));
+  // Preço: o popular espanta mais que o camarote.
+  const sold = (k: 'popular' | 'box', percent: number) => { const g = gate({ ...c, sectorPrices: { popular: 100, standard: 100, premium: 100, box: 100, [k]: percent } }); return crowdBySector(g, attendance(g))[k].sold; };
+  assert.ok(sold('popular', 150) / sold('popular', 100) < sold('box', 150) / sold('box', 100));
+  assert.ok(attendance(gate({ ...c, city: 12_000_000 })) >= attendance(gate({ ...c, city: 100_000 })));
 });
 
 test('borderô: quem cuida do mandante vê renda, público por setor e o que o preço fez; o visitante não', async (t) => {
@@ -438,7 +449,9 @@ test('pessoa: define o preço do ingresso, vê o efeito antes, e o jogo cobra o 
   await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
   const r = (await db.query<{ cents: string; n: number }>(`SELECT e.amount_cents::text cents, a.spectators n FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id JOIN finance.transaction t ON t.club_id = $1 AND t.idempotency_key = 'gate:' || m.id
     JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account c ON c.id = e.account_id AND c.code = 'cash' WHERE m.fixture_id = $2`, [mine, game.fixtureId])).rows[0]!;
-  assert.equal(BigInt(r.cents) / BigInt(r.n), BigInt(dear!.priceCents), 'cobra o preço escolhido');
+  assert.equal((await db.query<{ p: string }>('SELECT g.price_cents::text p FROM matches.gate_report g JOIN matches.match m ON m.id = g.match_id WHERE m.fixture_id = $1', [game.fixtureId])).rows[0]!.p, dear!.priceCents, 'cobra o preço escolhido');
+  // A média fica acima da cadeira: com o dobro do preço, o popular some primeiro.
+  assert.ok(Number(r.cents) / r.n >= Number(dear!.priceCents));
 });
 
 test('inquilino: quem manda no estádio encerra o contrato com aviso, e no dia o clube muda de casa', async (t) => {

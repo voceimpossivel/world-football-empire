@@ -104,6 +104,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   // Preço do ingresso e setores: a pessoa escolhe, vê o efeito e salva.
   const tickets = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Ticket prices' }) });
   await tickets.getByRole('combobox', { name: 'League' }).selectOption('150');
+  await tickets.getByRole('combobox', { name: 'Boxes' }).selectOption('130');
   await tickets.getByRole('button', { name: 'Save prices' }).click();
   await visible(coach, 'Prices saved.');
   assert.equal(await s.one(`SELECT percent::text v FROM infrastructure.ticket_price WHERE club_id = $1 AND kind = 'league'`, [inter]), '150');
@@ -147,6 +148,14 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   assert.equal(await gate.getByRole('link', { name: 'Mudar o preço dos próximos jogos' }).count(), 1);
   assert.match(await gate.innerText(), /Ingresso a 150[\s\S]*Ao preço de costume/);
   if (SHOTS) await gate.screenshot({ path: `${SHOTS}/bordero-celular.png` });
+  if (SHOTS) {
+    await coach.goto(`${s.origin}/club/${tenant}/stadium`);
+    const prices = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Preço do ingresso' }) });
+    await prices.getByRole('combobox', { name: 'Camarotes' }).waitFor();
+    await prices.screenshot({ path: `${SHOTS}/preco-por-setor-celular.png` });
+    await coach.goto(`${s.origin}/match/${await s.one('SELECT id::text v FROM matches.match WHERE fixture_id = $1', [home!.id])}`);
+    await gate.waitFor();
+  }
   looks.push(...await audit(coach, 'borderô'));
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems.filter((p) => !p.includes('409')), s.logged], [[], []]);

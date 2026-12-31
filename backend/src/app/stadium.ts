@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { balance, earned, lockAccounts, openAccounts, recoveries } from '../modules/finance/contract.ts';
-import { answerShow, GAMES, setTicketPrices, ticketPricesOf, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, orderTenancyEnd, tenancyEnds, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
+import { answerShow, GAMES, sectorPricesOf, setSectorPrices, setTicketPrices, ticketPricesOf, USUAL_SECTOR_PRICES, type SectorPercents, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, orderTenancyEnd, tenancyEnds, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
 import { isNeutral, type Regulation } from '../modules/competitions/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
@@ -91,6 +91,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
         busy: options.filter((o) => shut(o.stadium.id, x.day) || all.some((s) => s.stadiumId === o.stadium.id && s.answer === 'accepted' && takes(s, x.day))).map((o) => o.stadium.id),
       })),
       tickets: pricesOf(gate, (await ticketPricesOf(tx, [clubId])).get(clubId) ?? USUAL_PRICES, (reais) => net(reais, stadium.id)),
+      sectorPrices: (await sectorPricesOf(tx, c.universeId)).get(clubId) ?? USUAL_SECTOR_PRICES,
       usual: { crowd: usual, netCents: net(gateMoney(gate), stadium.id) },
       options: options.map((o) => { const crowd = attendanceAway(gate, o.stadium.capacity, o.distance); return { ...brief(o.stadium), distance: o.distance, rentPercent: rentFor(g, clubId, o.stadium.id) / 10, crowd, netCents: net(crowd * price, o.stadium.id) }; }),
     },
@@ -140,10 +141,11 @@ const pricesOf = (gate: Gate, now: TicketPrices, net: (reais: number) => string)
   kind, percent: now[kind], options: PERCENTS.map((percent) => { const g = { ...gate, appeal: appealOf(TYPICAL[kind]), price: percent / 100 }; return { percent, priceCents: String(gatePrice(g) * 100), crowd: attendance(g), netCents: net(gateMoney(g)) }; }),
 }));
 /** Vale do próximo jogo em diante. */
-export const chooseTicketPrices = (db: Db, userId: string, clubId: string, prices: TicketPrices) => manage(db, userId, clubId, async (tx, universeId) => {
+export const chooseTicketPrices = (db: Db, userId: string, clubId: string, prices: TicketPrices, sectors?: SectorPercents) => manage(db, userId, clubId, async (tx, universeId) => {
   await setTicketPrices(tx, universeId, clubId, prices);
-  await audit(tx, userId, 'stadium.ticket_prices', `club:${clubId}`, { ...prices });
-  return { prices };
+  if (sectors) await setSectorPrices(tx, universeId, clubId, sectors);
+  await audit(tx, userId, 'stadium.ticket_prices', `club:${clubId}`, { ...prices, ...(sectors ? { sectors } : {}) });
+  return sectors ? { prices, sectors } : { prices };
 });
 
 /** Tamanhos de obra oferecidos: a menor, um décimo, um quarto e metade da casa. */

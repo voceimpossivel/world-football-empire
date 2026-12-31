@@ -1960,6 +1960,8 @@ export const es: Messages = {
   'stadium.tickets.decisive': 'Partido decisivo (desde cuartos)',
   'stadium.tickets.usual': 'habitual',
   'stadium.tickets.result': 'Cerca de {crowd} espectadores de pago, {net} para el club.',
+  'stadium.tickets.bySector': 'Precio por sector',
+  'stadium.tickets.bySectorHint': 'Sobre el precio del partido. La grada popular es la que más nota una subida; premium y palcos, menos. Las cifras de cada partido usan lo guardado.',
   'stadium.tickets.save': 'Guardar los precios',
   'stadium.tickets.saved': 'Precios guardados.',
   'match.venue.works': 'Fuera de casa por obra en el campo.',

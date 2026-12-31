@@ -260,7 +260,7 @@ function Gate({ match }: { match: Match }) {
   return (
     <Panel title={t('gate.title')}>
       <p><strong>{t('gate.crowd', { n: i18n.number(crowd), of: i18n.number(g.capacity), share: i18n.percent(crowd / g.capacity) })}</strong></p>
-      <p>{t('gate.revenue', { value: i18n.money(g.revenueCents), price: i18n.money(g.priceCents) })}</p>
+      <p>{t('gate.revenue', { value: i18n.money(g.revenueCents), price: i18n.money(String(crowd ? BigInt(g.revenueCents) / BigInt(crowd) : 0n)) })}</p>
       {g.rentCents !== '0' && <p>{t('gate.rent', { value: i18n.money(g.rentCents) })}</p>}
       {g.pricePercent === 100 ? <p>{t('gate.usualPrice')}</p>
         : <p>{t('gate.price', { percent: i18n.percent(g.pricePercent / 100), n: i18n.number(g.usualSpectators), value: i18n.money(g.usualRevenueCents) })} {t(change < 0n ? 'gate.lost' : 'gate.won', { value: i18n.money(String(change < 0n ? -change : change)) })}</p>}

@@ -8,7 +8,7 @@ import { recordAttendance, recordGates, type Crowd, type GateReport } from '../.
 import { aiCrewOf, aiCrewUndecided, clubsWithPost, decideAiCrew, JOBS, LEVELS, monthlyCrew, monthlyPosts, POST_EFFECT, POSTS, type Level, type Post } from '../../modules/staff/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
-import { ticketPricesOf, venuesOf } from '../../modules/infrastructure/contract.ts';
+import { sectorPricesOf, ticketPricesOf, venuesOf } from '../../modules/infrastructure/contract.ts';
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import { aiCrewLevel,
@@ -42,7 +42,7 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
       return [country, marketSize(own.map((c) => ({ paid: Number(wages.get(c.id)) * 12 / 100, usual: referenceRevenue(c) * RULES.openingPayroll })))];
     }));
   }, save);
-  const grounds = await groundsOf(tx, universeId);
+  const grounds = await groundsOf(tx, universeId), sectorPrices = await sectorPricesOf(tx, universeId);
   // Abaixo da quarta divisão não há campeonato nacional: é o caso dos pequenos do Brasil. Nos outros países, quem está sem liga joga uma que o jogo não mostra.
   const depth = new Map<string, number>();
   for (const c of all) depth.set(c.countryId, Math.max(depth.get(c.countryId) ?? 0, c.tier ?? 0));
@@ -51,7 +51,7 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
     c.market = sizes.get(c.countryId)!;
     const { upkeep, rent } = groundOf(grounds, c.id);
     const at = grounds.stadiums.get(grounds.homes.get(c.id)?.stadiumId ?? '');
-    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, services: at?.services ?? 0, added: at?.addedSeats ?? 0, synthetic: at?.surface === 'synthetic', shows: showIncome(grounds, c.id, c.market) });
+    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, city: at?.cityPeople ?? null, services: at?.services ?? 0, added: at?.addedSeats ?? 0, synthetic: at?.surface === 'synthetic', sectorPrices: sectorPrices.get(c.id), shows: showIncome(grounds, c.id, c.market) });
   }
   const groups = new Map<string, Club[]>();
   for (const c of all) if (c.editionId) groups.set(c.editionId, [...(groups.get(c.editionId) ?? []), c]);

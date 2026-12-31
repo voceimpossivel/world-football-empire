@@ -1960,6 +1960,8 @@ export const en: Messages = {
   'stadium.tickets.decisive': 'Decisive match (quarter-finals on)',
   'stadium.tickets.usual': 'usual',
   'stadium.tickets.result': 'About {crowd} paying fans, {net} to the club.',
+  'stadium.tickets.bySector': 'Price by section',
+  'stadium.tickets.bySectorHint': 'On top of the match price. The popular end feels an increase most; premium and boxes less. The figures for each match above use what is saved.',
   'stadium.tickets.save': 'Save prices',
   'stadium.tickets.saved': 'Prices saved.',
   'match.venue.works': 'Moved because of works on the pitch.',

@@ -188,7 +188,7 @@ export function createApi(deps: Deps): Server {
     answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
     chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
     endTenancy: ({ auth, params }) => stadium.endTenancy(db, auth.userId, params.clubId, params.tenantId),
-    putTicketPrices: ({ auth, params, body }) => stadium.chooseTicketPrices(db, auth.userId, params.clubId, body.prices),
+    putTicketPrices: ({ auth, params, body }) => stadium.chooseTicketPrices(db, auth.userId, params.clubId, body.prices, body.sectors),
     quoteSectors: ({ auth, params, query }) => stadium.quoteSectors(db, auth.userId, params.clubId, query),
     startWork: ({ auth, params, body }) => stadium.orderWork(db, auth.userId, params.clubId, body),
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
