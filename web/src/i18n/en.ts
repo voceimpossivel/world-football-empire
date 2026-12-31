@@ -80,6 +80,7 @@ export const en: Messages = {
   'today.lineupOut': 'Starters who cannot play: {n}. Fix the lineup.',
   'today.lineupStaff': 'The staff picks the team. Tap to pick it yourself.',
   'today.lineupReady': 'Your lineup is saved. Tap to check it.',
+  'today.lineupUntil': 'You can change the team until {at} ({left}).',
   'today.training': 'Choose next week’s training',
   'today.trainingHint': 'If you do not choose, the default plan applies.',
   'today.risk': 'Players at high injury risk: {n}',

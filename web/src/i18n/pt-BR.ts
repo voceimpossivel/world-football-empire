@@ -79,6 +79,7 @@ export const ptBR = {
   'today.lineupOut': 'Titulares que não podem jogar: {n}. Ajuste a escalação.',
   'today.lineupStaff': 'A comissão escolhe o time. Toque para escalar você.',
   'today.lineupReady': 'Sua escalação está salva. Toque para conferir.',
+  'today.lineupUntil': 'Dá para mudar o time até {at} ({left}).',
   'today.training': 'Escolha o treino da próxima semana',
   'today.trainingHint': 'Sem escolha, vale o plano padrão.',
   'today.risk': 'Atletas com risco alto de lesão: {n}',
