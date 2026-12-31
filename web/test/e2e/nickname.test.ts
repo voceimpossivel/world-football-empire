@@ -15,20 +15,20 @@ test('quem ainda tem o apelido automático é chamado a escolher um nome ao entr
   await page.getByRole('link', { name: 'Escolher meu nome' }).click();
   await page.getByRole('heading', { level: 1 }).waitFor();
   const again = await s.signedIn('coach0');
-  await again.getByRole('dialog').getByLabel('Seu nome no jogo').fill('Ana_Souza');
+  await again.getByRole('dialog').getByLabel('Seu nome no jogo').fill('João da Silva');
   await again.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
   await again.getByRole('dialog').waitFor({ state: 'detached' });
-  assert.equal((await s.db.query('SELECT handle FROM identity.app_user WHERE id = $1', [s.s.users[0]])).rows[0]!.handle, 'Ana_Souza');
+  assert.equal((await s.db.query('SELECT handle FROM identity.app_user WHERE id = $1', [s.s.users[0]])).rows[0]!.handle, 'João da Silva');
   assert.equal(await again.getByText('Os outros ainda não veem o seu nome.').count(), 0);
   assert.deepEqual(s.problems, []);
 });
 
 test('no clube de uma pessoa o treinador é ela, para quem comanda e para quem visita', async (t) => {
   const s = await stack(t);
-  await s.db.query(`UPDATE identity.app_user SET handle = 'Rui_Lima' WHERE id = $1`, [s.s.users[1]]);
+  await s.db.query(`UPDATE identity.app_user SET handle = 'Rui Lima' WHERE id = $1`, [s.s.users[1]]);
   const page = await s.signedIn('coach0');
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click().catch(() => {});
-  for (const [club, name] of [[s.s.clubs[0], 'coach0'], [s.s.clubs[1], 'Rui_Lima']] as const) {
+  for (const [club, name] of [[s.s.clubs[0], 'coach0'], [s.s.clubs[1], 'Rui Lima']] as const) {
     await page.goto(`${s.origin}/club/${club}`);
     await visible(page, `Treinador: ${name}.`);
     assert.equal(await page.getByText(/Estilo:/).count(), 0);

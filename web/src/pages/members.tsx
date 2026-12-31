@@ -12,7 +12,7 @@ type Role = Routes['inviteMember']['body']['role'];
 type Person = Routes['searchPeople']['response']['people'][number];
 const REFRESH = 20_000;
 /** O mesmo formato que o servidor exige de um apelido. */
-const HANDLE = '[\\p{L}\\p{N}_\\-]{3,24}';
+const HANDLE = '(?!.*  )[\\p{L}\\p{N}_\\-][\\p{L}\\p{N}_ \\-]{1,22}[\\p{L}\\p{N}_\\-]';
 
 function Invite({ clubId, club, grantable, reload }: { clubId: string; club: string; grantable: Role[]; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();

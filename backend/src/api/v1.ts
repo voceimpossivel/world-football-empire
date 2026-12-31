@@ -72,7 +72,8 @@ export const LiveStream = z.strictObject({
 });
 
 const time = z.iso.datetime();
-const handle = z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u);
+// Aceita acento e espaço ("João Silva"); sem espaço nas pontas nem dois seguidos.
+const handle = z.string().regex(/^(?!.*  )[\p{L}\p{N}_-][\p{L}\p{N}_ -]{1,22}[\p{L}\p{N}_-]$/u);
 export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192).regex(/^[\x21-\x7e]+$/), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
