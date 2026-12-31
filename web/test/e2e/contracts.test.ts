@@ -62,6 +62,9 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   assert.equal(await s.one(`SELECT t.category v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE m.player_id = $1 AND m.period @> '2027-01-13'::date`, [young.id]), 'men_first');
 
   await visible(page, 'Se o ano acabasse hoje');
+  // Recolhido até pedir.
+  assert.equal(await page.getByLabel('Mostrar destinos').count(), 0);
+  await page.getByRole('button', { name: 'Ver atleta por atleta' }).click();
   await page.getByLabel('Mostrar destinos').selectOption('all');
   await page.getByRole('row', { name: /Renovaria/ }).first().waitFor();
   const looks = await audit(page, 'contratos');
