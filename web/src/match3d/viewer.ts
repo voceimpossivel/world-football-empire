@@ -591,7 +591,7 @@ export class Viewer {
     const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;
     if (!p?.on || !name) { el.hidden = true; return; }
     // Sobre o jogador desenhado, não sobre a posição do motor: quem recua para bater na bola levava o nome para longe dele.
-    const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.15, z).project(this.#view);
+    const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.75, z).project(this.#view);
     el.hidden = this.camera === 'air' || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
     if (el.textContent !== name) el.textContent = name;
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
