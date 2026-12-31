@@ -10,7 +10,7 @@ import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
-import { aiPercent, appealOf, decisive, crowdBySector, DEMAND, attendance, gateMoney, type Gate, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
+import { aiPercent, appealOf, decisive, crowdBySector, sectorPriceOf, sectorTakings, DEMAND, attendance, gateMoney, type Gate, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
@@ -231,6 +231,9 @@ test('setores: cada um tem a própria procura e o próprio preço; no jogo comum
   // Preço: o popular espanta mais que o camarote.
   const sold = (k: 'popular' | 'box', percent: number) => { const g = gate({ ...c, sectorPrices: { popular: 100, standard: 100, premium: 100, box: 100, [k]: percent } }); return crowdBySector(g, attendance(g))[k].sold; };
   assert.ok(sold('popular', 150) / sold('popular', 100) < sold('box', 150) / sold('box', 100));
+  // Cada setor rende a sua fatia: somadas, a bilheteria do jogo.
+  assert.ok(Math.abs((['popular', 'standard', 'premium', 'box'] as const).reduce((n, k) => n + sectorTakings(big, k), 0) - gateMoney(big)) <= 2);
+  assert.ok(sectorPriceOf(usual, 'popular') < sectorPriceOf(usual, 'standard') && sectorPriceOf(usual, 'standard') < sectorPriceOf(usual, 'box'));
   assert.ok(attendance(gate({ ...c, city: 12_000_000 })) >= attendance(gate({ ...c, city: 100_000 })));
 });
 

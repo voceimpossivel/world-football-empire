@@ -259,6 +259,18 @@ export function crowdBySector(g: Gate, spectators: number): Record<Sector, { sea
   for (const k of ['standard', 'popular', 'premium', 'box'] as const) { const more = Math.min(left, seats[k] - sold[k]); sold[k] += more; left -= more; }
   return { popular: { seats: seats.popular, sold: sold.popular }, standard: { seats: seats.standard, sold: sold.standard }, premium: { seats: seats.premium, sold: sold.premium }, box: { seats: seats.box, sold: sold.box } };
 }
+/** Preço em reais do lugar de cada setor: o ingresso do jogo pelo peso do setor, acertado para a média da casa continuar sendo o ingresso, vezes o que o clube escolheu. */
+export function sectorPriceOf(g: Gate, sector: Sector): number {
+  const { c, usual } = house(g);
+  return Math.max(1, Math.round(gatePrice(g) * SECTORS[sector].price * ((c.sectorPrices?.[sector] ?? 100) / 100) * (usual.money > 0 ? usual.people / usual.money : 1)));
+}
+/** O que cada setor rende neste jogo: a fatia dele na bilheteria. */
+export function sectorTakings(g: Gate, sector: Sector): number {
+  const { mine } = house(g), own = (g.home.sectorPrices?.[sector] ?? 100) / 100;
+  return mine.money > 0 ? Math.round(gateMoney(g) * mine.by[sector] * SECTORS[sector].price * own / mine.money) : 0;
+}
+/** O que o clube da IA cobra por setor: em jogo grande, mais de quem sente menos. */
+export const aiSectorPrices = (appeal: number): SectorPrices | undefined => (appeal >= 1.2 ? { popular: 100, standard: 100, premium: 120, box: 130 } : undefined);
 /** Os últimos cinco jogos pesam mais que a temporada. */
 export const form = (season: { points: number; played: number }, recent: { points: number; played: number }): number | null =>
   season.played ? .4 * season.points / (3 * season.played) + .6 * recent.points / (3 * recent.played) : null;

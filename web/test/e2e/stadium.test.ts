@@ -105,6 +105,7 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   const tickets = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Ticket prices' }) });
   await tickets.getByRole('combobox', { name: 'League' }).selectOption('150');
   await tickets.getByRole('combobox', { name: 'Boxes' }).selectOption('130');
+  await tickets.getByText(/paying fans in .* seats/).first().waitFor();
   await tickets.getByRole('button', { name: 'Save prices' }).click();
   await visible(coach, 'Prices saved.');
   assert.equal(await s.one(`SELECT percent::text v FROM infrastructure.ticket_price WHERE club_id = $1 AND kind = 'league'`, [inter]), '150');
@@ -149,12 +150,15 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   assert.match(await gate.innerText(), /Ingresso a 150[\s\S]*Ao preço de costume/);
   if (SHOTS) await gate.screenshot({ path: `${SHOTS}/bordero-celular.png` });
   if (SHOTS) {
+    await s.db.query(`INSERT INTO infrastructure.sector_price (universe_id, club_id, sector, percent) SELECT universe_id, club_id, 'premium', 130 FROM infrastructure.home WHERE club_id = $1`, [tenant]);
     await coach.goto(`${s.origin}/club/${tenant}/stadium`);
     const prices = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Preço do ingresso' }) });
     await prices.getByRole('combobox', { name: 'Camarotes' }).waitFor();
+    await coach.setViewportSize({ width: 390, height: 3200 });
     await prices.screenshot({ path: `${SHOTS}/preco-por-setor-celular.png` });
     await coach.goto(`${s.origin}/match/${await s.one('SELECT id::text v FROM matches.match WHERE fixture_id = $1', [home!.id])}`);
     await gate.waitFor();
+    await coach.setViewportSize({ width: 390, height: 844 });
   }
   looks.push(...await audit(coach, 'borderô'));
   assert.deepEqual(looks, []);

@@ -1279,6 +1279,67 @@
                 ],
                 "additionalProperties": false
               },
+              "sectorQuotes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sector": {
+                      "type": "string",
+                      "enum": [
+                        "popular",
+                        "standard",
+                        "premium",
+                        "box"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "percent": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "priceCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "crowd": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "netCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          }
+                        },
+                        "required": [
+                          "percent",
+                          "priceCents",
+                          "crowd",
+                          "seats",
+                          "netCents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "sector",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "tickets": {
                 "type": "array",
                 "items": {
@@ -1431,6 +1492,7 @@
               "noticeDays",
               "games",
               "sectorPrices",
+              "sectorQuotes",
               "tickets",
               "usual",
               "options"

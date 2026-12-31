@@ -8,7 +8,7 @@ import { isNeutral, type Regulation } from '../modules/competitions/contract.ts'
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { appealOf, attendance, gateMoney, gatePrice, type Occasion, ticketPrice, USUAL_SECTORS, type ClubEconomy, type Gate } from './world/economy.ts';
+import { appealOf, attendance, crowdBySector, sectorPriceOf, sectorTakings, gateMoney, gatePrice, type Occasion, ticketPrice, USUAL_SECTORS, type ClubEconomy, type Gate } from './world/economy.ts';
 import { economy } from './world/finance.ts';
 import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, expansion, moreServices, newPitch, refit, seatsBySector, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
 import { homeGamesOf, payAndStart } from './world/works.ts';
@@ -92,6 +92,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
       })),
       tickets: pricesOf(gate, (await ticketPricesOf(tx, [clubId])).get(clubId) ?? USUAL_PRICES, (reais) => net(reais, stadium.id)),
       sectorPrices: (await sectorPricesOf(tx, c.universeId)).get(clubId) ?? USUAL_SECTOR_PRICES,
+      sectorQuotes: sectorQuotes(gate, (await ticketPricesOf(tx, [clubId])).get(clubId)?.league ?? 100, (await sectorPricesOf(tx, c.universeId)).get(clubId) ?? USUAL_SECTOR_PRICES, (reais) => net(reais, stadium.id)),
       usual: { crowd: usual, netCents: net(gateMoney(gate), stadium.id) },
       options: options.map((o) => { const crowd = attendanceAway(gate, o.stadium.capacity, o.distance); return { ...brief(o.stadium), distance: o.distance, rentPercent: rentFor(g, clubId, o.stadium.id) / 10, crowd, netCents: net(crowd * price, o.stadium.id) }; }),
     },
@@ -139,6 +140,14 @@ const TYPICAL: Record<GameKind, Occasion> = {
 const PERCENTS = Array.from({ length: 16 }, (_, i) => 50 + i * 10);
 const pricesOf = (gate: Gate, now: TicketPrices, net: (reais: number) => string) => GAMES.map((kind) => ({
   kind, percent: now[kind], options: PERCENTS.map((percent) => { const g = { ...gate, appeal: appealOf(TYPICAL[kind]), price: percent / 100 }; return { percent, priceCents: String(gatePrice(g) * 100), crowd: attendance(g), netCents: net(gateMoney(g)) }; }),
+}));
+/** O efeito do preço de um setor num jogo de liga ao preço salvo, mexendo só nele. */
+const sectorQuotes = (gate: Gate, league: number, saved: SectorPercents, net: (reais: number) => string) => (['popular', 'standard', 'premium', 'box'] as const).map((sector) => ({
+  sector, options: PERCENTS.map((percent) => {
+    const g: Gate = { ...gate, appeal: appealOf(TYPICAL.league), price: league / 100, home: { ...gate.home, sectorPrices: { ...saved, [sector]: percent } } };
+    const s = crowdBySector(g, attendance(g))[sector];
+    return { percent, priceCents: String(sectorPriceOf(g, sector) * 100), crowd: s.sold, seats: s.seats, netCents: net(sectorTakings(g, sector)) };
+  }),
 }));
 /** Vale do próximo jogo em diante. */
 export const chooseTicketPrices = (db: Db, userId: string, clubId: string, prices: TicketPrices, sectors?: SectorPercents) => manage(db, userId, clubId, async (tx, universeId) => {

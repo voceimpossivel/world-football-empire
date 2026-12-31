@@ -296,12 +296,17 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
       })}</ul>
       <h3>{t('stadium.tickets.bySector')}</h3>
       <p className="hint">{t('stadium.tickets.bySectorHint')}</p>
-      <ul className="posts">{sectorNames.map((k) => (
-        <li key={k}>
-          {canManage ? <Select label={t(`stadium.sector.${k}`)} value={String(sectorAt(k))} onChange={(v) => setSectors({ ...sectors, [k]: Number(v) })}
-            options={Array.from({ length: 16 }, (_, i) => 50 + i * 10).map((p) => [String(p), `${i18n.percent(p / 100)}${p === 100 ? ` (${t('stadium.tickets.usual')})` : ''}`] as const)} /> : <p>{t(`stadium.sector.${k}`)}: {i18n.percent(sectorAt(k) / 100)}</p>}
-        </li>
-      ))}</ul>
+      <ul className="posts">{inside.sectorQuotes.map(({ sector: k, options }) => {
+        const usual = options.find((y) => y.percent === 100)!, o = options.find((y) => y.percent === sectorAt(k)) ?? usual, name = t(`stadium.sector.${k}`);
+        const label = (y: typeof o) => `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ` (${i18n.percent(y.percent / 100)})`}`;
+        return (
+          <li key={k}>
+            {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => setSectors({ ...sectors, [k]: Number(v) })} options={options.map((y) => [String(y.percent), label(y)] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
+            <p className="hint">{t('stadium.tickets.sectorResult', { crowd: i18n.number(o.crowd), seats: i18n.number(o.seats), net: i18n.money(o.netCents) })}</p>
+            {o.percent !== 100 && <p className="strong">{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
+          </li>
+        );
+      })}</ul>
       {error ? <Notice kind="error">{errorText(error)}</Notice> : null}
       {canManage && dirty && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void send()}>{t('stadium.tickets.save')}</Button></div>}
     </Panel>

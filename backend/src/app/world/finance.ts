@@ -12,7 +12,7 @@ import { sectorPricesOf, ticketPricesOf, venuesOf } from '../../modules/infrastr
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import { aiCrewLevel,
-  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, crowdBySector, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, aiSectorPrices, crowdBySector, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
@@ -102,8 +102,9 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     // Onde foi jogado ficou decidido na abertura do dia. Sem registro, a casa.
     const own = grounds.homes.get(home.id), venue = venues.get(g.fixtureId), moved = venue && own && venue.stadium.id !== own.stadiumId ? grounds.stadiums.get(venue.stadium.id)! : null;
     const what = occasionOf(g), charged = what && (prices.get(home.id)?.[decisive(what) ? 'decisive' : what.kind] ?? (own?.control === 'ai' ? aiPercent(appealOf(what)) : 100));
+    const sectorPrices = own?.control === 'ai' && what ? aiSectorPrices(appealOf(what)) : home.sectorPrices;
     const gateOf: Gate = {
-      home, awayReputation: away.reputation, friendly: g.friendly,
+      home: { ...home, sectorPrices }, awayReputation: away.reputation, friendly: g.friendly,
       homeForm: form({ points: g.hPoints, played: g.hPlayed }, { points: g.hRecent, played: g.hLast }),
       awayForm: form({ points: g.aPoints, played: g.aPlayed }, { points: g.aRecent, played: g.aLast }),
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
