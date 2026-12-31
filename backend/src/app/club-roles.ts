@@ -4,7 +4,7 @@ import { AppError } from '../platform/errors.ts';
 import { findHandles, handlesOf, lockPerson, lockUser } from '../modules/identity/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import {
-  actingAs, cancelInvites, canGrant, clubStaff, enterWorld, grantable, grantRole, invite, inviteById, lockClubRoles, lockWorld, MAX_PENDING, moveOn, pendingOfClub, pendingOfUser, recordDeparture, revokeRole,
+  actingAs, cancelInvites, canGrant, clubStaff, enterWorld, grantable, grantRole, invite, inviteById, lockClubRoles, lockWorld, MAX_PENDING, moveOn, pendingOfClub, pendingOfUser, recordDeparture, revokeRole, setReady,
   rolesInUniverse, settleInvite, type Invite, type Role,
 } from '../modules/permissions/contract.ts';
 import { mayJoin } from './claims.ts';
@@ -122,6 +122,8 @@ export function acceptInvite(db: Db, userId: string, inviteId: string): Promise<
       await audit(tx, userId, 'clubs.transfer', `club:${clubId}`, { universeId, from: i.invitedBy, to: userId });
     }
     await grantRole(tx, universeId, clubId, userId, role);
+    // Quem assume um clube ainda não disse que está pronto, e volta a ser esperado.
+    if (world && role === 'owner') await setReady(tx, universeId, userId, null);
     if (world) await moveOn(tx, universeId);
     return { clubId, role, replayed: false };
   });
