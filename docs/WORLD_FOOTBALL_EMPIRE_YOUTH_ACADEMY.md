@@ -182,3 +182,7 @@ Cada clube da IA faz uma peneira por ano, numa segunda entre março e maio, se o
 
 A pessoa escolhe até onde os observadores procuram (`reach`, migração 0107): local (8 garotos, erro 25% maior, 60% do preço), regional (12, o usual) ou nacional (16, erro 25% menor, o dobro do preço). Não há regiões geográficas no jogo, e estrangeiro menor de 18 não vem: o alcance é isso. Os números são escolha nossa.
 
+
+## Clube sem equipe de base
+
+Clube que só tem o profissional (no mundo real do jogo, as Séries C e D e quem está fora da pirâmide: 1.308 de 1.348 no mundo padrão) não paga "Categorias de base", não recebe oferta de coordenador da base e não encomenda campo da base. Antes pagava 6% da receita de referência por nada. Dar base e peneira a esses clubes é etapa à parte: pede atletas e campeonatos novos.

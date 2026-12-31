@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { useUniverseName } from '../app/worlds.tsx';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
@@ -70,13 +71,14 @@ export function InUniverse({ children }: { children: (universeId: string, clubId
   const list = useQuery('getUniverses', {}, WORLD_REFRESH);
   const { clubs } = useMe();
   const [picked, pick] = useState<string | null>(null);
+  const nameOf = useUniverseName();
   return (
     <Loaded query={list}>{({ universes }) => {
       const universe = universes.find((u) => u.id === picked) ?? universes.find((u) => u.id === clubs[0]?.universeId) ?? universes[0];
       if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;
       return (
         <>
-          {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, u.name] as const)} onChange={pick} /></div>}
+          {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, nameOf(u)] as const)} onChange={pick} /></div>}
           <Fragment key={universe.id}>{children(universe.id, clubs.find((c) => c.universeId === universe.id)?.id)}</Fragment>
         </>
       );

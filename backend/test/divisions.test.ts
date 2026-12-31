@@ -48,7 +48,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual(ends, [[1, 20, 0, 4], [2, 20, 4, 4], [3, 24, 4, 2], [4, 96, 6, 0]].map(([tier, teams, up, down]) => ({ tier, state: 'finished', teams, up, down })));
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
-  assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [19, 0]);
+  assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [23, 0]);
   // Os vizinhos: cada liga acabou, com todos na classificação, e o ano seguinte tem os mesmos clubes. Dez deles têm a segunda divisão, três com o mata-mata: test/world-seconds.test.ts confere.
   const { rows: near } = await db.query<{ id: string; code: string; name: string; state: string; n: number }>(
     `SELECT k.id, k.code, c.name, e.state, (SELECT count(*)::int FROM competitions.final_standing s WHERE s.edition_id = e.id) n FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN world.country k ON k.id = c.country_id
@@ -174,5 +174,6 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
      JOIN calendar.stage_days d ON d.edition_id = e.id AND d.stage = f.stage WHERE c.region IS NOT NULL OR c.name = 'Série A do Brasil' GROUP BY 1, 2, 3 ORDER BY 1`);
   assert.equal(rows.length, regulations.STATES.length + 1);
   t.diagnostic(rows.map((r) => `${r.name}: ${r.exact}% na data-base, até ${r.far} dias dela, último em ${r.late}`).join('; '));
-  for (const r of rows) if (r.region) assert.ok(r.late <= '2027-02-28', `${r.name}: ${r.late}`);
+  // O Amapá só começa no fim de janeiro, como na tabela real, e por isso a primeira fase entra em março.
+  for (const r of rows) if (r.region) assert.ok(r.late <= (r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
 });

@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
 import { Link, useUi } from './context.tsx';
@@ -14,6 +14,8 @@ export function useWorlds(): Query<MyWorlds> { const c = use(WorldsContext); if 
 
 /** Parado, o que muda é um amigo ficar pronto; andando ou sendo criado, há o que mostrar a cada instante. */
 const CALM = 10_000, MOVING = 2000;
+/** "Mundo de treinador-a58c…": o nome que saía do apelido automático. */
+const AUTO_NAMED = /treinador-[0-9a-f]{6,}/i;
 const busy = (d: MyWorlds | undefined): boolean => d?.latest?.status === 'creating' || (d?.worlds.some((w) => w.goingTo !== null) ?? false);
 
 export function WorldsProvider({ children }: { children: ReactNode }) {
@@ -34,7 +36,16 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
     if (seen.current !== undefined && seen.current !== now) { void reloadClubs(); refreshAll(); }
     seen.current = now;
   }, [now, reloadClubs]);
-  return <WorldsContext value={query}>{children}</WorldsContext>;
+  // Mundo solo criado antes de haver apelido guardou o código da conta no nome: na leitura, ganha o nome de agora.
+  const { i18n: { t } } = useUi();
+  const data = useMemo(() => query.data && { ...query.data, worlds: query.data.worlds.map((w) => (w.mode === 'solo' && AUTO_NAMED.test(w.name) ? { ...w, name: t('worlds.soloNameAuto') } : w)) }, [query.data, t]);
+  return <WorldsContext value={{ ...query, data }}>{children}</WorldsContext>;
+}
+
+/** O nome com que um universo aparece nas listas de escolha. */
+export function useUniverseName(): (u: { id: string; name: string }) => string {
+  const mine = use(WorldsContext)?.data?.worlds;
+  return (u) => mine?.find((w) => w.universeId === u.id)?.name ?? u.name;
 }
 
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */

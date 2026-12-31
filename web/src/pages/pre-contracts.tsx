@@ -44,7 +44,7 @@ export function PreContractTargets({ clubId, universeId }: { clubId: string; uni
   const [position, setPosition] = useState<Position>('ST'), [maxAge, setMaxAge] = useState(''), [target, setTarget] = useState<Target | null>(null);
   const countries = useQuery('getUniverses', {}).data?.universes.find((u) => u.id === universeId)?.countries ?? [];
   const list = usePages('getPreContractTargets', { params: { clubId }, query: { position, limit: '12', ...(maxAge && { maxAge }) } });
-  const note = (p: Target) => (p.interest === 'likely' ? { good: p.fitsPayroll, text: t(p.fitsPayroll ? 'pre.likely' : 'pre.tooDear') } : { good: false, text: t(p.interest === 'no' ? 'pre.no' : 'pre.unlikely') });
+  const note = (p: Target) => (p.interest === 'likely' ? { good: p.fitsPayroll, text: t(p.fitsPayroll ? 'pre.likely' : 'pre.tooDear') } : { good: false, text: t(p.why === 'ambition' ? 'why.ambition' : p.why === 'club_level' ? 'why.club_level' : p.interest === 'no' ? 'pre.no' : 'pre.unlikely'), ...((p.why === 'ambition' || p.why === 'club_level') && { more: t(`why.${p.why}.more`) }) });
   let decides = '';
   return (
     <Panel title={t('pre.title')}>
