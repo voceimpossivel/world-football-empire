@@ -18,6 +18,7 @@ test('a estrela recusa: o motivo e o que dá para fazer aparecem antes de propor
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto(`${s.origin}/club/${club}/contracts`);
   await visible(page, /Não quer renovar: quer jogar em um clube maior/);
+  await page.locator('.will summary').first().click();
   await visible(page, /Salário não resolve\./);
   const looks = await audit(page, 'recusa nos contratos 390');
   await shot('recusa-renovar', page.getByText(/Salário não resolve\./));

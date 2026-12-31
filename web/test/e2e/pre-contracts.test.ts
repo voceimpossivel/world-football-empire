@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { payrollCeiling } from '../../../backend/src/app/world/market.ts';
-import { payroll } from '../../../backend/src/modules/contracts/contract.ts';
+import { payroll, signContract } from '../../../backend/src/modules/contracts/contract.ts';
+import { recordPreContract } from '../../../backend/src/modules/transfers/contract.ts';
 import { inTx } from '../../../backend/src/platform/db.ts';
 import { audit, toast, visible, world } from './stack.ts';
 
@@ -57,6 +59,35 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   await page.setViewportSize({ width: 360, height: 780 });
   looks.push(...await audit(page, 'contratos 360'));
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/contratos-celular.png` });
+  // O mesmo caso chega como aviso na tela do clube, e a renovação abre ali, em um toque.
+  await page.goto(`${s.origin}/club/${club}`);
+  const renew = page.getByRole('button', { name: /^Renovar com / }).first();
+  await renew.waitFor();
+  await renew.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/aviso-proposta.png` });
+  looks.push(...await audit(page, 'aviso de proposta 360'));
+  await renew.click();
+  await dialog.getByRole('heading', { name: /^Renovar / }).waitFor();
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/renovar-do-aviso.png` });
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  // Assinado com o rival: o aviso troca de "renove" para o fato consumado.
+  await s.db.query(`INSERT INTO transfers.approach (universe_id, player_id, from_club_id, to_club_id, control, made_on, month, attempt, wage_cents_month, contract_until, outcome, decides_on)
+    SELECT c.universe_id, c.player_id, c.club_id, $2, 'ai', '2027-08-10', 202708, 1, c.wage_cents_month * 2, '2030-01-01', 'listening', '2027-08-11' FROM contracts.contract c JOIN players.player p ON p.id = c.player_id
+    WHERE c.club_id = $1 AND upper(c.period) = '2028-01-01' AND p.birth_date < '2005-01-01' ORDER BY c.wage_cents_month LIMIT 1`, [club, s.u.clubIds.find((c) => c !== club)]);
+  await advanceDay(s.db, s.u.universeId);
+  // Se o sorteio do dia o fez recusar, o acordo é gravado aqui: o que se testa é o aviso.
+  await inTx(s.db, async (tx) => {
+    const open = (await tx.query(`SELECT a.* FROM transfers.approach a WHERE a.from_club_id = $1 AND a.decides_on = '2027-08-11' AND NOT EXISTS (SELECT 1 FROM transfers.pre_contract x WHERE x.approach_id = a.id)`, [club])).rows[0];
+    if (!open) return;
+    await signContract(tx, { universeId: open.universe_id, clubId: open.to_club_id, playerId: open.player_id, on: '2028-01-01', until: '2030-01-01', wageCentsMonth: open.wage_cents_month });
+    await recordPreContract(tx, { id: open.id, universeId: open.universe_id, playerId: open.player_id, fromClubId: open.from_club_id, toClubId: open.to_club_id, contractUntil: '2030-01-01', wageCentsMonth: open.wage_cents_month } as never, '2027-08-11', '2028-01-01');
+  });
+  await page.reload();
+  const gone = page.getByText(/assinou com .+ para o ano que vem\./);
+  await gone.waitFor();
+  await gone.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/ja-assinou.png` });
+  looks.push(...await audit(page, 'aviso de saída 360'));
   await page.goto(`${s.origin}/club/${club}/transfers`);
   await page.getByRole('button', { name: 'Sem clube' }).click();
   await panel.scrollIntoViewIfNeeded();
