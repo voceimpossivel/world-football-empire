@@ -12,6 +12,8 @@ type Job = Crew['jobs'][number];
 type Hired = Job['terms'][number];
 type Candidate = Job['candidates'][number];
 const LEVELS = [1, 2, 3, 4, 5];
+/** As mesmas contas de academy/condition.ts para um atleta comum: o jogo cansa 35% e cada noite leva 26% do cansaço. */
+const nightsToNinety = (extra: number) => Math.ceil(Math.log(10 / 35) / Math.log(1 - (26 + extra) / 100));
 
 /** O que a pessoa muda no jogo. O número vem do servidor e tem um sentido por função. */
 function useEffectText(): (job: Job['job'], effect: number) => string {
@@ -24,7 +26,7 @@ function Level({ n }: { n: number }) {
   return <span className="crew-level"><span className="levels-steps" aria-hidden="true">{LEVELS.map((x) => <i key={x} data-fill={x <= n || undefined} />)}</span>{t('crew.level', { n })}</span>;
 }
 
-function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; today: string; j: Job; canManage: boolean; reload: () => Promise<void> }) {
+function JobCard({ clubId, today, j, cash, canManage, reload }: { clubId: string; today: string; j: Job; cash: string | undefined; canManage: boolean; reload: () => Promise<void> }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const effect = useEffectText(), [doing, set] = useState<{ kind: 'hire'; name: string } | { kind: 'end'; term: Hired } | null>(null), { busy, error, run, clear } = useAction();
@@ -61,7 +63,7 @@ function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; toda
           {canManage && <Button aria-label={t('crew.hireOne', { who: c.name })} onClick={() => { clear(); set({ kind: 'hire', name: c.name }); }}>{t('crew.hire')}</Button>}
         </div>
       ))}</details> : <p className="hint">{t('crew.nobody')}</p>)}
-      {chosen && <Confirm title={t('crew.hireTitle', { who: chosen.name })} action={t('crew.hire')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{name}. {effect(j.job, chosen.effect)}</p><p>{t('posts.callHint', { day: i18n.day(starts), value: i18n.price(chosen.wageCentsMonth) })}</p><p>{t('crew.year', { value: i18n.money(String(BigInt(chosen.wageCentsMonth) * 12n)) })}</p></Confirm>}
+      {chosen && <Confirm title={t('crew.hireTitle', { who: chosen.name })} action={t('crew.hire')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{name}. {effect(j.job, chosen.effect)}</p>{j.job === 'fitness_coach' && <p>{t('crew.nights', { with: nightsToNinety(chosen.effect), without: nightsToNinety(0) })}</p>}<p>{t('posts.callHint', { day: i18n.day(starts), value: i18n.price(chosen.wageCentsMonth) })}</p><p>{t('crew.year', { value: i18n.money(String(BigInt(chosen.wageCentsMonth) * 12n)) })}{cash && BigInt(cash) > 0n && ` ${t('crew.ofCash', { share: i18n.percent(Number(BigInt(chosen.wageCentsMonth) * 12_000n / BigInt(cash)) / 1000) })}`}</p></Confirm>}
       {doing?.kind === 'hire' && !chosen && <Confirm title={t('crew.hireTitle', { who: doing.name })} action={t('app.close')} busy={false} error={error} onConfirm={close} onClose={close}><p>{t('error.candidate_gone')}</p></Confirm>}
       {doing?.kind === 'end' && <Confirm danger title={t('crew.endTitle', { who: doing.term.name })} action={t('posts.end')} busy={busy} error={error} onConfirm={() => void send()} onClose={close}><p>{t('crew.endHint')}</p></Confirm>}
     </li>
@@ -72,13 +74,15 @@ function JobCard({ clubId, today, j, canManage, reload }: { clubId: string; toda
 export function CrewPanel({ clubId, today }: { clubId: string; today: string }) {
   const { i18n: { t } } = useUi();
   const query = useQuery('getCrew', { params: { clubId } }, WORLD_REFRESH);
+  // Quem não pode ver as finanças fica sem a comparação com o caixa.
+  const cash = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH).data?.accounts.find((a) => a.code === 'cash')?.balanceCents;
   return (
     <Panel title={t('crew.title')}>
       <p className="hint">{t('crew.hint')}</p>
       <Loaded query={query}>{(d) => (
         <>
           {!d.canManage && <Notice kind="info"><p>{t('crew.readOnly')}</p></Notice>}
-          <ul className="crew">{d.jobs.map((j) => <JobCard key={j.job} clubId={clubId} today={today} j={j} canManage={d.canManage} reload={query.reload} />)}</ul>
+          <ul className="crew">{d.jobs.map((j) => <JobCard key={j.job} clubId={clubId} today={today} j={j} cash={cash} canManage={d.canManage} reload={query.reload} />)}</ul>
         </>
       )}</Loaded>
     </Panel>
