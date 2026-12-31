@@ -30,7 +30,7 @@ constexpr double kEarly = 0.05;      // s de sobra a partir dos quais ele espera
 constexpr double kTempt = -0.08;       // m: quanto a bola precisa estar longe do pé para ele dar o bote
 constexpr double kHold = 0.1, kHoldReach = 1.5;  // quem ficou para trás segura o rival: quanto precisa valer a pena, e a que distância alcança (m)
 constexpr double kLunge = 9.0;       // m: até onde quem não persegue a bola sai da posição para cortá-la
-constexpr double kLineError = 4.5;  // m
+constexpr double kLineError = 3.8;  // m
 constexpr double kReadMin = 4, kReadSpan = 50;  // tiques até ler o passe do rival
 constexpr double kBackLine = 0.18, kDepth = 0.52;
 
@@ -205,7 +205,7 @@ void Match::tryTackles(int t) {
     if (i == 0 && inOwnBox(t, d.pos)) continue;  // o goleiro usa as mãos
     // Bola longe do pé do rival convida; dentro da área o defensor se segura.
     const double exposed = lengthXY(a.pos - ball_.pos) - 0.75 * lengthXY(d.pos - ball_.pos) + 0.004 * (tactics_[t].intensity - 50) +
-                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.50 : 0.0) - careful;
+                           0.35 * rng_.gauss() * (1.3 - spec(t, i).composure) - (inOwnBox(t, d.pos) ? 0.66 : 0.0) - (d.yellows ? 0.80 : 0.0) - careful;
     if (exposed < kTempt) continue;
     tackle(t, i);
     return;
@@ -217,7 +217,7 @@ void Match::tryTackles(int t) {
     Runner& d = field_[t][i];
     if (!canAct(t, i) || tick_ < d.busyUntil || lengthXY(d.pos - a.pos) > kHoldReach || own(1 - t, d.pos).x > q.x - 0.1) continue;
     const double temper = 0.35 * rng_.gauss() * (1.3 - spec(t, i).composure);
-    const double worthIt = 0.06 * run + 0.004 * (tactics_[t].intensity - 50) + temper - (inOwnBox(t, a.pos) ? 1.2 : 0.0) - (d.yellows ? 0.45 : 0.0) - 2.0 * careful;
+    const double worthIt = 0.06 * run + 0.004 * (tactics_[t].intensity - 50) + temper - (inOwnBox(t, a.pos) ? 1.2 : 0.0) - (d.yellows ? 0.90 : 0.0) - 4.0 * careful;
     if (worthIt < kHold) continue;
     d.busyUntil = tick_ + 20;
     const double force = 0.62 + 0.04 * run + 0.12 * rng_.gauss();
