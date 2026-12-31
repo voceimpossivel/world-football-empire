@@ -14,7 +14,7 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
   const retired = await s.one('SELECT id v FROM players.player WHERE retired_on IS NOT NULL ORDER BY id LIMIT 1');
   const rival = await s.one(`SELECT m.player_id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.id <> $2 AND m.period @> '2028-02-03'::date AND NOT EXISTS (SELECT 1 FROM transfers.loan l WHERE l.player_id = m.player_id AND l.owner_club_id = $2) ORDER BY 1 LIMIT 1`, [s.u.universeId, club]);
   const page = await s.signedIn('coach0'), looks: string[] = [];
-  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/contracts', '/finance', '/news', '/history'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`, `/edition/${cup.id}`, `/edition/${cup.id}/games`, `/edition/${old.id}/leaders`, '/championships'];
+  const paths = ['/', ...['', '/squad', '/lineup', '/training', '/fixtures', '/competitions', '/transfers', '/contracts', '/finance', '/news', '/history', '/summary'].map((x) => `/club/${club}${x}`), `/player/${retired}`, `/player/${rival}`, `/edition/${old.id}`, `/edition/${cup.id}`, `/edition/${cup.id}/games`, `/edition/${old.id}/leaders`, '/championships'];
   for (const locale of ['pt-BR', 'en', 'es']) {
     if (locale !== 'pt-BR') { await page.goto(`${s.origin}/preferences`); await page.locator('main select').first().selectOption(locale); await page.waitForFunction((l) => document.documentElement.lang === l, locale); }
     for (const path of paths) {
@@ -38,6 +38,9 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
     looks.push(...await audit(page, `${locale} notícias do mundo`));
     if (locale === 'en') await visible(page, /are champions|season over/);
     if (locale !== 'pt-BR') continue;
+    await page.goto(`${s.origin}/club/${club}/summary`);
+    await visible(page, /^Temporada \d{4}$/);
+    await page.locator('main .campaigns > li').first().waitFor();
     await page.goto(`${s.origin}/edition/${old.id}`);
     await visible(page, `Campeão: ${old.champion}`);
     // Copa: da final para trás, com os jogos de cada confronto.
