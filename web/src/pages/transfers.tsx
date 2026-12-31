@@ -43,7 +43,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
-  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage), { wages: room } = useMeans(clubId);
+  const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage), { wages: room, cash, ready } = useMeans(clubId);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (!feeCents || !wageCentsMonth) return;
@@ -53,8 +53,11 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
     <Dialog title={t('transfers.proposeFor', { player: target.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
+        {/* O que o clube tem, antes de digitar: sem isto a pessoa só descobria errando. */}
+        {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t('market.wages')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
         <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={setFee} />
         <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={setWage} />
+        {cash && feeCents && BigInt(feeCents) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
         {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
         <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
@@ -185,7 +188,7 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
       </Filters></>}
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
-          <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+          <MarketCard key={p.id} row note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
             action={<>{p.preContract === 'offer' && <Button kind="primary" aria-label={t('pre.aheadOne', { player: p.name })} onClick={() => setAhead(p)}>{t('pre.ahead')}</Button>}{p.preContract === 'waiting' && <span className="hint">{t('pre.waiting')}</span>}{talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && p.why !== 'ambition' && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)}</>} />
         ))}</ul>
       ); }}</Loaded>

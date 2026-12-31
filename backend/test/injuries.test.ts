@@ -214,7 +214,10 @@ test('quem se machuca em campo sai da partida direto para o departamento médico
      WHERE e.type IN ('injury', 'red_card')`);
   const hurtIn = rows.filter((r) => r.type === 'injury'), red = rows.find((r) => r.type === 'red_card')!;
   assert.ok(hurtIn.length >= 5, `${hurtIn.length}`);
-  for (const r of hurtIn) assert.ok(r.id && !r.again, `${r.player} em ${r.day}`);
+  // Nem toda queda vira ausência: parte é pancada e o atleta treina no dia seguinte.
+  for (const r of hurtIn) assert.ok(!r.again, `${r.player} em ${r.day}`);
+  const out = hurtIn.filter((r) => r.id).length;
+  assert.ok(out > 0 && out < hurtIn.length, `${out} de ${hurtIn.length}`);
   const minutes = await inTx(db, (tx) => minutesPlayed(tx, [red.match]));
   assert.equal(minutes.get(red.match)!.find((x) => x.playerId === red.player)!.minutes, 1);
   assert.deepEqual((await checkIntegrity(db)).flatMap((c) => c.problems), []);

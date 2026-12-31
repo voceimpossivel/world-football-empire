@@ -780,7 +780,9 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .squad.stacked tbody tr { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .25rem; padding: .625rem 0; }
   .squad.stacked tbody th { position: static; grid-column: 1 / span 8; min-width: 0; }
   .squad.stacked tbody td { grid-column: span 4; }
-  .squad.stacked tbody td[data-label]:not(.heat):nth-of-type(2) { grid-column: span 2; } .squad.stacked tbody td:has(> .more-row) { grid-column: span 6; }
+  /* Linha curta por atleta: nível, condição, jogos e gols. Idade e moral abrem junto com os atributos. */
+  .squad.stacked tbody td.key { grid-column: span 3; text-align: left; } .squad.stacked tbody td.level { font-weight: 760; }
+  .squad.stacked tr[data-open='false'] td.extra { display: none; } .squad.stacked tbody td.key:has(> .more-row) { padding-right: 2rem; }
   .squad.stacked tbody td.at { grid-column: 9 / -1; justify-self: end; text-align: right; }
   .squad.stacked tbody td.heat { grid-column: span 2; padding: .25rem 0; text-align: center; border: 0; border-radius: 6px; font-weight: 680; }
   .squad.stacked .fresh .bar { display: block; margin: .125rem 0 0; width: 80%; }
@@ -848,7 +850,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .elsewhere > summary { display: list-item; padding: .625rem 0; cursor: pointer; }
 .who { padding: .5rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .who summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; } .who ul { display: grid; }
-.who li { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.who li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; min-height: 2.75rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.who li > .game { flex-basis: 100%; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; white-space: normal; overflow: visible; padding-block: .25rem; }
 .who li > * { overflow: hidden; text-overflow: ellipsis; } .who li > :last-child { margin-inline-start: auto; font-size: .8125rem; }
 @media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
 .club-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0 1.5rem; }
@@ -862,5 +865,35 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .scores li > .hint { grid-column: 1 / -1; font-size: .8125rem; } .scores a { color: inherit; font-weight: 620; } .scores strong { font-variant-numeric: tabular-nums; }
 .fresh-tag { margin-left: .5rem; font-weight: 750; color: var(--ink, inherit); padding: 0 .5rem; border-radius: var(--radius); border: var(--border) solid var(--pitch); background: var(--info-ground); }
 .scores li { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-block: .375rem; } .scores li > .hint { grid-column: auto; max-width: 5.5rem; line-height: 1.15; }
+.who li > .game .btn { flex-shrink: 0; white-space: nowrap; }
 .calendar .date[data-next] { outline: .1875rem solid var(--pitch); outline-offset: -.1875rem; } .date-next { font-size: .5625rem; font-weight: 800; font-stretch: 75%; white-space: nowrap; text-align: center; color: var(--pitch); }
 .date-game i { white-space: nowrap; }
+.risk { display: grid; gap: 1.25rem; } .risk section { display: grid; gap: .5rem; } .risk h3 { margin: 0; font-size: 1rem; } .risk p, .risk ul { margin: 0; } .risk ul { display: grid; gap: .5rem; padding: 0; list-style: none; } .risk li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.risk .names { display: flex; flex-wrap: wrap; gap: .25rem .875rem; } .risk .names strong { flex-basis: 100%; }
+/* No celular a lista de doze atletas passava de sete telas: pé, altura, clube e o ano dele dividem as linhas. */
+@media (max-width: 640px) { .market .card-who { display: flex; flex-wrap: wrap; align-content: start; align-items: baseline; gap: .125rem .625rem; } .market .card-who > :is(h3, h3 + p, .card-note) { flex-basis: 100%; } .market .card-who > p.hint, .market .card-year dt, .market .card-year dd { font-size: .8125rem; } .market .card { row-gap: .25rem; padding-block: .625rem; } .market .card > .btn { min-height: 2.5rem; } }
+/* Nível e valor lado a lado, abaixo do nome. */
+@media (max-width: 640px) { .market .card { grid-template-columns: 4.25rem minmax(0, 1fr) minmax(0, 1fr); } .market .card-top .jersey { grid-area: 1 / 1; } .market .card-who { grid-area: 1 / 2 / 2 / 4; } .market .card-level { grid-area: 2 / 1 / 3 / 3; } .market .card-price { grid-area: 2 / 3 / 3 / 4; } .market :is(.card-level, .card-price) { display: grid; align-content: start; justify-content: start; } .market .card > .btn, .market .card > .hint { grid-column: 1 / -1; } }
+/* Busca no celular: uma linha por atleta, com a ficha inteira e a proposta ao toque. */
+.card-open { display: none; }
+@media (max-width: 640px) {
+  .market .cards:has([data-row]) { gap: .375rem; }
+  .market .card[data-row] { position: relative; }
+  .market .card[data-row='open'] { padding-bottom: 2.75rem; }
+  .market .card[data-row] .card-open { display: block; position: absolute; inset: auto 0 0 auto; width: 3rem; height: 3rem; background: none; border: 0; color: var(--soft); cursor: pointer; }
+  .card-open::after { content: ''; display: block; width: .5rem; height: .5rem; margin: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .card-open[aria-expanded='true']::after { transform: rotate(-135deg); }
+  .market .card[data-row='closed'] { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding: .375rem .75rem; }
+  .market .card[data-row='closed'] :is(.card-top .jersey, .card-price, .card-year, .card-who > p.hint, .card-level .hint, .btn, > .hint) { display: none; }
+  .market .card[data-row='closed'] .card-who { grid-area: 1 / 1 / 2 / 2; gap: 0 .5rem; }
+  .market .card[data-row='closed'] .card-who h3 { font-size: 1.0625rem; }
+  .market .card[data-row='closed'] .card-who { line-height: 1.2; }
+  .market .card[data-row='closed'] .card-from { margin: 0; }
+  .market .card[data-row='closed'] .card-from :is(img, svg) { width: 1.125rem; height: 1.125rem; }
+  .market .card[data-row='closed'] .card-note summary { padding-block: 0; min-height: 0; }
+  .market .card[data-row='closed'] .card-note { margin: 0; }
+  .market .card[data-row='closed'] .card-level { grid-area: 1 / 2; justify-self: end; }
+  .market .card[data-row='closed'] .card-open { inset: 0; width: 100%; height: 100%; }
+  .market .card[data-row='closed'] .card-open::after { position: absolute; right: .875rem; bottom: .75rem; }
+  .market .card[data-row='closed'] :is(.card-who h3, .card-from a) { position: relative; z-index: 1; justify-self: start; width: fit-content; }
+}

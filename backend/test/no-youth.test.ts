@@ -1,16 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { academyCosts, economy, turnAcademies } from '../src/app/world/finance.ts';
+import { academyCosts, closeMonth, economy, turnAcademies } from '../src/app/world/finance.ts';
 import { inShortTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
-import { fakeEngine, runTo } from './world-support.ts';
 
 test('clube só com o profissional não paga categorias de base', async (t) => {
-  fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Sem base' });
+  // Fecha janeiro direto, sem jogar o mês: andar 24 dias no mundo real levava mais que o limite do teste no GitHub.
   const day = '2027-02-02';
-  await runTo(db, u.universeId, day);
+  await inShortTx(db, (tx) => closeMonth(tx, u.universeId, '2027-01-31'));
   const { rows } = await db.query<{ youth: boolean; clubs: number; paying: number }>(
     `SELECT youth, count(*)::int clubs, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM finance.transaction f JOIN finance.entry e ON e.transaction_id = f.id JOIN finance.account a ON a.id = e.account_id
          WHERE a.club_id = k.id AND a.code = 'academy'))::int paying

@@ -11,7 +11,7 @@ import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infras
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
 import { aiPercent, appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
+import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
@@ -181,17 +181,22 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
 
 test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a torcida enche', () => {
   const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
-  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 5_000_000_000n });
+  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 2_812_500_000n });
+  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [3000, 5625, 10_000, 10_000], 'arquibancada de estádio pequeno é mais barata');
   assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
   assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
   assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
-  assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
+  assert.deepEqual([wantedWork(club(30, 12_000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'casa maior que a torcida não paga a obra');
   // Sem o que ampliar, a IA melhora os serviços que se pagam; sem dinheiro, nada.
   assert.equal(wantedUpgrade(club(90, 90_000), 22, 3, 1e12)?.kind, 'services');
   assert.equal(wantedUpgrade(club(90, 90_000), 22, 1, 0), null);
   assert.deepEqual([aiPercent(1), aiPercent(1.19), aiPercent(1.2), aiPercent(1.6)], [100, 100, 130, 130]);
   assert.equal(wantedUpgrade({ ...club(90, 90_000), services: 3 }, 22, 1, 1e12)?.kind, 'drainage');
+  // A obra bem escolhida (torcida bem maior que a casa) se paga; a mal escolhida não.
+  const years = (c: ClubEconomy, seats: number) => Number(workPlan(c.capacity!, seats, 1).costCents) / 100 / workReturn(c, seats, 22);
+  for (const [r, n] of [[90, 30_000], [60, 12_000], [45, 6000]] as const) assert.ok(years(club(r, n), 1500) > 3 && years(club(r, n), 1500) < 15, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
+  for (const [r, n] of [[60, 30_000], [45, 20_000]] as const) assert.ok(years(club(r, n), 3000) > 40 || years(club(r, n), 3000) < 0, `casa sobrando ${n}`);
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
 });
@@ -277,7 +282,7 @@ test('regras: a divisão de costume não muda nada; premium e camarote rendem at
   assert.ok(money(85, 48_000, { popular: 200, premium: 120, box: 30 }) > money(85, 48_000, USUAL_SECTORS) * 1.05);
   assert.ok(money(30, 20_000, { popular: 200, premium: 250, box: 100 }) < money(30, 20_000, USUAL_SECTORS), 'clube pequeno não tem a quem vender');
   assert.ok(attendance(gate(club(40, 20_000, { sectors: { popular: 600, premium: 80, box: 20 } }))) > attendance(gate(club(40, 20_000))));
-  assert.equal(gateMoney(gate(club(60, 20_000, { services: 2 }))), Math.round(gateMoney(gate(club(60, 20_000))) * 1.1));
+  assert.equal(gateMoney(gate(club(60, 20_000, { services: 2 }))), Math.round(gateMoney(gate(club(60, 20_000))) * 1.2));
   assert.ok(stadiumUpkeep(club(60, 20_000, { synthetic: true })) < stadiumUpkeep(club(60, 20_000)));
 });
 
