@@ -6,6 +6,7 @@ import positionsFile from './real-positions.json' with { type: 'json' };
 import coaches from './real-coaches.json' with { type: 'json' };
 import youth from './real-u20-2027.json' with { type: 'json' };
 import stories from './real-history.json' with { type: 'json' };
+import regionalStories from './real-history-regional.json' with { type: 'json' };
 import {
   academyBonus, CATEGORIES, clubLevel, DEBT, draftPlayer, FIRST_AGES, openingEntries, profileOf, RULES, sign, squad, squadPositions,
   type Category, type ClubMind, type ClubPlan, type Draft, type IdolPlan, type LeaguePlan, type PlayerPlan, type Position, type Profile, type UniverseConfig, type UniversePlan,
@@ -204,8 +205,10 @@ function under20(r: Rng, invented: readonly Draft[], real: (typeof REAL_U20)[num
     left.splice(left.indexOf(spare.reduce((a, b) => (crowd(b) > crowd(a) ? b : a))), 1);
   }
 }
+// Clubes das divisões estaduais, fora das Séries A a D: só história e fundação.
+export const REGIONAL_STORIES = regionalStories as typeof STORIES;
 const storyOf = (club: string): Pick<ClubPlan, 'foundedOn' | 'history' | 'idols'> => {
-  const s = STORIES.find((x) => x.club === club);
+  const s = STORIES.find((x) => x.club === club) ?? REGIONAL_STORIES.find((x) => x.club === club);
   return s ? { ...(s.foundedOn ? { foundedOn: s.foundedOn } : {}), history: { text: s.history, source: s.source }, idols: s.idols } : {};
 };
 
