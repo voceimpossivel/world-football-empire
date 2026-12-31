@@ -15,6 +15,7 @@ import * as reads from '../app/reads.ts';
 import * as nationals from '../app/national-reads.ts';
 import * as management from '../app/management.ts';
 import * as transfers from '../app/transfers.ts';
+import * as room from '../app/dressing-room.ts';
 import * as life from '../app/squad-life.ts';
 import * as contracts from '../app/contracts.ts';
 import * as preContracts from '../app/pre-contracts.ts';
@@ -185,6 +186,10 @@ export function createApi(deps: Deps): Server {
     getTryouts: ({ auth, params }) => academy.clubTryouts(db, auth.userId, params.clubId),
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
+    getDressingRoom: ({ auth, params }) => room.dressingRoom(db, auth.userId, params.clubId),
+    promiseExit: ({ auth, params }) => room.letGo(db, auth.userId, params.clubId, params.playerId),
+    setSidelined: ({ auth, params, body }) => room.setSidelined(db, auth.userId, params.clubId, params.playerId, body.sidelined),
+    answerQuarrel: ({ auth, params, body }) => room.answerQuarrel(db, auth.userId, params.clubId, params.quarrelId, body),
     getClubLoans: ({ auth, params }) => loans.clubLoans(db, auth.userId, params.clubId),
     getLoanOptions: ({ auth, params }) => loans.loanOptions(db, auth.userId, params.clubId, params.playerId),
     lendPlayer: ({ auth, params, body }) => loans.lend(db, auth.userId, params.clubId, params.playerId, body),
