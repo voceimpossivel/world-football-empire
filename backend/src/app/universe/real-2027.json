@@ -661,7 +661,6 @@
       {"name": "André Luis Silva", "pos": "FW", "birth": "1994-03-09"},
       {"name": "Fabinho", "pos": "FW", "birth": "1999-11-18", "height": 180, "wikidata": "Q96377583"},
       {"name": "Alex Haren", "pos": "DF", "birth": "2007-11-06"},
-      {"name": "Samuel Lucas", "pos": "DF", "birth": "2007-08-13"},
       {"name": "Kerlon", "pos": "MF", "birth": "2006-04-20"},
       {"name": "Eduardo Ribeiro", "pos": "RB", "yearGuess": 2001},
       {"name": "Lucas Rodrigues", "pos": "CB", "yearGuess": 2002},
@@ -757,10 +756,7 @@
       {"name": "João Pedro", "pos": "FW", "country": "GNB", "birth": "1996-11-13", "height": 185, "wikidata": "Q16239794"},
       {"name": "Léo Tocantins", "pos": "FW", "birth": "1999-07-03", "wikidata": "Q139495643", "byName": true},
       {"name": "Matheusinho", "pos": "LW", "birth": "1998-02-11", "height": 164, "wikidata": "Q27662767"},
-      {"name": "Railson", "pos": "GK", "birth": "2007-07-14"},
-      {"name": "Kaio Cavalo", "pos": "DF", "birth": "2008-06-15"},
-      {"name": "Anthony Matheus", "pos": "MF", "birth": "2007-04-14"},
-      {"name": "Alan", "pos": "FW", "birth": "2008-04-15"}
+      {"name": "Railson", "pos": "GK", "birth": "2007-07-14"}
     ]},
     {"name": "Botafogo", "short": "BOT", "tier": 2, "city": "Rio de Janeiro", "region": "RJ", "founded": 1894, "stadium": "Nilton Santos", "capacity": 44661, "reputation": 72, "profile": "indebted", "colours": ["#111111", "#FFFFFF"], "squadAsOf": "2026-12-31", "players": [
       {"name": "Vitinho", "pos": "RB", "birth": "1999-07-23", "height": 175, "wikidata": "Q55363868"},
