@@ -155,6 +155,8 @@ function filled(s: Sectors, capacity: number, occupancy: number, reputation: num
 export const SERVICE_GAIN = .1;
 /** Manutenção do estádio com gramado sintético, sobre a comum. */
 const SYNTHETIC_UPKEEP = .85;
+/** O gramado sintético: preço da instalação e anos até trocar o tapete. A troca é guardada todo ano na manutenção. */
+export const SYNTHETIC_PITCH = { fixed: 3_000_000, seat: 80, days: 60, life: 8 } as const;
 
 export interface Gate {
   home: ClubEconomy; awayReputation: number;
@@ -276,7 +278,8 @@ export function unseenLeague(c: ClubEconomy): { tv: number; tickets: number } {
 }
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
-export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * (c.synthetic ? SYNTHETIC_UPKEEP : 1) * (openSeats(c) - (1 - NEW_SEATS.upkeep) * Math.min(c.added ?? 0, openSeats(c))) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation) * c.market;
+export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * c.market * ((c.synthetic ? SYNTHETIC_UPKEEP : 1) * (openSeats(c) - (1 - NEW_SEATS.upkeep) * Math.min(c.added ?? 0, openSeats(c))) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation)
+  + (c.synthetic ? (SYNTHETIC_PITCH.fixed + openSeats(c) * SYNTHETIC_PITCH.seat) / SYNTHETIC_PITCH.life : 0));
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 
