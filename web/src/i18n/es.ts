@@ -2717,7 +2717,7 @@ export const es: Messages = {
   'time.seeWorld': 'Ver el mundo',
   'time.you': 'Tú',
   'time.ready': 'listo',
-  'time.missing': 'falta avanzar',
+  'time.missing': 'no pidió el día siguiente',
   'worlds.going': "Avanzando hasta {day}…",
   'worlds.playing': 'Día de partido en curso.',
   'worlds.waitingFor': "Estás listo. Falta: {names}.",
