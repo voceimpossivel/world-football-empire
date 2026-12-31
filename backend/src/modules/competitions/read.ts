@@ -84,6 +84,18 @@ export async function divisionsOf(db: Db | Tx, clubIds: readonly string[]): Prom
   return new Map(rows.map(({ clubId, ...d }) => [clubId, d]));
 }
 
+/** Os clubes que hoje estão numa divisão, pela mesma inscrição que divisionsOf mostra. */
+export async function clubsInTier(db: Db | Tx, universeId: string, tier: number): Promise<string[]> {
+  const { rows } = await db.query<{ clubId: string }>(
+    `SELECT club_id "clubId" FROM (
+       SELECT DISTINCT ON (t.club_id) t.club_id, c.tier
+       FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id
+       JOIN competitions.competition c ON c.id = e.competition_id
+       WHERE c.universe_id = $1 AND t.category = 'men_first' AND c.tier IS NOT NULL ORDER BY t.club_id, e.id DESC) x
+     WHERE tier = $2`, [universeId, tier]);
+  return rows.map((r) => r.clubId);
+}
+
 export type TableRow = Omit<Standing, 'position'> & { position: number | null };
 /** Tabela da liga. Sem nenhum resultado, ninguém tem posição: a ordem do sorteio não é classificação. */
 export async function tableOf(tx: Tx, e: EditionHead): Promise<TableRow[]> {

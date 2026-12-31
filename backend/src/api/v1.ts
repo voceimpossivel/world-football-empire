@@ -444,8 +444,9 @@ export const Player = z.strictObject({
   potentialEstimates: z.array(z.strictObject({ clubId: id, estimatedOn: day, low: rating, high: rating, confidence: z.number().min(0).max(1) })),
 });
 export const Claim = z.strictObject({ clubId: id, replayed: z.boolean() });
-export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, countries: z.array(country), pace: Pace, /** official: de todos. solo e shared: mundo de que a pessoa faz parte. */ access: z.enum(['official', 'solo', 'shared']) })) });
-export const UniverseClubsQuery = z.strictObject({ country: id.optional(), cursor: id.optional(), limit });
+export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, /** continent: a confederação; clubs: quantos clubes do país há no mundo (há países só com seleção). */ countries: z.array(country.extend({ continent: z.string().nullable(), clubs: count })), pace: Pace, /** official: de todos. solo e shared: mundo de que a pessoa faz parte. */ access: z.enum(['official', 'solo', 'shared']) })) });
+/** tier: só os clubes que hoje disputam essa divisão no país deles. */
+export const UniverseClubsQuery = z.strictObject({ country: id.optional(), tier: z.string().regex(/^[1-9]$/).transform(Number).optional(), cursor: id.optional(), limit });
 export const UniverseClubs = z.strictObject({
   clubs: z.array(z.strictObject({
     id, name: z.string(), shortName: z.string(), colours, country, reputation: rating, control: z.enum(['human', 'ai']),

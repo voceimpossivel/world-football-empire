@@ -305,7 +305,7 @@ test('assumir e devolver clube: corrida, um por universo, auditoria', async (t) 
   assert.deepEqual([await control(mine), (await db.query('SELECT 1 FROM permissions.club_role WHERE club_id = $1', [mine])).rowCount], ['ai', 0]);
 
   // Escolha do clube: só universos oficiais, em páginas, filtrados por país.
-  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', access: 'official', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora' }], pace: null }] });
+  assert.deepEqual((await get('/v1/universes', 'nobody')).body, { universes: [{ id: s.universe, name: 'Teste', access: 'official', currentDay: '2027-01-10', countries: [{ id: s.country, code: 'AUR', name: 'Aurora', continent: null, clubs: 4 }], pace: null }] });
   await fails(get(`/v1/universes/${custom}/clubs`), 404, 'universe_not_found');
   const all = `/v1/universes/${s.universe}/clubs`, p1 = (await get(`${all}?limit=3`)).body, p2 = (await get(`${all}?limit=3&cursor=${p1['nextCursor']}`)).body;
   assert.deepEqual([...p1['clubs'], ...p2['clubs']].map((c: any) => c.id), [...s.clubs, free, other]);
