@@ -159,7 +159,7 @@ test('ao vivo: resposta de um intermediário não encerra a transmissão, a orde
   await page.getByLabel('Largura do time').fill('80');
   await page.getByRole('button', { name: 'Mudar largura' }).focus();
   await page.keyboard.press('Enter');
-  await toast(page).getByText('Ordem recebida').waitFor();
+  await toast(page).getByText('Ordem dada').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Mudar largura');
 
   let tries = 0;

@@ -58,7 +58,7 @@ const tickText = z.string().regex(/^(0|[1-9][0-9]{0,6})$/);
 const Control = z.strictObject({ home: z.enum(['human', 'autopilot']), away: z.enum(['human', 'autopilot']) });
 const Tactics = z.strictObject({ formation: z.enum(['4-4-2', '4-3-3', '3-5-2']), line: z.int(), width: z.int(), intensity: z.int() });
 const InForce = z.strictObject({ home: Tactics.nullable(), away: Tactics.nullable() });
-const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string() }));
+const LiveEvents = z.array(z.strictObject({ tick, type: z.string(), side: side.nullable(), detail: z.string(), order: z.string().optional() }));
 export const LiveStream = z.strictObject({
   /** orders: ordens em vigor, só do lado em que a pessoa tem cargo. */
   // tickRate: ticks por segundo de jogo. speed: quantos segundos de jogo cabem em um segundo real.

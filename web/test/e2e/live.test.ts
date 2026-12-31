@@ -33,6 +33,8 @@ test('ao vivo: placar e lances da transmissão, queda, retomada e súmula oficia
   await page.getByLabel('Largura do time').fill('80');
   await page.getByRole('button', { name: 'Mudar largura' }).click();
   await visible(page, 'Ordem cumprida');
+  // Quem mandou lê na súmula qual ordem pegou.
+  await visible(page, /Time: aberto \(80\)/);
   await page.getByText(/Em vigor: 80\./).waitFor();
   await page.getByLabel('Sai', { exact: true }).selectOption({ label: 'Jogador 0-9' });
   await page.getByLabel('Entra', { exact: true }).selectOption({ label: 'Jogador 0-12' });
