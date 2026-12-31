@@ -129,7 +129,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
-      <Panel title={t('lineup.starters')} aside={<p className="hint">{saved.updatedAt ? t('lineup.updated', { who: saved.updatedBy ?? '–', when: i18n.dateTime(saved.updatedAt) }) : t('lineup.unsaved')}</p>}>
+      <Panel title={t('lineup.starters')} aside={<p className="hint">{saved.updatedAt ? t('lineup.updated', { who: saved.updatedBy ?? '–' }) : t('lineup.unsaved')}</p>}>
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
