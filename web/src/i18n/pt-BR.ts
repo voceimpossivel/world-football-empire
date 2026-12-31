@@ -341,6 +341,7 @@ export const ptBR = {
   'training.intensity': 'Intensidade',
   'training.intensityHint': 'Treino mais forte desenvolve mais e deixa os atletas mais cansados para os jogos.',
   'training.saved': 'Treino da próxima semana salvo.',
+  'training.all': 'Ver os {n} do elenco',
   'training.condition': 'Condição física',
   'training.conditionHint': 'Do mais cansado ao mais descansado.',
   'training.noCondition': 'Sem medição',
@@ -2111,6 +2112,7 @@ export const ptBR = {
   'contracts.lendOne': 'Emprestar {player}',
   // ----- comissão técnica -----
   'crew.title': 'Comissão técnica',
+  'crew.candidates': 'Candidatos ({n})',
   'crew.hint': 'Vale para o clube todo. São pessoas inventadas, contratadas por mês. Os candidatos mudam no dia 1.',
   'crew.readOnly': 'Quem gere os cargos do clube contrata a comissão.',
   'crew.job.fitness_coach': 'Preparador físico',

@@ -12,6 +12,8 @@ test('comissão técnica: contratar e encerrar conferidos no banco, e o que cada
   const job = page.locator('.crew-job', { has: page.getByRole('heading', { name: 'Fisioterapeuta' }) });
   await job.getByText('Ninguém nesta função.').waitFor();
   const looks = await audit(page, 'comissão 390'), name = (await job.locator('.crew-row strong').first().textContent())!;
+  assert.equal(await page.getByRole('button', { name: `Contratar ${name}` }).isVisible(), false, 'candidatos recolhidos até pedir');
+  await job.getByText(/^Candidatos/).click();
   await page.getByRole('button', { name: `Contratar ${name}` }).click();
   await dialog.getByRole('button', { name: 'Contratar' }).click();
   await toast(page).getByText(`${name} começa em 13 de jan. de 2027.`).waitFor();
