@@ -4,7 +4,7 @@ import { lendPlayer } from '../../modules/academy/contract.ts';
 import { lendContract } from '../../modules/contracts/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { askLoan, countryWindows, currentWindow, loanRequestsOf, loansOn, recordLoan, type LoanRole } from '../../modules/transfers/contract.ts';
-import { candidates, pickLineup, rating, SLOTS, type Candidate } from './lineup.ts';
+import { candidates, familiarity, pickLineup, rating, SLOTS, type Candidate } from './lineup.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { limit, usualWage, type MarketClub, type MarketPlayer } from './market-rules.ts';
 import { compareText, SQUAD, squadMax } from './season-plan.ts';
@@ -26,6 +26,38 @@ export function placeIn(p: Pick<MarketPlayer, 'id' | 'position'>, me: Candidate,
   if (best.includes(p.id)) return 'starter';
   // Goleiro reserva quase não joga: só vai para ser o titular.
   return p.position !== 'GK' && eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id) ? 'rotation' : null;
+}
+/**
+ * Quem foi emprestado para rodízio e está sem jogar: menos de `under` minutos nos últimos `games` jogos da equipe. Sem isso o segundo time só entra
+ * quando um titular cansa, e o garoto passa meses parado. Só em jogo de liga ou amistoso, e só com escalação que ninguém salvou.
+ */
+export const TURN = { games: 3, under: 45 } as const;
+export async function owedTurns(tx: Tx, teamIds: readonly string[], day: string): Promise<Map<string, Set<string>>> {
+  const { rows } = await tx.query<{ team: string; player: string }>(
+    `SELECT t.id team, l.player_id player FROM transfers.loan l JOIN clubs.team t ON t.club_id = l.host_club_id AND t.category = l.host_category
+     WHERE t.id = ANY($1::bigint[]) AND l.role = 'rotation' AND l.starts_on <= $2::date AND coalesce(l.recalled_on, l.ends_on) > $2::date
+       AND coalesce((SELECT sum(n.minutes) FROM (SELECT m.id FROM calendar.team_day d JOIN matches.match m ON m.fixture_id = d.fixture_id AND m.status = 'completed'
+         WHERE d.team_id = t.id AND d.world_day < $2::date AND d.world_day >= l.starts_on ORDER BY d.world_day DESC LIMIT $3) g
+         JOIN academy.match_minutes n ON n.match_id = g.id AND n.player_id = l.player_id), 0) < $4`, [teamIds, day, TURN.games, TURN.under]);
+  const out = new Map<string, Set<string>>();
+  for (const r of rows) out.set(r.team, (out.get(r.team) ?? new Set()).add(r.player));
+  return out;
+}
+/** Um por jogo entra de titular no lugar do mais fraco da posição dele, que vai para o banco. Goleiro não reveza, e ninguém entra improvisado em outra linha. */
+export function giveTurn(xi: readonly Candidate[], squad: readonly Candidate[], owed: ReadonlySet<string>): Candidate[] {
+  const out = [...xi], at = (c: Candidate): string => (c.position === 'DM' || c.position === 'AM' ? 'CM' : c.position);
+  for (const me of squad.filter((c) => owed.has(c.playerId) && c.position !== 'GK').sort((a, b) => rating(b, at(b)) - rating(a, at(a)))) {
+    if (out.slice(0, SLOTS.length).some((c) => c.playerId === me.playerId)) continue;
+    const near = out.slice(1, SLOTS.length).map((c, i) => ({ c, i: i + 1, fit: familiarity(me, at(c)) })).filter((x) => x.fit >= .95 && !owed.has(x.c.playerId))
+      .sort((a, b) => b.fit - a.fit || rating(a.c, at(a.c)) - rating(b.c, at(b.c)))[0];
+    if (!near) continue;
+    const bench = out.findIndex((c) => c.playerId === me.playerId);
+    if (bench >= 0) out[bench] = near.c;
+    else if (out.length > SLOTS.length) out[out.length - 1] = near.c;
+    out[near.i] = me;
+    break;
+  }
+  return out;
 }
 /**
  * O que um clube acha de receber o atleta. O dono mostra quem ele é, então o nível é o verdadeiro. O papel sai da mesma conta que escala os clubes da

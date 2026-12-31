@@ -4,7 +4,7 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { foundUniverse } from '../src/app/world/found.ts';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
 import { ask, borrow, clubLoans, decline, lend, loanMarket, loanOptions, recall } from '../src/app/loans.ts';
-import { judge, LENDING, LOAN } from '../src/app/world/lending.ts';
+import { giveTurn, judge, LENDING, LOAN } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
 import { athletePlansOn } from '../src/modules/academy/contract.ts';
@@ -302,4 +302,16 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   assert.ok((await db.query('SELECT sum(minutes)::int n FROM academy.match_minutes WHERE player_id = $1', [a.player.id])).rows[0].n > 0, 'jogou no clube do amigo');
   assert.deepEqual(await balanceDrift(db), []);
   assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
+});
+
+test('emprestado de rodízio parado: entra de titular na posição dele e o titular vai para o banco', () => {
+  const skills = (v: number) => ({ pace: v, acceleration: v, stamina: v, strength: v, passing: v, dribbling: v, finishing: v, tackling: v, positioning: v, composure: v, goalkeeping: v });
+  const man = (playerId: string, position: string, v: number): Candidate => ({ playerId, position, secondary: [], heightCm: 180, foreign: false, condition: 1, skills: skills(v) });
+  const xi = [...SLOTS.map((p, i) => man(String(i + 1), p, p === 'CB' && i === 3 ? 60 : 70)), man('12', 'GK', 50), man('13', 'ST', 55)], loanee = man('99', 'CB', 40);
+  const out = giveTurn(xi, [...xi, loanee], new Set(['99']));
+  assert.equal(out[3]!.playerId, '99', 'no lugar do zagueiro mais fraco');
+  assert.deepEqual([out.length, out.at(-1)!.playerId], [xi.length, '4']);
+  // Já no banco, só troca de lugar; goleiro e quem não tem posição parecida ficam como estavam.
+  assert.equal(giveTurn([...xi.slice(0, 12), loanee], [...xi, loanee], new Set(['99']))[12]!.playerId, '4');
+  assert.deepEqual(giveTurn(xi, [...xi, man('98', 'GK', 40)], new Set(['98'])), xi);
 });
