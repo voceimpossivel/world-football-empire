@@ -37,12 +37,14 @@ export function DressingRoom({ clubId, talk, changed }: { clubId: string; /** Ab
   return (
     <div ref={here}><Panel title={t('room.title')}>
       <Loaded query={query}>{(room) => {
-        const upset = room.players.filter((p) => p.stage !== 'calm' || p.sidelinedUntil);
-        if (!upset.length && !room.quarrels.length && !room.outbursts.length && !room.raises.length) return <p role="status">{t('room.calm')}</p>;
+        const upset = room.players.filter((p) => p.stage !== 'calm' || p.sidelinedUntil || p.pledge);
+        if (!upset.length && !room.quarrels.length && !room.outbursts.length && !room.raises.length && !room.leaders.length) return <p role="status">{t('room.calm')}</p>;
         return (
           <div className="stack">
             {upset.length > 0 && <ul className="room">{upset.map((p) => <Complaint key={p.player.id} p={p} room={room} ask={start} talk={talk} />)}</ul>}
-            {room.raises.length > 0 && <section id="aumentos" className="stack"><h3>{t('room.raises')}</h3><ul className="room">{room.raises.map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
+            {room.leaders.length > 0 && <section className="stack"><h3>{t('room.leaders')}</h3><ul className="room">{room.leaders.map((x) => <li key={x.id} data-stage="calm"><p>{t('room.leader', { player: x.name })}</p></li>)}</ul></section>}
+            {room.raises.some((r) => r.reason === 'loyal') && <section className="stack"><h3>{t('room.stay')}</h3><ul className="room">{room.raises.filter((r) => r.reason === 'loyal').map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
+            {room.raises.some((r) => r.reason !== 'loyal') && <section id="aumentos" className="stack"><h3>{t('room.raises')}</h3><ul className="room">{room.raises.filter((r) => r.reason !== 'loyal').map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
             {room.outbursts.length > 0 && <section className="stack"><h3>{t('room.outbursts')}</h3><ul className="room">{room.outbursts.map((o) => <Burst key={`${o.player.id}/${o.on}`} o={o} room={room} ask={start} />)}</ul><p className="hint">{t('room.outburstHint')}</p></section>}
             {room.quarrels.length > 0 && <section className="stack"><h3>{t('room.quarrels')}</h3><ul className="room">{room.quarrels.map((q) => <Row key={q.id} q={q} room={room} ask={start} />)}</ul></section>}
           </div>
@@ -64,6 +66,9 @@ function useAsk() {
   return { busy, error: at === from ? error : null, clear: () => setFrom((n) => n + 1), run: (fn: (call: Call) => Promise<unknown>) => { setAt(from); return run(fn); } };
 }
 
+/** Cumprida, ainda dá ou já não dá. */
+export const pledgeSays = (x: { played: number; need: number; left: number }) => x.played >= x.need ? 'room.pledgeMet' as const : x.need - x.played > x.left ? 'room.pledgeLost' as const : 'room.pledgeGames' as const;
+
 function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask) => void; talk: (playerId: string) => void }) {
   const { i18n } = useUi();
   const { t } = i18n, player = p.player.name, params = { clubId: room.clubId, playerId: p.player.id };
@@ -72,12 +77,14 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
     <li data-stage={p.stage}>
       <p><strong><Link to={href.player(p.player.id)}>{player}</Link></strong> <span className="hint">{i18n.code('position.short', p.player.position)}</span></p>
       {p.stage !== 'calm' && <p>{t(`room.stage.${p.stage}`)}{why && ` ${t('room.why', { why })}`}</p>}
+      {p.stage === 'calm' && p.pledge && <p>{pledgeSays(p.pledge) === 'room.pledgeLost' ? t('room.pledgeCalmLost', { day: i18n.day(p.pledge.until) }) : t(pledgeSays(p.pledge) === 'room.pledgeMet' ? 'room.pledgeCalmMet' : 'room.pledgeCalm')}</p>}
       {p.exitPromisedUntil && <p className="hint">{t('room.exitUntil', { day: i18n.day(p.exitPromisedUntil) })}</p>}
       {p.sidelinedUntil && <p className="hint">{t('room.asideUntil', { day: i18n.day(p.sidelinedUntil) })}</p>}
       {p.promisedUntil && <p className="hint">{t('room.promisedUntil', { day: i18n.day(p.promisedUntil) })}</p>}
+      {p.pledge && <p className="hint">{t(pledgeSays(p.pledge), { ...p.pledge, miss: p.pledge.need - p.pledge.played })}</p>}
       {p.brokeTrust && <p className="hint">{t('room.brokeTrust')}</p>}
       <div className="actions">
-        {p.canPromise && <Button aria-label={t('room.promiseOne', { player })} onClick={() => ask({ title: t('room.promiseOne', { player }), text: t('room.promiseText', { n: room.promiseDays }), yes: t('room.promise'), done: t('room.promiseDone', { player }), send: (call) => call('promiseGames', { params }) })}>{t('room.promise')}</Button>}
+        {p.canPromise && <Button aria-label={t('room.promiseOne', { player })} onClick={() => ask({ title: t('room.promiseOne', { player }), text: t('room.promiseText', { n: room.promiseDays, ...p.promiseGoal! }), yes: t('room.promise'), done: t('room.promiseDone', { player }), send: (call) => call('promiseGames', { params }) })}>{t('room.promise')}</Button>}
         {room.canManage && p.causes.includes('wage') && <Link className="btn" to={href.club(room.clubId, 'contracts')}>{t('room.raiseNow')}</Link>}
         {room.canLead && p.stage !== 'calm' && <Button aria-label={`${t('room.mediate')}: ${player}`} onClick={() => talk(p.player.id)}>{t('room.mediate')}</Button>}
         {room.canManage && p.stage === 'wants_out' && !p.exitPromisedUntil && !p.causes.includes('exit') && <Button aria-label={t('room.letGoOne', { player })} onClick={() => ask({ title: t('room.letGoOne', { player }), text: t('room.letGoText', { n: room.exitDays }), yes: t('room.letGo'), done: t('room.letGoDone', { player }), send: (call) => call('promiseExit', { params }) })}>{t('room.letGo')}</Button>}
@@ -107,26 +114,26 @@ function Burst({ o, room, ask }: { o: Room['outbursts'][number]; room: Room; ask
 function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask | Choice) => void }) {
   const { i18n } = useUi();
   const { t } = i18n, player = r.player.name, params = { clubId: room.clubId, raiseId: r.id }, wage = i18n.money(r.wageCentsMonth), now = i18n.money(r.currentCentsMonth);
-  const answer = (accept: boolean) => ask({
-    title: t(accept ? 'room.raiseAcceptOne' : 'room.raiseRefuseOne', { player }), text: accept ? t('room.raiseAcceptText', { value: wage }) : t('room.raiseRefuseText'), yes: t(accept ? 'room.raiseAccept' : 'room.raiseRefuse'), danger: !accept,
-    done: t(accept ? 'room.raiseAccepted' : 'room.raiseRefused', { player }), send: (call) => call('answerRaise', { params, body: { accept, wageCentsMonth: r.wageCentsMonth } }),
+  const stays = r.reason === 'loyal', answer = (accept: boolean) => ask({
+    title: t(stays ? (accept ? 'room.stayAcceptOne' : 'room.stayRefuseOne') : accept ? 'room.raiseAcceptOne' : 'room.raiseRefuseOne', { player }), text: !accept ? t(stays ? 'room.stayRefuseText' : 'room.raiseRefuseText') : stays ? t('room.loyalAcceptText', { value: wage, n: r.seasons }) : t('room.raiseAcceptText', { value: wage }), yes: t(accept ? (stays ? 'room.stayAccept' : 'room.raiseAccept') : 'room.raiseRefuse'), danger: !accept && !stays,
+    done: t(stays ? (accept ? 'room.stayAccepted' : 'room.stayRefused') : accept ? 'room.raiseAccepted' : 'room.raiseRefused', { player }), send: (call) => call('answerRaise', { params, body: { accept, wageCentsMonth: r.wageCentsMonth } }),
   });
   const counter = () => ask({ label: t('room.counterWhat'), of: r.counters.map((c) => ({ id: c.kind, name: t(`room.counter.${c.kind}`), ask: {
     title: t('room.counterOne', { player }), text: `${t('room.counterNow', { now, value: wage })} ${t(`room.counterText.${c.kind}`, { value: i18n.money(c.wageCentsMonth), bonus: i18n.money(c.bonusCents ?? '0') })}`, yes: t('room.counterSend'),
     done: (after: Room) => t(after.raises.find((x) => x.id === r.id)?.accepted ? 'room.counterAccepted' : 'room.counterRefused', { player }),
     send: (call: Call) => call('answerRaise', { params, body: { accept: true, wageCentsMonth: r.wageCentsMonth, counter: c.kind } }) } })) });
-  const closed = r.offer && r.offer !== 'full' ? (r.accepted ? 'room.counterAccepted' : 'room.counterRefused') : r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused';
+  const closed = r.offer && r.offer !== 'full' ? (r.accepted ? 'room.counterAccepted' : 'room.counterRefused') : stays ? (r.accepted ? 'room.stayAccepted' : 'room.stayRefused') : r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused';
   return (
-    <li data-stage={r.answerUntil ? 'wants_out' : 'calm'}>
+    <li data-stage={r.answerUntil && r.reason !== 'loyal' ? 'wants_out' : 'calm'}>
       {/* Respondido, o pedido já não vale: "hoje são" mostraria o salário novo como se fosse o antigo. */}
-      {r.accepted === null && <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>}
-      <p className="hint">{r.accepted === null ? (r.answerUntil ? t('room.answerBy', { day: i18n.day(r.answerUntil) }) : t('room.ignored')) : t(closed, { player })}</p>
-      {r.answerUntil && <p className="hint">{t('room.raiseIf', { value: wage })}</p>}
+      {r.accepted === null && <p>{t(`room.raise.${r.reason}`, { player, value: wage, now, n: r.seasons })}</p>}
+      <p className="hint">{r.accepted === null ? (r.answerUntil ? t(stays ? 'room.stayUntil' : 'room.answerBy', { day: i18n.day(r.answerUntil) }) : t(stays ? 'room.stayExpired' : 'room.ignored')) : t(closed, { player })}</p>
+      {r.answerUntil && <p className="hint">{stays ? t('room.loyalIf', { value: wage, n: r.seasons }) : t('room.raiseIf', { value: wage })}</p>}
       {r.answerUntil && room.canManage && (
         <div className="actions">
-          <Button kind="primary" aria-label={t('room.raiseAcceptOne', { player })} onClick={() => answer(true)}>{t('room.raiseAccept')}</Button>
-          <Button aria-label={t('room.counterOne', { player })} onClick={counter}>{t('room.counter')}</Button>
-          <Button aria-label={t('room.raiseRefuseOne', { player })} onClick={() => answer(false)}>{t('room.raiseRefuse')}</Button>
+          <Button kind="primary" aria-label={t(stays ? 'room.stayAcceptOne' : 'room.raiseAcceptOne', { player })} onClick={() => answer(true)}>{t(stays ? 'room.stayAccept' : 'room.raiseAccept')}</Button>
+          {r.counters.length > 0 && <Button aria-label={t('room.counterOne', { player })} onClick={counter}>{t('room.counter')}</Button>}
+          <Button aria-label={t(stays ? 'room.stayRefuseOne' : 'room.raiseRefuseOne', { player })} onClick={() => answer(false)}>{t('room.raiseRefuse')}</Button>
         </div>
       )}
     </li>
