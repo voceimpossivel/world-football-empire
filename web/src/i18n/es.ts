@@ -80,6 +80,7 @@ export const es: Messages = {
   'today.lineupOut': 'Titulares que no pueden jugar: {n}. Ajusta la alineación.',
   'today.lineupStaff': 'El cuerpo técnico elige el equipo. Toca para elegirlo tú.',
   'today.lineupReady': 'Tu alineación está guardada. Toca para revisarla.',
+  'today.lineupUntil': 'Puedes cambiar el equipo hasta {at} ({left}).',
   'today.training': 'Elige el entrenamiento de la próxima semana',
   'today.trainingHint': 'Si no eliges, vale el plan estándar.',
   'today.risk': 'Jugadores con riesgo alto de lesión: {n}',
@@ -2881,4 +2882,7 @@ export const es: Messages = {
   'contracts.risk.noneNow': 'Ninguno de ellos se va al final de este año.',
   'loan.saves': 'El club ahorra {value} al mes en salarios.',
   'transfers.worth': 'Vale {value}',
+  'academy.canReach': 'puede llegar de {low} a {high}',
+  'academy.levelNow': 'Nivel {n}',
+  'academy.earns': 'Gana {value}',
 };

@@ -342,6 +342,10 @@ test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async
   await shift();
   const live = await friend();
   assert.equal(live.live, true);
+  // O botão "Assistir" tem de abrir: o amigo vê a partida, sem as ordens do outro.
+  const seen = await as('coach0', 'GET', `/v1/matches/${live.id}`);
+  assert.equal(seen.status, 200);
+  assert.equal((seen.body['events'] as { type: string }[]).some((e) => e.type.startsWith('command_')), false);
   await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE matches.kickoff SET deadline_at = clock_timestamp()'); });
   await stepUniverse(db, u);
   const done = await friend();
