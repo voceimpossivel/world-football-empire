@@ -2709,6 +2709,7 @@ export const es: Messages = {
   'time.watchGo': 'Mirar',
   'time.teamPlaying': 'Fuera del juego ahora; el equipo está en la cancha',
   'worlds.myMatch': 'Ir a tu partido',
+  'time.dayWaits': 'El día cambia cuando termine: faltan unos {n} min.',
   'time.watch': 'Jugando ahora: {home} - {away}.',
   'time.played': 'Último partido: {score}. Ver',
   'time.invite': 'Invitar a un amigo',

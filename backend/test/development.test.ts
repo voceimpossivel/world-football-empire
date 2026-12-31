@@ -87,7 +87,8 @@ test('temporada: histórico só com mudanças reais, e o tamanho do lote não al
     return { rows, carry: (await w.db.query('SELECT * FROM academy.progress ORDER BY player_id')).rows };
   };
   const [a, b] = await Promise.all([run(5000), run(7)]);
-  assert.ok(a.rows.length > 100);
+  // Só um piso para a comparação não ser vazia: este mundo não tem jogo, e quem não joga evolui menos.
+  assert.ok(a.rows.length > 60);
   assert.deepEqual(a, b);
 });
 
