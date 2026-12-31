@@ -273,7 +273,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const waiting = (await listNegotiations(db, user, mine, { state: 'open', limit: 50 })).negotiations.filter((y) => y.awaiting === 'seller' && y.role === 'seller');
     assert.ok(waiting.length > 0);
     await releaseClub(db, user, mine);
-    for (const w of waiting) { const y = (await negotiation(db, w.id))!; assert.deepEqual([y.state, y.closeReason, y.version], ['cancelled', 'human_decision', w.version + 1]); }
+    for (const w of waiting) { const y = (await negotiation(db, w.id))!; assert.deepEqual([y.state, y.closeReason, y.version], ['cancelled', 'manager_left', w.version + 1]); }
     await live(db, u);
   });
 
