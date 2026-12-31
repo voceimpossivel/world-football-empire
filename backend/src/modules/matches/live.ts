@@ -18,6 +18,7 @@ export interface LiveOptions {
   horizonTicks?: number;      // quanto de futuro é reservado por renovação
   leaseMs?: number;           // sem renovar por este tempo, outro processo pode assumir
   now?: () => number;         // relógio monotônico em ms, só para ausência e ritmo
+  halfTimeSeconds?: number;   // parada no intervalo quando os dois lados são de pessoas; 0 não para
 }
 export interface Attendance { tick: number; control: Control; lastSeq: number; snapshot: string | null }
 /** Este processo não é mais o dono da partida. Não é erro de jogo: pare e deixe o outro seguir. */
@@ -69,6 +70,11 @@ export class LiveMatch {
   #o: Required<LiveOptions>;
   readonly #writes = new Map<Promise<unknown>, number>(); // comandos sendo gravados, com o tick que terão
   #horizon = 0;
+  #bothHuman = false;
+  #halt = false;
+  #holding = false;
+  #released = false;
+  #replayTo = 0; // numa retomada, o que já tinha sido reservado não para de novo
   #session!: EngineSession;
   #seen: [number | null, number | null] = [null, null];
   #queue: Promise<unknown> = Promise.resolve();
@@ -84,7 +90,7 @@ export class LiveMatch {
   private constructor(db: Db, matchId: string, o: LiveOptions) {
     this.db = db;
     this.matchId = matchId;
-    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), ...o };
+    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), halfTimeSeconds: 30, ...o };
     if (this.#o.checkpointEvery % SAFE || this.#o.horizonTicks % SAFE) throw new Error('intervals must be multiples of a safe point');
   }
   get totalTicks(): number { return this.#session.totalTicks; }
@@ -120,6 +126,7 @@ export class LiveMatch {
         const away = live.control[s.side] === 'autopilot' ? POLICIES[live.mode].autopilotAfterMs : 0;
         live.#seen[s.side] = s.human ? live.#o.now() - away : null;
       }
+      live.#bothHuman = sides.rows.every((s) => s.human);
       return {
         input: await engineInput(tx, m), rules: m.engine_rules_version,
         saved: (await tx.query<{ tick: number; hash: string; state: Buffer }>('SELECT tick::int, hash, state FROM matches.checkpoint WHERE match_id = $1 ORDER BY tick DESC', [matchId])).rows,
@@ -147,6 +154,7 @@ export class LiveMatch {
       live.#air = new Broadcast(epoch, known, live.#orders);
       live.#told = known.length;
       for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE) live.#session.send(c);
+      live.#replayTo = live.#horizon;
       live.#tell(await live.#session.advance(live.head)); // quadro atual, mesmo sem nada a refazer
       await live.advanceTo(live.#horizon);
       return live;
@@ -168,6 +176,7 @@ export class LiveMatch {
     if (!row) return false;
     const flipped = row.paused !== this.paused;
     this.paused = row.paused;
+    if (this.#holding && !row.paused) { this.#holding = false; this.#released = true; }
     if (!row.speed || row.speed === this.speed) return flipped;
     await this.#run(async () => { this.#pace(row.speed!); this.#announce = true; });
     return true;
@@ -201,6 +210,7 @@ export class LiveMatch {
         const a = await this.#session.advance(next, this.#air.size > 0);
         this.#tell(a);
         if (next % this.#o.checkpointEvery === 0 && !a.finished) await this.#checkpoint();
+        if (this.#halt) { await this.#halfTime(); break; }
       }
     });
   }
@@ -208,8 +218,19 @@ export class LiveMatch {
   #tell(a: Advance): void {
     this.last = a;
     for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
-    this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined);
-    this.#announce = false;
+    const hold = this.#bothHuman && a.events.some((e) => e.type === 'half_time' && e.tick > this.#replayTo) ? this.#o.halfTimeSeconds : 0;
+    this.#halt ||= hold > 0;
+    this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined, hold || (this.#released ? 0 : undefined));
+    this.#announce = this.#released = false;
+  }
+
+  /** Intervalo entre duas pessoas: o relógio para para as duas trocarem com calma, e o prazo anda junto. */
+  async #halfTime(): Promise<void> {
+    this.#halt = false;
+    const r = await this.db.query(`UPDATE matches.live SET paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int, ready = 0 WHERE match_id = $1 AND owner = $2`,
+      [this.matchId, this.owner, this.#o.halfTimeSeconds]);
+    if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
+    this.paused = this.#holding = true;
   }
 
   async #reserve(): Promise<void> {

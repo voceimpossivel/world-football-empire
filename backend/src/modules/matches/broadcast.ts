@@ -81,7 +81,7 @@ export class Broadcast {
     return () => { this.#watchers.delete(w); };
   }
 
-  push(a: Advance, control: readonly [Control, Control], pace?: { speed: number; times: number }): void {
+  push(a: Advance, control: readonly [Control, Control], pace?: { speed: number; times: number }, hold?: number): void {
     const fresh = this.#note(a.events);
     if (!this.#watchers.size) return;
     const bucket = Math.floor(a.tick / 500), bench = bucket !== this.#benched;
@@ -89,7 +89,7 @@ export class Broadcast {
     const frames = text(a.frames ?? []), count = a.frames?.length ?? 0, ready = new Map<Mask, Buffer>();
     for (const [w, m] of this.#watchers) {
       let b = ready.get(m);
-      if (!b) ready.set(m, b = message('play', { tick: a.tick, count, frames, control: Broadcast.#control(control), orders: fresh[m].some((e) => e.type === 'command_applied') ? this.#tactics(m) : null, events: fresh[m].map(Broadcast.#event), ...pace, ...(bench ? Broadcast.#stats(m, a) : {}) }, this.#id(m)));
+      if (!b) ready.set(m, b = message('play', { tick: a.tick, count, frames, control: Broadcast.#control(control), orders: fresh[m].some((e) => e.type === 'command_applied') ? this.#tactics(m) : null, events: fresh[m].map(Broadcast.#event), ...pace, ...(hold === undefined ? {} : { hold }), ...(bench ? Broadcast.#stats(m, a) : {}) }, this.#id(m)));
       w.send(b);
     }
   }

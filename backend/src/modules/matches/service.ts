@@ -38,6 +38,18 @@ export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId:
  * receivedTick vem do relógio do servidor de partida, nunca do cliente. owner: só grava se este
  * processo ainda for o dono da partida ao vivo; quem perdeu a partida não escreve mais no registro.
  */
+/** Intervalo entre duas pessoas: com os dois lados prontos o segundo tempo começa, e o prazo devolve o que sobrou. */
+export async function readyForRestart(db: Db, matchId: string, side: 0 | 1, userId: string): Promise<{ resumed: boolean }> {
+  return inTx(db, async (tx) => {
+    await requireCoach(tx, matchId, side, userId);
+    const r = (await tx.query<{ ready: number }>(
+      'UPDATE matches.live SET ready = ready | $2::int WHERE match_id = $1 AND ready IS NOT NULL AND paused_until > clock_timestamp() RETURNING ready', [matchId, 1 << side])).rows[0];
+    if (r && r.ready !== 3) return { resumed: false };
+    if (r) await tx.query(`UPDATE matches.live SET paused_seconds = paused_seconds - floor(extract(epoch FROM paused_until - clock_timestamp()))::int, paused_until = NULL, ready = NULL WHERE match_id = $1`, [matchId]);
+    return { resumed: true };
+  });
+}
+
 /** Ordens por lado em uma partida: muito acima do uso humano, e o que mantém o custo de refazer a partida sob controle. */
 export const MAX_ORDERS = 600;
 const LAST = 5; // o último ponto seguro que ainda aplica ordens é o anterior ao apito

@@ -6,6 +6,7 @@ export interface Live {
   /** waiting: ainda sem servidor; live: recebendo; lost: caiu, tentando voltar; ended: acabou ou não pode ser vista; replaced: a mesma pessoa abriu em outros lugares. */
   phase: 'waiting' | 'live' | 'lost' | 'ended' | 'replaced';
   /** Arredondado para cima a cada 10 s de jogo, contados do começo do tempo: basta para o relógio. */ tick: number; /** Quantas vezes mais depressa que o relógio. */ speed: number; /** quantas vezes a velocidade marcada */ times: number; events: State['events']; control: State['control'] | null; orders: State['orders'] | null; /** Posse e fôlego; nulo até o servidor mandar. */ stats: NonNullable<State['stats']> | null; error: ApiError | null;
+  /** Intervalo entre duas pessoas: segundos que o servidor segura o relógio. */ hold?: number;
 }
 export const START: Live = { phase: 'waiting', tick: 0, speed: 1, times: 1, events: [], control: null, orders: null, stats: null, error: null };
 
@@ -18,7 +19,8 @@ export function advance(live: Live, m: LiveMessage): Live {
   if (m.event === 'state') return { phase: 'live', tick, speed: m.data.speed, times: m.data.times, control, orders: m.data.orders, stats: m.data.stats ?? null, error: null, events };
   const same = live.control?.home === control.home && live.control.away === control.away, speed = m.data.speed ?? live.speed, times = m.data.times ?? live.times;
   if (same && !m.data.orders && !m.data.stats && !m.data.events.length && speed === live.speed && times === live.times && live.tick === tick && live.phase === 'live') return live;
-  return { phase: 'live', tick, speed, times, control: same ? live.control : control, orders: m.data.orders ?? live.orders, stats: m.data.stats ?? live.stats, error: null, events };
+  const hold = m.data.hold ?? live.hold;
+  return { phase: 'live', tick, speed, times, control: same ? live.control : control, orders: m.data.orders ?? live.orders, stats: m.data.stats ?? live.stats, error: null, events, ...(hold ? { hold } : {}) };
 }
 /** Placar pelos gols transmitidos. O lado do gol é o de quem marcou ponto. */
 export const scoreOf = (events: State['events']): { home: number; away: number } => ({
