@@ -42,6 +42,11 @@ test('clube só com o profissional não paga categorias de base', async (t) => {
   const opened = await squad();
   assert.ok(opened.n === 18 && opened.age <= 19, JSON.stringify(opened));
   assert.ok((await academyOf(db, user, trem)).closable);
+  // Sem campeonato até a temporada seguinte: os amistosos já estão marcados, com folga entre um e outro.
+  const { friendlies, currentDay } = await academyOf(db, user, trem);
+  assert.ok(friendlies.length >= 5 && friendlies.every((g) => g.day > currentDay && g.day <= '2027-11-30' && g.score === null), JSON.stringify(friendlies));
+  assert.ok(friendlies.every((g, i) => !i || Date.parse(g.day) - Date.parse(friendlies[i - 1]!.day) > 2 * 86_400_000));
+  t.diagnostic(JSON.stringify(friendlies));
   const offer = await clubTryouts(db, user, trem);
   assert.deepEqual(offer.reaches.map((r) => r.reach), ['local']);
   const held = await holdTryout(db, user, trem, { focus: 'any', costCents: offer.reaches[0]!.costCents });
@@ -51,6 +56,7 @@ test('clube só com o profissional não paga categorias de base', async (t) => {
   assert.equal((await shutAcademy(db, user, trem)).replayed, false);
   assert.equal((await squad()).n, 0);
   const closed = await academyOf(db, user, trem);
+  assert.equal((await db.query(`SELECT 1 FROM calendar.fixture f JOIN clubs.team y ON y.id IN (f.home_team_id, f.away_team_id) WHERE y.club_id = $1 AND y.category = 'men_u20' AND f.edition_id IS NULL`, [trem])).rowCount, 0, 'desmarcados');
   assert.equal(closed.offer!.availableOn, '2028-01-01');
   await assert.rejects(openAcademy(db, user, trem, closed.offer!), /work_limit/);
   await inShortTx(db, async (tx) => assert.deepEqual(await academyCosts(tx, u.universeId, trem, day), [0n, 0n, 0n, 0n, 0n]));

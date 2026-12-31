@@ -126,3 +126,15 @@ Mundo real inteiro, duas temporadas, placar sorteado, 60 clubes de pessoa sem ni
 Sem resposta, um clube chegava a 27 incidentes e 16 pedidos num ano. Agora há intervalo por clube: um pedido de aumento novo a cada 30 dias, um incidente a cada 14, e o mesmo atleta só força de novo depois de 28. Em `bench/unrest-lab.ts` (2 mundos, 16 clubes, 2 temporadas), a média por clube e ano foi de 5,4 para 2,6 incidentes e de 5,7 para 4,0 pedidos.
 
 Não há número real confiável sobre queixas e brigas para comparar; o julgamento de que não cansa é meu.
+
+## Vender e ser procurado (31/12/2026)
+
+- Cada clube da IA escolhia um só alvo entre milhares, e o elenco de uma pessoa quase nunca era o escolhido. Agora, por dia de janela, procura-se comprador para quem está à venda (chance de 25% por atleta, 80 clubes olhando) e, às vezes (3%), por qualquer atleta do clube. Quem está à venda e não melhora ninguém sai por 60% do que vale a um clube com vaga. Números em `SALES` (`world/listings.ts`), todos suposições.
+- A pessoa põe à venda pela tela de contratos (`POST /v1/clubs/{clubId}/listings`, migração 0114).
+- Pré-contrato recusado diz o motivo: assinou com outro, renovou, faltou vaga ou folha, preferiu um clube maior, ou preferiu ficar. É a leitura do que se sabe no dia, não um dado do atleta.
+
+## Craques e rebaixados (31/12/2026)
+
+- Os 200 melhores em último ano são procurados mesmo sem serem o alvo número um de um clube (`PRE_CONTRACT.coveted`).
+- Metade dos atletas no auge, do tamanho do clube para cima, não renova antes de ouvir o mercado (`WAITS`). Contratos iniciais dos craques reais vencem espalhados entre um e dois anos.
+- Em clube rebaixado, quem é do tamanho dele ou maior quer sair, e pode ser vendido.

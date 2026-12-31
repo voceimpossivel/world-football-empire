@@ -12,7 +12,7 @@ import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { LoanMarket } from './borrow.tsx';
 import { PreContractDeals, PreContractTargets, PreOffer } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
-import { MarketCard } from './market-card.tsx';
+import { MarketCard, SortBy, SORTS, type Sort } from './market-card.tsx';
 import { MarketTabs, PositionChips, Steps, type MarketTab } from './market-tabs.tsx';
 import { Button, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
 
@@ -146,10 +146,10 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
   const { t } = i18n;
   return (p) => {
     if (p.interest === 'no') return p.why === 'money' ? { good: false, text: t('transfers.reply.no') } : { good: false, text: t('why.ambition'), more: t('why.ambition.more') };
-    const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
+    const value = i18n.price(p.guideWageCentsMonth), key = p.interest !== 'likely' ? 'unlikely' : p.preContract === 'offer' ? 'ahead' : 'likely';
     // Uma linha com a resposta; quanto isso é da folha abre ao tocar.
     const more = [payroll && payroll !== '0' && t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) }), !p.fitsPayroll && t('transfers.reply.noRoom')].filter(Boolean).join(' ');
-    return { good: key === 'likely' && p.fitsPayroll, text: t(`transfers.reply.${key}`, { value }), ...(more && { more }) };
+    return { good: p.interest === 'likely' && p.fitsPayroll, text: t(`transfers.reply.${key}`, { value }), ...(more && { more }) };
   };
 }
 
@@ -173,7 +173,8 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
   const share = (part: string, whole: string | null) => (whole && whole !== '0' ? i18n.percent(Number(part) / Number(whole)) : null);
   // Quem digita um nome quer aquele atleta: posição, país, idade, nível e teto de gasto não escondem ninguém.
   const [name, setName] = useState(''), byName = name.trim().length >= 3;
-  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12' } : { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
+  const [sort, setSort] = useState<Sort>('');
+  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12', ...SORTS[sort] } : { position, limit: '12', ...SORTS[sort], ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
@@ -186,6 +187,7 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
         {means.cash && <Select label={t('transfers.scope')} value={scope} options={SCOPES.map((x) => [x, reach(x)] as const)} onChange={setScope} />}
       </Filters></>}
+      <SortBy options={['', 'level', 'value', 'wage', 'age']} value={sort} onChange={setSort} />
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
           <MarketCard key={p.id} row note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}

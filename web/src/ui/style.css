@@ -893,7 +893,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .card-open::after { content: ''; display: block; width: .5rem; height: .5rem; margin: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .card-open[aria-expanded='true']::after { transform: rotate(-135deg); }
   .market .card[data-row='closed'] { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding: .375rem .75rem; }
-  .market .card[data-row='closed'] :is(.card-top .jersey, .card-price, .card-year, .card-who > p.hint, .card-level .hint, .btn, > .hint) { display: none; }
+  .market .card[data-row='closed'] :is(.card-top .jersey, .card-price, .card-year, .card-country, .card-who > p.hint, .card-level .hint, .btn, > .hint) { display: none; }
   .market .card[data-row='closed'] .card-who { grid-area: 1 / 1 / 2 / 2; gap: 0 .5rem; }
   .market .card[data-row='closed'] .card-who h3 { font-size: 1.0625rem; }
   .market .card[data-row='closed'] .card-who { line-height: 1.2; }

@@ -1,4 +1,5 @@
 import { overEverything, type Tx } from '../../platform/db.ts';
+import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
@@ -36,7 +37,10 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
   const byClub = new Map(rows.map((c) => [c.id, new Map<Category, string>()]));
   for (const t of teams) byClub.get(t.club)!.set(t.category, t.id);
   const recovering = new Set((await recoveries(tx, rows.map((c) => c.id), { open: true })).map((r) => r.clubId));
-  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id) }]));
+  const down = new Set((await tx.query<{ club: string }>(
+    `SELECT t.club_id club FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN clubs.team t ON t.id = s.team_id JOIN world.universe u ON u.id = e.universe_id
+     WHERE e.universe_id = $1 AND e.category = 'men_first' AND s.outcome = 'relegated' AND left(e.season, 4)::int >= extract(year FROM u.current_day)::int - 1`, [universeId])).rows.map((r) => r.club));
+  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id), relegated: down.has(c.id) }]));
 }
 
 /** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. clubId: só os deste clube, ou destes. */
@@ -321,6 +325,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
       const n = await shop(tx, m, c, now, shelves, tried, asked);
       if (n) { now.push(n); out.offers++; }
     }
+    out.offers += await salesDay(tx, m, u, now, buying, tried);
   }
   for (const n of now) if (n.state === 'open') {
     const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);

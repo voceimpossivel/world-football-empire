@@ -296,7 +296,7 @@ export class LiveMatch {
   async watch(w: Watcher, mine: readonly [boolean, boolean], since: string | undefined, info: object): Promise<() => void> {
     // Entra entre dois avanços: no meio de um, que já foi pedido sem quadros, faltaria um pedaço.
     try {
-      return await this.#run(async () => this.#air.join(w, mine, since, { tick: this.last!.tick, snapshot: this.last!.snapshot, control: this.control }, { ...info, totalTicks: this.totalTicks }));
+      return await this.#run(async () => this.#air.join(w, mine, since, { tick: this.last!.tick, snapshot: this.last!.snapshot, control: this.control, ...(this.last!.possession ? { possession: this.last!.possession, energy: this.last!.energy! } : {}) }, { ...info, totalTicks: this.totalTicks }));
     } catch { throw new AppError('match_server_unavailable'); }
   }
   get watchers(): number { return this.#air.size; }
