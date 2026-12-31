@@ -145,7 +145,8 @@
               "type": "string",
               "enum": [
                 "deciding",
-                "signed"
+                "signed",
+                "declined"
               ]
             },
             "day": {
