@@ -267,9 +267,11 @@ export function cashHistory(balance: string, transactions: Routes['getClubFinanc
   return out.reverse();
 }
 const ONE_OFF = new Set(['prize', 'transfer', 'release']);
+/** Sem jogos à frente, a bilheteria e os shows também não voltam todo mês. */
+export const OFF_SEASON = new Set([...ONE_OFF, 'gate', 'show']);
 /** Quanto entrou e saiu do caixa por mês, na média do que aconteceu nos últimos 90 dias (ou no trecho carregado, se for menor).
  * Saldo de abertura e empréstimos não são receita. Com menos de quatro semanas de movimentos não há média: devolve nulo. */
-export function monthlyCash(transactions: Routes['getClubFinance']['response']['transactions'], today: string): { days: number; in: bigint; out: bigint; once: bigint } | null {
+export function monthlyCash(transactions: Routes['getClubFinance']['response']['transactions'], today: string, oneOff: ReadonlySet<string> = ONE_OFF): { days: number; in: bigint; out: bigint; once: bigint } | null {
   const oldest = transactions.at(-1)?.worldDay;
   if (!oldest) return null;
   // Sem mais páginas, o primeiro movimento é o começo das contas; com mais páginas, é só o começo do que veio. Nos dois casos a média não vai além dele.
@@ -280,7 +282,7 @@ export function monthlyCash(transactions: Routes['getClubFinance']['response']['
   let into = 0n, out = 0n, once = 0n;
   for (const x of transactions) {
     if (x.worldDay < since || x.code === 'opening_balance' || x.code === 'loan') continue;
-    for (const e of x.entries) if (e.account === 'cash') { const v = BigInt(e.cents); if (v > 0n) into += v; else out -= v; if (ONE_OFF.has(x.code)) once += v; }
+    for (const e of x.entries) if (e.account === 'cash') { const v = BigInt(e.cents); if (v > 0n) into += v; else out -= v; if (oneOff.has(x.code)) once += v; }
   }
   return { days, in: into * 30n / BigInt(days), out: out * 30n / BigInt(days), once: once * 30n / BigInt(days) };
 }
