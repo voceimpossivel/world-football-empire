@@ -1,6 +1,6 @@
 # Testes
 
-`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; o GitHub roda as duas em paralelo.
+`./scripts/check.sh` roda tudo com um PostgreSQL temporário. `./scripts/determinism.sh` compila o núcleo de várias formas: as seguras devem reproduzir a referência, as inseguras devem ser recusadas. `./scripts/dev-test.sh test/<arquivo>.test.ts [padrão]` roda só um arquivo do backend, com o núcleo já compilado em `build-clang++`. `check.sh servidor` ou `check.sh interface` roda só essa parte; com `N/TOTAL`, só um pedaço dos arquivos. O GitHub roda o servidor em quatro máquinas e a interface em duas, e o resultado `check` só fica verde com todos os jobs verdes.
 
 ## Resultado em 30/12/2026
 

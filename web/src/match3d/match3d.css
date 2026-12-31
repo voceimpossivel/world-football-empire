@@ -94,3 +94,6 @@
 .pitch3d .pace button { min-width: 2.75rem; min-height: 2.75rem; border: 0; border-radius: 4px; background: transparent; color: var(--side-text, #fff); font: inherit; font-weight: 780; cursor: pointer; }
 .pitch3d .pace button[aria-pressed='true'] { background: #f5c518; color: #101827; }
 @media (max-width: 40rem) { .pitch3d .pace { left: .375rem; bottom: .375rem; } }
+.pitch3d .order-note { position: absolute; left: .75rem; right: .75rem; top: 3.75rem; margin: 0; padding: .375rem .625rem; border-left: 4px solid #f5c518; border-radius: 6px; background: var(--side); color: var(--side-ink); font-weight: 750; }
+.pitch3d .order-note:empty { display: none; }
+@media (max-width: 40rem) { .pitch3d .order-note { left: .375rem; right: .375rem; top: 3rem; font-size: .875rem; } }
