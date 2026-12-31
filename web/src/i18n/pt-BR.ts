@@ -2708,6 +2708,7 @@ export const ptBR = {
   'time.watchGo': 'Assistir',
   'time.teamPlaying': 'Fora do jogo agora; o time está em campo',
   'worlds.myMatch': 'Ir para a sua partida',
+  'time.dayWaits': 'O dia vira quando ele acabar: falta cerca de {n} min.',
   'time.watch': 'Jogando agora: {home} x {away}.',
   'time.played': 'Último jogo: {score}. Ver',
   'time.invite': 'Convidar um amigo',
