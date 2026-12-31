@@ -94,6 +94,9 @@ function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch, pho
       // Relevo: manchas de um palmo a dois metros com um lado claro e outro escuro, como grama irregular ao sol.
       float hill = texture2D(uPatch, f * 0.11).r - texture2D(uPatch, f * 0.11 + vec2(0.007, 0.01)).r;
       g *= 1.0 + clamp(hill * 3.2, -0.17, 0.17) * inside;
+      // Grão que ainda aparece de longe: as folhas, ampliadas em tufos de um palmo. Sem isso o campo vira um tapete liso na câmera de TV.
+      float tuft = texture2D(uLeaf, mat2(0.6, 0.8, -0.8, 0.6) * f * 0.087, -0.7).r;
+      g *= 1.0 + (tuft - 0.33) * 0.55 * inside;
       // Falhas na grama só onde mais se joga: duas amostras de tamanhos diferentes, uma girada, para não repetir como carimbo.
       float busy = smoothstep(${L} - 30.0, ${L} - 6.0, q.x) * (1.0 - smoothstep(14.0, 24.0, abs(q.y))) + exp(-dot(f / 11.0, f / 11.0));
       float scuff = smoothstep(0.60, 0.82, texture2D(uPatch, mat2(0.8, 0.6, -0.6, 0.8) * f * 0.29).r) * smoothstep(0.46, 0.70, texture2D(uPatch, f * 0.057 + 0.2).r) * min(1.0, busy) * inside;

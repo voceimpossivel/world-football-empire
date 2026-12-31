@@ -1,5 +1,5 @@
 /** Torcida: o próprio boneco do jogo, com roupas variadas, fotografado uma vez e repetido milhares de vezes nas fileiras. */
-import { DirectionalLight, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, BufferAttribute, Mesh, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { BufferAttribute, Color, DirectionalLight, DoubleSide, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import type { PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
 import { SUN, sunGlsl, type Opening } from './light.ts';
@@ -50,6 +50,38 @@ function* portraits(rt: WebGLRenderTarget, r: WebGLRenderer, squad: Squad, asset
 }
 
 /** Quem ataca perto do gol levanta a própria torcida; a do outro lado levanta menos. `own`: lado do gol do mandante, -1 ou 1. */
+/** Bandeiras na arquibancada: uma a cada tantos torcedores, na cor do time daquele setor, tremulando. */
+function flags(seats: Seat[], colours: [string, string], time: { value: number }, night: { value: number }): Mesh {
+  const roll = dice(41), some = seats.filter((p) => p.y >= 0.5 && roll() < 0.04).slice(0, 420), g = new InstancedBufferGeometry().copy(new PlaneGeometry(1.25, 0.8, 6, 2).translate(0.66, 1.85, 0) as never) as InstancedBufferGeometry;
+  const at = new Float32Array(some.length * 4), tint = new Float32Array(some.length * 3), c = new Color();
+  some.forEach((p, i) => { at.set([p.x, p.y, p.z, roll() * 6.283], i * 4); c.set(roll() < 0.22 ? '#e9ebee' : colours[p.away ? 1 : 0]); tint.set([c.r, c.g, c.b], i * 3); });
+  g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('tint', new InstancedBufferAttribute(tint, 3)); g.instanceCount = some.length;
+  const m = new Mesh(g, new ShaderMaterial({
+    uniforms: { time, night }, side: DoubleSide,
+    vertexShader: /* glsl */ `
+attribute vec4 seat; attribute vec3 tint; uniform float time; varying vec3 vTint; varying float vFold; varying vec2 vCloth;
+void main() {
+  vTint = tint; vCloth = uv;
+  // Sempre quase de frente para a câmera; o pano ondula mais longe do mastro.
+  vec2 to = normalize(cameraPosition.xz - seat.xz); vec3 side = vec3(to.y, 0.0, -to.x), front = vec3(to.x, 0.0, to.y);
+  float wave = sin(position.x * 4.0 - time * 5.0 + seat.w) * position.x / 1.3; vFold = wave;
+  vec3 p = seat.xyz + side * (position.x * (0.9 + 0.1 * sin(time + seat.w))) + front * wave * 0.22 + vec3(0.0, position.y + wave * 0.08 + sin(time * 1.7 + seat.w) * 0.12, 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform float night; varying vec3 vTint; varying float vFold; varying vec2 vCloth;
+void main() {
+  // Faixa clara no meio (escura na bandeira branca) e o mastro na beirada.
+  vec3 k = mix(vTint, vTint.g > 0.6 ? vTint * 0.25 : vec3(0.75), step(abs(vCloth.y - 0.5), 0.17));
+  if (vCloth.x < 0.06) k = vec3(0.04);
+  gl_FragColor = vec4(k * (1.0 - 0.55 * night) * (0.85 + 0.3 * vFold), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  }));
+  m.frustumCulled = false;
+  return m;
+}
 export function heatOf(x: number, length: number, own: number): [number, number] {
   const near = Math.min(1, Math.max(0, (Math.abs(x) - length / 2 + 32) / 20)), home = Math.sign(x) !== own;
   return own === 0 ? [0, 0] : home ? [near * 0.85, near * 0.3] : [near * 0.3, near * 0.85];
@@ -117,6 +149,7 @@ void main() {
 }`,
     }));
     this.mesh.frustumCulled = false;
+    if (!bench) this.mesh.add(flags(seats, [kits.home.shirt, kits.away.shirt], this.#u.time, roof.night));
   }
   /** Parte do público que cabe no aparelho, de 0 a 1. */
   set share(k: number) { this.#geometry.instanceCount = Math.round(this.#total * k); }
