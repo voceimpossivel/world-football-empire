@@ -28,6 +28,8 @@ test('escalação sugerida: titulares e reservas aptos, na formação da pessoa,
   await page.reload();
   const watch = page.locator('.eleven-watch li').filter({ hasText: await s.one('SELECT full_name v FROM players.player WHERE id = $1', [eleven[10]]) });
   await watch.first().getByText(/Risco (muito )?alto de lesão: .*cansaço/).waitFor();
+  // O risco também fica marcado na própria camisa, onde a escolha é feita.
+  await page.locator('.field-map .slot').nth(10).locator('.slot-risk').waitFor();
   assert.deepEqual(await audit(page, 'avisos na escalação'), []);
   // Cada camisa diz o nível, e quem está fora de posição aparece: o primeiro defensor troca de lugar com o último atacante.
   assert.equal(await page.locator('.field-map .slot-level').count(), 11);
