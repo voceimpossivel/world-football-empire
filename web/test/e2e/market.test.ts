@@ -40,6 +40,10 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.setViewportSize({ width: 390, height: 844 });
   await buyer.goto(`${s.origin}/player/${targets[0].id}`);
   await buyer.getByRole('button', { name: 'Fazer proposta' }).click();
+  // Pela ficha a proposta já vem com o valor de referência; sem ele, o motivo do botão apagado aparece.
+  assert.notEqual(await buyer.getByLabel('Valor pago ao clube').inputValue(), '');
+  await buyer.getByLabel('Valor pago ao clube').fill('');
+  await buyer.getByLabel('Salário por mês').fill('');
   await visible(buyer, 'Escreva os valores para enviar.');
   assert.equal(await buyer.getByRole('dialog').getByRole('button', { name: 'Fechar' }).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; }), 1);
   await propose(targets[0], String(BigInt(targets[0].wage) * 3n / 100n));
