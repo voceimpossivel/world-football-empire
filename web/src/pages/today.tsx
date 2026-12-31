@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { risky } from '../app/daily.ts';
 import { useNow, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { useWorlds } from '../app/worlds.tsx';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
 import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
@@ -96,7 +97,10 @@ function Cycle({ club }: { club: MyClub }) {
 }
 
 /** Os primeiros passos de quem acabou de assumir: cada um se marca quando feito, e o quadro some com os quatro. */
-function FirstSteps({ club, teamId, onHide }: { club: MyClub; teamId: string; onHide: () => void }) {
+function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: string; onHide: () => void; children: ReactNode }) {
+  const world = useWorlds().data?.worlds.find((w) => w.universeId === club.universeId);
+  // O jeito de chegar ao dia do jogo depende do mundo: à mão no solo e entre amigos, pelo relógio no online.
+  const playHint = `first.playHint.${world?.mode ?? 'online'}` as const;
   const { i18n: { t } } = useUi();
   // O dia em que a pessoa chegou: partida jogada antes disso não é dela.
   const [since] = useState(() => {
@@ -113,25 +117,29 @@ function FirstSteps({ club, teamId, onHide }: { club: MyClub; teamId: string; on
     play: games?.fixtures.some((f) => f.match?.status === 'completed') ?? false,
   };
   const ready = lineup !== undefined && plan !== undefined && games !== undefined;
-  if (!ready) return null;
-  if (Object.values(done).every(Boolean)) return <Cycle club={club} />;
+  if (!ready) return children;
+  if (Object.values(done).every(Boolean)) return <>{children}<Cycle club={club} /></>;
   const next = FIRST.find(([step]) => !done[step])![0];
+  // Enquanto faltar passo, o quadro vem antes do próximo jogo.
   return (
+    <>
     <Panel title={t('first.title')}>
       <p>{t('first.intro', { done: Object.values(done).filter(Boolean).length })}</p>
       <ol className="guide first">{FIRST.map(([step, section]) => (
         <li key={step} data-done={done[step] || undefined} data-next={step === next || undefined}>
           <Link to={href.club(club.id, section)}><strong>{t(`first.${step}`)}</strong></Link>{done[step] && <span className="tick">{t('first.done')}</span>}
-          {!done[step] && <span className="hint">{t(`first.${step}Hint`)}</span>}
+          {!done[step] && <span className="hint">{t(step === 'play' ? playHint : `first.${step}Hint`)}</span>}
         </li>
       ))}</ol>
       <div className="actions"><Button onClick={onHide}>{t('first.hide')}</Button></div>
     </Panel>
+    {children}
+    </>
   );
 }
 
-export function Guide({ club, teamId }: { club: MyClub; teamId: string | undefined }) {
+export function Guide({ club, teamId, children }: { club: MyClub; teamId: string | undefined; children: ReactNode }) {
   const [hidden, setHidden] = useState(() => localStorage.getItem(KEY) === 'done');
-  if (!teamId) return null;
-  return hidden ? <Cycle club={club} /> : <FirstSteps club={club} teamId={teamId} onHide={() => { localStorage.setItem(KEY, 'done'); setHidden(true); }} />;
+  if (!teamId) return children;
+  return hidden ? <>{children}<Cycle club={club} /></> : <FirstSteps club={club} teamId={teamId} onHide={() => { localStorage.setItem(KEY, 'done'); setHidden(true); }}>{children}</FirstSteps>;
 }

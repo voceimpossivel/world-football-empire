@@ -12,6 +12,10 @@ test('Início: o que fazer agora a um toque, e os primeiros passos de quem assum
   await guide.getByRole('link', { name: 'Escolha a escalação' }).waitFor();
   assert.equal(await guide.locator('li').count(), 4);
   assert.equal(await guide.locator('li[data-done]').count(), 0);
+  // Antes do próximo jogo, e o quarto passo diz o que vale neste mundo.
+  const top = async (l: import('playwright-core').Locator) => (await l.boundingBox())!.y;
+  assert.ok(await top(guide) < await top(page.getByRole('heading', { name: 'Próximo jogo' })));
+  await guide.getByText('Neste mundo online você não adianta o tempo').waitFor();
   await guide.getByRole('link', { name: 'Veja o seu elenco' }).click();
   await page.getByRole('heading', { level: 1, name: 'Elenco' }).waitFor();
   await page.goto(s.origin);
