@@ -3088,6 +3088,16 @@ export const ptBR = {
   'training.assistant': 'Auxiliar',
   'training.assistantHint': 'Ligado, a cada dia ele dá descanso a quem está abaixo de 75% de condição, põe em treino leve quem está abaixo de 85% ou em risco alto de lesão, e devolve quem se recuperou. Não mexe no que você escolher para um atleta. Desligar desfaz o que ele decidiu.',
   'training.assistantWhere': 'O que ele fez aparece no Início, em "Desde ontem no elenco".',
+  'quick.wage': 'Salário por mês',
+  'quick.injured': 'Lesionado: fica fora até voltar.',
+  'quick.refuses': 'Não quer renovar: venda ou convença antes do fim do contrato.',
+  'quick.ending': 'Contrato acaba este ano: renove ou venda.',
+  'quick.tired': 'Cansado: descanse-o ou poupe no próximo jogo.',
+  'quick.unhappy': 'Moral baixa: converse com ele na Gestão.',
+  'quick.fine': 'Nada urgente com ele.',
+  'quick.decide': 'Vender, renovar ou emprestar',
+  'quick.manage': 'Decidir sobre ele',
+  'quick.lineup': 'Escalação',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

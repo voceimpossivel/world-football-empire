@@ -58,3 +58,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 - Base e Contratos mostram o preço de renovar; a Base soma os cinco melhores e quanto é a mais que hoje.
 - Emprestados mês a mês: quanto jogou, alerta de quem não joga ou não evolui, e o que custa chamar de volta.
 - Elenco: o melhor apto de cada posição e onde falta reserva, com atalho para o mercado.
+- Ficha do atleta: no alto, condição, moral, salário, fim do contrato, uma frase do que fazer e o atalho para decidir; "Pôr à venda" também na Gestão da ficha.
