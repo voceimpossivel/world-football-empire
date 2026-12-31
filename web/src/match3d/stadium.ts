@@ -159,10 +159,35 @@ export function stadium(pitch: Pitch, colours: readonly string[], clubs: readonl
     const lane = new Mesh(run, underRoof(new MeshStandardMaterial({ map: lanes, roughness: 0.95, side: DoubleSide }), roof)); lane.receiveShadow = true; g.add(lane);
   }
   // Painéis em volta do campo.
+  // Placas à beira do campo: fundo em degradê, faixas inclinadas e a emenda entre um painel e outro.
+  const face = canvasOf(2048, 128, (c) => {
+    words.forEach((w, i) => {
+      const x = i * 512, shade = c.createLinearGradient(0, 0, 0, 128); c.fillStyle = plate(i); c.fillRect(x, 0, 512, 128);
+      shade.addColorStop(0, 'rgba(255,255,255,.22)'); shade.addColorStop(0.45, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(0,0,0,.38)'); c.fillStyle = shade; c.fillRect(x, 0, 512, 128);
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,.16)' : 'rgba(245,197,24,.22)';
+      for (const at of [14, 40, 446, 472]) { c.beginPath(); c.moveTo(x + at + 22, 0); c.lineTo(x + at + 36, 0); c.lineTo(x + at + 14, 128); c.lineTo(x + at, 128); c.fill(); }
+      c.fillStyle = i % 2 ? inkOn(plate(i)) : '#f5c518'; c.font = `800 58px 'Archivo Variable', system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, x + 256, 68, 390);
+      c.fillStyle = '#05070b'; c.fillRect(x, 0, 3, 128);
+    });
+    c.fillStyle = 'rgba(0,0,0,.14)'; for (let x = 0; x < 2048; x += 4) c.fillRect(x, 0, 1, 128); for (let y = 0; y < 128; y += 4) c.fillRect(0, y, 2048, 1);
+  });
+  // O clarão do painel no gramado à frente dele.
+  const spill = canvasOf(512, 32, (c) => {
+    words.forEach((_, i) => { c.fillStyle = i % 2 ? plate(i) : '#8a7430'; c.fillRect(i * 128, 0, 128, 32); });
+    const fade = c.createLinearGradient(0, 0, 0, 32); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = fade; c.fillRect(0, 0, 512, 32);
+  });
+  face.wrapS = spill.wrapS = RepeatWrapping;
+  const alloy = solid('#c9ced6', { metalness: 0.5, roughness: 0.35 });
   const place = (length: number, x: number, z: number, turn: number) => {
-    const t = board.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;
+    const t = face.clone(); t.repeat.set(length / 30, 1); t.needsUpdate = true;
+    const s = spill.clone(); s.repeat.set(length / 30, 1); s.needsUpdate = true;
     const m = new Mesh(new BoxGeometry(length, 0.95, 0.1), [dark, dark, dark, dark, lit(t), dark]), foot = new Mesh(new BoxGeometry(length, 0.06, 0.7), dark);
     foot.position.set(0, -0.45, -0.35); m.add(foot);
+    // Perfil de alumínio em cima, escoras atrás e o clarão na grama.
+    const rail = new Mesh(new BoxGeometry(length + 0.06, 0.05, 0.16), alloy); rail.position.y = 0.5; m.add(rail);
+    const n = Math.round(length / 3), legs = new InstancedMesh(new BoxGeometry(0.07, 1.02, 0.07), alloy, n + 1), lean = new Object3D();
+    for (let i = 0; i <= n; i++) { lean.position.set((i / n - 0.5) * length, -0.02, -0.34); lean.rotation.x = 0.6; lean.updateMatrix(); legs.setMatrixAt(i, lean.matrix); } legs.frustumCulled = false; m.add(legs);
+    const glare = new Mesh(new PlaneGeometry(length, 1.3), new MeshBasicMaterial({ map: s, transparent: true, opacity: 0.1, blending: AdditiveBlending, depthWrite: false })); glare.rotation.x = -Math.PI / 2; glare.position.set(0, -0.47, 0.7); m.add(glare);
     m.position.set(x, 0.5, z); m.rotation.y = turn; m.castShadow = true; g.add(m);
   };
   const bx = pitch.length / 2 + 5, bz = pitch.width / 2 + 5;
@@ -226,7 +251,7 @@ export function ball(radius: number): Mesh {
 }
 /** Escuro macio sob cada jogador, onde o corpo tapa a luz do céu: é o que prende o pé ao chão. */
 export function contacts(n: number): InstancedMesh {
-  const spot = canvasOf(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(0.35, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+  const spot = canvasOf(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.92)'); g.addColorStop(0.3, 'rgba(0,0,0,.72)'); g.addColorStop(0.55, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
   const m = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: spot, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), n);
   m.frustumCulled = false;
   return m;

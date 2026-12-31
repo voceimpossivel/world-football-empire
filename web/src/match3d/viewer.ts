@@ -517,7 +517,7 @@ export class Viewer {
     const all = [...this.#men, ...this.#extras];
     // Pés no ar, sombra de contato mais fraca e larga.
     all.forEach((man, i) => {
-      const at = man.figure.root.position, lying = Math.min(1, Math.abs(Math.sin(man.motion.roll)) + Math.max(0, -man.motion.hips[1]! * 1.6)), size = man.figure.root.visible ? 1.15 + lying * 0.9 : 0;
+      const at = man.figure.root.position, lying = Math.min(1, Math.abs(Math.sin(man.motion.roll)) + Math.max(0, -man.motion.hips[1]! * 1.6)), size = man.figure.root.visible ? 1.3 + lying * 0.9 : 0;
       this.#contacts.setMatrixAt(i, this.#spot.makeScale(size, 1, size).setPosition(at.x, 0.016, at.z));
     });
     this.#contacts.instanceMatrix.needsUpdate = true;
@@ -607,7 +607,7 @@ export class Viewer {
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
       case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = 36 - 10 * tall;
         // Celular deitado: tela pequena, câmera um pouco mais perto. Só com a bola rolando e longe da lateral de baixo, para não cortar quem cobra.
-        if (this.#levels === POCKET && this.#now.phase === PHASE.play) wide -= 6 * (1 - tall) * Math.max(0, 1 - Math.max(0, b.y) / (W * 0.6));
+        if (this.#levels === POCKET && this.#now.phase === PHASE.play) wide -= 13 * (1 - tall) * Math.max(0, 1 - Math.max(0, b.y) / (W * 0.6));
         break;
       case 'near': {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.

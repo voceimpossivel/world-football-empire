@@ -3,7 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
 import { Link, useUi } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
-import { useMe, type MyClub } from './me.tsx';
+import { useMe } from './me.tsx';
 import { href } from './paths.ts';
 
 export type MyWorlds = Routes['getMyWorlds']['response'];
@@ -37,12 +37,6 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
 }
 
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
-export function WorldBar({ club }: { club: MyClub }) {
-  const query = useWorlds();
-  const w = query.data?.worlds.find((x) => x.universeId === club.universeId);
-  return w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : null;
-}
-
 export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -60,7 +54,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.dateTime(w.movesAt) }) : null;
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
-      <p className="world-now"><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
+      <p className="world-now"><span className="world-kind">{t(w.mode === 'solo' ? 'time.solo' : 'time.friends')}</span><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {mine && <div className="actions">
         {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}

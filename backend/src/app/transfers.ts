@@ -185,7 +185,8 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
-    const guide = Math.round(value(rate, sum / 2, p.seasonAge, p.position) / 1e7) * 1e7;
+    // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
+    const worth = value(rate, sum / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
     return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);

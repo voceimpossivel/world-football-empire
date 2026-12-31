@@ -819,3 +819,11 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .todo a:hover { border-color: var(--ink); } .todo a > span { display: grid; min-width: 0; } .todo .icon { flex: none; }
 .todo li[data-urgent] a { border-left: .25rem solid var(--danger); }
 .guide { display: grid; gap: .875rem; padding-left: 1.25rem; } .guide li > .hint { display: block; }
+
+/* Tempo do mundo e quem está nele: um bloco por mundo. */
+.time-block { margin-bottom: 1rem; } .time-block .world-bar { margin-bottom: 0; }
+.time-clock { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--control); border-radius: var(--radius); }
+.world-kind { font-size: .8125rem; font-weight: 640; text-transform: uppercase; letter-spacing: .06em; }
+.who { padding: .5rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.who ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; } .who li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
