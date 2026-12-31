@@ -33,6 +33,8 @@ try {
       CROSS JOIN LATERAL (SELECT count(*) "any", count(*) FILTER (WHERE stage = 'complains') c, count(*) FILTER (WHERE stage = 'wants_out') o FROM squad.unrest r WHERE r.club_id = h.id AND r.week = w.week) x GROUP BY 1 ORDER BY 1`),
     "motivo principal": await rows(`SELECT stage, coalesce(causes[1], '-') motivo, count(DISTINCT (club_id, player_id))::int atletas FROM squad.unrest WHERE universe_id = ANY($1) AND stage <> 'calm' GROUP BY 1, 2 ORDER BY 1, 3 DESC`),
     "por clube": await rows(`SELECT c.reputation::int fama, (SELECT count(DISTINCT player_id) FROM squad.unrest r WHERE r.club_id = c.id AND stage <> 'calm')::int reclamaram, (SELECT count(DISTINCT player_id) FROM squad.unrest r WHERE r.club_id = c.id AND stage = 'wants_out')::int "pediram para sair",
-      (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NOT NULL)::int "brigas entre atletas", (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NULL)::int "com o treinador" FROM clubs.club c WHERE c.universe_id = ANY($1) AND control = 'human' ORDER BY 1 DESC`),
+      (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NOT NULL)::int "brigas entre atletas", (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NULL)::int "com o treinador" ,
+      (SELECT count(*)::int FROM squad.outburst b WHERE b.club_id = c.id AND kind = 'slack') "treinos ruins", (SELECT count(*)::int FROM squad.outburst b WHERE b.club_id = c.id AND kind = 'statement') "declarações",
+      (SELECT count(*)::int FROM squad.raise_request p WHERE p.club_id = c.id) "pedidos de aumento" FROM clubs.club c WHERE c.universe_id = ANY($1) AND control = 'human' ORDER BY 1 DESC`),
   }, null, 0).replaceAll('},{', '},\n {').replaceAll('],"', '],\n"'));
 } finally { await db.end(); for (const c of cleanups) await c(); }

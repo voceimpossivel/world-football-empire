@@ -10,6 +10,7 @@ import { Button, Dialog, Failure, Loaded, Panel, Select } from '../ui/kit.tsx';
 type Room = Routes['getDressingRoom']['response'];
 type Upset = Room['players'][number];
 type Quarrel = Room['quarrels'][number];
+type Raise = Room['raises'][number];
 type Ask = { title: string; text: string; yes: string; danger?: boolean; send: (call: Call) => Promise<unknown>; done: string };
 /** Um pedido por atleta, quando a pessoa ainda precisa dizer de quem se trata. */
 type Choice = { label: string; of: readonly { id: string; name: string; ask: Ask }[] };
@@ -30,10 +31,12 @@ export function DressingRoom({ clubId, talk, changed }: { clubId: string; /** Ab
     <Panel title={t('room.title')}>
       <Loaded query={query}>{(room) => {
         const upset = room.players.filter((p) => p.stage !== 'calm' || p.sidelinedUntil);
-        if (!upset.length && !room.quarrels.length) return <p role="status">{t('room.calm')}</p>;
+        if (!upset.length && !room.quarrels.length && !room.outbursts.length && !room.raises.length) return <p role="status">{t('room.calm')}</p>;
         return (
           <div className="stack">
             {upset.length > 0 && <ul className="room">{upset.map((p) => <Complaint key={p.player.id} p={p} room={room} ask={start} talk={talk} />)}</ul>}
+            {room.raises.length > 0 && <section className="stack"><h3>{t('room.raises')}</h3><ul className="room">{room.raises.map((r) => <Wage key={r.id} r={r} room={room} ask={start} />)}</ul></section>}
+            {room.outbursts.length > 0 && <section className="stack"><h3>{t('room.outbursts')}</h3><ul className="room">{room.outbursts.map((o) => <li key={`${o.player.id}/${o.on}`} data-stage="complains"><p>{t(`room.outburst.${o.kind}`, { player: o.player.name, day: i18n.day(o.on) })}</p></li>)}</ul><p className="hint">{t('room.outburstHint')}</p></section>}
             {room.quarrels.length > 0 && <section className="stack"><h3>{t('room.quarrels')}</h3><ul className="room">{room.quarrels.map((q) => <Row key={q.id} q={q} room={room} ask={start} />)}</ul></section>}
           </div>
         );
@@ -76,6 +79,27 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
 function Aside({ player: p, room, ask }: { player: Upset['player']; room: Room; ask: (a: Ask) => void }) {
   const { i18n: { t } } = useUi(), player = p.name;
   return <Button aria-label={t('room.asideOne', { player })} onClick={() => ask({ title: t('room.asideOne', { player }), text: t('room.asideText', { n: room.sidelineDays }), yes: t('room.aside'), danger: true, done: t('room.asideDone', { player }), send: (call) => call('setSidelined', { params: { clubId: room.clubId, playerId: p.id }, body: { sidelined: true } }) })}>{t('room.aside')}</Button>;
+}
+
+function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask) => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n, player = r.player.name, params = { clubId: room.clubId, raiseId: r.id }, wage = i18n.money(r.wageCentsMonth), now = i18n.money(r.currentCentsMonth);
+  const answer = (accept: boolean) => ask({
+    title: t(accept ? 'room.raiseAcceptOne' : 'room.raiseRefuseOne', { player }), text: accept ? t('room.raiseAcceptText', { value: wage }) : t('room.raiseRefuseText'), yes: t(accept ? 'room.raiseAccept' : 'room.raiseRefuse'), danger: !accept,
+    done: t(accept ? 'room.raiseAccepted' : 'room.raiseRefused', { player }), send: (call) => call('answerRaise', { params, body: { accept, wageCentsMonth: r.wageCentsMonth } }),
+  });
+  return (
+    <li data-stage={r.answerUntil ? 'wants_out' : 'calm'}>
+      <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>
+      <p className="hint">{r.accepted === null ? (r.answerUntil ? t('room.answerBy', { day: i18n.day(r.answerUntil) }) : t('room.ignored')) : t(r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused', { player })}</p>
+      {r.answerUntil && room.canManage && (
+        <div className="actions">
+          <Button kind="primary" aria-label={t('room.raiseAcceptOne', { player })} onClick={() => answer(true)}>{t('room.raiseAccept')}</Button>
+          <Button aria-label={t('room.raiseRefuseOne', { player })} onClick={() => answer(false)}>{t('room.raiseRefuse')}</Button>
+        </div>
+      )}
+    </li>
+  );
 }
 
 function Row({ q, room, ask }: { q: Quarrel; room: Room; ask: (a: Ask | Choice) => void }) {
