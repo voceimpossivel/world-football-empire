@@ -840,7 +840,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 /* Com o texto curto cabe em uma linha a 390 px; em tela menor ou com letra grande, quebra em vez de alargar a página. */
 .notice:has(.oneline) { padding-block: .375rem; } .notice:has(.oneline) > div { min-width: 0; }
 .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
-@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } }
+@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } .world-members li > button { grid-column: 1 / -1; justify-self: start; } }
 
 /* O que fazer agora e o ciclo do jogo: linhas inteiras tocáveis. */
 .todo { list-style: none; display: grid; gap: .5rem; }
