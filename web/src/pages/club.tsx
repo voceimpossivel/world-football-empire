@@ -24,6 +24,7 @@ import { SquadSection } from './squad.tsx';
 import { Teams } from './teams.tsx';
 import { StadiumSection } from './stadium.tsx';
 import { TrainingSection } from './training.tsx';
+import { FriendNews } from './friends.tsx';
 import { PendingOffers, TransfersSection } from './transfers.tsx';
 
 type Club = Routes['getClub']['response'];
@@ -87,6 +88,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <p>{t('club.taken')}</p>)}
       {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+      {mine && <FriendNews club={mine} />}
       {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
       <Pulse club={club} permissions={mine?.permissions ?? []} />
       <NextOf club={club} />

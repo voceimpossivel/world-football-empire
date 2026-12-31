@@ -8,6 +8,11 @@ import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
 import { registerWorld } from '../../../backend/src/modules/permissions/contract.ts';
 import { setPace } from '../../../backend/src/modules/world/contract.ts';
 import { inTx } from '../../../backend/src/platform/db.ts';
+import { answerTransfer, proposeTransfer } from '../../../backend/src/app/transfers.ts';
+import { openMarket } from '../../../backend/src/app/world/market.ts';
+import { feeRange } from '../../../backend/src/app/world/market-rules.ts';
+import { currentWindow } from '../../../backend/src/modules/transfers/contract.ts';
+import { lockUniverse } from '../../../backend/src/modules/world/contract.ts';
 import { audit, stack, toast, visible } from './stack.ts';
 
 const shot = async (page: import('playwright-core').Page, name: string) => { if (process.env['SHOT']) await page.screenshot({ path: `${process.env['SHOT']}-${name}.png`, fullPage: true }); };
@@ -72,7 +77,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
 test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia só passa com as duas prontas', async (t) => {
   process.env['WFE_MATCH_RUNNER'] = new URL('../../../backend/test/fake-engine.mjs', import.meta.url).pathname;
   const s = await stack(t), looks: string[] = [];
-  const u = (await foundUniverse(s.db, { ...smallUniverse, countries: 1, confederations: 1 }, 5, { name: 'Liga da turma', kind: 'custom' })).universeId;
+  const u = (await foundUniverse(s.db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } }, 5, { name: 'Liga da turma', kind: 'custom' })).universeId;
   await inTx(s.db, async (tx) => { await registerWorld(tx, { universeId: u, mode: 'shared', hostUserId: s.s.users[0]!, maxMembers: 4 }); await setPace(tx, u, paceFor(null)); });
   const pacer = new Pacer(s.db, { onError: (_, e) => s.logged.push(e) });
   pacer.start(300);
@@ -106,6 +111,22 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
     await page.locator('.world-bar').waitFor();
   };
   await take(host, 0); await take(friend, 1);
+  // Negócio entre os dois: o anfitrião propõe, o amigo aceita, e cada um fica sabendo do outro na tela inicial.
+  const m = await inTx(s.db, async (tx) => { const c = await lockUniverse(tx, u); return openMarket(tx, c, (await currentWindow(tx, u, c.day))!); });
+  const clubOf = async (user: string) => (await s.db.query<{ id: string }>('SELECT club_id id FROM permissions.club_role WHERE user_id = $1 AND universe_id = $2', [user, u])).rows[0]!.id;
+  const [a, b] = [await clubOf(s.s.users[0]!), await clubOf(s.s.users[1]!)];
+  const p = m.squads.get(b)!.find((x) => x.category === 'men_first' && x.position !== 'GK' && x.age >= 18)!;
+  const n = await proposeTransfer(s.db, s.s.users[0]!, a, { playerId: p.id, feeCents: String(Math.round(feeRange(m.rate, m.seed, p, m.year, 'human').min * 1.2)), wageCentsMonth: String(p.wage * 3), seasons: 3, category: 'men_first' });
+  await friend.goto(s.origin);
+  await visible(friend, /uma proposta esperando a sua resposta/);
+  await visible(friend, /jogo contra coach0|o jogo contra coach0/);
+  await answerTransfer(s.db, s.s.users[1]!, b, n.id, { version: 1, action: 'accept' });
+  await host.goto(s.origin);
+  await visible(host, /coach1 aceitou o negócio|não aceitou o negócio com coach1/);
+  looks.push(...await audit(host, 'avisos do amigo'));
+  await shot(host, 'avisos');
+  await host.goto(`${s.origin}/club/${a}`);
+  await friend.goto(`${s.origin}/club/${b}`);
   const day = async () => (await s.db.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [u])).rows[0]!.day, before = await day();
   const go = (page: typeof host) => page.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida/ });
   await shot(host, 'antes');

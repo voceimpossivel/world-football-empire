@@ -13,6 +13,7 @@ import { EndingContracts, Headlines, LoanAsks, MiniTable, useCompetitions } from
 import { NextUp, ended } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { PendingOffers } from './transfers.tsx';
+import { FriendNews } from './friends.tsx';
 
 /** Uma porta do menu. O número é uma leitura do servidor; sem ele, a porta diz o que há dentro. */
 function Tile({ club, section, icon = section as IconName, value, children }: { club: MyClub; section: Section; icon?: IconName; value?: ReactNode; children?: ReactNode }) {
@@ -165,6 +166,7 @@ export function HomePage() {
       </div>
       <MyInvites />
       {clubs.filter((c) => c.permissions.includes('transfers.negotiate')).map((c) => <PendingOffers key={c.id} clubId={c.id} club={c.name} />)}
+      {clubs.map((c) => <FriendNews key={c.id} club={c} />)}
       {clubs.filter((c) => c.permissions.includes('contracts.view')).map((c) => <Fragment key={c.id}><LoanAsks club={c} /><EndingContracts club={c} /></Fragment>)}
       {clubs.map((c) => <ClubMenu key={c.id} club={c} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
