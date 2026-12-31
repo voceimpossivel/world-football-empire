@@ -2928,6 +2928,7 @@ export const ptBR = {
   'training.results.focusNow': 'Foco do treino no período: {focus}.',
   'training.results.minutesEffect': 'Quem jogou ({played}): {a} em média. Quem não jogou ({bench}): {b}.',
   'training.results.still': 'Nenhuma mudança grande neste período.',
+  'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

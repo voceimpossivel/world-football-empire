@@ -2929,4 +2929,5 @@ export const es: Messages = {
   'training.results.focusNow': 'Enfoque del entrenamiento en el periodo: {focus}.',
   'training.results.minutesEffect': 'Jugaron ({played}): {a} de media. No jugaron ({bench}): {b}.',
   'training.results.still': 'Ningún cambio grande en este periodo.',
+  'academy.minutesRule': 'Quien juega mejora más. Sin minutos, el juvenil casi solo mantiene lo que tiene.',
 };
