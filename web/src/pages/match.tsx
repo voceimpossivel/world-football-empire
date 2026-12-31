@@ -3,6 +3,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, useNow, useQuery } from '../app/data.ts';
+import { useShownName } from '../app/nickname.tsx';
 import { KEY_EVENTS, SLOTS, TICKS_PER_SECOND, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock, orderOf, orderText } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
@@ -102,8 +103,9 @@ function Scorers({ match, events, side }: { match: Match; events: readonly Event
 /** Num mundo com amigos, diz quando o outro lado é uma pessoa. */
 function Rivals({ match }: { match: Match }) {
   const { i18n: { t } } = useUi();
+  const shown = useShownName();
   const members = useWorlds().data?.worlds.flatMap((w) => w.members) ?? [];
-  const rivals = [match.home, match.away].flatMap((side) => members.filter((x) => !x.you && x.club?.id === side.clubId).map((x) => ({ name: x.handle, status: x.status, club: side.name })));
+  const rivals = [match.home, match.away].flatMap((side) => members.filter((x) => !x.you && x.club?.id === side.clubId).map((x) => ({ name: shown(x.handle), status: x.status, club: side.name })));
   return <>{rivals.map((r) => <p key={r.name} className="rival"><span className={`presence ${r.status}`}><i aria-hidden="true" />{t('match.rival', { name: r.name, club: r.club, status: t(`presence.${r.status}`) })}</span></p>)}</>;
 }
 
@@ -252,6 +254,30 @@ function Lineups({ match, events }: { match: Match; events: readonly Event[] }) 
   );
 }
 
+/** O borderô: só chega para quem cuida das finanças ou do estádio do mandante. */
+function Gate({ match }: { match: Match }) {
+  const { i18n } = useUi(), { t } = i18n, g = match.gate, crowd = match.attendance;
+  if (!g || crowd === null) return null;
+  const change = BigInt(g.revenueCents) - BigInt(g.usualRevenueCents);
+  return (
+    <Panel title={t('gate.title')}>
+      <p><strong>{t('gate.crowd', { n: i18n.number(crowd), of: i18n.number(g.capacity), share: i18n.percent(crowd / g.capacity) })}</strong></p>
+      <p>{t('gate.revenue', { value: i18n.money(g.revenueCents), price: i18n.money(String(crowd ? BigInt(g.revenueCents) / BigInt(crowd) : 0n)) })}</p>
+      {g.rentCents !== '0' && <p>{t('gate.rent', { value: i18n.money(g.rentCents) })}</p>}
+      {g.pricePercent === 100 ? <p>{t('gate.usualPrice')}</p>
+        : <p>{t('gate.price', { percent: i18n.percent(g.pricePercent / 100), n: i18n.number(g.usualSpectators), value: i18n.money(g.usualRevenueCents) })} {t(change < 0n ? 'gate.lost' : 'gate.won', { value: i18n.money(String(change < 0n ? -change : change)) })}</p>}
+      {g.sectors ? (
+        <table>
+          <thead><tr><th scope="col">{t('gate.sector')}</th><th scope="col" className="num">{t('gate.paying')}</th><th scope="col" className="num">{t('gate.seats')}</th><th scope="col" className="num">{t('gate.filled')}</th></tr></thead>
+          <tbody>{(['popular', 'standard', 'premium', 'box'] as const).map((k) => { const s = g.sectors![k]; return <tr key={k}><th scope="row">{t(`stadium.sector.${k}`)}</th><td className="num">{i18n.number(s.sold)}</td><td className="num">{i18n.number(s.seats)}</td><td className="num">{s.seats ? i18n.percent(s.sold / s.seats) : '-'}</td></tr>; })}</tbody>
+        </table>
+      ) : <p className="hint">{t('gate.moved')}</p>}
+      <p><strong>{t('gate.net', { value: i18n.money(String(BigInt(g.revenueCents) - BigInt(g.rentCents))) })}</strong></p>
+      <p><Link to={`/club/${match.home.clubId}/stadium`}>{t('gate.change')}</Link></p>
+    </Panel>
+  );
+}
+
 export function MatchPage({ matchId }: { matchId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -269,6 +295,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
             {/* No celular, o placar já diz quem jogou: o título sai da vista e o resultado sobe. */}
             <span className="match-over" hidden />
             <Result match={m} score={m.score} />
+            <Gate match={m} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
             {m.status === 'completed' && <TableMove match={m} />}
             {m.status === 'completed' && <FullTime match={m} />}

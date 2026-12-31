@@ -44,8 +44,8 @@ test('menu do jogo: portas com leituras do servidor, grupos no menu lateral e me
   const card = phone.locator('.squad tbody tr').first();
   await card.waitFor();
   assert.equal(await card.locator('.heat:visible').count(), 0);
-  assert.ok((await card.boundingBox())!.height <= 130, 'ficha fechada é baixa');
-  const more = card.getByRole('button', { name: /^Atributos de / });
+  assert.ok((await card.boundingBox())!.height <= 100, 'ficha fechada é baixa');
+  const more = card.getByRole('button', { name: /^Detalhes de / });
   await more.focus(); await phone.keyboard.press('Enter');
   assert.equal(await more.getAttribute('aria-expanded'), 'true');
   assert.equal(await card.locator('.heat:visible').count(), 11);

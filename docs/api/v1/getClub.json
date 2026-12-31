@@ -211,6 +211,12 @@
           }
         ]
       },
+      "manager": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "coach": {
         "anyOf": [
           {
@@ -265,6 +271,7 @@
       "country",
       "teams",
       "pace",
+      "manager",
       "coach",
       "claimFrom"
     ],

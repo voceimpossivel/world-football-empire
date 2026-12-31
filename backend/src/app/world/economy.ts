@@ -67,6 +67,7 @@ export const RECOVERY = {
 } as const;
 
 export interface ClubEconomy {
+  /** Gente na cidade do estádio e preço de cada setor, em por cento. */ city?: number | null; sectorPrices?: SectorPrices | undefined;
   reputation: number; profile: Profile;
   /** Divisão na liga nacional; nulo para quem não disputa nenhuma. */
   tier: number | null;
@@ -133,23 +134,32 @@ const openSeats = (c: ClubEconomy): number => Math.min(c.capacity ?? 0, SEATS_NE
  * O popular cabe mais gente e enche antes, mas rende menos com a casa cheia; premium e camarote rendem muito até acabar quem compra. Estimativas; fontes em docs/ESTADIOS_REAIS.md.
  */
 export const SECTORS = {
-  popular: { space: .75, price: .6, fill: 1.3, demand: Infinity }, standard: { space: 1, price: 1, fill: 1, demand: Infinity },
-  premium: { space: 1.4, price: 2.2, fill: 1, demand: .12 }, box: { space: 2.5, price: 6, fill: 1, demand: .03 },
+  popular: { space: .75, price: .6, fill: 1.3, demand: Infinity, weight: 1.1, form: .5, big: .4, city: false }, standard: { space: 1, price: 1, fill: 1, demand: Infinity, weight: .8, form: 0, big: 0, city: false },
+  premium: { space: 1.4, price: 2.2, fill: 1, demand: .12, weight: .65, form: 0, big: .9, city: true }, box: { space: 2.5, price: 6, fill: 1, demand: .03, weight: .55, form: 0, big: 1.2, city: true },
 } as const;
+/** Quanto o tamanho da cidade pesa na procura por premium e camarote: 1 numa cidade de 1,5 milhão, e também quando não se sabe. */
+export const cityDemand = (people: number | null | undefined): number => (people ? clamp((people / 1_500_000) ** .15, .8, 1.25) : 1);
 export type Sector = keyof typeof SECTORS;
 export const SECTOR_NAMES = Object.keys(SECTORS) as Sector[];
 /** A divisão de costume. Com ela a bilheteria é exatamente a que o preço médio do clube dá. */
 export const USUAL_SECTORS: Sectors = { popular: 200, premium: 80, box: 20 };
 export const permille = (s: Sectors): Record<Sector, number> => ({ popular: s.popular, standard: 1000 - s.popular - s.premium - s.box, premium: s.premium, box: s.box });
-/** Gente e dinheiro (em ingressos comuns) por lugar da casa, com a ocupação dada. */
-function filled(s: Sectors, capacity: number, occupancy: number, reputation: number): { people: number; money: number } {
+/** O que pesa na procura de cada setor neste jogo. */
+export interface Taste { /** Aproveitamento do mandante além do comum. */ hot: number; /** Atração do jogo além da de um comum. */ big: number; appeal: number; price: number; city: number; sectorPrices?: SectorPrices | undefined }
+export type SectorPrices = Record<Sector, number>;
+const PLAIN: Taste = { hot: 0, big: 0, appeal: 1, price: 1, city: 1 };
+/** Gente e dinheiro (em ingressos comuns) por lugar da casa, com a procura dada; cada setor responde à sua maneira. */
+function filled(s: Sectors, capacity: number, demand: number, reputation: number, t: Taste = PLAIN): { people: number; money: number; by: Record<Sector, number> } {
   const share = permille(s);
   let people = 0, money = 0;
+  const by = {} as Record<Sector, number>;
   for (const k of SECTOR_NAMES) {
-    const r = SECTORS[k], n = Math.min(share[k] / 1000, r.demand * fanBase(reputation) / Math.max(1, capacity)) * Math.min(1, occupancy * r.fill);
-    people += n; money += n * r.price;
+    const r = SECTORS[k], own = (t.sectorPrices?.[k] ?? 100) / 100, city = r.city ? t.city : 1;
+    const wanted = demand * r.fill * Math.max(.2, 1 + r.form * t.hot + r.big * t.big) * city * priced(t.price * own, t.appeal, r.weight);
+    const n = Math.min(share[k] / 1000, r.demand * city * fanBase(reputation) / Math.max(1, capacity)) * Math.min(1, wanted);
+    by[k] = n; people += n; money += n * r.price * own;
   }
-  return { people, money };
+  return { people, money, by };
 }
 /** Cada nível de serviços (bares, lojas, estacionamento) rende esta parte a mais da bilheteria, já descontado o que custa manter. */
 export const SERVICE_GAIN = .1;
@@ -197,15 +207,15 @@ export function appealOf(o: Occasion): number {
   return DEMAND.kind[o.kind] * (s ? DEMAND.stage[s] : 1) * (o.kind === 'league' && !s ? DEMAND.round[0] + (DEMAND.round[1] - DEMAND.round[0]) * o.progress : 1);
 }
 /** Procura com o preço cobrado, sobre a do preço de costume. */
-function priced(price: number, appeal: number): number {
-  const w = DEMAND.priceWeight;
+function priced(price: number, appeal: number, w: number): number {
   return Math.max(.05, 1 + w * (1 - price / appeal)) / (1 + w * (1 - 1 / appeal));
 }
 /** Preço médio cobrado no jogo, em reais inteiros. */
 export const gatePrice = (g: Gate): number => (g.price === undefined ? ticketPrice(g.home, g.friendly) : Math.max(1, Math.round(ticketPrice(g.home, g.friendly) * g.price)));
-function occupancyOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1, price = 1 }: Gate): number {
+/** A procura pela casa antes do preço; pode passar de 1, e a sobra segura quem acharia caro. */
+function demandOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1 }: Gate): number {
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
-  return Math.min(clamp(occupancy, .05, 1) * crowd * appeal * weather * priced(price, appeal), 1);
+  return clamp(occupancy, .05, 1) * crowd * appeal * weather;
 }
 /**
  * Lugar que veio de obra enche conforme a procura: com a torcida bem maior que a casa, mais que os de sempre; com a casa já do
@@ -220,16 +230,47 @@ function withNewSeats(c: ClubEconomy, capacity: number, x: number): number {
   const times = clamp(n.least + (n.most - n.least) * (pressure - n.from) / (n.to - n.from), n.least, n.most);
   return (x * (capacity - added) + Math.min(n.full, x * times) * added) / capacity;
 }
+/** A casa neste jogo: lugares cheios no comum, e o que a divisão, a procura de cada setor e os preços mudam sobre isso. */
+function house(g: Gate) {
+  const c = g.home, capacity = c.capacity ?? 0, demand = demandOf(g), full = withNewSeats(c, capacity, Math.min(1, demand)), over = Math.max(1, demand);
+  const taste: Taste = { hot: Math.max(0, (g.homeForm ?? .45) - .45), big: (g.appeal ?? 1) - 1, appeal: g.appeal ?? 1, price: g.price ?? 1, city: cityDemand(c.city), sectorPrices: c.sectorPrices };
+  return { c, capacity, full, taste, mine: filled(c.sectors ?? USUAL_SECTORS, capacity, full * over, c.reputation, taste), usual: filled(USUAL_SECTORS, capacity, full, c.reputation) };
+}
 export function attendance(g: Gate): number {
-  const c = g.home, capacity = c.capacity ?? 0, x = withNewSeats(c, capacity, occupancyOf(g)), half = g.friendly ? .5 : 1;
-  if (!c.sectors) return Math.floor(capacity * x * half);
-  return Math.floor(capacity * Math.min(1, x * filled(c.sectors, capacity, x, c.reputation).people / filled(USUAL_SECTORS, capacity, x, c.reputation).people) * half);
+  const { capacity, full, mine, usual } = house(g), half = g.friendly ? .5 : 1;
+  return Math.floor(capacity * Math.min(1, usual.people > 0 ? full * (mine.people / usual.people) : 0) * half);
 }
-/** Bilheteria do jogo na casa, em reais inteiros: público vezes preço médio, mais o que a divisão dos lugares e os serviços mudam. */
+/** Bilheteria do jogo na casa, em reais inteiros: os lugares de um jogo comum ao preço médio, vezes o que os setores e os serviços mudam. */
 export function gateMoney(g: Gate): number {
-  const c = g.home, capacity = c.capacity ?? 0, x = withNewSeats(c, capacity, occupancyOf(g)), more = 1 + SERVICE_GAIN * (c.services ?? 0), base = attendance({ ...g, home: { ...c, sectors: null } }) * gatePrice(g);
-  return Math.round(base * more * (c.sectors ? filled(c.sectors, capacity, x, c.reputation).money / filled(USUAL_SECTORS, capacity, x, c.reputation).money : 1));
+  const { c, capacity, full, mine, usual } = house(g), seats = Math.floor(capacity * full * (g.friendly ? .5 : 1));
+  return Math.round(seats * gatePrice(g) * (1 + SERVICE_GAIN * (c.services ?? 0)) * (usual.money > 0 ? mine.money / usual.money : 0));
 }
+/**
+ * Lugares e pagantes de cada setor no jogo em casa; a arquibancada comum fica com o resto da divisão inteira.
+ * Setor não vende mais do que tem: o excedente vai para onde ainda há lugar, a começar pelas cadeiras.
+ */
+export function crowdBySector(g: Gate, spectators: number): Record<Sector, { seats: number; sold: number }> {
+  const c = g.home, capacity = c.capacity ?? 0, s = c.sectors ?? USUAL_SECTORS, { by, people } = house(g).mine;
+  const share = permille(s), seats = {} as Record<Sector, number>, sold = {} as Record<Sector, number>;
+  for (const k of SECTOR_NAMES) seats[k] = Math.floor(capacity * share[k] / 1000);
+  seats.standard += capacity - SECTOR_NAMES.reduce((n, k) => n + seats[k], 0);
+  for (const k of SECTOR_NAMES) sold[k] = Math.min(seats[k], people > 0 ? Math.floor(spectators * by[k] / people) : 0);
+  let left = spectators - SECTOR_NAMES.reduce((n, k) => n + sold[k], 0);
+  for (const k of ['standard', 'popular', 'premium', 'box'] as const) { const more = Math.min(left, seats[k] - sold[k]); sold[k] += more; left -= more; }
+  return { popular: { seats: seats.popular, sold: sold.popular }, standard: { seats: seats.standard, sold: sold.standard }, premium: { seats: seats.premium, sold: sold.premium }, box: { seats: seats.box, sold: sold.box } };
+}
+/** Preço em reais do lugar de cada setor: o ingresso do jogo pelo peso do setor, acertado para a média da casa continuar sendo o ingresso, vezes o que o clube escolheu. */
+export function sectorPriceOf(g: Gate, sector: Sector): number {
+  const { c, usual } = house(g);
+  return Math.max(1, Math.round(gatePrice(g) * SECTORS[sector].price * ((c.sectorPrices?.[sector] ?? 100) / 100) * (usual.money > 0 ? usual.people / usual.money : 1)));
+}
+/** O que cada setor rende neste jogo: a fatia dele na bilheteria. */
+export function sectorTakings(g: Gate, sector: Sector): number {
+  const { mine } = house(g), own = (g.home.sectorPrices?.[sector] ?? 100) / 100;
+  return mine.money > 0 ? Math.round(gateMoney(g) * mine.by[sector] * SECTORS[sector].price * own / mine.money) : 0;
+}
+/** O que o clube da IA cobra por setor: em jogo grande, mais de quem sente menos. */
+export const aiSectorPrices = (appeal: number): SectorPrices | undefined => (appeal >= 1.2 ? { popular: 100, standard: 100, premium: 120, box: 130 } : undefined);
 /** Os últimos cinco jogos pesam mais que a temporada. */
 export const form = (season: { points: number; played: number }, recent: { points: number; played: number }): number | null =>
   season.played ? .4 * season.points / (3 * season.played) + .6 * recent.points / (3 * recent.played) : null;
@@ -278,8 +319,14 @@ export function unseenLeague(c: ClubEconomy): { tv: number; tickets: number } {
 }
 const SPONSOR: Record<Profile, number> = { developer: 1, buyer: 1.05, seller: 1, indebted: 1, investor: 1.15, traditional: 1.05, rebuilding: .95, conservative: 1 };
 export const sponsorship = (c: ClubEconomy): number => referenceRevenue(c) * RULES.sponsorship * SPONSOR[c.profile];
-export const stadiumUpkeep = (c: ClubEconomy): number => (c.upkeep ?? 1) * c.market * ((c.synthetic ? SYNTHETIC_UPKEEP : 1) * (openSeats(c) - (1 - NEW_SEATS.upkeep) * Math.min(c.added ?? 0, openSeats(c))) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation)
-  + (c.synthetic ? (SYNTHETIC_PITCH.fixed + openSeats(c) * SYNTHETIC_PITCH.seat) / SYNTHETIC_PITCH.life : 0));
+/** A reserva para trocar o tapete não passa desta fatia da receita: um gramado não estrangula o clube pequeno. */
+const CARPET_CAP = .03;
+export const stadiumUpkeep = (c: ClubEconomy): number => {
+  const scale = (c.upkeep ?? 1) * c.market;
+  const care = (c.synthetic ? SYNTHETIC_UPKEEP : 1) * (openSeats(c) - (1 - NEW_SEATS.upkeep) * Math.min(c.added ?? 0, openSeats(c))) * (RULES.seatUpkeep + c.reputation * RULES.seatUpkeepPerReputation);
+  const carpet = c.synthetic ? Math.min(scale * (SYNTHETIC_PITCH.fixed + openSeats(c) * SYNTHETIC_PITCH.seat) / SYNTHETIC_PITCH.life, referenceRevenue(c) * CARPET_CAP) : 0;
+  return scale * care + carpet;
+};
 const ACADEMY: Record<Profile, number> = { developer: 1.4, buyer: .85, seller: 1.2, indebted: .75, investor: 1, traditional: 1, rebuilding: 1, conservative: 1 };
 export const academyCost = (c: ClubEconomy): number => referenceRevenue(c) * RULES.academy * ACADEMY[c.profile] * (c.academy ?? 1);
 

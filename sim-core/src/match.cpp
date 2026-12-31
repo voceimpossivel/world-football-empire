@@ -75,9 +75,9 @@ constexpr double kRest[4] = {0.0, 0.05, 0.03, 0.01};           // fôlego recupe
 constexpr double kTeamDay = 0.035, kPlayerDay = 0.05;  // desvio do dia da equipe e do dia de cada um
 // O elenco vale o que vale contra quem está do outro lado: só parte da distância até o nível de uma primeira divisão chega ao campo.
 // Sem isto a Série A com elencos reais saía com 4,8 gols por jogo; bench/league-lab.ts mede.
-constexpr double kTop = 0.70, kGap = 0.60;        // nível de uma primeira divisão e quanto da diferença conta
-constexpr double kCraft = 0.5;                    // quanto da distância até esse nível a técnica dos dois recupera
-constexpr double kField = 0.57, kKeeper = 0.88;   // o que esse nível vale em campo e no gol
+constexpr double kTop = 0.70, kGap = 0.68;        // nível de uma primeira divisão e quanto da diferença conta
+constexpr double kCraft = 0.3;                    // quanto da distância até esse nível a técnica dos dois recupera
+constexpr double kField = 0.57, kKeeper = 0.86;   // o que esse nível vale em campo e no gol
 // Finalizar e defender o gol são ofício de um só: a diferença conta mais que a dos outros atributos.
 constexpr double kSpecial = 0.15, kStriker = 0.76;
 constexpr double kPace = 8.3, kBurst = 4.3, kFast = 0.5;  // velocidade e aceleração médias, e quanto da diferença conta
@@ -113,7 +113,7 @@ Match::Match(MatchConfig cfg, std::array<TeamSheet, 2> sheets)
     if (sheets_[t].roster.size() < kOnPitch) throw std::invalid_argument("roster needs 11 players");
     for (const PlayerSpec& p : sheets_[t].roster)
     {
-      bool ok = std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.height >= 1.2 && p.height <= 2.3;
+      bool ok = std::isfinite(p.maxSpeed) && std::isfinite(p.accel) && p.maxSpeed > 0 && p.accel > 0 && p.height >= 1.2 && p.height <= 2.3 && p.foot >= -1 && p.foot <= 1;
       for (double v : {p.stamina, p.strength, p.passing, p.dribbling, p.finishing, p.tackling, p.positioning, p.goalkeeping, p.composure})
         ok = ok && v >= 0 && v <= 1;  // NaN falha aqui
       ok = ok && p.condition >= 0 && p.condition <= 1 && p.morale >= -1 && p.morale <= 1;
@@ -181,7 +181,7 @@ void Match::updateLive() {
       p.dribbling = shift(b.dribbling + room, hand);
       p.finishing = shift(b.finishing, hand + kSpecial * (b.finishing - kStriker));
       p.tackling = shift(b.tackling, hand);
-      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField + kSpecial * (b.goalkeeping - kTop)) : b.goalkeeping;
+      p.goalkeeping = b.goalkeeping > 0.3 ? shift(b.goalkeeping, hand + kKeeper - kField + 0.5 * room + kSpecial * (b.goalkeeping - kTop)) : b.goalkeeping;
       p.positioning = shift(b.positioning, day_[t][i] + head - ease);
       p.composure = shift(b.composure + room, day_[t][i] + 1.6 * head);
       p.stamina = shift(b.stamina, head);
@@ -437,6 +437,7 @@ void Match::visitSetup(V&& v) const {
       v.real({"roster", t, i, "goalkeeping"}, p.goalkeeping);
       v.real({"roster", t, i, "composure"}, p.composure);
       v.real({"roster", t, i, "height"}, p.height);
+      v.real({"roster", t, i, "foot"}, p.foot);
       v.real({"roster", t, i, "morale"}, p.morale);
       v.real({"roster", t, i, "condition"}, p.condition);
     }
@@ -696,6 +697,7 @@ void Match::endPeriod() {
     if (pending) { periodEnd_ += kTickHz; return; }
     if (lost_ >= 30 * kTickHz) {  // perdido já nos acréscimos
       periodEnd_ += lost_ / kTickHz * kTickHz;
+      emit("stoppage_time", -1, "seconds=" + std::to_string(lost_ / kTickHz));  // o que se soma é sempre anunciado
       lost_ = 0;
       return;
     }

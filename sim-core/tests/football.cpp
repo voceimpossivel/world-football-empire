@@ -534,6 +534,24 @@ static void wholeMatch() {
 }
 
 // Moral, torcida, cansaço e o dia mudam o que cada um rende, e nada além disso.
+// Pé preferido: com o pé informado o jogo muda (há passe e chute do lado ruim na pressa); valor fora de -1 a 1 é recusado.
+static void preferredFoot() {
+  const auto play = [](double foot) {
+    MatchConfig c = MatchTest::config(21);
+    c.halfSeconds = 300;
+    TeamSheet home = squad(1, 0.6), away = squad(2, 0.6);
+    for (PlayerSpec& p : home.roster) p.foot = foot;
+    for (PlayerSpec& p : away.roster) p.foot = foot;
+    Match m(c, {home, away});
+    while (!m.finished()) m.step();
+    return m.hash();
+  };
+  CHECK(play(0) != play(1) && play(1) != play(-1) && play(1) == play(1));
+  bool refused = false;
+  try { play(2); } catch (const std::exception&) { refused = true; }
+  CHECK(refused);
+}
+
 static void conditions() {
   const auto game = [](double crowd, double morale, double condition) {
     MatchConfig c = MatchTest::config(11);
@@ -1094,6 +1112,7 @@ void footballTests(bool withStatistics, bool wholeMatches) {
   foulsAndCards();
   outsideTheLines();
   goalkeeper();
+  preferredFoot();
   nearTheLine();
   bodies();
   if (wholeMatches) possessionLimits();

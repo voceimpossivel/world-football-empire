@@ -31,7 +31,7 @@ const WORLDS = `SELECT u.id "universeId", u.name, u.current_day::text "day", p.p
     CASE WHEN p.paused OR p.by_hand THEN 0 ELSE greatest(0, extract(epoch FROM clock_timestamp() - CASE WHEN p.opened_day = u.current_day THEN greatest(p.day_starts_at + p.day_seconds * interval '1 s',
       (SELECT max(k.deadline_at) FROM matches.kickoff k JOIN matches.match m ON m.id = k.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = u.id AND f.world_day = u.current_day AND m.status = 'live'))
       ELSE p.day_starts_at + p.lineup_seconds * interval '1 s' END)) END::float8 "lateSeconds"
-  FROM world.pace p JOIN world.universe u ON u.id = p.universe_id ORDER BY "lateSeconds" DESC, u.id`;
+  FROM world.pace p JOIN world.universe u ON u.id = p.universe_id WHERE NOT p.halted ORDER BY "lateSeconds" DESC, u.id`;
 export const worlds = async (db: Db): Promise<World[]> => (await db.query<World>(WORLDS)).rows;
 
 export function summary(db: Db, days = 7): Promise<Summary> {

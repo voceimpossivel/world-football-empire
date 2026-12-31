@@ -4,7 +4,7 @@ import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
-import { Missed, useWaitingWorlds, useWorlds, WorldControls, WorldKind, type World } from './worlds.tsx';
+import { Missed, useWaitingWorlds, useNarrow, useWorlds, WorldControls, WorldKind, type World } from './worlds.tsx';
 
 /**
  * O tempo do mundo e quem está nele. No início, um bloco para cada mundo em que a pessoa tem clube, os que ela manda primeiro;
@@ -21,10 +21,10 @@ export function TimeBar({ open, home, overview }: { open: MyClub; home: boolean;
 }
 
 function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
-  const query = useWorlds(), w = query.data?.worlds.find((x) => x.universeId === club.universeId);
+  const query = useWorlds(), w = query.data?.worlds.find((x) => x.universeId === club.universeId), narrow = useNarrow();
   return (
     <div className="time-block">
-      {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : <Clock club={club} world={w} />}
+      {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} compact={narrow && !full} /> : <Clock club={club} world={w} />}
       {w && w.dayMinutes !== null && <Missed w={w} clubId={club.id} />}
       {full && <LastResult club={club} />}
       {full && w?.mode === 'shared' && <Who w={w} />}
@@ -92,7 +92,7 @@ export function Who({ w }: { w: World }) {
           {/* Desconectado ao lado de "jogando agora" parecia contradição: quem está em campo é o time. */}
           <span className="hint">{m.match?.live && m.status === 'offline' ? t('time.teamPlaying') : [t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
           {m.match && (m.match.live
-            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}{w.dayMinutes === null && m.match.minutesLeft !== null && ` ${t('time.dayWaits', { n: m.match.minutesLeft })}`}</span><Link className="btn" to={href.match(m.match.id)}>{t('time.watchGo')}</Link></span>
+            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}{w.dayMinutes === null && m.match.minutesLeft !== null && ` ${t('time.dayWaits', { n: m.match.minutesLeft })}`}</span><Link className="btn" to={href.match(m.match.id)}>{t(m.match.id === w.members.find((o) => o.you)?.match?.id ? 'worlds.myMatch' : 'time.watchGo')}</Link></span>
             : <Link className="game" to={href.match(m.match.id)}>{t('time.played', { score: `${m.match.home} ${m.match.homeScore} × ${m.match.awayScore} ${m.match.away}` })}</Link>)}
         </li>
       ))}

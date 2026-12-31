@@ -4,15 +4,15 @@ import { cupRounds, roundsOf, stagedProgress, stageSizes, standings, titlePath, 
 import { GROUND, INVESTMENT, investmentAt, investmentsOn, orderPitch, pitchesOn, setInvestment, USUAL_LEVEL, usualPitches, worksOn } from '../../modules/academy/contract.ts';
 import { monthlyWages, payroll } from '../../modules/contracts/contract.ts';
 import { claimMonth, lockAccounts, markets, openAccounts, positions, postedKeys, postMany, recoveries, type Position, type Posting, type Recovery } from '../../modules/finance/contract.ts';
-import { recordAttendance, type Crowd } from '../../modules/matches/contract.ts';
+import { recordAttendance, recordGates, type Crowd, type GateReport } from '../../modules/matches/contract.ts';
 import { aiCrewOf, aiCrewUndecided, clubsWithPost, decideAiCrew, JOBS, LEVELS, monthlyCrew, monthlyPosts, POST_EFFECT, POSTS, type Level, type Post } from '../../modules/staff/contract.ts';
 import type { Profile } from '../universe/generate.ts';
 import { monthsBetween, reviewDebts, type MonthEnd } from './debts.ts';
-import { ticketPricesOf, venuesOf } from '../../modules/infrastructure/contract.ts';
+import { sectorPricesOf, ticketPricesOf, venuesOf } from '../../modules/infrastructure/contract.ts';
 import { attendanceAway, distance } from './stadium-rules.ts';
 import { groundOf, groundsOf, showIncome, type Grounds } from './stadiums.ts';
 import { aiCrewLevel,
-  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
+  unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, aiSectorPrices, crowdBySector, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
 import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
@@ -42,7 +42,7 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
       return [country, marketSize(own.map((c) => ({ paid: Number(wages.get(c.id)) * 12 / 100, usual: referenceRevenue(c) * RULES.openingPayroll })))];
     }));
   }, save);
-  const grounds = await groundsOf(tx, universeId);
+  const grounds = await groundsOf(tx, universeId), sectorPrices = await sectorPricesOf(tx, universeId);
   // Abaixo da quarta divisão não há campeonato nacional: é o caso dos pequenos do Brasil. Nos outros países, quem está sem liga joga uma que o jogo não mostra.
   const depth = new Map<string, number>();
   for (const c of all) depth.set(c.countryId, Math.max(depth.get(c.countryId) ?? 0, c.tier ?? 0));
@@ -51,7 +51,7 @@ export async function economy(tx: Tx, universeId: string, day: string, save: boo
     c.market = sizes.get(c.countryId)!;
     const { upkeep, rent } = groundOf(grounds, c.id);
     const at = grounds.stadiums.get(grounds.homes.get(c.id)?.stadiumId ?? '');
-    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, services: at?.services ?? 0, added: at?.addedSeats ?? 0, synthetic: at?.surface === 'synthetic', shows: showIncome(grounds, c.id, c.market) });
+    Object.assign(c, { upkeep, rent, sectors: at?.sectors ?? null, city: at?.cityPeople ?? null, services: at?.services ?? 0, added: at?.addedSeats ?? 0, synthetic: at?.surface === 'synthetic', sectorPrices: sectorPrices.get(c.id), shows: showIncome(grounds, c.id, c.market) });
   }
   const groups = new Map<string, Club[]>();
   for (const c of all) if (c.editionId) groups.set(c.editionId, [...(groups.get(c.editionId) ?? []), c]);
@@ -95,15 +95,16 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
   if (!games.length) return none;
   const seed = await seedOf(tx, universeId), { clubs, grounds } = await economy(tx, universeId, day, true), venues = await venuesOf(tx, games.map((g) => g.fixtureId)), ambassadors = await clubsWithPost(tx, universeId, 'ambassador', day, day), prices = await ticketPricesOf(tx, games.map((g) => g.home));
-  const crowds: Crowd[] = [], postings: Posting[] = [];
+  const crowds: Crowd[] = [], reports: GateReport[] = [], postings: Posting[] = [];
   for (const g of games) {
     const home = clubs.get(g.home)!, away = clubs.get(g.away)!;
     if (!home.capacity) continue;
     // Onde foi jogado ficou decidido na abertura do dia. Sem registro, a casa.
     const own = grounds.homes.get(home.id), venue = venues.get(g.fixtureId), moved = venue && own && venue.stadium.id !== own.stadiumId ? grounds.stadiums.get(venue.stadium.id)! : null;
     const what = occasionOf(g), charged = what && (prices.get(home.id)?.[decisive(what) ? 'decisive' : what.kind] ?? (own?.control === 'ai' ? aiPercent(appealOf(what)) : 100));
+    const sectorPrices = own?.control === 'ai' && what ? aiSectorPrices(appealOf(what)) : home.sectorPrices;
     const gateOf: Gate = {
-      home, awayReputation: away.reputation, friendly: g.friendly,
+      home: { ...home, sectorPrices }, awayReputation: away.reputation, friendly: g.friendly,
       homeForm: form({ points: g.hPoints, played: g.hPlayed }, { points: g.hRecent, played: g.hLast }),
       awayForm: form({ points: g.aPoints, played: g.aPlayed }, { points: g.aRecent, played: g.aLast }),
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
@@ -120,6 +121,14 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     });
     // O aluguel sai da bilheteria do próprio jogo, e por isso o caixa sempre dá. O que vai para dono que não é clube deixa o jogo.
     const rent = gate * BigInt(venue?.rentPermille ?? 0) / 1000n;
+    // O borderô compara com o mesmo jogo ao preço de costume.
+    const { price: _, ...usual } = gateOf;
+    const usualSpectators = moved ? attendanceAway(usual, moved.capacity, distance(grounds.stadiums.get(own!.stadiumId)!, moved)) : attendance(usual);
+    reports.push({
+      matchId: g.matchId, capacity: moved?.capacity ?? home.capacity, pricePercent: charged ?? 100, priceCents: String(gatePrice(gateOf) * 100), revenueCents: String(gate), rentCents: String(rent),
+      usualSpectators, usualRevenueCents: String((moved ? BigInt(usualSpectators) * BigInt(gatePrice(usual)) : BigInt(gateMoney(usual))) * 100n),
+      sectors: moved ? null : crowdBySector(gateOf, spectators),
+    });
     if (rent > 0n) {
       const at = grounds.stadiums.get(venue!.stadium.id)!, keepers = grounds.keepers.get(at.id) ?? [];
       postings.push({ clubId: home.id, worldDay: day, description: `Aluguel de ${at.name} contra ${away.name}`, idempotencyKey: `rent:${g.matchId}`, entries: [{ account: 'rent', cents: rent }, { account: 'cash', cents: -rent }] });
@@ -129,6 +138,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
   }
   await openAccounts(tx, [...new Set(postings.map((p) => p.clubId))]);
   await recordAttendance(tx, crowds);
+  await recordGates(tx, reports);
   await postMany(tx, postings);
   return { matches: crowds.length, spectators: crowds.reduce((n, c) => n + c.spectators, 0) };
 }
