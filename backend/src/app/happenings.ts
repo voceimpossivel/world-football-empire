@@ -1,0 +1,56 @@
+// O que aparece para um clube e pede a atenção de quem manda nele. O avanço à mão para quando surge algo novo, e a volta conta o que surgiu.
+import { inTx, type Db, type Tx } from '../platform/db.ts';
+import { haltWorld, lockWorld, setWatch, watchOf } from '../modules/permissions/contract.ts';
+import { paceOf, universesNamed, type UniverseClock } from '../modules/world/contract.ts';
+
+export const HAPPENINGS = ['offer', 'counter', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'injury', 'contract', 'window'] as const;
+export interface Happening { key: string; kind: (typeof HAPPENINGS)[number]; day: string; clubId: string; playerId: string | null }
+
+/** Quanto para trás se olha: o bastante para a mesma coisa ter a mesma chave na saída e na chegada. */
+const BACK = 14;
+/** Contrato que acaba em tantos dias, e janela que fecha em tantos, já pedem decisão. */
+const CONTRACT_DAYS = 30, WINDOW_DAYS = 3;
+
+export async function happenings(db: Db | Tx, universeId: string, clubIds: string[], from: string): Promise<Happening[]> {
+  return (await db.query<Happening>(
+    `WITH u AS (SELECT current_day today, $3::date - ${BACK} since FROM world.universe WHERE id = $1), c AS (SELECT unnest($2::bigint[]) club_id)
+     SELECT key, kind, day::text "day", club_id "clubId", player_id "playerId" FROM (
+       SELECT 'offer:' || n.id key, 'offer' kind, n.opened_on "day", n.seller_club_id club_id, n.player_id FROM transfers.negotiation n JOIN c ON c.club_id = n.seller_club_id, u WHERE n.universe_id = $1 AND n.opened_on >= u.since
+       UNION ALL SELECT 'counter:' || n.id || ':' || n.version, 'counter', u.today, n.buyer_club_id, n.player_id FROM transfers.negotiation n JOIN c ON c.club_id = n.buyer_club_id, u WHERE n.universe_id = $1 AND n.state = 'open' AND n.awaiting = 'buyer'
+       UNION ALL SELECT 'loan:' || r.id, 'loan', r.asked_on, r.owner_club_id, r.player_id FROM transfers.loan_request r JOIN c ON c.club_id = r.owner_club_id, u WHERE r.universe_id = $1 AND r.asked_on >= u.since
+       UNION ALL SELECT 'approach:' || a.id, 'approach', a.made_on, a.from_club_id, a.player_id FROM transfers.approach a JOIN c ON c.club_id = a.from_club_id, u WHERE a.universe_id = $1 AND a.outcome = 'listening' AND a.made_on >= u.since
+       UNION ALL SELECT 'raise:' || r.id, 'raise', r.made_on, r.club_id, r.player_id FROM squad.raise_request r JOIN c ON c.club_id = r.club_id, u WHERE r.universe_id = $1 AND r.made_on >= u.since
+       UNION ALL SELECT 'out:' || s.player_id, 'wants_out', min(s.week), s.club_id, s.player_id FROM squad.unrest s JOIN c ON c.club_id = s.club_id, u WHERE s.universe_id = $1 AND s.stage = 'wants_out' AND s.week >= u.since GROUP BY s.club_id, s.player_id
+       UNION ALL SELECT 'quarrel:' || q.id, 'quarrel', q.happened_on, q.club_id, q.player_id FROM squad.quarrel q JOIN c ON c.club_id = q.club_id, u WHERE q.universe_id = $1 AND q.happened_on >= u.since
+       UNION ALL SELECT 'injury:' || i.id, 'injury', i.injured_on, k.club_id, i.player_id FROM medical.injury i JOIN contracts.contract k ON k.player_id = i.player_id AND k.period @> i.injured_on JOIN c ON c.club_id = k.club_id, u WHERE i.universe_id = $1 AND i.severity <> 'mild' AND i.injured_on >= u.since
+       UNION ALL SELECT 'contract:' || k.id, 'contract', upper(k.period) - 1, k.club_id, k.player_id FROM contracts.contract k JOIN c ON c.club_id = k.club_id, u
+         WHERE k.universe_id = $1 AND k.period @> u.today AND upper(k.period) - u.today <= ${CONTRACT_DAYS}
+           AND NOT EXISTS (SELECT 1 FROM contracts.contract n WHERE n.player_id = k.player_id AND lower(n.period) >= upper(k.period))
+       UNION ALL SELECT 'window:' || w.code || ':' || extract(year FROM u.today) || ':' || c.club_id, 'window', w.day, c.club_id, NULL FROM c, u,
+         LATERAL (SELECT code, make_date(extract(year FROM u.today)::int, left(closes, 2)::int, right(closes, 2)::int) "day" FROM transfers.season_window WHERE universe_id = $1) w WHERE w.day - u.today BETWEEN 0 AND ${WINDOW_DAYS}
+     ) x ORDER BY day, key`, [universeId, clubIds, from])).rows;
+}
+
+const owned = async (db: Db | Tx, universeId: string): Promise<string[]> =>
+  (await db.query<{ club: string }>(`SELECT club_id club FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner'`, [universeId])).rows.map((r) => r.club);
+
+/** Antes de abrir um dia de um mundo que está andando à mão: guarda o que já pedia decisão, se ainda não guardou. */
+export async function watchAdvance(db: Db, universeId: string): Promise<void> {
+  await inTx(db, async (tx) => {
+    if (!(await lockWorld(tx, universeId)) || !(await paceOf(tx, [universeId])).get(universeId)?.goingTo) return;
+    if ((await watchOf(tx, universeId))?.wentFrom !== null) return;
+    const today = (await universesNamed(tx, [universeId]))[0]!.currentDay;
+    await setWatch(tx, universeId, today, (await happenings(tx, universeId, await owned(tx, universeId), today)).map((h) => h.key));
+  });
+}
+
+/** Fechado o dia: se surgiu algo novo para alguma pessoa e o mundo ainda ia adiante, ele para aqui. */
+export async function haltOnNews(db: Db, u: Pick<UniverseClock, 'id'>): Promise<void> {
+  await inTx(db, async (tx) => {
+    if (!(await lockWorld(tx, u.id)) || !(await paceOf(tx, [u.id])).get(u.id)?.goingTo) return;
+    const w = await watchOf(tx, u.id);
+    if (!w?.wentFrom) return;
+    const seen = new Set(w.seen);
+    if ((await happenings(tx, u.id, await owned(tx, u.id), w.wentFrom)).some((h) => !seen.has(h.key))) await haltWorld(tx, u.id);
+  });
+}
