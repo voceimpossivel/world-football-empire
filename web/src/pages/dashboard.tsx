@@ -111,6 +111,27 @@ export function LoanAsks({ club }: { club: DashClub }) {
   return <>{arrived}<Notice kind="info"><p>{t('dash.asks', { club: club.name, names: names(more > 0 ? [...players.slice(0, NAMED), t('dash.more', { n: more })] : players), day: day(by) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.asksSee')}</Link></p></Notice></>;
 }
 
+/** O vestiário pede resposta com prazo, e o quadro fica no dia a dia do elenco: este aviso diz quem quer o quê e leva até lá. */
+export function RoomAsks({ club }: { club: DashClub }) {
+  const { i18n } = useUi();
+  const { t, day, names } = i18n;
+  const d = useQuery('getDressingRoom', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  if (!d || (!d.canManage && !d.canLead)) return null;
+  const items = [
+    ...(d.canManage ? d.raises.filter((r) => r.answerUntil).map((r) => t('dash.roomRaise', { player: r.player.name, value: i18n.money(r.wageCentsMonth), day: day(r.answerUntil!) })) : []),
+    ...d.players.filter((p) => p.stage === 'wants_out' && !p.exitPromisedUntil && !p.sidelinedUntil).map((p) => t('dash.roomOut', { player: p.player.name })),
+    ...d.quarrels.filter((q) => q.answerUntil).map((q) => t(q.players.length > 1 ? 'dash.roomQuarrel' : 'dash.roomCoach', { names: names(q.players.map((p) => p.name)), day: day(q.answerUntil!) })),
+  ];
+  if (!items.length) return null;
+  return (
+    <Notice kind="info">
+      <p>{t('dash.room', { club: club.name })}</p>
+      <ul>{items.slice(0, NAMED).map((x) => <li key={x}>{x}</li>)}{items.length > NAMED && <li>{t('dash.more', { n: items.length - NAMED })}</li>}</ul>
+      <p><Link to={href.club(club.id, 'daily')}>{t('dash.roomSee')}</Link></p>
+    </Notice>
+  );
+}
+
 type Story = Routes['getClubNews']['response']['news'][number];
 /** Entre as notícias recentes, as de maior peso primeiro: título antes de atleta fora dos relacionados. Clube que ainda não virou notícia vê as do mundo. */
 export function Headlines({ club }: { club: DashClub }) {

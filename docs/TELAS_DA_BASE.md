@@ -10,6 +10,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Ficha de desenvolvimento: nível, faixa estimada, o que falta para subir | `pages/development.tsx` | PR 69, 108 |
 | Peneiras, investimento, empréstimos | `pages/tryouts.tsx`, `investment.tsx`, `loans.tsx` | PR 108 |
 | Alcance da peneira: local, regional ou nacional | `pages/tryouts.tsx` | depois do PR 229 |
+| Mercado em abas (buscar, sem clube, emprestar, propostas), posição à vista e passos da negociação | `pages/transfers.tsx`, `market-tabs.tsx` | 31/12/2026 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |
