@@ -11,7 +11,7 @@ import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infras
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
 import { appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
+import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
@@ -187,6 +187,10 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
   assert.ok(wantedWork(club(90, 30_000), 22) === 7500, 'um quarto da casa por vez');
   assert.deepEqual([wantedWork(club(30, 5000), 22), wantedWork(club(90, 90_000), 22)], [0, 0], 'pequeno não paga a obra; grande demais não precisa');
+  // Sem o que ampliar, a IA melhora os serviços que se pagam; sem dinheiro, nada.
+  assert.equal(wantedUpgrade(club(90, 90_000), 22, 3, 1e12)?.kind, 'services');
+  assert.equal(wantedUpgrade(club(90, 90_000), 22, 1, 0), null);
+  assert.equal(wantedUpgrade({ ...club(90, 90_000), services: 3 }, 22, 1, 1e12)?.kind, 'drainage');
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
 });
