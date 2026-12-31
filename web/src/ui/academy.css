@@ -184,3 +184,16 @@
   .fold-line [data-band='tired'], .squad.stacked tr[data-open='false'] td.fresh[data-band='tired'] { color: var(--busy); }
   .fold-line [data-band='spent'], .squad.stacked tr[data-open='false'] td.fresh[data-band='spent'] { color: var(--danger); }
 }
+/* Celular estreito (320 px): botão não quebra palavra, a linha do atleta não empilha o nome e a escada da base fica baixa. */
+@container page (max-width: 22rem) {
+  .quick .actions { flex-wrap: wrap; } .quick .actions .btn, .quick .actions a.btn { flex: 1 1 100%; justify-content: center; }
+  .squad.stacked tr[data-open='false'] th { grid-column: 1 / span 9; font-size: .9375rem; }
+  .squad.stacked tr[data-open='false'] th .jersey, .fold[data-open='false'] .prospect-who .jersey { display: none; }
+  .fold[data-open='false'] .prospect-who { grid-template-columns: minmax(0, 1fr); }
+  .squad.stacked tr[data-open='false'] td.brief.at { grid-column: 10 / -1; }
+  .squad.stacked tr[data-open='false'] td.brief:not(.at, .flags) { grid-column: span 3; white-space: nowrap; }
+  .squad.stacked tr[data-open='false'] td.brief.level { grid-column: span 4; }
+  .squad.stacked tr[data-open='false'] td.brief.fresh { grid-column: span 5; }
+  .squad.stacked tr[data-open='true'] td.key { grid-column: span 4; }
+  .ladder-kit { display: none; } .ladder [data-step] > * { min-height: 0; }
+}
