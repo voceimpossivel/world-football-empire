@@ -1617,6 +1617,8 @@ export const en: Messages = {
   'finance.debtHint': 'Loans, debt agreement and overdue bills.',
   'finance.payroll': 'Payroll used',
   'finance.payrollHint': 'Of what the club can sustain each month.',
+  'dash.autoRenew': 'To reach the minimum squad, on {day} the club renews these on its own, on a new wage: {names}.',
+  'dash.autoRenewGo': 'Decide first',
   'dash.ending': '{club}: unless someone renews them, these players leave for free on {day}: {names}.',
   'dash.more': '{n} more',
   'dash.endingSee': 'See contracts',
