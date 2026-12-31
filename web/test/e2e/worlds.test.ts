@@ -111,7 +111,8 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await shot(host, 'antes');
   // Quem está no mundo, quem está conectado e de quem se espera aparecem junto do botão de avançar.
   await visible(host, '2 de 2 online.');
-  await visible(host, /Disponível · falta avançar/);
+  // A linha do amigo, com o clube que ele pegou, chega na próxima releitura.
+  await host.locator('.who li').getByText(/Disponível · falta avançar/).waitFor({ timeout: 15_000 });
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();
   await friend.locator('.world-bar').getByText(/Esperando você\. Já prontos: coach0/).waitFor({ timeout: 15_000 });
