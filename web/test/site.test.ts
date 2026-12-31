@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { site } from '../scripts/site.ts';
+import { liveMethod } from '../src/api/client.ts';
 
 let dir: string, api: Server, web: Server, at: string, apiAt: string;
 const open = async (s: Server): Promise<string> => { await new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok)); return `http://127.0.0.1:${(s.address() as AddressInfo).port}`; };
@@ -21,6 +22,7 @@ before(async () => {
   await writeFile(join(dir, 'web/assets/a-1.js'), '1');
   api = createServer((req, res) => {
     if (req.url === '/v1/stream') { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.write('data: 1\n\n'); return; }
+    if (req.url === '/v1/matches/7/live') { res.writeHead(200, { 'content-type': 'text/event-stream' }).end(`data: ${req.method}\n\n`); return; }
     let body = '';
     req.on('data', (d) => { body += d; }).on('end', () => res.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify({ url: req.url, from: req.headers['x-forwarded-for'], body })));
   });
@@ -50,6 +52,12 @@ test('a transmissão ao vivo chega sem esperar o fim', async () => {
   const stop = new AbortController(), r = await fetch(`${at}/v1/stream`, { signal: stop.signal });
   assert.equal(new TextDecoder().decode((await r.body!.getReader().read()).value), 'data: 1\n\n');
   stop.abort();
+});
+test('a partida ao vivo pedida por POST pelo túnel sorteado chega ao backend como GET', async () => {
+  assert.equal(liveMethod('a-b.trycloudflare.com'), 'POST');
+  assert.equal(liveMethod('jogo.exemplo.com'), 'GET');
+  assert.equal(liveMethod(undefined), 'GET');
+  assert.equal(await (await fetch(`${at}/v1/matches/7/live`, { method: 'POST' })).text(), 'data: GET\n\n');
 });
 test('backend fora do ar vira 502', async () => {
   const gone = createServer(), url = await open(gone); await new Promise((ok) => gone.close(ok));
