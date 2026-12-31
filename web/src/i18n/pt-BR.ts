@@ -2827,6 +2827,7 @@ export const ptBR = {
   'market.sort.value': 'Menor valor',
   'market.sort.wage': 'Menor salário',
   'market.sort.age': 'Mais novos',
+  'market.also': 'ou {positions}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

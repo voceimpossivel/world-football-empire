@@ -2828,4 +2828,5 @@ export const en: Messages = {
   'market.sort.value': 'Lowest value',
   'market.sort.wage': 'Lowest wage',
   'market.sort.age': 'Youngest',
+  'market.also': 'or {positions}',
 };
