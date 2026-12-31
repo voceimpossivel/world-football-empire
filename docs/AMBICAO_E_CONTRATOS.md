@@ -138,3 +138,4 @@ Não há número real confiável sobre queixas e brigas para comparar; o julgame
 - Os 200 melhores em último ano são procurados mesmo sem serem o alvo número um de um clube (`PRE_CONTRACT.coveted`).
 - Metade dos atletas no auge, do tamanho do clube para cima, não renova antes de ouvir o mercado (`WAITS`). Contratos iniciais dos craques reais vencem espalhados entre um e dois anos.
 - Em clube rebaixado, quem é do tamanho dele ou maior quer sair, e pode ser vendido.
+- De graça, o comprador oferece até 30% acima do que o atleta ganha, se couber na folha (`PRE_CONTRACT.freeRaise`), e quem deixou o contrato correr não tem apego ao clube na hora de decidir. Janela de julho a dezembro de 2031 (mundo real, placar sorteado), 200 melhores: procurados 23 para 28, pré-contratos 8 para 10; no mundo, 552 para 599.

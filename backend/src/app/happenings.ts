@@ -85,6 +85,9 @@ const playsToday = async (db: Db | Tx, universeId: string, clubIds: string[]): P
 const owned = async (db: Db | Tx, universeId: string): Promise<string[]> =>
   (await db.query<{ club: string }>(`SELECT club_id club FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner'`, [universeId])).rows.map((r) => r.club);
 
+const ownersOf = async (tx: Tx, universeId: string, clubIds: string[]): Promise<string[]> =>
+  (await tx.query<{ user: string }>(`SELECT DISTINCT user_id "user" FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner' AND club_id = ANY($2::bigint[])`, [universeId, clubIds])).rows.map((r) => r.user);
+
 /** Sem jogo marcado em tantos dias, o clube está parado. */
 const NEAR = 14;
 async function withMatchAhead(tx: Tx, universeId: string, clubIds: string[]): Promise<Set<string>> {
@@ -112,6 +115,8 @@ export async function haltOnNews(db: Db, u: Pick<UniverseClock, 'id'>): Promise<
     const clubs = await owned(tx, u.id), seen = new Set(w.seen), fresh = (await happenings(tx, u.id, clubs, w.wentFrom, true)).filter((h) => !seen.has(h.key));
     // Nas férias não há escalação a refazer: a lesão de clube sem jogo por perto espera o resumo da chegada.
     const playing = fresh.some((h) => h.kind === 'injury') ? await withMatchAhead(tx, u.id, fresh.map((h) => h.clubId)) : null;
-    if (fresh.some((h) => h.kind !== 'injury' || playing!.has(h.clubId)) || await playsToday(tx, u.id, clubs)) await haltWorld(tx, u.id);
+    const stops = fresh.filter((h) => h.kind !== 'injury' || playing!.has(h.clubId));
+    if (!stops.length && !(await playsToday(tx, u.id, clubs))) return;
+    await haltWorld(tx, u.id, await ownersOf(tx, u.id, stops.map((h) => h.clubId)));
   });
 }
