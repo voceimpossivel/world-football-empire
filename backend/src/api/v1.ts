@@ -978,6 +978,12 @@ export const ClubLoans = z.strictObject({
   loans: z.array(z.strictObject({
     loanId: id, player: person, host: namedClub, role: loanRole, category: z.enum(CATEGORIES), startsOn: day, endsOn: day, state: z.enum(['agreed', 'running', 'ended']), recalled: z.boolean(), recallFrom: day,
     wageCentsMonth: cents, subsidyCents: cents, matches: z.int().min(0), minutes: z.int().min(0), level: z.number(), growth: z.number(), injured: z.boolean(),
+    // Boletim de cada mês no clube que o recebeu, do mais antigo ao atual (parcial). games: jogos do time; rating: nota média, nula sem nota.
+    months: z.array(z.strictObject({ month: z.string(), games: z.int().min(0), matches: z.int().min(0), starts: z.int().min(0), minutes: z.int().min(0), rating: z.number().nullable(), level: z.number(), growth: z.number() })),
+    // not_playing: nenhum minuto nos últimos 4 jogos do time; playing_little: menos de um quarto deles. Só com 3 jogos ou mais, e sem lesão.
+    warning: z.enum(['not_playing', 'playing_little']).nullable(),
+    // Nulo quando já não há o que chamar de volta. forfeitCents: o que foi pago adiantado pelos dias que faltam e não volta.
+    recall: z.strictObject({ blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(), forfeitCents: cents }).nullable(),
   })),
 });
 

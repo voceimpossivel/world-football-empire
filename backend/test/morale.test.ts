@@ -57,8 +57,15 @@ test('no mundo: a moral entra congelada na escalação, varia entre atletas e n�
        max(abs(l.morale)) FILTER (WHERE f.world_day = (SELECT min(world_day) FROM calendar.fixture)) "first"
      FROM matches.lineup l JOIN matches.match x ON x.id = l.match_id JOIN calendar.fixture f ON f.id = x.fixture_id`);
   assert.ok(m!.n > 500 && m!.empty === 0 && m!.first === 0, 'sem jogos anteriores, todos começam no normal');
-  // Entre sementes o desvio anda de 0,055 a 0,075: o piso fica abaixo desse ruído.
-  assert.ok(Math.abs(m!.mean) < .1 && m!.sd > .05 && m!.sd < .45 && m!.low < -.15 && m!.high > .15, JSON.stringify(m));
+  assert.ok(Math.abs(m!.mean) < .1 && m!.sd < .45 && m!.low < -.15 && m!.high > .15, JSON.stringify(m));
+  // O quanto varia muda muito de um mundo para outro (0,055 a 0,075 por semente): o piso vale para a média de quatro.
+  const sds = [m!.sd];
+  for (const seed of [6, 7, 8]) {
+    const other = await freshDb(t), o = await foundUniverse(other, { ...smallUniverse, countries: 1, confederations: 1 }, seed);
+    await runTo(other, o.universeId, '2027-07-05');
+    sds.push((await other.query<{ sd: number }>('SELECT stddev(morale) sd FROM matches.lineup')).rows[0]!.sd);
+  }
+  assert.ok(sds.reduce((a, b) => a + b, 0) / sds.length > .058, sds.join(' '));
   const flags = (await db.query<{ adult: boolean; league: boolean; top: boolean; var: boolean }>(
     `SELECT DISTINCT k.category = 'men_first' adult, k.format = 'league' league, coalesce(k.tier, 1) = 1 top, m.var FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition k ON k.id = e.competition_id`)).rows;

@@ -12,6 +12,7 @@ import { act, affordable, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
 import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn, type HostView } from './world/lending.ts';
+import { loanReports } from './loan-report.ts';
 import { candidates } from './world/lineup.ts';
 import { marketClubs, marketPlayers, profilesOf } from './world/market.ts';
 import { limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
@@ -198,17 +199,33 @@ export const ask = (db: Db, userId: string, clubId: string, playerId: string, r:
   return { requestId, answerUntil, replayed: false };
 });
 
+/** Por que o dono não pode chamar de volta hoje, ou nulo. É a mesma conta na ação e no boletim. */
+function recallBlock(l: Loan, tomorrow: string, window: { open: boolean } | null, inCategory: number, max: number): AppError | null {
+  if (l.recalled || l.until <= tomorrow) return new AppError('loan_refused', ['ended']);
+  const from = shift(l.startsOn, LOAN.stay);
+  if (tomorrow < from) return new AppError('loan_refused', ['too_soon', `retry_on:${shift(from, -1)}`]);
+  if (!window?.open) return new AppError('window_closed');
+  return inCategory >= max ? new AppError('squad_limit', ['to.maximum']) : null;
+}
+
+/**
+ * O que a volta custa hoje. Não há multa: o dono deixa de ter a parte do salário que pagou adiantado pelos dias que o atleta não vai mais
+ * ficar, e volta a pagar o salário inteiro, sem a parte de quem o recebeu.
+ */
+function recallCost(l: Loan, tomorrow: string): bigint {
+  const total = daysBetween(l.startsOn, l.until), left = Math.max(0, Math.min(total, daysBetween(tomorrow, l.until)));
+  return total > 0 ? BigInt(l.subsidyCents) * BigInt(left) / BigInt(total) : 0n;
+}
+
 /** Chama de volta a partir de amanhã, com a janela aberta. O que o dono pagou adiantado não volta. */
 export const recall = (db: Db, userId: string, clubId: string, playerId: string, r: { loanId: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
   const l = (await loansOf(d.tx, clubId, `${d.year - 1}-12-31`)).find((x) => x.id === r.loanId && x.playerId === playerId);
   if (!l) throw new AppError('loan_not_found');
   if (l.recalled) return agreed(l, true);
   if (l.until <= d.tomorrow) throw new AppError('loan_refused', ['ended']);
-  const from = shift(l.startsOn, LOAN.stay);
-  if (d.tomorrow < from) throw new AppError('loan_refused', ['too_soon', `retry_on:${shift(from, -1)}`]);
-  if (!(await currentWindow(d.tx, d.universeId, d.day, clubId))?.open) throw new AppError('window_closed');
   const home = l.ownerCategory as Category;
-  if (d.squad.filter((x) => x.category === home).length >= squadMax(home, d.club.control)) throw new AppError('squad_limit', ['to.maximum']);
+  const no = recallBlock(l, d.tomorrow, await currentWindow(d.tx, d.universeId, d.day, clubId), d.squad.filter((x) => x.category === home).length, squadMax(home, d.club.control));
+  if (no) throw no;
   if (!(await recallContract(d.tx, { playerId, owner: clubId, host: l.hostClubId, on: d.tomorrow, back: l.until }))) throw new Error(`loan ${l.id} does not match the contracts`);
   await movePlayer(d.tx, { universeId: d.universeId, playerId, teamId: d.club.teams.get(home)!, on: d.tomorrow });
   await recallLoan(d.tx, l, d.tomorrow);
@@ -274,8 +291,16 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
   const owners = await labels(tx, [...came, ...failed].map((l) => l.ownerClubId));
   const names = new Map((await playersOn(tx, [...came, ...failed].map((l) => l.playerId), day)).map((x) => [x.id, x.name]));
   const hosts = await labels(tx, loans.map((l) => l.hostClubId)), by = new Map(rows.map((r) => [r.id, r])), tenth = (n: number): number => Math.round(n * 10) / 10;
+  const window = await currentWindow(tx, c.universeId, day, clubId), tomorrow = shift(day, 1), canManage = can.includes('contracts.manage');
+  const report = await loanReports(tx, loans.map((l) => l.id), day);
+  const mine = loans.length ? await marketPlayers(tx, c.universeId, day, null, clubId) : [], control = loans.length ? (await marketClubs(tx, c.universeId, false)).get(clubId)!.control : 'ai';
+  const recallOf = (l: Loan, home: Category) => {
+    if (l.recalled || l.until <= tomorrow) return null;
+    const no = recallBlock(l, tomorrow, window, mine.filter((x) => x.category === home).length, squadMax(home, control));
+    return { blocked: no && { code: no.code, fields: no.fields ?? [] }, forfeitCents: String(recallCost(l, tomorrow)) };
+  };
   return {
-    currentDay: day, canManage: can.includes('contracts.manage'), window: await currentWindow(tx, c.universeId, day, clubId), requests: await requests(tx, c.universeId, clubId, day),
+    currentDay: day, canManage, window, requests: await requests(tx, c.universeId, clubId, day),
     refused: failed.map((r) => ({ requestId: r.id, player: { id: r.playerId, name: names.get(r.playerId)! }, owner: owners.get(r.ownerClubId)!, expired: !r.declined })),
     arrivals: came.map((l) => ({ loanId: l.id, player: { id: l.playerId, name: names.get(l.playerId)! }, owner: owners.get(l.ownerClubId)!, startsOn: l.startsOn, endsOn: shift(l.until, -1) })),
     loans: loans.map((l) => {
@@ -284,6 +309,8 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
         loanId: l.id, player: { id: l.playerId, name: r.name, position: r.position, age: r.age }, host: hosts.get(l.hostClubId)!, role: l.role, category: l.ownerCategory as Category,
         startsOn: l.startsOn, endsOn: shift(l.until, -1), state: l.startsOn > day ? 'agreed' as const : l.until <= day ? 'ended' as const : 'running' as const, recalled: l.recalled, recallFrom: shift(l.startsOn, LOAN.stay - 1),
         wageCentsMonth: l.wageCentsMonth, subsidyCents: l.subsidyCents, matches: r.matches, minutes: r.minutes, level: tenth(level), growth: tenth(level - rating(r.before, keeper)), injured: r.hurt,
+        months: report.months(l.id, keeper), warning: l.until <= day || r.hurt ? null : report.warning(l.id),
+        recall: recallOf(l, l.ownerCategory as Category),
       };
     }),
   };
