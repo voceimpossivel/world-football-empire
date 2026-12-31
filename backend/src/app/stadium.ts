@@ -66,7 +66,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   return {
     ...view,
     inside: {
-      works,
+      works, cashCents: String(await balance(tx, clubId, 'cash')),
       evolve: {
         sectors: mine, services: show(moreServices(stadium.capacity, stadium.services, me.market)), drainage: show(betterDrainage(stadium.capacity, stadium.drainage, me.market)),
         pitch: show(newPitch(stadium.capacity, stadium.surface === 'grass' ? 'synthetic' : 'grass', me.market)),

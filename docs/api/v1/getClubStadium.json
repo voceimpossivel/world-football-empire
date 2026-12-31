@@ -603,6 +603,10 @@
           {
             "type": "object",
             "properties": {
+              "cashCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
               "works": {
                 "type": "array",
                 "items": {
@@ -1277,6 +1281,7 @@
               }
             },
             "required": [
+              "cashCents",
               "works",
               "evolve",
               "nightsPerYear",

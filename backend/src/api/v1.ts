@@ -258,6 +258,7 @@ export const ClubStadium = z.strictObject({
   work: z.strictObject({ kind: z.enum(WORKS), surface: z.enum(['grass', 'synthetic']).nullable(), level: z.int().nullable(), closed: z.boolean(), seats: z.int(), closedSeats: z.int(), startedOn: day, readyOn: day }).nullable(),
   inside: z.strictObject({
     // Obras que o clube pode fazer hoje. yearCents: quanto um ano comum rende a mais, já com a manutenção nova; é estimativa, e negativo quando a torcida não enche os lugares novos.
+    cashCents: cents, // o que o clube tem em caixa hoje
     works: z.array(z.strictObject({ seats: z.int(), closedSeats: z.int(), readyOn: day, costCents: cents, yearCents: cents, gameCents: cents, homeGames: z.int(), affordable: z.boolean() })),
     // Outras evoluções; nulo: não há o que melhorar, ou o clube não pode agora. sectors: pode pedir preço de outra divisão dos lugares. drainageFloodPercent: a chance depois da próxima drenagem.
     evolve: z.strictObject({ sectors: z.boolean(), services: evolution.nullable(), drainage: evolution.nullable(), pitch: evolution.nullable(), drainageFloodPercent: z.number().nullable() }),

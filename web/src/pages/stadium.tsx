@@ -135,6 +135,7 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [picked, pick] = useState<Picked | null>(null);
+  const [size, setSize] = useState('');
   const { busy, error, run, clear } = useAction();
   const send = async () => {
     const { order, done } = picked!;
@@ -143,6 +144,20 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
   };
   const choose = (p: Picked) => { clear(); pick(p); };
   const sizes = inside?.works ?? [], more = inside?.evolve;
+  const wider = sizes.find((w) => String(w.seats) === size) ?? sizes[0];
+  /** O que a linha fechada diz: custo, prazo para se pagar e se cabe no caixa. */
+  const short = (o: Offered, kind: WorkOrder['kind']) => [
+    i18n.price(o.costCents),
+    kind === 'drainage' ? null : BigInt(o.yearCents) <= 0n || paybackYears(o) > PAYS_WITHIN ? t('stadium.work.shortNever') : t('stadium.work.shortPays', { n: paybackYears(o) }),
+    o.affordable ? null : t('stadium.work.tooDear'),
+  ].filter(Boolean).join(' · ');
+  /** Quantas vezes o campo alaga nos jogos em casa do clube. */
+  const floods = (percent: number, games: number): string => {
+    const year = percent * games / 100;
+    if (year <= 0) return t('stadium.flood.never');
+    if (year >= 1.5) return t('stadium.flood.year', { n: i18n.number(Math.round(year)) });
+    return Math.round(1 / year) <= 1 ? t('stadium.flood.once') : t('stadium.flood.every', { n: i18n.number(Math.round(1 / year)) });
+  };
   const under = () => {
     const w = work!, day = i18n.day(w.readyOn), closed = i18n.number(w.closedSeats);
     if (w.kind === 'expand') return t('stadium.work.under', { n: i18n.number(w.seats), day, closed });
@@ -152,7 +167,7 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
   const evolutions = !more ? [] : [
     more.services && { kind: 'services' as const, title: t('stadium.evolve.services'), hint: t('stadium.evolve.servicesHint'), offer: more.services, order: { kind: 'services' as const, costCents: more.services.costCents } },
     more.pitch && { kind: 'pitch' as const, title: t(`stadium.pitch.${more.pitch.surface!}`), hint: t(`stadium.pitch.${more.pitch.surface!}.hint`), offer: more.pitch, order: { kind: 'pitch' as const, surface: more.pitch.surface!, costCents: more.pitch.costCents } },
-    more.drainage && { kind: 'drainage' as const, title: t('stadium.evolve.drainage'), hint: t('stadium.evolve.drainageHint', { now: i18n.number(home.floodPercent), after: i18n.number(more.drainageFloodPercent!) }), offer: more.drainage, order: { kind: 'drainage' as const, costCents: more.drainage.costCents } },
+    more.drainage && { kind: 'drainage' as const, title: t('stadium.evolve.drainage'), hint: t('stadium.evolve.drainageHint', { now: floods(home.floodPercent, more.drainage.homeGames), after: floods(more.drainageFloodPercent!, more.drainage.homeGames) }), offer: more.drainage, order: { kind: 'drainage' as const, costCents: more.drainage.costCents } },
   ].flatMap((x) => x || []);
   if (!work && !sizes.length && !more?.sectors && !evolutions.length) return null;
   const start = (label: string, p: Picked) => canManage && (p.offer.affordable
@@ -164,21 +179,23 @@ function Works({ clubId, home, work, inside, canManage, reload }: { clubId: stri
         {work ? <p>{under()}</p> : (
           <>
             <p className="hint">{t('stadium.work.hint')}</p>
+            {inside && <p>{t('stadium.work.cash', { value: i18n.money(inside.cashCents) })}</p>}
             <ul className="posts">
-              {sizes.map((w) => {
-                const title = t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) }), offer = { ...w, closed: false };
+              {wider && (() => {
+                const n = i18n.number(wider.seats), title = t('stadium.work.size', { n, total: i18n.number(home.capacity + wider.seats) }), offer = { ...wider, closed: false };
                 return (
-                  <li key={w.seats}>
-                    <details className="more"><summary>{title} <span className="hint">{i18n.price(offer.costCents)}</span></summary>
+                  <li>
+                    <details className="more"><summary>{t('stadium.work.expand')} <span className="hint">{short(offer, 'expand')}</span></summary>
+                      <Select label={t('stadium.work.sizeLabel')} value={String(wider.seats)} onChange={setSize} options={sizes.map((w) => [String(w.seats), t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })] as const)} />
                       <Terms offer={offer} kind="expand" />
-                      {start(title, { title: t('stadium.work.title', { n: i18n.number(w.seats) }), order: { kind: 'expand', seats: w.seats, costCents: w.costCents }, offer, done: t('stadium.work.started', { n: i18n.number(w.seats) }) })}
+                      {start(title, { title: t('stadium.work.title', { n }), order: { kind: 'expand', seats: wider.seats, costCents: wider.costCents }, offer, done: t('stadium.work.started', { n }) })}
                     </details>
                   </li>
                 );
-              })}
+              })()}
               {evolutions.map((e) => (
                 <li key={e.kind}>
-                  <details className="more"><summary>{e.title} <span className="hint">{i18n.price(e.offer.costCents)}</span></summary>
+                  <details className="more"><summary>{e.title} <span className="hint">{short(e.offer, e.kind)}</span></summary>
                     <p className="hint">{e.hint}</p>
                     <Terms offer={e.offer} kind={e.kind} />
                     {start(e.title, { title: e.title, order: e.order, offer: e.offer, done: t('stadium.work.begun', { what: e.title }) })}
