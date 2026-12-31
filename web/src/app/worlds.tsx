@@ -101,7 +101,8 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
         const injured = grouped && <details className="hurt"><summary>{t('worlds.arrived.injuries', { n: hurt.length, out: hurt.filter((x) => x.out).length })}</summary><ul>{hurt.map(row)}</ul></details>;
         const rest = items.filter((x) => x.kind !== 'result' && x.kind !== 'injury');
         return <div key={group}>
-          <h3>{t(`worlds.arrived.${group}`)}</h3>
+          {/* Quem não sumiu só pediu para avançar: não "estava fora". */}
+          <h3>{t(group === 'happened' && !news.away ? 'worlds.arrived.meanwhile' : `worlds.arrived.${group}`)}</h3>
           {tally}
           {group === 'waiting' ? <ul>{items.map(row)}</ul> : <>
             <ul>{items.filter((x) => x.kind === 'result').map(row)}</ul>

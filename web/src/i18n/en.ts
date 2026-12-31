@@ -2838,6 +2838,7 @@ export const en: Messages = {
   'worlds.arrived.out.settlement': 'debt agreement instalments',
   'worlds.arrived.sold': '{player} was sold for {value}',
   'worlds.arrived.waiting': 'Waiting for you',
+  'worlds.arrived.meanwhile': 'What happened over these days',
   'worlds.arrived.happened': 'Happened while you were away',
   'worlds.arrived.offer': 'Offer for {player}',
   'worlds.arrived.counter': 'Counter-offer for {player}',

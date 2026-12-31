@@ -2837,6 +2837,7 @@ export const ptBR = {
   'worlds.arrived.out.settlement': 'parcelas do acordo de dívida',
   'worlds.arrived.sold': '{player} foi vendido por {value}',
   'worlds.arrived.waiting': 'Esperando você',
+  'worlds.arrived.meanwhile': 'Aconteceu nesses dias',
   'worlds.arrived.happened': 'Aconteceu enquanto você estava fora',
   'worlds.arrived.offer': 'Proposta por {player}',
   'worlds.arrived.counter': 'Contraproposta por {player}',

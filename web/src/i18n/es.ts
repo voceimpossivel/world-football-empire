@@ -2838,6 +2838,7 @@ export const es: Messages = {
   'worlds.arrived.out.settlement': 'cuotas del acuerdo de deuda',
   'worlds.arrived.sold': '{player} fue vendido por {value}',
   'worlds.arrived.waiting': 'Esperando tu respuesta',
+  'worlds.arrived.meanwhile': 'Lo que pasó en estos días',
   'worlds.arrived.happened': 'Pasó mientras no estabas',
   'worlds.arrived.offer': 'Oferta por {player}',
   'worlds.arrived.counter': 'Contraoferta por {player}',
