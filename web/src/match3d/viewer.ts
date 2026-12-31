@@ -61,6 +61,8 @@ const rimOf = (o: Layout): Vector3[] => o.bowl.parts.flatMap((s, i) => { const p
 /** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
 const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
 const bits = (from: CanvasImageSource): Promise<ImageBitmap> => createImageBitmap(from, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+/** Espera o que mudou na página aparecer na tela. Escondida, a página não desenha. */
+const painted = (): Promise<void> => new Promise((ok) => { if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => requestAnimationFrame(() => ok())); });
 let turns: Promise<boolean> | null = null;
 /** A foto já virada, onde o navegador vira de verdade (os antigos ignoram o pedido e ela sairia de cabeça para baixo). Senão, a própria foto. */
 async function flipped(full: HTMLImageElement): Promise<HTMLImageElement | ImageBitmap> {
@@ -295,6 +297,10 @@ export class Viewer {
     this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
     if (!this.#richer) return;
     await this.#stopped; if (this.#gone) return;
+    // A troca trava a imagem por um instante: o selo cobre o campo, e precisa aparecer na tela antes.
+    const box = this.#renderer.domElement.parentElement;
+    box?.setAttribute('data-swapping', '');
+    await painted(); if (this.#gone) return;
     await this.#sharpen(); if (this.#gone) return;
     for (const [i, make] of this.#richer.entries()) {
       await turn(); if (this.#gone) return;
@@ -305,6 +311,8 @@ export class Viewer {
       if (i) this.#bench = group; else { group.share = this.#levels[this.#level]!.crowd; this.#crowd = group; }
       this.#scene.add(group.mesh); this.#scene.remove(old.mesh); disposeAll(old.mesh); old.dispose();
     }
+    await painted();
+    box?.removeAttribute('data-swapping');
   }
   /** Carros prontos só onde sobra força; sombra do sol só de dia. */
   #dressTown(): void {

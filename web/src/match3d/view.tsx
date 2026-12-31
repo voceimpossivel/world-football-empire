@@ -146,9 +146,10 @@ export function LiveView({ match, live, feed, pace, drawn }: { match: Match; liv
     const timer = setInterval(() => { if (viewer.filled) { clearInterval(timer); told.current?.(); } }, 250);
     return () => clearInterval(timer);
   }, [viewer]);
-  // No celular a torcida detalhada entra só com o jogo parado: no intervalo, num tempo pedido ou no fim.
+  // No celular a torcida detalhada entra só com o jogo parado: no intervalo ou num tempo pedido.
   const half = live.events.findLast((e) => e.type === 'half_time')?.tick;
-  const stopped = live.phase === 'ended' || !!live.hold || !!live.timeOuts?.by || (half !== undefined && live.tick - half < 10 * TICKS);
+  const interval = half !== undefined && live.tick - half < 10 * TICKS;
+  const stopped = interval || !!live.hold || !!live.timeOuts?.by;
   useEffect(() => { if (viewer) viewer.holdCrowd(); }, [viewer]);
   useEffect(() => { if (viewer && stopped) viewer.rest(); }, [viewer, stopped]);
   const moment = live.events.findLast((e) => MOMENTS.has(e.type));
@@ -184,7 +185,7 @@ export function LiveView({ match, live, feed, pace, drawn }: { match: Match; liv
     const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
     return () => clearTimeout(id);
   }, [due, viewer, play]);
-  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until !== null ? t('pitch.replay') : live.kickoff ? t('live.kickoff.clock') : live.timeOuts?.by || live.hold ? t('live.stopped') : t('live.mark')} unstarted={until === null && live.kickoff !== undefined} corner={<><OrderNote match={match} events={live.events} tick={status.tick} />{pace && until === null && <Pace matchId={match.id} times={live.times} />}</>} controls={
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until !== null ? t('pitch.replay') : live.kickoff ? t('live.kickoff.clock') : interval ? t('coach.clock') : live.timeOuts?.by || live.hold ? t('live.stopped') : t('live.mark')} unstarted={until === null && live.kickoff !== undefined} corner={<><OrderNote match={match} events={live.events} tick={status.tick} />{pace && until === null && <Pace matchId={match.id} times={live.times} />}</>} controls={
     until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }
