@@ -2,6 +2,7 @@ import type { Db } from '../platform/db.ts';
 import { consume } from '../platform/events.ts';
 import { onMatchCompleted } from '../modules/calendar/contract.ts';
 import { forgetPresence } from '../modules/multiplayer/contract.ts';
+import { forgetPush } from '../modules/notifications/contract.ts';
 import { retireUser } from './claims.ts';
 
 /**
@@ -13,6 +14,7 @@ export async function runConsumers(db: Db): Promise<number> {
   const all = await Promise.allSettled([
     consume(db, 'permissions', deleted, (tx, e) => retireUser(tx, String(e.data['userId']))),
     consume(db, 'multiplayer', deleted, (tx, e) => forgetPresence(tx, String(e.data['userId']))),
+    consume(db, 'notifications', deleted, (tx, e) => forgetPush(tx, String(e.data['userId']))),
     consume(db, 'calendar', ['matches.match_completed'], onMatchCompleted),
   ]);
   const errors = all.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));

@@ -77,6 +77,8 @@ export interface MarketPlayer {
   position: Position; country: string; confederation: string | null;
   /** Nível verdadeiro de hoje. Só o próprio clube o conhece; os outros veem observe(). */
   level: number;
+  /** O mesmo nível na régua que a pessoa lê no próprio elenco. level serve só para comparar posições e para dinheiro. */
+  shown?: number;
   /** Meio da estimativa de potencial do próprio clube, se há uma. */
   potential: number | null;
   clubId: string; category: Category; wage: number; until: string;
@@ -99,6 +101,8 @@ export function observe(seed: string, club: Pick<MarketClub, 'name' | 'country'>
   const low = clamp(Math.round(level - 1.5 * error), 1, 98);
   return { level, low, high: clamp(Math.round(level + 1.5 * error), low + 1, 99) };
 }
+/** A faixa que a pessoa lê: o mesmo erro do observador, na régua do elenco dela. */
+export const sighted = (seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number) => observe(seed, club, { ...p, level: p.shown ?? p.level }, year);
 const future = (level: number, age: number, potential: number | null): number => potential ?? level + Math.max(0, 21 - age) * 3;
 
 /** Quanto o atleta serve a um clube deste perfil, na escala de nível: a mesma régua da virada de temporada. */

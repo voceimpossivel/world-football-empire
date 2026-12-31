@@ -15,7 +15,7 @@ const BODIES: Record<string, unknown> = {
   answerShow: { accept: true }, chooseVenue: { stadiumId: null }, startWork: { kind: 'expand', seats: 500, costCents: '1' }, putTicketPrices: { prices: { regional: 100, league: 100, cup: 100, continental: 100, decisive: 100 } },
   lendPlayer: { contractId: '1', hostClubId: '1', subsidyCents: '0' }, recallPlayer: { loanId: '1' }, declineLoan: { requestId: '1' }, borrowPlayer: { ownerClubId: '1', theyPayCents: '0' }, askLoan: { ownerClubId: '1' },
   putAcademyInvestment: { level: 3, costCentsMonth: '1' }, buildPitch: { pitches: 3, costCents: '1' }, openAcademy: { costCentsYear: '1' }, holdTryout: { focus: 'any', costCents: '1' },
-  updateWorld: { maxMembers: 3 }, putWorldReady: { to: 'day' }, putWorldSeen: {},
+  updateWorld: { maxMembers: 3 }, putWorldReady: { to: 'day' }, putWorldSeen: {}, putPush: { endpoint: 'https://fcm.googleapis.com/x', origin: 'https://jogo.example', on: true },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },
   putAthleteTraining: { load: 'rest', focus: null }, putSquadRole: { role: 'key' }, talkToPlayer: { topic: 'praise' }, holdSquadMeeting: { tone: 'support' }, putMentor: { mentorId: '1' }, putCaptain: { playerId: '1' }, hireCrewMember: { job: 'physio', name: 'Ana Lima', wageCentsMonth: '100000' },
 };

@@ -1,0 +1,44 @@
+{
+  "method": "PUT",
+  "path": "/v1/me/push",
+  "status": 204,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "endpoint": {
+        "type": "string",
+        "maxLength": 1000,
+        "format": "uri"
+      },
+      "origin": {
+        "type": "string",
+        "maxLength": 200,
+        "format": "uri"
+      },
+      "on": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "endpoint",
+      "origin",
+      "on"
+    ],
+    "additionalProperties": false
+  },
+  "response": null
+}

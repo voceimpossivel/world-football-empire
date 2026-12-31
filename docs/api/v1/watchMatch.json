@@ -309,6 +309,76 @@
               ],
               "additionalProperties": false
             }
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "possession": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "energy": {
+                "type": "object",
+                "properties": {
+                  "home": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "away": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "home",
+                  "away"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "possession",
+              "energy"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -521,6 +591,76 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "possession": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "energy": {
+                "type": "object",
+                "properties": {
+                  "home": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "away": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "home",
+                  "away"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "possession",
+              "energy"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

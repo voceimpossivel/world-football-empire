@@ -49,7 +49,8 @@ async function step(db: Db, id: string, o: PacerOptions): Promise<Step> {
   await playDay(db, u, o.parallel);
 
   const { rows: live } = await db.query<{ id: string; overdue: boolean }>(
-    `SELECT m.id, k.deadline_at <= clock_timestamp() overdue FROM matches.match m JOIN matches.kickoff k ON k.match_id = m.id JOIN calendar.fixture f ON f.id = m.fixture_id
+    `SELECT m.id, k.deadline_at + coalesce(l.paused_seconds, 0) * interval '1 s' <= clock_timestamp() overdue
+     FROM matches.match m JOIN matches.kickoff k ON k.match_id = m.id JOIN calendar.fixture f ON f.id = m.fixture_id LEFT JOIN matches.live l ON l.match_id = m.id
      WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live' ORDER BY m.id`, [u.id, u.day]);
   for (const m of live) if (m.overdue) await concludeOverdue(db, m.id);
   const now = (await paceState(db, id))!;

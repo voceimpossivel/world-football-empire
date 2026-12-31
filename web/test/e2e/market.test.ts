@@ -49,6 +49,13 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
   await buyer.getByRole('button', { name: /^Propostas/ }).click();
   await buyer.locator('.offers > li', { hasText: targets[0].name }).locator('.steps [aria-current="step"]', { hasText: 'Resposta do clube' }).waitFor();
+  // A ordem escolhida vale na lista inteira: "Mais novos" começa pelo mais novo.
+  await buyer.getByRole('button', { name: /^Buscar/ }).click();
+  await buyer.getByLabel('Ordenar por').selectOption('age');
+  await buyer.waitForFunction(() => {
+    const ages = [...document.querySelectorAll('.market .card-who')].map((c) => Number(/(\d+) anos/.exec(c.textContent ?? '')?.[1]));
+    return ages.length > 3 && ages.every((n, i) => i === 0 || ages[i - 1]! <= n);
+  });
   await buyer.setViewportSize({ width: 1280, height: 800 });
 
   // O vendedor é avisado ao entrar, não vê o salário e pede mais.

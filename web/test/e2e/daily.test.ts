@@ -80,6 +80,8 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   assert.equal(await dialog.getByLabel('Carga').inputValue(), 'light');
 
   // Quem só vê o elenco lê tudo e não muda nada.
+  await page.goto(`${s.origin}/club/${club}/training`);
+  await page.getByText('O que o treino mudou').waitFor();
   const reader = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
   await reader.goto(`${s.origin}/club/${club}/daily`);
   await reader.getByRole('button', { name: 'Mostrar mais' }).click();
