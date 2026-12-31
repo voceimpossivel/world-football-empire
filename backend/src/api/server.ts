@@ -181,6 +181,7 @@ export function createApi(deps: Deps): Server {
     holdSquadMeeting: ({ auth, params, body }) => life.holdMeeting(db, auth.userId, params.teamId, body.tone),
     talkToPlayer: ({ auth, params, body }) => life.talkTo(db, auth.userId, params.teamId, params.playerId, body.topic),
     putMentor: ({ auth, params, body }) => life.putMentor(db, auth.userId, params.teamId, params.playerId, body.mentorId),
+    putAssistant: ({ auth, params, body }) => life.putAssistant(db, auth.userId, params.teamId, body),
     putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),

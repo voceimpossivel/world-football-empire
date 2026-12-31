@@ -47,6 +47,28 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await bar.waitFor();
   looks.push(...await audit(page, 'clube com a faixa'));
   await shot(page, 'faixa');
+  // O dia fechando, como o servidor o conta: o meu placar já aparece, o resto ainda está sendo jogado.
+  const closing = (locked: boolean, mine: boolean) => page.route('**/v1/worlds', async (route) => {
+    const answer = await route.fetch(), body = await answer.json() as { worlds: { closing: unknown; matchToday: boolean }[] };
+    for (const w of body.worlds) { w.matchToday = true; w.closing = { locked, played: 120, total: 375, mine: mine ? { id: '1', home: 'Alfa', away: 'Beta', homeScore: 2, awayScore: 1, outcome: 'won', competition: null } : null }; }
+    await route.fulfill({ response: answer, json: body });
+  });
+  await closing(true, false);
+  await page.reload();
+  await bar.getByText('O dia está fechando: 120 de 375 jogos.').waitFor();
+  assert.equal(await bar.locator('button').count(), 0, 'fechando, não há o que avançar');
+  assert.equal(await page.locator('.day-score').count(), 0);
+  assert.equal(await page.getByRole('heading', { name: 'O que fazer agora' }).count(), 0, 'nem o que decidir');
+  // O placar chega sem a pessoa recarregar.
+  await page.unroute('**/v1/worlds');
+  await closing(true, true);
+  await bar.locator('.day-score', { hasText: 'Alfa 2 × 1 Beta' }).waitFor({ timeout: 3000 });
+  await bar.locator('.day-score', { hasText: 'Ver o resumo do jogo' }).waitFor();
+  looks.push(...await audit(page, 'dia fechando'));
+  await shot(page, 'fechando');
+  await page.unroute('**/v1/worlds');
+  await page.reload();
+  await bar.getByRole('button', { name: /Avançar um dia|Jogar a partida|Ir até/ }).first().waitFor();
   const u = (await s.db.query<{ id: string; day: string }>(`SELECT id, current_day::text "day" FROM world.universe WHERE kind = 'custom'`)).rows[0]!;
   assert.equal(await stepUniverse(s.db, u.id), 'idle', 'sem ordem o mundo não anda');
   await bar.getByRole('button', { name: /Avançar um dia|Jogar a partida/ }).click();
@@ -149,14 +171,14 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await shot(host, 'antes');
   await host.setViewportSize(PHONE.viewport);
   await host.goto(s.origin);
-  await host.locator('.who li').getByText(/Disponível · não pediu o próximo dia/).waitFor({ timeout: 15_000 });
+  await host.locator('.who li').getByText(/Disponível · ainda não avançou o dia/).waitFor({ timeout: 15_000 });
   await shot(host, 'amigos-celular');
   looks.push(...await audit(host, 'início com amigos a 390'));
   await host.setViewportSize({ width: 1280, height: 800 });
   // Quem está no mundo, quem está conectado e de quem se espera aparecem junto do botão de avançar.
   await visible(host, '2 de 2 online.');
   // A linha do amigo, com o clube que ele pegou, chega na próxima releitura.
-  await host.locator('.who li').getByText(/Disponível · não pediu o próximo dia/).waitFor({ timeout: 15_000 });
+  await host.locator('.who li').getByText(/Disponível · ainda não avançou o dia/).waitFor({ timeout: 15_000 });
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();
   await friend.locator('.world-bar').getByText(/Esperando você\. Já prontos: coach0/).waitFor({ timeout: 15_000 });
