@@ -17,7 +17,7 @@ type Plan = Training['next'];
 const TIRED = 8;
 /** Acima disto ninguém pede cuidado: a lista inteira fica recolhida. */
 const RESTED = .85;
-const PRESETS = [['light', 30], ['normal', 50], ['hard', 75]] as const;
+const PRESETS = [['light', 30], ['normal', 50], ['hard', 80]] as const;
 const band = (intensity: number) => intensity < 40 ? 'light' : intensity > 60 ? 'hard' : 'normal';
 const FOCUS = ['balanced', 'physical', 'technical', 'tactical', 'goalkeeping'] as const;
 
@@ -46,8 +46,9 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
         <Range label={t('training.intensity')} hint={t('training.intensityHint')} value={intensity} disabled={!data.canEdit} onChange={(n) => touch({ ...touched, intensity: n })} />
         {data.canEdit && <div className="presets">{PRESETS.map(([key, n]) => <button key={key} type="button" className="btn" aria-pressed={intensity === n} onClick={() => touch({ ...touched, intensity: n })}>{t(`training.preset.${key}`, { n })}</button>)}</div>}
         <p className="change" data-band={band(intensity)}>{t(`training.band.${band(intensity)}`)}</p>
+        <p className="hint">{t('training.measured')}</p>
         <Failure error={error} />
-        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty}>{t('app.save')}</Button></div>}
+        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty && next.source === 'plan'}>{t('app.save')}</Button></div>}
       </form>
     </Panel>
   );

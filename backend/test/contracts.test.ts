@@ -288,3 +288,21 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   assert.equal((await get('history', x.rival.token)).body['seasons'][0].reputation.parts, null, 'a parte financeira é segredo do clube');
   assert.deepEqual(x.logged, []);
 });
+
+test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-los é aceito', async (t) => {
+  const x = await setup(t), { db, mine, me } = x, list = await x.deals();
+  assert.equal(await one(db, 'SELECT count(*)::int FROM contracts.offer'), 0);
+  const willing = list.filter((d) => d.renewal);
+  assert.ok(willing.length > 5, `${willing.length} de ${list.length}`);
+  assert.ok(willing.every((d) => d.offersLeft === 3));
+  for (const { player } of willing) {
+    // Lê de novo a cada vez: cada renovação muda a folha, e com ela o salário usual do clube.
+    const d = (await x.deals()).find((y) => y.player.id === player.id)!;
+    if (!d.renewal) continue;
+    const offer = renewContract(db, me, mine, d.player.id, { contractId: d.contractId, ...d.renewal! });
+    const got = await offer.catch((e: { code?: string }) => e.code);
+    // Só o teto da folha do clube pode barrar; o atleta, não.
+    if (typeof got === 'string') assert.match(got, /payroll_limit|wage_limit/, `${d.player.name} ${got}`);
+    else assert.equal(got?.outcome, 'accepted', `${d.player.name} ${d.category} ${JSON.stringify([d.renewal, got?.reason, got?.asks, d.will, d.endsOn])}`);
+  }
+});

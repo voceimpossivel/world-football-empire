@@ -519,7 +519,8 @@
       {"name": "Douglas Silva", "pos": "RB", "birth": "1999-08-25"},
       {"name": "Kayllan", "pos": "DM", "birth": "2001-06-15"},
       {"name": "Alason Carioca", "pos": "FW", "yearGuess": 1999},
-      {"name": "Gustavinho", "pos": "AM", "birth": "2001-10-29", "height": 174}
+      {"name": "Gustavinho", "pos": "AM", "birth": "2001-10-29", "height": 174},
+      {"name": "Luizão", "pos": "ST", "yearGuess": 2006}
     ]},
     {"id": "bra-anapolis", "squadAsOf": "2026-12-29", "source": "https://esportegoiano.com.br/", "players": [
       {"name": "Iago Hass", "pos": "GK", "yearGuess": 1995},
@@ -1021,7 +1022,8 @@
       {"name": "Tiago Cametá", "pos": "RB", "yearGuess": 1992},
       {"name": "Ameixa", "pos": "DM", "yearGuess": 1997},
       {"name": "Markovic", "pos": "DF", "yearGuess": 2002},
-      {"name": "Aslen", "pos": "FW", "yearGuess": 1998}
+      {"name": "Aslen", "pos": "FW", "yearGuess": 1998},
+      {"name": "Gilvan", "pos": "FW", "yearGuess": 2006}
     ]},
     {"id": "bra-cameta", "squadAsOf": "2026-12-16", "source": "https://jornalopiniao.net/taboca-puxa-fila-de-remanescentes-no-cameta-que-tera-calendario-cheio-em-2027/", "players": [
       {"name": "Pedro Henrique", "pos": "GK", "yearGuess": 1999},
