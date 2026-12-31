@@ -24,6 +24,7 @@ import { balances, transactions } from '../modules/finance/contract.ts';
 import { venuesOf } from '../modules/infrastructure/contract.ts';
 import { clubPresence } from '../modules/multiplayer/contract.ts';
 import { clubHealth } from './club-health.ts';
+import { seasonSummaryOf } from './world/season-summary.ts';
 
 /** Leituras da interface de gestão. Um instante único do banco: saldo e extrato, elenco e dia nunca discordam na mesma resposta. */
 export const snapshot = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> => inTx(db, async (tx) => {
@@ -178,6 +179,11 @@ export const clubHistory = (db: Db, userId: string, clubId: string) => snapshot(
       };
     }),
   };
+});
+
+export const seasonSummary = (db: Db, userId: string, clubId: string, season: string | null) => snapshot(db, async (tx) => {
+  const c = await requireClub(tx, userId, clubId), seesMoney = (await permissionsOf(tx, userId, clubId)).includes('finance.view');
+  return { currentDay: c.currentDay, ...await seasonSummaryOf(tx, c.universeId, clubId, c.currentDay, season, seesMoney) };
 });
 
 export const editionStandings = (db: Db, userId: string, editionId: string) => snapshot(db, async (tx) => {

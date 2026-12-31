@@ -13,9 +13,9 @@ export interface Plan {
 export interface Sectors { popular: number; premium: number; box: number }
 export interface Stadium {
   id: string; key: string; countryId: string; country: string; name: string; city: string | null; region: string | null; capacity: number; openedYear: number | null;
-  ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; surface: 'grass' | 'synthetic'; /** Nulo: a divisão de costume. */ sectors: Sectors | null; /** De 0 a 3. */ services: number; /** De 1 a 3. */ drainage: number; source: string | null; origin: string;
+  ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; surface: 'grass' | 'synthetic'; /** Nulo: a divisão de costume. */ sectors: Sectors | null; /** De 0 a 3. */ services: number; /** De 1 a 3. */ drainage: number; /** Lugares que as obras acrescentaram. */ addedSeats: number; source: string | null; origin: string;
 }
-const STADIUM = `s.id, s.key, s.country_id "countryId", (SELECT k.code FROM world.country k WHERE k.id = s.country_id) country, s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.sectors, s.services, s.drainage, s.source, s.content_origin origin`;
+const STADIUM = `s.id, s.key, s.country_id "countryId", (SELECT k.code FROM world.country k WHERE k.id = s.country_id) country, s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.sectors, s.services, s.drainage, s.added_seats "addedSeats", s.source, s.content_origin origin`;
 
 /** Todos os estádios do universo, na ordem do identificador estável. */
 export async function stadiumsOf(db: Db | Tx, universeId: string): Promise<Stadium[]> {

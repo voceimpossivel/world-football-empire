@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { lineOf, type ClubLook } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
@@ -19,15 +19,17 @@ function Year({ year: y, keeper }: { year: OnMarket['year']; keeper: boolean }) 
 }
 
 /** Ficha de um atleta à venda ou livre. O nível é sempre a faixa que os observadores enxergam, nunca um número exato. */
-export function MarketCard({ player: p, club, from, price, note, weight, action }: { player: OnMarket; club: ClubLook; from: ReactNode; price: readonly [string, string]; /** O que o atleta responderia, em uma frase. */ note?: { good: boolean; text: string; /** O resto, ao tocar. */ more?: string | undefined } | undefined; /** Que parte do caixa ele leva. */ weight?: string | null | undefined; action: ReactNode }) {
+export function MarketCard({ player: p, club, from, price, note, weight, action, row }: { player: OnMarket; club: ClubLook; from: ReactNode; price: readonly [string, string]; /** O que o atleta responderia, em uma frase. */ note?: { good: boolean; text: string; /** O resto, ao tocar. */ more?: string | undefined } | undefined; /** Que parte do caixa ele leva. */ weight?: string | null | undefined; action: ReactNode; /** No celular vira uma linha da lista, que abre ao toque. */ row?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
+  const [open, setOpen] = useState(false);
   return (
-    <li className="card" data-line={lineOf(p.position)}>
+    <li className="card" data-line={lineOf(p.position)} data-row={row ? (open ? 'open' : 'closed') : undefined}>
       <div className="card-top"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><div className="card-level"><span className="hint">{t('transfers.level')}</span><strong>{t('player.between', { low: p.level.low, high: p.level.high })}</strong><Bar value={p.level.high} low={p.level.low} /></div></div>
       <div className="card-who"><h3><Link to={href.player(p.id)}>{p.name}</Link></h3><p><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>} {t('transfers.years', { n: p.age })}{p.country && `, ${p.country}`}</p><p className="hint">{t(`transfers.foot.${p.preferredFoot}`)}, {t('player.cm', { n: p.heightCm })}</p><p className="card-from">{from}</p><Year year={p.year} keeper={p.position === 'GK'} />{note && (note.more ? <details className="card-note" data-good={note.good || undefined}><summary>{note.text}</summary><p>{note.more}</p></details> : <p className="card-note" data-good={note.good || undefined}>{note.text}</p>)}</div>
       <div className="card-price"><span className="hint">{price[0]}</span><strong>{price[1]}</strong>{weight && <span className="hint">{t('transfers.ofCash', { share: weight })}</span>}</div>
       {action}
+      {row && <button type="button" className="card-open" aria-expanded={open} aria-label={t('transfers.openCard', { player: p.name })} onClick={() => setOpen(!open)} />}
     </li>
   );
 }

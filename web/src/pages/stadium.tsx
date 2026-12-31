@@ -66,6 +66,10 @@ function SectorList({ seats }: { seats: Home['sectors'] }) {
 
 type Offered = { costCents: string; yearCents: string; readyOn: string; closedSeats: number; closed: boolean; affordable: boolean };
 /** O que se diz de qualquer obra antes de contratar. */
+/** Acima disto, dizer o número de anos não ajuda a decidir. */
+const PAYS_WITHIN = 40;
+const paybackYears = (o: { costCents: string; yearCents: string }): number => Math.max(1, Math.round(Number(o.costCents) / Number(o.yearCents)));
+
 function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -74,6 +78,7 @@ function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) 
     <>
       <p>{until}</p>
       {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents) }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
+      {kind !== 'drainage' && BigInt(o.yearCents) > 0n && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t('stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
     </>
   );
 }

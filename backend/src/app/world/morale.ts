@@ -13,6 +13,8 @@ import { candidates, FORMATION_SLOTS, pickLineup, rating, type Candidate } from 
 export const MORALE = {
   /** Só os últimos jogos, dentro deste prazo em dias; cada um pesa esta fração do seguinte. */
   games: 6, days: 45, fade: .8,
+  /** Sem jogo, a fase e os minutos vão sendo esquecidos: inteiros até rest dias depois do último, nada depois de rest + gone. */
+  rest: 15, gone: 20,
   /**
    * Vantagem de jogar em casa e escala da diferença, em pontos de reputação: as que melhor explicam 8.396 jogos do mundo real com o motor de regras 8 (bench/mood-lab.ts). Se o motor
    * mudar o quanto o favorito vence, medir de novo: esperar demais dele o deixa sempre em baixa, mesmo ganhando; esperar de menos, sempre em alta.
@@ -23,7 +25,7 @@ export const MORALE = {
   /** Quanto vale vencer por um gol, por dois e por três ou mais; a derrota é o espelho. Perder por pouco abate menos. */
   margin: [.5, .86, .95, 1],
   weight: { friendly: .25, league: 1, knockout: 1.5 },
-  team: 1.75,
+  team: 1.1,
   /** Parte de cada um: quem merece jogar e não joga se frustra, e quem joga mais do que o esperado se anima. O que cada um espera está em modules/squad. */
   own: { games: 5, down: .4, up: .25 },
 } as const;
@@ -52,6 +54,8 @@ export function teamMorale(games: readonly PlayedGame[]): number {
   }
   return MORALE.team * sum / full;
 }
+/** Quanto ainda pesa o que se jogou, conforme os dias desde o último jogo. */
+export const freshness = (days: number): number => Math.max(0, Math.min(1, 1 - (days - MORALE.rest) / MORALE.gone));
 /** expected: parte dos minutos que ele espera. share: parte dos minutos jogada nos jogos em que podia jogar. */
 export function ownMorale(expected: number, share: number, games: number): number {
   if (games < MORALE.own.games) return 0;
@@ -101,8 +105,8 @@ export function placesOf(squad: readonly Candidate[]): Map<string, Place> {
 }
 /** squads: quem está à disposição de cada equipe no dia. Quem veio de outra equipe do clube fica com a moral do grupo. */
 export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly Candidate[]>, day: string): Promise<Morale> {
-  const { rows } = await db.query<{ team: string; match: string; diff: number; gap: number; home: boolean; edition: string | null; format: string | null; stage: string | null; regulation: Regulation | null }>(
-    `SELECT t.id team, g.match, g.diff, c.reputation - g.reputation gap, g.home, g.edition, g.format, g.stage, g.regulation
+  const { rows } = await db.query<{ team: string; since: number; match: string; diff: number; gap: number; home: boolean; edition: string | null; format: string | null; stage: string | null; regulation: Regulation | null }>(
+    `SELECT t.id team, ($2::date - g.world_day)::int since, g.match, g.diff, c.reputation - g.reputation gap, g.home, g.edition, g.format, g.stage, g.regulation
      FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id CROSS JOIN LATERAL (
        SELECT m.id "match", CASE f.home_team_id WHEN t.id THEN m.home_score - m.away_score ELSE m.away_score - m.home_score END diff, r.reputation, f.home_team_id = t.id home,
          f.edition_id edition, k.format, f.stage, b.body regulation, d.world_day
@@ -152,12 +156,12 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
     // Sem escolha de ninguém, entre os que mais jogam. Empate: o melhor.
     const chief = chosen ?? order.slice(0, 14).reduce<Candidate | undefined>((a, b) => (a && lead(a) >= lead(b) ? a : b), undefined);
     if (chief) chiefs.set(team, { playerId: chief.playerId, chosen: chief === chosen, leadership: lead(chief) });
-    const mood = teamMorale(games), held = chief && mood < 0 ? -mood * LIFE.captain * lead(chief) : 0;
+    const rest = freshness(rows.find((r) => r.team === team)?.since ?? 0), mood = teamMorale(games) * rest, held = chief && mood < 0 ? -mood * LIFE.captain * lead(chief) : 0;
     group.set(team, { team: mood, captain: held });
     const meeting = meetings.filter((m) => m.teamId === team).reduce((n, m) => n + meetingEffect(m.effect, m.days), 0);
     for (const c of order) {
       const at = `${team}:${c.playerId}`, p = played.get(at), promise = promises.get(at) ?? null, own = ownRole(places.get(c.playerId)!, year - people.get(at)!.born);
-      const expected = expectedShare(own, promise), minutes = p ? ownMorale(expected, p.share, p.games) : 0;
+      const expected = expectedShare(own, promise), minutes = p ? ownMorale(expected, p.share, p.games) * rest : 0;
       const role = promise ? roleEffect(promise.ownRole, promise.role, promise.days) : 0;
       const said = talks.filter((t) => t.teamId === team && t.playerId === c.playerId).reduce((n, t) => n + talkEffect(t.effect, t.days), 0);
       const armband = named && before?.playerId === c.playerId && named.playerId !== c.playerId ? armbandEffect(named.days) : 0;
