@@ -12,6 +12,8 @@ import { Button, Check, Confirm, Empty, Failure, Loaded, Notice, Panel, Select, 
 import { Deal } from './deal.tsx';
 import { PreContractDeals } from './pre-contracts.tsx';
 
+/** O menor elenco principal que o jogo permite: abaixo disto ninguém sai (SQUAD no servidor). */
+const SQUAD_MIN = 20;
 type Contracts = Routes['getClubContracts']['response'];
 type Contract = Contracts['contracts'][number];
 type Team = { id: string; category: string };
@@ -216,6 +218,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
           <PreContractDeals quiet clubId={clubId} />
           <LoansPanel key={lent} quiet clubId={clubId} onChange={query.reload} />
           <Failure error={listing.error} />
+          {d.contracts.some((c) => c.listed) && d.contracts.filter((c) => c.category === 'men_first' && !c.loanedFrom).length <= SQUAD_MIN && <Notice kind="info"><p>{t('contracts.atMinimum', { n: SQUAD_MIN })}</p></Notice>}
           <Panel title={t('contracts.title')}>
             <p className="hint">{t('contracts.tomorrow')}</p>
             <div className="filters">

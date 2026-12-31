@@ -1475,6 +1475,7 @@ export const en: Messages = {
   'pre.why.no_room': 'Your club had no squad place or wage room left.',
   'pre.why.smaller': 'Preferred to stay at a bigger club than yours.',
   'pre.why.stays': 'Preferred to stay.',
+  'contracts.atMinimum': 'The first team is at the minimum of {n} players: nobody can be sold until another arrives.',
   'contracts.renew': 'Renew',
   'contracts.renewOne': 'Renew {player}',
   'contracts.renewTitle': 'Renew {player}',

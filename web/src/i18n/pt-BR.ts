@@ -1474,6 +1474,7 @@ export const ptBR = {
   'pre.why.no_room': 'Não havia mais vaga ou folha no seu clube.',
   'pre.why.smaller': 'Preferiu ficar num clube maior que o seu.',
   'pre.why.stays': 'Preferiu ficar onde está.',
+  'contracts.atMinimum': 'O elenco principal está no mínimo de {n} atletas: ninguém pode ser vendido até chegar outro.',
   'contracts.renew': 'Renovar',
   'contracts.renewOne': 'Renovar com {player}',
   'contracts.renewTitle': 'Renovar com {player}',

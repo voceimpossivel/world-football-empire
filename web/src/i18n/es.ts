@@ -1475,6 +1475,7 @@ export const es: Messages = {
   'pre.why.no_room': 'Tu club ya no tenía cupo o masa salarial.',
   'pre.why.smaller': 'Prefirió seguir en un club más grande que el tuyo.',
   'pre.why.stays': 'Prefirió quedarse.',
+  'contracts.atMinimum': 'La plantilla principal está en el mínimo de {n} jugadores: nadie puede venderse hasta que llegue otro.',
   'contracts.renew': 'Renovar',
   'contracts.renewOne': 'Renovar a {player}',
   'contracts.renewTitle': 'Renovar a {player}',
