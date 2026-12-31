@@ -818,8 +818,12 @@ const roomPlayer = { id, name: z.string(), position: z.string() };
 export const DressingRoom = z.strictObject({
   clubId: id, currentDay: day, canLead: z.boolean(), canManage: z.boolean(), sidelineDays: z.int(), exitDays: z.int(),
   players: z.array(z.strictObject({
-    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined'])),
+    player: z.strictObject(roomPlayer), stage: z.enum(['calm', 'complains', 'wants_out']), causes: z.array(z.enum(['minutes', 'promise', 'offer', 'wage', 'ambition', 'exit', 'sidelined', 'raise'])),
     exitPromisedUntil: day.nullable(), sidelinedUntil: day.nullable(), canSideline: z.boolean(),
+  })),
+  outbursts: z.array(z.strictObject({ player: z.strictObject(roomPlayer), on: day, kind: z.enum(['slack', 'statement']) })),
+  raises: z.array(z.strictObject({
+    id, player: z.strictObject(roomPlayer), on: day, reason: z.enum(['valued', 'offer']), wageCentsMonth: cents, currentCentsMonth: cents, answerUntil: day.nullable(), accepted: z.boolean().nullable(),
   })),
   quarrels: z.array(z.strictObject({
     id, on: day, kind: z.enum(['teammates', 'coach']), answerUntil: day.nullable(), players: z.array(z.strictObject({ ...roomPlayer, fineCents: cents.nullable() })),
@@ -827,6 +831,7 @@ export const DressingRoom = z.strictObject({
   })),
 });
 /** Com fine, blamedId e fineCents são obrigatórios. */
+export const NewRaiseAnswer = z.strictObject({ accept: z.boolean(), wageCentsMonth: cents });
 export const NewRuling = z.strictObject({ kind: z.enum(['mediate', 'fine']), blamedId: id.optional(), fineCents: cents.optional() });
 export const NewSideline = z.strictObject({ sidelined: z.boolean() });
 export const ClubLoans = z.strictObject({
@@ -902,6 +907,7 @@ export const routes = {
   promiseExit: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/exit-promise', 200, ClubPlayerParams, null, DressingRoom),
   setSidelined: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/sidelined', 200, ClubPlayerParams, NewSideline, DressingRoom),
   answerQuarrel: route('PUT', '/v1/clubs/{clubId}/quarrels/{quarrelId}', 200, z.strictObject({ clubId: id, quarrelId: id }), NewRuling, DressingRoom),
+  answerRaise: route('PUT', '/v1/clubs/{clubId}/raises/{raiseId}', 200, z.strictObject({ clubId: id, raiseId: id }), NewRaiseAnswer, DressingRoom),
   getClubLoans: route('GET', '/v1/clubs/{clubId}/loans', 200, ClubParams, null, ClubLoans),
   getLoanOptions: route('GET', '/v1/clubs/{clubId}/players/{playerId}/loan-options', 200, ClubPlayerParams, null, LoanOptions),
   lendPlayer: route('POST', '/v1/clubs/{clubId}/players/{playerId}/loan', 200, ClubPlayerParams, NewLoan, LoanResult),

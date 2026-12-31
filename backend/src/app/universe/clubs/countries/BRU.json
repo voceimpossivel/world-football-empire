@@ -19,7 +19,7 @@
     {"id": "bru-ms-ppdb", "name": "MS PPDB", "short": "MSP", "region": null, "city": "Brunei", "founded": 1985, "stadium": null, "capacity": null, "colours": null, "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q118903929"},
     {"id": "bru-panchor-murai", "name": "Panchor Murai", "short": "PAN", "region": null, "city": null, "founded": 2009, "stadium": null, "capacity": null, "colours": ["#00CED1", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q96398315"},
     {"id": "bru-rimba-star", "name": "Rimba Star", "short": "RIM", "region": null, "city": null, "founded": 2008, "stadium": null, "capacity": null, "colours": ["#FFDB00", "#000000"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q118903272"},
-    {"id": "bru-wijaya", "name": "Wijaya", "short": "WIJ", "region": null, "city": "Brunei", "founded": 1989, "stadium": null, "capacity": null, "colours": ["#F55C1B", "#000108"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q9208526"},
+    {"id": "bru-wijaya", "name": "Wijaya", "short": "WIJ", "region": null, "city": "Brunei", "founded": 1989, "stadium": "Hassanal Bolkiah National Stadium", "capacity": 30000, "colours": ["#F55C1B", "#000108"], "tier": 1, "ranking": null, "reputation": 22, "wikidata": "Q9208526"},
     {"id": "bru-dpmm-ii", "name": "DPMM II", "short": "DPM", "region": null, "city": null, "founded": 2002, "stadium": "Jerudong Park Mini Stadium", "capacity": 500, "colours": ["#FF0000", "#000000"], "tier": 1, "ranking": null, "reputation": 15, "wikidata": "Q141439588", "reserve": true}
   ]
 }

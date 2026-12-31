@@ -2,14 +2,14 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { clubContracts } from '../src/app/contracts.ts';
-import { answerQuarrel, dressingRoom, letGo, setSidelined } from '../src/app/dressing-room.ts';
+import { answerQuarrel, answerRaise, dressingRoom, letGo, setSidelined } from '../src/app/dressing-room.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { suggestedLineup } from '../src/app/management.ts';
 import { squadLife } from '../src/app/squad-life.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { unrestDay } from '../src/app/world/unrest.ts';
 import { balance } from '../src/modules/finance/contract.ts';
-import { grow, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage } from '../src/modules/squad/contract.ts';
+import { grow, OUTBURST, outburstEffect, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage } from '../src/modules/squad/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
@@ -140,5 +140,34 @@ test('o vestiário se repete igual com a mesma semente, e má fase longa acaba e
   };
   const [one, two] = [await run(), await run()];
   assert.deepEqual(one, two);
-  assert.ok(one.some((r) => r.stage === 'complains') && one.every((r) => r.causes.includes('wage') || r.causes.includes('ambition') || r.heat < 40), JSON.stringify(one.slice(0, 5)));
+  assert.ok(one.some((r) => r.stage === 'complains') && one.every((r) => r.causes.includes('wage') || r.causes.includes('ambition') || r.causes.includes('raise') || r.heat < 40), JSON.stringify(one.slice(0, 5)));
+});
+
+test('quem quer sair força a saída: o treino mal feito é dele, a declaração pesa no grupo, e afastar quase a apaga', () => {
+  const said = [{ playerId: 'a', kind: 'statement' as const, days: 0 }], none = new Set<string>();
+  assert.equal(outburstEffect(said, 'b', none), OUTBURST.group);
+  assert.ok(outburstEffect(said, 'b', new Set(['a'])) > OUTBURST.group);
+  assert.equal(outburstEffect([...said, ...said, ...said], 'b', none), OUTBURST.groupMost);
+  assert.equal(outburstEffect([{ playerId: 'a', kind: 'slack', days: 0 }], 'a', none), OUTBURST.slack);
+  assert.equal(outburstEffect([{ playerId: 'a', kind: 'slack', days: 0 }], 'b', none), 0);
+  assert.equal(outburstEffect([{ playerId: 'a', kind: 'slack', days: OUTBURST.slackFades }], 'a', none), 0);
+});
+
+test('empresário pede aumento: aceitar troca o salário a partir de amanhã, uma resposta só, e o valor é o que a pessoa leu', async (t) => {
+  const { db, u, club, who } = await setup(t);
+  const p = (await db.query<{ id: string; w: string }>(`SELECT c.player_id id, c.wage_cents_month::text w FROM contracts.contract c JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> '2027-03-01'::date
+    JOIN clubs.team t ON t.id = s.team_id AND t.category = 'men_first' WHERE c.club_id = $1 AND c.period @> (SELECT current_day FROM world.universe WHERE id = $2) ORDER BY c.wage_cents_month LIMIT 2`, [club, u])).rows;
+  const ask = async (id: string, wage: number) => (await db.query<{ id: string }>(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month)
+    SELECT id, $2, $3, current_day, 'valued', $4 FROM world.universe WHERE id = $1 RETURNING id`, [u, club, id, wage])).rows[0]!.id;
+  const [a, b] = p, wage = Number(a!.w) + 1000, one = await ask(a!.id, wage), two = await ask(b!.id, Number(b!.w) + 1000);
+  const before = await dressingRoom(db, who, club);
+  assert.equal(before.raises.length, 2);
+  await assert.rejects(answerRaise(db, who, club, one, { accept: true, wageCentsMonth: String(wage + 1) }), code('version_conflict'));
+  const after = await answerRaise(db, who, club, one, { accept: true, wageCentsMonth: String(wage) });
+  assert.equal(after.raises.find((r) => r.id === one)!.accepted, true);
+  assert.equal((await db.query(`SELECT wage_cents_month::text w FROM contracts.contract WHERE club_id = $1 AND player_id = $2 AND period @> (SELECT current_day + 1 FROM world.universe WHERE id = $3)`, [club, a!.id, u])).rows[0].w, String(wage));
+  await answerRaise(db, who, club, one, { accept: true, wageCentsMonth: String(wage) });
+  await assert.rejects(answerRaise(db, who, club, one, { accept: false, wageCentsMonth: String(wage) }), code('version_conflict'));
+  assert.equal((await answerRaise(db, who, club, two, { accept: false, wageCentsMonth: String(Number(b!.w) + 1000) })).raises.find((r) => r.id === two)!.accepted, false);
+  await checkIntegrity(db);
 });
