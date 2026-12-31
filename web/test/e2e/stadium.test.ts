@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { audit, visible, world } from './stack.ts';
 
 const SHOTS = process.env['WFE_SHOTS'];
@@ -122,6 +123,23 @@ test('estádio: todos veem dono, formato e vizinhos; o dono do clube aceita show
   await coach.getByRole('dialog').getByRole('button', { name: 'Start the works' }).click();
   await visible(coach, 'Under way: 500 more seats');
   assert.equal(Number(await s.one('SELECT stadium_capacity::text v FROM clubs.club WHERE id = $1', [inter])), seats - 250);
+  // Depois da partida em casa, o borderô aparece na tela do jogo para quem cuida do clube.
+  const { rows: [home] } = await s.db.query<{ id: string; day: string }>(
+    `SELECT f.id::text, f.world_day::text "day" FROM calendar.fixture f JOIN clubs.team h ON h.id = f.home_team_id AND h.category = 'men_first'
+     WHERE h.club_id = $1 AND f.world_day >= (SELECT current_day FROM world.universe WHERE id = h.universe_id) ORDER BY f.world_day, f.id LIMIT 1`, [inter]);
+  await s.db.query(`INSERT INTO infrastructure.ticket_price (universe_id, club_id, kind, percent) SELECT h.universe_id, h.club_id, k, 150 FROM infrastructure.home h, unnest(ARRAY['regional','league','cup','continental','decisive']) k WHERE h.club_id = $1
+    ON CONFLICT (club_id, kind) DO UPDATE SET percent = 150`, [inter]);
+  for (let day = ''; day <= home!.day;) day = (await advanceDay(s.db, s.u.universeId)).day;
+  await coach.goto(`${s.origin}/preferences`);
+  await coach.locator('main select').first().selectOption('pt-BR');
+  await coach.waitForFunction(() => document.documentElement.lang === 'pt-BR');
+  await coach.setViewportSize({ width: 390, height: 844 });
+  await coach.goto(`${s.origin}/match/${await s.one('SELECT id::text v FROM matches.match WHERE fixture_id = $1', [home!.id])}`);
+  const gate = coach.locator('.panel', { has: coach.getByRole('heading', { name: 'Borderô' }) });
+  await gate.getByText(/pagantes em .* lugares/).waitFor();
+  assert.match(await gate.innerText(), /Ingresso a 150[\s\S]*Ao preço de costume/);
+  if (SHOTS) await gate.screenshot({ path: `${SHOTS}/bordero-celular.png` });
+  looks.push(...await audit(coach, 'borderô'));
   assert.deepEqual(looks, []);
   assert.deepEqual([s.problems.filter((p) => !p.includes('409')), s.logged], [[], []]);
 });
