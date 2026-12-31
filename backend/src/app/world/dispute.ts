@@ -32,7 +32,7 @@ export async function lastYearOf(tx: Tx, u: { day: string; seed: string }, club:
     if (p.until !== next) continue;
     const m = morale.mood(team, p.id);
     out.set(p.id, lastYear({
-      seasonAge: p.seasonAge, level: p.level, reputation: club.reputation, rank: i + 1, share: m && m.games >= 5 ? m.share : null,
+      seasonAge: p.seasonAge, level: p.level, reputation: club.reputation, rank: i + 1, share: m && m.games >= 4 ? m.share : null,
       wageRatio: p.wage / Math.max(1, usualWage(squad, p.category, p.level, p.seasonAge)), morale: morale.of(team, p.id), behind,
       calm: patience(u.seed, Number(u.day.slice(0, 4)), p.key),
     }, u.day.slice(5) >= LAST_YEAR.from));
