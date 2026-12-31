@@ -27,6 +27,11 @@ test('quem recebe: papel pelo elenco, salário pelo que costuma pagar', () => {
   assert.ok(typeof spare !== 'string' && spare.role === 'rotation');
   assert.equal(ask(40), 'host_no_place');
   assert.equal(ask(55, club('h'), 'GK'), 'host_no_place', 'goleiro só vai para ser titular');
+  // Para o clube de uma pessoa o mais fraco também vai, e a proposta diz a verdade: é para o banco.
+  for (const [level, position] of [[40, 'CB'], [55, 'GK']] as const) {
+    const v = judge(365, owner, { ...p, level, position }, fit(99, level, position), club('h', { control: 'human' }), squad, eleven, true);
+    assert.ok(typeof v !== 'string' && v.role === 'bench');
+  }
   assert.equal(ask(70, club('h', { control: 'human' })), 'host_not_available');
   assert.equal(ask(70, club('h', { country: '2' })), 'host_abroad');
   assert.equal(ask(70, club('h', { recovering: true })), 'host_debt');
