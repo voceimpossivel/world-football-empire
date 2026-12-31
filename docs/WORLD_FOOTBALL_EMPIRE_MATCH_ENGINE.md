@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.15.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.16.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -211,6 +211,20 @@ Os gols ficaram um pouco abaixo da meta de 2,5.
 | Saldo por ponto de força | 0,080 e 0,090 | 0,099 e 0,108 |
 
 O acerto real fica perto de 80% (sem fonte conferida): ainda falta. As finalizações subiram acima das 25.
+
+**Menos goleadas (regras 14).** As regras 13 dobraram as goleadas. A diferença de atributos entre os times passou a contar um pouco menos (kGap de 0,66 para 0,60). Em quatro temporadas da Série A: goleadas de 2,7% para 1,8%, gols de 2,56 para 2,50. A Premier League fica em 2,1%, no limite de 2%.
+
+| Medida | Regras 12 | Regras 13 | Regras 14 |
+|---|---|---|---|
+| Acerto de passe (times iguais) | 72% | 73% | 73% (mesmo erro de passe) |
+| Gols, Série A guardada | 2,25 e 2,44 | 2,58 e 2,55 | 2,38 e 2,62 |
+| Goleadas (5 ou mais), Série A | 1,1% e 1,6% | 3,2% e 3,2% | 1,8% e 2,1% |
+| Gols, Série B | 2,35 e 2,63 | 2,35 e 2,24 | 2,34 e 2,44 |
+| Gols, Série D | 2,44 e 2,27 | 2,31 e 2,38 | 2,52 e 2,50 |
+| Favorito vence (três séries) | 44,5% e 44,2% | 48,7% e 45,5% | 48,2% e 46,2% |
+| Gols, Premier League (380 jogos) | 2,35 | 2,45 | 2,46 |
+| Goleadas, Premier League | 1,3% | 3,2% | 2,1% |
+| Zebra com 6 ou mais de força a menos, Premier League | 14% | 16% | 19% |
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 
