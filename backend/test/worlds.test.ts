@@ -239,7 +239,7 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   const tick = async () => { const p = new Pacer(db); await p.poll(); await p.stop(); };
   const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
   const age = (hours: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(hours => $1)', [hours]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(hours => $1)', [hours]));
-  assert.deepEqual([(await mine()).waitHours, (await mine()).movesAt], [24, null], 'ninguém pronto, ninguém esperando');
+  assert.deepEqual([(await mine()).waitMinutes, (await mine()).movesAt], [1440, null], 'ninguém pronto, ninguém esperando');
   const first = await today(db, u);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   const left = (Date.parse((await mine()).movesAt) - Date.now()) / 3_600_000;
@@ -284,12 +284,13 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   assert.notEqual((await mine()).goingTo, null);
   await as('ana', 'PUT', `${world}/ready`, { to: null });
   assert.equal((await mine()).goingTo, null);
-  // Sem prazo, espera sempre; só o anfitrião escolhe.
-  assert.equal((await as('ana', 'PATCH', world, { waitHours: 1 })).status, 403);
-  assert.equal((await as('coach0', 'PATCH', world, { waitHours: null })).body['movesAt'], null);
-  await age(1000); await tick();
+  // Sempre há um limite, que só o anfitrião escolhe.
+  assert.equal((await as('ana', 'PATCH', world, { waitMinutes: 60 })).status, 403);
+  assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: null })).status, 400);
+  assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: 4320 })).body['waitMinutes'], 4320);
+  await age(30); await tick();
   assert.equal((await mine()).goingTo, null);
-  assert.equal((await as('coach0', 'PATCH', world, { waitHours: 1 })).body['waitHours'], 1);
+  assert.equal((await as('coach0', 'PATCH', world, { waitMinutes: 60 })).body['waitMinutes'], 60);
   assert.notEqual((await mine()).goingTo, null, 'prazo menor que a espera já feita vale na hora');
 });
 

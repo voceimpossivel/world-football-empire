@@ -80,17 +80,10 @@
       "summaryMatches": {
         "type": "boolean"
       },
-      "waitHours": {
-        "anyOf": [
-          {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          {
-            "type": "null"
-          }
-        ]
+      "waitMinutes": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
       },
       "movesAt": {
         "anyOf": [
@@ -738,7 +731,7 @@
       "paused",
       "goingTo",
       "summaryMatches",
-      "waitHours",
+      "waitMinutes",
       "movesAt",
       "members",
       "liveMatchId",

@@ -158,6 +158,9 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
   // A data do mundo é de 2027 e o prazo é no relógio de verdade: dito como quanto falta, um não se confunde com o outro.
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
+  // Entre amigos, quantos já disseram que o dia pode andar; com todos, ele anda na hora.
+  const waited = owners.filter((m) => !m.absent);
+  const count = w.mode === 'shared' && waited.length > 1 ? t('worlds.readyCount', { r: waited.filter((m) => m.readyUntil).length, n: waited.length }) : null;
   const skip = skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />;
   if (short) {
     const status = going ? t('worlds.short.going') : !mine ? '' : me.absent ? t('worlds.isAway') : me.readyUntil ? t('worlds.short.waiting') : early.length ? t('worlds.short.yourTurn')
@@ -170,7 +173,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
       : <Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.short.toMatch' : 'worlds.ahead')}</Button>;
     return (
       <section className={`world-bar compact${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
-        <button type="button" className="world-line" aria-expanded="false" onClick={() => setOpenAt(path)}><strong>{i18n.day(w.currentDay)}</strong><span>{status || w.name} ▾</span></button>
+        <button type="button" className="world-line" aria-expanded="false" onClick={() => setOpenAt(path)}><strong>{i18n.day(w.currentDay)}</strong><span>{[count?.replace(/\.$/, ''), status || w.name].filter(Boolean).join(' · ')} ▾</span></button>
         {main}
         {skip}
         <Failure error={error} />
@@ -180,7 +183,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><span className="world-kind">{t(w.mode === 'solo' ? 'time.solo' : 'time.friends')}</span><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
-      <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
+      <p className="world-say" role="status">{count && <><strong>{count}</strong> </>}{text}{until && ` ${until}`}</p>
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
       {mine && <div className="actions">
         {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}

@@ -28,7 +28,7 @@ function SizeSelect({ value, onChange, min = 2 }: { value: string; onChange: (v:
 }
 
 /** Horas de espera por quem não responde; vazio, sempre. */
-const WAITS = ['1', '6', '24', '72', ''] as const;
+const WAITS = [10, 30, 60, 180, 720, 1440, 4320] as const;
 
 const autoHandle = (h: string): boolean => /^treinador-/i.test(h);
 
@@ -122,8 +122,8 @@ function Settings({ w, reload }: { w: World; reload: () => Promise<void> }) {
     <div className="stack">
       <PaceSelect solo={w.mode === 'solo'} value={w.dayMinutes === null ? '' : String(w.dayMinutes)} onChange={(v) => change({ dayMinutes: v === '' ? null : Number(v) })} />
       {w.mode === 'shared' && <SizeSelect value={String(w.maxMembers)} min={w.members.length} onChange={(v) => change({ maxMembers: Number(v) })} />}
-      {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={w.waitHours === null ? '' : String(w.waitHours)} onChange={(v) => change({ waitHours: v === '' ? null : Number(v) })}
-        options={[...new Set<string>([...WAITS, w.waitHours === null ? '' : String(w.waitHours)])].map((h) => [h, h === '' ? t('worlds.waitAlways') : h === '1' ? t('worlds.waitHour') : t('worlds.waitHours', { n: h })] as const)} />}
+      {w.mode === 'shared' && w.dayMinutes === null && <Select label={t('worlds.wait')} hint={t('worlds.waitHint')} value={String(w.waitMinutes)} onChange={(v) => change({ waitMinutes: Number(v) })}
+        options={[...new Set<number>([...WAITS, w.waitMinutes])].sort((a, b) => a - b).map((m) => [String(m), m === 60 ? t('worlds.waitHour') : m % 60 ? t('worlds.waitMins', { n: m }) : t('worlds.waitHours', { n: m / 60 })] as const)} />}
       {w.dayMinutes !== null && <div className="actions"><Button busy={busy} onClick={() => change({ paused: !w.paused })}>{t(w.paused ? 'worlds.resume' : 'worlds.pause')}</Button></div>}
       <Check label={t('worlds.summary')} hint={t('worlds.summaryHint')} checked={w.summaryMatches} onChange={(v) => change({ summaryMatches: v })} />
       <Failure error={error} />

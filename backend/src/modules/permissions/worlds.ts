@@ -5,10 +5,10 @@ import { goUntil, stopPace } from '../world/contract.ts';
 
 /** Mundos de pessoas. solo: só quem criou. shared: quem criou e quem entrou com o código. */
 export type WorldMode = 'solo' | 'shared';
-export interface PrivateWorld { universeId: string; mode: WorldMode; hostUserId: string; maxMembers: number; inviteCode: string | null; inviteExpiresAt: Date | null; /** O código ainda vale. */ inviteOpen: boolean; /** Horas que se espera por quem não responde; nulo, sempre. */ waitHours: number | null; /** Quando o mundo segue sem quem falta. */ movesAt: Date | null }
+export interface PrivateWorld { universeId: string; mode: WorldMode; hostUserId: string; maxMembers: number; inviteCode: string | null; inviteExpiresAt: Date | null; /** O código ainda vale. */ inviteOpen: boolean; /** Minutos que se espera por quem não responde. */ waitMinutes: number; /** Quando o mundo segue sem quem falta. */ movesAt: Date | null }
 export interface WorldMember { userId: string; joinedAt: Date; readyUntil: string | null; /** Deixou o prazo vencer: não é esperado até responder. */ absent: boolean; /** O dia do mundo em que ele seguiu sem a pessoa. */ awayFrom: string | null; /** Com hora marcada: o último dia visto antes de um sumiço que ainda não foi lido. */ missedFrom: string | null }
 
-const COLUMNS = `universe_id "universeId", mode, host_user_id "hostUserId", max_members "maxMembers", invite_code "inviteCode", invite_expires_at "inviteExpiresAt", coalesce(invite_expires_at > now(), false) "inviteOpen", wait_hours "waitHours", moves_at "movesAt"`;
+const COLUMNS = `universe_id "universeId", mode, host_user_id "hostUserId", max_members "maxMembers", invite_code "inviteCode", invite_expires_at "inviteExpiresAt", coalesce(invite_expires_at > now(), false) "inviteOpen", wait_minutes "waitMinutes", moves_at "movesAt"`;
 /** Sem 0, 1, I, L, O e U: ninguém troca um pelo outro ao ditar. */
 const LETTERS = '23456789ABCDEFGHJKMNPQRSTVWXYZ', INVITE_DAYS = 7;
 export const cleanCode = (typed: string): string => typed.toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -80,9 +80,8 @@ export async function setMaxMembers(tx: Tx, w: PrivateWorld, max: number): Promi
   await tx.query('UPDATE permissions.private_world SET max_members = $2 WHERE universe_id = $1', [w.universeId, max]);
 }
 
-export async function setWait(tx: Tx, universeId: string, hours: number | null): Promise<void> {
-  await tx.query('UPDATE permissions.private_world SET wait_hours = $2 WHERE universe_id = $1', [universeId, hours]);
-  if (hours === null) await tx.query('UPDATE permissions.world_member SET absent = false, missed_from = coalesce(missed_from, away_from), away_from = NULL WHERE universe_id = $1 AND absent', [universeId]); // esperar sempre é esperar por todos
+export async function setWait(tx: Tx, universeId: string, minutes: number): Promise<void> {
+  await tx.query('UPDATE permissions.private_world SET wait_minutes = $2 WHERE universe_id = $1', [universeId, minutes]);
 }
 /** Mundos cujo prazo de espera acabou e que ainda não seguiram. */
 export async function overdueWorlds(db: Db): Promise<string[]> {
@@ -135,8 +134,8 @@ export async function moveOn(tx: Tx, universeId: string): Promise<void> {
      ), t AS (
        SELECT min(ready_until) FILTER (WHERE ready)::text until, coalesce(bool_and(ready), false) everyone, greatest(min(answered_at) FILTER (WHERE ready), max(answered_at) FILTER (WHERE NOT ready)) since FROM owner
      )
-     SELECT until, everyone, CASE WHEN until IS NOT NULL AND NOT everyone THEN since + make_interval(hours => w.wait_hours) END at,
-       everyone OR coalesce(until IS NOT NULL AND since + make_interval(hours => w.wait_hours) <= clock_timestamp(), false) go
+     SELECT until, everyone, CASE WHEN until IS NOT NULL AND NOT everyone THEN since + make_interval(mins => w.wait_minutes) END at,
+       everyone OR coalesce(until IS NOT NULL AND since + make_interval(mins => w.wait_minutes) <= clock_timestamp(), false) go
      FROM t LEFT JOIN permissions.private_world w ON w.universe_id = $1`, [universeId]);
   const r = rows[0]!;
   const byHand = (await tx.query('SELECT 1 FROM world.pace WHERE universe_id = $1 AND by_hand', [universeId])).rowCount === 1;
