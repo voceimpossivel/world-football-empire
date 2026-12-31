@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
+import { levelOf } from '../app/academy.ts';
 import { useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
@@ -20,6 +21,7 @@ function sortValue(p: SquadPlayer, by: string): string | number | bigint | null 
   switch (by) {
     case 'name': return p.name;
     case 'position': return POSITIONS.indexOf(p.position);
+    case 'level': return levelOf(p);
     case 'condition': return p.condition;
     case 'morale': return p.morale;
     case 'age': return p.birthDate;
@@ -31,9 +33,11 @@ function sortValue(p: SquadPlayer, by: string): string | number | bigint | null 
 export function sorted(players: readonly SquadPlayer[], { by, down }: { by: string; down: boolean }, locale: string): SquadPlayer[] {
   // Mais velho nasceu antes: a idade ordena pelo nascimento, ao contrário.
   const way = (down ? -1 : 1) * (by === 'age' ? -1 : 1);
+  // Dentro da posição, o melhor vem primeiro, para qualquer lado que a posição esteja ordenada.
+  const best = (p: SquadPlayer, q: SquadPlayer) => (by === 'position' ? (levelOf(q) ?? 0) - (levelOf(p) ?? 0) : 0);
   return players.map((p) => [p, sortValue(p, by)] as const).sort(([p, a], [q, b]) => {
     if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
-    return way * (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, locale) : a < b ? -1 : a > b ? 1 : 0) || p.name.localeCompare(q.name, locale);
+    return way * (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, locale) : a < b ? -1 : a > b ? 1 : 0) || best(p, q) || p.name.localeCompare(q.name, locale);
   }).map(([p]) => p);
 }
 
@@ -71,6 +75,8 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   const { i18n } = useUi();
   const { t } = i18n;
   const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubLook(), away = useCallUps(clubId);
+  // Jogos e gols vêm das estatísticas; sem elas a coluna fica com traço e o resto da tela segue.
+  const played = new Map(useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH).data?.players.map((p) => [p.playerId, p]));
   const [view, setView] = useState<View>('attributes');
   const [search, setSearch] = useState('');
   const [position, setPosition] = useState('');
@@ -91,22 +97,25 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
             <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
             <Select label={t('squad.view')} value={view} options={[['attributes', t('squad.view.attributes')], ['contracts', t('squad.view.contracts')], ['stats', t('squad.view.stats')]]} onChange={setView} />
             {view !== 'stats' && <div className="narrow"><Select label={t('squad.sort')} value={sort.by} onChange={(by) => setSort({ by, down: !['name', 'position', 'ends'].includes(by) })}
-              options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>}
+              options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['level', t('squad.level')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>}
           </Filters>
           <CalledUp list={away.filter((c) => players.some((p) => p.id === c.playerId))} />
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
           {view === 'stats' ? <TeamStats teamId={teamId} shown={new Set(list.map((p) => p.id))} /> : <TableWrap><table className="squad stacked" role="table">
             <thead role="rowgroup"><tr role="row">
-              {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}
+              {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('level', t('squad.level'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}<th scope="col" className="num">{t('stats.matches')}</th><th scope="col" className="num">{t('stats.goals')}</th>
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
             </tr></thead>
             <tbody role="rowgroup">{list.map((p) => (
               <tr key={p.id} role="row" data-open={open.has(p.id)}>
                 <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t(p.injury.expectedTo < currentDay ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
                 <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
-                <td role="cell" className="num" data-label={t('squad.age')}>{p.age}</td>
-                <td role="cell" className="num fresh" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
-                <td role="cell" data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}
+                <td role="cell" className={view === 'attributes' ? 'num extra' : 'num'} data-label={t('squad.age')}>{p.age}</td>
+                <td role="cell" className="num key level" data-label={t('squad.level')}>{p.attributes ? Math.round(levelOf(p)!) : '–'}</td>
+                <td role="cell" className="num fresh key" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
+                <td role="cell" className={view === 'attributes' ? 'extra' : undefined} data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}</td>
+                <td role="cell" className="num key" data-label={t('stats.matches')}>{played.get(p.id)?.matches ?? '–'}</td>
+                <td role="cell" className="num key" data-label={t('stats.goals')}>{played.get(p.id)?.goals ?? '–'}
                   {view === 'attributes' && <button type="button" className="more-row" aria-expanded={open.has(p.id)} aria-label={t('squad.attributesOf', { name: p.name })} onClick={() => toggle(p.id)} />}</td>
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-sorted={sort.by === a || undefined} data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
