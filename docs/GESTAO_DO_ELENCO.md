@@ -62,6 +62,8 @@ As diferenças de lesões, gols e mando cabem no acaso desta amostra.
 
 As referências vieram dos resumos da busca, não dos textos completos. Dia e jogo não são a mesma medida na última linha.
 
+**Emprestado para rodízio.** Parado há três jogos (menos de 45 minutos somados), entra de titular no lugar do mais fraco da posição dele, um por jogo, fora das copas e só quando ninguém salvou a escalação. Medido em 31/12/2026 com o motor real (`10` clubes, semente 7, de janeiro a agosto, sete emprestados de rodízio): média de cerca de 200 para 370 minutos, nenhum zerado (antes um); quem vai como titular segue perto de 900. Uma semente só.
+
 ## Banco
 
 Migrações 0090 a 0099 são desta frente.
