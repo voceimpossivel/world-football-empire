@@ -18,6 +18,7 @@ import { measureMarkets } from './finance.ts';
 import { createNationalTeams } from './nationals.ts';
 import { openNations } from './nations.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
+import { addFreeAgents } from '../universe/free-agents.ts';
 
 /** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. Com placares, cada grupo tem a tabela dele, lado a lado com as outras. */
 function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway']>, seed: bigint, legs = 2, groups = 1): Opening {
@@ -42,6 +43,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
   return inTx(db, async (tx) => {
     const u = await writeUniverse(tx, plan, as);
     await openClock(tx, u.universeId);
+    if (world === 'real') await addFreeAgents(tx, u.universeId);
     await appointCoaches(tx, u.universeId, plan.seed, plan.names, new Map(plan.clubs.flatMap((c) => (c.coach ? [[c.name, c.coach]] : []))), plan.abroad);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     if (plan.recopa) {

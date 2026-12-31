@@ -342,6 +342,7 @@ export const en: Messages = {
   'training.intensity': 'Intensity',
   'training.intensityHint': 'Harder training develops more and leaves players more tired for matches.',
   'training.saved': 'Next week’s training saved.',
+  'training.all': 'Show all {n} players',
   'training.condition': 'Physical condition',
   'training.conditionHint': 'From most to least tired.',
   'training.noCondition': 'Not measured',
@@ -2112,6 +2113,7 @@ export const en: Messages = {
   'contracts.lendOne': 'Loan out {player}',
   // ----- comissão técnica -----
   'crew.title': 'Backroom staff',
+  'crew.candidates': 'Candidates ({n})',
   'crew.hint': 'Applies to the whole club. They are invented people, hired by the month. Candidates change on the 1st.',
   'crew.readOnly': 'Whoever manages the club\'s roles hires the staff.',
   'crew.job.fitness_coach': 'Fitness coach',
