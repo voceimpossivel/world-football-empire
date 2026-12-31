@@ -12,7 +12,8 @@ type Mode = 'signIn' | 'create' | 'reset' | 'newPassword';
 export function Login({ provider, arrival, onDone }: { provider: LoginProvider; arrival: EmailReturn | null; onDone: () => void }) {
   const { i18n: { t, locale }, setLocale } = useUi();
   const session = useSession();
-  const [mode, setMode] = useState<Mode>(arrival?.kind === 'reset' ? 'newPassword' : 'signIn');
+  // Quem chega por um convite quase sempre ainda não tem conta.
+  const [mode, setMode] = useState<Mode>(arrival?.kind === 'reset' ? 'newPassword' : !arrival && !session.notice && inviteIn(location.pathname) ? 'create' : 'signIn');
   const [resetToken] = useState(arrival?.kind === 'reset' ? arrival.token : '');
   const [info, setInfo] = useState(arrival?.kind === 'confirmed' ? t('login.confirmed') : '');
   const [warn, setWarn] = useState(arrival?.kind === 'expired' ? t('login.linkExpired') : session.notice ? t(`login.${session.notice}`) : '');
@@ -40,7 +41,8 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
       if (mode === 'create') {
         const token = await provider.signUp(email, password);
         if (token) return enter(token);
-        go('signIn'); setInfo(t('login.checkEmail', { email }));
+        // A senha fica: depois de abrir o link do e-mail, é só tocar em Entrar.
+        go('signIn'); setPassword(password); setInfo(t('login.checkEmail', { email }));
       } else if (mode === 'reset') {
         await provider.requestReset(email);
         go('signIn'); setInfo(t('login.resetSent', { email }));
