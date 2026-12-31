@@ -141,6 +141,7 @@ function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals 
 }
 
 const OUTCOMES = ['promoted', 'not_renewed', 'released'] as const;
+const TOP = 5;
 /** O que a virada do ano fará com a base se ninguém decidir antes. É conta do servidor. */
 function YearEnd({ clubId, deals, known }: { clubId: string; deals?: Deals | undefined; /** Nível e estimativa de cada garoto, para saber quem vale a pena. */ known: readonly Prospect[] }) {
   const { i18n } = useUi();
@@ -155,15 +156,19 @@ function YearEnd({ clubId, deals, known }: { clubId: string; deals?: Deals | und
     <Panel title={t('academy.yearEnd')}>
       <Loaded query={query}>{(d) => {
         const base = d.players.filter((p) => YOUTH.includes(p.category) && p.outcome !== 'renewed');
+        // Quanto a folha passa a pagar para segurar os melhores de quem sairia, pelo pedido de hoje.
+        const top = base.filter((p) => p.outcome === 'not_renewed' && contract(p.player.id)?.renewal).sort((a, b) => worth(b.player.id) - worth(a.player.id)).slice(0, TOP);
+        const total = top.reduce((sum, p) => sum + BigInt(contract(p.player.id)!.renewal!.wageCentsMonth), 0n);
         return (
           <>
             <p className="hint">{t('academy.yearEndHint', { day: i18n.day(d.turnsOn) })}</p>
+            {top.length > 1 && <p><strong>{t('academy.renewTop', { n: top.length, value: i18n.money(String(total)) })}</strong></p>}
             {!base.length ? <p role="status">{t('academy.yearEndNone')}</p> : <div className="fates">{OUTCOMES.map((o) => {
               const who = base.filter((p) => p.outcome === o).sort((a, b) => worth(b.player.id) - worth(a.player.id));
               return who.length > 0 && (
                 <details key={o} open={o === 'not_renewed' && !!deals}><summary><strong>{who.length}</strong> {t(`academy.fate.${o}`)}</summary>
                   <ul>{who.map((p) => <li key={p.player.id}><Link to={href.player(p.player.id)}>{p.player.name}</Link><span className="hint">{i18n.code('position.short', p.player.position)}, {t('transfers.years', { n: p.player.age })}. {p.reason === 'no_human_decision' && o === 'not_renewed' ? '' : i18n.code('preview.reason', p.reason)}{p.toCategory && p.toCategory !== p.category && `: ${i18n.code('academy.step', p.toCategory)}`}</span>{o === 'not_renewed' && (() => { const x = prospect(p.player.id), e = x?.notes?.estimate, c = contract(p.player.id); return (
-                      <span className="fate-worth">{x && x.level !== null && <strong>{t('academy.levelNow', { n: Math.round(x.level) })}</strong>}{e && <span>{t('academy.canReach', { low: e.low, high: e.high })}</span>}{c && <span className="hint">{t('academy.earns', { value: i18n.money(c.wageCentsMonth) })}</span>}</span>
+                      <span className="fate-worth">{x && x.level !== null && <strong>{t('academy.levelNow', { n: Math.round(x.level) })}</strong>}{e && <span>{t('academy.canReach', { low: e.low, high: e.high })}</span>}{c && <span className="hint">{t('academy.earns', { value: i18n.money(c.wageCentsMonth) })}</span>}{c?.renewal && <span>{t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}</span>}</span>
                     ); })()}{o === 'not_renewed' && contract(p.player.id) && <Button aria-label={t('contracts.renewOne', { player: p.player.name })} onClick={() => setRenewing(p.player.id)}>{t('contracts.renew')}</Button>}</li>)}</ul>
                 </details>
               );

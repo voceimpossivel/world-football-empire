@@ -2987,6 +2987,8 @@ export const ptBR = {
   'academy.toPlay': 'a jogar',
   'academy.allFriendlies': 'Ver os outros amistosos ({n} no total)',
   'training.measured': 'Números de testes do jogo com um time; no seu, variam.',
+  'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
+  'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

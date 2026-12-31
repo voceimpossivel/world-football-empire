@@ -2988,4 +2988,6 @@ export const en: Messages = {
   'academy.toPlay': 'to play',
   'academy.allFriendlies': 'See the other friendlies ({n} in total)',
   'training.measured': 'Figures from game tests with one team; yours will differ.',
+  'academy.renewalAsk': 'Renewal: {value} a month, {n} seasons',
+  'academy.renewTop': 'Renewing the best {n} costs {value} a month.',
 };
