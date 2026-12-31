@@ -34,6 +34,12 @@ import * as worlds from '../app/worlds.ts';
 import { requestWorld, worldRequests } from '../app/universe/requests.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
+/** O que muda de resultado conforme chegue antes ou depois do fechamento do dia. Escalação e ordens da partida não entram. */
+const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
+  'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate',
+  'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
+  'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'claimClub', 'releaseClub', 'putWorldReady']);
+
 export interface Deps {
   db: Db;
   verifyLogin: identity.LoginVerifier;
@@ -175,6 +181,7 @@ export function createApi(deps: Deps): Server {
     holdSquadMeeting: ({ auth, params, body }) => life.holdMeeting(db, auth.userId, params.teamId, body.tone),
     talkToPlayer: ({ auth, params, body }) => life.talkTo(db, auth.userId, params.teamId, params.playerId, body.topic),
     putMentor: ({ auth, params, body }) => life.putMentor(db, auth.userId, params.teamId, params.playerId, body.mentorId),
+    putAssistant: ({ auth, params, body }) => life.putAssistant(db, auth.userId, params.teamId, body),
     putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),
@@ -381,8 +388,11 @@ export function createApi(deps: Deps): Server {
       const query = parse(r.query, readQuery(req.url ?? ''));
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
       if (name === 'watchMatch') { await stream(req, res, (params as { matchId: string }).matchId, auth, /^Bearer (\S+)$/.exec(req.headers.authorization!)![1]!, requestId); return null; }
+      // Parar o avanço pode: só um novo avanço espera o dia virar.
+      const waits = WAITS_DAY.has(name) && !(name === 'putWorldReady' && (body as { to: unknown }).to === null);
       // Os tipos de cada rota são conferidos em Handlers; aqui o nome é dinâmico.
-      const answer = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const run = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const answer = waits ? (): Promise<unknown> => worlds.unlessClosing(db, auth.userId, params as object, run) : run;
       const out = await (HEAVY.has(name) ? heavy.run(auth.userId, answer) : answer());
       return { status: r.status, body: r.response ? r.response.parse(out) : undefined };
     }

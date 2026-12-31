@@ -87,6 +87,9 @@
           "canTrain": {
             "type": "boolean"
           },
+          "assistant": {
+            "type": "boolean"
+          },
           "talks": {
             "type": "object",
             "properties": {
@@ -793,6 +796,7 @@
           "currentDay",
           "canLead",
           "canTrain",
+          "assistant",
           "talks",
           "meeting",
           "captain",

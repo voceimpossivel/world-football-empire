@@ -39,6 +39,8 @@ export const ERRORS = {
   world_full: { status: 409, retry: false },
   /** O mundo anda pela hora marcada, ou a pessoa não tem clube nele. */
   not_your_pace: { status: 409, retry: false },
+  /** O dia está sendo calculado: o que se decide no clube espera ele virar. */
+  day_closing: { status: 409, retry: true },
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
   already_has_club: { status: 409, retry: false },

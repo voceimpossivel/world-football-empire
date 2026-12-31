@@ -27,7 +27,7 @@ export async function athletePlansOn(db: Db | Tx, teamId: string, day: string): 
 /** Vale de `on` em diante; outra escolha para o mesmo dia troca a primeira. Quem chama trava o universo e garante que o dia ainda não passou. */
 export const setAthletePlan = (tx: Tx, p: AthletePlan & { universeId: string; teamId: string; playerId: string; on: string }) => tx.query(
   `INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4,$5,$6)
-   ON CONFLICT (team_id, player_id, starts_on) DO UPDATE SET load = excluded.load, focus = excluded.focus, ended = false`, [p.universeId, p.teamId, p.playerId, p.on, p.load, p.focus]);
+   ON CONFLICT (team_id, player_id, starts_on) DO UPDATE SET load = excluded.load, focus = excluded.focus, ended = false, by_assistant = false`, [p.universeId, p.teamId, p.playerId, p.on, p.load, p.focus]);
 
 export interface RecentLoad { minutes7: number; minutes28: number; matches14: number }
 /** Jogos por qualquer equipe, até a véspera. */
@@ -50,4 +50,20 @@ export const endRests = (tx: Tx, universeId: string, day: string) => tx.query(
 export async function restsEnded(db: Db | Tx, teamId: string, day: string): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>('SELECT player_id id FROM academy.athlete_plan WHERE team_id = $1 AND starts_on = $2 AND ended ORDER BY player_id', [teamId, day]);
   return rows.map((r) => r.id);
+}
+
+/** O plano que o auxiliar grava: vale de `on` em diante, como o da pessoa, e fica marcado como dele. */
+export const setAssistantPlan = (tx: Tx, p: AthletePlan & { universeId: string; teamId: string; playerId: string; on: string }) => tx.query(
+  `INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus, by_assistant) VALUES ($1,$2,$3,$4,$5,$6,true)
+   ON CONFLICT (team_id, player_id, starts_on) DO UPDATE SET load = excluded.load, focus = excluded.focus, ended = false, by_assistant = true`, [p.universeId, p.teamId, p.playerId, p.on, p.load, p.focus]);
+/** O plano de cada atleta no dia e se é o auxiliar (ou o fim de um descanso) que manda nele, e não uma escolha da pessoa. */
+export async function plansWithOwner(db: Db | Tx, teamId: string, day: string): Promise<Map<string, AthletePlan & { free: boolean }>> {
+  const { rows } = await db.query<AthletePlan & { id: string; free: boolean }>(
+    `SELECT DISTINCT ON (player_id) player_id id, load, focus, (by_assistant OR load = 'auto') free FROM academy.athlete_plan
+     WHERE team_id = $1 AND starts_on <= $2::date ORDER BY player_id, starts_on DESC`, [teamId, day]);
+  return new Map(rows.map(({ id, ...p }) => [id, p]));
+}
+/** O que o auxiliar decidiu e passa a valer no dia. */
+export async function assistantPlansFrom(db: Db | Tx, teamId: string, day: string): Promise<{ playerId: string; load: Load }[]> {
+  return (await db.query<{ playerId: string; load: Load }>('SELECT player_id "playerId", load FROM academy.athlete_plan WHERE team_id = $1 AND starts_on = $2 AND by_assistant ORDER BY player_id', [teamId, day])).rows;
 }
