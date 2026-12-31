@@ -2917,7 +2917,7 @@ export const ptBR = {
   'market.noOffers': 'Nenhuma proposta em aberto',
   'market.noOffersHint': 'Procure um atleta e faça a primeira proposta. A resposta aparece aqui.',
   'market.talking': 'Ver a minha proposta',
-  'market.proposeFrom': 'Mercado fechado: proposta a partir de {day}.',
+  'market.proposeFrom': 'Mercado fechado. Propostas, empréstimos e atletas sem clube voltam em {day}.',
   'preview.closed': 'Quem sairia, subiria ou renovaria se ninguém decidisse nada.',
   'preview.open': 'Ver atleta por atleta',
   'academy.decide': 'Para decidir na base',

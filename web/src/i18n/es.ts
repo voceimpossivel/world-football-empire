@@ -2918,7 +2918,7 @@ export const es: Messages = {
   'market.noOffers': 'Ninguna oferta abierta',
   'market.noOffersHint': 'Busca un jugador y haz la primera oferta. La respuesta aparece aquí.',
   'market.talking': 'Ver mi oferta',
-  'market.proposeFrom': 'Mercado cerrado: ofertas desde el {day}.',
+  'market.proposeFrom': 'Mercado cerrado. Ofertas, préstamos y jugadores libres vuelven el {day}.',
   'preview.closed': 'Quién se iría, subiría o renovaría si nadie decidiera nada.',
   'preview.open': 'Ver jugador por jugador',
   'academy.decide': 'Por decidir en la cantera',
