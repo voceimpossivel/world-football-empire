@@ -17,7 +17,7 @@ type Plan = Training['next'];
 const TIRED = 8;
 /** Acima disto ninguém pede cuidado: a lista inteira fica recolhida. */
 const RESTED = .85;
-const PRESETS = [['light', 30], ['normal', 50], ['hard', 75]] as const;
+const PRESETS = [['light', 30], ['normal', 50], ['hard', 80]] as const;
 const band = (intensity: number) => intensity < 40 ? 'light' : intensity > 60 ? 'hard' : 'normal';
 const FOCUS = ['balanced', 'physical', 'technical', 'tactical', 'goalkeeping'] as const;
 
@@ -46,8 +46,9 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
         <Range label={t('training.intensity')} hint={t('training.intensityHint')} value={intensity} disabled={!data.canEdit} onChange={(n) => touch({ ...touched, intensity: n })} />
         {data.canEdit && <div className="presets">{PRESETS.map(([key, n]) => <button key={key} type="button" className="btn" aria-pressed={intensity === n} onClick={() => touch({ ...touched, intensity: n })}>{t(`training.preset.${key}`, { n })}</button>)}</div>}
         <p className="change" data-band={band(intensity)}>{t(`training.band.${band(intensity)}`)}</p>
+        <p className="hint">{t('training.measured')}</p>
         <Failure error={error} />
-        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty}>{t('app.save')}</Button></div>}
+        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty && next.source === 'plan'}>{t('app.save')}</Button></div>}
       </form>
     </Panel>
   );
@@ -70,7 +71,56 @@ function Overloaded({ teamId }: { teamId: string }) {
               <li key={p.playerId}><Link to={href.player(p.playerId)}>{p.name}</Link>
                 <span className="hint">{[...p.risk!.reasons.map((r) => t(`daily.riskWhy.${r}`)), ...(!resting && p.training.tomorrow.load === 'rest' ? [t('training.resting')] : [])].join(' · ')}</span></li>
             ))}</ul>
-            <RestRisky life={life} reload={query.reload} />
+          </>}
+          <RestRisky life={life} reload={query.reload} />
+        </Panel>
+      );
+    }}</Loaded>
+  );
+}
+
+const SHOWN = 6, CHIPS = 3;
+/** Abaixo disto o número arredondado diria +0,0. */
+const SEEN = .05;
+/** O que muda menos que isto não ajuda a decidir: só aparece quando a pessoa pede todos. */
+const NOTABLE = .3;
+
+/** O que o treino mudou em cada um: pontos inteiros quase não saem num mês, então vale o que andou de fato. */
+function Results({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getTrainingResults', { params: { teamId } }, WORLD_REFRESH);
+  const [span, setSpan] = useState<'week' | 'month'>('month'), [all, setAll] = useState(false);
+  const points = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  return (
+    <Loaded query={query}>{(d) => {
+      const { since, summary, players } = d[span];
+      const rows = players.map((p) => ({ ...p, net: p.changes.reduce((sum, c) => sum + c.progress, 0), size: p.changes.reduce((sum, c) => sum + Math.abs(c.progress), 0),
+        seen: p.changes.filter((c) => c.delta !== 0 || Math.abs(c.progress) >= SEEN).sort((a, b) => Math.abs(b.progress) - Math.abs(a.progress)) })).sort((a, b) => b.size - a.size);
+      const notable = rows.filter((p) => p.seen.some((c) => c.delta !== 0 || Math.abs(c.progress) >= NOTABLE));
+      const best = [...rows].sort((a, b) => b.net - a.net)[0], worst = [...rows].sort((a, b) => a.net - b.net)[0];
+      const played = rows.filter((p) => p.minutes > 0), bench = rows.filter((p) => p.minutes === 0);
+      const mean = (list: typeof rows) => points.format(list.reduce((sum, p) => sum + p.net, 0) / list.length);
+      return (
+        <Panel title={t('training.results')}>
+          <div className="presets">{(['month', 'week'] as const).map((k) => <button key={k} type="button" className="btn" aria-pressed={span === k} onClick={() => { setSpan(k); setAll(false); }}>{t(`training.results.${k}`)}</button>)}</div>
+          {since === null ? <p>{t('training.results.none')}</p> : <>
+            <div className="verdict">
+              {best && best.net >= SEEN && <p>{t('training.results.best', { name: best.name, n: points.format(best.net) })}</p>}
+              <p>{worst && worst.net <= -SEEN ? t('training.results.worst', { name: worst.name, n: points.format(worst.net) }) : t('training.results.nobodyDown')}</p>
+              <p>{t('training.results.focusNow', { focus: t(`training.focus.${summary.focus}`) })}</p>
+              {played.length > 0 && bench.length > 0 && <p>{t('training.results.minutesEffect', { played: played.length, a: mean(played), bench: bench.length, b: mean(bench) })}</p>}
+            </div>
+            <p className="hint">{t('training.results.since', { day: i18n.day(since) })}</p>
+            {!notable.length && !all && <p>{t('training.results.still')}</p>}
+            <ul className="trained">{(all ? rows : notable.slice(0, SHOWN)).map((p) => (
+              <li key={p.playerId}>
+                <Link to={href.player(p.playerId)}>{p.name}</Link>
+                <span className="hint">{p.minutes ? t('training.results.minutes', { n: p.minutes }) : t('training.results.bench')}</span>
+                <ul>{p.seen.filter((c) => all || c.delta !== 0 || Math.abs(c.progress) >= NOTABLE).slice(0, CHIPS).map((c) => <li key={c.attribute} data-way={c.progress < 0 || c.delta < 0 ? 'down' : 'up'}>{t(`attribute.${c.attribute}`)} <strong>{points.format(c.delta || c.progress)}</strong></li>)}</ul>
+              </li>
+            ))}</ul>
+            {!all && rows.length > Math.min(notable.length, SHOWN) && <div className="actions"><Button onClick={() => setAll(true)}>{t('training.all', { n: rows.length })}</Button></div>}
           </>}
         </Panel>
       );
@@ -90,6 +140,7 @@ export function TrainingSection({ teamId }: { teamId: string }) {
       return (
       <div className="stack">
         <Overloaded teamId={teamId} />
+        <Results teamId={teamId} />
         <div className="columns">
         <Panel title={t('training.current', { day: i18n.day(d.current.weekStart) })} aside={<p className="hint">{t(`training.source.${d.current.source}`)}</p>}>
           <dl className="facts"><div><dt>{t('training.focus')}</dt><dd>{t(`training.focus.${d.current.focus}`)}</dd></div><div><dt>{t('training.intensity')}</dt><dd>{d.current.intensity}</dd></div></dl>

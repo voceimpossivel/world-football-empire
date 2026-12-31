@@ -12,7 +12,7 @@ import { ClubName, Position, useClubLook } from '../ui/club.tsx';
 import { LoanMarket } from './borrow.tsx';
 import { PreContractDeals, PreContractTargets, PreOffer } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
-import { MarketCard } from './market-card.tsx';
+import { MarketCard, SortBy, SORTS, type Sort } from './market-card.tsx';
 import { MarketTabs, PositionChips, Steps, type MarketTab } from './market-tabs.tsx';
 import { Button, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
 
@@ -25,7 +25,7 @@ export interface Target { id: string; name: string; club: string; guide?: string
 
 export const SEASONS = ['1', '2', '3', '4', '5'] as const;
 const CATEGORIES = ['men_first', 'men_u20', 'men_u17'] as const;
-const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
+export const mine = (n: Negotiation) => n.state === 'open' && n.awaiting === n.role;
 
 export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
   const { i18n } = useUi();
@@ -106,6 +106,8 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
   const [doing, set] = useState<Doing | null>(null);
   const { busy, error, run, clear } = useAction();
   const errorText = useErrorText();
+  // Do outro lado pode estar um amigo: aí não há virada de dia que traga a resposta.
+  const friend = useWorlds().data?.worlds.some((w) => w.members.some((m) => !m.you && m.club?.id === n.counterpart.clubId)) ?? false;
   const send = async (a: Answer) => {
     let after: Negotiation | null = null;
     const ok = await run(async (call) => {
@@ -127,7 +129,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
       {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} />}
-      {n.state === 'open' && !mine(n) && <p className="hint">{t('market.waitDay')}</p>}
+      {n.state === 'open' && !mine(n) && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
       <History n={n} />
       {canAct && n.state === 'open' && <div className="actions">{mine(n) && (['accept', 'counter', 'reject'] as const).map(act)}{buying && act('withdraw')}</div>}
       {!doing && <Failure error={error} />}
@@ -146,10 +148,10 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
   const { t } = i18n;
   return (p) => {
     if (p.interest === 'no') return p.why === 'money' ? { good: false, text: t('transfers.reply.no') } : { good: false, text: t('why.ambition'), more: t('why.ambition.more') };
-    const value = i18n.price(p.guideWageCentsMonth), key = p.interest === 'likely' ? 'likely' : 'unlikely';
+    const value = i18n.price(p.guideWageCentsMonth), key = p.interest !== 'likely' ? 'unlikely' : p.preContract === 'offer' ? 'ahead' : 'likely';
     // Uma linha com a resposta; quanto isso é da folha abre ao tocar.
     const more = [payroll && payroll !== '0' && t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) }), !p.fitsPayroll && t('transfers.reply.noRoom')].filter(Boolean).join(' ');
-    return { good: key === 'likely' && p.fitsPayroll, text: t(`transfers.reply.${key}`, { value }), ...(more && { more }) };
+    return { good: p.interest === 'likely' && p.fitsPayroll, text: t(`transfers.reply.${key}`, { value }), ...(more && { more }) };
   };
 }
 
@@ -173,7 +175,8 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
   const share = (part: string, whole: string | null) => (whole && whole !== '0' ? i18n.percent(Number(part) / Number(whole)) : null);
   // Quem digita um nome quer aquele atleta: posição, país, idade, nível e teto de gasto não escondem ninguém.
   const [name, setName] = useState(''), byName = name.trim().length >= 3;
-  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12' } : { position, limit: '12', ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
+  const [sort, setSort] = useState<Sort>('');
+  const list = usePages('getTransferTargets', { params: { clubId }, query: byName ? { name: name.trim(), limit: '12', ...SORTS[sort] } : { position, limit: '12', ...SORTS[sort], ...(country && { country }), ...(maxAge && { maxAge }), ...(minLevel && { minLevel }), ...(maxFeeCents && { maxFeeCents }), ...(maxWageCentsMonth && { maxWageCentsMonth }) } });
   return (
     <Panel title={t('transfers.search')}>
       <p className="hint">{t('transfers.searchHint')}</p>
@@ -186,9 +189,10 @@ function Targets({ means, home, clubId, universeId, canPropose, reload, talking,
         <Select label={t('transfers.minLevel')} value={minLevel} options={[['', t('transfers.any')], ...['40', '50', '60', '70', '80'].map((n) => [n, n] as const)]} onChange={setMinLevel} />
         {means.cash && <Select label={t('transfers.scope')} value={scope} options={SCOPES.map((x) => [x, reach(x)] as const)} onChange={setScope} />}
       </Filters></>}
+      <SortBy options={['', 'level', 'value', 'wage', 'age']} value={sort} onChange={setSort} />
       <Loaded query={list.first}>{() => { const players = list.pages.flatMap((p) => p.players); return !players.length ? <div role="status"><p>{t(caps && !byName ? 'transfers.noneWithin' : 'transfers.noTargets')}</p>{!byName && (caps || country) && <div className="actions"><Button onClick={() => { setScope(scope === 'sensible' ? 'affordable' : 'any'); setCountry(''); }}>{t('transfers.widen')}</Button></div>}</div> : (
         <ul className="market">{players.map((p) => (
-          <MarketCard key={p.id} note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
+          <MarketCard key={p.id} row note={reply(p)} weight={share(p.guideFeeCents, means.cash)} player={{ ...p, country: countries.find((c) => c.id === p.countryId)?.name }} club={p.club} price={[t('transfers.guide'), i18n.price(p.guideFeeCents)]} from={<Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}
             action={<>{p.preContract === 'offer' && <Button kind="primary" aria-label={t('pre.aheadOne', { player: p.name })} onClick={() => setAhead(p)}>{t('pre.ahead')}</Button>}{p.preContract === 'waiting' && <span className="hint">{t('pre.waiting')}</span>}{talking.has(p.id) ? (<Button onClick={follow}>{t('market.talking')}</Button>) : (canPropose && p.why !== 'ambition' && <Button aria-label={t('transfers.proposeOne', { player: p.name })} onClick={() => setTarget({ id: p.id, name: p.name, club: p.club.name, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) })}>{t('transfers.propose')}</Button>)}</>} />
         ))}</ul>
       ); }}</Loaded>
@@ -306,5 +310,13 @@ function ProposeFrom({ clubId, target }: { clubId: string; target: Target }) {
   const [asking, ask] = useState(false);
   if (!market) return <Failure error={query.error} retry={query.reload} />;
   if (!market.window?.open) return <Window market={market} />;
-  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <Propose clubId={clubId} target={target} onClose={() => ask(false)} onDone={() => ask(false)} />}</>;
+  return <><div className="actions"><Button onClick={() => ask(true)}>{t('transfers.propose')}</Button></div>{asking && <ProposeKnown clubId={clubId} target={target} onClose={() => ask(false)} />}</>;
+}
+
+/** Vinda da ficha, a proposta ainda não traz o valor de referência nem o salário: a mesma busca do mercado os diz. */
+function ProposeKnown({ clubId, target, onClose }: { clubId: string; target: Target; onClose: () => void }) {
+  const { data, error } = useQuery('getTransferTargets', { params: { clubId }, query: { name: target.name.slice(0, 60), limit: '50' } });
+  if (!data && !error) return null;
+  const p = data?.players.find((x) => x.id === target.id);
+  return <Propose clubId={clubId} target={p ? { ...target, guide: p.guideFeeCents, ...(p.interest !== 'no' && { wage: p.guideWageCentsMonth }) } : target} onClose={onClose} onDone={onClose} />;
 }

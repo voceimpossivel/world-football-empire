@@ -1,0 +1,718 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/season-summary",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "season": {
+        "type": "string",
+        "pattern": "^[0-9]{4}$"
+      }
+    },
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "currentDay": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      "season": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "over": {
+        "type": "boolean"
+      },
+      "competitions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "league",
+                "cup",
+                "staged"
+              ]
+            },
+            "tier": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "running",
+                "finished"
+              ]
+            },
+            "champion": {
+              "type": "boolean"
+            },
+            "teams": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "points": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "promoted",
+                    "relegated"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lastRound": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "played": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "eliminated": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "round": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "by": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            "clubId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[1-9][0-9]{0,17}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "shortName": {
+                              "type": "string"
+                            },
+                            "colours": {
+                              "type": "object",
+                              "properties": {
+                                "main": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9A-F]{6}$"
+                                },
+                                "second": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9A-F]{6}$"
+                                }
+                              },
+                              "required": [
+                                "main",
+                                "second"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "teamId",
+                            "clubId",
+                            "name",
+                            "shortName",
+                            "colours"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stage",
+                    "round",
+                    "position",
+                    "by"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "won": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "drawn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "lost": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "goalsFor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "goalsAgainst": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "editionId",
+            "name",
+            "format",
+            "tier",
+            "state",
+            "champion",
+            "teams",
+            "position",
+            "points",
+            "outcome",
+            "lastRound",
+            "played",
+            "eliminated",
+            "won",
+            "drawn",
+            "lost",
+            "goalsFor",
+            "goalsAgainst"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "left": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "playerId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "contract_end",
+                "sold",
+                "released",
+                "retired",
+                "loaned",
+                "loan_end"
+              ]
+            },
+            "otherClub": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "day": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          "required": [
+            "playerId",
+            "name",
+            "position",
+            "category",
+            "reason",
+            "otherClub",
+            "day"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "arrived": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "playerId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "bought",
+                "free",
+                "loan",
+                "loan_return",
+                "promoted"
+              ]
+            },
+            "otherClub": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "day": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          "required": [
+            "playerId",
+            "name",
+            "position",
+            "category",
+            "reason",
+            "otherClub",
+            "day"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "movement": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "promoted",
+              "relegated"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "qualified": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "topScorer": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "playerId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,17}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "playerId",
+              "name",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "topAssist": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "playerId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,17}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "playerId",
+              "name",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "prizes": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "totalCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "cents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    }
+                  },
+                  "required": [
+                    "day",
+                    "description",
+                    "cents"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "totalCents",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "expectation": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "expected": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "position": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "met": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "expected",
+              "position",
+              "met"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "next": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "string"
+              },
+              "startsOn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "competitions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "tier": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "firstGameOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "tier",
+                    "firstGameOn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "season",
+              "startsOn",
+              "competitions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "currentDay",
+      "season",
+      "over",
+      "competitions",
+      "left",
+      "arrived",
+      "movement",
+      "qualified",
+      "topScorer",
+      "topAssist",
+      "prizes",
+      "expectation",
+      "next"
+    ],
+    "additionalProperties": false
+  }
+}

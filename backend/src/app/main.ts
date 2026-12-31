@@ -12,6 +12,8 @@ import { AlertLog, evaluate } from './alerts.ts';
 import { deliverAlerts, recordAlerts, webhook } from './alert-delivery.ts';
 import { watchIntegrity } from './integrity-watch.ts';
 import { CONSUMERS, notReady, summary, worlds } from './ops.ts';
+import { concludeUnwatched } from './unwatched.ts';
+import { notifyAway } from './notify.ts';
 import { upgradeAll } from './universe-version.ts';
 
 const need = (k: string): string => {
@@ -74,6 +76,10 @@ startWorld();
 
 let running: Promise<unknown> = Promise.resolve();
 const timer = setInterval(() => { running = running.then(() => runConsumers(db)).catch(defect('consumers')); }, 1000);
+let notifying: Promise<unknown> = Promise.resolve();
+const notifyTimer = setInterval(() => { notifying = notifying.then(() => notifyAway(db)).catch(defect('notify')); }, 30_000);
+let skipping: Promise<unknown> = Promise.resolve();
+const skipTimer = setInterval(() => { skipping = skipping.then(() => concludeUnwatched(db, live)).catch(defect('unwatched')); }, 10_000);
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
 const alertTimer = setInterval(() => { checking = checking.then(async () => {
@@ -100,12 +106,14 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   world?.kill();
   clearInterval(timer);
   clearInterval(alertTimer);
+  clearInterval(notifyTimer);
+  clearInterval(skipTimer);
   clearInterval(integrityTimer);
   clearInterval(purgeTimer);
   metrics?.close();
   metrics?.closeAllConnections();
   const released = live.stop();
-  api.close(() => void Promise.all([running, checking, released]).then(() => Promise.all([db.end(), liveDb.end()])));
+  api.close(() => void Promise.all([running, checking, notifying, skipping, released]).then(() => Promise.all([db.end(), liveDb.end()])));
   api.closeIdleConnections();
   setTimeout(() => api.closeAllConnections(), 5000).unref(); // conexão muda ou pedido pela metade não segura a parada
 });

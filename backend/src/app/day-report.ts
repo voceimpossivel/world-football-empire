@@ -1,5 +1,6 @@
 import type { Db } from '../platform/db.ts';
 import { ATTRIBUTES, playersOn } from '../modules/players/contract.ts';
+import { restsEnded } from '../modules/academy/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { readable } from './management.ts';
 import { snapshot } from './reads.ts';
@@ -68,6 +69,8 @@ export const dayReport = (db: Db, userId: string, teamId: string) => snapshot(db
   players.sort((a, b) => loss(b) - loss(a) || (b.match?.minutes ?? 0) - (a.match?.minutes ?? 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const low = !next ? [] : now.filter((s) => !s.injured && s.condition !== null && s.condition < SOON.condition)
     .sort((a, b) => a.condition! - b.condition!).map((s) => ({ playerId: s.playerId, name: people.get(s.playerId)!.name, condition: two(s.condition!) }));
-  return { teamId: team.id, currentDay: day, next, low, since, compared: before.size > 0, match: match && { fixtureId: match.fixtureId, opponent: match.opponent, home: match.home, goalsFor: match.goalsFor, goalsAgainst: match.goalsAgainst }, players };
+  // Quem o jogo tirou do descanso no fim de ontem.
+  const rested = (await restsEnded(tx, team.id, day)).flatMap((id) => (people.has(id) ? [{ playerId: id, name: people.get(id)!.name }] : []));
+  return { teamId: team.id, currentDay: day, next, low, rested, since, compared: before.size > 0, match: match && { fixtureId: match.fixtureId, opponent: match.opponent, home: match.home, goalsFor: match.goalsFor, goalsAgainst: match.goalsAgainst }, players };
 });
 export type DayReport = Awaited<ReturnType<typeof dayReport>>;

@@ -6,7 +6,7 @@ import won from './real-titles.json' with { type: 'json' };
 type ClubRow = [string, string | null, 0 | 1, number | null, number | null, number | null, number | null, 1?];
 /** País, categoria (A, B, olympic, U23, U20...), de, até, jogos, gols. */
 type NationRow = [string, string, number | null, number | null, number | null, number | null];
-export const CAREERS = data as unknown as { readOn: string; players: { name: string; birth: string; /** Item da Wikidata; falta em quem só veio do artigo. */ item?: string; clubs: ClubRow[]; national: NationRow[]; /** Artigo da Wikipédia (em inglês, ou no idioma de `lang`) de onde vieram os clubes; sem ele, vieram da Wikidata. */ article?: string; lang?: 'pt' }[] };
+export const CAREERS = data as unknown as { readOn: string; players: { name: string; birth: string; /** Item da Wikidata; falta em quem só veio do artigo. */ item?: string; clubs: ClubRow[]; national: NationRow[]; /** Revisão do artigo lida e a licença dele, quando gravadas. */ revision?: number; license?: string; /** Artigo da Wikipédia (em inglês, ou no idioma de `lang`) de onde vieram os clubes; sem ele, vieram da Wikidata. */ article?: string; lang?: 'pt' }[] };
 
 /**
  * Campeões de cada competição (Wikipédia) e quem estava no clube ou na seleção naquele ano. Só o que não deixa dúvida:
@@ -39,13 +39,36 @@ export function honour(what: string): Career['honours'][number] {
   return { name: name[0]!.toUpperCase() + name.slice(1), years };
 }
 
+/** Peso de um jogo da carreira: a divisão de então não está gravada, então vale o país e, no Brasil, a divisão do clube hoje. */
+const BIG = new Set(['ENG', 'ESP', 'ITA', 'GER', 'FRA']);
+const YOUTH = /\(base\)|Academy|Juvenil| II$| B$| U\d\d/;
+/** Gols por jogo que um atacante ou meia comum faz. */
+const RATE: Partial<Record<string, number>> = { CM: .08, AM: .13, RW: .16, LW: .16, ST: .24 };
+
+/**
+ * Experiência tirada da carreira gravada: até 3 pelos jogos (240 pesados) e, no ataque, até 1 pelos gols por jogo acima do comum. `null` quando não
+ * há número nenhum de jogos gravado (sem carreira, ou só a base): não se sabe, e o atleta fica como o sorteio o fez. `top` e `second` são os
+ * clubes das Séries A e B de hoje.
+ */
+export function experience(name: string, birth: string, position: string, top: ReadonlySet<string>, second: ReadonlySet<string>): number | null {
+  const rows = known.get(`${name}|${birth}`)?.clubs.filter(([club, , , , , matches]) => matches !== null && !YOUTH.test(club));
+  if (!rows?.length) return null;
+  let games = 0, weighted = 0, goals = 0;
+  for (const [club, country, , , , matches, scored] of rows) {
+    weighted += matches! * (BIG.has(country ?? '') ? 1 : country === 'BRA' && top.has(club) ? 1 : country === 'BRA' && second.has(club) ? .6 : .35);
+    if (scored !== null) { games += matches!; goals += scored; }
+  }
+  const rate = RATE[position];
+  return Math.min(3, weighted / 80) + (rate !== undefined && games >= 30 ? Math.min(1, Math.max(0, (goals / games - rate) * 5)) : 0);
+}
+
 /** O que o atleta real fez antes do jogo. Só com nome e nascimento iguais: um homônimo não herda a carreira. */
 export function careerOf(name: string, birth: string): Career | null {
   const c = known.get(`${name}|${birth}`), f = factsOf({ name, birth }), titles = champion.get(`${name}|${birth}`) ?? [];
   const season = f && (f.season || f.assists !== undefined || f.cleanSheets !== undefined), honours = (f?.awards ?? []).map((a) => honour(a.what));
   if (!c && !season && !honours.length && !titles.length) return null;
   return {
-    readOn: CAREERS.readOn, source: !c ? null : c.article ? `https://${c.lang ?? 'en'}.wikipedia.org/wiki/${encodeURIComponent(c.article.replaceAll(' ', '_'))}` : `https://www.wikidata.org/wiki/${c.item}`,
+    readOn: CAREERS.readOn, source: !c ? null : c.revision ? `https://${c.lang ?? 'en'}.wikipedia.org/w/index.php?oldid=${c.revision}` : c.article ? `https://${c.lang ?? 'en'}.wikipedia.org/wiki/${encodeURIComponent(c.article.replaceAll(' ', '_'))}` : `https://www.wikidata.org/wiki/${c.item}`,
     clubs: (c?.clubs ?? []).map(([club, country, loan, from, to, matches, goals, listed]) => ({ name: club, country, loan: loan === 1, from, to, matches, goals, listed: listed === 1 })),
     national: (c?.national ?? []).map(([country, level, from, to, matches, goals]) => ({ country, level, from, to, matches, goals })),
     lastSeason: season ? {

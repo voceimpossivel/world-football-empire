@@ -1,31 +1,38 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { risky } from '../app/daily.ts';
-import { useQuery } from '../app/data.ts';
+import { useNow, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { useWorlds } from '../app/worlds.tsx';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
 import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
+import { TurnTask } from './summary.tsx';
 import { DoneDeals, PendingOffers } from './transfers.tsx';
 
 /** Moral abaixo disto pede uma conversa: o mesmo corte dos avisos do Dia a dia. */
 const SAD = -.15;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
-function Task({ to, icon, title, hint, urgent }: { to: string; icon: IconName; title: string; hint: string; urgent?: boolean }) {
-  return <li data-urgent={urgent || undefined}><Link to={to}><Icon name={icon} /><span><strong>{title}</strong><span className="hint">{hint}</span></span></Link></li>;
+/** `step`: a tarefa que também é um dos primeiros passos; com o quadro na tela, ela não se repete aqui. */
+function Task({ to, icon, title, hint, urgent, step }: { to: string; icon: IconName; title: string; hint: string; urgent?: boolean; step?: boolean }) {
+  return <li data-urgent={urgent || undefined} data-first={step || undefined}><Link to={to}><Icon name={icon} /><span><strong>{title}</strong><span className="hint">{hint}</span></span></Link></li>;
 }
 
 function MatchTask({ club, teamId, next }: { club: MyClub; teamId: string; next: Fixture }) {
-  const { i18n: { t } } = useUi();
-  const d = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data;
+  const { i18n } = useUi(), { t } = i18n;
+  const d = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data, now = useNow();
   // Com a bola rolando não há o que escalar: o que importa é ver o jogo.
   if (next.match?.status === 'live') return <Task to={href.match(next.match.id)} icon="fixtures" urgent title={t('today.matchLive', { team: next.opponent.name })} hint={t('today.matchLiveHint')} />;
   if (!d) return null;
   const days = daysBetween(club.currentDay, next.day), out = d.starters.filter((p) => p.problem).length, staff = d.updatedAt === null;
   const title = days <= 0 ? t('today.matchToday', { team: next.opponent.name }) : days === 1 ? t('today.matchTomorrow', { team: next.opponent.name }) : t('today.matchIn', { n: days, team: next.opponent.name });
-  return <Task to={href.club(club.id, 'lineup')} icon="lineup" urgent={out > 0 || days <= 0} title={title} hint={out ? t('today.lineupOut', { n: out }) : t(staff ? 'today.lineupStaff' : 'today.lineupReady')} />;
+  // Mundo com hora marcada: quem acabou de chegar precisa saber até quando a escalação deste jogo ainda vale.
+  const { closeAt, day } = d.deadline ?? {};
+  const until = closeAt && day === next.day && Date.parse(closeAt) > now ? t('today.lineupUntil', { at: i18n.at(closeAt, now), left: i18n.left(closeAt, now) }) : '';
+  const hint = out ? t('today.lineupOut', { n: out }) : t(staff ? 'today.lineupStaff' : 'today.lineupReady');
+  return <Task to={href.club(club.id, 'lineup')} icon="lineup" urgent={out > 0 || days <= 0} step={staff && !out && !until} title={title} hint={until ? `${hint} ${until}` : hint} />;
 }
 
 function SquadTasks({ club, teamId }: { club: MyClub; teamId: string }) {
@@ -34,7 +41,7 @@ function SquadTasks({ club, teamId }: { club: MyClub; teamId: string }) {
   const hurt = life?.players.filter(risky).length ?? 0, sad = life?.players.filter((p) => p.morale !== null && p.morale < SAD).length ?? 0;
   return (
     <>
-      {plan?.canEdit && plan.next.source === 'default' && <Task to={href.club(club.id, 'training')} icon="training" title={t('today.training')} hint={t('today.trainingHint')} />}
+      {plan?.canEdit && plan.next.source === 'default' && <Task to={href.club(club.id, 'training')} icon="training" step title={t('today.training')} hint={t('today.trainingHint')} />}
       {hurt > 0 && <Task to={href.club(club.id, 'daily')} icon="alert" urgent title={t('today.risk', { n: hurt })} hint={t('today.riskHint')} />}
       {sad > 0 && <Task to={href.club(club.id, 'daily')} icon="daily" title={t('today.sad', { n: sad })} hint={t('today.sadHint')} />}
     </>
@@ -62,6 +69,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
         {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
       </div>
       <ul className="todo">
+        <TurnTask clubId={club.id} today={club.currentDay} />
         {teamId && may('squad.view') && next && <MatchTask club={club} teamId={teamId} next={next} />}
         {teamId && may('squad.view') && <SquadTasks club={club} teamId={teamId} />}
         {may('finance.view') && <MoneyTask club={club} />}
@@ -72,18 +80,67 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
 }
 
 const KEY = 'wfe.guide';
+const FIRST = [['squad', 'squad'], ['lineup', 'lineup'], ['training', 'training'], ['play', 'fixtures']] as const;
 const STEPS = [['lineup', 'lineup'], ['training', 'training'], ['fixtures', 'fixtures'], ['daily', 'daily'], ['transfers', 'transfers']] as const;
 
-/** O ciclo do jogo em cinco passos, aberto no primeiro acesso deste aparelho e depois a um toque. */
-export function Guide({ club }: { club: MyClub }) {
+/** O ciclo do jogo em cinco passos, para consultar depois do começo. */
+function Cycle({ club }: { club: MyClub }) {
   const { i18n: { t } } = useUi();
-  const [open, setOpen] = useState(() => localStorage.getItem(KEY) !== 'done');
+  const [open, setOpen] = useState(false);
   if (!open) return <div className="actions"><Button onClick={() => setOpen(true)}>{t('guide.title')}</Button></div>;
   return (
     <Panel title={t('guide.title')}>
       <p>{t('guide.intro')}</p>
       <ol className="guide">{STEPS.map(([step, section]) => <li key={step}><Link to={href.club(club.id, section)}><strong>{t(`guide.${step}`)}</strong></Link><span className="hint">{t(`guide.${step}Hint`)}</span></li>)}</ol>
-      <div className="actions"><Button kind="primary" onClick={() => { localStorage.setItem(KEY, 'done'); setOpen(false); }}>{t('guide.done')}</Button></div>
+      <div className="actions"><Button kind="primary" onClick={() => setOpen(false)}>{t('guide.done')}</Button></div>
     </Panel>
   );
+}
+
+/** Os primeiros passos de quem acabou de assumir: cada um se marca quando feito, e o quadro some com os quatro. */
+function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: string; onHide: () => void; children: ReactNode }) {
+  const world = useWorlds().data?.worlds.find((w) => w.universeId === club.universeId);
+  // O jeito de chegar ao dia do jogo depende do mundo: à mão no solo e entre amigos, pelo relógio no online.
+  const playHint = `first.playHint.${world?.matchToday ? 'today' : world?.mode ?? 'online'}` as const;
+  const { i18n: { t } } = useUi();
+  // O dia em que a pessoa chegou: partida jogada antes disso não é dela.
+  const [since] = useState(() => {
+    const kept = localStorage.getItem(`${KEY}.since.${club.id}`);
+    if (!kept) localStorage.setItem(`${KEY}.since.${club.id}`, club.currentDay);
+    return kept ?? club.currentDay;
+  });
+  const lineup = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data, plan = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH).data;
+  const games = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: since, to: club.currentDay, limit: '100', teamId } }, WORLD_REFRESH).data;
+  const done = {
+    squad: localStorage.getItem(`${KEY}.squad.${club.id}`) !== null,
+    lineup: (lineup?.version ?? 0) > 0,
+    training: plan !== undefined && [plan.current.source, plan.next.source].includes('plan'),
+    play: games?.fixtures.some((f) => f.match?.status === 'completed') ?? false,
+  };
+  const ready = lineup !== undefined && plan !== undefined && games !== undefined;
+  if (!ready) return children;
+  if (Object.values(done).every(Boolean)) return <>{children}<Cycle club={club} /></>;
+  const next = FIRST.find(([step]) => !done[step])![0];
+  // Enquanto faltar passo, o quadro vem antes do próximo jogo.
+  return (
+    <>
+    <Panel title={t('first.title')}>
+      <p>{t('first.intro', { done: Object.values(done).filter(Boolean).length })}</p>
+      <ol className="guide first">{FIRST.map(([step, section]) => (
+        <li key={step} data-done={done[step] || undefined} data-next={step === next || undefined}>
+          <Link to={href.club(club.id, section)}><strong>{t(`first.${step}`)}</strong></Link>{done[step] && <span className="tick">{t('first.done')}</span>}
+          {!done[step] && <span className="hint">{t(step === 'play' ? playHint : `first.${step}Hint`)}</span>}
+        </li>
+      ))}</ol>
+      <div className="actions"><Button onClick={onHide}>{t('first.hide')}</Button></div>
+    </Panel>
+    {children}
+    </>
+  );
+}
+
+export function Guide({ club, teamId, children }: { club: MyClub; teamId: string | undefined; children: ReactNode }) {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(KEY) === 'done');
+  if (!teamId) return children;
+  return hidden ? <>{children}<Cycle club={club} /></> : <FirstSteps club={club} teamId={teamId} onHide={() => { localStorage.setItem(KEY, 'done'); setHidden(true); }}>{children}</FirstSteps>;
 }

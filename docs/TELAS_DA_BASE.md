@@ -43,3 +43,16 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 - O número de campos de muitos centros é suposto, e a tela avisa.
 | Treino: quem está sobrecarregado, com o descanso a um toque; cada foco em uma linha | testes resilience, world, accessibility, season e daily no navegador |
 | Contratos: renovações em risco agrupadas pelo motivo, com o que fazer | testes why, accessibility, market e loan-requests no navegador |
+| Dia a dia: o abatimento do grupo dito uma vez | testes daily, accessibility e season no navegador |
+| Transferências: fichas mais baixas no celular | testes market e accessibility no navegador |
+| Transferências: busca em uma linha por atleta no celular, que abre ao toque | testes market, pre-contracts e accessibility no navegador |
+| Contratos: quem pode sair este ano no alto; empréstimo diz quanto a folha economiza | testes why, loan-requests, loans, market e accessibility no navegador |
+| Transferências: valor de referência na linha da busca | testes market, pre-contracts, why e accessibility no navegador |
+| Base: renovar na lista de quem sai na virada do ano | testes academy, accessibility e season no navegador; renovação conferida no jogo |
+| Base: oferta "Criar a base" para clube sem base, com custo por ano perto do caixa | testes academy e accessibility no navegador |
+| Mercado: ordenar a busca e os sem clube (lista inteira, no servidor) | testes market, pre-contracts, borrow e accessibility no navegador |
+| Treino: "O que o treino mudou" por atleta, em 7 dias e 4 semanas, com frações de ponto | getTrainingResults |
+| Base: amistosos do sub-20 novo e a frase "quem joga evolui mais" (também na ficha) | testes academy e accessibility no navegador |
+| Treino: cada intensidade diz o que se ganha e o risco, com os números medidos (GESTAO_DO_ELENCO) | testes daily, accessibility e resilience no navegador |
+| Escalação: "Quem trocar hoje" com o motivo, comparar dois atletas e melhores por posição | testes world, matchday, suggested, menu, accessibility e resilience no navegador |
+- Base e Contratos mostram o preço de renovar; a Base soma os cinco melhores e quanto é a mais que hoje.

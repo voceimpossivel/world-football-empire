@@ -61,11 +61,13 @@ export interface PastEdition {
   position: number | null; teams: number; points: number | null; outcome: 'promoted' | 'relegated' | null;
   /** Copa e torneio com fases: rodada do último confronto de mata-mata. */
   lastRound: number | null;
+  /** A equipe que jogou a edição. */
+  teamId: string;
 }
 /** Edições encerradas de todas as equipes do clube, da temporada mais nova à mais antiga. */
 export async function pastEditions(db: Db | Tx, clubId: string): Promise<PastEdition[]> {
   return (await db.query<PastEdition>(
-    `SELECT e.season, ${startsYear('$2')} "seasonStartsYear", e.id "editionId", e.category, c.id "competitionId", c.name, c.format, c.tier, NOT c.decider AND e.champion_team_id = t.id champion, s.position,
+    `SELECT e.season, ${startsYear('$2')} "seasonStartsYear", t.id "teamId", e.id "editionId", e.category, c.id "competitionId", c.name, c.format, c.tier, NOT c.decider AND e.champion_team_id = t.id champion, s.position,
        (SELECT count(*)::int FROM competitions.entry x WHERE x.edition_id = e.id) teams, s.points, s.outcome,
        CASE WHEN c.format <> 'league' THEN (SELECT max(x.round) FROM competitions.tie x WHERE x.edition_id = e.id AND t.id IN (x.home_team_id, x.away_team_id)) END "lastRound"
      FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id AND e.state = 'finished' JOIN competitions.competition c ON c.id = e.competition_id

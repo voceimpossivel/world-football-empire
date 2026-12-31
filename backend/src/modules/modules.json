@@ -25,7 +25,7 @@
     "fans":           { "spec": 18, "schema": "fans",         "dependsOn": ["world", "clubs"], "publishes": ["fans.mood_changed"], "listensTo": ["matches.match_completed", "transfers.transfer_completed"] },
     "press":          { "spec": 19, "schema": "press",        "dependsOn": ["world", "clubs", "players", "competitions", "matches", "transfers", "contracts", "infrastructure"], "publishes": [], "listensTo": [] },
     "history":        { "spec": 20, "schema": "history",      "dependsOn": ["world"], "publishes": [], "listensTo": ["matches.match_completed", "transfers.transfer_completed", "competitions.title_won"] },
-    "notifications":  { "spec": 21, "schema": "notifications", "dependsOn": ["identity"], "publishes": [], "listensTo": ["matches.match_completed"] },
+    "notifications":  { "spec": 21, "schema": "notifications", "dependsOn": ["identity"], "publishes": [], "listensTo": ["identity.user_deleted"] },
     "moderation":     { "spec": 22, "schema": "moderation",   "dependsOn": ["identity"], "publishes": [], "listensTo": [] },
     "admin":          { "spec": 23, "schema": "admin",        "dependsOn": ["identity", "permissions"], "publishes": [], "listensTo": [] }
   }

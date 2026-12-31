@@ -130,7 +130,8 @@ function conclude(db: Db, matchId: string, overdueOnly: boolean): Promise<{ hash
     const m = await lockMatch(tx, matchId);
     if (m.status === 'completed') return { hash: m.final_hash!, replayed: true };
     if (m.status !== 'live') throw new AppError('match_not_live');
-    if (overdueOnly && !(await tx.query('SELECT 1 FROM matches.kickoff WHERE match_id = $1 AND deadline_at <= clock_timestamp()', [m.id])).rowCount) throw new AppError('conflict');
+    if (overdueOnly && !(await tx.query(`SELECT 1 FROM matches.kickoff k LEFT JOIN matches.live l ON l.match_id = k.match_id
+      WHERE k.match_id = $1 AND k.deadline_at + coalesce(l.paused_seconds, 0) * interval '1 s' <= clock_timestamp()`, [m.id])).rowCount) throw new AppError('conflict');
     for (const t of ['checkpoint', 'live_event', 'live']) await tx.query(`DELETE FROM matches.${t} WHERE match_id = $1`, [m.id]);
     const r = await runMatch(await engineInput(tx, m));
     await saveResult(tx, m, r);
@@ -138,12 +139,27 @@ function conclude(db: Db, matchId: string, overdueOnly: boolean): Promise<{ hash
   });
 }
 
-/** Vezes a velocidade marcada para o jogo. Nunca mais devagar que ela: o prazo da partida foi contado com ela. */
-export async function setLiveSpeed(db: Db, matchId: string, times: 1 | 2 | 4): Promise<number> {
-  const row = (await db.query<{ speed: number }>(
-    'UPDATE matches.live l SET speed = k.speed * $2::int FROM matches.kickoff k WHERE k.match_id = l.match_id AND l.match_id = $1 RETURNING l.speed', [matchId, times])).rows[0];
-  if (!row) throw new AppError('match_not_live');
-  return row.speed;
+/** Quanto uma parada dura, no máximo: depois disso a partida segue sozinha. */
+export const PAUSE_SECONDS = 120;
+
+/**
+ * Vezes a velocidade marcada para o jogo. Nunca mais devagar que ela: o prazo da partida foi contado com ela.
+ * 0 para o relógio por até PAUSE_SECONDS, e o prazo anda junto. Pedir de novo com o jogo parado não estende a parada.
+ */
+export async function setLiveSpeed(db: Db, matchId: string, times: 0 | 1 | 2 | 4): Promise<number> {
+  return inTx(db, async (tx) => {
+    const row = (await tx.query<{ speed: number; paused: boolean }>(
+      `SELECT coalesce(l.speed, k.speed) speed, coalesce(l.paused_until > clock_timestamp(), false) paused
+       FROM matches.live l JOIN matches.kickoff k ON k.match_id = l.match_id WHERE l.match_id = $1 FOR UPDATE OF l`, [matchId])).rows[0];
+    if (!row) throw new AppError('match_not_live');
+    if (times === 0) {
+      if (row.paused) return row.speed;
+      await tx.query(`UPDATE matches.live SET paused_until = clock_timestamp() + $2 * interval '1 s', paused_seconds = paused_seconds + $2 WHERE match_id = $1`, [matchId, PAUSE_SECONDS]);
+      return row.speed;
+    }
+    return (await tx.query<{ speed: number }>(
+      'UPDATE matches.live l SET speed = k.speed * $2::int, paused_until = NULL FROM matches.kickoff k WHERE k.match_id = l.match_id AND l.match_id = $1 RETURNING l.speed', [matchId, times])).rows[0]!.speed;
+  });
 }
 
 export type ReplayCheck = { ok: true; hash: string } | {

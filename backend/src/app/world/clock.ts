@@ -9,7 +9,7 @@ import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMat
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
+import { planDays, preparation, PREPARATION, groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups } from '../management.ts';
@@ -83,7 +83,9 @@ export function openDay(db: Db, universeId: string, also?: (tx: Tx, u: UniverseC
 export async function playDay(db: Db, u: UniverseClock, parallel = 4, order: NonNullable<ClockOptions['order']> = (m) => m): Promise<number> {
   const pending = (await db.query<{ id: string }>(
     `SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live'
-       AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id) ORDER BY m.id`, [u.id, u.day])).rows;
+       AND NOT EXISTS (SELECT 1 FROM matches.kickoff k WHERE k.match_id = m.id)
+     -- A de clube de pessoa primeiro: quem pediu só o resultado está esperando por ela.
+     ORDER BY EXISTS (SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id IN (f.home_team_id, f.away_team_id) AND c.control = 'human') DESC, m.id`, [u.id, u.day])).rows;
   const queue = order(pending.map((m) => m.id));
   await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
     for (let m; (m = queue.shift());) await completeMatch(db, m);
@@ -155,6 +157,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
   if (!rows.length) return;
   const teams = rows.flatMap((f) => [f.home, f.away]);
   const squads = await candidates(tx, teams, u.day), chosen = await chosenLineups(tx, teams, u.day), busy = new Set<string>(), bench = await benches(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), settling = await settlingOn(tx, teams, u.day);
+  const prep = new Map([...await planDays(tx, teams, shift(u.day, -PREPARATION.days), u.day)].map(([team, days]) => [team, preparation(days)] as const));
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
   const aside = await benchedByClub(tx, squads, u.day), turns = await owedTurns(tx, teams, u.day);
@@ -175,7 +178,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const xi = usual && owed ? giveTurn(usual, squad, owed) : usual;
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
-    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready)), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
+    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready, prep.get(team))), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
   const surfaces = await surfacesOf(tx, rows.map((f) => f.id));
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];

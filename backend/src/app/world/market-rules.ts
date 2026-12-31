@@ -1,7 +1,7 @@
 import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
-import { patience, PRE_CONTRACT, pull, snubs, stance } from './ambition.ts';
+import { patience, PRE_CONTRACT, pull, merit, snubs, stance, waits } from './ambition.ts';
 import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
@@ -67,6 +67,8 @@ export interface MarketClub {
   teams: ReadonlyMap<Category, string>;
   /** Em acordo de dívida: não compra, e vende quem interessar. É público. */
   recovering?: boolean;
+  /** Caiu de divisão na última temporada encerrada. */
+  relegated?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -77,6 +79,8 @@ export interface MarketPlayer {
   position: Position; country: string; confederation: string | null;
   /** Nível verdadeiro de hoje. Só o próprio clube o conhece; os outros veem observe(). */
   level: number;
+  /** O mesmo nível na régua que a pessoa lê no próprio elenco. level serve só para comparar posições e para dinheiro. */
+  shown?: number;
   /** Meio da estimativa de potencial do próprio clube, se há uma. */
   potential: number | null;
   clubId: string; category: Category; wage: number; until: string;
@@ -99,6 +103,8 @@ export function observe(seed: string, club: Pick<MarketClub, 'name' | 'country'>
   const low = clamp(Math.round(level - 1.5 * error), 1, 98);
   return { level, low, high: clamp(Math.round(level + 1.5 * error), low + 1, 99) };
 }
+/** A faixa que a pessoa lê: o mesmo erro do observador, na régua do elenco dela. */
+export const sighted = (seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number) => observe(seed, club, { ...p, level: p.shown ?? p.level }, year);
 const future = (level: number, age: number, potential: number | null): number => potential ?? level + Math.max(0, 21 - age) * 3;
 
 /** Quanto o atleta serve a um clube deste perfil, na escala de nível: a mesma régua da virada de temporada. */
@@ -175,7 +181,9 @@ export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buy
 
 /** Está no último ano de contrato e não quer renovar: o clube prefere vendê-lo a perdê-lo de graça, e todos sabem. */
 export const leaving = (seed: string, year: number, p: MarketPlayer, club: MarketClub): boolean =>
-  p.category === 'men_first' && p.until === `${year + 1}-01-01` && stance(seed, year, p, club).will === 'refuses';
+  p.category === 'men_first' && (p.until === `${year + 1}-01-01` && stance(seed, year, p, club).will === 'refuses'
+    // Quem é do tamanho do clube rebaixado, ou maior, quer sair.
+    || !!club.relegated && p.seasonAge >= 18 && p.seasonAge <= 31 && merit(p.level) >= club.reputation - 4);
 
 // ===== comprador =====
 export interface Buyer { club: MarketClub; squad: readonly MarketPlayer[]; money: Money; rate: number; seed: string; year: number }
@@ -320,10 +328,13 @@ export interface EndingDeal { player: MarketPlayer; wage: number; until: number;
  * Quem está em fim de contrato e o clube quer para o ano que vem, sem taxa. Enxerga só a estimativa, e só procura quem teria motivo para vir.
  * Um clube com vaga de sobra não se apressa: disputar todos os que acabam contrato esvaziaria a renovação da virada.
  */
-export function pickEnding(b: Buyer, ending: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, squads: ReadonlyMap<string, readonly MarketPlayer[]>): EndingDeal | null {
+export const pickEnding = (b: Buyer, ending: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, squads: ReadonlyMap<string, readonly MarketPlayer[]>): EndingDeal | null => courting(b)(ending, clubs, squads);
+/** O mesmo, para quem pergunta muitas vezes pelo mesmo clube: as contas do elenco se fazem uma vez. */
+export function courting(b: Buyer): (ending: Iterable<MarketPlayer>, clubs: ReadonlyMap<string, MarketClub>, squads: ReadonlyMap<string, readonly MarketPlayer[]>) => EndingDeal | null {
   const { club, squad, money, seed, year } = b, aim = clubLevel(club.reputation, club.profile);
-  if (club.recovering || money.payables > 0) return null;
+  if (club.recovering || money.payables > 0) return () => null;
   const bar = bars(b);
+  return (ending, clubs, squads) => {
   let best: EndingDeal | null = null;
   for (const p of ending) {
     const from = clubs.get(p.clubId)!, { floor, open, room } = bar.get(p.position)!;
@@ -333,23 +344,26 @@ export function pickEnding(b: Buyer, ending: Iterable<MarketPlayer>, clubs: Read
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2, score = gain - far;
     if (best && (score < best.score || (score === best.score && compareText(p.key, best.player.key) > 0))) continue;
     const mates = squads.get(from.id)!, offer = Math.round(usualWage(squad, 'men_first', seen, p.seasonAge) / 1000) * 1000;
-    const a = answerPlayer(seed, year, p, from, mates, club, offer), wage = a.ok ? offer : a.reason === 'wage' ? a.minimum : Infinity;
-    if (wage > MARKET.wageStretch * offer || wage > room || pull(p, descent(p, from, club), wage, benched(p, from, mates), null) < -PRE_CONTRACT.temper) continue;
+    const a = answerPlayer(seed, year, p, from, mates, club, offer), asked = a.ok ? offer : a.reason === 'wage' ? a.minimum : Infinity;
+    if (asked > MARKET.wageStretch * offer || asked > room) continue;
+    const wage = Math.max(asked, Math.min(Math.round(p.wage * PRE_CONTRACT.freeRaise / 1000) * 1000, Math.floor(room / 1000) * 1000, Math.floor(MARKET.wageStretch * offer / 1000) * 1000));
+    if (pull(p, descent(p, from, club), wage, benched(p, from, mates), null, 0, waits(seed, year, p, from)) < -PRE_CONTRACT.temper) continue;
     best = { player: p, wage, until: year + 1 + contractYears('men_first', p.seasonAge + 1)[0], score };
   }
   return best;
+  };
 }
 /** Com quem, entre os que estão em último ano, o clube da IA renova antes dos outros chegarem: o melhor que tem vaga no elenco, está à altura do clube e aceita ficar. */
 export function earlyRenewal({ club, squad, seed, year }: Buyer, ending: readonly MarketPlayer[]): MarketPlayer | null {
   const aim = clubLevel(club.reputation, club.profile), of = (p: MarketPlayer): number => worth(club.profile, p.level, p.seasonAge, p.position, p.potential);
-  return ending.filter((p) => p.age >= 18 && p.seasonAge <= 32 && of(p) >= aim - 4 && !benched(p, club, squad) && stance(seed, year, p, club).will !== 'refuses')
+  return ending.filter((p) => p.age >= 18 && p.seasonAge <= 32 && of(p) >= aim - 4 && !benched(p, club, squad) && stance(seed, year, p, club).will !== 'refuses' && !waits(seed, year, p, club))
     .sort((a, b) => of(b) - of(a) || compareText(a.key, b.key))[0] ?? null;
 }
 /** Sobra no elenco: há gente bastante na posição à frente dele. */
 export const benched = (p: MarketPlayer, club: MarketClub, squad: readonly MarketPlayer[]): boolean => depth(club, squad, p.position).indexOf(p) >= need(wantedSize(club), p.position);
 /** O quanto a proposta de outro clube puxa um atleta em fim de contrato. morale: só se conhece a de quem é de uma pessoa. */
 export const pullOf = (seed: string, year: number, p: MarketPlayer, from: MarketClub, squad: readonly MarketPlayer[], to: MarketClub, wage: number, morale = 0): number =>
-  pull(p, descent(p, from, to), wage, benched(p, from, squad), patience(seed, year, p.key), morale);
+  pull(p, descent(p, from, to), wage, benched(p, from, squad), patience(seed, year, p.key), morale, waits(seed, year, p, from));
 
 export const compareInterest = (a: Interest, b: Interest): number => b.score - a.score || compareText(a.player.key, b.player.key);
 /** Primeira oferta, com margem para negociar, e a duração do contrato oferecido. */

@@ -29,6 +29,10 @@ export async function worldMembers(db: Db | Tx, universeId: string): Promise<Wor
 export async function isWorldMember(db: Db | Tx, userId: string, universeId: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM permissions.world_member m JOIN permissions.private_world w USING (universe_id) WHERE m.user_id = $1 AND m.universe_id = $2 AND w.closed_at IS NULL', [userId, universeId])).rowCount === 1;
 }
+/** Algum destes clubes é de outra pessoa? */
+export async function otherOwner(db: Db | Tx, universeId: string, clubIds: readonly string[], userId: string): Promise<boolean> {
+  return (await db.query(`SELECT 1 FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner' AND club_id = ANY($2::bigint[]) AND user_id <> $3 LIMIT 1`, [universeId, clubIds, userId])).rowCount === 1;
+}
 export async function countWorlds(db: Db | Tx, hostUserId?: string): Promise<number> {
   return (await db.query<{ n: number }>('SELECT count(*)::int n FROM permissions.private_world WHERE closed_at IS NULL AND ($1::bigint IS NULL OR host_user_id = $1)', [hostUserId ?? null])).rows[0]!.n;
 }
@@ -132,17 +136,21 @@ export async function moveOn(tx: Tx, universeId: string): Promise<void> {
 }
 
 /** De onde o avanço em curso, ou o último, saiu, e o que já pedia decisão então. Nulo: não há o que comparar. */
-export async function watchOf(db: Db | Tx, universeId: string): Promise<{ wentFrom: string | null; seen: string[] } | undefined> {
-  return (await db.query<{ wentFrom: string | null; seen: string[] }>('SELECT went_from::text "wentFrom", seen FROM permissions.private_world WHERE universe_id = $1 AND closed_at IS NULL', [universeId])).rows[0];
+export async function watchOf(db: Db | Tx, universeId: string): Promise<{ wentFrom: string | null; seen: string[]; stoppedFor: string[] } | undefined> {
+  return (await db.query<{ wentFrom: string | null; seen: string[]; stoppedFor: string[] }>('SELECT went_from::text "wentFrom", seen, stopped_for::text[] "stoppedFor" FROM permissions.private_world WHERE universe_id = $1 AND closed_at IS NULL', [universeId])).rows[0];
 }
 /** Nulo esquece o avanço anterior. */
 export async function setWatch(tx: Tx, universeId: string, wentFrom: string | null, seen: string[]): Promise<void> {
-  await tx.query('UPDATE permissions.private_world SET went_from = $2, seen = $3 WHERE universe_id = $1', [universeId, wentFrom, seen]);
+  await tx.query(`UPDATE permissions.private_world SET went_from = $2, seen = $3, stopped_for = '{}' WHERE universe_id = $1`, [universeId, wentFrom, seen]);
 }
-/** Para o mundo e desfaz os "pode avançar": cada um olha o que chegou e manda de novo. */
-export async function haltWorld(tx: Tx, universeId: string): Promise<void> {
-  await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL WHERE universe_id = $1', [universeId]);
-  await tx.query('UPDATE permissions.private_world SET moves_at = NULL WHERE universe_id = $1', [universeId]);
+/**
+ * Para o mundo por causa de `because`: só o "pode avançar" deles é desfeito, e o prazo de quem não responde conta daqui.
+ * Quem não tem nada a decidir continua pronto, e o mundo segue quando os outros pedirem de novo.
+ */
+export async function haltWorld(tx: Tx, universeId: string, because: string[]): Promise<void> {
+  await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL, answered_at = clock_timestamp() WHERE universe_id = $1 AND user_id = ANY($2::bigint[])', [universeId, because]);
+  await tx.query('UPDATE permissions.private_world SET stopped_for = $2::bigint[] WHERE universe_id = $1', [universeId, because]);
+  await moveOn(tx, universeId);
   await goUntil(tx, universeId, null);
 }
 

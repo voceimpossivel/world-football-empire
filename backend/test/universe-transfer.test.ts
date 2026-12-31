@@ -72,6 +72,9 @@ async function rich(t: TestContext, db: Db) {
     await linkAward(tx, staged[0]!, 'caidos', staged[1]!, 'vindos');
     await setTrainingPlan(tx, { teamId: game.team, weekStart: '2027-01-18', focus: 'physical', intensity: 70 });
     const best = pickLineup((await candidates(tx, [game.team], '2027-01-10')).get(game.team)!, 7)!;
+    for (const sql of [`INSERT INTO squad.play_promise SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-03-10'`, `INSERT INTO squad.outburst_fine SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-01-10', 100, true`])
+      await tx.query(`${sql} FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1`, [game.club]);
+    await tx.query(`INSERT INTO transfers.listing (universe_id, club_id, player_id, made_on, listed) SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', true FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1`, [game.club]);
     await tx.query(`INSERT INTO staff.crew_term (universe_id, club_id, job, name, level, period, wage_cents_month) VALUES ($1,$2,'physio','Pessoa de Teste',3,'[2027-01-11,2027-03-01)',500000)`, [u, game.club]);
     const at = { universeId: u, teamId: game.team, clubId: game.club, playerId: best[0]!.playerId, day: '2027-01-10' };
     await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);

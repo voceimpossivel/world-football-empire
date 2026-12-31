@@ -47,6 +47,17 @@
       "debtAgreement": {
         "type": "boolean"
       },
+      "wagesLimitBeforeRelegationCentsMonth": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "contracts": {
         "type": "array",
         "items": {
@@ -135,6 +146,32 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "renewal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "wageCentsMonth": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
+                    "seasons": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "wageCentsMonth",
+                    "seasons"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "will": {
               "anyOf": [
                 {
@@ -191,6 +228,9 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "listed": {
+              "type": "boolean"
             },
             "keepWageCentsMonth": {
               "anyOf": [
@@ -286,9 +326,11 @@
             "injured",
             "severanceCents",
             "offersLeft",
+            "renewal",
             "will",
             "willReason",
             "suitors",
+            "listed",
             "keepWageCentsMonth",
             "nextClub",
             "loanedFrom"
@@ -303,6 +345,7 @@
       "wagesCentsMonth",
       "wagesLimitCentsMonth",
       "debtAgreement",
+      "wagesLimitBeforeRelegationCentsMonth",
       "contracts"
     ],
     "additionalProperties": false

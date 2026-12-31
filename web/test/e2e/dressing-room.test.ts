@@ -78,6 +78,17 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   await toast(page).getByText(`${men[2].name} foi multado.`).waitFor();
   assert.equal(await s.one('SELECT blamed_id::text v FROM squad.quarrel_ruling WHERE kind = $1', ['fine']), men[2].id);
 
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.getByRole('button', { name: `Prometer mais jogos a ${men[1].name}` }).click();
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/promessa.png` });
+  await dialog.getByRole('button', { name: 'Prometer mais jogos' }).click();
+  await visible(page, /Você prometeu mais jogos: ele espera até/);
+  await page.getByRole('button', { name: `Multar: ${men[0].name}`, exact: true }).click();
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/multa-declaracao.png` });
+  await dialog.getByRole('button', { name: 'Multar', exact: true }).click();
+  await visible(page, /Multado em .+ Ele (baixou a cabeça|se voltou contra o clube)\./);
+  assert.equal(await s.one('SELECT count(*)::text v FROM squad.play_promise'), '1');
+  assert.equal(await s.one('SELECT count(*)::text v FROM squad.outburst_fine'), '1');
   for (const width of [390, 320, 360]) { await page.setViewportSize({ width, height: 780 }); looks.push(...await audit(page, `vestiário ${width}`)); }
   await page.getByRole('button', { name: `Conversar: ${men[1].name}`, exact: true }).click();
   await dialog.getByRole('heading', { name: 'Conversar' }).waitFor();

@@ -58,6 +58,9 @@
       },
       "paused": {
         "type": "boolean"
+      },
+      "summaryMatches": {
+        "type": "boolean"
       }
     },
     "additionalProperties": false
@@ -113,6 +116,9 @@
             "type": "null"
           }
         ]
+      },
+      "summaryMatches": {
+        "type": "boolean"
       },
       "waitHours": {
         "anyOf": [
@@ -249,6 +255,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "minutesLeft": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -257,7 +275,8 @@
                     "away",
                     "live",
                     "homeScore",
-                    "awayScore"
+                    "awayScore",
+                    "minutesLeft"
                   ],
                   "additionalProperties": false
                 },
@@ -302,6 +321,32 @@
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
               },
+              "record": {
+                "type": "object",
+                "properties": {
+                  "won": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "drew": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "lost": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "won",
+                  "drew",
+                  "lost"
+                ],
+                "additionalProperties": false
+              },
               "items": {
                 "type": "array",
                 "items": {
@@ -320,7 +365,8 @@
                         "injury",
                         "contract",
                         "window",
-                        "result"
+                        "result",
+                        "sold"
                       ]
                     },
                     "day": {
@@ -376,6 +422,20 @@
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
+                            },
+                            "outcome": {
+                              "type": "string",
+                              "enum": [
+                                "won",
+                                "drew",
+                                "lost"
+                              ]
+                            },
+                            "competition": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -383,7 +443,50 @@
                             "home",
                             "away",
                             "homeScore",
-                            "awayScore"
+                            "awayScore",
+                            "outcome",
+                            "competition"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "feeCents": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|-?[1-9][0-9]*)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "out": {
+                      "type": "boolean"
+                    },
+                    "back": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
                           ],
                           "additionalProperties": false
                         },
@@ -397,7 +500,10 @@
                     "kind",
                     "day",
                     "player",
-                    "match"
+                    "match",
+                    "feeCents",
+                    "out",
+                    "back"
                   ],
                   "additionalProperties": false
                 }
@@ -405,6 +511,7 @@
             },
             "required": [
               "since",
+              "record",
               "items"
             ],
             "additionalProperties": false
@@ -453,6 +560,24 @@
             "type": "null"
           }
         ]
+      },
+      "stoppedFor": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "resumesOn": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -465,6 +590,7 @@
       "dayMinutes",
       "paused",
       "goingTo",
+      "summaryMatches",
       "waitHours",
       "movesAt",
       "members",
@@ -472,7 +598,9 @@
       "arrived",
       "invite",
       "matchToday",
-      "nextMatchOn"
+      "nextMatchOn",
+      "stoppedFor",
+      "resumesOn"
     ],
     "additionalProperties": false
   }

@@ -8,10 +8,12 @@ import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
 import { useClubLook } from '../ui/club.tsx';
-import { Button, Check, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Button, Check, Confirm, Empty, Failure, Loaded, Notice, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
 import { PreContractDeals } from './pre-contracts.tsx';
 
+/** O menor elenco principal que o jogo permite: abaixo disto ninguém sai (SQUAD no servidor). */
+const SQUAD_MIN = 20;
 type Contracts = Routes['getClubContracts']['response'];
 type Contract = Contracts['contracts'][number];
 type Team = { id: string; category: string };
@@ -88,7 +90,7 @@ function Will({ c }: { c: Contract }) {
 }
 
 /** A recusa de um elenco inteiro tem poucos motivos: cada um dito uma vez, com quem e o que fazer. */
-function AtRisk({ clubId, list, renew }: { clubId: string; list: Contract[]; renew: ((c: Contract) => void) | null }) {
+function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract[]; today: string; renew: ((c: Contract) => void) | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const groups = new Map<string, Contract[]>();
@@ -100,18 +102,30 @@ function AtRisk({ clubId, list, renew }: { clubId: string; list: Contract[]; ren
   const name = (c: Contract) => <Link key={c.contractId} to={href.player(c.player.id)}>{c.player.name}</Link>;
   return (
     <Panel title={t('contracts.risk.title', { n: list.length })}>
-      <div className="risk">{[...groups].map(([key, players]) => {
-        const first = players[0]!, why = first.willReason!, now = players.filter((c) => c.endsThisSeason), later = players.filter((c) => !c.endsThisSeason);
+      <div className="risk">
+        {(() => {
+          const leaving = list.filter((c) => c.endsThisSeason).sort((a, b) => a.endsOn.localeCompare(b.endsOn));
+          return !leaving.length ? <p><strong>{t('contracts.risk.noneNow')}</strong></p> : (
+            <section className="urgent">
+              <h3>{t('contracts.risk.now', { n: leaving.length })}</h3>
+              <ul>{leaving.map((c) => (
+                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}{c.will !== 'refuses' && c.renewal && `. ${t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}`}</span></span>
+                  {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
+              ))}</ul>
+            </section>
+          );
+        })()}
+        {[...groups].map(([key, players]) => {
+        const first = players[0]!, why = first.willReason!, later = players.filter((c) => !c.endsThisSeason);
         return (
           <section key={key}>
             <h3>{t(first.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', why) })}</h3>
-            {first.will === 'refuses' && players.some((c) => c.will === 'hesitant') && <p>{t('contracts.risk.plusHesitant', { n: players.filter((c) => c.will === 'hesitant').length })}</p>}
+            {first.will === 'refuses' && players.some((c) => c.will === 'hesitant') && <p>{t('contracts.risk.plusHesitant', { refuse: players.filter((c) => c.will === 'refuses').length, n: players.filter((c) => c.will === 'hesitant').length })}</p>}
             {why !== 'outside_offer' && <p className="hint">{t(`why.keep.${why as 'ambition' | 'unhappy'}`)}</p>}
-            {why === 'outside_offer' ? <ul>{players.map((c) => (
+            {why === 'outside_offer' ? <ul>{later.map((c) => (
               <li key={c.contractId}>{name(c)} {c.keepWageCentsMonth && <span className="hint">{t('why.cover', { value: i18n.money(c.keepWageCentsMonth) })}</span>}
-                {renew && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
+                {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
             ))}</ul> : <>
-              {now.length > 0 && <p className="names"><strong>{t('contracts.risk.now')}</strong> {now.map(name)}</p>}
               {later.length > 0 && <details><summary>{t('contracts.risk.later', { n: later.length })}</summary><p className="names">{later.map(name)}</p></details>}
             </>}
             {why === 'unhappy' && <div className="actions"><Link className="btn" to={href.club(clubId, 'daily')}>{t('contracts.risk.talk')}</Link></div>}
@@ -181,6 +195,11 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
   const [doing, set] = useState<Doing | null>(null);
+  const { say } = useUi(), listing = useAction();
+  const list = async (c: Contract) => {
+    const listed = !c.listed;
+    if (await listing.run(async (call) => { await call('listPlayer', { params: { clubId }, body: { playerId: c.player.id, listed } }); await query.reload(); })) say(t(listed ? 'contracts.listedDone' : 'contracts.unlistedDone', { player: c.player.name }));
+  };
   return (
     <Loaded query={query}>{(d) => {
       const shown = d.contracts.filter((c) => (!ending || c.endsThisSeason) && (!category || c.category === category));
@@ -191,13 +210,15 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
       return (
         <div className="stack">
           <LoanRequests clubId={clubId} onChange={() => { relend((n) => n + 1); return query.reload(); }} />
-          {atRisk.length > 0 && <AtRisk clubId={clubId} list={atRisk} renew={d.canManage ? (c) => set({ what: 'renew', c }) : null} />}
+          {atRisk.length > 0 && <AtRisk clubId={clubId} list={atRisk} today={d.currentDay} renew={d.canManage ? (c) => set({ what: 'renew', c }) : null} />}
           <Panel title={t('contracts.wages')}>
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
             <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>
           </Panel>
           <PreContractDeals quiet clubId={clubId} />
           <LoansPanel key={lent} quiet clubId={clubId} onChange={query.reload} />
+          <Failure error={listing.error} />
+          {d.contracts.some((c) => c.listed) && d.contracts.filter((c) => c.category === 'men_first' && !c.loanedFrom).length <= SQUAD_MIN && <Notice kind="info"><p>{t('contracts.atMinimum', { n: SQUAD_MIN })}</p></Notice>}
           <Panel title={t('contracts.title')}>
             <p className="hint">{t('contracts.tomorrow')}</p>
             <div className="filters">
@@ -210,10 +231,12 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
                 <tbody role="rowgroup">{shown.map((c) => {
                   const started = c.startsOn <= d.currentDay;
                   const can = !c.loanedFrom && c.will !== 'gone';
-                  const buttons = !acts || !can ? [] : [d.canManage && started && act('renew', c), d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c), canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c), d.canManage && c.severanceCents !== null && act('release', c)].filter(Boolean);
+                  const sell = d.canManage && started && c.category === 'men_first' && (
+                    <Button key="sell" kind="quiet" disabled={listing.busy} aria-label={t(c.listed ? 'contracts.unlistOne' : 'contracts.listOne', { player: c.player.name })} onClick={() => void list(c)}>{t(c.listed ? 'contracts.unlist' : 'contracts.list')}</Button>);
+                  const buttons = !acts || !can ? [] : [sell, d.canManage && started && act('renew', c), d.canManage && started && c.category && c.player.age >= LOAN_AGE && act('lend', c), canMove && c.category && teams.filter((x) => x.category.startsWith('men_')).length > 1 && act('move', c), d.canManage && c.severanceCents !== null && act('release', c)].filter(Boolean);
                   return (
                     <tr key={c.contractId} role="row" data-open={open.has(c.contractId)}>
-                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><span><Link to={href.player(c.player.id)}>{c.player.name}</Link> <span className="hint">{i18n.code('position.short', c.player.position)}{!category && c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}{c.loanedFrom && `, ${t('contracts.loanedFrom', { club: c.loanedFrom.name })}`}</span><Will c={c} /></span></span></th>
+                      <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={c.player.id} name={c.player.name} club={club} keeper={c.player.position === 'GK'} /><span><Link to={href.player(c.player.id)}>{c.player.name}</Link> <span className="hint">{i18n.code('position.short', c.player.position)}{!category && c.category && `, ${i18n.code('category', c.category)}`}{c.injured && `, ${t('injury.injured')}`}{c.loanedFrom && `, ${t('contracts.loanedFrom', { club: c.loanedFrom.name })}`}</span><Will c={c} /></span>{c.listed && <span className="hint"> {t('contracts.listed')}</span>}</span></th>
                       <td role="cell" className="num" data-label={t('squad.age')}>{c.player.age}</td>
                       <td role="cell" className="day" data-label={t('contracts.until')}>{i18n.day(c.endsOn)}{!started && <span className="hint"> {t('contracts.starts', { day: i18n.day(c.startsOn) })}</span>}</td><td role="cell" className="num" data-label={t('transfers.wage')}>{i18n.money(c.wageCentsMonth)}{Number(d.wagesCentsMonth) > 0 && <span className="hint"> {t('contracts.share', { n: i18n.percent(Number(c.wageCentsMonth) / Number(d.wagesCentsMonth)) })}</span>}
                         {buttons.length > 0 && <button type="button" className="more-row" aria-expanded={open.has(c.contractId)} aria-label={t('contracts.actionsOf', { name: c.player.name })} onClick={() => toggle(c.contractId)} />}</td>

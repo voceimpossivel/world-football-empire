@@ -40,6 +40,10 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.setViewportSize({ width: 390, height: 844 });
   await buyer.goto(`${s.origin}/player/${targets[0].id}`);
   await buyer.getByRole('button', { name: 'Fazer proposta' }).click();
+  // Pela ficha a proposta já vem com o valor de referência; sem ele, o motivo do botão apagado aparece.
+  assert.notEqual(await buyer.getByLabel('Valor pago ao clube').inputValue(), '');
+  await buyer.getByLabel('Valor pago ao clube').fill('');
+  await buyer.getByLabel('Salário por mês').fill('');
   await visible(buyer, 'Escreva os valores para enviar.');
   assert.equal(await buyer.getByRole('dialog').getByRole('button', { name: 'Fechar' }).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; }), 1);
   await propose(targets[0], String(BigInt(targets[0].wage) * 3n / 100n));
@@ -49,6 +53,13 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
   await buyer.getByRole('button', { name: /^Propostas/ }).click();
   await buyer.locator('.offers > li', { hasText: targets[0].name }).locator('.steps [aria-current="step"]', { hasText: 'Resposta do clube' }).waitFor();
+  // A ordem escolhida vale na lista inteira: "Mais novos" começa pelo mais novo.
+  await buyer.getByRole('button', { name: /^Buscar/ }).click();
+  await buyer.getByLabel('Ordenar por').selectOption('age');
+  await buyer.waitForFunction(() => {
+    const ages = [...document.querySelectorAll('.market .card-who')].map((c) => Number(/(\d+) anos/.exec(c.textContent ?? '')?.[1]));
+    return ages.length > 3 && ages.every((n, i) => i === 0 || ages[i - 1]! <= n);
+  });
   await buyer.setViewportSize({ width: 1280, height: 800 });
 
   // O vendedor é avisado ao entrar, não vê o salário e pede mais.

@@ -98,3 +98,52 @@ Migrações 0090 a 0099 são desta frente.
 - Chance: 15% mais 60% vezes a liderança do capitão, menos 20 pontos por reunião nos últimos 90 dias; cobrança cai à metade com a fase em -0,55 ou pior.
 
 Os números são escolha nossa.
+## Lesões, condição e ânimo (31/12/2026)
+
+Pedido dos testes: cansaço demais por jogo, elenco quebrado por lesão e vestiário em baixa no meio da tabela e nas férias. Os números são de medição nossa; os alvos são suposições, não dados de um estudo. Só muda o servidor: o motor de partida não foi tocado.
+
+- Condição: um jogo inteiro tira 30 pontos (era 35) e uma noite recupera 42% do cansaço (era 26%). Três dias depois o atleta volta a 87% (era 77%); quatro, 91% (82%); sete, 95% (89%).
+- Lesões: taxa depois do jogo de 12 para 7 por mil horas, treino de 3,2 para 2,2, só 60% das quedas em campo viram ausência, prazos mais curtos e menos efeito acumulado.
+- O ano do Brusque do teste (calendário e minutos dele, refeito 300 vezes): de 66 para 38 lesões, de 16 para 11 dias fora, pico de 8 para 4 ou 5. O teste contou 89 com as regras antigas; na mesma proporção seriam cerca de 51.
+- Ânimo: o peso da fase do time caiu de 1,75 para 1,1, e sem jogo ela é esquecida (inteira até 15 dias, nada depois de 35).
+
+## Resultado do treino (31/12/2026)
+
+`GET /v1/teams/{teamId}/training/results` traz a última semana (`week`, 7 dias) e as últimas quatro (`month`, 28 dias).
+
+- Por atleta: `changes` (`delta` em pontos inteiros desde `from`; `progress` em fração de ponto desde o retrato mais antigo, `since`), nível, condição e risco antes e agora, minutos em campo.
+- Grupo (`summary`): quantos subiram ou caíram 0,1 ponto ou mais nos atributos do foco (`focusImproved`, `focusDeclined`), quantos mudaram de nível e, por atributo, quantos ganharam ou perderam ponto.
+- O retrato diário (`squad.day_note`) passou a guardar risco e valor fracionado, por 29 dias (eram 7). Migração 0097. Num mundo que já existia, o resultado enche aos poucos.
+- A mudança não vem só do treino: idade, jogos, lesão e sorte semanal entram juntos. A rota não separa essas partes.
+
+Medido com o motor real, universo pequeno, um clube, 18 atletas, média de progresso por atleta em quatro semanas (físico / técnico):
+
+| quatro semanas até | foco físico 80 | foco técnico 80 |
+|---|---|---|
+| 22/06 | -0,07 / +0,06 | -0,08 / +0,08 |
+| 13/07 | -0,07 / +0,07 | -0,08 / +0,11 |
+| 10/08 | -0,14 / +0,12 | -0,15 / +0,15 |
+
+Nos adultos a escolha do foco pesa pouco: a diferença entre os dois focos fica em centésimos de ponto. Pontos inteiros quase não mudam em um mês, por isso a tela deve mostrar `progress`.
+
+## Intensidade e foco que se sentem no jogo (31/12/2026)
+
+- Treino acima de 50 cansa mais (80 pesa 285 por dia em vez de 240; `FATIGUE.hard`). Até 50 nada muda. O risco de lesão segue a mesma regra de antes.
+- Ritmo de jogo: a intensidade média dos 7 dias antes do jogo mexe em todos os atributos (80 dá +4%, 30 tira 2,7%; velocidade pela metade).
+- Foco tático: até +4% de posicionamento e calma no jogo, e quem chegou se adapta 25% mais rápido.
+- `training/results` traz `ready` (o que o treino daria hoje) e, em cada período, `matches` com o efeito em cada jogo e o custo em condição.
+- Clubes do computador não marcam plano (50, equilibrado): um mundo de teste com a mesma semente conta a mesma história antes e depois.
+
+Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro de uns 0,04 ponto):
+
+| treino na semana | pontos por jogo | saldo de gols | lesões no ano (Brusque refeito) | condição |
+|---|---|---|---|---|
+| 30 | 1,28 | -0,20 | 31 | +1,4 ponto |
+| 50 | 1,34 | 0,00 | 38 | - |
+| 80 | 1,41 | +0,07 | 49 | -3,2 pontos |
+| 80 tático | 1,45 | +0,18 | 49 | igual a 80 |
+
+## Descanso que acaba sozinho
+
+Um atleta posto em descanso não treina, e quem não treina nem joga vai perdendo físico. O descanso termina sozinho quando a condição chega a 95% ou depois de 7 dias (`REST` em `condition.ts`), e o boletim "Desde ontem no elenco" diz quem voltou. O foco individual escolhido continua.
+

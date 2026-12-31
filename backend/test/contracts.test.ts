@@ -219,6 +219,19 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   // O teto de salário compara com a régua mostrada, e quem está exatamente no teto entra.
   const cbs = (await freeAgents(db, me, mine, free)).players, wage = (p: { guideWageCentsMonth: string }) => Number(p.guideWageCentsMonth), cap = wage([...cbs].sort((a, b) => wage(a) - wage(b))[cbs.length >> 1]!);
   assert.deepEqual((await freeAgents(db, me, mine, { ...free, maxWageCentsMonth: cap })).players, cbs.filter((p) => wage(p) <= cap));
+  // A ordem pedida vale sobre a lista inteira: página a página sai a mesma sequência, sem repetir nem pular.
+  for (const sort of ['level', 'wage', 'age'] as const) {
+    const whole = (await freeAgents(db, me, mine, { ...free, sort })).players, paged: typeof whole = [];
+    for (let after: string | undefined, n = 0; n < 200; n++) {
+      const got = await freeAgents(db, me, mine, { ...free, sort, after, limit: 3 });
+      paged.push(...got.players);
+      if (!(after = got.nextCursor ?? undefined)) break;
+    }
+    assert.deepEqual(paged.map((p) => p.id), whole.map((p) => p.id), sort);
+    assert.deepEqual(whole.map((p) => p.id).sort(), cbs.map((p) => p.id).sort(), sort);
+    if (sort === 'age') assert.deepEqual(whole.map((p) => p.age), whole.map((p) => p.age).sort((a, b) => a - b));
+    if (sort === 'wage') assert.deepEqual(whole.map(wage), whole.map(wage).sort((a, b) => a - b));
+  }
   const sign = (user: string, club: string, p: { id: string }, wageCentsMonth: string, seasons = 1) => signFreeAgent(db, user, club, { playerId: p.id, wageCentsMonth, seasons, category: 'men_first' });
   await assert.rejects(sign(me, mine, found[0]!, '100000'), code('window_closed'));
   await walkTo(db, u, '2028-01-06');
@@ -274,4 +287,22 @@ test('temporadas passadas e histórico do clube saem do que está gravado', asyn
   assert.deepEqual([season.reputation.parts.finance, season.reputation.parts.titles], [r.finance, r.titles]);
   assert.equal((await get('history', x.rival.token)).body['seasons'][0].reputation.parts, null, 'a parte financeira é segredo do clube');
   assert.deepEqual(x.logged, []);
+});
+
+test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-los é aceito', async (t) => {
+  const x = await setup(t), { db, mine, me } = x, list = await x.deals();
+  assert.equal(await one(db, 'SELECT count(*)::int FROM contracts.offer'), 0);
+  const willing = list.filter((d) => d.renewal);
+  assert.ok(willing.length > 5, `${willing.length} de ${list.length}`);
+  assert.ok(willing.every((d) => d.offersLeft === 3));
+  for (const { player } of willing) {
+    // Lê de novo a cada vez: cada renovação muda a folha, e com ela o salário usual do clube.
+    const d = (await x.deals()).find((y) => y.player.id === player.id)!;
+    if (!d.renewal) continue;
+    const offer = renewContract(db, me, mine, d.player.id, { contractId: d.contractId, ...d.renewal! });
+    const got = await offer.catch((e: { code?: string }) => e.code);
+    // Só o teto da folha do clube pode barrar; o atleta, não.
+    if (typeof got === 'string') assert.match(got, /payroll_limit|wage_limit/, `${d.player.name} ${got}`);
+    else assert.equal(got?.outcome, 'accepted', `${d.player.name} ${d.category} ${JSON.stringify([d.renewal, got?.reason, got?.asks, d.will, d.endsOn])}`);
+  }
 });

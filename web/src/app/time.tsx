@@ -74,7 +74,7 @@ export function Who({ w }: { w: World }) {
   const others = w.members.filter((m) => !m.you);
   return (
     <details className="who" open={others.length <= 4}>
-      <summary>{t('time.people', { on: w.members.filter((m) => m.status !== 'offline').length, all: w.members.length })}</summary>
+      <summary>{t('time.people', { on: w.members.filter((m) => m.you || m.status !== 'offline').length, all: w.members.length })}</summary>
       <ul>{others.map((m) => (
         <li key={m.userId}>
           <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong></span>
@@ -82,7 +82,7 @@ export function Who({ w }: { w: World }) {
           {/* Desconectado ao lado de "jogando agora" parecia contradição: quem está em campo é o time. */}
           <span className="hint">{m.match?.live && m.status === 'offline' ? t('time.teamPlaying') : [t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
           {m.match && (m.match.live
-            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}</span><Link className="btn" to={href.match(m.match.id)}>{t('time.watchGo')}</Link></span>
+            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}{w.dayMinutes === null && m.match.minutesLeft !== null && ` ${t('time.dayWaits', { n: m.match.minutesLeft })}`}</span><Link className="btn" to={href.match(m.match.id)}>{t('time.watchGo')}</Link></span>
             : <Link className="game" to={href.match(m.match.id)}>{t('time.played', { score: `${m.match.home} ${m.match.homeScore} × ${m.match.awayScore} ${m.match.away}` })}</Link>)}
         </li>
       ))}</ul>

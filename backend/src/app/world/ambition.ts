@@ -51,8 +51,14 @@ export function stance(seed: string, year: number, p: Person, club: Pick<Place, 
   return left < 0 ? { will: 'refuses', reason: 'ambition' } : left < AMBITION.doubt ? { will: 'hesitant', reason: 'ambition' } : { will: 'stays', reason: null };
 }
 
+/** Quem está no auge e é do tamanho do clube para cima pode preferir chegar ao fim do contrato e ouvir o mercado antes de renovar. */
+export const WAITS = .5;
+export const waits = (seed: string, year: number, p: Person, club: Pick<Place, 'reputation'>): boolean => inPrime(p.seasonAge, p.position) && merit(p.level) >= club.reputation && patience(seed, year, p.key) < WAITS;
+
 /** Pré-contrato: quem está nos últimos seis meses de contrato pode assinar com outro clube, sem taxa, para começar quando o atual acabar. */
 export const PRE_CONTRACT = {
+  /** Quantos dos melhores do mundo são procurados mesmo sem serem o alvo número um de ninguém. */
+  coveted: 200,
   /** Todo contrato acaba na virada: os seis meses começam em julho. Depois de closes ninguém procura mais. */
   opens: '07-01', closes: '12-10',
   /** Dias que ele leva para decidir, no mínimo; a resposta sai na segunda-feira seguinte. É o tempo que o clube atual tem para renovar. */
@@ -67,11 +73,14 @@ export const PRE_CONTRACT = {
   gain: 4,
   /** O que segura o atleta onde está, em pontos de reputação; e quanto pesam o salário, o banco, a moral e o temperamento. */
   roots: 7, wage: 12, bench: 6, morale: 8, temper: 6,
+  /** De graça, o comprador paga luvas no salário: oferece até este múltiplo do que o atleta ganha, se couber na folha. */
+  freeRaise: 1.3,
   /** Proposta que o atrai mais do que isto: nem senta para renovar. */
   tempting: 6,
 } as const;
 /** Quanto uma proposta de fora o puxa: positivo, ele vai. down: o tamanho da descida aos olhos dele. calm: null para quem não o conhece por dentro. */
-export function pull(p: { wage: number }, down: number, wage: number, spare: boolean, calm: number | null, morale = 0): number {
+export function pull(p: { wage: number }, down: number, wage: number, spare: boolean, calm: number | null, morale = 0, free = false): number {
   const more = Math.min(1, Math.max(-.5, wage / Math.max(1, p.wage) - 1)), c = PRE_CONTRACT;
-  return c.wage * more - down - c.roots + (spare ? c.bench : 0) - c.morale * morale - (calm === null ? 0 : c.temper * (2 * calm - 1));
+  // Quem deixou o contrato correr para ouvir o mercado já não tem raiz que o segure.
+  return c.wage * more - down - (free ? 0 : c.roots) + (spare ? c.bench : 0) - c.morale * morale - (calm === null ? 0 : c.temper * (2 * calm - 1));
 }

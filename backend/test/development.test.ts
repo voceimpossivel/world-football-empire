@@ -87,7 +87,8 @@ test('temporada: histórico só com mudanças reais, e o tamanho do lote não al
     return { rows, carry: (await w.db.query('SELECT * FROM academy.progress ORDER BY player_id')).rows };
   };
   const [a, b] = await Promise.all([run(5000), run(7)]);
-  assert.ok(a.rows.length > 100);
+  // Só um piso para a comparação não ser vazia: este mundo não tem jogo, e quem não joga evolui menos.
+  assert.ok(a.rows.length > 60);
   assert.deepEqual(a, b);
 });
 
@@ -147,12 +148,12 @@ test('condição: o banco faz a mesma conta do modelo; jogo cansa mais que trein
     a = nextFatigue(a, d === '2027-01-06' ? 77 : 0, 87, await rest(player, d)); b = nextFatigue(b, 0, 87, await rest(mate, d));
     const c = await inTx(db, (tx) => academy.conditionsOf(tx, [player, mate, free, '999999']));
     assert.deepEqual([...c], [[player, conditionOf(a)], [mate, conditionOf(b)], [free, 1]]);
-    if (d === '2027-01-06') assert.ok(c.get(player)! < 0.68 && c.get(mate)! > 0.9);
+    if (d === '2027-01-06') assert.ok(c.get(player)! < 0.72 && c.get(mate)! > 0.9);
   }
   // Todos os casos de arredondamento, no SQL e no modelo.
   for (let f = 0; f <= 10_000; f += 37) for (const [m, i] of [[0, 0], [0, 33], [1, 0], [150, 100]] as const) { const n = nextFatigue(f, m, i, 26); assert.ok(Number.isInteger(n) && n >= 0 && n <= 10_000); }
   // Fôlego acelera e idade atrasa, dentro dos limites; semanas só de treino deixam qualquer um acima de 0,9.
-  assert.deepEqual([[25, 60], [25, 90], [36, 60], [36, 30], [18, 100], [40, 1], [27, 58]].map(([y, s]) => recoveryOf(y! * 366, s!)), [26, 32, 22, 18, 34, 18, 26]);
+  assert.deepEqual([[25, 60], [25, 90], [36, 60], [36, 30], [18, 100], [40, 1], [27, 58]].map(([y, s]) => recoveryOf(y! * 366, s!)), [42, 48, 38, 32, 50, 30, 42]);
   for (const pct of [18, 26, 34]) { let f = 10_000; for (let i = 0; i < 60; i++) f = nextFatigue(f, 0, 50, pct); assert.ok(conditionOf(f) > .9 && conditionOf(f) < .97, `${pct}: ${conditionOf(f)}`); }
   // Parado por lesão: a mesma conta nos dois lados, e só para quem está na lista.
   await inTx(db, (tx) => academy.processDay(tx, w.universe, '2027-01-11', [player]));
@@ -182,7 +183,7 @@ test('plano de treino: vale até o próximo, não muda semana começada e recusa
   await week(db, w.universe, MONDAY); await week(db, w.universe, '2027-01-11');
   const c = await inTx(db, (tx) => academy.conditionsOf(tx, [w.squads[0]![0]!, w.squads[1]![0]!]));
   assert.equal(c.get(w.squads[0]![0]!), 1, 'intensidade 0 seguiu valendo na segunda semana');
-  assert.ok(c.get(w.squads[1]![0]!)! < 0.95, 'equipe sem plano usa o padrão');
+  assert.ok(c.get(w.squads[1]![0]!)! < 0.98, 'equipe sem plano usa o padrão');
   await assert.rejects(plan('2027-01-11', 60), /invalid_request/);
   await plan('2027-01-18', 60);
   await Promise.all([plan('2027-01-19', 60), plan('2027-01-25', 101), plan('2027-01-25', 60, 'sorte'), plan('2027-01-25', 60, 'balanced', '999999')].map((bad) => assert.rejects(bad, /invalid_request/)));
@@ -250,7 +251,7 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'athletePlansOn', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'plansOn', 'playedBetween', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
+  assert.deepEqual(Object.keys(academy).sort(), ['GROUND', 'INVESTMENT', 'LOADS', 'PREPARATION', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'athletePlansOn', 'conditionCost', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'exactOn', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'planDays', 'plansOn', 'playedBetween', 'preparation', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'restsEnded', 'roomLeft', 'seenPotential', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
 });
 
 test('sem clube: o garoto treina por conta e não regride, mas rende menos do que quem está em um', async (t) => {

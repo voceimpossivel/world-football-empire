@@ -14,6 +14,9 @@ export type Action =
   | { kind: 'throw'; at: number; /** Segundos desde que a bola saiu das mãos. */ gone?: number }
   | { kind: 'hold' | 'wings' | 'cheer' | 'sit'; at: number };
 
+/** Quanto o boneco é desenhado maior que o atleta: numa tela pequena, do tamanho real quase não se vê quem é quem. */
+export const STATURE = { of: 1 };
+
 export interface Step {
   dt: number; /** Segundos de jogo desde o último quadro. */
   game: number;
@@ -108,7 +111,12 @@ export class Motion {
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
 
-  step(s: Step): void {
+  step(world: Step): void {
+    // Com o boneco desenhado maior, o campo fica menor para ele: assim o pé segue chegando na bola e sem escorregar.
+    const k = STATURE.of, f = world.foot, s: Step = k === 1 ? world : { ...world, vx: world.vx / k, vy: world.vy / k, bx: world.bx / k, by: world.by / k,
+      ...(world.sx === undefined ? {} : { sx: world.sx / k }), ...(world.sy === undefined ? {} : { sy: world.sy / k }),
+      ...(world.px === undefined ? {} : { px: world.px / k }), ...(world.py === undefined ? {} : { py: world.py / k }),
+      ...(f ? { foot: { ...f, x: f.x / k, y: f.y / k, z: f.z / k } } : {}) };
     const speed = Math.hypot(s.vx, s.vy), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), pace = Math.hypot(wx, wy), ease = this.#fresh ? 1 : 1 - Math.exp(-s.dt * 10);
     // Correndo, olha para onde vai; devagar, para a bola.
     const travel = headingOf(s.vx, s.vy), ball = headingOf(s.bx, s.by), runs = smooth(s.keeper ? 3 : 0.9, s.keeper ? 4.5 : 1.8, speed);
@@ -344,7 +352,8 @@ export class Motion {
     set.push([still, 1 - moving]);
     this.quat.fill(0); this.hips.fill(0);
     for (const [clip, w] of set) if (w > 0.001) this.#blend(clip, clip === still ? this.#pingPong(clip, this.#idle) : this.#phase, w);
-    if (moving < 1) { const near = s.keeper ? smooth(45, 18, Math.hypot(s.bx, s.by)) : 0; this.#relax((1 - moving) * (1 - 0.6 * near), (1 - moving) * (1 - 0.8 * near)); }
+    // O goleiro também parte da postura solta: a atenção com a bola perto vem toda de `#alert`, sem somar ao agachamento gravado.
+    if (moving < 1) this.#relax(1 - moving);
   }
   /** O jeito de correr de cada um, por cima do movimento gravado. */
   #gait(s: Step): void {
@@ -373,9 +382,9 @@ export class Motion {
     const w = !s.keeper || s.action ? 0 : (1 - smooth(16, 28, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
     this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
     const k = this.#watch, bob = Math.sin(this.#idle * 5 + this.#own * 6) * 0.015; if (k < 0.02) return;
-    for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.1 * k);
-    this.#lift(this.#neck, 0.24 * k); this.hips[1]! -= (0.075 + bob) * k;
-    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); this.#arm(n, [0.6, -0.5, 0.5 + bob], [0.12, 0.2 + bob * 2, 0.95], k * 0.9); }
+    for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.055 * k);
+    this.#lift(this.#neck, 0.13 * k); this.#lift(this.#head, 0.2 * k); // olhos na bola, não no chão this.hips[1]! -= (0.075 + bob) * k;
+    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); const free = n === 'L' ? this.#own : 1 - this.#own; this.#arm(n, [0.5 + 0.2 * free, -0.8, 0.22 + bob], [0.1 + 0.15 * free, 0.5 + 0.2 * free + bob * 3, 0.8], k * 0.9); }
     this.hips[1]! -= this.lowest() * k;
   }
   /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */

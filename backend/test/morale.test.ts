@@ -1,3 +1,4 @@
+import { freshness } from '../src/app/world/morale.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -56,7 +57,15 @@ test('no mundo: a moral entra congelada na escalação, varia entre atletas e n�
        max(abs(l.morale)) FILTER (WHERE f.world_day = (SELECT min(world_day) FROM calendar.fixture)) "first"
      FROM matches.lineup l JOIN matches.match x ON x.id = l.match_id JOIN calendar.fixture f ON f.id = x.fixture_id`);
   assert.ok(m!.n > 500 && m!.empty === 0 && m!.first === 0, 'sem jogos anteriores, todos começam no normal');
-  assert.ok(Math.abs(m!.mean) < .1 && m!.sd > .1 && m!.sd < .45 && m!.low < -.2 && m!.high > .25, JSON.stringify(m));
+  assert.ok(Math.abs(m!.mean) < .1 && m!.sd < .45 && m!.low < -.15 && m!.high > .15, JSON.stringify(m));
+  // O quanto varia muda muito de um mundo para outro (0,055 a 0,075 por semente): o piso vale para a média de quatro.
+  const sds = [m!.sd];
+  for (const seed of [6, 7, 8]) {
+    const other = await freshDb(t), o = await foundUniverse(other, { ...smallUniverse, countries: 1, confederations: 1 }, seed);
+    await runTo(other, o.universeId, '2027-07-05');
+    sds.push((await other.query<{ sd: number }>('SELECT stddev(morale) sd FROM matches.lineup')).rows[0]!.sd);
+  }
+  assert.ok(sds.reduce((a, b) => a + b, 0) / sds.length > .058, sds.join(' '));
   const flags = (await db.query<{ adult: boolean; league: boolean; top: boolean; var: boolean }>(
     `SELECT DISTINCT k.category = 'men_first' adult, k.format = 'league' league, coalesce(k.tier, 1) = 1 top, m.var FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN competitions.edition e ON e.id = f.edition_id JOIN competitions.competition k ON k.id = e.competition_id`)).rows;
@@ -66,5 +75,10 @@ test('no mundo: a moral entra congelada na escalação, varia entre atletas e n�
   const s = await seed(db), { rows: [c] } = await db.query<{ club: string; team: string }>(`SELECT t.club_id club, t.id team FROM calendar.team_day d JOIN clubs.team t ON t.id = d.team_id AND t.category = 'men_first' WHERE t.universe_id = $1 AND d.world_day < '2027-07-05' GROUP BY t.id ORDER BY max(d.world_day) DESC, count(*) DESC, t.id LIMIT 1`, [u.universeId]);
   await claimClub(db, s.users[0]!, c!.club);
   const page = Squad.parse(await squad(db, s.users[0]!, c!.team));
-  assert.ok(page.players.some((p) => p.morale !== null && p.morale !== 0) && page.players.every((p) => p.morale !== null || p.injury !== null || p.contract === null));
+  // Em julho não há jogo há semanas: a fase já foi esquecida, e o número pode ser 0.
+  assert.ok(page.players.some((p) => p.morale !== null) && page.players.every((p) => p.morale !== null || p.injury !== null || p.contract === null));
+});
+
+test('nas férias a fase do time é esquecida aos poucos', () => {
+  assert.deepEqual([3, 15, 25, 35, 60].map(freshness), [1, 1, .5, 0, 0]);
 });

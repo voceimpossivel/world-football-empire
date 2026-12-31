@@ -10,6 +10,8 @@ import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
 import { moveOn, registerWorld, type WorldMode, resultOnlyClubs } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
+import { concludeUnwatched } from '../src/app/unwatched.ts';
+import { LiveMatches } from '../src/modules/matches/contract.ts';
 import { fakeEngine, today } from './world-support.ts';
 
 const TINY = { ...smallUniverse, countries: 1, confederations: 1 };
@@ -205,7 +207,7 @@ test('solo é de uma pessoa só; conta apagada fecha o mundo dela', async (t) =>
 test('qualquer pessoa cria o próprio mundo, dentro dos limites, sem virar mundo de todos', async (t) => {
   const { db, call, login } = await start(t), token = await login('coach0'), stranger = await login('coach1');
   const ask = (body: object = {}) => call('POST', '/v1/worlds', { token, body: { name: 'Só meu', mode: 'solo', maxMembers: 1, leagues: [], dayMinutes: null, ...body } });
-  for (const bad of [{ maxMembers: 4 }, { mode: 'shared' }, { mode: 'shared', maxMembers: 21 }, { leagues: ['XXX'] }, { dayMinutes: 5 }, { mode: 'shared', maxMembers: 3, summaryMatches: true }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ maxMembers: 4 }, { mode: 'shared' }, { mode: 'shared', maxMembers: 21 }, { leagues: ['XXX'] }, { dayMinutes: 5 }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad));
   assert.equal((await ask({ summaryMatches: true })).status, 202);
   assert.deepEqual(failure(await ask()), [409, 'world_being_created']);
   const mine = async () => (await call('GET', '/v1/worlds', { token })).body;
@@ -313,6 +315,20 @@ test('o avanço à mão para quando surge algo que pede decisão, e conta o que 
   const w = await me();
   assert.equal(w.goingTo, null);
   assert.equal(w.members[0].readyUntil, null);
+
+  // Jogo que aparece antes do dia pedido (mata-mata sorteado no meio do avanço) para o mundo.
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, universe);
+  await db.query(`UPDATE calendar.fixture SET world_day = $2::date WHERE id = (SELECT f.id FROM calendar.fixture f JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) AND t.category = 'men_first' WHERE t.club_id = $1 AND f.world_day > $2::date ORDER BY f.world_day LIMIT 1)`, [clubs[0], today]);
+  await haltOnNews(db, { id: universe });
+  assert.equal((await me()).goingTo, null, 'jogo no dia para o avanço');
+  // Respondido, sai do que espera a pessoa.
+  await db.query(`UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1`, [universe]);
+  const quarrels = async () => ((await me()).arrived?.items ?? []).filter((x: any) => x.kind === 'quarrel').length;
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date + 1 FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1`, [clubs[0], today]);
+  assert.equal(await quarrels(), 1);
+  await db.query(`INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, worked) SELECT id, $1::date + 1, 'mediate', true FROM squad.quarrel`, [today]);
+  assert.equal(await quarrels(), 0);
 });
 
 test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async (t) => {
@@ -335,6 +351,18 @@ test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async
   await shift();
   const live = await friend();
   assert.equal(live.live, true);
+  assert.ok(live.minutesLeft >= 1 && live.minutesLeft <= 12, `falta ${live.minutesLeft} min`);
+  // Quem joga contra o computador pode acelerar e terminar; parar o relógio, não: seguraria o dia do amigo.
+  const theirs = live.id;
+  assert.deepEqual(failure(await as('coach0', 'POST', `/v1/matches/${theirs}/finish`)), [409, 'not_your_pace'], 'o jogo do amigo não é meu');
+  assert.deepEqual(failure(await as('ana', 'PUT', `/v1/matches/${theirs}/speed`, { times: 0 })), [409, 'not_your_pace']);
+  const versus = (await db.query(`SELECT 1 FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE m.id = $1 AND t.club_id = ANY($2::bigint[])`, [theirs, clubs.slice(0, 2)])).rowCount === 2;
+  assert.equal((await as('ana', 'PUT', `/v1/matches/${theirs}/speed`, { times: 4 })).status, versus ? 409 : 200, 'com o amigo do outro lado, ninguém acelera');
+  console.log('entre amigos:', versus);
+  // O botão "Assistir" tem de abrir: o amigo vê a partida, sem as ordens do outro.
+  const seen = await as('coach0', 'GET', `/v1/matches/${live.id}`);
+  assert.equal(seen.status, 200);
+  assert.equal((seen.body['events'] as { type: string }[]).some((e) => e.type.startsWith('command_')), false);
   await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE matches.kickoff SET deadline_at = clock_timestamp()'); });
   await stepUniverse(db, u);
   const done = await friend();
@@ -349,9 +377,132 @@ test('com hora marcada, quem volta depois de dias vê o que perdeu até dizer qu
   const first = await today(db, u);
   for (let i = 0; i < 6; i++) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
   await db.query('INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date + 2 FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1', [clubs[0], first]);
+  // Pedido de empréstimo que já venceu não fica "esperando você".
+  await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until) SELECT c.universe_id, c.player_id, c.club_id, $2, $3::date + 1, $3::date + 2 FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1`, [clubs[0], clubs[1], first]);
   const back = (await see()).arrived;
   assert.equal(back.since, first);
+  assert.ok(!back.items.some((x: any) => x.kind === 'loan'));
   assert.ok(back.items.some((x: any) => x.kind === 'quarrel'));
   assert.equal((await see()).arrived.since, first, 'fica até ler');
   assert.equal((await see(true)).arrived, null);
+});
+
+test('com a temporada fechada, "ir até a pré-temporada" marca o primeiro dia da próxima', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  assert.equal((await mine()).resumesOn, null, 'com jogo à frente não há o que pular');
+  const last = await one(db, 'SELECT max(world_day)::text FROM calendar.fixture WHERE universe_id = $1', [u]);
+  while (await today(db, u) <= last) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  const over = await mine();
+  assert.equal(over.resumesOn, `${Number(last.slice(0, 4)) + 1}-01-01`);
+  const went = (await as('coach0', 'PUT', `${world}/ready`, { to: 'preseason' })).body;
+  assert.equal(went.goingTo, over.resumesOn);
+});
+
+test('nas férias a lesão não para o avanço; com jogo por perto, para', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  const hurt = async (n: number) => db.query(`INSERT INTO medical.injury (universe_id, player_id, origin, type, severity, recurrence, injured_on, expected_from, expected_to, heals_on) SELECT c.universe_id, c.player_id, 'training', 'fracture', 'severe', false, w.current_day, w.current_day + 50, w.current_day + 60, w.current_day + 55 FROM contracts.contract c JOIN world.universe w ON w.id = c.universe_id
+    WHERE c.club_id = $1 AND c.period @> w.current_day ORDER BY c.player_id OFFSET $2 LIMIT 1`, [clubs[0], n]);
+  const go = async () => { await as('coach0', 'PUT', `${world}/ready`, { to: 'match' }); await watchAdvance(db, u); };
+  const first = (await mine()).nextMatchOn;
+  while (await today(db, u) < first) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  await go();
+  await hurt(0); await haltOnNews(db, { id: u });
+  assert.equal((await mine()).goingTo, null, 'com jogo à frente, para');
+  const last = await one(db, 'SELECT max(world_day)::text FROM calendar.fixture WHERE universe_id = $1', [u]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: null });
+  while (await today(db, u) <= last) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'preseason' }); await watchAdvance(db, u);
+  await hurt(1); await haltOnNews(db, { id: u });
+  assert.notEqual((await mine()).goingTo, null, 'parado, segue');
+});
+
+test('entre amigos, quem joga sozinho contra o computador pode terminar o jogo, e o dia vira', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  for (let n = 0; n < 60 && !(await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].matchToday; n++) { await as('ana', 'PUT', `${world}/ready`, { to: 'day' }); await stepUniverse(db, u); }
+  const before = await today(db, u);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'day' });
+  await stepUniverse(db, u);
+  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.kickoff SET kickoff_at = kickoff_at - interval '1 minute'`); });
+  const live = new LiveMatches(db);
+  t.after(() => live.stop());
+  live.start(20);
+  const match = await one(db, `SELECT match_id FROM matches.kickoff LIMIT 1`);
+  for (let i = 0; i < 100 && !live.running.has(match); i++) await new Promise((ok) => setTimeout(ok, 50));
+  assert.equal((await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 0 })).status, 409, 'parar o relógio é só do solo');
+  assert.equal((await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })).status, 200);
+  assert.equal((await as('ana', 'POST', `/v1/matches/${match}/finish`)).status, 200);
+  await stepUniverse(db, u);
+  assert.notEqual(await today(db, u), before, 'o dia virou');
+});
+
+test('entre amigos, a partida de quem saiu e que ninguém vê termina sem esperar', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  for (let n = 0; n < 60 && !(await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].matchToday; n++) { await as('ana', 'PUT', `${world}/ready`, { to: 'day' }); await stepUniverse(db, u); }
+  const before = await today(db, u);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'day' });
+  await stepUniverse(db, u);
+  const match = await one(db, `SELECT match_id FROM matches.kickoff LIMIT 1`);
+  const move = (interval: string) => inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.kickoff SET kickoff_at = clock_timestamp() - $1::interval`, [interval]); });
+  const seen = (ago: string) => db.query(`INSERT INTO multiplayer.presence (user_id, status, seen_at) SELECT user_id, 'online', now() - $1::interval FROM permissions.club_role WHERE role = 'owner' AND club_id = $2
+    ON CONFLICT (user_id) DO UPDATE SET seen_at = excluded.seen_at`, [ago, clubs[0]]);
+  const nobody = { running: new Map<string, { watchers: number }>() };
+  await db.query('DELETE FROM multiplayer.presence');
+  await move('5 seconds');
+  assert.equal(await concludeUnwatched(db, nobody), 0, 'acabou de começar');
+  await move('1 minute');
+  await seen('90 seconds');
+  assert.equal(await concludeUnwatched(db, nobody), 0, 'o dono saiu há pouco');
+  await seen('10 minutes');
+  assert.equal(await concludeUnwatched(db, { running: new Map([[match, { watchers: 1 }]]) }), 0, 'alguém assiste');
+  assert.equal(await concludeUnwatched(db, nobody), 1);
+  assert.equal(await one(db, 'SELECT status FROM matches.match WHERE id = $1', [match]), 'completed');
+  await stepUniverse(db, u);
+  assert.notEqual(await today(db, u), before, 'o dia virou');
+});
+
+test('quando o avanço para pelo assunto de um, os outros sabem de quem é', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, u);
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, w.current_day FROM contracts.contract c JOIN world.universe w ON w.id = c.universe_id WHERE c.club_id = $1 LIMIT 1`, [clubs[0]]);
+  await haltOnNews(db, { id: u });
+  const ana = await of('ana'), host = await of('coach0');
+  assert.equal(host.goingTo, null);
+  assert.deepEqual(ana.stoppedFor, [], 'o assunto é dela: o resumo já conta');
+  assert.deepEqual(host.stoppedFor, [host.members.find((m: { you: boolean }) => !m.you).handle]);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  assert.deepEqual((await of('coach0')).stoppedFor, [], 'novo pedido esquece');
+});
+
+test('entre amigos, o resumo é escolha de quem cria, e uma parada só desfaz o pedido de quem tem o assunto', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  assert.equal((await as('ana', 'PATCH', world, { summaryMatches: true })).status, 403, 'só o anfitrião');
+  assert.equal((await as('coach0', 'PATCH', world, { summaryMatches: true })).status, 200);
+  assert.equal((await of('ana')).summaryMatches, true, 'todos veem');
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' }); await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, u);
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, w.current_day FROM contracts.contract c JOIN world.universe w ON w.id = c.universe_id WHERE c.club_id = $1 LIMIT 1`, [clubs[0]]);
+  await haltOnNews(db, { id: u });
+  const host = await of('coach0'), mine = (w: { members: { you: boolean; readyUntil: string | null }[] }) => w.members.find((m) => m.you)!.readyUntil;
+  assert.equal(host.goingTo, null);
+  assert.notEqual(mine(host), null, 'quem não tem o assunto continua pronto');
+  assert.equal(mine(await of('ana')), null);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'match' });
+  assert.notEqual((await of('ana')).goingTo, null, 'bastou o pedido de quem tinha o assunto');
 });

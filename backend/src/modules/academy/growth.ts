@@ -36,6 +36,8 @@ export interface Week {
   motivation: number;
   /** Joga entre profissionais: até os 22 anos, cada minuto ensina mais do que contra garotos. */
   senior?: boolean;
+  /** Conta sem o peso de jogar ou não (PLAY_WEIGHT): é a régua do teto, que não muda com os minutos. */
+  plain?: boolean;
 }
 
 /** Progresso ainda não convertido em ponto inteiro, em milionésimos de ponto. */
@@ -79,6 +81,27 @@ const FOCUS: Record<Focus, Record<Group, number>> = {
   tactical: { physical: 0.75, technical: 0.85, mental: 1.6 },
   goalkeeping: { physical: 0.8, technical: 0.7, mental: 1 },
 };
+/**
+ * O foco escolhido redesenha o atleta, sem mudar o nível geral: os atributos do grupo sobem e os outros nove décimos
+ * cedem a mesma soma. Por semana, por atributo do grupo, com o treino no máximo. SPREAD é a distância (grupo menos o resto)
+ * a partir da qual não anda mais, para anos no mesmo foco não criarem um atleta de um lado só.
+ * No goleiro a soma é a que o nível geral dele pesa (KEEPER_RATING), e o foco em goleiro puxa o fundamento; ele já nasce bem
+ * acima do resto, por isso a distância permitida é maior.
+ */
+const SHAPE = 0.14, SPREAD = 15, KEEPER_SPREAD = 28, FADE = 8;
+/** Os pesos de rating() para goleiro. */
+const KEEPER_RATING: Partial<Record<Attribute, number>> = { goalkeeping: 0.5, positioning: 0.2, composure: 0.15, strength: 0.05, acceleration: 0.05, passing: 0.05 };
+const SHAPE_AGE: Curve = [[17, 1.2], [24, 1], [30, 0.8], [36, 0.6]];
+/** Do declínio de quem passou dos 29, quanto o treino forte no grupo segura. */
+const HOLD: Curve = [[28, 0], [30, 0.4]];
+const EMPHASIS: Partial<Record<Focus, Group>> = { physical: 'physical', technical: 'technical', tactical: 'mental' };
+const OUTFIELD = ATTRIBUTES.filter((x) => x !== 'goalkeeping');
+/**
+ * Quem joga anda mais que quem só treina. Multiplica o ganho: 1 em PLAYED.usual minutos por semana, menos para quem não joga
+ * e mais para o titular. Pesa inteiro no garoto e some aos 28.
+ */
+const PLAYED = { usual: 45, most: 90 } as const;
+const PLAY_WEIGHT: Curve = [[14, 0], [16, 0.3], [19, 0.3], [23, 0.2], [28, 0]];
 const BASE = 0.0655;
 const NOISE = 0.05;
 /** Fases de seis meses e de três anos: o ruído semanal sozinho se anularia em uma carreira, e o futuro seria legível aos 15. */
@@ -136,12 +159,23 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
     const own = (g === 'physical' ? a.maturationDays : a.learningDays) / 365.25;
     const load = (w.intensity / 100) * FOCUS[w.focus][g] * at(TRAINING, age) + (at(MATCH, age) * (w.senior ? at(SENIOR, age) : 1) * MATCH_VALUE[g] * Math.min(w.minutes, 180)) / 90;
     const s = stimulus(load);
+    const played = w.plain ? 1 : 1 + at(PLAY_WEIGHT, age) * ((Math.min(w.minutes, PLAYED.most) - PLAYED.usual) / 45);
     state[g] = {
-      gain: BASE * brake * at(GROWTH[g], age + own - delay) * pacing((a[g] / 1000) * s * w.environment * w.motivation
+      gain: BASE * played * brake * at(GROWTH[g], age + own - delay) * pacing((a[g] / 1000) * s * w.environment * w.motivation
         * clamp(1 + luck * (PHASE.size * normal(a.seed, 2, phase, i) + ERA.size * normal(a.seed, 4, era, i)), 0.1, 2.2)),
       loss: (1.25 - 0.25 * Math.min(s, 1)) * (1000 / a.longevity) / 52,
       idle: IDLE_LOSS[g] * Math.max(0, 1 - load / IDLE_BELOW),
     };
+  }
+  const effort = w.intensity / 100, emphasis = EMPHASIS[w.focus], alone = a.goalkeeper && w.focus === 'goalkeeping';
+  const weight = (n: Attribute): number => (a.goalkeeper ? KEEPER_RATING[n] ?? 0 : n === 'goalkeeping' ? 0 : 1);
+  const inside = ATTRIBUTES.filter((n) => weight(n) > 0 && (alone ? n === 'goalkeeping' : GROUP[n] === emphasis && n !== 'goalkeeping'));
+  let push = 0, others = 0;
+  if (inside.length) {
+    const rest = ATTRIBUTES.filter((n) => weight(n) > 0 && !inside.includes(n));
+    const mean = (l: readonly Attribute[]): number => l.reduce((t, n) => t + values[n], 0) / l.length, total = (l: readonly Attribute[]): number => l.reduce((t, n) => t + weight(n), 0);
+    push = SHAPE * effort * at(SHAPE_AGE, age) * clamp(((alone ? KEEPER_SPREAD : SPREAD) - (mean(inside) - mean(rest))) / FADE, 0, 1);
+    others = -(push * total(inside)) / total(rest);
   }
   const out = { values: {} as AttributeValues, carry: {} as AttributeValues, changed: false };
   for (const [i, name] of ATTRIBUTES.entries()) {
@@ -149,8 +183,10 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
     let gain = s.gain * ((100 - exact) / 50);
     if (name === 'goalkeeping') gain *= a.goalkeeper ? (w.focus === 'goalkeeping' ? 1.5 : 1) : 0.1;
     else if (a.goalkeeper && (name === 'dribbling' || name === 'finishing' || name === 'tackling')) gain *= 0.3;
-    const decline = at(DECLINE[g], age - (LATER[name] ?? 0) - (a.goalkeeper ? KEEPER_DELAY[g] : 0)) * s.loss;
-    const delta = gain - (decline + s.idle) * (exact / 60) + luck * NOISE * normal(a.seed, 3, w.week, i);
+    const stressed = inside.includes(name), held = stressed ? 1 - at(HOLD, age) * effort : 1;
+    const decline = at(DECLINE[g], age - (LATER[name] ?? 0) - (a.goalkeeper ? KEEPER_DELAY[g] : 0)) * s.loss * held;
+    const shape = stressed ? push : weight(name) > 0 ? others : 0;
+    const delta = gain + shape - (decline + s.idle) * (exact / 60) + luck * NOISE * normal(a.seed, 3, w.week, i);
     let rest = carry[name] + Math.round(delta * POINT), value = v;
     while (rest >= POINT && value < 100) { rest -= POINT; value++; }
     while (rest <= -POINT && value > 1) { rest += POINT; value--; }
@@ -170,7 +206,7 @@ export function rating(v: AttributeValues, goalkeeper: boolean): number {
 }
 
 /** O melhor cuidado que um clube de verdade dá, semana após semana; o teto é medido com ele. */
-const GOOD_CARE = { focus: 'balanced', intensity: 75, minutes: 90, environment: 1.15, motivation: 1.05 } as const;
+const GOOD_CARE = { focus: 'balanced', intensity: 75, minutes: 90, environment: 1.15, motivation: 1.05, plain: true } as const;
 const START = 12 * 365, WEEKS = 24 * 52, UNLIMITED = 1000;
 const forecasts = new Map<string, readonly number[]>();
 /**
@@ -178,7 +214,7 @@ const forecasts = new Map<string, readonly number[]>();
  * O ganho é proporcional ao que falta para 100, então a mesma razão vale para qualquer nível de hoje.
  */
 export function distanceLeft(goalkeeper: boolean, growth: number, care: Omit<Week, 'ageDays' | 'week'>, ageDays: number): number {
-  const key = [goalkeeper, growth, care.focus, care.intensity, care.minutes, care.environment, care.motivation].join();
+  const key = [goalkeeper, growth, care.focus, care.intensity, care.minutes, care.environment, care.motivation, care.plain].join();
   let left = forecasts.get(key);
   if (!left) {
     const a: Athlete = { seed: 0, goalkeeper, maturationDays: 0, learningDays: 0, physical: growth, technical: growth, mental: growth, longevity: 1000, ceiling: UNLIMITED };

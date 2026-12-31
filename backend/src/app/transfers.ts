@@ -8,10 +8,11 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, approachesOf, clubNegotiations, currentWindow, movesOf, negotiation, preContractsFor, propose, spokeFor, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
-import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer } from './world/market-rules.ts';
+import { feeRange, MARKET, observe, sound, unfit, value, wageRate, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
+import { sortedPage, usualPage } from './search-order.ts';
 
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -166,7 +167,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
 /** Sem acento e sem maiúscula: "joao" acha "João". */
 const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export interface TargetFilter { position?: Position | undefined; name?: string | undefined; club?: string | undefined; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxFeeCents?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { rank: number; sum: number; id: string } | undefined; limit: number }
+export interface TargetFilter { position?: Position | undefined; name?: string | undefined; club?: string | undefined; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxFeeCents?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { rank: number; sum: number; id: string } | undefined; limit: number; sort?: 'level' | 'value' | 'wage' | 'age' | undefined; direction?: 'asc' | 'desc' | undefined; after?: string | undefined }
 /**
  * Atletas de outros clubes que podem ser procurados, por posição, por trecho do nome ou por clube (ao menos um dos três): primeiro quem viria e cabe na folha, e em cada parte do melhor ao pior aos olhos deste clube.
  * Nada aqui é o nível verdadeiro: é a faixa que os observadores do clube enxergam, a mesma que a IA usaria. O salário é o que o atleta pediria a este
@@ -193,17 +194,20 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
   const before = (p: MarketPlayer, why: string | null) => (!seeking || taken.has(p.id) || !ending(p, me.day) ? null : asked.has(p.id) ? 'waiting' as const : why === 'ambition' ? null : 'offer' as const);
   const found = all.flatMap((p) => {
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || (f.club && p.clubId !== f.club) || (wanted && !plain(p.name).includes(wanted)) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
-    const { low, high } = observe(seed, club, p, year), sum = low + high;
+    const { low, high } = sighted(seed, club, p, year), sum = low + high, priced = observe(seed, club, p, year);
     if (sum < 2 * (f.minLevel ?? 0)) return [];
     const { ask, interest, why } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.
     // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
-    const worth = value(rates.get(p.position)!, sum / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
+    const worth = value(rates.get(p.position)!, (priced.low + priced.high) / 2, p.seasonAge, p.position), guide = Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
     return guide > (f.maxFeeCents ?? Infinity) ? [] : [{ p, low, high, sum, guide, ask, interest, why, fits, rank }];
-  }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
-  const page = found.slice(0, f.limit), last = page.at(-1), ids = page.map((x) => x.p.id);
+  });
+  const { page, nextCursor } = f.sort
+    ? sortedPage(found, { ...f, cursor: f.after }, { level: (x) => x.sum, value: (x) => x.guide, wage: (x) => x.ask, age: (x) => x.p.age }, (x) => x.p.id)
+    : usualPage(found.sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id)), f.limit, (x) => `${x.rank}_${x.sum}_${x.p.id}`);
+  const ids = page.map((x) => x.p.id);
   const profiles = await profilesOf(tx, ids, me.day);
   const heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
   return {
@@ -216,6 +220,6 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
         ...profiles.get(p.id)!,
       };
     }),
-    nextCursor: found.length > page.length ? `${last!.rank}_${last!.sum}_${last!.p.id}` : null,
+    nextCursor,
   };
 });

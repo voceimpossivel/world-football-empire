@@ -27,7 +27,7 @@ export function PreContractDeals({ clubId, quiet }: { clubId: string; /** Só ap
             <tr key={`${x.player.id}/${x.club.id}`} role="row">
               <th scope="row" role="rowheader"><Link to={href.player(x.player.id)}>{x.player.name}</Link> <span className="hint">{i18n.code('position.short', x.player.position)}, {t('transfers.years', { n: x.player.age })}</span></th>
               <td role="cell" data-label={t('pre.move')}>{t(x.direction === 'in' ? 'pre.in' : 'pre.out', { club: x.club.name })}</td>
-              <td role="cell" data-label={t('pre.state')}>{t(`pre.${x.state}`, { day: i18n.day(x.day) })}</td>
+              <td role="cell" data-label={t('pre.state')}>{t(`pre.${x.state}`, { day: i18n.day(x.day) })}{x.why && <span className="hint"> {t(`pre.why.${x.why}`)}</span>}</td>
               <td role="cell" data-label={t('contracts.until')}>{x.contractEndsOn ? `${i18n.day(x.contractEndsOn)}, ${i18n.money(x.wageCentsMonth!)}` : '–'}</td>
             </tr>
           ))}</tbody>

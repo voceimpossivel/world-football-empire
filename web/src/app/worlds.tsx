@@ -1,7 +1,8 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
-import { Link, useUi } from './context.tsx';
+import { BeforeSkip } from '../pages/preseason.tsx';
+import { Link, useUi, usePath } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
 import { watchNext } from './live-now.tsx';
 import { useMe } from './me.tsx';
@@ -54,7 +55,10 @@ export function useUniverseName(): (u: { id: string; name: string }) => string {
   return (u) => mine?.find((w) => w.universeId === u.id)?.name ?? u.name;
 }
 
-const SECTION = { offer: 'transfers', counter: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers' } as const;
+const SECTION = { offer: 'transfers', counter: 'transfers', loan: 'transfers', approach: 'contracts', raise: 'daily', wants_out: 'daily', quarrel: 'daily', injury: 'daily', contract: 'contracts', window: 'transfers', sold: 'transfers' } as const;
+const ROOM: Partial<Record<Item['kind'], string>> = { raise: '#aumentos', wants_out: '#vestiario', quarrel: '#vestiario' };
+/** O que ainda pede resposta; o resto já aconteceu e só se lê. */
+const WAITING: ReadonlySet<string> = new Set(['offer', 'counter', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'contract', 'window']);
 type Item = NonNullable<World['arrived']>['items'][number];
 
 /** Com hora marcada: registra que a pessoa viu o mundo hoje e, se ela sumiu por dias, conta o que passou até ela dizer que leu. */
@@ -72,12 +76,29 @@ export function Missed({ w, clubId }: { w: World; clubId: string }) {
 
 /** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
 function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<World['arrived']>; onRead?: () => void }) {
-  const { i18n: { t, day } } = useUi();
-  const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]));
+  const { i18n: { t, day, money } } = useUi();
+  // Aberta só no Início: nas outras telas ocupava o celular inteiro antes do que a pessoa foi ver.
+  const path = usePath(), front = path === href.home() || path === href.club(clubId);
+  // O que é do vestiário fica no fim do "Dia a dia": o endereço diz à tela para rolar até lá.
+  const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]) + (ROOM[x.kind] ?? ''));
+  const say = (x: Item) => x.match ? <><strong>{t(`worlds.arrived.${x.match.outcome}`)}</strong> {x.match.home} {x.match.homeScore} × {x.match.awayScore} {x.match.away} <small>{x.match.competition ?? t('worlds.arrived.friendly')}</small></>
+    : x.kind === 'sold' ? t('worlds.arrived.sold', { player: x.player?.name ?? '', value: money(x.feeCents ?? '0') })
+    : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' });
+  const waiting = news.items.filter((x) => WAITING.has(x.kind)), happened = news.items.filter((x) => !WAITING.has(x.kind));
+  const row = (x: Item, i: number) => <li key={i} data-out={x.out || undefined}><Link to={to(x)}>{say(x)}{x.out && <small>{x.back ? t('injury.expected', { from: day(x.back.from), to: day(x.back.to) }) : t('worlds.arrived.stillOut')}</small>}</Link><span className="hint">{day(x.day)}</span></li>;
+  // Lesões viram uma linha só, com quem ainda está fora primeiro.
+  const hurt = happened.filter((x) => x.kind === 'injury').sort((a, b) => Number(b.out) - Number(a.out)), grouped = hurt.length > 1;
+  const { won, drew, lost } = news.record, games = won + drew + lost;
+  const count = (k: 'games' | 'wins' | 'draws' | 'losses', n: number) => t(n === 1 ? `worlds.arrived.${k}.one` : `worlds.arrived.${k}.other`, { n });
   return (
-    <details className="arrived" open={news.items.length <= 4}>
-      <summary>{t('worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
-      <ul>{news.items.map((x, i) => <li key={i}><Link to={to(x)}>{x.match ? `${x.match.home} ${x.match.homeScore} × ${x.match.awayScore} ${x.match.away}` : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' })}</Link><span className="hint">{day(x.day)}</span></li>)}</ul>
+    <details className="arrived" open={!!onRead || (front && news.items.length <= 6)}>
+      <summary>{t(news.items.length === 1 ? 'worlds.arrivedOne' : 'worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
+      {([['waiting', waiting], ['happened', happened]] as const).map(([group, items]) => items.length > 0 && <div key={group}>
+        <h3>{t(`worlds.arrived.${group}`)}</h3>
+        {group === 'happened' && games > 1 && <p className="record">{count('games', games)}: {[won > 0 && count('wins', won), drew > 0 && count('draws', drew), lost > 0 && count('losses', lost)].filter(Boolean).join(', ')}</p>}
+        <ul>{items.filter((x) => !grouped || x.kind !== 'injury').map(row)}</ul>
+        {group === 'happened' && grouped && <details className="hurt"><summary>{t('worlds.arrived.injuries', { n: hurt.length, out: hurt.filter((x) => x.out).length })}</summary><ul>{hurt.map(row)}</ul></details>}
+      </div>)}
       {onRead && <Button onClick={onRead}>{t('worlds.arrivedRead')}</Button>}
     </details>
   );
@@ -88,8 +109,9 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const { i18n } = useUi();
   const { t } = i18n;
   const { busy, error, run } = useAction();
+  const [skipping, setSkipping] = useState(false);
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
-  const say = (to: 'day' | 'match' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
+  const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
   const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
   const going = w.goingTo !== null, mine = me.club?.owner ?? false;
   const text = going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
@@ -97,6 +119,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
     : early.length ? t('worlds.waitingYou', { names: i18n.names(early) })
+    : w.resumesOn ? t('worlds.seasonOver', { day: i18n.day(w.resumesOn) })
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
   // A data do mundo é de 2027 e o prazo é no relógio de verdade: dito como quanto falta, um não se confunde com o outro.
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
@@ -110,9 +133,11 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
         {/* Com a partida do dia em campo, não há o que parar: ela vai até o fim. */}
         {going && w.matchToday ? null : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
           : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button></>
-          : <><Button kind="primary" busy={busy} onClick={() => say('match')}>{t(w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
+          : <><Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
+      {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
+      {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}
       {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />
     </section>

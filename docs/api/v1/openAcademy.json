@@ -1,0 +1,57 @@
+{
+  "method": "POST",
+  "path": "/v1/clubs/{clubId}/academy/open",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "costCentsYear": {
+        "type": "string",
+        "pattern": "^(0|-?[1-9][0-9]*)$"
+      }
+    },
+    "required": [
+      "costCentsYear"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "open": {
+        "type": "boolean"
+      },
+      "replayed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "open",
+      "replayed"
+    ],
+    "additionalProperties": false
+  }
+}

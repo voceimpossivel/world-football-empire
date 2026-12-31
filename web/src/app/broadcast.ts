@@ -5,9 +5,9 @@ type State = Extract<LiveMessage, { event: 'state' }>['data'];
 export interface Live {
   /** waiting: ainda sem servidor; live: recebendo; lost: caiu, tentando voltar; ended: acabou ou não pode ser vista; replaced: a mesma pessoa abriu em outros lugares. */
   phase: 'waiting' | 'live' | 'lost' | 'ended' | 'replaced';
-  /** Arredondado para cima a cada 10 s de jogo, contados do começo do tempo: basta para o relógio. */ tick: number; /** Quantas vezes mais depressa que o relógio. */ speed: number; /** quantas vezes a velocidade marcada */ times: number; events: State['events']; control: State['control'] | null; orders: State['orders'] | null; error: ApiError | null;
+  /** Arredondado para cima a cada 10 s de jogo, contados do começo do tempo: basta para o relógio. */ tick: number; /** Quantas vezes mais depressa que o relógio. */ speed: number; /** quantas vezes a velocidade marcada */ times: number; events: State['events']; control: State['control'] | null; orders: State['orders'] | null; /** Posse e fôlego; nulo até o servidor mandar. */ stats: NonNullable<State['stats']> | null; error: ApiError | null;
 }
-export const START: Live = { phase: 'waiting', tick: 0, speed: 1, times: 1, events: [], control: null, orders: null, error: null };
+export const START: Live = { phase: 'waiting', tick: 0, speed: 1, times: 1, events: [], control: null, orders: null, stats: null, error: null };
 
 const BEAT = 10 * TICKS_PER_SECOND;
 /** Aplica uma mensagem. Devolve o mesmo objeto quando nada visível mudou, para não redesenhar dez vezes por segundo; as posições vão por fora, em match3d/feed.ts. */
@@ -15,10 +15,10 @@ export function advance(live: Live, m: LiveMessage): Live {
   if (m.event === 'end') return { ...live, phase: m.data.status === 'replaced' ? 'replaced' : 'ended', error: null };
   const { control } = m.data, events = m.event === 'state' && m.data.reset ? m.data.events : m.data.events.length ? [...live.events, ...m.data.events] : live.events;
   const start = events.findLast((e) => OPENS.includes(e.type))?.tick ?? 0, tick = start + Math.ceil((m.data.tick - start) / BEAT) * BEAT;
-  if (m.event === 'state') return { phase: 'live', tick, speed: m.data.speed, times: m.data.times, control, orders: m.data.orders, error: null, events };
+  if (m.event === 'state') return { phase: 'live', tick, speed: m.data.speed, times: m.data.times, control, orders: m.data.orders, stats: m.data.stats ?? null, error: null, events };
   const same = live.control?.home === control.home && live.control.away === control.away, speed = m.data.speed ?? live.speed, times = m.data.times ?? live.times;
-  if (same && !m.data.orders && !m.data.events.length && speed === live.speed && times === live.times && live.tick === tick && live.phase === 'live') return live;
-  return { phase: 'live', tick, speed, times, control: same ? live.control : control, orders: m.data.orders ?? live.orders, error: null, events };
+  if (same && !m.data.orders && !m.data.stats && !m.data.events.length && speed === live.speed && times === live.times && live.tick === tick && live.phase === 'live') return live;
+  return { phase: 'live', tick, speed, times, control: same ? live.control : control, orders: m.data.orders ?? live.orders, stats: m.data.stats ?? live.stats, error: null, events };
 }
 /** Placar pelos gols transmitidos. O lado do gol é o de quem marcou ponto. */
 export const scoreOf = (events: State['events']): { home: number; away: number } => ({
@@ -35,4 +35,24 @@ export function onPitch(events: State['events'], side: 'home' | 'away', roster: 
     if ((e.type === 'red_card' || e.type === 'withdrawn') && sent !== null) playing.delete(sent);
   }
   return { playing: [...playing], waiting: [...waiting] };
+}
+
+/** Por quanto jogo um aviso ainda faz sentido para quem acabou de chegar. */
+const FRESH = 10 * 60 * TICKS_PER_SECOND;
+export const ASKS = ['injury', 'withdrawn', 'red_card'] as const;
+export const callKey = (e: State['events'][number]): string => `${e.type}.${e.side}.${e.tick}`;
+/** O que pede o treinador agora: primeiro um atleta machucado ou expulso do time dele, depois o intervalo. */
+export function coachCall(events: State['events'], tick: number, mine: readonly ('home' | 'away')[], done: ReadonlySet<string>): State['events'][number] | null {
+  const fresh = events.filter((e) => tick - e.tick <= FRESH && !done.has(callKey(e)));
+  return fresh.findLast((e) => e.side !== null && mine.includes(e.side) && (ASKS as readonly string[]).includes(e.type)) ?? fresh.findLast((e) => OPENS.includes(e.type)) ?? null;
+}
+
+/** Fôlego, de 0 a 100, abaixo do qual o treinador é avisado. No motor, um jogador de linha chega a isso perto dos 85 minutos. */
+export const SPENT = 45;
+/** Quem o treinador comanda e está em campo, do mais cansado ao mais inteiro. `events` diz quem já saiu. */
+export function legs(stats: Live['stats'], events: State['events'], mine: readonly ('home' | 'away')[], roster: (side: 'home' | 'away') => readonly number[]): { side: 'home' | 'away'; player: number; energy: number }[] {
+  return mine.flatMap((side) => {
+    const on = new Set(onPitch(events, side, roster(side)).playing);
+    return (stats?.energy[side] ?? []).map(([player, energy]) => ({ side, player: player!, energy: energy! })).filter((p) => on.has(p.player));
+  }).sort((a, b) => a.energy - b.energy);
 }

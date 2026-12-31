@@ -169,6 +169,12 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "lastStage": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -183,7 +189,8 @@
                   "position",
                   "points",
                   "outcome",
-                  "lastRound"
+                  "lastRound",
+                  "lastStage"
                 ],
                 "additionalProperties": false
               }

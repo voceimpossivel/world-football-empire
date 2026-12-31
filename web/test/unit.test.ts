@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { contract, toType } from '../scripts/generate-api.ts';
-import { START, advance, onPitch, scoreOf } from '../src/app/broadcast.ts';
+import { START, advance, callKey, coachCall, legs, onPitch, scoreOf } from '../src/app/broadcast.ts';
 import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
@@ -413,4 +413,20 @@ test('calendário: semanas do mês começam no domingo ou na segunda e cobrem to
   const feb = weeksOf('2027-02-01', 0);
   assert.deepEqual([feb.length, feb[0]![0], feb[0]![1], feb.flat().filter(Boolean).length], [5, null, '2027-02-01', 28]);
   assert.deepEqual([weeksOf('2027-02-01', 1).length, weeksOf('2027-08-01', 1)[0]![6], weeksOf('2028-02-01', 0).flat().filter(Boolean).at(-1)], [4, '2027-08-01', '2028-02-29']);
+});
+
+test('cartão do treinador: machucado do próprio time passa na frente do intervalo, e o que foi visto não volta', () => {
+  const e = (tick: number, type: string, side: 'home' | 'away' | null) => ({ tick, type, side, detail: 'player=3' });
+  const events = [e(100, 'injury', 'away'), e(200, 'half_time', null), e(300, 'injury', 'home')];
+  assert.equal(coachCall(events, 400, ['home'], new Set())?.tick, 300);
+  assert.equal(coachCall(events, 400, ['home'], new Set([callKey(events[2]!)]))?.type, 'half_time');
+  assert.equal(coachCall(events, 400, ['home'], new Set(events.map(callKey))), null);
+  assert.equal(coachCall(events, 200 + 11 * 60 * 50, ['home'], new Set()), null);
+});
+
+test('fôlego: só de quem o treinador comanda e está em campo, do mais cansado ao mais inteiro', () => {
+  const stats = { possession: [10, 30], energy: { home: [[0, 90], [1, 40], [2, 30]], away: null } };
+  const off = [{ tick: 1, type: 'withdrawn', side: 'home' as const, detail: 'player=2' }];
+  assert.deepEqual(legs(stats, off, ['home', 'away'], () => [0, 1, 2]).map((p) => p.player), [1, 0]);
+  assert.deepEqual(legs(null, off, ['home'], () => [0, 1, 2]), []);
 });

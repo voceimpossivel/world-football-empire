@@ -18,6 +18,7 @@ import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks,
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended, nextGame } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
+import { SummarySection } from './summary.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
 import { NewsSection } from './news.tsx';
@@ -60,7 +61,7 @@ function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
   const { busy, error, run, clear } = useAction();
   const close = () => { ask(false); clear(); };
   const confirm = async () => {
-    if (await run(async (call) => { await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); }
+    if (await run(async (call) => { await call('claimClub', { params: { clubId: club.id } }); await Promise.all([reloadClubs(), reload()]); })) { ask(false); say(t('claim.done', { club: club.name })); navigate(href.home()); }
   };
   return (
     <>
@@ -166,6 +167,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'competitions' && <CompetitionsSection club={club} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} today={club.currentDay} />}
           {section === 'stadium' && <StadiumSection clubId={clubId} />}
+          {section === 'summary' && <SummarySection clubId={clubId} />}
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { openMarket, type Market } from '../src/app/world/market.ts';
+import type { Tx } from '../src/platform/db.ts';
+import { openMarket, payrollCeiling, payrollLimit, type Market } from '../src/app/world/market.ts';
 import { feeRange, type MarketPlayer } from '../src/app/world/market-rules.ts';
 import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { financialHealth } from '../src/app/world/finance.ts';
@@ -66,6 +67,31 @@ test('duas pessoas combinadas não passam dinheiro nem atletas de um clube ao ou
     }));
     await assert.rejects(answerTransfer(db, ally.id, theirs, old.id, { version: 1, action: 'accept' }), is('price_out_of_range', 'feeCents'));
     assert.equal((await negotiation(db, old.id))!.state, 'open', 'ainda dá para acertar o preço');
+  });
+
+  await t.test('quem caiu de divisão só pode gastar o que sustenta, e quem já gasta mais não aumenta', async () => {
+    // Um clube da segunda divisão cujo teto comum (85% da receita) passa do que as contas sustentam e da folha atual.
+    const second = (await db.query<{ id: string; top: string }>(`SELECT DISTINCT t.club_id id, a.id top FROM clubs.team t JOIN competitions.entry n ON n.team_id = t.id JOIN competitions.edition e ON e.id = n.edition_id
+      JOIN competitions.competition k ON k.id = e.competition_id JOIN competitions.competition a ON a.country_id = k.country_id AND a.region IS NULL AND a.category = k.category AND a.tier = 1
+      WHERE k.universe_id = $1 AND t.category = 'men_first' AND k.region IS NULL AND k.tier = 2 ORDER BY 1 LIMIT 1`, [u])).rows[0]!;
+    const read = async (tx: Tx) => ({ ...(await payrollLimit(tx, second.id)), h: (await financialHealth(tx, [second.id])).get(second.id)! });
+    const before = await inTx(db, read), held = [before.h.payrollCents, before.h.suggestedPayrollCents].reduce((a, b) => (a > b ? a : b)), undo = new Error('desfaz');
+    assert.equal(before.beforeRelegation, null);
+    assert.ok(held < before.limit, `o clube do teste precisa ter folga: ${held} ${before.limit}`);
+    let after: Awaited<ReturnType<typeof read>> | undefined;
+    await assert.rejects(inTx(db, async (tx) => {
+      // As inscrições de uma edição sorteada são travadas; só o teste escreve no passado.
+      await tx.query('SET LOCAL session_replication_role = replica');
+      // Como se ele tivesse jogado a primeira divisão no ano passado. Cópia da edição atual, com o ano trocado.
+      const edition = (await tx.query<{ id: string }>(`INSERT INTO competitions.edition OVERRIDING SYSTEM VALUE
+        SELECT (jsonb_populate_record(NULL::competitions.edition, to_jsonb(e) || jsonb_build_object('id', e.id + 1000000, 'season', '2026'))).*
+          FROM competitions.edition e WHERE competition_id = $1 LIMIT 1 RETURNING id`, [second.top])).rows[0]!.id;
+      await tx.query(`INSERT INTO competitions.entry (edition_id, universe_id, category, team_id, seed) SELECT $1, $2, 'men_first', id, 1 FROM clubs.team WHERE club_id = $3 AND category = 'men_first'`, [edition, u, second.id]);
+      after = await read(tx);
+      throw undo;
+    }), (e) => e === undo);
+    assert.equal(after!.limit, held);
+    assert.equal(after!.beforeRelegation, before.limit, 'a tela recebe o teto que valia sem a queda');
   });
 
   await t.test('a folha do comprador não passa do que o clube sustenta; o vendedor não fica sabendo do salário', async () => {

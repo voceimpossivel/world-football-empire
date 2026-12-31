@@ -11,7 +11,7 @@ import { postWages } from './world/finance.ts';
 
 /** Ídolos em cargos do clube. É ficção do jogo: a tela que mostrar isto precisa dizer que a pessoa real não ocupa o cargo. */
 const next = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-const hasYouth = async (tx: Tx, clubId: string): Promise<boolean> => (await tx.query(`SELECT 1 FROM clubs.team WHERE club_id = $1 AND category <> 'men_first' LIMIT 1`, [clubId])).rowCount! > 0;
+const hasYouth = async (tx: Tx, clubId: string): Promise<boolean> => (await tx.query(`SELECT 1 FROM clubs.team WHERE club_id = $1 AND category <> 'men_first' AND closed_on IS NULL LIMIT 1`, [clubId])).rowCount! > 0;
 const view = ({ clubId: _, ...t }: Term) => t;
 
 /** Quem trabalha no clube vê; quem gere cargos também escolhe. */

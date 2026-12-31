@@ -91,6 +91,20 @@ static void printOutcome(const Match& m) {
   }
   std::cout << "]";
 }
+// Só para quem assiste, sem tocar no estado: posse até aqui e o fôlego, de 0 a 100, de quem está em cada vaga.
+// "possession":[ticks,ticks],"energy":[[[índice no elenco,fôlego],...],[...]]
+static void printBench(const Match& m) {
+  std::cout << ",\"possession\":[" << m.possessionTicks(0) << "," << m.possessionTicks(1) << "],\"energy\":[";
+  for (int t = 0; t < 2; ++t) {
+    std::cout << (t ? ",[" : "[");
+    for (int i = 0; i < 11; ++i) {
+      const Runner& r = m.player(t, i);
+      std::cout << (i ? ",[" : "[") << r.roster << "," << std::llround(r.energy * 100) << "]";
+    }
+    std::cout << "]";
+  }
+  std::cout << "]";
+}
 // Até seis alternativas, da maior nota final para a menor, sempre com a melhor pelos critérios antes do erro de avaliação.
 static void printDecision(const Decision& d) {
   std::vector<std::size_t> rank(d.options.size());
@@ -157,8 +171,9 @@ static int live(Match m) {
         m.step();
         if (filmed && m.tick() % kSnapshotPeriod == 0) frames += (frames.empty() ? "\"" : ",\"") + hexBytes(m.snapshot()) + "\"";
       }
-      std::cout << "{\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\",\"finished\":" << (m.finished() ? "true" : "false") << ",\"totalTicks\":" << m.totalTicks()
-                << ",\"snapshot\":\"" << hexBytes(m.snapshot()) << "\",\"events\":[";
+      std::cout << "{\"tick\":" << m.tick() << ",\"hash\":\"" << hex(m.hash()) << "\",\"finished\":" << (m.finished() ? "true" : "false") << ",\"totalTicks\":" << m.totalTicks();
+      printBench(m);
+      std::cout << ",\"snapshot\":\"" << hexBytes(m.snapshot()) << "\",\"events\":[";
       for (bool first = true; sent < m.events().size(); ++sent, first = false) {
         if (!first) std::cout << ",";
         printEvent(m.events()[sent]);

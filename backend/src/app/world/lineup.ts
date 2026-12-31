@@ -1,4 +1,5 @@
-import type { Db, Tx } from '../../platform/db.ts';
+import type { Preparation } from '../../modules/academy/contract.ts';
+import { overEverything, type Db, type Tx } from '../../platform/db.ts';
 
 const SKILLS = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
 type Skill = (typeof SKILLS)[number];
@@ -34,6 +35,9 @@ const WEIGHTS: Record<string, Partial<Record<Skill, number>>> = {
   ST: { finishing: 5, positioning: 2, pace: 1, strength: 1, composure: 1 },
 };
 
+// Montado uma vez: a nota é calculada centenas de milhares de vezes por dia.
+const WEIGHED = Object.fromEntries(Object.entries(WEIGHTS).map(([slot, w]) => [slot, Object.entries(w) as [Skill, number][]]));
+
 /** As formações só têm meio-campista: volante e meia de ofício jogam ali como em casa, quase sem perda. */
 const MIDDLE = new Set(['DM', 'CM', 'AM']);
 export const familiarity = (c: Pick<Candidate, 'position' | 'secondary'>, slot: string): number => {
@@ -45,7 +49,7 @@ export const familiarity = (c: Pick<Candidate, 'position' | 'secondary'>, slot: 
 /** Quanto o atleta rende naquela posição hoje: atributos, costume e cansaço. */
 export function rating(c: Candidate, slot: string): number {
   let sum = 0;
-  for (const [k, w] of Object.entries(WEIGHTS[slot]!) as [Skill, number][]) sum += c.skills[k] * w;
+  for (const [k, w] of WEIGHED[slot]!) sum += c.skills[k] * w;
   return sum / 10 * familiarity(c, slot) * (.5 + .5 * c.condition);
 }
 
@@ -116,7 +120,7 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
  * from 'club': em vez do elenco, os atletas das outras equipes do clube que a categoria aceita. homeTeamId é a equipe de cada um.
  */
 export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
-  const { rows } = await db.query<Candidate & { teamId: string; homeTeamId: string }>(
+  const read = () => db.query<Candidate & { teamId: string; homeTeamId: string }>(
     `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", p.preferred_foot foot, p.country_id <> b.country_id "foreign",
        coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
      FROM clubs.team g JOIN clubs.club b ON b.id = g.club_id JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
@@ -136,6 +140,8 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
      WHERE g.id = ANY($1) AND g.country_id IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))`}
      ORDER BY 1, 3, 2`, [teamIds, day]);
+  // A rodada inteira cruza por tabelas; poucas equipes, pelos índices.
+  const { rows } = await (teamIds.length > 100 ? overEverything(db, read) : read());
   const out = new Map<string, (Candidate & { homeTeamId: string })[]>(teamIds.map((t) => [t, []]));
   for (const { teamId, ...c } of rows) out.get(teamId)!.push(c);
   return out;
@@ -143,11 +149,12 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
 
 /** Quanto um garoto recém-chegado ao profissional rende a menos em passe, colocação e calma no primeiro dia. Quem chega de outro clube perde metade disto. */
 export const UNSETTLED = .06;
-/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base ou chegou de fora, de 0 a 1. */
-export const toEngine = (c: Candidate, morale = 0, settled = 1) => ({
-  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: c.skills.stamina / 100, condition: c.condition, morale, ...(c.foot === 'left' ? { foot: -1 as const } : c.foot === 'right' ? { foot: 1 as const } : {}),
+/** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base ou chegou de fora, de 0 a 1. prep: o que o treino da semana leva para o jogo. */
+const boost = (v: number, by: number): number => Math.min(1, v * (1 + by));
+export const toEngine = (c: Candidate, morale = 0, settled = 1, prep: Preparation = { sharpness: 0, head: 0 }) => ({
+  playerId: c.playerId, maxSpeed: (6.2 + .033 * c.skills.pace) * (1 + prep.sharpness / 2), accel: (2.6 + .026 * c.skills.acceleration) * (1 + prep.sharpness / 2), stamina: boost(c.skills.stamina / 100, prep.sharpness), condition: c.condition, morale, ...(c.foot === 'left' ? { foot: -1 as const } : c.foot === 'right' ? { foot: 1 as const } : {}),
   skills: {
-    strength: c.skills.strength / 100, passing: c.skills.passing / 100 * (1 - UNSETTLED * (1 - settled)), dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
-    tackling: c.skills.tackling / 100, positioning: c.skills.positioning / 100 * (1 - UNSETTLED * (1 - settled)), goalkeeping: c.skills.goalkeeping / 100, composure: c.skills.composure / 100 * (1 - UNSETTLED * (1 - settled)), height: c.heightCm / 100,
+    strength: boost(c.skills.strength / 100, prep.sharpness), passing: boost(c.skills.passing / 100 * (1 - UNSETTLED * (1 - settled)), prep.sharpness), dribbling: boost(c.skills.dribbling / 100, prep.sharpness), finishing: boost(c.skills.finishing / 100, prep.sharpness),
+    tackling: boost(c.skills.tackling / 100, prep.sharpness), positioning: boost(c.skills.positioning / 100 * (1 - UNSETTLED * (1 - settled)), prep.head), goalkeeping: boost(c.skills.goalkeeping / 100, prep.sharpness), composure: boost(c.skills.composure / 100 * (1 - UNSETTLED * (1 - settled)), prep.head), height: c.heightCm / 100,
   },
 });
