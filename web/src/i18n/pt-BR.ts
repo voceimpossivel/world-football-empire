@@ -3015,6 +3015,9 @@ export const ptBR = {
   'advice.why.tired': 'mas chega menos inteiro ({a} contra {b})',
   'advice.jump': 'Ver trocas sugeridas para hoje: {n}',
   'advice.natural': 'de origem {position}',
+  'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
+  'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
+  'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

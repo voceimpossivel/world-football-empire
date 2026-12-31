@@ -3016,4 +3016,7 @@ export const en: Messages = {
   'advice.why.tired': 'but less fresh ({a} against {b})',
   'advice.jump': 'See suggested changes for today: {n}',
   'advice.natural': 'natural {position}',
+  'academy.renewalAsk': 'Renewal: {value} a month, {n} seasons',
+  'academy.renewTop': 'Renewing the best {n} costs {value} a month.',
+  'academy.renewMore': 'That is {value} a month more than they earn today.',
 };
