@@ -1,14 +1,14 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { rolesOf, seesUniverse } from '../permissions/contract.ts';
+import { isWorldMember, rolesOf, seesUniverse } from '../permissions/contract.ts';
 
 export type Score = { home: number; away: number } | null;
 export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Gols na disputa de pênaltis; nulo se não houve. */ penalties: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
 type Side = 'home' | 'away';
-interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string; heightCm: number }[] }
+interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string; heightCm: number; /** Nota da súmula; nula antes do fim e para quem quase não jogou. */ rating: number | null }[] }
 export interface MatchView {
   id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; penalties: Score; kickoffAt: string | null; halfSeconds: number;
-  finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
+  /** Nulo em amistoso. */ editionId: string | null; finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
   events: { tick: number; type: string; side: Side | null; commandSeq: number | null; detail: string }[];
 }
 
@@ -21,11 +21,11 @@ export async function matchesOfFixtures(db: Db | Tx, fixtureIds: string[]): Prom
   return rows.map(({ kick, ...r }) => ({ ...r, kickoffAt: kick?.toISOString() ?? null }));
 }
 
-/** Só para quem administra um dos dois clubes. */
+/** Para quem administra um dos dois clubes, e para os amigos do mesmo mundo, que veem só o que o estádio vê. */
 export async function matchView(db: Db | Tx, matchId: string, viewerId: string): Promise<MatchView> {
   const side = (t: string, c: string) => `json_build_object('teamId', ${t}.id::text, 'clubId', ${c}.id::text, 'name', ${c}.name, 'shortName', ${c}.short_name, 'colours', json_build_object('main', ${c}.primary_color, 'second', ${c}.secondary_color), 'category', ${t}.category)`;
   const m = (await db.query<Omit<MatchView, 'events' | 'completedAt' | 'kickoffAt'> & { at: Date | null; kick: Date | null; universe: string }>(
-    `SELECT m.id, m.fixture_id "fixtureId", f.universe_id universe, f.world_day::text "day", m.status, ${SCORE}, m.half_seconds "halfSeconds", m.final_tick::int "finalTick", m.completed_at "at", k.kickoff_at kick,
+    `SELECT m.id, m.fixture_id "fixtureId", f.edition_id "editionId", f.universe_id universe, f.world_day::text "day", m.status, ${SCORE}, m.half_seconds "halfSeconds", m.final_tick::int "finalTick", m.completed_at "at", k.kickoff_at kick,
        ${side('ht', 'hc')} home, ${side('at', 'ac')} away
      FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id LEFT JOIN matches.kickoff k ON k.match_id = m.id
      JOIN clubs.team ht ON ht.id = f.home_team_id JOIN clubs.club hc ON hc.id = ht.club_id
@@ -33,10 +33,10 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
   if (!m || !(await seesUniverse(db, viewerId, m.universe))) throw new AppError('match_not_found');
   const mine = new Set((await rolesOf(db, viewerId)).map((r) => r.clubId));
   const own = [m.home, m.away].flatMap((s, i) => (mine.has(s.clubId) ? [i] : []));
-  if (!own.length) throw new AppError('forbidden');
-  const line = await db.query<{ side: 0 | 1; rosterIndex: number; playerId: string; name: string; heightCm: number }>(
-    `SELECT l.side, l.roster_index "rosterIndex", l.player_id "playerId", p.full_name name, p.height_cm "heightCm"
-     FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = $1 ORDER BY l.side, l.roster_index`, [matchId]);
+  if (!own.length && !(await isWorldMember(db, viewerId, m.universe))) throw new AppError('forbidden');
+  const line = await db.query<{ side: 0 | 1; rosterIndex: number; playerId: string; name: string; heightCm: number; rating: number | null }>(
+    `SELECT l.side, l.roster_index "rosterIndex", l.player_id "playerId", p.full_name name, p.height_cm "heightCm", s.rating::float8 rating
+     FROM matches.lineup l JOIN players.player p ON p.id = l.player_id LEFT JOIN matches.player_stats s ON s.match_id = l.match_id AND s.player_id = l.player_id WHERE l.match_id = $1 ORDER BY l.side, l.roster_index`, [matchId]);
   // Ordem tática do adversário é segredo dele, mesmo depois do apito. O ordinal não sai daqui: os buracos contariam quantas houve.
   const events = await db.query<MatchView['events'][number]>(
     `SELECT tick::int, type, CASE side WHEN 0 THEN 'home' WHEN 1 THEN 'away' END side, nullif(command_seq, 0) "commandSeq", detail

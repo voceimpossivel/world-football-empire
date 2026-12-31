@@ -10,6 +10,7 @@ import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
 import { moveOn, registerWorld, type WorldMode, resultOnlyClubs } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
+import { LiveMatches } from '../src/modules/matches/contract.ts';
 import { fakeEngine, today } from './world-support.ts';
 
 const TINY = { ...smallUniverse, countries: 1, confederations: 1 };
@@ -342,6 +343,18 @@ test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async
   await shift();
   const live = await friend();
   assert.equal(live.live, true);
+  assert.ok(live.minutesLeft >= 1 && live.minutesLeft <= 12, `falta ${live.minutesLeft} min`);
+  // Quem joga contra o computador pode acelerar e terminar; parar o relógio, não: seguraria o dia do amigo.
+  const theirs = live.id;
+  assert.deepEqual(failure(await as('coach0', 'POST', `/v1/matches/${theirs}/finish`)), [409, 'not_your_pace'], 'o jogo do amigo não é meu');
+  assert.deepEqual(failure(await as('ana', 'PUT', `/v1/matches/${theirs}/speed`, { times: 0 })), [409, 'not_your_pace']);
+  const versus = (await db.query(`SELECT 1 FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE m.id = $1 AND t.club_id = ANY($2::bigint[])`, [theirs, clubs.slice(0, 2)])).rowCount === 2;
+  assert.equal((await as('ana', 'PUT', `/v1/matches/${theirs}/speed`, { times: 4 })).status, versus ? 409 : 200, 'com o amigo do outro lado, ninguém acelera');
+  console.log('entre amigos:', versus);
+  // O botão "Assistir" tem de abrir: o amigo vê a partida, sem as ordens do outro.
+  const seen = await as('coach0', 'GET', `/v1/matches/${live.id}`);
+  assert.equal(seen.status, 200);
+  assert.equal((seen.body['events'] as { type: string }[]).some((e) => e.type.startsWith('command_')), false);
   await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE matches.kickoff SET deadline_at = clock_timestamp()'); });
   await stepUniverse(db, u);
   const done = await friend();
@@ -397,4 +410,25 @@ test('nas férias a lesão não para o avanço; com jogo por perto, para', async
   await as('coach0', 'PUT', `${world}/ready`, { to: 'preseason' }); await watchAdvance(db, u);
   await hurt(1); await haltOnNews(db, { id: u });
   assert.notEqual((await mine()).goingTo, null, 'parado, segue');
+});
+
+test('entre amigos, quem joga sozinho contra o computador pode terminar o jogo, e o dia vira', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  for (let n = 0; n < 60 && !(await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].matchToday; n++) { await as('ana', 'PUT', `${world}/ready`, { to: 'day' }); await stepUniverse(db, u); }
+  const before = await today(db, u);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'day' });
+  await stepUniverse(db, u);
+  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.kickoff SET kickoff_at = kickoff_at - interval '1 minute'`); });
+  const live = new LiveMatches(db);
+  t.after(() => live.stop());
+  live.start(20);
+  const match = await one(db, `SELECT match_id FROM matches.kickoff LIMIT 1`);
+  for (let i = 0; i < 100 && !live.running.has(match); i++) await new Promise((ok) => setTimeout(ok, 50));
+  assert.equal((await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 0 })).status, 409, 'parar o relógio é só do solo');
+  assert.equal((await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })).status, 200);
+  assert.equal((await as('ana', 'POST', `/v1/matches/${match}/finish`)).status, 200);
+  await stepUniverse(db, u);
+  assert.notEqual(await today(db, u), before, 'o dia virou');
 });

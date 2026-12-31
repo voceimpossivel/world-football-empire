@@ -7,7 +7,8 @@ import { claimClub } from '../src/app/claims.ts';
 import { getProfile } from '../src/modules/identity/contract.ts';
 import { holdMeeting, putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { dayReport } from '../src/app/day-report.ts';
-import { DayReport, SquadLife, TalkResult } from '../src/api/v1.ts';
+import { trainingResults } from '../src/app/training-results.ts';
+import { DayReport, TrainingResults, SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
 import { motivation, placesOf } from '../src/app/world/morale.ts';
 import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
@@ -147,12 +148,23 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.ok(report.players.length > 0 && report.players.every((p) => p.condition || p.morale || p.injury || p.match || p.gained.length), JSON.stringify(report.players[0]));
   for (const p of report.players) if (p.condition) assert.ok(Math.abs(p.condition.now - p.condition.before) >= .02, p.name);
   await assert.rejects(dayReport(db, rival, team), code('forbidden'));
-  assert.equal((await db.query('SELECT 1 FROM squad.day_note WHERE day < $1::date - 7', ['2027-06-15'])).rowCount, 0);
+  assert.equal((await db.query('SELECT 1 FROM squad.day_note WHERE day < $1::date - 29', ['2027-06-15'])).rowCount, 0);
   // Depois de um dia de jogo, o boletim traz o placar e como cada um entrou em campo.
   const game = (await db.query<{ day: string }>(`SELECT d.world_day::text "day" FROM calendar.team_day d WHERE d.team_id = $1 AND d.world_day >= '2027-06-15' ORDER BY d.world_day LIMIT 1`, [team])).rows[0]!;
   await runTo(db, universe, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
   const after = DayReport.parse(await dayReport(db, user, team)), on = after.players.filter((p) => p.match);
   assert.ok(after.match && on.length >= 11 && on.every((p) => p.match!.condition !== null && p.match!.minutes > 0), JSON.stringify(after.match));
+
+  // Resultado do treino: a semana e o mês, o resumo do grupo, e nada para quem não treina o clube.
+  const results = TrainingResults.parse(await trainingResults(db, user, team));
+  for (const p of [results.week, results.month]) {
+    assert.ok(p.players.length >= 11 && p.summary.players === p.players.length && p.plans.length >= 1 && p.since !== null, JSON.stringify(p.summary));
+    assert.equal(p.summary.improved, p.players.filter((x) => x.level && x.level.now > x.level.before).length);
+    assert.ok(p.players.some((x) => x.minutes > 0 && x.condition && x.risk));
+  }
+  assert.ok(results.week.from > results.month.from && results.month.players.some((x) => x.changes.some((c) => c.progress !== 0)));
+  assert.ok(results.month.matches.length > 0 && results.month.matches.every((m) => m.sharpness === 0 && m.head === 0 && m.condition === 0), 'sem plano marcado, o jogo não muda');
+  await assert.rejects(trainingResults(db, rival, team), code('forbidden'));
 
   const dir = await mkdtemp(join(tmpdir(), 'wfe-life-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

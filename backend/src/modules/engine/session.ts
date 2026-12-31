@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { installedRunner, runnerFor, orderLine, protocol, type EngineInput, type EngineResult } from './runner.ts';
 
-export interface Advance { tick: number; hash: string; finished: boolean; /** Duração conhecida: cresce com acréscimos, prorrogação e pênaltis. */ totalTicks?: number; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[] }
+export interface Advance { tick: number; hash: string; finished: boolean; /** Duração conhecida: cresce com acréscimos, prorrogação e pênaltis. */ totalTicks?: number; snapshot: string; events: EngineResult['events']; /** Um quadro por tick par do trecho, se pedido. */ frames?: string[]; /** Posse em ticks e fôlego (índice no elenco, 0 a 100) de cada vaga. Ausentes em executável antigo. */ possession?: [number, number]; energy?: [[number, number][], [number, number][]] }
 export interface Play { from: number; every: number; frames: string[]; tick: number; hash: string }
 /** Uma jogada que o atleta avaliou. Valores em gols; posições em metros no campo; `mate` é o índice no elenco. */
 export interface Alternative { kind: 'pass' | 'loft' | 'shot' | 'carry' | 'clear'; x: number; y: number; mate: number; ok: number; win: number; lose: number; value: number; noise: number; chosen: boolean; best: boolean }

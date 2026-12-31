@@ -200,3 +200,5 @@ Dá para fechar depois: os garotos saem sem multa e a despesa para. Com jogo mar
 O sub-20 novo não joga na temporada em que nasce, porque os campeonatos dela já foram sorteados em janeiro. Entra na copa nacional sub-20 da temporada seguinte, onde o país a tem. Não entra na liga sub-20, que tem número fixo de vagas, preenchidas pela divisão do profissional. Não existe estadual sub-20 no jogo.
 
 Conferido no mundo real com o motor de teste: o sub-20 aberto pelo Trem em fevereiro de 2027 estava na Copa Sub-20 do Brasil de 2028. Custo para o Trem na oferta: 395 mil por ano (151 mil de salários e 244 mil da estrutura).
+
+**Amistosos da primeira temporada.** O sub-20 recém-criado não tem campeonato até o ano seguinte, então ao criar a base o jogo marca até 6 amistosos, um a cada 35 dias até 30 de novembro, contra sub-20 de clubes do computador do mesmo país, os de reputação mais próxima. Não têm bilheteria, os minutos contam na evolução e os placares vêm em `friendlies` (getAcademy). Fechar a base desmarca os que ainda não foram abertos.

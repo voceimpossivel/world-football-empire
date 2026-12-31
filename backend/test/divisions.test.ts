@@ -49,7 +49,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual(ends, [[1, 20, 0, 4], [2, 20, 4, 4], [3, 24, 4, 2], [4, 96, 6, 0]].map(([tier, teams, up, down]) => ({ tier, state: 'finished', teams, up, down })));
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
-  assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [23, 0]);
+  assert.deepEqual([await inTx(db, (tx) => openNextCups(tx, ask)), await inTx(db, (tx) => openNextCups(tx, ask))], [25, 0]);
   // Os vizinhos: cada liga acabou, com todos na classificação, e o ano seguinte tem os mesmos clubes. Dez deles têm a segunda divisão, três com o mata-mata: test/world-seconds.test.ts confere.
   const { rows: near } = await db.query<{ id: string; code: string; name: string; state: string; n: number }>(
     `SELECT k.id, k.code, c.name, e.state, (SELECT count(*)::int FROM competitions.final_standing s WHERE s.edition_id = e.id) n FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN world.country k ON k.id = c.country_id
@@ -79,6 +79,10 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   assert.deepEqual(exits.filter((x) => (x.exit === null) !== (x.team === x.champion)).map((x) => [x.name, x.team]), []);
   const lib = exits.filter((x) => x.name === 'Copa Libertadores' && x.exit);
   assert.ok(lib.some((x) => x.exit!.round === null && x.exit!.stage === 'grupos') && lib.some((x) => x.exit!.byTeamId !== null && x.exit!.stage === 'final'), JSON.stringify(lib.map((x) => x.exit!.stage)));
+  // Numa copa simples a fase tem nome pelo que faltava para a final: um vice, dois semifinalistas.
+  const stagesOf = (name: string) => exits.filter((x) => x.name === name && x.exit).map((x) => x.exit!.stage);
+  assert.deepEqual(['final', 'semifinal'].map((k) => stagesOf('Copa do Brasil').filter((s) => s === k).length), [1, 2]);
+  assert.ok(lib.filter((x) => x.exit!.round === null).every((x) => x.exit!.position !== null));
   // O resumo da temporada promete a vaga antes de as copas serem montadas: tem de ser a mesma que sai depois.
   const { rows: top } = await db.query<{ team: string }>(
     `SELECT s.team_id team FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id AND e.season = '2027' JOIN competitions.competition c ON c.id = e.competition_id AND c.tier = 1 AND c.category = 'men_first'
@@ -151,11 +155,11 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
        count(*) FILTER (WHERE EXISTS (SELECT 1 FROM competitions.award a JOIN competitions.edition f ON f.id = a.edition_id WHERE f.competition_id = c.id AND f.season = '2027' AND a.award = 'relegated' AND a.team_id = x.team_id))::int stayed
      FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id JOIN competitions.entry x ON x.edition_id = e.id JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
      WHERE c.region IS NOT NULL GROUP BY c.name, c.region, e.id ORDER BY e.season, c.name`);
-  assert.deepEqual([states.length, new Set(states.map((x) => x.region)).size], [2 * regulations.STATES.length, regulations.STATES.length]);
+  assert.deepEqual([states.length, new Set(states.map((x) => x.region)).size], [2 * regulations.STATES.length, regulations.STATES.filter((r) => !r.name.startsWith('Copa')).length]); // SC e SP têm também a copa do 2º semestre
   for (const x of states) {
     const r = regulations.STATES.find((y) => y.name === x.name)!;
     assert.deepEqual([x.n, x.other, x.state], [r.pools['clubes'], 0, x.season === '2027' ? 'finished' : 'scheduled'], x.name);
-    if (x.season === '2027') assert.ok(x.down >= 1, x.name);
+    if (x.season === '2027') assert.ok(x.name.startsWith('Copa') ? x.down === 0 : x.down >= 1, x.name); // as copas não rebaixam
   }
   assert.ok(states.some((x) => x.season === '2028' && x.stayed === 0), 'alguém subiu');
   const pools = async (name: string, season: string) => (await db.query<{ p: string }>(
@@ -199,5 +203,6 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   assert.equal(rows.length, regulations.STATES.length + 1);
   t.diagnostic(rows.map((r) => `${r.name}: ${r.exact}% na data-base, até ${r.far} dias dela, último em ${r.late}`).join('; '));
   // O Amapá só começa no fim de janeiro, como na tabela real, e por isso a primeira fase entra em março.
-  for (const r of rows) if (r.region) assert.ok(r.late <= (r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
+  // As copas do 2º semestre são de outra época: acabam antes de dezembro.
+  for (const r of rows) if (r.region) assert.ok(r.late <= (r.name.startsWith('Copa') ? '2027-11-30' : r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
 });

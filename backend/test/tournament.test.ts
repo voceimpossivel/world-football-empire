@@ -153,15 +153,17 @@ test('estaduais: quem enfrenta quem, mandos, quedas e fases paralelas seguem o r
     const rivals = new Map(e.map((x) => [x.teamId, games.filter((g) => g.homeTeamId === x.teamId || g.awayTeamId === x.teamId).map((g) => (g.homeTeamId === x.teamId ? g.awayTeamId : g.homeTeamId))]));
     for (const [t, l] of rivals) {
       // Em turno e returno, cada rival aparece duas vezes, uma em cada mando.
-      assert.equal(new Set(l).size, rounds / first.legs, `${r.name}: ${t} repete rival ou folga`);
+      // Com número ímpar num grupo só (Copa Santa Catarina), cada um folga uma rodada.
+      assert.equal(new Set(l).size, e.length % 2 && first.groups === 1 ? e.length - 1 : rounds / first.legs, `${r.name}: ${t} repete rival ou folga`);
       const home = games.filter((g) => g.homeTeamId === t).length;
-      assert.ok(Math.abs(2 * home - rounds) <= 1, `${r.name}: ${t} tem ${home} mandos em ${rounds}`);
+      assert.ok(Math.abs(2 * home - l.length) <= 1, `${r.name}: ${t} tem ${home} mandos em ${rounds}`);
     }
     if (first.meet === 'outside' && !first.overall) for (const g of p.stages[0]!.groups) for (const x of g) assert.ok(g.every((y) => !rivals.get(x.teamId)!.includes(y.teamId)));
     if (typeof first.meet === 'object') { const pot = (t: string): number => Math.floor((e.find((x) => x.teamId === t)!.seed - 1) / 4); for (const [t, l] of rivals) assert.equal(l.filter((x) => pot(x) === pot(t)).length, 3); }
     assert.equal(p.stages.length, r.stages.length);
     const down = p.awards['relegated']!;
-    assert.ok(down.length && !down.includes(p.championTeamId!));
+    // As copas do 2º semestre não rebaixam ninguém.
+    assert.ok((r.name.startsWith('Copa') ? !down.length : down.length) && !down.includes(p.championTeamId!));
   }
   const rio = play(CARIOCA, enter(CARIOCA), 3n).p, group = rio.stages[0]!.groups[0]!.map((x) => x.teamId);
   assert.deepEqual(stageOf(rio, 'quartas').ties.slice(0, 2).map((t) => [t.homeTeamId, t.awayTeamId]), [[group[0], group[3]], [group[1], group[2]]]);

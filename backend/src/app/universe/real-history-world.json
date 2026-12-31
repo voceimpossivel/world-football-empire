@@ -3172,5 +3172,407 @@
   "foundedOn": null,
   "source": "https://pt.wikipedia.org/w/index.php?oldid=70666397",
   "history": "O MTK, de Budapeste, veste azul e branco e tem sede no distrito de Józsefváros, sendo um dos clubes históricos do país."
+ },
+ {
+  "id": "hun-paks",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=70666662",
+  "history": "Fundado em 1952 na cidade de Paks, passou décadas nas divisões inferiores e chegou à elite húngara em 2006."
+ },
+ {
+  "id": "hun-vasas",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72756464",
+  "history": "Clube de Budapeste que ao longo da história usou nomes como Kinizsi Vasas e Budapesti Vasas."
+ },
+ {
+  "id": "hun-kisvarda",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=70539796",
+  "history": "Fundado em 1911 como Kisvárdai Sport Egyesület, representa a cidade de Kisvárda e veste vermelho e branco."
+ },
+ {
+  "id": "hun-puskas-akademia",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=71548524",
+  "history": "Clube da pequena Felcsút, leva o nome de Ferenc Puskás, o maior ídolo da história do futebol húngaro."
+ },
+ {
+  "id": "ukr-shakhtar-donetsk",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73494749",
+  "history": "Fundado em 1936 em Donetsk, o Shakhtar teve de deixar a cidade em 2014 por causa da guerra e passou a jogar em outros lugares."
+ },
+ {
+  "id": "ukr-karpaty-lviv",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73612615",
+  "history": "Fundado em 1963, ainda no período soviético, o Karpaty é o clube que leva o nome dos montes Cárpatos à cidade de Lviv."
+ },
+ {
+  "id": "ukr-dynamo-kyiv",
+  "foundedOn": "1927-05-13",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73461283",
+  "history": "Fundado em 1927 na capital ucraniana, o Dínamo de Kiev é um dos clubes mais conhecidos do Leste Europeu."
+ },
+ {
+  "id": "ukr-zorya-luhansk",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72934641",
+  "history": "Com o nome de Zorya Voroshilovgrado, foi campeão soviético em 1972. A guerra o levou a mandar jogos em Zaporíjia."
+ },
+ {
+  "id": "ukr-lnz-cherkasy",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72289954",
+  "history": "Fundado em 2006 em Shpola pelo diretor de uma fábrica de sementes, de cujas iniciais vem o nome LNZ."
+ },
+ {
+  "id": "ukr-veres-rivne",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72771420",
+  "history": "Fundado em 1957, no período soviético, o Veres representa a cidade de Rivne."
+ },
+ {
+  "id": "ukr-fc-kharkiv",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73872899",
+  "history": "Fundado em 2016 como Metalist 1925, é um dos clubes da cidade de Kharkiv."
+ },
+ {
+  "id": "ukr-kolos-kovalivka",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72934655",
+  "history": "Fundado em 2012 na pequena Kovalivka, a menos de 100 quilômetros de Kiev, subiu rapidamente de divisão."
+ },
+ {
+  "id": "srb-red-star-belgrade",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73591335",
+  "history": "O Estrela Vermelha, de Belgrado, é o clube de maior sucesso dos Bálcãs e já foi campeão europeu e mundial."
+ },
+ {
+  "id": "srb-partizan",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73828257",
+  "history": "Clube de Belgrado, o Partizan joga no estádio que leva seu nome desde 1949."
+ },
+ {
+  "id": "srb-radnicki-nis",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=67042971",
+  "history": "Fundado em 1923 na cidade de Niš, veste vermelho e branco e joga no estádio Čair."
+ },
+ {
+  "id": "srb-vojvodina",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72926723",
+  "history": "Fundado em 1914 em Novi Sad, capital da província de Voivodina, veste vermelho e branco."
+ },
+ {
+  "id": "srb-imt",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=68826508",
+  "history": "Fundado em 1953 em Belgrado por uma fábrica de tratores e máquinas agrícolas, de quem herdou a sigla IMT."
+ },
+ {
+  "id": "srb-mladost",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=71659354",
+  "history": "Fundado em 1952 em Lučani, veste azul e branco e manda os jogos no estádio Mladost."
+ },
+ {
+  "id": "srb-cukaricki",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73043675",
+  "history": "Fundado em 1926 no bairro de Čukarica, em Belgrado, veste preto, branco e dourado."
+ },
+ {
+  "id": "srb-ofk-beograd",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72965253",
+  "history": "Um dos clubes tradicionais de Belgrado, veste azul e branco e tem um nome que significa Jovem Futebol Clube."
+ },
+ {
+  "id": "srb-zemun",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72926780",
+  "history": "Fundado em 1946 como Jedinstvo, representa o bairro de Zemun, em Belgrado, e veste azul e verde."
+ },
+ {
+  "id": "rou-dinamo-bucuresti",
+  "foundedOn": "1948-05-14",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73827838",
+  "history": "Fundado em 1948 na capital romena, o Dínamo de Bucareste é um dos grandes clubes do país."
+ },
+ {
+  "id": "rou-fcsb",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73880942",
+  "history": "Conhecido por muitos como Steaua, o clube de Bucareste foi fundado em 1947 e é o maior vencedor do futebol romeno."
+ },
+ {
+  "id": "rou-universitatea-cluj",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72699570",
+  "history": "Clube de Cluj-Napoca, foi vice-campeão romeno em 1933 e tem no CFR o rival da cidade."
+ },
+ {
+  "id": "rou-cfr-cluj",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72699951",
+  "history": "Fundado em 1907 na Transilvânia, o CFR conquistou seu primeiro título romeno, e a Copa do país, na temporada 2007–08."
+ },
+ {
+  "id": "rou-corvinul-hunedoara",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72769473",
+  "history": "Fundado em 1921 como Fero Sport, representa Hunedoara e mudou de nome várias vezes ao longo da história."
+ },
+ {
+  "id": "rou-petrolul-ploiesti",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=71914321",
+  "history": "Clube de Ploiesti, cidade ligada ao petróleo, manda seus jogos no estádio Ilie Oană."
+ },
+ {
+  "id": "rou-arges-pitesti",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=71914967",
+  "history": "Clube da cidade de Pitesti, o Argeș foi campeão romeno em 1972 e em 1979."
+ },
+ {
+  "id": "rou-rapid-bucuresti",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=71989337",
+  "history": "Fundado por funcionários das oficinas ferroviárias de Grivița, o Rapid é um clube tradicional de Bucareste."
+ },
+ {
+  "id": "rou-farul-constanta",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72699785",
+  "history": "Clube de Constança, no mar Negro, tem no nome a palavra romena para farol."
+ },
+ {
+  "id": "rou-voluntari",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72700078",
+  "history": "Fundado em 2010 na cidade de Voluntari, manda os jogos no estádio Anghel Iordănescu."
+ },
+ {
+  "id": "nor-bodo-glimt",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73461934",
+  "history": "Clube de Bodø, no condado de Nordland, norte da Noruega, já foi conhecido apenas como Glimt."
+ },
+ {
+  "id": "nor-brann",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73470101",
+  "history": "Fundado em 1908 em Bergen, o Brann é um dos clubes mais tradicionais da Noruega."
+ },
+ {
+  "id": "nor-viking",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73683804",
+  "history": "Fundado em 1899 em Stavanger, o Viking está entre os clubes mais premiados da Noruega."
+ },
+ {
+  "id": "nor-lillestrom",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73470098",
+  "history": "Fundado em 1917 na pequena cidade de Lillestrøm, a 20 quilômetros de Oslo."
+ },
+ {
+  "id": "nor-rosenborg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73799535",
+  "history": "Clube de Trondheim, veste preto e branco e é o maior campeão do futebol norueguês."
+ },
+ {
+  "id": "nor-molde",
+  "foundedOn": "1911-06-19",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73678659",
+  "history": "Fundado em 1911 com o nome de International, passou a se chamar Molde em 1915."
+ },
+ {
+  "id": "nor-bryne",
+  "foundedOn": "1926-04-10",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73461935",
+  "history": "Fundado em 1926 como Bryne Fotball-lag, representa a cidade de Bryne."
+ },
+ {
+  "id": "swe-aik",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73776286",
+  "history": "Fundado em 1891, o AIK é um clube de várias modalidades com sede em Solna, ao norte de Estocolmo."
+ },
+ {
+  "id": "swe-djurgardens-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73811911",
+  "history": "Fundado em 1891 em Estocolmo, o Djurgården veste azul-claro e azul-escuro."
+ },
+ {
+  "id": "swe-hammarby-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662705",
+  "history": "Fundado em 1889 em Estocolmo, o Hammarby é uma agremiação de várias modalidades e veste branco e verde."
+ },
+ {
+  "id": "swe-malmo-ff",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73776307",
+  "history": "Fundado em 1910 na cidade de Malmö, no sul da Suécia, veste azul-claro e branco."
+ },
+ {
+  "id": "swe-gais",
+  "foundedOn": "1894-03-11",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72735674",
+  "history": "Fundado em 1894 em Gotemburgo, o GAIS veste camisa de listras verticais verdes e pretas."
+ },
+ {
+  "id": "swe-if-elfsborg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72735518",
+  "history": "Fundado em 1904 na cidade de Borås, o Elfsborg joga de amarelo e preto."
+ },
+ {
+  "id": "swe-ifk-goteborg",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73093199",
+  "history": "Fundado em 1904 em Gotemburgo, o IFK leva a cidade no nome e joga de azul e branco."
+ },
+ {
+  "id": "swe-mjallby-aif",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72939364",
+  "history": "Fundado em 1939, o Mjällby é sediado em Hällevik, no município de Sölvesborg, no sul da Suécia."
+ },
+ {
+  "id": "swe-orgryte-is",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73793254",
+  "history": "Fundado em 1887 em Gotemburgo, o Örgryte é um dos clubes mais antigos da Suécia e veste vermelho."
+ },
+ {
+  "id": "swe-ik-sirius",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73678501",
+  "history": "Clube da cidade universitária de Uppsala, veste azul e preto e joga no estádio Studenternas."
+ },
+ {
+  "id": "swe-kalmar-ff",
+  "foundedOn": "1910-01-10",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72735530",
+  "history": "Fundado em 1910 na cidade de Kalmar, o clube veste vermelho e branco."
+ },
+ {
+  "id": "swe-vasteras-sk",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72721143",
+  "history": "Seção de futebol do clube Västerås SK, da cidade de Västerås, na região central da Suécia."
+ },
+ {
+  "id": "swe-bk-hacken",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73167477",
+  "history": "Fundado em 1940, o Häcken é da ilha de Hisingen, em Gotemburgo, e veste amarelo e preto."
+ },
+ {
+  "id": "swe-if-brommapojkarna",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662751",
+  "history": "Seu nome significa Os rapazes de Bromma, bairro do oeste de Estocolmo que o clube representa."
+ },
+ {
+  "id": "swe-ifk-norrkoping",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662796",
+  "history": "Clube da cidade de Norrköping, no centro da Suécia, veste branco e azul."
+ },
+ {
+  "id": "swe-falkenbergs-ff",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662780",
+  "history": "Fundado em 1928 na cidade de Falkenberg, foi campeão da segunda divisão sueca em 2013."
+ },
+ {
+  "id": "swe-helsingborgs-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73123755",
+  "history": "Clube de Helsingborg, no sul da Suécia, tem o vermelho na camisa e é conhecido pela sigla HIF."
+ },
+ {
+  "id": "swe-landskrona-bois",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72046438",
+  "history": "Fundado em 1915, o Landskrona BoIS leva o nome da cidade sueca de Landskrona."
+ },
+ {
+  "id": "swe-norrby-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73379925",
+  "history": "Fundado em 1927, o Norrby representa a cidade de Borås, onde fica a sede do clube."
+ },
+ {
+  "id": "swe-orebro-sk",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=64686767",
+  "history": "Clube da cidade de Örebro, o Örebro SK tem o branco como cor do uniforme."
+ },
+ {
+  "id": "swe-osters-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73452900",
+  "history": "Fundado em 1930 em Växjö, o Öster veste vermelho e azul e foi campeão sueco em 1968, 1978, 1980 e 1981."
+ },
+ {
+  "id": "swe-ljungskile-sk",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=71461707",
+  "history": "Fundado em 1926, o Ljungskile é o clube da localidade sueca de mesmo nome."
+ },
+ {
+  "id": "swe-ostersunds-fk",
+  "foundedOn": "1996-10-31",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72649813",
+  "history": "Fundado em 1996, o Östersunds FK representa a cidade de Östersund."
+ },
+ {
+  "id": "swe-sandvikens-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72107598",
+  "history": "O Sandvikens IF é o clube de futebol que representa a cidade sueca de Sandviken."
+ },
+ {
+  "id": "swe-ifk-varnamo",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72750770",
+  "history": "Fundado em 1912 na cidade de Värnamo, no sul da Suécia, manda os jogos no estádio Finnvedsvallen."
+ },
+ {
+  "id": "swe-varbergs-bois",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=72643610",
+  "history": "Clube de Varberg, no sudoeste da Suécia, joga no estádio Påskberg."
+ },
+ {
+  "id": "swe-halmstads-bk",
+  "foundedOn": "1914-03-06",
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662711",
+  "history": "Fundado em 1914 na cidade de Halmstad, veste camisa azul e calção preto."
+ },
+ {
+  "id": "swe-degerfors-if",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=73662714",
+  "history": "Clube de Degerfors, no centro da Suécia, que joga de camisa vermelha."
+ },
+ {
+  "id": "swe-trelleborgs-ff",
+  "foundedOn": null,
+  "source": "https://pt.wikipedia.org/w/index.php?oldid=68516195",
+  "history": "Fundado em 1926, o Trelleborgs FF é o clube da cidade de Trelleborg."
  }
 ]

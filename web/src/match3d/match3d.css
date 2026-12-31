@@ -59,6 +59,8 @@
   main:has(.live-match) .page-title { margin: 0; padding: 0; min-height: 0; gap: 0; }
   main:has(.live-match) { padding-top: .5rem; gap: .5rem; }
   main:has(> .match-over) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Acabado o jogo, o placar vem antes do aviso de outra partida. */
+  main:has(> .match-over) > .notice:has(a[href*='/match/']) { order: 1; }
   .live-match { gap: .5rem; }
   /* Com o campo na tela, o placar dele basta: o de cima some da vista, mas continua para quem ouve a página. */
   .live-match:has(.pitch3d .board) > .result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -110,3 +112,14 @@
 .pitch3d .order-note { position: absolute; left: .75rem; right: .75rem; top: 3.75rem; margin: 0; padding: .375rem .625rem; border-left: 4px solid #f5c518; border-radius: 6px; background: var(--side); color: var(--side-ink); font-weight: 750; }
 .pitch3d .order-note:empty { display: none; }
 @media (max-width: 40rem) { .pitch3d .order-note { left: .375rem; right: .375rem; top: 3rem; font-size: .875rem; } }
+
+.ratings { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-block: .75rem; }
+.ratings th[scope="row"] { text-align: start; font-weight: 400; }
+.best { font-weight: 600; }
+.next { display: flex; justify-content: center; }
+
+.ratings tr[data-mark="top"] td, .ratings tr[data-mark="top"] th { background: color-mix(in srgb, #2fbf71 22%, transparent); }
+.ratings tr[data-mark="low"] td, .ratings tr[data-mark="low"] th { background: color-mix(in srgb, #e5484d 22%, transparent); }
+.ratings .tag { margin-inline-start: .5rem; font-size: .75rem; text-transform: uppercase; opacity: .85; }
+.ratings .tag.bad { color: #ff9a9d; }
+.out { margin-block: .25rem .75rem; padding-inline-start: 1.1rem; }

@@ -51,8 +51,14 @@ export function stance(seed: string, year: number, p: Person, club: Pick<Place, 
   return left < 0 ? { will: 'refuses', reason: 'ambition' } : left < AMBITION.doubt ? { will: 'hesitant', reason: 'ambition' } : { will: 'stays', reason: null };
 }
 
+/** Quem está no auge e é do tamanho do clube para cima pode preferir chegar ao fim do contrato e ouvir o mercado antes de renovar. */
+export const WAITS = .5;
+export const waits = (seed: string, year: number, p: Person, club: Pick<Place, 'reputation'>): boolean => inPrime(p.seasonAge, p.position) && merit(p.level) >= club.reputation && patience(seed, year, p.key) < WAITS;
+
 /** Pré-contrato: quem está nos últimos seis meses de contrato pode assinar com outro clube, sem taxa, para começar quando o atual acabar. */
 export const PRE_CONTRACT = {
+  /** Quantos dos melhores do mundo são procurados mesmo sem serem o alvo número um de ninguém. */
+  coveted: 200,
   /** Todo contrato acaba na virada: os seis meses começam em julho. Depois de closes ninguém procura mais. */
   opens: '07-01', closes: '12-10',
   /** Dias que ele leva para decidir, no mínimo; a resposta sai na segunda-feira seguinte. É o tempo que o clube atual tem para renovar. */

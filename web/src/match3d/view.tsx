@@ -1,5 +1,6 @@
 /** Tela da partida em 3D: o campo, o placar por cima dele e os controles. */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { YOUTH } from '../app/academy.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
@@ -30,7 +31,8 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
     const lost = (e: Event) => { e.preventDefault(); fail(true); };
     el.addEventListener('webglcontextlost', lost);
     // O estádio em que a partida acontece, que nem sempre é o do mandante. Sem público contado ainda, vale o de costume.
-    const at = match.venue, full = at && match.attendance !== null ? match.attendance / Math.max(1, at.capacity) : undefined;
+    // Jogo da base não tem bilheteria: só parentes e curiosos na arquibancada.
+    const at = match.venue, full = at && match.attendance !== null ? match.attendance / Math.max(1, at.capacity) : YOUTH.includes(match.home.category) ? 0.02 : undefined;
     void Viewer.open(el, label.current!, { pitch, home: match.home, away: match.away, track, venue: at, ...(full === undefined ? {} : { full }), wanted: () => !gone }).then((v) => {
       if (!v) return;
       mine = v; v.onStatus = tell; ready(v); set(v);
