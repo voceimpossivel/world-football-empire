@@ -116,12 +116,15 @@ function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: 
   });
   const lineup = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data, plan = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH).data;
   const games = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: since, to: club.currentDay, limit: '100', teamId } }, WORLD_REFRESH).data;
+  // Passo feito continua feito: o plano de treino vale por uma semana, e sem a marca o passo "desfazia" na seguinte.
+  const was = (step: string) => localStorage.getItem(`${KEY}.${step}.${club.id}`) !== null;
   const done = {
-    squad: localStorage.getItem(`${KEY}.squad.${club.id}`) !== null,
-    lineup: (lineup?.version ?? 0) > 0,
-    training: plan !== undefined && [plan.current.source, plan.next.source].includes('plan'),
-    play: games?.fixtures.some((f) => f.match?.status === 'completed') ?? false,
+    squad: was('squad'),
+    lineup: was('lineup') || (lineup?.version ?? 0) > 0,
+    training: was('training') || (plan !== undefined && [plan.current.source, plan.next.source].includes('plan')),
+    play: was('play') || (games?.fixtures.some((f) => f.match?.status === 'completed') ?? false),
   };
+  for (const [step, ok] of Object.entries(done)) if (ok && !was(step)) localStorage.setItem(`${KEY}.${step}.${club.id}`, '1');
   const ready = lineup !== undefined && plan !== undefined && games !== undefined;
   if (!ready) return children;
   if (Object.values(done).every(Boolean)) return <>{children}<Cycle club={club} /></>;
