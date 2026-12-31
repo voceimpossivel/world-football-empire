@@ -5,6 +5,8 @@ export const FATIGUE = {
   match: 3_000,
   /** Um dia de treino em intensidade 100. Em dia de jogo não há treino. Semanas só de treino em intensidade 50 acomodam a condição perto de 0,96. */
   training: 300,
+  /** O que cada ponto acima de 50 pesa a mais, na mesma escala: treinar em 80 cansa 420 por dia, e não 240. Até 50 nada muda. */
+  hard: 600,
   /** Um dia parado por lesão, sem jogo nem treino. Não é cansaço, é falta de ritmo: em duas semanas a condição de um atleta comum se acomoda perto de 0,69. */
   injured: 1_300,
 } as const;
@@ -28,10 +30,13 @@ export const TIRED_FROM = 3_000;
 export const loadOn = (load: Load, fatigue: number): Load => (load === 'auto' ? (fatigue >= TIRED_FROM ? 'light' : 'normal') : load);
 
 /** Cansaço ao fim do dia. processDay faz a mesma conta em SQL, com estas constantes; um teste compara as duas. */
+/** O cansaço de um dia de treino. */
+export const trainingLoad = (intensity: number): number => Math.floor((intensity * FATIGUE.training) / 100) + Math.floor((Math.max(0, intensity - 50) * FATIGUE.hard) / 100);
+
 export function nextFatigue(fatigue: number, minutes: number, intensity: number, recovery: number, injured = false, plan: Load = 'auto'): number {
   const mine = LOADS[loadOn(plan, fatigue)], trains = !injured && minutes === 0;
   if (trains) { intensity = Math.min(100, Math.floor((intensity * mine.training) / 100)); recovery += mine.rest; }
-  const load = injured ? FATIGUE.injured : minutes > 0 ? Math.floor((minutes * FATIGUE.match) / 90) : Math.floor((intensity * FATIGUE.training) / 100);
+  const load = injured ? FATIGUE.injured : minutes > 0 ? Math.floor((minutes * FATIGUE.match) / 90) : trainingLoad(intensity);
   return Math.min(FATIGUE.max, fatigue - Math.ceil((fatigue * recovery) / 100) + load);
 }
 export const conditionOf = (fatigue: number): number => (FATIGUE.max - fatigue) / FATIGUE.max;

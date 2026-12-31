@@ -743,9 +743,13 @@ export const DayReport = z.strictObject({
 });
 const attributeName = z.enum(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure']);
 const riskLevel = z.enum(['low', 'normal', 'high', 'very_high']);
+// O que o treino dos sete dias antes leva para um jogo, em frações: body, fôlego e força; head, posicionamento e calma (foco tático);
+// condition, quanto de condição a intensidade custou em relação a treinar em 50 (negativo: poupou), num atleta que não jogou na semana.
+const trainingEffect = { body: z.number(), head: z.number(), condition: z.number() };
 const trainingPeriod = z.strictObject({
   // delta e level: hoje contra o que valia em from. progress, condição e risco: contra o retrato mais antigo do período (since); sem retrato, progress 0 e o resto nulo.
   from: day, since: day.nullable(), plans: z.array(z.strictObject({ weekStart: day, focus, intensity: pct })),
+  matches: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), ...trainingEffect })),
   // focus: o que mais semanas teve. focusImproved e focusDeclined: quantos andaram 0,1 ponto ou mais nos atributos que ele puxa. improved e declined: pelo nível geral.
   summary: z.strictObject({
     focus, players: z.int().min(0), improved: z.int().min(0), declined: z.int().min(0), focusImproved: z.int().min(0), focusDeclined: z.int().min(0),
@@ -758,7 +762,8 @@ const trainingPeriod = z.strictObject({
   })),
 });
 /** O resultado do treino na última semana (week) e nos últimos 28 dias (month). Os atributos mudam às segundas-feiras. */
-export const TrainingResults = z.strictObject({ teamId: id, currentDay: day, week: trainingPeriod, month: trainingPeriod });
+// ready: o que o treino daria a um jogo hoje.
+export const TrainingResults = z.strictObject({ teamId: id, currentDay: day, ready: z.strictObject(trainingEffect), week: trainingPeriod, month: trainingPeriod });
 /** O dia a dia de uma equipe. Datas nextOn e nextChangeOn nulas: pode hoje. canLead: papel, conversa e capitão; canTrain: plano individual. */
 export const SquadLife = z.strictObject({
   ...teamRef, currentDay: day, canLead: z.boolean(), canTrain: z.boolean(),
