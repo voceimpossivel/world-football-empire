@@ -58,6 +58,7 @@
   main:has(.live-match) :is(h1, .lede, .venue) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   main:has(.live-match) .page-title { margin: 0; padding: 0; min-height: 0; gap: 0; }
   main:has(.live-match) { padding-top: .5rem; gap: .5rem; }
+  main:has(> .match-over) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .live-match { gap: .5rem; }
   /* Com o campo na tela, o placar dele basta: o de cima some da vista, mas continua para quem ouve a página. */
   .live-match:has(.pitch3d .board) > .result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
