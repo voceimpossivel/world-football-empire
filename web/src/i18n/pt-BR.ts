@@ -3062,6 +3062,14 @@ export const ptBR = {
   'loan.recallFull': 'Para voltar, falta vaga na equipe.',
   'loan.recallWage': 'O salário de {value} por mês volta para a sua folha.',
   'loan.recallLost': 'Dos dias que faltam, {value} já pagos não voltam.',
+  'unfit.title': 'Titular que não pode jogar ({n})',
+  'unfit.into': 'Entra {name} ({position}, nível {n}).',
+  'unfit.nobody': 'Não há substituto disponível no elenco.',
+  'unfit.swap': 'Trocar agora ({n})',
+  'unfit.done': 'Escalação corrigida e salva.',
+  'unfit.improvised': 'Improvisado na posição.',
+  'unfit.none': 'Não há outro jogador de {position} disponível.',
+  'unfit.market': 'Ver o mercado',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

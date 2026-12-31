@@ -3063,4 +3063,12 @@ export const es: Messages = {
   'loan.recallFull': 'No hay plaza en el equipo para volver.',
   'loan.recallWage': 'El sueldo de {value} al mes vuelve a tu nómina.',
   'loan.recallLost': '{value} ya pagados por los días restantes no se devuelven.',
+  'unfit.title': 'Titulares que no pueden jugar ({n})',
+  'unfit.into': 'Entra {name} ({position}, nivel {n}).',
+  'unfit.nobody': 'No hay sustituto disponible en la plantilla.',
+  'unfit.swap': 'Cambiar ahora ({n})',
+  'unfit.done': 'Alineación corregida y guardada.',
+  'unfit.improvised': 'Improvisado en la posición.',
+  'unfit.none': 'No hay otro jugador de {position} disponible.',
+  'unfit.market': 'Ver el mercado',
 };
