@@ -108,11 +108,11 @@ test('Europa: elencos reais da primeira divisão de sete países, todos com nasc
 
 test('experiência: muitos jogos pesam mais que poucos, base não conta e tem teto', () => {
   const top = new Set(CAREERS.players.flatMap((p) => p.clubs.filter((c) => c[1] === 'BRA').map((c) => c[0])));
-  const of = (p: (typeof CAREERS.players)[number]): number => experience(p.name, p.birth, 'CB', top, new Set());
+  const of = (p: (typeof CAREERS.players)[number]): number | null => experience(p.name, p.birth, 'CB', top, new Set());
   const games = (p: (typeof CAREERS.players)[number]): number => p.clubs.reduce((n, c) => n + (c[5] ?? 0), 0);
-  assert.equal(experience('Ninguém', '2000-01-01', 'ST', top, new Set()), 0);
-  assert.ok(CAREERS.players.every((p) => of(p) >= 0 && of(p) <= 3), 'zagueiro não soma gol');
-  assert.ok(CAREERS.players.filter((p) => games(p) === 0).every((p) => of(p) === 0));
+  assert.equal(experience('Ninguém', '2000-01-01', 'ST', top, new Set()), null, 'sem carreira é desconhecido, não zero');
+  assert.ok(CAREERS.players.every((p) => (of(p) ?? 0) >= 0 && (of(p) ?? 0) <= 3), 'zagueiro não soma gol');
+  assert.ok(CAREERS.players.filter((p) => games(p) === 0).every((p) => !of(p)));
   assert.ok(CAREERS.players.some((p) => of(p) === 3));
 });
 

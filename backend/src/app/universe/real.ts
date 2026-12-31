@@ -172,6 +172,8 @@ export function placeSquad(players: readonly RealPlayer[]): Position[] {
 
 /** Quanto do mérito vira nível: o melhor do mundo fica uns dez pontos acima do elenco de um clube gigante. */
 const MERIT = .5;
+/** Nível por ponto de experiência acima ou abaixo da média dos colegas com carreira, e o máximo. */
+const SEASONED = { points: 2, cap: 4 };
 
 /** Inventado num clube real fica perto do nível dele: com o sorteio do mundo fictício, clubes da segunda divisão europeia tinham atletas do nível de Haaland. */
 const INVENTED = { spread: 3.2, known: { noise: .7, wear: 1 } };
@@ -189,17 +191,20 @@ function professionals(r: Rng, players: readonly RealPlayer[], mind: ClubMind, c
   const facts = players.map(factsOf);
   // Onde se sabe quem mais jogou em 2026, quem não tem mérito nenhum entra como reserva; o goleiro reserva, mais ainda.
   const unproven = (i: number): number => (!covered || facts[i]?.regular || merit(facts[i], positions[i]!) >= 1 || players[i]!.star ? 0 : positions[i] === 'GK' ? 6 : 3);
-  // Sem nenhum fato de qualidade, a carreira gravada separa o veterano de muitos jogos do novato.
-  const served = players.map((p, i) => (facts[i] || !p.birth ? 0 : experience(p.name, p.birth, positions[i]!, TOP, SECOND)));
-  const worth = players.map((p, i) => (merit(facts[i], positions[i]!) + served[i]!) * MERIT + (p.star ?? 0) - unproven(i));
+  const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+  const worth = players.map((p, i) => merit(facts[i], positions[i]!) * MERIT + (p.star ?? 0) - unproven(i));
+  // Sem nenhum fato de qualidade, a carreira gravada separa o veterano de muitos jogos do novato: o que um ganha sai dos outros com carreira do
+  // elenco. Quem não tem carreira não muda.
+  const served = players.map((p, i) => (facts[i] || !p.birth ? null : experience(p.name, p.birth, positions[i]!, TOP, SECOND)));
+  const usual = mean(served.filter((x) => x !== null));
+  const seasoned = served.map((x) => (x === null ? 0 : Math.max(-SEASONED.cap, Math.min(SEASONED.cap, (x - usual) * SEASONED.points))));
   // Entre goleiros sem ficha, o mais novo não passa na frente do experiente.
   const green = (i: number): number => { const year = players[i]!.birth ? Number(players[i]!.birth!.slice(0, 4)) : players[i]!.yearGuess; return positions[i] === 'GK' && year ? Math.max(0, 24 - (SEASON - year)) : 0; };
-  const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
   const shift = mean(players.map((p) => (p.star ?? 0) * 5)) - mean(worth);
   const real = players.map((p, i) => ({ p, i })).sort((a, b) => worth[b.i]! - worth[a.i]! || green(a.i) - green(b.i) || a.i - b.i).map(({ p, i }) => {
     const position = positions[i]!, year = p.birth ? Number(p.birth.slice(0, 4)) : p.yearGuess, age = year ? SEASON - year : Math.max(NAMED_AGE, r.weighted(FIRST_AGES));
     // Veterano com ficha segue jogando nesse nível: a idade ainda pesa no físico, em draftPlayer, e aqui tira no máximo 3 pontos (1,5 se a página dele foi lida ou se foi dos que mais jogaram; nada se é goleiro titular).
-    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : served[i]! >= 1 ? 2.5 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift), foot = (footOf.get(`${p.name}|${p.birth}`) ?? facts[i]?.foot) as Draft['foot'] | undefined;
+    const level = Math.min(94, levelAt(position, age, facts[i]?.source ? 1 : facts[i] ? 2.5 : covered ? 2 : 4, facts[i]?.regular && position === 'GK' ? 0 : facts[i]?.source || facts[i]?.regular ? 1.5 : facts[i] ? 3 : undefined) + worth[i]! + shift + seasoned[i]!), foot = (footOf.get(`${p.name}|${p.birth}`) ?? facts[i]?.foot) as Draft['foot'] | undefined;
     // O nome sorteado é descartado: vale o verdadeiro.
     const d = draftPlayer(r, { country: country(p.country ?? HOME), club: mind.index, category: 'men_first', position, age, level, academy: 0, ...(p.height ? { height: p.height } : {}), ...(facts[i] ? { known: facts[i]!.source ? { noise: .3, wear: .6 } : { noise: .7, wear: .8 } } : covered ? { known: { noise: .5, wear: 1 } } : {}) }, SEASON, BRAZILIAN, scratch);
     return { i, draft: { ...d, fullName: p.name, birthDate: p.birth ?? d.birthDate, foot: foot ?? d.foot, secondary: secondaryOf.get(`${p.name}|${p.birth}`)?.filter((x) => x !== position) ?? d.secondary, attributes: shaped(d.attributes, facts[i], position), origin: 'public' as const } };

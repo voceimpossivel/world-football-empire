@@ -46,17 +46,17 @@ const YOUTH = /\(base\)|Academy|Juvenil| II$| B$| U\d\d/;
 const RATE: Partial<Record<string, number>> = { CM: .08, AM: .13, RW: .16, LW: .16, ST: .24 };
 
 /**
- * Experiência tirada da carreira gravada, em pontos de mérito, para quem não tem nenhum fato de qualidade: até 3 pelos jogos (240 pesados) e, no
- * ataque, até 1 pelos gols por jogo acima do comum. `top` e `second` são os clubes das Séries A e B de hoje.
+ * Experiência tirada da carreira gravada: até 3 pelos jogos (240 pesados) e, no ataque, até 1 pelos gols por jogo acima do comum. `null` quando não
+ * há número nenhum de jogos gravado (sem carreira, ou só a base): não se sabe, e o atleta fica como o sorteio o fez. `top` e `second` são os
+ * clubes das Séries A e B de hoje.
  */
-export function experience(name: string, birth: string, position: string, top: ReadonlySet<string>, second: ReadonlySet<string>): number {
-  const c = known.get(`${name}|${birth}`);
-  if (!c) return 0;
+export function experience(name: string, birth: string, position: string, top: ReadonlySet<string>, second: ReadonlySet<string>): number | null {
+  const rows = known.get(`${name}|${birth}`)?.clubs.filter(([club, , , , , matches]) => matches !== null && !YOUTH.test(club));
+  if (!rows?.length) return null;
   let games = 0, weighted = 0, goals = 0;
-  for (const [club, country, , , , matches, scored] of c.clubs) {
-    if (!matches || YOUTH.test(club)) continue;
-    weighted += matches * (BIG.has(country ?? '') ? 1 : country === 'BRA' && top.has(club) ? 1 : country === 'BRA' && second.has(club) ? .6 : .35);
-    if (scored !== null) { games += matches; goals += scored; }
+  for (const [club, country, , , , matches, scored] of rows) {
+    weighted += matches! * (BIG.has(country ?? '') ? 1 : country === 'BRA' && top.has(club) ? 1 : country === 'BRA' && second.has(club) ? .6 : .35);
+    if (scored !== null) { games += matches!; goals += scored; }
   }
   const rate = RATE[position];
   return Math.min(3, weighted / 80) + (rate !== undefined && games >= 30 ? Math.min(1, Math.max(0, (goals / games - rate) * 5)) : 0);

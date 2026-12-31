@@ -197,4 +197,4 @@ Elencos dos 77 clubes lidos em 31/12/2026 (campo `squadAsOf` de cada clube). Ros
 
 ## Experiência tirada da carreira
 
-Atleta real sem nenhum fato de qualidade, mas com carreira gravada, ganha ordem no elenco pelos jogos e gols: até 3 pontos de mérito pelos jogos (peso 1 nas cinco grandes ligas e em clube hoje na Série A, 0,6 em clube hoje na Série B, 0,35 no resto; base não conta) e, para meias, pontas e centroavantes, até 1 pelos gols acima do comum. A força do clube não muda. A carreira gravada não diz a divisão da época: o peso usa a divisão de hoje.
+Atleta real sem nenhum fato de qualidade, mas com jogos gravados na carreira, sobe ou desce em relação aos colegas do elenco na mesma situação: até 3 pontos de experiência pelos jogos (peso 1 nas cinco grandes ligas e em clube hoje na Série A, 0,6 em clube hoje na Série B, 0,35 no resto; base não conta) e, para meias, pontas e centroavantes, até 1 pelos gols acima do comum. Cada ponto acima da média vale 2 de nível, no máximo 4. Quem não tem carreira gravada é desconhecido e fica como o sorteio o fez. Ressalva: a carreira gravada não diz a divisão da época; o peso usa a divisão de hoje.
