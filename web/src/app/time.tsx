@@ -47,7 +47,7 @@ function Clock({ club, world }: { club: MyClub; world: World | undefined }) {
 }
 
 /** Quem está no mundo, uma linha por pessoa: o clube, se está conectado e de quem se espera o próximo avanço. Com muita gente, começa fechado. */
-function Who({ w }: { w: World }) {
+export function Who({ w }: { w: World }) {
   const { i18n: { t } } = useUi();
   const state = (m: World['members'][number]) => w.dayMinutes !== null || !m.club?.owner || w.goingTo !== null ? null
     : m.absent ? t('worlds.isAway') : t(m.readyUntil ? 'time.ready' : 'time.missing');
