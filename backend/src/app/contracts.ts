@@ -371,8 +371,8 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         renewal: loanedFrom || !me.canManage ? null : renewal(x),
         listed: listed?.has(x.playerId) ?? false, listedOn: listed?.get(x.playerId) ?? null,
         starter: starters.has(x.playerId),
-        // O que ele cobra no último ano; vazio quando não cobra nada.
-        gripes: gone.has(x.playerId) || disputes.get(x.playerId)?.state === 'calm' ? [] : disputes.get(x.playerId)?.gripes ?? [],
+        // O que pesa no último ano, mesmo quando ainda não vira pedido nem recusa: é o que diz à pessoa o que fazer.
+        gripes: gone.has(x.playerId) ? [] : disputes.get(x.playerId)?.gripes ?? [],
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),
