@@ -645,6 +645,7 @@ export const ptBR = {
   'error.club_not_claimable': 'Clubes deste universo não podem ser assumidos.',
   'error.already_has_club': 'Você já tem um clube neste universo. Deixe-o antes de assumir outro.',
   'match.swap': 'entra {in}, sai {out}',
+  'match.off': '{name} (saiu)',
   'match.shotBy': 'chute de {name}',
   'match.on': 'em {name}',
   'match.allEvents': 'Mostrar todos os {n} lances',

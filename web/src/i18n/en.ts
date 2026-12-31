@@ -646,6 +646,7 @@ export const en: Messages = {
   'error.club_not_claimable': 'Clubs in this universe cannot be taken over.',
   'error.already_has_club': 'You already have a club in this universe. Leave it before taking another.',
   'match.swap': '{in} on, {out} off',
+  'match.off': '{name} (off)',
   'match.shotBy': 'shot by {name}',
   'match.on': 'on {name}',
   'match.allEvents': 'Show all {n} events',
