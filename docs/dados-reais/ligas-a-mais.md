@@ -5,7 +5,7 @@ Cada liga a mais custa tempo em todo dia com jogo, porque o motor joga todas as 
 Na tela, a aba Criar mundo da operação mostra as mesmas escolhas, com quantos clubes cada uma soma. Por comando:
 
 - `create.ts --ligas padrao` (ou sem nada): 1.348 clubes e 72 ligas.
-- `create.ts --ligas todas`: 2.057 clubes, 113 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
+- `create.ts --ligas todas`: 2.238 clubes, 120 ligas, 52 copas nacionais, a [Copa dos Campeões da Concacaf](concacaf.md), as [duas Ligas dos Campeões da AFC](afc.md) e a [Liga dos Campeões e a Copa da Confederação da CAF](caf.md).
 - `create.ts --ligas JPN,BEL`: o padrão e o que houver a mais nesses países, pela sigla da FIFA.
 - `create.ts --ligas CONCACAF`: o padrão e a copa de clubes da Concacaf, com 12 clubes a mais.
 - `create.ts --ligas AFC`: o padrão e as duas Ligas dos Campeões da Ásia, com 35 clubes a mais.
@@ -13,7 +13,7 @@ Na tela, a aba Criar mundo da operação mostra as mesmas escolhas, com quantos 
 - Com `CONCACAF,AFC,CAF` juntos, o mundo ganha também a [Copa Intercontinental](intercontinental.md).
 - `WFE_PLAY_LIGAS=todas scripts/play.sh`: o mesmo, na primeira vez que o jogo abre.
 
-O que cada país traz está em `backend/src/app/universe/leagues.ts` e nas páginas das [segundas divisões](segundas-divisoes.md), das primeiras divisões [que atravessam o ano](primeiras-divisoes.md) e [de ano civil](primeiras-divisoes-ano-civil.md) e das copas ([treze da Europa](copas-da-europa-2.md) e [mais dez](copas-nacionais-3.md)).
+O que cada país traz está em `backend/src/app/universe/leagues.ts` e nas páginas das [segundas divisões](segundas-divisoes.md), das [terceiras da Europa](terceiras-divisoes.md), das primeiras divisões [que atravessam o ano](primeiras-divisoes.md) e [de ano civil](primeiras-divisoes-ano-civil.md) e das copas ([treze da Europa](copas-da-europa-2.md) e [mais dez](copas-nacionais-3.md)).
 
 ## Quanto custa
 
@@ -37,3 +37,5 @@ Tunísia (`--ligas TUN`), nas mesmas condições: banco de 75 MB. A segunda divi
 Islândia, Geórgia e Ilhas Faroé, cada uma com as duas divisões (`--ligas ISL,GEO,FRO`), nas mesmas condições: 1.412 clubes, 78 ligas e banco de 77 MB; 10 de janeiro em 45,2 s (208 jogos), 11 em 3,3 s (sem jogo) e 12 em 9,1 s (30 jogos). As seis ligas começam entre fevereiro e maio, então os dias com jogos delas não foram medidos.
 
 Irlanda, Finlândia e Estônia, também com as duas divisões (`--ligas IRL,FIN,EST`): 1.410 clubes, 78 ligas e banco de 77 MB; 10 de janeiro em 50,0 s (208 jogos), 11 em 7,2 s (sem jogo) e 12 em 13,1 s (30 jogos). Também começam depois de janeiro.
+
+Terceiras divisões de seis países (`--ligas ENG,ESP,FRA,GER,ITA,POR`): 1.530 clubes, 79 ligas e banco de 82 MB; 10 de janeiro em 56,9 s (255 jogos), 11 em 8,6 s (sem jogo), 12 em 15,4 s (39 jogos), 13 em 48,4 s (173 jogos) e 16 em 29,6 s (120 jogos). Estas ligas estão em andamento em janeiro, então o custo aparece desde o primeiro dia.

@@ -197,3 +197,24 @@ test('zonas da tabela: vêm do regulamento, cobrem só colocações que existem 
     [1, 1, 'champion', null, true], [1, 4, 'award', 'libertadores_grupos', true], [5, 5, 'award', 'libertadores_previa', true], [6, 11, 'award', 'sudamericana', false], [17, 20, 'award', 'relegated', true]]);
   assert.deepEqual(zonesOf(SERIE_B).stages['liga']!.map((x) => [x.from, x.to, x.leads, x.key]), [[1, 1, 'champion', null], [1, 2, 'award', 'promoted'], [3, 6, 'stage', 'playoff'], [17, 20, 'award', 'relegated']]);
 });
+
+test('terceiras divisões: a Espanha cruza os grupos, a Itália põe o melhor quarto adiante, e a equipe B não entra na conta', () => {
+  const reg = (name: string): Regulation => REGULATIONS.find((r) => r.name === name)!;
+  for (let seed = 1n; seed <= 8n; seed++) {
+    const spain = reg('Primera Federación'), { p } = play(spain, enter(spain), seed), own = (g: number): string[] => stageOf(p, 'liga').groups[g]!.map((r) => r.teamId).filter((t) => !t.startsWith('reservas'));
+    const [a, b] = [own(0), own(1)];
+    assert.deepEqual(stageOf(p, 'semifinal').ties.map((t) => [t.homeTeamId, t.awayTeamId].sort().join()).sort(), [1, 2, 3, 4].map((i) => [a[i]!, b[5 - i]!].sort().join()).sort());
+    assert.deepEqual([...p.awards['promoted']!].filter((t) => t.startsWith('reservas')), []);
+    assert.equal(p.awards['promoted']!.length, 4);
+
+    const italy = reg('Serie C'), q = play(italy, enter(italy), seed).p, ids = (k: string): string[] => stageOf(q, k).ties.flatMap((t) => [t.homeTeamId, t.awayTeamId]);
+    const table = stageOf(q, 'liga').groups.map((g) => g.map((r) => r.teamId).filter((t) => !t.startsWith('reservas'))), won = (k: string): string[] => stageOf(q, k).ties.map((t) => t.winnerTeamId!);
+    assert.ok(stageOf(q, 'fase1').ties.every((t) => table.some((g) => g.includes(t.homeTeamId) && g.includes(t.awayTeamId))), 'primeira fase dentro do grupo');
+    const fourths = table.map((g) => g[3]!), late = fourths.filter((t) => ids('fase3').includes(t) && !won('fase2').includes(t));
+    assert.equal(late.length, 1); assert.ok(!ids('fase2').includes(late[0]!));
+    assert.equal(ids('fase2').filter((t) => fourths.includes(t)).length, 2);
+    assert.equal(ids('fase2').filter((t) => table.some((g) => g[10] === t)).length, 1);
+    assert.deepEqual([ids('fase1').length, ids('fase2').length, ids('fase3').length, ids('quartas').length], [18, 12, 10, 8]);
+    assert.equal(new Set(q.awards['promoted']).size, 4);
+  }
+});

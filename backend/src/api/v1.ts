@@ -644,7 +644,7 @@ export const RequestedWorld = z.strictObject({
   name: text, leagues: z.array(text), dayMinutes: z.int().nullable(), status: z.enum(['creating', 'created', 'failed']), requestedAt: when, universeId: id.nullable(), error: text.nullable(),
 });
 export const WorldRequests = z.strictObject({
-  defaultClubs: n, options: z.array(z.strictObject({ code: text, clubs: n, adds: z.array(z.enum(['league', 'second', 'cup', 'continental'])) })), latest: RequestedWorld.nullable(),
+  defaultClubs: n, options: z.array(z.strictObject({ code: text, clubs: n, adds: z.array(z.enum(['league', 'second', 'third', 'cup', 'continental'])) })), latest: RequestedWorld.nullable(),
 });
 /** dayMinutes: minutos reais de cada dia do mundo; nulo, ele nasce parado. */
 export const NewWorld = z.strictObject({ name: z.string().trim().min(3).max(40), leagues: z.array(z.string().max(10)).max(100), dayMinutes: z.int().min(30).max(1440).nullable() });
