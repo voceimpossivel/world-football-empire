@@ -2685,4 +2685,5 @@ export const es: Messages = {
   'daily.pickCaptain': 'Elegir capitán',
   'daily.captainOption': '{player}, liderazgo {n}',
   'daily.captainChoose': 'Elige un jugador',
+  'fixtures.nextMark': 'próximo',
 };
