@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
 import { ask, clubLoans, decline, lend, loanOptions, recall } from '../src/app/loans.ts';
-import { judge, LOAN } from '../src/app/world/lending.ts';
+import { judge, LOAN, stalled, STALLED } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
 import { athletePlansOn } from '../src/modules/academy/contract.ts';
@@ -30,6 +30,14 @@ test('quem recebe: papel pelo elenco, salário pelo que costuma pagar', () => {
   assert.equal(ask(70, club('h', { country: '2' })), 'host_abroad');
   assert.equal(ask(70, club('h', { recovering: true })), 'host_debt');
   assert.equal(ask(70, owner), 'host_not_available');
+});
+
+test('empréstimo que não rende: só depois de meio ano, na idade de crescer e sem subir', () => {
+  const l = { days: STALLED.days, age: 19, growth: 0 };
+  assert.equal(stalled(l), true);
+  assert.equal(stalled({ ...l, days: STALLED.days - 1 }), false);
+  assert.equal(stalled({ ...l, age: STALLED.age + 1 }), false);
+  assert.equal(stalled({ ...l, growth: 0.1 }), false);
 });
 
 test('empréstimo: sai amanhã, joga lá, ninguém o negocia, e volta antes da virada', async (t) => {

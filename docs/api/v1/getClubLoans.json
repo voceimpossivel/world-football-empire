@@ -614,7 +614,8 @@
                   "type": "string",
                   "enum": [
                     "not_playing",
-                    "playing_little"
+                    "playing_little",
+                    "not_improving"
                   ]
                 },
                 {

@@ -981,7 +981,8 @@ export const ClubLoans = z.strictObject({
     // Boletim de cada mês no clube que o recebeu, do mais antigo ao atual (parcial). games: jogos do time; rating: nota média, nula sem nota.
     months: z.array(z.strictObject({ month: z.string(), games: z.int().min(0), matches: z.int().min(0), starts: z.int().min(0), minutes: z.int().min(0), rating: z.number().nullable(), level: z.number(), growth: z.number() })),
     // not_playing: nenhum minuto nos últimos 4 jogos do time; playing_little: menos de um quarto deles. Só com 3 jogos ou mais, e sem lesão.
-    warning: z.enum(['not_playing', 'playing_little']).nullable(),
+    // not_improving: joga, mas depois de 180 dias fora, com até 23 anos, o nível não subiu.
+    warning: z.enum(['not_playing', 'playing_little', 'not_improving']).nullable(),
     // Nulo quando já não há o que chamar de volta. forfeitCents: o que foi pago adiantado pelos dias que faltam e não volta.
     recall: z.strictObject({ blocked: z.strictObject({ code: z.string(), fields: z.array(z.string()) }).nullable(), forfeitCents: cents }).nullable(),
   })),
