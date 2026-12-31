@@ -324,6 +324,7 @@ export const ptBR = {
   'lineup.loadCurrent': 'Carregar a atual',
   'lineup.starters': 'Titulares',
   'lineup.updated': 'Salva por {who}',
+  'lineup.updatedByYou': 'Salva por você',
   'lineup.nobody': 'Escolher…',
   'lineup.outside': 'Fora do elenco',
   'lineup.group.all': 'Elenco',

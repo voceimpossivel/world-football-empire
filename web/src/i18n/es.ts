@@ -325,6 +325,7 @@ export const es: Messages = {
   'lineup.loadCurrent': 'Cargar la actual',
   'lineup.starters': 'Titulares',
   'lineup.updated': 'Guardada por {who}',
+  'lineup.updatedByYou': 'Guardada por ti',
   'lineup.nobody': 'Elegir…',
   'lineup.outside': 'Fuera de la plantilla',
   'lineup.group.all': 'Plantilla',
