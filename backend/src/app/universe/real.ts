@@ -112,6 +112,19 @@ const SECTOR: Record<string, readonly Position[]> = {
   /** Lateral ou ponta, sem o lado. */ FB: ['RB', 'LB'], W: ['RW', 'LW'],
   DF: ['RB', 'CB', 'CB', 'LB'], MF: ['DM', 'CM', 'AM'], FW: ['RW', 'LW', 'ST'], '?': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST'],
 };
+/**
+ * A fonte só diz o setor (ou nada) destes atletas: a posição que aparece no jogo foi sorteada dentro dele, e a tela
+ * precisa dizer que é estimativa. Quem não tem nascimento no arquivo ganha um no sorteio, então vale pelo nome, desde
+ * que não haja outro atleta de mesmo nome e data com posição conhecida.
+ */
+const drawn = new Set<string>(), drawnByName = new Set<string>(), known = new Set<string>();
+for (const c of [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...REAL_U20]) for (const p of c.players) {
+  if (!SECTOR[p.pos]) known.add(`${p.name}|${p.birth}`);
+  else if (p.birth) drawn.add(`${p.name}|${p.birth}`);
+  else drawnByName.add(p.name);
+}
+export const positionIsEstimated = (name: string, birth: string): boolean => drawn.has(`${name}|${birth}`) || (drawnByName.has(name) && !known.has(`${name}|${birth}`));
+
 /** Altura de quem não tem a dele no arquivo. */
 const USUAL_HEIGHT = 181;
 /** No setor, a posição que costuma ficar com os mais altos. */

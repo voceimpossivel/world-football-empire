@@ -618,6 +618,8 @@ export const ptBR = {
   'player.foot': 'Pé preferido',
   'player.height': 'Altura',
   'player.cm': '{n} cm',
+  'player.positionGuess': 'Posição estimada',
+  'player.positionGuessValue': '{position}, escolhida pelo jogo: a fonte não informa a posição exata',
   'player.secondary': 'Também joga como',
   'player.retired': 'aposentado',
   'player.attributes': 'Atributos',
