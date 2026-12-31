@@ -1,29 +1,35 @@
 name: check
+# O portão da fila é a bateria completa nas máquinas de quem faz a mudança (./scripts/check.sh). Aqui o PR só confere o que é
+# leve; a completa roda depois da junção, no main. Só texto (.md) não roda nada.
 on:
-  push: { branches: [main] }
-  pull_request:
+  push: { branches: [main], paths-ignore: ['**.md'] }
+  pull_request: { paths-ignore: ['**.md'] }
 permissions: { contents: read }
-# Envio novo no mesmo PR cancela o anterior. No main cada junção roda até o fim: a seguinte pode não testar o mesmo pedaço.
+# Envio novo cancela a rodada anterior do mesmo PR ou do main: a nova contém a antiga.
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.run_id }}
+  group: check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  # Cada parte roda só quando o que mudou pode quebrá-la. Markdown não é lido por teste nenhum.
-  # server: tudo que não é web/ nem texto (docs/api/ conta, que é o contrato). interface: tela, servidor (ela roda contra ele de verdade) ou motor.
-  # engine: o núcleo em C++. Mudança nos fluxos ou em scripts/ roda tudo.
-  scope:
+  check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs: { server: '${{ steps.files.outputs.server }}', interface: '${{ steps.files.outputs.interface }}', engine: '${{ steps.files.outputs.engine }}' }
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wfe, POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U wfe" --health-interval 2s --health-timeout 2s --health-retries 30
+    env:
+      WFE_TEST_DATABASE_URL: postgresql://wfe@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 2 }
-      - id: files
-        run: ./scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: ./scripts/check.sh leve
   # Em quatro máquinas: em três, uma parte passava do limite de tempo.
   server:
-    needs: scope
-    if: needs.scope.outputs.server == 'true'
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { part: ['1/4', '2/4', '3/4', '4/4'] } }
@@ -40,19 +46,9 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: ./scripts/check.sh servidor ${{ matrix.part }}
-  # Compila o núcleo de várias formas. Junto com o servidor, passava do limite de tempo em máquina lenta.
-  determinism:
-    needs: scope
-    if: needs.scope.outputs.engine == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-      - run: ./scripts/determinism.sh
   # Separado para não disputar tempo com os testes do servidor.
   interface:
-    needs: scope
-    if: needs.scope.outputs.interface == 'true'
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { part: ['1/2', '2/2'] } }
@@ -69,17 +65,3 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: ./scripts/check.sh interface ${{ matrix.part }}
-  # O resultado que vale para juntar: só fica verde quando todos os outros terminaram bem.
-  check:
-    needs: [scope, server, determinism, interface]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      # Pulado só vale quando scope terminou bem e disse que aquela parte não precisava rodar.
-      - env:
-          SCOPE: ${{ needs.scope.result }}
-          PARTS: ${{ needs.scope.outputs.server }}:${{ needs.server.result }} ${{ needs.scope.outputs.engine }}:${{ needs.determinism.result }} ${{ needs.scope.outputs.interface }}:${{ needs.interface.result }}
-        run: |
-          test "$SCOPE" = success
-          for p in $PARTS; do case "$p" in true:success|false:skipped) ;; *) echo "falhou: $p"; exit 1 ;; esac; done

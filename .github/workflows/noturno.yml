@@ -5,7 +5,19 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
+  # Sem mudança no main nas últimas 24 horas, não há o que conferir.
+  mudou:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { sim: '${{ steps.log.outputs.sim }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 100 }
+      - id: log
+        run: echo "sim=$([ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ -n "$(git log --since='24 hours ago' -1 --format=%h)" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
   windows-golden:
+    needs: mudou
+    if: needs.mudou.outputs.sim == 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -14,6 +26,8 @@ jobs:
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --verbose
   arm-golden:
+    needs: mudou
+    if: needs.mudou.outputs.sim == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
