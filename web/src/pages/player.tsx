@@ -70,7 +70,8 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       const grew = now && first && now !== first ? first : null;
       const guess = (field: (typeof p.estimated)[number], value: string): string => (p.estimated.includes(field) ? t('player.estimatedValue', { value }) : value);
       const facts: [string, string][] = [
-        [t('player.age'), guess('birth', t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) }))], [t('player.country'), p.country.name], [t('player.foot'), guess('foot', t(`foot.${p.preferredFoot}`))], [t('player.height'), guess('height', t('player.cm', { n: p.heightCm }))],
+        // Data sorteada não aparece: dia e mês não são da pessoa.
+        [t('player.age'), p.estimated.includes('birth') ? guess('birth', t('player.ageOnly', { age: p.age })) : t('player.ageValue', { age: p.age, day: i18n.day(p.birthDate) })], [t('player.country'), p.country.name], [t('player.foot'), guess('foot', t(`foot.${p.preferredFoot}`))], [t('player.height'), guess('height', t('player.cm', { n: p.heightCm }))],
         ...(p.estimated.includes('position') ? [[t('player.positionGuess'), t('player.positionGuessValue', { position: i18n.code('position', p.position) })] as [string, string]] : []),
         // Sem fonte, a segunda posição sorteada (ou a falta dela) não diz nada sobre a pessoa: não aparece.
         ...(p.estimated.includes('secondary') ? [] : [[t('player.secondary'), p.secondaryPositions.map((x) => i18n.code('position', x)).join(', ') || t('player.onlyThis')] as [string, string]]),

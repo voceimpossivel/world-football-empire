@@ -614,6 +614,7 @@ export const en: Messages = {
   'photo.by': 'Photo: {author}',
   'photo.source': 'Wikimedia Commons page',
   'player.age': 'Age',
+  'player.ageOnly': '{age}',
   'player.ageValue': '{age}, born {day}',
   'player.country': 'Country',
   'player.foot': 'Preferred foot',

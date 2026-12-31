@@ -613,6 +613,7 @@ export const ptBR = {
   'photo.by': 'Foto: {author}',
   'photo.source': 'página no Wikimedia Commons',
   'player.age': 'Idade',
+  'player.ageOnly': '{age} anos',
   'player.ageValue': '{age} anos, nasceu em {day}',
   'player.country': 'País',
   'player.foot': 'Pé preferido',
