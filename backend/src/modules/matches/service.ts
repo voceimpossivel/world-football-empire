@@ -65,11 +65,11 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number, own
 }
 
 export async function engineInput(tx: Tx, m: MatchRow): Promise<EngineInput> {
-  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number; morale: number | null; condition: number | null; skills: EnginePlayer['skills'] | null }>(
-    `SELECT side, max_speed, accel, stamina, morale, condition, CASE WHEN strength IS NOT NULL THEN json_build_object('strength', strength, 'passing', passing, 'dribbling', dribbling, 'finishing', finishing, 'tackling', tackling, 'positioning', positioning, 'goalkeeping', goalkeeping, 'composure', composure, 'height', height_m) END skills FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index`, [m.id]);
+  const line = await tx.query<{ side: 0 | 1; max_speed: number; accel: number; stamina: number; morale: number | null; condition: number | null; foot: -1 | 1 | null; skills: EnginePlayer['skills'] | null }>(
+    `SELECT side, max_speed, accel, stamina, morale, condition, foot, CASE WHEN strength IS NOT NULL THEN json_build_object('strength', strength, 'passing', passing, 'dribbling', dribbling, 'finishing', finishing, 'tackling', tackling, 'positioning', positioning, 'goalkeeping', goalkeeping, 'composure', composure, 'height', height_m) END skills FROM matches.lineup WHERE match_id = $1 ORDER BY side, roster_index`, [m.id]);
   const rosters: [EnginePlayer[], EnginePlayer[]] = [[], []];
   for (const p of line.rows) rosters[p.side].push({ maxSpeed: p.max_speed, accel: p.accel, stamina: p.stamina, ...(m.engine_rules_version >= 2 && p.skills ? { skills: p.skills } : {}),
-    ...(m.engine_rules_version >= 3 && p.morale !== null ? { morale: p.morale } : {}), ...(m.engine_rules_version >= 3 && p.condition !== null ? { condition: p.condition } : {}) });
+    ...(m.engine_rules_version >= 3 && p.morale !== null ? { morale: p.morale } : {}), ...(m.engine_rules_version >= 3 && p.condition !== null ? { condition: p.condition } : {}), ...(p.foot !== null ? { foot: p.foot } : {}) });
   const cmd = await tx.query<EngineInput['commands'][number]>(
     `SELECT received_tick "receivedTick", side team, seq, type, a, b, only_when "when" FROM matches.command c WHERE match_id = $1
        AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE (v.match_id, v.side, v.seq) = (c.match_id, c.side, c.seq)) ORDER BY side, seq`, [m.id]);

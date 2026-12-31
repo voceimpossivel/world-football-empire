@@ -226,7 +226,7 @@ O acerto real fica perto de 80% (sem fonte conferida): ainda falta. As finaliza�
 | Goleadas, Premier League | 1,3% | 3,2% | 2,1% |
 | Zebra com 6 ou mais de força a menos, Premier League | 14% | 16% | 19% |
 
-**Pé preferido e passe (regras 16, estado 6).** O atleta leva à partida o pé da ficha (`foot`: -1, 1 ou 0). Com a bola rolando, baixa, e do lado do pé ruim, o erro de passe, chute e chutão cresce até 35% conforme a pressa; com tempo ele ajeita. Bola parada e cabeçada não mudam. O erro do passe caiu um quinto e o da finalização subiu um pouco, para os gols não dispararem. As regras 15 não entraram no jogo.
+**Pé preferido e passe (regras 16, estado 6).** O atleta leva à partida o pé da ficha (`foot`: -1, 1 ou 0). Com a bola rolando, baixa, e do lado do pé ruim, o erro de passe, chute e chutão cresce até 35% conforme a pressa; com tempo ele ajeita. Bola parada e cabeçada não mudam. O servidor grava o pé na súmula (`matches.lineup.foot`, migração 0161), para o replay e a retomada jogarem a mesma partida. Toda extensão dos acréscimos agora é anunciada. O erro do passe caiu um quinto e o da finalização subiu um pouco, para os gols não dispararem. As regras 15 não entraram no jogo.
 
 | Medida (± é a margem de 2 erros padrão) | No jogo (regras 14) | Regras 16 |
 |---|---|---|
