@@ -215,7 +215,7 @@ test('transmissão: pedaços cortados, estado, lances e fim', () => {
   const control = { home: 'human', away: 'human' } as const, goal = (side: 'home' | 'away') => ({ tick: 10, type: 'goal', side, detail: '' });
   const orders = { home: { formation: '4-3-3', line: 60, width: 50, intensity: 40 }, away: null } as const;
   const play = (tick: number, events: ReturnType<typeof goal>[] = [], c: { home: 'human' | 'autopilot'; away: 'human' } = control): LiveMessage => ({ event: 'play', data: { tick, count: 0, frames: '', control: { ...c }, orders: null, events } });
-  const state = (reset: boolean, events: ReturnType<typeof goal>[]): LiveMessage => ({ event: 'state', data: { matchId: '1', tickRate: 50, speed: 8, totalTicks: 6000, tick: 5, pitch: { length: 105, width: 68, surface: '' }, teams: { home: { clubId: '1', teamId: '1', players: [] }, away: { clubId: '2', teamId: '2', players: [] } }, frame: '', control, orders, reset, events } });
+  const state = (reset: boolean, events: ReturnType<typeof goal>[]): LiveMessage => ({ event: 'state', data: { matchId: '1', tickRate: 50, speed: 8, times: 1, totalTicks: 6000, tick: 5, pitch: { length: 105, width: 68, surface: '' }, teams: { home: { clubId: '1', teamId: '1', players: [] }, away: { clubId: '2', teamId: '2', players: [] } }, frame: '', control, orders, reset, events } });
   let live = advance(START, state(false, [goal('home')]));
   assert.equal(advance(live, play(7)), live, 'nada visível mudou: não redesenha');
   live = advance(live, play(3001, [goal('away')]));
