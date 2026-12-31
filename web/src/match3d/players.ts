@@ -1,4 +1,5 @@
 /** Os 22 jogadores em campo: uma malha só, com a cor de cada parte decidida no desenho, e o corpo e o rosto de cada um esculpidos na hora de vestir. */
+import { STATURE } from './motion.ts';
 import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
 import type { Measure, PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
@@ -217,13 +218,7 @@ if ((part == 6 || (part == 0 && vRest.y > uSock)) && uHair.r >= 0.0) {
   float lit = dot(geometryNormal, directLight.direction), wrap = max(0.0, (lit + 0.42) / 1.42) - max(0.0, lit), shine = pow(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 4.0);
   reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * wrap * vec3(0.70, 0.24, 0.15) + directLight.color * diffuseColor.rgb * shine * 0.05 * max(0.0, lit + 0.3);
 }
-#endif
-#if NUM_DIR_LIGHTS > 0 && !defined(LITE)
-// Volume: a borda do corpo pega a luz de trás e se destaca do gramado.
-reflectedLight.directDiffuse += directLight.color * (diffuseColor.rgb * 0.8 + 0.04) * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 2.5) * 0.42;
-#endif
-// Pernas e calção recebem menos céu que ombros e cabeça.
-reflectedLight.indirectDiffuse *= mix(0.55, 1.08, smoothstep(0.1, 1.45, vRest.y));`;
+#endif`;
 const GLOVES = '#f3f5f7';
 /** Malha com menos triângulos, para quem está longe: junta os pontos que caem no mesmo cubo. Usa os mesmos vértices.
  *  Na emenda da textura há um ponto para cada lado, no mesmo lugar: o cubo prefere um deles, para a emenda não abrir. */
@@ -375,7 +370,7 @@ export class Figure {
     // Cabelo de até 1,5 mm é só cor na pele.
     this.#hairy = Math.max(cut.top, cut.side) > 0.0015 || beard.length > 0.001; this.detail(this.shown);
     this.#cast.index(this.#geometry, Math.max(cut.top, cut.side) > 0.0015, beard.length > 0.001);
-    this.#mesh.scale.setScalar(look.height); this.#fur?.scale.setScalar(look.height);
+    this.#mesh.scale.setScalar(look.height * STATURE.of); this.#fur?.scale.setScalar(look.height * STATURE.of);
   }
   /** Quanto detalhe desenhar: o rosto inteiro só quando a câmera chega perto. */
   detail(d: Detail): void { this.shown = d; this.#mesh.geometry = this.#geometry[d];

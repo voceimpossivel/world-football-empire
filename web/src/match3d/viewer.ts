@@ -12,7 +12,7 @@ import { Officials } from './officials.ts';
 import { kitsFor } from './kit.ts';
 import { Lens } from './lens.ts';
 import { leaversAt, MOST } from './leavers.ts';
-import { breathe, mannerOf, Motion, type Manner } from './motion.ts';
+import { breathe, mannerOf, Motion, type Manner, STATURE } from './motion.ts';
 import { lookFor, lookOf } from './look.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 import { recapOf, reviewed, reviewsOf, stillOf, type Review, type Still } from './review.ts';
@@ -281,6 +281,7 @@ export class Viewer {
     for (const o of [...parts, ...men]) o.visible = true;
   }
   private constructor(canvas: HTMLCanvasElement, label: HTMLElement, o: { pitch: Pitch; home: ViewerSide; away: ViewerSide; track: Track; venue?: Venue | null; full?: number }, { asset, measures, maps, heaven, field, cement, portraits }: Stage) {
+    STATURE.of = pocket() ? 1.14 : 1; // antes de vestir os bonecos
     this.#pitch = o.pitch; this.#label = label; this.#sides = [o.home, o.away];
     this.track = o.track; this.#actions = new Actions(this.track);
     const weak = softwareOnly(), r = this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -591,7 +592,7 @@ export class Viewer {
     const p = this.#now.players[this.#carrier], el = this.#label, home = this.#carrier < 11, name = p && this.#sides[home ? 0 : 1].lineup.find((e) => e.rosterIndex === p.roster)?.name;
     if (!p?.on || !name) { el.hidden = true; return; }
     // Sobre o jogador desenhado, não sobre a posição do motor: quem recua para bater na bola levava o nome para longe dele.
-    const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.75, z).project(this.#view);
+    const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.75 * STATURE.of, z).project(this.#view);
     el.hidden = this.camera === 'air' || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
     if (el.textContent !== name) el.textContent = name;
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
