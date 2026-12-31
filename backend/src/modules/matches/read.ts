@@ -1,3 +1,4 @@
+import { FORMATIONS } from './preferred.ts';
 import type { Db, Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { isWorldMember, rolesOf, seesUniverse } from '../permissions/contract.ts';
@@ -5,7 +6,8 @@ import { isWorldMember, rolesOf, seesUniverse } from '../permissions/contract.ts
 export type Score = { home: number; away: number } | null;
 export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Gols na disputa de pênaltis; nulo se não houve. */ penalties: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
 type Side = 'home' | 'away';
-interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string; heightCm: number; /** Nota da súmula; nula antes do fim e para quem quase não jogou. */ rating: number | null }[] }
+interface ViewSide { teamId: string; clubId: string; name: string; shortName: string; colours: { main: string; second: string }; category: string; lineup: { rosterIndex: number; playerId: string; name: string; heightCm: number; /** Nota da súmula; nula antes do fim e para quem quase não jogou. */ rating: number | null }[]; /** Ordens com que a equipe começou; só do próprio lado, nulo quando valeu o padrão. */ orders: StartingOrders | null }
+export interface StartingOrders { formation: (typeof FORMATIONS)[number] | null; line: number | null; width: number | null; intensity: number | null }
 export interface MatchView {
   id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; penalties: Score; kickoffAt: string | null; halfSeconds: number;
   /** Nulo em amistoso. */ editionId: string | null; finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
@@ -43,8 +45,16 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
      FROM matches.match_event WHERE match_id = $1
        AND type <> 'command_skipped' AND (side = ANY($2::smallint[]) OR (type NOT LIKE 'command\\_%' AND coalesce(command_seq, 0) = 0)) ORDER BY ordinal`, [matchId, own]);
   const { at, kick, universe: _, ...rest } = m;
+  // Ordem anterior ao apito, sem condição: os tipos 0 a 3 são formação, linha, largura e intensidade, e a última de cada um vale.
+  const opening = (await db.query<{ side: 0 | 1; type: number; a: number }>(
+    `SELECT DISTINCT ON (c.side, c.type) c.side, c.type, c.a FROM matches.command c WHERE c.match_id = $1 AND c.side = ANY($2::smallint[]) AND c.received_tick = 0 AND c.only_when = 0 AND c.type < 4
+       AND NOT EXISTS (SELECT 1 FROM matches.command_void v WHERE v.match_id = c.match_id AND v.side = c.side AND v.seq = c.seq) ORDER BY c.side, c.type, c.seq DESC`, [matchId, own])).rows;
+  const orders = (s: 0 | 1): StartingOrders | null => {
+    const of = new Map(opening.filter((o) => o.side === s).map((o) => [o.type, o.a]));
+    return of.size ? { formation: of.has(0) ? FORMATIONS[of.get(0)!]! : null, line: of.get(1) ?? null, width: of.get(2) ?? null, intensity: of.get(3) ?? null } : null;
+  };
   const lineup = (s: 0 | 1) => line.rows.filter((l) => l.side === s).map(({ side: _, ...l }) => l);
-  return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0) }, away: { ...m.away, lineup: lineup(1) }, events: events.rows };
+  return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0), orders: orders(0) }, away: { ...m.away, lineup: lineup(1), orders: orders(1) }, events: events.rows };
 }
 
 /** Partidas concluídas sem placar, por edição: existem enquanto o motor em uso não produz gols. */
