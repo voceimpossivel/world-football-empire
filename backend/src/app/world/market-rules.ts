@@ -344,8 +344,10 @@ export function courting(b: Buyer): (ending: Iterable<MarketPlayer>, clubs: Read
     const far = p.country === club.country ? 0 : p.confederation === club.confederation ? 1 : 2, score = gain - far;
     if (best && (score < best.score || (score === best.score && compareText(p.key, best.player.key) > 0))) continue;
     const mates = squads.get(from.id)!, offer = Math.round(usualWage(squad, 'men_first', seen, p.seasonAge) / 1000) * 1000;
-    const a = answerPlayer(seed, year, p, from, mates, club, offer), wage = a.ok ? offer : a.reason === 'wage' ? a.minimum : Infinity;
-    if (wage > MARKET.wageStretch * offer || wage > room || pull(p, descent(p, from, club), wage, benched(p, from, mates), null) < -PRE_CONTRACT.temper) continue;
+    const a = answerPlayer(seed, year, p, from, mates, club, offer), asked = a.ok ? offer : a.reason === 'wage' ? a.minimum : Infinity;
+    if (asked > MARKET.wageStretch * offer || asked > room) continue;
+    const wage = Math.max(asked, Math.min(Math.round(p.wage * PRE_CONTRACT.freeRaise / 1000) * 1000, Math.floor(room / 1000) * 1000, Math.floor(MARKET.wageStretch * offer / 1000) * 1000));
+    if (pull(p, descent(p, from, club), wage, benched(p, from, mates), null, 0, waits(seed, year, p, from)) < -PRE_CONTRACT.temper) continue;
     best = { player: p, wage, until: year + 1 + contractYears('men_first', p.seasonAge + 1)[0], score };
   }
   return best;
@@ -361,7 +363,7 @@ export function earlyRenewal({ club, squad, seed, year }: Buyer, ending: readonl
 export const benched = (p: MarketPlayer, club: MarketClub, squad: readonly MarketPlayer[]): boolean => depth(club, squad, p.position).indexOf(p) >= need(wantedSize(club), p.position);
 /** O quanto a proposta de outro clube puxa um atleta em fim de contrato. morale: só se conhece a de quem é de uma pessoa. */
 export const pullOf = (seed: string, year: number, p: MarketPlayer, from: MarketClub, squad: readonly MarketPlayer[], to: MarketClub, wage: number, morale = 0): number =>
-  pull(p, descent(p, from, to), wage, benched(p, from, squad), patience(seed, year, p.key), morale);
+  pull(p, descent(p, from, to), wage, benched(p, from, squad), patience(seed, year, p.key), morale, waits(seed, year, p, from));
 
 export const compareInterest = (a: Interest, b: Interest): number => b.score - a.score || compareText(a.player.key, b.player.key);
 /** Primeira oferta, com margem para negociar, e a duração do contrato oferecido. */
