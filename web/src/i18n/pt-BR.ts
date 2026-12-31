@@ -1203,6 +1203,7 @@ export const ptBR = {
   'ops.action.transfers.counter': 'Fez uma contraproposta',
   'ops.action.transfers.withdraw': 'Retirou uma proposta',
   'transfers.proposeOne': 'Fazer proposta por {player}',
+  'live.stopped': 'parado',
   'live.mark': 'ao vivo',
   'prefs.notices': 'Avisos',
   'prefs.notify': 'Avisar quando a partida do meu time começar',

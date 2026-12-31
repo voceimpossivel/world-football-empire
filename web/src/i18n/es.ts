@@ -1204,6 +1204,7 @@ export const es: Messages = {
   'ops.action.transfers.counter': 'Hizo una contraoferta',
   'ops.action.transfers.withdraw': 'Retiró una oferta',
   'transfers.proposeOne': 'Hacer una oferta por {player}',
+  'live.stopped': 'parado',
   'live.mark': 'en vivo',
   'prefs.notices': 'Avisos',
   'prefs.notify': 'Avisarme cuando empiece el partido de mi equipo',

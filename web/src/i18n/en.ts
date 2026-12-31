@@ -1204,6 +1204,7 @@ export const en: Messages = {
   'ops.action.transfers.counter': 'Made a counter-offer',
   'ops.action.transfers.withdraw': 'Withdrew an offer',
   'transfers.proposeOne': 'Make an offer for {player}',
+  'live.stopped': 'stopped',
   'live.mark': 'live',
   'prefs.notices': 'Notices',
   'prefs.notify': 'Tell me when my team’s match starts',

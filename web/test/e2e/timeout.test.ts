@@ -32,7 +32,9 @@ test('pausa pedida entre duas pessoas: o outro vê quem parou, e quem pediu devo
   assert.equal(await away.getByRole('button', { name: 'Voltar ao jogo' }).count(), 0, 'só quem pediu encerra');
   assert.equal(await ask(away).isDisabled(), true);
   assert.equal(await ask(home).textContent(), 'Tempo (2)');
-  if (shots) { await home.waitForTimeout(3000); await home.screenshot({ path: `${shots}/pausa-quem-pediu.png` }); await away.screenshot({ path: `${shots}/pausa-adversario.png` }); }
+  if (shots) { await home.waitForTimeout(3000);
+    // Nada do campo fica atrás da barra de botões.
+    for (const p of pages) assert.ok((await p.getByText('Esconder o campo').boundingBox())!.y + 20 < (await p.locator('.live-bar').boundingBox())!.y, 'botão do campo coberto'); await home.screenshot({ path: `${shots}/pausa-quem-pediu.png` }); await away.screenshot({ path: `${shots}/pausa-adversario.png` }); }
   await home.getByRole('button', { name: 'Voltar ao jogo' }).click();
   await away.getByText(/pediu tempo/).waitFor({ state: 'detached' });
   await home.getByText(/pediu tempo/).waitFor({ state: 'detached' });
