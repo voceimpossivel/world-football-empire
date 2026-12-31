@@ -553,6 +553,13 @@ export class Motion {
           const h = this.heading, x = a.ball.x - s.px, y = a.ball.y - s.py, side = a.side ?? 1;
           // Até a bola chegar ele mira nela; depois o corpo cai onde estava indo.
           if (a.at <= 0.03 || !this.#save) this.#save = [x * Math.cos(h) + y * Math.sin(h), clamp(a.ball.z, 0.12, 2.5), x * Math.sin(h) - y * Math.cos(h)];
+          // Queda rasteira não é tábua: o corpo fecha um pouco por cima da bola, a perna de baixo recolhe e a de cima cruza à frente.
+          const bent = clamp((0.95 - this.#save[1]) / 0.65, 0, 1) * w * smooth(-0.3, 0.05, a.at);
+          if (bent > 0) {
+            for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.13 * bent);
+            const hip = this.#stand().ats[this.#at('hips')]!, under = side > 0 ? 'L' : 'R';
+            for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [hip[0] + out * 0.12, hip[1] - (n === under ? 0.6 : 0.68), hip[2] + (n === under ? -0.34 : 0.3)], bent, undefined, [0, 0, 1]); }
+          }
           for (const n of ['L', 'R'] as const) this.#arm(n, [0.12, 1, 0.3], [-0.16, 1, 0.12], w);
           const [l, z, f] = this.#save, { ats } = this.#stand(), hands = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3, long = Math.max(1, hands[1] + 0.08), tilt = Math.acos(clamp((z - 0.45) / long, 0.14, 0.95)), most = a.ball.miss ? 0.5 : 1.7;
           const jump = clamp(z - 0.16 * Math.sin(tilt) - long * Math.cos(tilt), 0.02, 0.8), stay = smooth(-0.4, 0, a.at) * (1 - smooth(1.2, 2.8, a.at));
