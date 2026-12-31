@@ -168,6 +168,9 @@
               }
             ]
           },
+          "ceilingMost": {
+            "type": "number"
+          },
           "options": {
             "type": "array",
             "items": {
@@ -190,6 +193,9 @@
                 },
                 "scoutError": {
                   "type": "number"
+                },
+                "ceilingPerYear": {
+                  "type": "number"
                 }
               },
               "required": [
@@ -197,7 +203,8 @@
                 "costCentsMonth",
                 "growth",
                 "intake",
-                "scoutError"
+                "scoutError",
+                "ceilingPerYear"
               ],
               "additionalProperties": false
             }
@@ -206,6 +213,7 @@
         "required": [
           "level",
           "next",
+          "ceilingMost",
           "options"
         ],
         "additionalProperties": false

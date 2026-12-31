@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { publish } from '../platform/events.ts';
 import {
-  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, investmentAt, investmentOf, markSigned, movePlayer, TRYOUT_REACH, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutReach, type TryoutDraft, type TryoutFocus,
+  conditionsOf, createGrowthProfiles, GROUND, groundGrowth, groundOf, orderPitch, INVESTMENT, CEILING_GAIN, ceilingGainAt, investmentAt, investmentOf, markSigned, movePlayer, TRYOUT_REACH, rating, recordTryout, setInvestment, tryoutNames, tryoutsOf, USUAL_LEVEL, type Tryout, type TryoutCandidate, type TryoutReach, type TryoutDraft, type TryoutFocus,
   seenPotential,
 } from '../modules/academy/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
@@ -112,7 +112,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
   const academy = await academyState(tx, c.universeId, clubId, day);
   return {
     ...academy, friendlies, currentDay: day, canMove: can.includes('squad.move') || can.includes('squad.move_youth'), canManage: can.includes('contracts.manage'), canInvest: can.includes('academy.invest'), canScout: can.includes('academy.scout'),
-    investment: { level, next, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError })) },
+    investment: { level, next, ceilingMost: CEILING_GAIN.most, options: INVESTMENT.map((i, n) => ({ level: i.level, costCentsMonth: String(costs[n]!), growth: i.growth, intake: i.intake, scoutError: i.scoutError, ceilingPerYear: ceilingGainAt(i.level) })) },
     ground: ground && { ...ground, growth: groundGrowth(ground.pitches), next: ground.pitches >= GROUND.most ? null : { growth: groundGrowth(ground.pitches + 1), costCents: String(pitchPrice(costs)), days: GROUND.days } },
     teams: teams.map((t) => ({ teamId: t.id, category: t.category, size: rows.filter((r) => r.teamId === t.id).length, minimum: SQUAD[t.category].min, maximum: squadMax(t.category, 'human'), level: typical(t.category), played: t.played })),
     players: young.map((r) => {
