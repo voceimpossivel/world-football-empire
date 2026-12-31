@@ -13,6 +13,7 @@ import { Morale } from '../ui/morale.tsx';
 import { TeamStats } from './stats.tsx';
 import { Depth } from '../ui/depth.tsx';
 import { Fresh } from '../ui/fresh.tsx';
+import { ForSale } from '../ui/for-sale.tsx';
 import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap, Failure } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts' | 'stats';
@@ -126,7 +127,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
           {view === 'stats' ? <TeamStats teamId={teamId} shown={new Set(list.map((p) => p.id))} /> : <TableWrap><table className="squad stacked" role="table">
             <thead role="rowgroup"><tr role="row">
               {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('level', t('squad.level'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}<th scope="col" className="num">{t('stats.matches')}</th><th scope="col" className="num">{t('stats.goals')}</th>
-              {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th></>}
+              {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th>{sale.size > 0 && <th scope="col">{t('sale.column')}</th>}</>}
             </tr></thead>
             <tbody role="rowgroup">{list.map((p) => (
               <tr key={p.id} role="row" data-open={open.has(p.id)}>
@@ -142,7 +143,10 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-sorted={sort.by === a || undefined} data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
                   <td role="cell" className="num" data-label={t('squad.wage')}>{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
-                  <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}{sale.has(p.id) && <button type="button" className="btn plain" disabled={selling.busy} aria-label={t(sale.get(p.id) ? 'contracts.unlistOne' : 'contracts.listOne', { player: p.name })} onClick={() => void sell(p.id, p.name, !sale.get(p.id))}>{t(sale.get(p.id) ? 'contracts.unlist' : 'contracts.list')}</button>}</td></>}
+                  <td role="cell" data-label={t('player.foot')}>{t(`foot.${p.preferredFoot}`)}</td>
+                  {sale.size > 0 && <td role="cell" className="sale-cell">{sale.has(p.id) && <>
+                    {sale.get(p.id) && <ForSale clubId={clubId} playerId={p.id} />}
+                    <button type="button" className="btn plain" disabled={selling.busy} aria-label={t(sale.get(p.id) ? 'contracts.unlistOne' : 'contracts.listOne', { player: p.name })} onClick={() => void sell(p.id, p.name, !sale.get(p.id))}>{t(sale.get(p.id) ? 'contracts.unlist' : 'contracts.list')}</button></>}</td>}</>}
               </tr>
             ))}</tbody>
           </table></TableWrap>}

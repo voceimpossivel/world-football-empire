@@ -3100,4 +3100,9 @@ export const es: Messages = {
   'quick.decide': 'Vender, renovar o ceder',
   'quick.manage': 'Decidir sobre él',
   'quick.lineup': 'Alineación',
+  'sale.column': 'Venta',
+  'sale.none': 'En venta, sin oferta abierta.',
+  'sale.waiting': 'Oferta de {value} del {club} esperando tu respuesta hasta {day}.',
+  'sale.running': 'Oferta de {value} del {club} en curso.',
+  'sale.see': 'Ver la oferta',
 };

@@ -3099,6 +3099,11 @@ export const ptBR = {
   'quick.decide': 'Vender, renovar ou emprestar',
   'quick.manage': 'Decidir sobre ele',
   'quick.lineup': 'Escalação',
+  'sale.column': 'Venda',
+  'sale.none': 'À venda, nenhuma proposta aberta.',
+  'sale.waiting': 'Proposta de {value} do {club} esperando sua resposta até {day}.',
+  'sale.running': 'Proposta de {value} do {club} em andamento.',
+  'sale.see': 'Ver a proposta',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
