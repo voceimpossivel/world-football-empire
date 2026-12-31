@@ -10,6 +10,7 @@ import { levelOf } from '../app/academy.ts';
 import { matchAlerts, risky, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
+import { Advice } from '../ui/advice.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
@@ -121,6 +122,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
   });
 
   const away = new Set(callUps.filter((c) => c.from <= day && day <= c.to).map((c) => c.playerId));
+  const advised = useQuery('getSuggestedLineup', { params: { teamId } }).data, toChange = missing ? 0 : (advised?.starters.filter((s) => !draft.starters.includes(s.playerId)).length ?? 0);
   const spots = spotsOf(draft.orders.formation), watch = men.filter((p) => draft.starters.includes(p.playerId) && matchAlerts(p).length > 0);
   const eleven = squad.filter((p) => draft.starters.includes(p.id)), mean = (f: (p: SquadPlayer) => number) => Math.round(eleven.reduce((n, p) => n + f(p), 0) / eleven.length * 10) / 10, fresh = meanCondition(eleven);
   const bands = eleven.filter((p) => p.morale !== null).map((p) => moraleBand(p.morale!)), usual = bands.find((b) => bands.filter((x) => x === b).length > 5);
@@ -139,6 +141,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
       <Panel title={t('lineup.starters')} aside={<p className="hint">{!saved.updatedAt ? t('lineup.unsaved') : saved.updatedBy === handle ? t('lineup.updatedByYou') : t('lineup.updated', { who: saved.updatedBy ?? '–' })}</p>}>
+        {saved.canEdit && toChange > 0 && <div className="actions"><Button onClick={() => document.getElementById('advice')?.scrollIntoView()}>{t('advice.jump', { n: toChange })}</Button></div>}
         <div className="tactics">
           <Select label={t('lineup.formation')} disabled={locked} value={draft.orders.formation ?? ''} options={[['', t('lineup.default')], ...(Object.keys(FORMATIONS) as Formation[]).map((f) => [f, f] as const)]}
             onChange={(f) => change(reshape(draft, squad, f || null))} />
@@ -151,6 +154,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
         {watch.length > 0 && <section className="eleven-watch"><h3>{t('daily.checkEleven')}</h3><ul>{watch.map((p) => <li key={p.playerId}><strong>{p.name}</strong><Alerts p={p} but={['sad', 'bench', 'contract']} /></li>)}</ul></section>}
         <p className="hint">{t('lineup.formationHint')}</p>
       </Panel>
+      {saved.canEdit && squad.some((p) => p.attributes) && <Advice offer={advised} draft={draft} slots={slots} squad={squad} away={away} disabled={locked} onChange={change} />}
       <Panel title={t('lineup.bench')}><div className="bench">{draft.bench.map((_, i) => select('bench', i, t('lineup.reserve', { n: i + 1 }), null))}</div></Panel>
       <Panel title={t('lineup.orders')}>
         <p className="hint">{t('lineup.ordersHint')}</p>
