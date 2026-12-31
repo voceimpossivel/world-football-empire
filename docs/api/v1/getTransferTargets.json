@@ -247,6 +247,20 @@
             "fitsPayroll": {
               "type": "boolean"
             },
+            "preContract": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "offer",
+                    "waiting"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "secondaryPositions": {
               "type": "array",
               "items": {
@@ -307,6 +321,7 @@
             "interest",
             "why",
             "fitsPayroll",
+            "preContract",
             "secondaryPositions",
             "preferredFoot",
             "heightCm",
