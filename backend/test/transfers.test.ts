@@ -205,7 +205,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     // Atleta barato não pode aparecer valendo zero: a proposta nasce com a régua no campo de valor, e zero não se envia.
     assert.ok(full['players'].every((y: { guideFeeCents: string }) => Number(y.guideFeeCents) > 0));
     const p = full['players'][0], real = now.players.get(p.id)!, seen = observe(now.seed, now.clubs.get(mine)!, real, 2027);
-    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'year']);
+    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
     // Pé, altura, posições e jogos do ano são os da página do atleta.
     for (const y of full['players'].slice(0, 3)) {
       const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
