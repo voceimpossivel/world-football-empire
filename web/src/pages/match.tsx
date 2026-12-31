@@ -14,7 +14,7 @@ import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
-import { BeforeTable, FullTime } from './full-time.tsx';
+import { BeforeTable, FullTime, TableMove } from './full-time.tsx';
 import { LanceMark } from '../ui/lance.tsx';
 import { Button, Check, Empty, Failure, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 import { useWorlds } from '../app/worlds.tsx';
@@ -269,6 +269,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
             <span className="match-over" hidden />
             <Result match={m} score={m.score} />
             {m.status === 'completed' && !m.score && <p className="hint">{t('match.noScoreHint')}</p>}
+            {m.status === 'completed' && <TableMove match={m} />}
             {m.status === 'completed' && <FullTime match={m} />}
             {m.status === 'completed' && <ReplayPitch match={m} />}
             <Report match={m} events={m.events} />

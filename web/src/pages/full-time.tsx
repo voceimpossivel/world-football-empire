@@ -54,6 +54,13 @@ function outOf(squad: Squad | null | undefined, ids: ReadonlySet<string>, say: (
   return (squad?.players ?? []).filter((p) => ids.has(p.id)).flatMap((p) => { const why = say(p); return why.length ? [{ id: p.id, name: p.name, why: why.join(', ') }] : []; });
 }
 
+/** A linha da tabela, logo abaixo do placar: é a primeira coisa que se quer saber depois do apito. */
+export function TableMove({ match }: { match: Match }) {
+  const { clubs } = useMe();
+  if (!match.editionId) return null;
+  return <Table match={{ ...match, editionId: match.editionId }} sides={SIDES.filter((s) => clubs.some((c) => c.id === match[s].clubId))} />;
+}
+
 /** Fim de jogo: a nota de cada um, o melhor em campo, a tabela e o caminho para seguir. Os autores dos gols já estão no placar. */
 export function FullTime({ match }: { match: Match }) {
   const { i18n } = useUi();
@@ -83,7 +90,6 @@ export function FullTime({ match }: { match: Match }) {
   return (
     <Panel title={t('full.title')}>
       {best && <p className="best">{t('full.best', { name: best.p.name, club: match[best.s].name, n: score(best.p.rating!) })}</p>}
-      {match.editionId && <Table match={{ ...match, editionId: match.editionId }} sides={mine} />}
       {out.length > 0 && <><h3>{t('full.out')}</h3><ul className="out">{out.map((p) => <li key={p.id}><Link to={href.player(p.id)}>{p.name}</Link>: {p.why}</li>)}</ul></>}
       <Link to={href.home()} className="btn primary next">{t('full.next')}</Link>
       {best && (
