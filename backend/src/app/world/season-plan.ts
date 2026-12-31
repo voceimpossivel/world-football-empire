@@ -58,6 +58,9 @@ export interface SeasonPlan { outcomes: Outcome[]; newborns: Newborn[] }
 export const SQUAD: Record<Category, { min: number; max: number; keepers: number }> = {
   men_first: { min: 20, max: 28, keepers: 2 }, men_u20: { min: 16, max: 24, keepers: 2 }, men_u17: { min: 16, max: 24, keepers: 2 }, men_u15: { min: 16, max: 24, keepers: 2 },
 };
+/** Clube de pessoa pode ter mais no profissional: há clube real que começa com 37, e sem isso só contrataria depois de cortar. A inscrição de cada campeonato continua limitando quem joga. */
+export const HUMAN_ROOM = 40;
+export const squadMax = (c: Category, control: string): number => (c === 'men_first' && control === 'human' ? HUMAN_ROOM : SQUAD[c].max);
 export const MAX_AGE: Record<Category, number> = { men_first: 99, men_u20: 20, men_u17: 17, men_u15: 15 };
 const BELOW: Partial<Record<Category, Category>> = { men_first: 'men_u20', men_u20: 'men_u17', men_u17: 'men_u15' };
 
@@ -221,7 +224,7 @@ export function planSeason(w: World): SeasonPlan {
     for (const m of ending) leave(m, 'squad_full');
     if (s.club.control === 'human') {
       // Provisório: a pessoa não é substituída em silêncio. Contrato em vigor é respeitado; os que vencem só são renovados até o mínimo para jogar.
-      const { min, max, keepers } = SQUAD[c];
+      const { min, keepers } = SQUAD[c], max = squadMax(c, 'human');
       for (const m of best(s, graduates.filter((g) => g.until !== null))) if (s.roster[c].length < max) join(s, c, m, 'age_limit'); else leave(m, 'squad_limit');
       for (const m of graduates) if (m.until === null) leave(m, 'no_human_decision');
       const waiting = [...best(s, ending), ...best(s, graduates.filter((g) => g.until === null))];
@@ -244,7 +247,7 @@ export function planSeason(w: World): SeasonPlan {
       }
     }
     // Só acontece com elencos inchados à mão: sai o que menos faz falta, nunca o último par de goleiros.
-    for (const m of best(s, s.roster[c]).reverse()) if (s.roster[c].length > SQUAD[c].max && (m.position !== 'GK' || count(s.roster[c], 'GK') > SQUAD[c].keepers)) leave(m, 'squad_limit');
+    for (const m of best(s, s.roster[c]).reverse()) if (s.roster[c].length > squadMax(c, s.club.control) && (m.position !== 'GK' || count(s.roster[c], 'GK') > SQUAD[c].keepers)) leave(m, 'squad_limit');
   }
 
   if (w.preview) return { newborns: [], outcomes: outcomes() };
@@ -313,7 +316,7 @@ export function planSeason(w: World): SeasonPlan {
   // 4. Mínimo para jogar. Vale para todos os clubes, na mesma ordem: livres de qualquer nível ou o melhor da categoria de baixo.
   const fill = (s: Squads, c: Category, position: 'GK' | 'field'): boolean => {
     const l = s.roster[c], below = BELOW[c], full = Math.max(size(s, c), SQUAD[c].min);
-    if (l.length >= SQUAD[c].max) { const out = best(s, l.filter((m) => m.position !== 'GK')).at(-1); if (out) { leave(out, 'squad_limit'); free.get(out.position)!.add(out); } }
+    if (l.length >= squadMax(c, s.club.control)) { const out = best(s, l.filter((m) => m.position !== 'GK')).at(-1); if (out) { leave(out, 'squad_limit'); free.get(out.position)!.add(out); } }
     const pool = [
       ...(position === 'GK' ? free.get('GK')! : [...free].flatMap(([p, set]) => (p === 'GK' ? [] : [...set]))).values(),
     ].filter((m) => m.age <= MAX_AGE[c] && m.age >= (c === 'men_first' ? 18 : 16) && (c === 'men_first' || m.club === s.club || (m.age >= 18 && m.country === s.club.country)));

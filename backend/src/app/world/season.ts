@@ -13,7 +13,7 @@ import { openNextCups, openNextDivisions } from './divisions.ts';
 import { openCup, YOUTH } from './cup.ts';
 import { autumnCountries } from './europe-season.ts';
 import { payrollFactors } from './health.ts';
-import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan } from './season-plan.ts';
+import { compareText, levelOf, MAX_AGE, planSeason, seedOf, SQUAD, type Athlete, type Club, type Decision, type Kind, type SeasonPlan, squadMax } from './season-plan.ts';
 
 /** País e categoria sem edição nova, porque a anterior não terminou. */
 export interface HeldCompetition { countryId: string; category: string; waitingSeason: string; openEditions: number }
@@ -234,16 +234,16 @@ async function store(tx: Tx, universeId: string, season: number, next: string, p
 
 /** Confere no banco, e não no plano, que toda equipe consegue jogar no ano novo. Qualquer falha desfaz a virada inteira. */
 async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
-  const { rows } = await tx.query<{ name: string; category: Category; size: number; keepers: number; oldest: number | null; loose: number; shared: number }>(
+  const { rows } = await tx.query<{ name: string; control: string; category: Category; size: number; keepers: number; oldest: number | null; loose: number; shared: number }>(
     `WITH m AS (SELECT s.player_id, s.team_id, count(*) OVER (PARTITION BY s.player_id) teams FROM academy.squad_member s WHERE s.universe_id = $1 AND s.period @> $2::date)
-     SELECT c.name, t.category, count(m.player_id)::int size, count(*) FILTER (WHERE p.position = 'GK')::int keepers,
+     SELECT c.name, c.control, t.category, count(m.player_id)::int size, count(*) FILTER (WHERE p.position = 'GK')::int keepers,
        max(extract(year FROM $2::date) - extract(year FROM p.birth_date))::int oldest, count(*) FILTER (WHERE m.teams > 1)::int shared,
        count(m.player_id) FILTER (WHERE k.player_id IS NULL OR p.retired_on <= $2::date)::int loose
      FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id LEFT JOIN m ON m.team_id = t.id LEFT JOIN players.player p ON p.id = m.player_id
      LEFT JOIN contracts.contract k ON k.player_id = m.player_id AND k.club_id = t.club_id AND k.universe_id = $1 AND k.period @> $2::date
-     WHERE t.universe_id = $1 AND t.category = ANY($3) GROUP BY t.id, c.name ORDER BY c.name, t.category`, [universeId, next, CATEGORIES]);
+     WHERE t.universe_id = $1 AND t.category = ANY($3) GROUP BY t.id, c.name, c.control ORDER BY c.name, t.category`, [universeId, next, CATEGORIES]);
   const problems = rows.flatMap((r) => {
-    const { min, max, keepers } = SQUAD[r.category], found: string[] = [];
+    const { min, keepers } = SQUAD[r.category], max = squadMax(r.category, r.control), found: string[] = [];
     if (r.size < min || r.size > max) found.push(`${r.size} atletas (de ${min} a ${max})`);
     if (r.keepers < keepers) found.push(`${r.keepers} goleiros (mínimo ${keepers})`);
     if ((r.oldest ?? 0) > MAX_AGE[r.category]) found.push(`atleta de ${r.oldest} anos (máximo ${MAX_AGE[r.category]})`);

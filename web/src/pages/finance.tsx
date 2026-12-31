@@ -1,5 +1,6 @@
 import type { Routes } from '../api/v1.gen.ts';
-import { useUi } from '../app/context.tsx';
+import { Link, useUi } from '../app/context.tsx';
+import { href } from '../app/paths.ts';
 import { usePages } from '../app/data.ts';
 import { cashHistory, natural, sum } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
@@ -24,6 +25,22 @@ function Accounts({ kind, list }: { kind: (typeof KINDS)[number]; list: Account[
         <tbody>{(moved.length ? moved : rows).map((r) => <tr key={r.code}><th scope="row">{i18n.code('account.code', r.code)}{rows.length > 1 && BigInt(r.cents) > 0n && <Bar value={Number((BigInt(r.cents) * 1000n) / top) / 10} />}</th><td className="num">{i18n.money(r.cents)}</td></tr>)}</tbody>
       </table></TableWrap>
       {still.length > 0 && <p className="hint">{t('finance.still', { list: still.map((r) => i18n.code('account.code', r.code)).join(', ') })}</p>}
+    </Panel>
+  );
+}
+
+/** O que a pessoa pode fazer com o dinheiro hoje, com o caminho para cada tela. */
+function Decide({ clubId, health: h }: { clubId: string; health: Finance['health'] }) {
+  const { i18n: { t, money } } = useUi();
+  const room = BigInt(h.sustainableWagesCentsMonth) - BigInt(h.wagesCentsMonth);
+  return (
+    <Panel title={t('finance.decide')}>
+      <p className="strong">{t(room < 0n ? 'finance.over' : 'finance.room', { value: money(String(room < 0n ? -room : room)) })}</p>
+      <div className="actions">
+        <Link className="btn" to={href.club(clubId, 'contracts')}>{t(room < 0n ? 'finance.cut' : 'finance.wages')}</Link>
+        <Link className="btn" to={href.club(clubId, 'stadium')}>{t('finance.tickets')}</Link>
+        <Link className="btn" to={href.club(clubId, 'transfers')}>{t('finance.sell')}</Link>
+      </div>
     </Panel>
   );
 }
@@ -76,9 +93,10 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
         <div className="stack">
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
+          <Decide clubId={clubId} health={health} />
           <HealthPanel health={health} />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
-          <div className="books">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div>
+          <details className="more"><summary>{t('finance.books')}</summary><div className="books">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div></details>
           <Panel title={t('finance.transactions')}>
             {list.pages.some((p) => p.transactions.length) ? <Transactions list={list.pages.flatMap((p) => p.transactions)} /> : <Empty title={t('finance.empty')}><p>{t('finance.emptyHint')}</p></Empty>}
             <More list={list} />
