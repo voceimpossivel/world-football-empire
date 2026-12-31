@@ -7,9 +7,10 @@ import { checkIntegrity } from '../src/app/integrity.ts';
 import { suggestedLineup } from '../src/app/management.ts';
 import { squadLife } from '../src/app/squad-life.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
+import { goalOf } from '../src/app/world/pledges.ts';
 import { unrestDay } from '../src/app/world/unrest.ts';
 import { balance } from '../src/modules/finance/contract.ts';
-import { counterTerms, grow, OUTBURST, raiseAsk, outburstEffect, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage } from '../src/modules/squad/contract.ts';
+import { counterTerms, grow, OUTBURST, raiseAsk, outburstEffect, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage, satisfied } from '../src/modules/squad/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
@@ -172,6 +173,22 @@ test('empresário pede aumento: aceitar troca o salário a partir de amanhã, um
   await checkIntegrity(db);
 });
 
+test('quem pede para ficar: aceitar estende o contrato por mais temporadas, sem contraproposta', async (t) => {
+  const { db, u, club, who } = await setup(t);
+  const p = (await db.query<{ id: string; w: string; until: string }>(`SELECT c.player_id id, c.wage_cents_month::text w, upper(c.period)::text "until" FROM contracts.contract c JOIN academy.squad_member s ON s.player_id = c.player_id AND s.period @> '2027-03-01'::date
+    JOIN clubs.team t ON t.id = s.team_id AND t.category = 'men_first' WHERE c.club_id = $1 AND c.period @> (SELECT current_day FROM world.universe WHERE id = $2) AND upper(c.period) <= '2029-01-01' ORDER BY c.wage_cents_month LIMIT 1`, [club, u])).rows[0]!;
+  const asked = String(raiseAsk('loyal', Number(p.w), 0, Number(p.w) * 10));
+  const id = (await db.query<{ id: string }>(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month)
+    SELECT id, $2, $3, current_day, 'loyal', $4 FROM world.universe WHERE id = $1 RETURNING id`, [u, club, p.id, asked])).rows[0]!.id;
+  const ask = (await dressingRoom(db, who, club)).raises[0]!;
+  assert.ok(ask.reason === 'loyal' && ask.seasons === 2 && ask.counters.length === 0);
+  await assert.rejects(answerRaise(db, who, club, id, { accept: true, wageCentsMonth: asked, counter: 'middle' }), code('invalid_request', 'counter'));
+  await answerRaise(db, who, club, id, { accept: true, wageCentsMonth: asked });
+  const now = (await db.query<{ w: string; until: string }>(`SELECT wage_cents_month::text w, upper(period)::text "until" FROM contracts.contract WHERE club_id = $1 AND player_id = $2 AND period @> (SELECT current_day + 1 FROM world.universe WHERE id = $3)`, [club, p.id, u])).rows[0]!;
+  assert.equal(now.w, asked);
+  assert.equal(Number(now.until.slice(0, 4)), Number(p.until.slice(0, 4)) + 2);
+});
+
 test('o pedido tem teto, e a contraproposta custa menos que o pedido', () => {
   assert.equal(raiseAsk('valued', 1_000_000, 9_000_000, 9_000_000), 2_000_000, 'nunca mais que o dobro');
   assert.equal(raiseAsk('valued', 1_000_000, 9_000_000, 1_200_000), 1_440_000, 'nem muito acima do maior salário do elenco');
@@ -205,11 +222,19 @@ test('contraproposta: o empresário responde na hora, uma vez, e o contrato e o 
   assert.deepEqual((await checkIntegrity(db)).flatMap((c) => c.problems), []);
 });
 
+test('o atleta feliz: liderança satisfeita acalma, e quem joga o que espera pode pedir para ficar', () => {
+  const m = { expected: .7, share: .7, games: 6 };
+  assert.ok(satisfied(m, 'calm') && !satisfied(m, 'complains') && !satisfied({ ...m, share: .4 }, 'calm') && !satisfied({ ...m, expected: .2 }, 'calm') && !satisfied({ ...m, games: 2 }, 'calm'));
+  assert.ok(weeks({ gap: .75, led: true }, 8).at(-1)!.heat < weeks({ gap: .75 }, 8).at(-1)!.heat);
+  assert.equal(raiseAsk('loyal', 100_000, 500_000, 1_000_000), 105_000);
+});
+
 test('mais jogos prometidos aliviam por um tempo e voltam piores se não vierem', () => {
-  const at = (play: 'waiting' | 'due' | null, gap = .75) => weeks({ gap, play }, 8).at(-1)!;
-  assert.ok(at('waiting').heat < at(null).heat * .5 && at('due').heat > at(null).heat, `${at('waiting').heat} ${at(null).heat} ${at('due').heat}`);
-  // Quem passou a jogar não cobra a promessa.
-  assert.equal(at('due', 0).heat, 0);
+  const at = (play: 'waiting' | 'broken' | null, gap = .75) => weeks({ gap, play }, 8).at(-1)!;
+  assert.ok(at('waiting').heat < at(null).heat * .5 && at('broken').heat > at(null).heat, `${at('waiting').heat} ${at(null).heat} ${at('broken').heat}`);
+  // Meta não cumprida pesa mesmo em quem esperava pouco.
+  assert.ok(at('broken', 0).heat > 0);
+  assert.deepEqual([goalOf(.3, 8), goalOf(.5, 4), goalOf(.3, 0), goalOf(.3, 1)], [3, 2, 0, 1]);
 });
 
 test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cada', async (t) => {
@@ -219,6 +244,9 @@ test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cad
   await assert.rejects(promiseGames(db, who, club, b.id), code('invalid_request', 'promise'));
   const after = await promiseGames(db, who, club, a.id), mine = after.players.find((p) => p.player.id === a.id)!;
   assert.ok(mine.promisedUntil === '2027-04-02' && !mine.canPromise);
+  assert.ok(mine.pledge?.until === '2027-04-02' && mine.pledge.played <= mine.pledge.games && mine.pledge.left > 0);
+  // Há sempre meta, mesmo para quem esperava jogar pouco.
+  assert.ok(mine.pledge.need >= 1 && mine.promiseGoal === null);
   await promiseGames(db, who, club, a.id);
   assert.equal((await db.query('SELECT 1 FROM squad.play_promise')).rowCount, 1);
   await db.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,'2027-02-01','slack')`, [x.u, club, b.id]);

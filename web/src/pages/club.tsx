@@ -15,7 +15,7 @@ import { ContractsSection } from './contracts.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
 import { DayNews } from './day-report.tsx';
-import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks, Pulse, RoomAsks } from './dashboard.tsx';
+import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks, Pulse, RoomAsks, PledgeAsks, StayOffers } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
 import { FixtureList, FixturesSection, NextOf, ended, nextGame } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
@@ -127,6 +127,8 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
         {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
         {canOpen(mine, 'contracts') && <ContractAsks club={club} />}
         {canOpen(mine, 'daily') && <RoomAsks club={club} />}
+        {canOpen(mine, 'daily') && <PledgeAsks club={club} />}
+        {canOpen(mine, 'daily') && <StayOffers club={club} />}
         {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
       </div>
       <Pulse club={club} permissions={mine?.permissions ?? []} />
