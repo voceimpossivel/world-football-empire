@@ -39,6 +39,17 @@ export async function resultsSince(db: Db | Tx, universeId: string, clubId: stri
      WHERE f.universe_id = $1 AND f.world_day >= $3 AND m.home_score IS NOT NULL AND (th.club_id = $2 AND th.category = 'men_first' OR ta.club_id = $2 AND ta.category = 'men_first') ORDER BY f.world_day, m.id`, [universeId, clubId, from])).rows;
 }
 
+/** O jogo da equipe principal que está no ar, ou o último acabado: é por ele que um membro do mundo vê o amigo jogar. */
+export async function clubGames(db: Db | Tx, universeId: string, clubIds: string[]) {
+  const { rows } = await db.query<{ clubId: string; id: string; live: boolean; home: string; away: string; homeScore: number | null; awayScore: number | null }>(
+    `SELECT DISTINCT ON (t.club_id) t.club_id "clubId", m.id, m.status = 'live' live, h.name home, a.name away, m.home_score "homeScore", m.away_score "awayScore"
+     FROM clubs.team t JOIN calendar.fixture f ON t.id IN (f.home_team_id, f.away_team_id) JOIN matches.match m ON m.fixture_id = f.id LEFT JOIN matches.kickoff k ON k.match_id = m.id
+     JOIN clubs.team th ON th.id = f.home_team_id JOIN clubs.club h ON h.id = th.club_id JOIN clubs.team ta ON ta.id = f.away_team_id JOIN clubs.club a ON a.id = ta.club_id
+     WHERE f.universe_id = $1 AND t.club_id = ANY($2::bigint[]) AND t.category = 'men_first' AND (m.status = 'completed' AND m.home_score IS NOT NULL OR m.status = 'live' AND k.kickoff_at <= clock_timestamp())
+     ORDER BY t.club_id, (m.status = 'live') DESC, f.world_day DESC, m.id DESC`, [universeId, clubIds]);
+  return new Map(rows.map(({ clubId, ...game }) => [clubId, game]));
+}
+
 const owned = async (db: Db | Tx, universeId: string): Promise<string[]> =>
   (await db.query<{ club: string }>(`SELECT club_id club FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner'`, [universeId])).rows.map((r) => r.club);
 
