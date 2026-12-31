@@ -2915,6 +2915,19 @@ export const ptBR = {
   'market.sort.wage': 'Menor salário',
   'market.sort.age': 'Mais novos',
   'market.also': 'ou {positions}',
+  'training.results': 'O que o treino mudou',
+  'training.results.week': 'Últimos 7 dias',
+  'training.results.month': 'Últimas 4 semanas',
+  'training.results.none': 'Ainda não há com o que comparar. Volte depois de alguns dias de jogo.',
+  'training.results.bench': 'não jogou',
+  'training.results.since': 'Pontos de atributo desde {day}, inclusive frações que ainda não viraram ponto inteiro.',
+  'training.results.minutes': '{n} min em campo',
+  'training.results.best': 'Quem mais evoluiu: {name} ({n} somando os atributos).',
+  'training.results.worst': 'Quem mais caiu: {name} ({n}).',
+  'training.results.nobodyDown': 'Ninguém está caindo.',
+  'training.results.focusNow': 'Foco do treino no período: {focus}.',
+  'training.results.minutesEffect': 'Quem jogou ({played}): {a} em média. Quem não jogou ({bench}): {b}.',
+  'training.results.still': 'Nenhuma mudança grande neste período.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
