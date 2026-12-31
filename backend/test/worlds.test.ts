@@ -267,6 +267,11 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   await as('coach0', 'PUT', `${world}/ready`, { to: null });
   await as('ana', 'PUT', `${world}/ready`, { to: null });
   assert.equal(await away(), 0, 'quem responde volta a ser esperado');
+  // Responder não apaga o que ela perdeu: fica até dizer que leu.
+  const back = async () => (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
+  assert.deepEqual([(await back()).since, (await back()).unread], [first, true]);
+  await as('ana', 'PUT', `${world}/seen`, { dismiss: true });
+  assert.notEqual((await back())?.unread, true);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo, (await mine()).movesAt !== null], [null, true]);
   await as('coach0', 'PUT', `${world}/ready`, { to: null });

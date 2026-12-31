@@ -35,7 +35,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids), seenAt = w.hostUserId === userId ? await lastSeen(tx, ids) : new Map<string, Date>();
   const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
   // Quem ficou fora: o mundo à mão seguiu sem a pessoa, ou o de hora marcada virou dias sem ela olhar.
-  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : pace && !pace.byHand ? me?.missedFrom ?? null : null;
+  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : me?.missedFrom ?? null;
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
   const games = await clubGames(tx, w.universeId, rows.map((r) => r.club)), own = mine ? games.get(mine.club) : undefined;
   const days = mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null };
@@ -49,7 +49,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
     // O meu jogo no ar: é o botão do andamento. O acabado já está na tela inicial.
     liveMatchId: own?.live ? own.id : null,
-    arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
+    arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom, !me!.absent && !!me!.missedFrom) : null,
     stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.
@@ -57,7 +57,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   };
 }
 /** O que surgiu para o clube desde que o mundo saiu pela última vez, ou desde que seguiu sem a pessoa (aí com os placares). Nulo: nada a contar. */
-async function arrived(tx: Tx, universeId: string, clubId: string, today: string, awayFrom: string | null) {
+async function arrived(tx: Tx, universeId: string, clubId: string, today: string, awayFrom: string | null, back: boolean) {
   const w = await watchOf(tx, universeId), since = awayFrom ?? w?.wentFrom;
   if (!since || since >= today) return null;
   const seen = new Set(awayFrom ? [] : w!.seen), fresh = (await happenings(tx, universeId, [clubId], since)).filter((h) => !seen.has(h.key) && (!awayFrom || h.day >= since));
@@ -67,7 +67,7 @@ async function arrived(tx: Tx, universeId: string, clubId: string, today: string
   const names = new Map((await playersOn(tx, news.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
   const out = await stillOut(tx, news, today), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
   return {
-    since, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
+    since, unread: back, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
       ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false, back: null })),
       ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
     ],

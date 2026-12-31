@@ -140,7 +140,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
       {/* Todos ficam sabendo de quem o mundo não espera. */}
       {w.members.some((m) => m.absent && !m.you) && <p className="hint">{t('worlds.awayNow', { names: w.members.filter((m) => m.absent && !m.you).map((m) => m.handle).join(', ') })}</p>}
       {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}
-      {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
+      {(!going || me.absent || w.arrived?.unread) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} onRead={w.arrived.unread ? () => void run(async (call) => { await call('putWorldSeen', { params: { universeId: w.universeId }, body: { dismiss: true } }); await reload(); }) : undefined} />}
       <Failure error={error} />
     </section>
   );

@@ -138,6 +138,26 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await friend.locator('.world-now strong').filter({ hasNotText: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(before)) }).waitFor({ timeout: 20_000 });
   assert.ok(await day() > before);
 
+  // Quem sumiu e volta vê o que aconteceu, até dizer que leu.
+  await host.goto(`${s.origin}/worlds`);
+  await host.getByRole('button', { name: 'Marcar coach1 como ausente' }).click();
+  await host.getByRole('button', { name: 'Voltar a esperar por coach1' }).waitFor();
+  const gone = await day();
+  await s.db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, u.current_day FROM permissions.club_role r JOIN contracts.contract c ON c.club_id = r.club_id JOIN world.universe u ON u.id = c.universe_id WHERE r.universe_id = $1 AND r.user_id = $2 LIMIT 1`, [u, s.s.users[1]]);
+  // Só o anfitrião pede, e o dia passa.
+  await host.goto(`${s.origin}/`);
+  await host.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Só o resultado|Jogar a partida/ }).first().click();
+  await host.locator('.world-now strong').filter({ hasNotText: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(gone)) }).waitFor({ timeout: 30_000 });
+  await host.goto(`${s.origin}/worlds`);
+  await host.getByRole('button', { name: 'Voltar a esperar por coach1' }).click();
+  await host.getByRole('button', { name: 'Marcar coach1 como ausente' }).waitFor();
+  const read = friend.locator('.world-bar').getByRole('button', { name: 'Já li' });
+  await read.waitFor({ timeout: 20_000 });
+  looks.push(...await audit(friend, 'resumo de volta'));
+  await shot(friend, 'resumo-de-volta');
+  await read.click();
+  await read.waitFor({ state: 'detached' });
+
   // Celular estreito, com o mundo cheio de gente e de botões.
   await host.goto(`${s.origin}/worlds`);
   await host.getByText('Configurações do mundo').click();
