@@ -2892,7 +2892,6 @@ export const en: Messages = {
   'ask.title': 'Ask {club} for {player}?',
   'ask.explain': '{club} decides. If they accept, {player} plays for your club until the end of the year.',
   'ask.sent': 'Request for {player} sent to {club}. They answer by {day}.',
-  'ask.panel': 'Loans you asked for',
   'ask.sentTitle': 'Requests you made',
   'ask.waiting': 'Waiting for an answer until {day}.',
   'ask.declined': 'Declined.',

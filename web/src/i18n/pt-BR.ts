@@ -2891,7 +2891,6 @@ export const ptBR = {
   'ask.title': 'Pedir {player} ao {club}?',
   'ask.explain': 'O {club} decide. Se aceitar, {player} passa a jogar pelo seu clube até o fim do ano.',
   'ask.sent': 'Pedido de {player} enviado ao {club}. A resposta vem até {day}.',
-  'ask.panel': 'Empréstimos que você pediu',
   'ask.sentTitle': 'Pedidos que você fez',
   'ask.waiting': 'Aguardando resposta até {day}.',
   'ask.declined': 'Recusado.',
