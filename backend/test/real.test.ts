@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, FEET, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, positionIsEstimated, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
@@ -361,4 +361,13 @@ test('atleta inventado de clube real não chega ao nível dos melhores do mundo'
   const best = (a: object): number => Object.entries(a).filter(([k]) => k !== 'goalkeeping').map(([, x]) => x as number).sort((x, y) => y - x).slice(0, 6).reduce((n, x) => n + x, 0) / 6;
   const field = plan.players.filter((p) => p.category === 'men_first' && p.position !== 'GK'), top = (real: boolean): number[] => field.filter((p) => (p.origin === 'public') === real).map((p) => best(p.attributes)).sort((a, b) => b - a);
   assert.ok(top(false)[0]! < top(true)[19]!, `${top(false)[0]} contra ${top(true)[19]}`);
+});
+
+test('posição estimada: marca quem a fonte só dá o setor, e só ele', () => {
+  const sector = new Set(['DF', 'MF', 'FW', 'W', 'FB', '?']);
+  const all = [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs].flatMap((c) => c.players).filter((p) => p.birth);
+  const vague = all.find((p) => sector.has(p.pos))!, exact = all.find((p) => !sector.has(p.pos) && !all.some((q) => q.name === p.name && q.birth === p.birth && sector.has(q.pos)))!;
+  assert.ok(positionIsEstimated(vague.name, vague.birth!));
+  assert.ok(!positionIsEstimated(exact.name, exact.birth!));
+  assert.ok(!positionIsEstimated('Ninguém da Silva', '2000-01-01'));
 });

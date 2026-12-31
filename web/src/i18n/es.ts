@@ -619,6 +619,8 @@ export const es: Messages = {
   'player.foot': 'Pie preferido',
   'player.height': 'Altura',
   'player.cm': '{n} cm',
+  'player.positionGuess': 'Posición estimada',
+  'player.positionGuessValue': '{position}, elegida por el juego: la fuente no indica la posición exacta',
   'player.secondary': 'También juega de',
   'player.retired': 'retirado',
   'player.attributes': 'Atributos',
