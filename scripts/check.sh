@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Verificação completa; com "servidor" ou "interface", só essa parte; "servidor N/TOTAL" e "interface N/TOTAL" dividem os arquivos de teste entre várias máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
+# Verificação completa; "leve" é a do PR no GitHub (tipos, contrato e testes sem motor nem navegador, poucos minutos); com "servidor" ou "interface", só essa parte; "servidor N/TOTAL" e "interface N/TOTAL" dividem os arquivos de teste entre várias máquinas. Usa WFE_TEST_DATABASE_URL se existir; senão, sobe um PostgreSQL temporário.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 part=${1:-tudo}; shard=${2:-}
-case "$part" in tudo|servidor|interface) ;; *) echo "parte desconhecida: $part" >&2; exit 2 ;; esac
+case "$part" in tudo|leve|servidor|interface) ;; *) echo "parte desconhecida: $part" >&2; exit 2 ;; esac
 runner=
-if [ "$part" != interface ]; then
+if [ "$part" = tudo ] || [ "$part" = servidor ]; then
 pids=(); compilers="g++ clang++"
 case "$shard" in ""|1/*) ;; *) compilers=clang++ ;; esac # a primeira parte já confere o núcleo com os dois
 for cxx in $compilers; do
@@ -30,6 +30,19 @@ if [ -z "${WFE_TEST_DATABASE_URL:-}" ]; then
   "${as[@]}" "$bin/pg_ctl" -D "$dir/data" -w -l "$dir/log" -o "-p $port -k $dir -c listen_addresses=127.0.0.1" start >/dev/null
   trap '"${as[@]}" "$bin/pg_ctl" -D "$dir/data" -m immediate stop >/dev/null; rm -rf "$dir"' EXIT
   export WFE_TEST_DATABASE_URL="postgresql://wfe@127.0.0.1:$port/postgres"
+fi
+if [ "$part" = leve ]; then
+  export WFE_PG_BIN="${WFE_PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
+  cd backend
+  [ -d node_modules ] || npm ci
+  npm run -s typecheck
+  # Contrato da API, arquitetura e as contas puras (regulamentos, sorteios, dados). Nenhum precisa do motor compilado.
+  node --test --test-concurrency=4 --test-timeout=420000 test/{api,architecture,clubs,draw,euro,europe-single,growth,leagues,preparation,prize-money,real,tournament,uefa,world-leagues}.test.ts
+  cd ../web
+  [ -d node_modules ] || npm ci
+  npm run -s typecheck
+  npm test -s
+  exit 0
 fi
 if [ "$part" != interface ]; then
 cd backend
