@@ -1,6 +1,6 @@
 {
   "country": "BOL",
-  "readOn": "2026-12-30",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393742482",
     "https://es.wikipedia.org/wiki/Copa_Simón_Bolívar_2026_(Bolivia)"
@@ -91,7 +91,7 @@
     {"id": "bol-universitario-de-tarija", "name": "Universitario de Tarija", "short": "UDT", "region": null, "city": "Tarija", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "bol-union-tarija", "name": "Unión Tarija", "short": "UNI", "region": null, "city": "Tarija", "founded": 1980, "stadium": "Estadio IV Centenario", "capacity": 15000, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q2471954"},
     {"id": "bol-chapaquito-nacional-senac", "name": "Chapaquito Nacional Senac", "short": "CHP", "region": null, "city": "Tarija", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
-    {"id": "bol-deportivo-san-martin", "name": "Deportivo San Martín", "short": "DSM", "region": null, "city": "Yacuiba", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
+    {"id": "bol-deportivo-san-martin", "name": "Deportivo San Martín", "short": "DSM", "region": null, "city": "Yacuiba", "founded": null, "stadium": null, "capacity": null, "colours": ["#FFD100", "#111111"], "tier": 2, "ranking": null, "reputation": 34, "wikidata": "Q25444150"},
     {"id": "bol-bilbao-rioja", "name": "Bilbao Rioja", "short": "BIL", "region": null, "city": "Villa Montes", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null},
     {"id": "bol-asociacion-libertad", "name": "Asociación Libertad", "short": "ASO", "region": null, "city": "Cobija", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 34, "wikidata": null}
   ]
