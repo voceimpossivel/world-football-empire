@@ -2527,6 +2527,9 @@ export const ptBR = {
   'market.talking': 'Ver a minha proposta',
   'preview.closed': 'Quem sairia, subiria ou renovaria se ninguém decidisse nada.',
   'preview.open': 'Ver atleta por atleta',
+  'academy.decide': 'Para decidir na base',
+  'transfers.pendingSell': 'O {club} oferece {value} por {player}. Vence em {day}.',
+  'transfers.pendingBuy': '{club} respondeu sobre {player}: {value}. Vence em {day}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
