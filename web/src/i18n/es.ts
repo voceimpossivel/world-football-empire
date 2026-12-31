@@ -2497,7 +2497,7 @@ export const es: Messages = {
   'worlds.copyByHand': "No se pudo copiar. Selecciona el enlace y cópialo.",
   'worlds.newCode': "Cambiar código",
   'worlds.closeInvite': "Cerrar invitación",
-  'worlds.validUntil': "Vale hasta {when}.",
+  'worlds.validUntil': 'Vence {when}, en tiempo real.',
   'worlds.full': "El mundo está lleno. Sube el límite en la configuración para invitar a más gente.",
   'worlds.settings': "Configuración del mundo",
   'worlds.saved': "Configuración guardada.",
@@ -2698,4 +2698,5 @@ export const es: Messages = {
   'daily.pickCaptain': 'Elegir capitán',
   'daily.captainOption': '{player}, liderazgo {n}',
   'daily.captainChoose': 'Elige un jugador',
+  'fixtures.nextMark': 'próximo',
 };
