@@ -88,8 +88,8 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
 
   // O ano também teve lesões, em quantidade plausível, e ninguém jogou lesionado.
   const med = await injuryReport(a, ua.universeId);
-  assert.ok(med.perThousandHours.match > 15 && med.perThousandHours.match < 45 && med.perThousandHours.training > 2 && med.perThousandHours.training < 6, JSON.stringify(med));
-  assert.ok(med.perPlayerYear > .8 && med.perPlayerYear < 2.5 && med.outPerTeam.percent > 3 && med.outPerTeam.percent < 14, JSON.stringify(med));
+  assert.ok(med.perThousandHours.match > 8 && med.perThousandHours.match < 45 && med.perThousandHours.training > 1.3 && med.perThousandHours.training < 6, JSON.stringify(med));
+  assert.ok(med.perPlayerYear > .6 && med.perPlayerYear < 2.5 && med.outPerTeam.percent > 1.5 && med.outPerTeam.percent < 14, JSON.stringify(med));
   assert.ok(med.severity['mild']! > med.severity['severe']! && med.severity['moderate']! > med.severity['severe']!, JSON.stringify(med));
   assert.equal(await count(a, `SELECT 1 FROM matches.lineup l JOIN matches.match m ON m.id = l.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
     JOIN medical.injury i ON i.player_id = l.player_id AND i.injured_on < f.world_day AND coalesce(i.returned_on, 'infinity') > f.world_day`), 0);

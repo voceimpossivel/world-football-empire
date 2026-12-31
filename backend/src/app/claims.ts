@@ -9,6 +9,7 @@ import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
 import { endCrew, endTerms } from '../modules/staff/contract.ts';
 import { lockDay } from '../modules/world/contract.ts';
+import { closeAcademy } from './world/academy-founding.ts';
 
 /** Primeiro dia do mês seguinte. */
 export const monthAfter = (day: string): string => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 1)).toISOString().slice(0, 10);
@@ -58,6 +59,7 @@ async function release(tx: Tx, userId: string, clubId: string, reason: 'released
   await endCrew(tx, clubId, day); // nem comissão contratada
   const base = await investmentOf(tx, clubId, day);
   if (base.level !== USUAL_LEVEL || base.next) await setInvestment(tx, { universeId, clubId, startsOn: monthAfter(day), level: USUAL_LEVEL }); // nem investimento que ninguém decidiu
+  await closeAcademy(tx, { id: universeId, day }, clubId); // a base enxuta só existe enquanto uma pessoa a quer
   if (reason === 'released') await recordDeparture(tx, userId, universeId, clubId);
   await setControl(tx, clubId, 'ai');
   await moveOn(tx, universeId);

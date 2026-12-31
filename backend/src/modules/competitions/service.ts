@@ -171,6 +171,8 @@ export interface NextSeason {
    * Substitui acesso e queda. Divisão ausente, ou com outro número de equipes, segue a própria classificação.
    */
   follow?: ReadonlyMap<number, readonly string[]>;
+  /** Equipes que a copa da categoria deve ter. Quem falta entra no fim das cabeças de chave e quem não está sai; sem mudança, nada muda. */
+  cup?: readonly string[];
 }
 
 /**
@@ -214,8 +216,12 @@ export async function createNextSeason(tx: Tx, n: NextSeason): Promise<{ edition
       // sort é estável: sem divisão nacional, vale a ordem da edição anterior, no fim da fila.
       const rankOf = (id: string): number => strength.get(id) ?? strength.size;
       teamIds = (await entries(tx, e.id)).map((x) => x.teamId).sort((a, b) => rankOf(a) - rankOf(b));
+      if (n.cup) {
+        const wanted = new Set(n.cup), had = new Set(teamIds);
+        teamIds = [...teamIds.filter((t) => wanted.has(t)), ...n.cup.filter((t) => !had.has(t))];
+      }
     }
-    if (teamIds.length !== e.entrants) throw new Error(`edition ${e.id}: ${teamIds.length} teams for ${e.entrants} places`);
+    if (teamIds.length !== e.entrants && !(e.format === 'cup' && n.cup)) throw new Error(`edition ${e.id}: ${teamIds.length} teams for ${e.entrants} places`);
     out.push(await createEdition(tx, {
       competitionId: e.competition_id, season: n.nextSeason, ruleSetId: e.rule_set_id, ...(e.table_rule_id === null ? {} : { tableRuleId: e.table_rule_id }),
       drawSeed: hash64(n.drawSeed, i) >> 1n, teamIds, // 63 bits: cabe no bigint do banco

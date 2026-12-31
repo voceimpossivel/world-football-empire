@@ -182,13 +182,13 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
   await tx.query(
     `WITH plan AS (${PLANS('$1', `date_trunc('week', $2::date)::date`)}), own AS (${OWN_PLANS('$1', '$2::date')}),
      played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on = $2::date GROUP BY 1),
-     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * (rest.pct + coalesce(crew.points, 0) + CASE WHEN c.player_id = ANY($9::bigint[]) OR coalesce(m.minutes, 0) > 0 THEN 0 ELSE mine.rest END) + 99) / 100
+     n AS (SELECT c.player_id, least($3::int, c.fatigue - (c.fatigue * (rest.pct + coalesce(($16::jsonb ->> t.team_id::text)::int, 0) + CASE WHEN c.player_id = ANY($9::bigint[]) OR coalesce(m.minutes, 0) > 0 THEN 0 ELSE mine.rest END) + 99) / 100
          + CASE WHEN c.player_id = ANY($9::bigint[]) THEN $8::int WHEN coalesce(m.minutes, 0) > 0 THEN m.minutes * $5::int / 90
                 WHEN t.team_id IS NULL THEN 0 ELSE least(100, coalesce(p.intensity, $7::int) * mine.training / 100) * $6::int / 100 END) fatigue
        FROM academy.condition c JOIN academy.growth_profile g USING (player_id) JOIN players.player pl ON pl.id = c.player_id
        LEFT JOIN LATERAL (${TEAM_ON('c.player_id', '$2::date')}) t ON true
        LEFT JOIN plan p ON p.team_id = t.team_id LEFT JOIN played m ON m.player_id = c.player_id LEFT JOIN own o ON o.team_id = t.team_id AND o.player_id = c.player_id
-       LEFT JOIN unnest($16::bigint[], $17::int[]) crew (team_id, points) ON crew.team_id = t.team_id
+       -- Os pontos da comissão vêm num objeto por equipe: como junção, o banco relia a lista inteira para cada atleta.
        CROSS JOIN LATERAL (${MINE('o.load', 'c.fatigue')}) mine
        -- A mesma conta de recoveryOf; a divisão inteira do banco também corta para zero.
        CROSS JOIN LATERAL (SELECT least($15::int, greatest($14::int, $4::int + (coalesce((SELECT a.stamina FROM players.attribute_history a
@@ -197,7 +197,7 @@ export async function processDay(tx: Tx, universeId: string, day: string, injure
        WHERE c.universe_id = $1 AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date))
      UPDATE academy.condition c SET fatigue = n.fatigue FROM n WHERE n.player_id = c.player_id AND n.fatigue <> c.fatigue`,
     [universeId, day, FATIGUE.max, RECOVERY.base, FATIGUE.match, FATIGUE.training, DEFAULT_PLAN.intensity, FATIGUE.injured, injured,
-      RECOVERY.stamina, RECOVERY.perPoint, RECOVERY.prime, RECOVERY.perYear, RECOVERY.min, RECOVERY.max, [...recoveryByTeam.keys()], [...recoveryByTeam.values()]]);
+      RECOVERY.stamina, RECOVERY.perPoint, RECOVERY.prime, RECOVERY.perYear, RECOVERY.min, RECOVERY.max, JSON.stringify(Object.fromEntries(recoveryByTeam))]);
   await tx.query('UPDATE academy.clock SET last_day = $2 WHERE universe_id = $1', [universeId, day]);
   return { replayed: false };
 }
@@ -311,6 +311,18 @@ export async function updateEstimates(tx: Tx, universeId: string, day: string, s
       [day, known.map((r) => r.player_id), known.map((r) => r.club_id), est.map((e) => e.low), est.map((e) => e.high), est.map((e) => e.confidence)]);
     written += rowCount ?? 0;
   }
+}
+
+/**
+ * O valor de cada atributo com a fração já ganha (ou perdida) rumo ao próximo ponto, na ordem de ATTRIBUTES. A semana processada no domingo
+ * já grava o atributo com a data da segunda: por isso vale o registro de até o dia seguinte.
+ */
+export async function exactOn(tx: Tx, playerIds: readonly string[], day: string): Promise<Map<string, number[]>> {
+  const { rows } = await tx.query<{ player: string; exact: number[] }>(
+    `SELECT r.player_id player, ARRAY[${ATTRIBUTES.map((a) => `h.${a} + r.${a} / 1000000.0`).join(', ')}]::float8[] exact FROM academy.progress r
+     JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = r.player_id AND h.effective_on <= $2::date + 1 ORDER BY h.effective_on DESC LIMIT 1) h ON true
+     WHERE r.player_id = ANY($1::bigint[])`, [playerIds, day]);
+  return new Map(rows.map((r) => [r.player, r.exact]));
 }
 
 /** Condição de 0 (exausto) a 1 (descansado), para a escalação. Quem não tem perfil fica fora do resultado. */

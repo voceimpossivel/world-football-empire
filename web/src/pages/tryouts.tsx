@@ -23,7 +23,7 @@ function Hold({ clubId, d, reload }: { clubId: string; d: Data; reload: () => Pr
   const { t } = i18n;
   const [focus, setFocus] = useState<Focus>('any'), [asking, ask] = useState(false), { busy, error, run, clear } = useAction();
   // O usual é a regional; o preço de cada alcance vem do servidor.
-  const [picked, pick] = useState<Reaching>('regional'), at = d.reaches.find((x) => x.reach === picked)!;
+  const [chosen, pick] = useState<Reaching>('regional'), at = d.reaches.find((x) => x.reach === chosen) ?? d.reaches[0]!, picked = at.reach;
   const ready = d.nextOn <= d.currentDay, close = () => { ask(false); clear(); };
   const confirm = async () => {
     if (await run(async (call) => { try { await call('holdTryout', { params: { clubId }, body: { focus, reach: picked, costCents: at.costCents } }); } finally { await reload(); } })) { say(t('tryout.held')); close(); }

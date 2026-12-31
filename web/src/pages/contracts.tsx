@@ -78,12 +78,59 @@ function Will({ c }: { c: Contract }) {
     <div className="will" data-will={open ? c.will! : 'courted'}>
       {open && (
         <details>
-          <summary>{t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })}</summary>
-          <span className="hint">{c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>
+          <summary>{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}</summary>
+          <span className="hint">{t(c.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', c.willReason!) })} {c.keepWageCentsMonth ? t('why.cover', { value: i18n.money(c.keepWageCentsMonth) }) : t(`why.keep.${c.willReason as 'ambition' | 'unhappy'}`)}</span>
         </details>
       )}
       {c.suitors.map((s) => <span key={s.clubId}> {t('contracts.will.suitor', { club: s.name, day: i18n.day(s.decidesOn) })}</span>)}
     </div>
+  );
+}
+
+/** A recusa de um elenco inteiro tem poucos motivos: cada um dito uma vez, com quem e o que fazer. */
+function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract[]; today: string; renew: ((c: Contract) => void) | null }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const groups = new Map<string, Contract[]>();
+  // Quem sai antes vem primeiro, e a recusa antes da dúvida.
+  for (const c of [...list].sort((a, b) => Number(b.will === 'refuses') - Number(a.will === 'refuses') || a.endsOn.localeCompare(b.endsOn))) {
+    const key = c.willReason!;
+    groups.set(key, [...groups.get(key) ?? [], c]);
+  }
+  const name = (c: Contract) => <Link key={c.contractId} to={href.player(c.player.id)}>{c.player.name}</Link>;
+  return (
+    <Panel title={t('contracts.risk.title', { n: list.length })}>
+      <div className="risk">
+        {(() => {
+          const leaving = list.filter((c) => c.endsThisSeason).sort((a, b) => a.endsOn.localeCompare(b.endsOn));
+          return !leaving.length ? <p><strong>{t('contracts.risk.noneNow')}</strong></p> : (
+            <section className="urgent">
+              <h3>{t('contracts.risk.now', { n: leaving.length })}</h3>
+              <ul>{leaving.map((c) => (
+                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}</span></span>
+                  {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
+              ))}</ul>
+            </section>
+          );
+        })()}
+        {[...groups].map(([key, players]) => {
+        const first = players[0]!, why = first.willReason!, later = players.filter((c) => !c.endsThisSeason);
+        return (
+          <section key={key}>
+            <h3>{t(first.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', why) })}</h3>
+            {first.will === 'refuses' && players.some((c) => c.will === 'hesitant') && <p>{t('contracts.risk.plusHesitant', { refuse: players.filter((c) => c.will === 'refuses').length, n: players.filter((c) => c.will === 'hesitant').length })}</p>}
+            {why !== 'outside_offer' && <p className="hint">{t(`why.keep.${why as 'ambition' | 'unhappy'}`)}</p>}
+            {why === 'outside_offer' ? <ul>{later.map((c) => (
+              <li key={c.contractId}>{name(c)} {c.keepWageCentsMonth && <span className="hint">{t('why.cover', { value: i18n.money(c.keepWageCentsMonth) })}</span>}
+                {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
+            ))}</ul> : <>
+              {later.length > 0 && <details><summary>{t('contracts.risk.later', { n: later.length })}</summary><p className="names">{later.map(name)}</p></details>}
+            </>}
+            {why === 'unhappy' && <div className="actions"><Link className="btn" to={href.club(clubId, 'daily')}>{t('contracts.risk.talk')}</Link></div>}
+          </section>
+        );
+      })}</div>
+    </Panel>
   );
 }
 
@@ -152,9 +199,11 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
       // Releu a lista com o diálogo aberto: ele passa a mostrar o contrato de agora.
       const now = doing && d.contracts.find((c) => c.player.id === doing.c.player.id), close = () => set(null), acts = d.canManage || canMove;
       const act = (what: Doing['what'], c: Contract) => <Button key={what} kind="quiet" aria-label={t(`contracts.${what}One`, { player: c.player.name })} onClick={() => set({ what, c })}>{t(`contracts.${what}`)}</Button>;
+      const atRisk = d.contracts.filter((c) => !c.loanedFrom && (c.will === 'refuses' || c.will === 'hesitant') && (!category || c.category === category));
       return (
         <div className="stack">
           <LoanRequests clubId={clubId} onChange={() => { relend((n) => n + 1); return query.reload(); }} />
+          {atRisk.length > 0 && <AtRisk clubId={clubId} list={atRisk} today={d.currentDay} renew={d.canManage ? (c) => set({ what: 'renew', c }) : null} />}
           <Panel title={t('contracts.wages')}>
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
             <p className="hint">{t('contracts.limitHint')}{d.debtAgreement && ` ${t('contracts.debt')}`}</p>
