@@ -13,7 +13,7 @@ export type Answer = Pick<Full, 'outcome' | 'reason' | 'asks' | 'offersLeft' | '
 export interface Terms { wageCentsMonth: string; seasons: number }
 
 /** Proposta direta ao atleta, sem outro clube no meio. Ele responde na hora, e uma recusa diz o que assinaria hoje. */
-export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, send, extra, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
+export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, submitLabel, send, extra, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; submitLabel?: string; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [wage, setWage] = useState(whole(first));
@@ -43,7 +43,7 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHin
         {extra}
         {left !== null && <p className="hint">{t('deal.left', { n: left })}</p>}
         <Failure error={error} />
-        <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!wageCentsMonth || left === 0}>{t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
+        <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!wageCentsMonth || left === 0}>{submitLabel ?? t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>
       </form>
     </Dialog>
   );

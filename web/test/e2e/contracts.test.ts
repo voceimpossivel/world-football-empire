@@ -152,7 +152,7 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
       const who = (await buttons.nth(i).getAttribute('aria-label'))!.replace('Contratar ', '');
       await buttons.nth(i).click();
       await dialog.getByLabel('Salário por mês').fill('1');
-      await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+      await dialog.getByRole('button', { name: 'Contratar', exact: true }).click();
       await dialog.locator('.notice').first().waitFor();
       if (await asks.count()) { name = who; break; }
       told.push(`${position}: ${await dialog.locator('.notice').first().innerText()}`);
@@ -162,7 +162,7 @@ test('atletas sem clube: a lista sai da virada do ano, e quem assina passa a ser
   }
   assert.ok(name, `há alguém livre disposto a assinar depois da virada: ${told.join('; ')}`);
   await asks.click();
-  await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+  await dialog.getByRole('button', { name: 'Contratar', exact: true }).click();
   await toast(page).getByText(new RegExp(`^${name} assinou até .*, por [1-9][\\d.,]* por mês`)).waitFor();
   assert.equal(await s.one(`SELECT count(*)::text v FROM contracts.contract c JOIN players.player p ON p.id = c.player_id WHERE p.full_name = $1 AND c.club_id = $2 AND c.period @> '2028-01-09'::date`, [name, club]), '1');
   assert.deepEqual(s.problems, []);
