@@ -4,7 +4,7 @@ import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
-import { Missed, useWaitingWorlds, useWorlds, WorldControls, type World } from './worlds.tsx';
+import { Missed, useWaitingWorlds, useNarrow, useWorlds, WorldControls, type World } from './worlds.tsx';
 
 /**
  * O tempo do mundo e quem está nele. No início, um bloco para cada mundo em que a pessoa tem clube, os que ela manda primeiro;
@@ -21,10 +21,10 @@ export function TimeBar({ open, home, overview }: { open: MyClub; home: boolean;
 }
 
 function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
-  const query = useWorlds(), w = query.data?.worlds.find((x) => x.universeId === club.universeId);
+  const query = useWorlds(), w = query.data?.worlds.find((x) => x.universeId === club.universeId), narrow = useNarrow();
   return (
     <div className="time-block">
-      {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} /> : <Clock club={club} world={w} />}
+      {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} compact={narrow && !full} /> : <Clock club={club} world={w} />}
       {w && w.dayMinutes !== null && <Missed w={w} clubId={club.id} />}
       {full && <LastResult club={club} />}
       {full && w?.mode === 'shared' && <Who w={w} />}

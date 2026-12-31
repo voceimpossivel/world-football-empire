@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
 import { BeforeSkip } from '../pages/preseason.tsx';
@@ -129,12 +129,22 @@ export function Departures({ w }: { w: World }) {
   </p>)}</>;
 }
 
+const NARROW = '(max-width: 640px)';
+/** Tela de celular: nas abas do clube, o que é do mundo e da partida cabe em uma linha. */
+export const useNarrow = (): boolean => useSyncExternalStore((changed) => {
+  const m = matchMedia(NARROW);
+  m.addEventListener('change', changed);
+  return () => m.removeEventListener('change', changed);
+}, () => matchMedia(NARROW).matches);
+
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
-export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
+export function WorldControls({ w, reload, compact = false }: { w: World; reload: () => Promise<void>; compact?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const { busy, error, run } = useAction();
   const [skipping, setSkipping] = useState(false);
+  // Aberta pelo toque na linha; ao trocar de aba, volta a ser uma linha.
+  const path = usePath(), [openAt, setOpenAt] = useState<string | null>(null), short = compact && openAt !== path;
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
   const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
   const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
@@ -148,6 +158,25 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
     : w.matchToday ? t('worlds.matchToday') : w.nextMatchOn ? t('worlds.nextMatch', { day: i18n.day(w.nextMatchOn) }) : t('worlds.noMatch');
   // A data do mundo é de 2027 e o prazo é no relógio de verdade: dito como quanto falta, um não se confunde com o outro.
   const until = !going && w.movesAt ? t('worlds.movesAt', { when: i18n.left(w.movesAt) }) : null;
+  const skip = skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />;
+  if (short) {
+    const status = going ? t('worlds.short.going') : !mine ? '' : me.absent ? t('worlds.isAway') : me.readyUntil ? t('worlds.short.waiting') : early.length ? t('worlds.short.yourTurn')
+      : w.matchToday ? t('worlds.short.matchToday') : w.nextMatchOn ? t('worlds.short.next', { day: i18n.day(w.nextMatchOn) }) : '';
+    // O mesmo botão principal da faixa aberta.
+    const main = !mine || (going && w.matchToday) ? null
+      : me.absent && !going ? <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>
+      : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
+      : w.matchToday ? <Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button>
+      : <Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.short.toMatch' : 'worlds.ahead')}</Button>;
+    return (
+      <section className={`world-bar compact${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
+        <button type="button" className="world-line" aria-expanded="false" onClick={() => setOpenAt(path)}><strong>{i18n.day(w.currentDay)}</strong><span>{status || w.name} ▾</span></button>
+        {main}
+        {skip}
+        <Failure error={error} />
+      </section>
+    );
+  }
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><span className="world-kind">{t(w.mode === 'solo' ? 'time.solo' : 'time.friends')}</span><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
@@ -161,7 +190,8 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
           : <><Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
-      {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
+      {skip}
+      {compact && <button type="button" className="world-fold" aria-expanded="true" onClick={() => setOpenAt(null)}>{t('worlds.short.fold')} ▴</button>}
       <Departures w={w} />
       {/* Todos ficam sabendo de quem o mundo não espera. */}
       {w.members.some((m) => m.absent && !m.you) && <p className="hint">{t('worlds.awayNow', { names: w.members.filter((m) => m.absent && !m.you).map((m) => m.handle).join(', ') })}</p>}
