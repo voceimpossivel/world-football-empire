@@ -72,6 +72,12 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   const desk = page.locator('.panel', { has: page.getByRole('heading', { name: 'Gestão', exact: true }) });
   await desk.getByText('Rodízio').waitFor();
   for (const x of ['Renovar', 'Emprestar', 'Dispensar']) await desk.getByRole('button', { name: x, exact: true }).waitFor();
+  // No alto, sem rolar: como está, quanto custa e o que fazer; e a venda se pede daqui mesmo.
+  await page.locator('.quick').getByText('Salário por mês').waitFor();
+  await page.locator('.quick').getByRole('button', { name: 'Vender, renovar ou emprestar' }).waitFor();
+  await desk.getByRole('button', { name: 'Pôr à venda', exact: true }).click();
+  await desk.getByRole('button', { name: 'Tirar da venda', exact: true }).click();
+  await desk.getByRole('button', { name: 'Pôr à venda', exact: true }).waitFor();
   looks.push(...await audit(page, 'gestão 390'));
   await desk.getByRole('button', { name: 'Conversa, treino e papel' }).click();
   await dialog.getByLabel('Carga').selectOption({ label: 'Leve' });

@@ -128,3 +128,11 @@
 .trained li[data-way='up'] strong { color: var(--pitch); }
 .trained li[data-way='down'] strong { color: var(--danger); }
 .verdict p { margin: 0 0 .35rem; font-size: 1rem; line-height: 1.35; font-weight: 600; }
+.quick { display: grid; gap: .5rem; margin-top: .5rem; padding: .75rem; border-radius: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.quick .actions { flex-wrap: nowrap; } .quick .actions .btn { padding-inline: .75rem; } .quick .actions a.btn { flex: none; white-space: nowrap; }
+.quick dl { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem .75rem; margin: 0; }
+.quick dt { font-size: .75rem; color: var(--muted); } .quick dd { margin: 0; font-weight: 750; }
+.quick p { margin: 0; font-size: .875rem; }
+.quick-advice { font-weight: 750; } .quick-advice[data-urgent] { color: var(--danger); }
+.hero .quick a { color: inherit; }
+@media (max-width: 40rem) { .hero:has(.quick) > .stand { height: 10rem; } .hero:has(.quick) > .stand figcaption { max-width: none; font-size: .6875rem; line-height: 1.2; } }

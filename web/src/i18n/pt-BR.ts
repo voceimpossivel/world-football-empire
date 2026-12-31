@@ -3033,6 +3033,16 @@ export const ptBR = {
   'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
   'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
   'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
+  'quick.wage': 'Salário por mês',
+  'quick.injured': 'Lesionado: fica fora até voltar.',
+  'quick.refuses': 'Não quer renovar: venda ou convença antes do fim do contrato.',
+  'quick.ending': 'Contrato acaba este ano: renove ou venda.',
+  'quick.tired': 'Cansado: descanse-o ou poupe no próximo jogo.',
+  'quick.unhappy': 'Moral baixa: converse com ele na Gestão.',
+  'quick.fine': 'Nada urgente com ele.',
+  'quick.decide': 'Vender, renovar ou emprestar',
+  'quick.manage': 'Decidir sobre ele',
+  'quick.lineup': 'Escalação',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
