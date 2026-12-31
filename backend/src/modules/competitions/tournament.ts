@@ -295,7 +295,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
     if (s.kind === 'knockout' && ((s.pairing === 'numbered') !== (s.seats !== undefined) || s.seats && [...s.seats.flat()].sort((a, b) => a - b).join() !== Array.from({ length: n }, (_, i) => i + 1).join())) fail(`chave inválida em ${s.key}`);
     if (s.kind === 'knockout' && typeof s.host === 'object' && 'record' in s.host && (!s.host.record.length || s.host.record.some((k) => !size.has(k) || reg.stages.find((x) => x.key === k)?.kind !== 'knockout'))) fail(`mando inválido em ${s.key}`);
     if (s.kind === 'knockout' && s.once && n !== 2) fail(`${s.key} não decide só duas vagas`);
-    if (s.kind === 'groups' && s.meet && (s.legs !== 1 || (s.near && s.meet !== 'outside') || !tableOf(s, n))) fail(`não há tabela para ${s.key}`);
+    if (s.kind === 'groups' && s.meet && ((s.legs !== 1 && !(s.legs === 2 && s.meet === 'outside')) || (s.near && s.meet !== 'outside') || !tableOf(s, n))) fail(`não há tabela para ${s.key}`);
     if (s.kind === 'groups' && s.carry && (!s.carry.stages.length || s.meet || s.carry.stages.some((k) => reg.stages.find((x) => x.key === k)?.kind !== 'groups' || !size.has(k)))) fail(`${s.key} não pode trazer pontos`);
     if (s.kind === 'groups' && s.fixtures && (s.meet || s.like || s.rounds || s.near || (!s.fixtures.length && !s.played?.length)
       || s.fixtures.some((r) => !r.length || new Set(r.flat()).size !== r.length * 2 || r.flat().some((t) => !Number.isInteger(t) || t < 1 || t > n) || r.some(([h, a]) => blockOf(h, n / s.groups) !== blockOf(a, n / s.groups))))) fail(`tabela inválida em ${s.key}`);
@@ -320,7 +320,7 @@ export function stageSizes(reg: Regulation): Map<string, number> {
 /** Datas de que a fase precisa: as rodadas do grupo, ou a ida e a volta. */
 export const datesOf = (s: Stage, teams: number, opening: Opening | null = null): number => (s.kind === 'knockout' ? s.legs : roundsOf(s, teams, opening));
 /** opening: só na primeira fase de um campeonato pego no meio, que tem as rodadas que faltam. */
-export const roundsOf = (s: Stage, teams: number, opening: Opening | null = null): number => (s.kind === 'knockout' ? 1 : opening ? opening.rounds.length : s.fixtures ? s.fixtures.length : s.meet ? tableOf(s, teams)!.length : s.rounds ? s.rounds[1] - s.rounds[0] + 1 : roundRobin(teams / s.groups) * s.legs);
+export const roundsOf = (s: Stage, teams: number, opening: Opening | null = null): number => (s.kind === 'knockout' ? 1 : opening ? opening.rounds.length : s.fixtures ? s.fixtures.length : s.meet ? tableOf(s, teams)!.length * (s.meet === 'outside' ? s.legs : 1) : s.rounds ? s.rounds[1] - s.rounds[0] + 1 : roundRobin(teams / s.groups) * s.legs);
 /** Primeira rodada de cada fase do caminho do título, na conta do torneio inteiro. Fases paralelas ficam de fora. */
 export function titlePath(reg: Regulation): number[] {
   const sizes = stageSizes(reg), out: number[] = [];
@@ -388,6 +388,8 @@ function drawTable(s: GroupStage, groups: readonly (readonly string[])[], seed: 
     }
     for (const [k, games] of pair.entries()) out.push(games.map(([a, b]) => (home[k]!.has(a) ? { home: teams[a]!, away: teams[b]! } : { home: teams[b]!, away: teams[a]! })));
   }
+  // Turno e returno entre grupos: a volta repete a ida com o mando trocado.
+  if (s.legs === 2 && s.meet === 'outside') return [...out, ...out.map((r) => r.map(({ home, away }) => ({ home: away, away: home })))];
   return out;
 }
 

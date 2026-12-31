@@ -3,13 +3,14 @@ import type { Routes } from '../api/v1.gen.ts';
 import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { POSITIONS } from '../app/game.ts';
+import { POSITIONS, addDays, formOf } from '../app/game.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Button, Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
+import { Score } from './fixtures.tsx';
 import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
 import { Release, Renew } from './contracts.tsx';
@@ -180,6 +181,22 @@ function WithDeals({ clubId, children }: { clubId: string; children: (d: Deals |
   return children(query.data?.canManage ? { data: query.data, reload: query.reload } : undefined);
 }
 
+const YOUTH_SPAN = 30, YOUTH_SHOWN = 3;
+/** Os garotos jogam por conta própria: aqui aparece o que fizeram desde a última olhada. */
+function YouthResults({ clubId, today }: { clubId: string; today: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const d = useQuery('getClubFixtures', { params: { clubId }, query: { from: addDays(today, -YOUTH_SPAN), to: today, limit: '100' } }, WORLD_REFRESH).data;
+  const last = d?.fixtures.filter((f) => (YOUTH as readonly string[]).includes(f.category) && formOf(f)).slice(-YOUTH_SHOWN).reverse() ?? [];
+  return last.length ? (
+    <Panel title={t('academy.results')}>
+      <ul className="scores">{last.map((f) => { const is = formOf(f)!; return (
+        <li key={f.id}><span className="hint">{i18n.code('category', f.category)}, {i18n.day(f.day)}</span><Link to={href.club(f.opponent.clubId)}>{f.opponent.name} ({t(`fixtures.${f.venue}`)})</Link><strong><Score match={f.match} /></strong><span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span></li>
+      ); })}</ul>
+    </Panel>
+  ) : null;
+}
+
 const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
@@ -193,6 +210,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => x !== 'loans' || mine?.permissions.includes('contracts.view')).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
+          <YouthResults clubId={club.id} today={club.currentDay} />
           {(() => {
             const list = (deals?: Deals) => <List key={shown} deals={deals} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />;
             return mine?.permissions.includes('contracts.view') ? <WithDeals clubId={club.id}>{list}</WithDeals> : list();
