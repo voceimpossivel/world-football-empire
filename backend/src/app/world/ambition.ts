@@ -68,7 +68,7 @@ export const LAST_YEAR = {
   /** Parte dos minutos abaixo da qual se sente encostado quem devia ser titular (bench) e qualquer um (idle); salário abaixo desta parte do usual; lugares abaixo do esperado na liga. */
   bench: .45, idle: .1, under: .88, behind: 4, sour: -.12, sourer: -.45,
   /** Pontos de queixa que viram pedido ou recusa: de julho em diante, e antes. */
-  demands: 3, leaves: 4, early: 6,
+  demands: 3, leaves: 4, early: 7,
   /** Quanto pede a mais, sobre o usual, quem cobra para ficar. */
   raise: 1.3,
 } as const;
