@@ -37,6 +37,16 @@ export function onPitch(events: State['events'], side: 'home' | 'away', roster: 
   return { playing: [...playing], waiting: [...waiting] };
 }
 
+/** Por quanto jogo um aviso ainda faz sentido para quem acabou de chegar. */
+const FRESH = 10 * 60 * TICKS_PER_SECOND;
+export const ASKS = ['injury', 'withdrawn', 'red_card'] as const;
+export const callKey = (e: State['events'][number]): string => `${e.type}.${e.side}.${e.tick}`;
+/** O que pede o treinador agora: primeiro um atleta machucado ou expulso do time dele, depois o intervalo. */
+export function coachCall(events: State['events'], tick: number, mine: readonly ('home' | 'away')[], done: ReadonlySet<string>): State['events'][number] | null {
+  const fresh = events.filter((e) => tick - e.tick <= FRESH && !done.has(callKey(e)));
+  return fresh.findLast((e) => e.side !== null && mine.includes(e.side) && (ASKS as readonly string[]).includes(e.type)) ?? fresh.findLast((e) => OPENS.includes(e.type)) ?? null;
+}
+
 /** Fôlego, de 0 a 100, abaixo do qual o treinador é avisado. No motor, um jogador de linha chega a isso perto dos 85 minutos. */
 export const SPENT = 45;
 /** Quem o treinador comanda e está em campo, do mais cansado ao mais inteiro. `events` diz quem já saiu. */
