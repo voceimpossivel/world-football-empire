@@ -5,11 +5,13 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
+import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
+import { happenings } from './happenings.ts';
 import { snapshot } from './reads.ts';
 import { EXTRA_OPTIONS, DEFAULT_CLUBS } from './universe/leagues.ts';
 import { ownRequest, paceFor, WORLD_LIMITS, worldLimit } from './universe/requests.ts';
@@ -40,8 +42,18 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
       return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false) };
     }),
     invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
+    arrived: mine && !pace?.goingTo ? await arrived(tx, w.universeId, mine.club, u.currentDay) : null,
     ...(mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null }),
   };
+}
+/** O que surgiu para o clube desde que o mundo saiu pela última vez. Nulo: nada a contar. */
+async function arrived(tx: Tx, universeId: string, clubId: string, today: string) {
+  const w = await watchOf(tx, universeId);
+  if (!w?.wentFrom || w.wentFrom >= today) return null;
+  const seen = new Set(w.seen), fresh = (await happenings(tx, universeId, [clubId], w.wentFrom)).filter((h) => !seen.has(h.key));
+  if (!fresh.length) return null;
+  const names = new Map((await playersOn(tx, fresh.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
+  return { since: w.wentFrom, items: fresh.slice(-30).map((h) => ({ kind: h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null })) };
 }
 type WorldView = Awaited<ReturnType<typeof view>>;
 
@@ -94,6 +106,8 @@ export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'm
     const w = await open(tx, userId, universeId, 'member'), mine = (await rolesInUniverse(tx, userId, universeId)).find((r) => r.role === 'owner');
     if (!mine || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
     const today = (await universesNamed(tx, [w.universeId]))[0]!.currentDay;
+    // Um novo avanço começa a contar do zero.
+    if (to !== null && !(await paceOf(tx, [universeId])).get(universeId)!.goingTo) await setWatch(tx, universeId, null, []);
     await setReady(tx, universeId, userId, to === null ? null : to === 'day' ? addDays(today, 1) : (await matchDays(tx, mine.clubId, today)).nextMatchOn ?? addDays(today, AHEAD));
     await setResultsOnly(tx, universeId, userId, to === 'day' && !live ? today : null);
     await moveOn(tx, universeId);
