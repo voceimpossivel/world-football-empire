@@ -15,8 +15,9 @@ const count = async (db: Db, sql: string, args: unknown[] = []): Promise<number>
 
 test('um ano inteiro e a virada: com quedas em todas as fases, a história é a mesma', async (t) => {
   fakeEngine(t);
+  // Semente 13: com a chuva mudando o piso e as lesões, a 11 deixou de ter zebra na copa, e o teste precisa de ao menos uma.
   const [a, b] = [await freshDb(t), await freshDb(t)];
-  const [ua, ub] = [await foundUniverse(a, smallUniverse, 11), (await foundUniverse(b, { ...smallUniverse, countries: 1, confederations: 1 }, 12, { name: 'desloca os ids' }), await foundUniverse(b, smallUniverse, 11))];
+  const [ua, ub] = [await foundUniverse(a, smallUniverse, 13), (await foundUniverse(b, { ...smallUniverse, countries: 1, confederations: 1 }, 12, { name: 'desloca os ids' }), await foundUniverse(b, smallUniverse, 13))];
   const phases = ['created', 'played', 'consumed', 'closing'] as const;
   let falls = 0;
   await Promise.all([

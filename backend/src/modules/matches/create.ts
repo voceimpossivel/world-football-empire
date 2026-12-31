@@ -12,7 +12,7 @@ export interface LineupPlayer {
 export interface NewMatch {
   fixtureId: string; seed: string; halfSeconds: number; maxSubstitutions: number; pitchLength: number; pitchWidth: number;
   /** Piso do campo. Sem isto, grama seca. */
-  surface?: 'dry_grass' | 'synthetic';
+  surface?: 'dry_grass' | 'wet_grass' | 'synthetic';
   /** Torcida: 1 casa cheia do mandante, 0 campo neutro, -1 torcida toda do visitante. */
   crowd?: number;
   /** Árbitro de vídeo, conforme o regulamento da competição. Sem isto, não há. */

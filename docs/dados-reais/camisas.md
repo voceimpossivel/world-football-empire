@@ -2,6 +2,8 @@
 
 Fonte do tipo de desenho da camisa titular em `TRADITION` (`web/src/app/identity.ts`). Só o dado: listras, faixas, diagonal, metades ou lisa, com as cores do clube. Nenhuma imagem, marca ou detalhe de temporada foi usado. Páginas lidas em 30/12/2026, algumas em cópia guardada de 2025 ou 2026.
 
+Nome que se repete em outro país (Barcelona, Boca Juniors, Real Sociedad) só vale para o clube das cores conferidas aqui.
+
 Clube fora desta lista joga de camisa lisa quando tem cores conhecidas. Não quer dizer que a camisa real dele seja lisa: quer dizer que falta fonte.
 
 ## Listras verticais
@@ -31,6 +33,9 @@ Clube fora desta lista joga de camisa lisa quando tem cores conhecidas. Não que
 | Espanyol | en.wikipedia.org, RCD Espanyol | listras azuis e brancas (sem a direção) |
 | Porto | en.wikipedia.org, FC Porto | listras verticais azuis |
 | Peñarol | en.wikipedia.org, Peñarol | listras amarelas e pretas (sem a direção) |
+| AC Milan | en.wikipedia.org, AC Milan | camisa listrada em vermelho e preto (sem a direção) |
+| Inter Milan | en.wikipedia.org, Inter Milan | listras pretas e azuis desde 1908 (sem a direção) |
+| Barcelona | en.wikipedia.org, FC Barcelona | listras em azul e grená (sem a direção) |
 
 ## Faixas horizontais em toda a camisa
 
@@ -54,6 +59,7 @@ Clube fora desta lista joga de camisa lisa quando tem cores conhecidas. Não que
 | São Paulo | faixa no peito | pt.wikipedia.org, São Paulo Futebol Clube | branca com três faixas à altura do peito |
 | Criciúma | faixa no peito | pt.wikipedia.org, Criciúma Esporte Clube | amarela com faixa horizontal preta e metade inferior branca |
 | CRB | faixa no peito | pt.wikipedia.org, Clube de Regatas Brasil | branca com faixa horizontal vermelha, pelo estatuto |
+| Boca Juniors | faixa no peito | losandes.com.ar, camisa titular de 2026 | azul e ouro, com faixa central amarela |
 | Vasco da Gama | diagonal | pt.wikipedia.org, Club de Regatas Vasco da Gama | negra com faixa branca a partir do ombro esquerdo |
 | Ponte Preta | diagonal | pt.wikipedia.org, Associação Atlética Ponte Preta | branca com faixa transversal preta |
 | Athletico Paranaense | diagonal | footyheadlines.com, camisa de 2026 | preta com riscas vermelhas diagonais |

@@ -9,6 +9,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Base: degraus, conselho da comissão, subir de equipe, virada do ano | `pages/academy.tsx` | PR 69 |
 | Ficha de desenvolvimento: nível, faixa estimada, o que falta para subir | `pages/development.tsx` | PR 69, 108 |
 | Peneiras, investimento, empréstimos | `pages/tryouts.tsx`, `investment.tsx`, `loans.tsx` | PR 108 |
+| Alcance da peneira: local, regional ou nacional | `pages/tryouts.tsx` | depois do PR 229 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |
@@ -19,6 +20,7 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Mentor | `pages/daily.tsx` | PR 135 |
 | Títulos na carreira real, com a fonte de cada atleta | `pages/career.tsx` | depois do PR 149 |
 | Pegar atleta emprestado de outro clube, no Mercado | `pages/borrow.tsx` | depois do PR 191 |
+| Pedir atleta emprestado a outro treinador, com o andamento dos pedidos | `pages/borrow.tsx` | depois do PR 205 |
 | Pedidos de empréstimo de outros clubes: aviso, aceitar, recusar | `pages/loans.tsx`, `dashboard.tsx` | depois do PR 145 |
 
 ## Como é conferido

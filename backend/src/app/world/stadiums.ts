@@ -1,11 +1,12 @@
 import type { Tx } from '../../platform/db.ts';
 import { openAccounts, postMany, type Posting } from '../../modules/finance/contract.ts';
 import { isNeutral, type Regulation } from '../../modules/competitions/contract.ts';
-import { homesOf, offerShows, recordVenues, showsBetween, stadiumsOf, venueRequests, type Home, type NewShow, type Show, type Stadium, type Tenure, type Venue, type VenueReason } from '../../modules/infrastructure/contract.ts';
+import { homesOf, offerShows, recordVenues, showsBetween, worksOf, stadiumsOf, venueRequests, type Home, type NewShow, type Show, type Stadium, type Tenure, type Venue, type VenueReason } from '../../modules/infrastructure/contract.ts';
 import type { UniverseClock } from '../../modules/world/contract.ts';
 import { insert, reserve } from '../universe/save.ts';
 import { homeOf, REAL_STADIUMS, stadiumById } from '../universe/stadiums.ts';
 import { attendance, draw, fanBase, ticketPrice, type ClubEconomy } from './economy.ts';
+import { openingDrainage, weatherOf } from './weather.ts';
 import { attendanceAway, distance, expectedShows, nightFee, nightsPerYear, showKind, STADIUM, type Distance } from './stadium-rules.ts';
 
 export const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -25,7 +26,7 @@ export async function settleStadiums(tx: Tx, universeId: string): Promise<void> 
     const s = stadiumById(id);
     if (!stadiums.has(id)) stadiums.set(id, {
       key: id, country_id: countries.get(s.country), name: s.name, city: s.city, region: s.region, capacity: s.capacity, opened_year: s.opened, owner_kind: s.owner?.kind ?? null, owner_name: s.owner?.name ?? null,
-      city_people: s.people, plan: s.plan, surface: s.surface ?? 'grass', source: s.source, content_origin: 'public',
+      city_people: s.people, plan: s.plan, surface: s.surface ?? 'grass', drainage: openingDrainage(s.capacity), source: s.source, content_origin: 'public',
     });
     return id;
   };
@@ -35,7 +36,7 @@ export async function settleStadiums(tx: Tx, universeId: string): Promise<void> 
     if (c.stadium === null || c.capacity === null) continue;
     const key = `clube:${c.name}`;
     // De quem é um estádio real sem ficha ninguém sabe: fica sem dono, e o clube o administra.
-    stadiums.set(key, { key, country_id: c.countryId, name: c.stadium, city: c.city, region: c.region, capacity: c.capacity, surface: 'grass', owner_kind: c.real ? null : 'club', owner_name: c.real ? null : c.name, content_origin: c.real ? 'public' : 'procedural' });
+    stadiums.set(key, { key, country_id: c.countryId, name: c.stadium, city: c.city, region: c.region, capacity: c.capacity, surface: 'grass', drainage: openingDrainage(c.capacity), owner_kind: c.real ? null : 'club', owner_name: c.real ? null : c.name, content_origin: c.real ? 'public' : 'procedural' });
     homes.push({ club_id: c.id, key, tenure: c.real ? 'concession' : 'owner' });
   }
   // Os outros do cadastro são alternativa para quem perde a casa por um dia.
@@ -76,6 +77,9 @@ export const takes = (s: Pick<Show, 'startsOn' | 'nights'>, day: string): boolea
 export const confirmed = async (tx: Tx, universeId: string, from: string, to: string): Promise<Show[]> =>
   (await showsBetween(tx, universeId, shift(from, -STADIUM.cleanupDays), shift(to, STADIUM.setupDays))).filter((s) => s.answer === 'accepted');
 
+/** Estádios fechados por obra no campo, com o último dia da obra. */
+export const closedGrounds = async (tx: Tx, universeId: string): Promise<Map<string, string>> => new Map((await worksOf(tx, universeId)).filter((w) => w.closed).map((w) => [w.stadiumId, w.readyOn]));
+
 /** Estádios livres para quem perdeu ou deixou a casa, do melhor para o pior: na cidade, no estado, no país; em cada um, o menor em que a torcida cabe. */
 export function substitutes(g: Grounds, clubId: string, reputation: number, taken: (stadiumId: string) => boolean): { stadium: Stadium; distance: Distance }[] {
   const h = g.homes.get(clubId);
@@ -100,9 +104,9 @@ export async function placeMatches(tx: Tx, u: UniverseClock): Promise<void> {
      ORDER BY h.reputation DESC, h.name COLLATE "C", a.name COLLATE "C"`, [u.id, u.day]);
   if (!games.length) return;
   const g = await groundsOf(tx, u.id), asked = await venueRequests(tx, games.map((x) => x.id));
-  const busy = new Set((await confirmed(tx, u.id, u.day, u.day)).filter((s) => takes(s, u.day)).map((s) => s.stadiumId)), used = new Set<string>(), out: Venue[] = [];
-  const free = (id: string): boolean => !busy.has(id) && !used.has(id);
-  const put = (x: Game, stadiumId: string, reason: VenueReason): void => { used.add(stadiumId); out.push({ fixtureId: x.id, stadiumId, reason, rentPermille: rentFor(g, x.home, stadiumId) }); };
+  const digging = await closedGrounds(tx, u.id), busy = new Set((await confirmed(tx, u.id, u.day, u.day)).filter((s) => takes(s, u.day)).map((s) => s.stadiumId)), used = new Set<string>(), out: Venue[] = [];
+  const free = (id: string): boolean => !busy.has(id) && !digging.has(id) && !used.has(id);
+  const put = (x: Game, stadiumId: string, reason: VenueReason): void => { used.add(stadiumId); out.push({ fixtureId: x.id, stadiumId, reason, rentPermille: rentFor(g, x.home, stadiumId), weather: weatherOf(u.seed, u.day, g.stadiums.get(stadiumId)!) }); };
   // Quem reservou outro estádio e quem joga em campo neutro escolhem antes; depois, quem está em casa; por fim, quem ficou sem ela.
   const later: Game[] = [];
   for (const x of games) {
@@ -122,7 +126,7 @@ export async function placeMatches(tx: Tx, u: UniverseClock): Promise<void> {
     if (free(home.stadiumId)) {
       const bigger = await demand(x, home, g, free, u);
       if (bigger) put(x, bigger, 'demand'); else put(x, home.stadiumId, 'home');
-    } else homeless.push({ x, reason: busy.has(home.stadiumId) ? 'show' : 'shared' });
+    } else homeless.push({ x, reason: busy.has(home.stadiumId) ? 'show' : digging.has(home.stadiumId) ? 'works' : 'shared' });
   }
   for (const { x, reason } of homeless) {
     const next = substitutes(g, x.home, x.reputation, (id) => !free(id))[0];
@@ -161,13 +165,14 @@ export async function seekShows(tx: Tx, u: { id: string; seed: string }, day: st
      WHERE f.universe_id = $1 AND f.world_day BETWEEN $2::date - 5 AND $3::date + 5`, [u.id, from, to])).rows;
   const byStadium = new Map<string, typeof games>();
   for (const x of games) { const s = g.homes.get(x.home)?.stadiumId; if (s) byStadium.set(s, [...(byStadium.get(s) ?? []), x]); }
-  const booked = [...await showsBetween(tx, u.id, shift(from, -7), shift(to, 7))].filter((s) => s.answer !== 'declined'), offers: NewShow[] = [];
+  const booked = [...await showsBetween(tx, u.id, shift(from, -7), shift(to, 7))].filter((s) => s.answer !== 'declined'), digging = await closedGrounds(tx, u.id), offers: NewShow[] = [];
   for (const s of g.stadiums.values()) {
     const nights = g.nights.get(s.id) ?? 0, luck = (what: string): number => draw(`${u.seed}:show:${from}:${s.key}:${what}`);
     // Cada produção faz em média 1,3 noite.
     for (let n = Math.floor(nights / 12 / 1.3 + luck('quantos')); n > 0; n--) {
       const kind = showKind(luck(`tipo${n}`), s.capacity), length = luck(`noites${n}`) < .75 ? 1 : 2, startsOn = days[Math.floor(luck(`dia${n}`) * days.length)]!, show = { startsOn, nights: length }, b = blocked(show);
       if ([...booked, ...offers].some((o) => o.stadiumId === s.id && blocked(o).from <= b.to && b.from <= blocked(o).to)) continue;
+      if ((digging.get(s.id) ?? '') >= b.from) continue;
       const market = markets.get(s.countryId) ?? 1, fee = nightFee(kind, s.capacity, market, luck(`valor${n}`)) * length, keepers = g.keepers.get(s.id) ?? [], keeper = keepers.length ? keepers[Math.floor(luck(`clube${n}`) * keepers.length)]! : null;
       const clash = (byStadium.get(s.id) ?? []).filter((x) => b.from <= x.day && x.day <= b.to);
       // O que o administrador deixa de ganhar: o aluguel do estádio alheio e a torcida que não viaja.

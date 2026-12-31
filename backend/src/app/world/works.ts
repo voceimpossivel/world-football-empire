@@ -3,7 +3,7 @@ import { lockAccounts, openAccounts, postMany } from '../../modules/finance/cont
 import { startWorks, worksOf, type NewWork } from '../../modules/infrastructure/contract.ts';
 import { draw } from './economy.ts';
 import { economy, financialHealth } from './finance.ts';
-import { affordableWork, STADIUM, wantedWork, workPlan, type WorkPlan } from './stadium-rules.ts';
+import { affordableWork, expansion, STADIUM, wantedUpgrade, wantedWork, type Evolution } from './stadium-rules.ts';
 import { shift } from './stadiums.ts';
 
 /** Jogos em casa num ano comum, por clube: os da liga em que está, contados no calendário (há liga de turno único e liga em grupos), e uns três de copa. */
@@ -15,18 +15,22 @@ export async function homeGamesOf(tx: Tx, clubs: readonly { id: string; editionI
   return (clubId) => (games.get(clubId) ?? 0) + 3;
 }
 
+const WHAT: Record<Evolution['kind'], (p: Evolution) => string> = {
+  expand: (p) => `mais ${p.seats.toLocaleString('pt-BR')} lugares`, sectors: () => 'nova divisão dos lugares', services: () => 'bares, lojas e estacionamento',
+  pitch: (p) => (p.surface === 'synthetic' ? 'gramado sintético' : 'gramado natural'), drainage: () => 'drenagem do campo',
+};
 /** Paga à vista e começa hoje. O dinheiro vira patrimônio do clube, na conta do estádio, e não despesa. Quem chama trancou as contas e conferiu o caixa. */
-export async function payAndStart(tx: Tx, universeId: string, day: string, works: readonly { clubId: string; stadiumId: string; stadium: string; plan: WorkPlan }[]): Promise<void> {
+export async function payAndStart(tx: Tx, universeId: string, day: string, works: readonly { clubId: string; stadiumId: string; stadium: string; plan: Evolution }[]): Promise<void> {
   if (!works.length) return;
   const paid = await postMany(tx, works.map((w) => ({
-    clubId: w.clubId, worldDay: day, description: `Obra em ${w.stadium}: mais ${w.plan.seats.toLocaleString('pt-BR')} lugares`, idempotencyKey: `work:${day}`,
+    clubId: w.clubId, worldDay: day, description: `Obra em ${w.stadium}: ${WHAT[w.plan.kind](w.plan)}`, idempotencyKey: `work:${day}:${w.plan.kind}`,
     entries: [{ account: 'stadium', cents: w.plan.costCents }, { account: 'cash', cents: -w.plan.costCents }],
   })));
   if (paid.some((p) => p.replayed)) throw new Error(`stadium work of ${day} was already paid`);
-  await startWorks(tx, universeId, day, works.map((w): NewWork => ({ stadiumId: w.stadiumId, clubId: w.clubId, seats: w.plan.seats, closedSeats: w.plan.closedSeats, costCents: String(w.plan.costCents), readyOn: shift(day, w.plan.days) })));
+  await startWorks(tx, universeId, day, works.map((w): NewWork => ({ stadiumId: w.stadiumId, clubId: w.clubId, kind: w.plan.kind, seats: w.plan.seats, closedSeats: w.plan.closedSeats, closed: w.plan.closed, sectors: w.plan.sectors, surface: w.plan.surface, level: w.plan.level, costCents: String(w.plan.costCents), readyOn: shift(day, w.plan.days) })));
 }
 
-/** No último dia do mês, depois das contas: clube da IA dono de estádio pequeno para a torcida amplia a casa com o dinheiro que sobra. */
+/** No último dia do mês, depois das contas: clube da IA dono do estádio amplia a casa pequena para a torcida, ou melhora serviços e drenagem, com o dinheiro que sobra. */
 export async function aiWorks(tx: Tx, u: { id: string; seed: string }, day: string): Promise<void> {
   const { clubs, grounds: g } = await economy(tx, u.id, day, false), busy = new Set((await worksOf(tx, u.id)).map((w) => w.stadiumId)), ideas = [];
   const thinking = [];
@@ -36,8 +40,8 @@ export async function aiWorks(tx: Tx, u: { id: string; seed: string }, day: stri
   }
   const games = await homeGamesOf(tx, thinking.map((x) => x.c));
   for (const { c, stadium } of thinking) {
-    const seats = busy.has(stadium.id) ? 0 : wantedWork(c, games(c.id));
-    if (!seats) continue;
+    if (busy.has(stadium.id)) continue;
+    const seats = wantedWork(c, games(c.id));
     busy.add(stadium.id);
     ideas.push({ c, stadium, seats });
   }
@@ -50,7 +54,9 @@ export async function aiWorks(tx: Tx, u: { id: string; seed: string }, day: stri
     const f = health.get(c.id)!, base = Number(f.baseCents);
     // Empréstimo antigo quase todo clube tem; conta em atraso, acordo ou empréstimo pesado vem antes de obra.
     if (f.recovery || f.payablesCents || f.settlementCents || Number(f.loansCents) > base * STADIUM.workLoans) return [];
-    const most = affordableWork(c.capacity!, seats, c.market, Number(f.cashCents) - base * STADIUM.workReserve);
-    return most ? [{ clubId: c.id, stadiumId: stadium.id, stadium: stadium.name, plan: workPlan(c.capacity!, most, c.market) }] : [];
+    const spare = Number(f.cashCents) - base * STADIUM.workReserve;
+    const most = seats ? affordableWork(c.capacity!, seats, c.market, spare) : 0;
+    const plan = most ? expansion(c.capacity!, most, c.market) : wantedUpgrade(c, games(c.id), stadium.drainage, spare);
+    return plan ? [{ clubId: c.id, stadiumId: stadium.id, stadium: stadium.name, plan }] : [];
   }));
 }

@@ -19,19 +19,30 @@ const SPLIT_BUL = ['2027-04-24', '2027-05-01', '2027-05-08', '2027-05-15', '2027
 const SPLIT_ISR = ['2027-04-03', '2027-04-10', '2027-04-17', '2027-04-21', '2027-04-24', '2027-05-01', '2027-05-05', '2027-05-08', '2027-05-15', '2027-05-22'];
 const SPLIT_CYP = ['2027-03-21', '2027-04-04', '2027-04-11', '2027-04-18', '2027-04-21', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23'];
 const SPLIT_EGY = ['2027-03-09', '2027-03-13', '2027-03-17', '2027-03-20', '2027-04-03', '2027-04-07', '2027-04-11', '2027-04-17', '2027-04-21', '2027-04-25', '2027-05-01', '2027-05-08', '2027-05-15'];
+const SPLIT_POR = ['2027-02-21', '2027-02-28', '2027-03-07', '2027-03-14', '2027-03-20', '2027-04-04', '2027-04-11', '2027-04-18', '2027-04-25', '2027-05-02', '2027-05-09', '2027-05-16', '2027-05-23', '2027-05-30'];
 const LEAGUES: Readonly<Record<string, Season>> = {
   // Na Inglaterra, o fim de semana de 10 de janeiro é da terceira fase da FA Cup.
   'Premier League': { from: '2026-08-22', to: '2027-05-30', resume: '2027-01-16' },
   'EFL Championship': { resume: '2027-01-16', from: '2026-08-08', to: '2027-05-01', knockout: { eliminatoria: ['2027-05-08'], semifinal: ['2027-05-12', '2027-05-16'], final: ['2027-05-29'] } },
+  // Os dias do mata-mata das duas são suposição, em volta dos da segunda divisão.
+  'EFL League One': { from: '2026-08-08', to: '2027-05-08', knockout: { semifinal: ['2027-05-13', '2027-05-17'], final: ['2027-05-30'] } },
+  'EFL League Two': { from: '2026-08-08', to: '2027-05-08', knockout: { semifinal: ['2027-05-14', '2027-05-18'], final: ['2027-05-31'] } },
+  'Primera Federación': { from: '2026-08-30', to: '2027-05-23', winter: true, knockout: { semifinal: ['2027-05-30', '2027-06-06'], final: ['2027-06-13', '2027-06-20'] } },
   'La Liga': { from: '2026-08-15', to: '2027-05-30', winter: true },
   'Segunda División': { from: '2026-08-15', to: '2027-06-06', winter: true, knockout: { semifinal: ['2027-06-10', '2027-06-13'], final: ['2027-06-17', '2027-06-20'] } },
   'Serie A': { from: '2026-08-22', to: '2027-05-30' },
-  'Serie B': { from: '2026-08-21', to: '2027-05-15', knockout: { preliminar: ['2027-05-19'], semifinal: ['2027-05-23', '2027-05-27'], final: ['2027-05-31', '2027-06-04'] } },
+  'Serie B': { from: '2026-08-21', to: '2027-05-15', knockout: { playout: ['2027-05-20', '2027-05-26'], preliminar: ['2027-05-19'], semifinal: ['2027-05-23', '2027-05-27'], final: ['2027-05-31', '2027-06-04'] } },
+  // Os dias do mata-mata são suposição.
+  'Serie C': { from: '2026-08-21', to: '2027-04-25', knockout: { fase1: ['2027-05-02'], fase2: ['2027-05-05'], fase3: ['2027-05-09', '2027-05-12'], quartas: ['2027-05-16', '2027-05-19'], semifinal: ['2027-05-23', '2027-05-27'], final: ['2027-06-01', '2027-06-06'] } },
   Bundesliga: { from: '2026-08-28', to: '2027-05-22', winter: true },
+  '3. Liga': { from: '2026-08-07', to: '2027-05-22', resume: '2027-01-15', pause: ['2026-12-21', '2027-01-14'] },
   '2. Bundesliga': { from: '2026-08-07', to: '2027-05-23', winter: true },
   // Na França, o fim de semana de 10 de janeiro é da copa.
   'Ligue 1': { from: '2026-08-21', to: '2027-05-29', resume: '2027-01-16', winter: true },
   'Ligue 2': { from: '2026-08-07', to: '2027-05-22', resume: '2027-01-16', winter: true, knockout: { playoff1: ['2027-05-25'], playoff2: ['2027-05-28'] } },
+  'Ligue 3': { from: '2026-08-07', to: '2027-05-15', resume: '2027-01-16', winter: true, knockout: { semifinal: ['2027-05-19'], final: ['2027-05-23'] } },
+  // Só o começo e o mês do fim são conhecidos: os dias da segunda fase são suposição.
+  'Liga 3': { from: '2026-08-16', to: '2027-02-07', winter: true, knockout: { titulo: SPLIT_POR, permanencia: SPLIT_POR.slice(2, 12) } },
   'Primeira Liga': { from: '2026-08-07', to: '2027-05-16', winter: true },
   'Liga Portugal 2': { from: '2026-08-07', to: '2027-05-16', winter: true },
   Eredivisie: { from: '2026-08-07', to: '2027-05-23', winter: true },
@@ -87,6 +98,8 @@ const LEAGUES: Readonly<Record<string, Season>> = {
   'Primeira Liga da Rússia': { from: '2026-07-11', to: '2027-05-29', resume: '2027-03-06', pause: ['2026-12-07', '2027-03-05'] },
   'Ligue 2 da Tunísia': { from: '2026-09-19', to: '2027-05-09', resume: '2027-01-23', pause: ['2026-12-23', '2027-01-22'], knockout: { semifinal: ['2027-05-16'], final: ['2027-05-22'] } },
   'Segunda Liga da Bulgária': { from: '2026-07-24', to: '2027-05-29', resume: '2027-02-20', pause: ['2026-12-14', '2027-02-19'] },
+  'Thai League 2': { from: '2026-09-04', to: '2027-05-23', knockout: { semifinal: ['2027-05-29', '2027-06-02'], final: ['2027-06-06', '2027-06-12'] } },
+  'Football League da Índia': { from: '2026-10-30', to: '2027-05-30' },
   'Eerste Divisie': { from: '2026-08-07', to: '2027-05-14', winter: true, knockout: { playoff1: ['2027-05-18', '2027-05-22'] } },
 };
 const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
@@ -102,6 +115,9 @@ const PLAYOFFS: Readonly<Record<string, Record<string, string[]>>> = {
   'Repescagem da Premier Liga da Rússia B': { final: ['2027-06-02', '2027-06-05'] },
   'Repescagem da Primeira Liga da Bulgária A': { final: ['2027-06-02', '2027-06-06'] },
   'Repescagem da Primeira Liga da Bulgária B': { final: ['2027-06-02', '2027-06-06'] },
+  'Repescagem da Ligue 2': { final: ['2027-05-29', '2027-06-02'] },
+  'Repescagem da Liga Portugal 2': { final: ['2027-06-05', '2027-06-12'] },
+  'Repescagem da 2. Bundesliga': { final: ['2027-05-28', '2027-06-01'] },
   'Repescagem da Bundesliga': { final: ['2027-05-27', '2027-06-01'] },
   'Repescagem da Ligue 1': { final: ['2027-06-03', '2027-06-06'] },
   'Repescagem da Primeira Liga': { final: ['2027-05-29', '2027-06-06'] },
