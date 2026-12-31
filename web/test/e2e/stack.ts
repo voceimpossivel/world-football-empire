@@ -147,3 +147,14 @@ export async function pulse(t: TestContext, page: Page): Promise<void> {
     setInterval(() => { const now = performance.now(); if (now - task > 1200) console.debug(`pulso: ${seconds(now - task)} s com a página ocupada, até ${seconds(now)} s`); task = now; }, 100);
   });
 }
+
+/** No celular as fichas das listas começam fechadas: daqui em diante a página as abre sozinha, para o teste mexer no que há dentro. */
+export async function openCards(page: Page) {
+  const open = () => {
+    const all = () => document.querySelectorAll<HTMLElement>('.fold-toggle[aria-expanded="false"]').forEach((b) => { if (!b.dataset.seen) { b.dataset.seen = '1'; if (b.offsetParent) b.click(); } });
+    new MutationObserver(all).observe(document, { childList: true, subtree: true });
+    all();
+  };
+  await page.addInitScript(open);
+  await page.evaluate(open).catch(() => {});
+}

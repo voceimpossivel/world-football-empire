@@ -22,6 +22,9 @@ test('quem está à venda recebe proposta dos clubes da IA, e só o dono do atle
   for (const playerId of sale) await listPlayer(db, who, club, { playerId, listed: true });
   await listPlayer(db, who, club, { playerId: sale[3]!, listed: false });
   assert.deepEqual((await clubContracts(db, who, club)).contracts.filter((c) => c.listed).map((c) => c.player.id).sort(), sale.slice(0, 3).sort());
+  // O dia em que foi posto à venda; quem saiu da lista não tem dia.
+  const rows = (await clubContracts(db, who, club)).contracts;
+  assert.ok(rows.every((c) => c.listed ? /^\d{4}-\d{2}-\d{2}$/.test(c.listedOn!) : c.listedOn === null));
   const offers = async () => (await db.query<{ p: string }>('SELECT player_id p FROM transfers.negotiation WHERE seller_club_id = $1', [club])).rows.map((r) => r.p);
   for (let i = 0; i < 40; i++) await advanceDay(db, u);
   const got = await offers();

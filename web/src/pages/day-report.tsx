@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useAction, useQuery } from '../app/data.ts';
+import { useAction, useQuery, refreshAll } from '../app/data.ts';
 import { mainLeague } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
@@ -86,7 +86,7 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
 
 /** A resposta à queda de ânimo do grupo: só aparece com a equipe em baixa, ou no dia em que a reunião aconteceu. */
 /** Entrega a rotina ao auxiliar, ou a toma de volta. */
-function Assistant({ teamId, on }: { teamId: string; on: boolean }) {
+export function Assistant({ teamId, on }: { teamId: string; on: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const life = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH);
@@ -94,7 +94,7 @@ function Assistant({ teamId, on }: { teamId: string; on: boolean }) {
   const { busy, error, run } = useAction();
   if (!life.data?.canTrain) return null;
   const flip = () => void run(async (call) => {
-    try { await call('putAssistant', { params: { teamId }, body: { on: !on } }); } finally { await Promise.all([life.reload(), report.reload()]); }
+    try { await call('putAssistant', { params: { teamId }, body: { on: !on } }); } finally { await Promise.all([life.reload(), report.reload()]); refreshAll(); }
   });
   return (
     <div className="actions">
