@@ -83,9 +83,11 @@ O quadro de 2.711 artigos da Wikipédia em inglês deu a posição exata de 1.11
 
 O mesmo cruzamento mostrou cinco atletas da Europa com os dados de outra pessoa de mesmo nome, porque o clube de hoje não aparecia no quadro do artigo. Idrissa Gueye (Udinese) e Luís Silva (Académico de Viseu) receberam a data certa; Aarón Martín foi do Genoa para o Racing Santander, onde está; José Gomes (Nacional) e Francisco Silva (Marítimo) saíram até haver a data de nascimento. O programa `homonimos.py`, na pasta do projeto, repete a conferência. Só alcança quem tem artigo lido. Outros 17 atletas, ligados ao artigo só por nome e data e sem o clube de hoje no quadro, ficaram sem carreira e sem posição nova por precaução.
 
+Em 31/12/2026 a ficha da Wikipédia em português (486 atletas das Séries A e B, mesmo nome e nascimento) deu a posição exata de mais 23, a segunda posição de 54 e o pé de 452 (`qualidades/programas/posicoes-pt.py`, na pasta do projeto).
+
 ## Pé preferido
 
-De 119 atletas vem de fonte (`real-feet.json`): Wikidata, ou a frase do artigo na Wikipédia em inglês. A Wikidata quase não tem esse dado, 95 de 2.581 fichas. Para os outros é **sorteio**, que segue o lado da posição: lateral quase sempre do pé do lado em que joga, ponta muitas vezes com o pé trocado. Esses pesos são estimativa do assistente. O pé hoje só aparece na ficha; não muda a partida.
+De 571 atletas vem de fonte (`real-feet.json`): Wikidata, a frase do artigo na Wikipédia em inglês ou a ficha da Wikipédia em português (só com o mesmo nascimento). A Wikidata quase não tem esse dado, 95 de 2.581 fichas. Para os outros é **sorteio**, que segue o lado da posição: lateral quase sempre do pé do lado em que joga, ponta muitas vezes com o pé trocado. Esses pesos são estimativa do assistente. O pé hoje só aparece na ficha; não muda a partida.
 
 ## Títulos
 
