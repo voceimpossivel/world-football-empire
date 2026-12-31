@@ -163,7 +163,7 @@ Não há fonte de licença livre com o fim dos contratos, então ele é do jogo,
 
 ## Vizinhos da Conmebol
 
-Dois primeiros lotes (31/12/2026), em `real-conmebol-squads.json`: 418 atletas de 20 clubes (Boca, River, Peñarol, Nacional, Olimpia, Cerro Porteño, Colo-Colo, Atlético Nacional, LDU e Independiente del Valle; e Rosario Central, Estudiantes, Vélez, Lanús, Bolívar, Universitario, Alianza Lima, Universidad de Chile, Junior e Libertad). Elenco pela Wikipédia em espanhol (só os fatos), nascimento pela Wikidata (CC0). Só entra quem tem data completa, igual no artigo e na Wikidata, e 18 anos ou mais. O resto do elenco e os outros 57 clubes de fora nas copas continuam gerados.
+Dois primeiros lotes (31/12/2026), em `real-conmebol-squads.json`: 417 atletas de 20 clubes (Boca, River, Peñarol, Nacional, Olimpia, Cerro Porteño, Colo-Colo, Atlético Nacional, LDU e Independiente del Valle; e Rosario Central, Estudiantes, Vélez, Lanús, Bolívar, Universitario, Alianza Lima, Universidad de Chile, Junior e Libertad). Elenco pela Wikipédia em espanhol (só os fatos), nascimento pela Wikidata (CC0). Só entra quem tem data completa, igual no artigo e na Wikidata, e 18 anos ou mais. O resto do elenco e os outros 57 clubes de fora nas copas continuam gerados.
 
 Elencos dos 20 clubes lidos em 31/12/2026 (campo `squadAsOf` de cada clube). Rosario Central, Vélez e Lanús têm na Wikipédia o elenco de 2026: pode haver saída recente ainda não registrada.
 
