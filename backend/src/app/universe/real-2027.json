@@ -320,7 +320,7 @@
       {"name": "Tomás Pochettino", "pos": "AM", "country": "ARG", "birth": "1996-02-01", "height": 178, "wikidata": "Q19277762"},
       {"name": "Benjamín Kuscevic", "pos": "CB", "country": "CHI", "birth": "1996-05-02", "height": 185}
     ]},
-    {"name": "Grêmio", "short": "GRE", "tier": 1, "city": "Porto Alegre", "region": "RS", "founded": 1903, "stadium": "Arena do Grêmio", "capacity": 60540, "reputation": 76, "profile": "traditional", "colours": ["#0D80BF", "#111111"], "squadAsOf": "2026-12-29", "players": [
+    {"name": "Grêmio", "short": "GRE", "tier": 1, "city": "Porto Alegre", "region": "RS", "founded": 1903, "stadium": "Arena do Grêmio", "capacity": 60540, "reputation": 76, "profile": "traditional", "colours": ["#0D80BF", "#111111"], "squadAsOf": "2026-12-31", "players": [
       {"name": "Weverton", "pos": "GK", "birth": "1987-12-13", "height": 189, "wikidata": "Q8040741"},
       {"name": "Fabián Balbuena", "pos": "CB", "country": "PAR", "birth": "1991-08-23", "height": 188, "wikidata": "Q16297591"},
       {"name": "Walter Kannemann", "pos": "CB", "country": "ARG", "birth": "1991-03-14", "height": 183, "wikidata": "Q3612361"},
@@ -355,7 +355,8 @@
       {"name": "Jardiel", "pos": "ST", "birth": "2005-03-21", "wikidata": "Q126361677"},
       {"name": "Cristian Olivera", "pos": "RW", "country": "URU", "birth": "2002-04-17", "height": 170, "wikidata": "Q64738587"},
       {"name": "Camilo", "pos": "DM", "birth": "1999-02-23", "height": 174, "wikidata": "Q83880808"},
-      {"name": "João Klauss", "pos": "ST", "birth": "1997-03-01", "height": 190}
+      {"name": "João Klauss", "pos": "ST", "birth": "1997-03-01", "height": 190},
+      {"name": "Melk", "pos": "AM", "birth": "2006-07-28"}
     ]},
     {"name": "Juventude", "short": "JUV", "tier": 1, "city": "Caxias do Sul", "region": "RS", "founded": 1913, "stadium": "Alfredo Jaconi", "capacity": 19924, "reputation": 59, "profile": "seller", "colours": ["#00693E", "#FFFFFF"], "squadAsOf": "2026-12-22", "players": [
       {"name": "Raí Ramos", "pos": "RB", "birth": "1994-05-06", "height": 179, "wikidata": "Q117220682"},
