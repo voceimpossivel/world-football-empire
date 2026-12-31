@@ -204,6 +204,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [small, setSmall] = useState(false);
   const { busy, error, run } = useAction();
   const ready = name.trim().length >= 3 && (mode === 'solo' || nick.ready);
   const create = (e: FormEvent) => {
@@ -211,7 +212,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
     if (!ready || busy) return;
     void run(async (call) => {
       if (mode === 'shared') await nick.save(call);
-      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: [...picked], dayMinutes: day === '' ? null : Number(day) } });
+      await call('createWorld', { body: { name: name.trim(), mode, maxMembers: mode === 'solo' ? 1 : Number(size), leagues: small ? ['PEQUENO'] : [...picked], dayMinutes: day === '' ? null : Number(day) } });
       await reload();
     }).then((ok) => { if (ok) navigate(href.worlds()); });
   };
@@ -221,9 +222,12 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
       {mode === 'shared' && nick.field}
       {mode === 'shared' && <SizeSelect value={size} onChange={setSize} />}
       <PaceSelect solo={mode === 'solo'} value={day} onChange={setDay} />
-      <p>{t('worlds.default', { n: i18n.number(d.defaultClubs) })}</p>
-      <details className="more"><summary>{t('worlds.leagues')}</summary><div className="new-world"><LeaguePicker w={d} picked={picked} onPick={setPicked} /></div></details>
-      <LeagueTotal w={d} picked={picked} />
+      <label><input type="checkbox" checked={small} onChange={(e) => setSmall(e.target.checked)} /> {t('worlds.small')}</label>
+      {!small && <>
+        <p>{t('worlds.default', { n: i18n.number(d.defaultClubs) })}</p>
+        <details className="more"><summary>{t('worlds.leagues')}</summary><div className="new-world"><LeaguePicker w={d} picked={picked} onPick={setPicked} /></div></details>
+        <LeagueTotal w={d} picked={picked} />
+      </>}
       <Failure error={error} />
       <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!ready}>{t(mode === 'solo' ? 'worlds.createSolo' : 'worlds.createShared')}</Button><Link to={href.worlds()}>{t('app.cancel')}</Link></div>
     </form>

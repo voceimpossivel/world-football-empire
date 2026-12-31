@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, parseLeagues } from '../src/app/universe/leagues.ts';
+import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, parseLeagues, SMALL_CLUBS } from '../src/app/universe/leagues.ts';
 import { realUniverse } from '../src/app/universe/real.ts';
 
 const base = realUniverse(7), all = realUniverse(7, 'all');
@@ -72,4 +72,12 @@ test('nenhum país entra duas vezes, mesmo com liga escolhida e seleção de for
     const codes = realUniverse(7, leagues).countries.map((c) => c.code);
     assert.equal(new Set(codes).size, codes.length);
   }
+});
+
+test('o mundo menor: só o Brasil e os vizinhos da América do Sul, sem a Uefa', () => {
+  const p = realUniverse(7, parseLeagues('pequeno'));
+  assert.deepEqual([p.clubs.length, p.small, p.uefa?.length ?? 0, base.small], [SMALL_CLUBS, true, 0, undefined]);
+  assert.ok(p.continental?.length, 'Libertadores e Sul-Americana continuam');
+  const europe = new Set(base.uefa!.flatMap((c) => c.clubs.map((i) => base.countries[base.clubs[i]!.country]!.code)));
+  assert.deepEqual(p.clubs.filter((c) => europe.has(p.countries[c.country]!.code)), []);
 });

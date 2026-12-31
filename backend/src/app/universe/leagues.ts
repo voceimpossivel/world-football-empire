@@ -27,6 +27,11 @@ export const EXTRA_OPTIONS: readonly ExtraOption[] = CLUBS.split(' ').map((x) =>
   return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(SECOND.includes(code) ? ['second' as const] : []), ...(THIRD.includes(code) ? ['third' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP].includes(code) ? ['cup' as const] : [])] };
 });
 
+/** O mundo menor: Brasil e as ligas vizinhas da América do Sul, que dão a Libertadores e a Sul-Americana. Não se junta a ligas a mais. */
+export const SMALL = 'PEQUENO';
+export const SMALL_CLUBS = 539;
+export const isSmall = (extra: ExtraLeagues): boolean => extra !== 'all' && extra.includes(SMALL);
+
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
 export type ExtraLeagues = 'all' | readonly string[];
 
@@ -34,8 +39,9 @@ export type ExtraLeagues = 'all' | readonly string[];
 export function parseLeagues(text: string): ExtraLeagues {
   if (text === 'todas') return 'all';
   if (text === 'padrao') return [];
+  if (text === 'pequeno') return [SMALL];
   const codes = [...new Set(text.toUpperCase().split(',').map((c) => c.trim()).filter(Boolean))], unknown = codes.filter((c) => !EXTRA_LEAGUES.includes(c));
-  if (!codes.length || unknown.length) throw new Error(`ligas a mais${unknown.length ? ` desconhecidas: ${unknown.join(', ')}` : ''}. Use padrao, todas ou siglas de: ${EXTRA_LEAGUES.join(', ')}`);
+  if (!codes.length || unknown.length) throw new Error(`ligas a mais${unknown.length ? ` desconhecidas: ${unknown.join(', ')}` : ''}. Use padrao, pequeno, todas ou siglas de: ${EXTRA_LEAGUES.join(', ')}`);
   return codes;
 }
 

@@ -2499,6 +2499,7 @@ export const ptBR = {
   'worlds.everyHint': "Anda sozinho, também com todos fora. Os jogos têm hora marcada.",
   'worlds.minutes': "{n} minutos",
   'worlds.default': "O mundo começa com {n} clubes.",
+  'worlds.small': "Mundo menor e mais rápido: só Brasil e América do Sul, sem seleções",
   'worlds.leagues': "Somar mais ligas (opcional)",
   'worlds.createSolo': "Criar mundo solo",
   'worlds.createShared': "Criar mundo com amigos",

@@ -57,6 +57,8 @@ export interface RuleSetPlan { category: Category; name: string; version: number
 interface Regions { oeste: number[]; leste: number[] }
 export interface UniversePlan {
   generator: 1; seed: string; config: UniverseConfig; season: string;
+  /** Mundo menor: só o Brasil e os vizinhos, sem torneios de seleções. */
+  small?: boolean;
   confederations: { name: string }[];
   countries: { confederation: number; code: string; name: string }[];
   clubs: ClubPlan[]; players: PlayerPlan[]; leagues: LeaguePlan[]; ruleSets: RuleSetPlan[];
