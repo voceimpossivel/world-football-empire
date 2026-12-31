@@ -3032,4 +3032,10 @@ export const en: Messages = {
   'academy.renewalAsk': 'Renewal: {value} a month, {n} seasons',
   'academy.renewTop': 'Renewing the best {n} costs {value} a month.',
   'academy.renewMore': 'That is {value} a month more than they earn today.',
+  'depth.title': 'Positions',
+  'depth.short': 'Short of players in {n} positions.',
+  'depth.full': 'Every position has cover.',
+  'depth.noCover': 'no cover',
+  'depth.nobody': 'nobody fit',
+  'unfit.market': 'Go to the market',
 };

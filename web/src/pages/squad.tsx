@@ -10,6 +10,7 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Morale } from '../ui/morale.tsx';
 import { TeamStats } from './stats.tsx';
+import { Depth } from '../ui/depth.tsx';
 import { Fresh } from '../ui/fresh.tsx';
 import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap } from '../ui/kit.tsx';
 
@@ -94,6 +95,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
       const head = (by: string, text: string, title?: string) => <SortHead key={by} by={by} num={!['name', 'position', 'ends', 'morale'].includes(by)} sort={sort.by === by ? sort : { by: sort.by, down: !['name', 'position', 'ends'].includes(by) }} onSort={setSort} {...(title ? { title } : {})}>{text}</SortHead>;
       return (
         <>
+          <Depth clubId={clubId} players={players} away={new Set(away.filter((c) => c.from <= currentDay && currentDay <= c.to).map((c) => c.playerId))} />
           <p className="hint">{t('squad.legend')}</p>
           <Filters active={[search.trim(), position && i18n.code('position', position), t(`squad.view.${view}`)]}>
             <Field label={t('squad.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />

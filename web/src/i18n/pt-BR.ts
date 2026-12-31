@@ -3031,6 +3031,12 @@ export const ptBR = {
   'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
   'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
   'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
+  'depth.title': 'Posições',
+  'depth.short': 'Falta gente em {n} posições.',
+  'depth.full': 'Todas as posições têm reserva.',
+  'depth.noCover': 'sem reserva',
+  'depth.nobody': 'ninguém apto',
+  'unfit.market': 'Ver o mercado',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
