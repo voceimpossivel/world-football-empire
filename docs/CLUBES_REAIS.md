@@ -333,7 +333,7 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 
 - **Murici.** O Murici Futebol Clube foi extinto em 17/11/2025; quem joga a Série D de 2027 é o Murici Sport Clube (antigo Guarany Alagoano, que absorveu o extinto), com o treinador, o elenco, a reputação e o ranking. O antigo fica só no Alagoano de 2025.
 
-- **Estádio pela Wikidata.** 57 estádios e 81 capacidades vieram do estádio registrado na ficha do clube (P115 e P1083), só em campo vazio. Ficaram de fora estádios encerrados, clubes com mais de um estádio sem preferência e estádios de país diferente do clube.
+- **Estádio pela Wikidata.** 57 estádios e 81 capacidades vieram do estádio registrado na ficha do clube (P115 e P1083), só em campo vazio. Ficaram de fora estádios encerrados, clubes com mais de um estádio sem preferência e estádios de país diferente do clube. A capacidade da Wikidata pode estar desatualizada: não foi conferida em segunda fonte.
 
 ## Acrescentar um país
 
