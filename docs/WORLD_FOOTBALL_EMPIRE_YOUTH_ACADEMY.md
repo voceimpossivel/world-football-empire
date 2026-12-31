@@ -175,3 +175,10 @@ São regras do jogo, inspiradas na proteção de menores, sem conferência com u
 ## O que falta para a etapa 36
 
 Motivação com efeito no mundo, instalações, telas integradas e muitas gerações medidas com o motor real.
+
+## Peneira dos clubes do computador e alcance dos observadores
+
+Cada clube da IA faz uma peneira por ano, numa segunda entre março e maio, se o caixa tem quatro vezes o preço. Leva no máximo um garoto, o de melhor estimativa, se o nível visto não fica abaixo do meio da categoria; ele ocupa a vaga que a nova geração daria a outro. Medido em `bench/seasons.ts` (um país, 8 clubes, motor real), 6 temporadas, antes e depois: nível médio 49,4 e 49,7, p95 69,0 e 69,0, caixa 0,32 e 0,34 da receita.
+
+A pessoa escolhe até onde os observadores procuram (`reach`, migração 0107): local (8 garotos, erro 25% maior, 60% do preço), regional (12, o usual) ou nacional (16, erro 25% menor, o dobro do preço). Não há regiões geográficas no jogo, e estrangeiro menor de 18 não vem: o alcance é isso. Os números são escolha nossa.
+

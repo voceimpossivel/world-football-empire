@@ -59,6 +59,21 @@ Seis temporadas em dois mundos pequenos (16 clubes, sementes 1 e 2, placares do 
 
 As vendas pagas caem pela metade, mas o total de trocas não: em 2028 nenhum atleta recusou proposta nesses mundos, e os clubes fizeram menos ofertas (de 27 para 10). A leitura é que eles já se reforçam de graça na virada. São mundos pequenos, com poucos destinos para um craque; falta repetir várias temporadas no mundo inteiro.
 
+## Renovação durante o ano nos clubes da IA
+
+De março a junho, uma vez por semana e antes de os outros clubes poderem procurar, o clube da IA renova com um titular em último ano que aceita ficar. Quem não quer renovar fica à venda. Regras em `early-renewals.ts` e `leaving` (market-rules.ts).
+
+Mundo real, semente 7, 2027 inteiro com placar sorteado (`fake-engine.mjs`), 60 clubes de pessoa sem ninguém, uma execução de cada lado:
+
+| Em 2027 | Antes | Depois |
+|---|---|---|
+| Pré-contratos | 475 | 437 |
+| Vendas pagas | 1.809 | 1.824 |
+| Clubes da IA: atleta que recusou ficar na virada | 90 | 9 |
+| Renovações dos clubes da IA antes da virada | 0 | 2.372 |
+
+Só o primeiro ano foi medido com jogos, e as finanças dos dois lados não foram comparadas. Uma medição anterior sem jogos (abaixo) indicou menos vendas do segundo ano em diante com esta reação; sem bilheteria, ela não é conclusiva.
+
 ## Três anos no mundo inteiro
 
 Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.
@@ -69,7 +84,7 @@ Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027
 | Com ela | 1.459 | 495 | 677 |
 | Com ela e os clubes da IA renovando cedo e oferecendo à venda | 1.555 | 477 | 604 |
 
-A queda do segundo ano aparece também sem esta mudança, mas a causa não está demonstrada: esta medição não joga partidas, então não há bilheteria e a despesa passa a receita. Uma medição de dois anos com placar sorteado, feita pela frente de arquitetura, teve receita 12% acima da despesa e vendas de 1.745 para 1.543. A reação dos clubes da IA não foi adotada: depois do primeiro ano vendeu menos.
+A queda do segundo ano aparece também sem esta mudança, mas a causa não está demonstrada: esta medição não joga partidas, então não há bilheteria e a despesa passa a receita. Uma medição de dois anos com placar sorteado, feita pela frente de arquitetura, teve receita 12% acima da despesa e vendas de 1.745 para 1.543. A reação dos clubes da IA não foi adotada naquela hora; foi medida de novo com jogos (acima).
 
 ## O que ainda falta
 

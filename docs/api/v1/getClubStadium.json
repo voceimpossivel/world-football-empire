@@ -317,6 +317,54 @@
                   "synthetic"
                 ]
               },
+              "sectors": {
+                "type": "object",
+                "properties": {
+                  "popular": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "standard": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "premium": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "box": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "popular",
+                  "standard",
+                  "premium",
+                  "box"
+                ],
+                "additionalProperties": false
+              },
+              "sectorsKnown": {
+                "type": "boolean"
+              },
+              "services": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "drainage": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "floodPercent": {
+                "type": "number"
+              },
               "source": {
                 "type": [
                   "string",
@@ -401,6 +449,11 @@
               "openedYear",
               "plan",
               "surface",
+              "sectors",
+              "sectorsKnown",
+              "services",
+              "drainage",
+              "floodPercent",
               "source",
               "owner",
               "tenure",
@@ -468,6 +521,45 @@
           {
             "type": "object",
             "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "expand",
+                  "sectors",
+                  "services",
+                  "pitch",
+                  "drainage"
+                ]
+              },
+              "surface": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "grass",
+                      "synthetic"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closed": {
+                "type": "boolean"
+              },
               "seats": {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -490,6 +582,10 @@
               }
             },
             "required": [
+              "kind",
+              "surface",
+              "level",
+              "closed",
               "seats",
               "closedSeats",
               "startedOn",
@@ -549,6 +645,247 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "evolve": {
+                "type": "object",
+                "properties": {
+                  "sectors": {
+                    "type": "boolean"
+                  },
+                  "services": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "closedSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "readyOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "costCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "yearCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "affordable": {
+                            "type": "boolean"
+                          },
+                          "surface": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "grass",
+                                  "synthetic"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "level": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "closedSeats",
+                          "closed",
+                          "readyOn",
+                          "costCents",
+                          "yearCents",
+                          "affordable",
+                          "surface",
+                          "level"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "drainage": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "closedSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "readyOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "costCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "yearCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "affordable": {
+                            "type": "boolean"
+                          },
+                          "surface": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "grass",
+                                  "synthetic"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "level": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "closedSeats",
+                          "closed",
+                          "readyOn",
+                          "costCents",
+                          "yearCents",
+                          "affordable",
+                          "surface",
+                          "level"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pitch": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "closedSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "readyOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "costCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "yearCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "affordable": {
+                            "type": "boolean"
+                          },
+                          "surface": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "grass",
+                                  "synthetic"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "level": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "closedSeats",
+                          "closed",
+                          "readyOn",
+                          "costCents",
+                          "yearCents",
+                          "affordable",
+                          "surface",
+                          "level"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "drainageFloodPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "sectors",
+                  "services",
+                  "drainage",
+                  "pitch",
+                  "drainageFloodPercent"
+                ],
+                "additionalProperties": false
               },
               "nightsPerYear": {
                 "type": "integer",
@@ -694,6 +1031,9 @@
                     "blockedByShow": {
                       "type": "boolean"
                     },
+                    "blockedByWorks": {
+                      "type": "boolean"
+                    },
                     "chosen": {
                       "anyOf": [
                         {
@@ -746,8 +1086,71 @@
                     "competition",
                     "neutral",
                     "blockedByShow",
+                    "blockedByWorks",
                     "chosen",
                     "busy"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "tickets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "regional",
+                        "league",
+                        "cup",
+                        "continental",
+                        "decisive"
+                      ]
+                    },
+                    "percent": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "percent": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "priceCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "crowd": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "netCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          }
+                        },
+                        "required": [
+                          "percent",
+                          "priceCents",
+                          "crowd",
+                          "netCents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "percent",
+                    "options"
                   ],
                   "additionalProperties": false
                 }
@@ -831,10 +1234,12 @@
             },
             "required": [
               "works",
+              "evolve",
               "nightsPerYear",
               "year",
               "offers",
               "games",
+              "tickets",
               "usual",
               "options"
             ],
