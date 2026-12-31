@@ -1899,6 +1899,8 @@ export const ptBR = {
   'stadium.work.until': 'Pronta em {day}, com {closed} lugares fechados até lá.',
   'stadium.work.gain': 'Rende cerca de {value} a mais por ano, já com a manutenção nova. É estimativa.',
   'stadium.work.payback': 'Se paga em cerca de {n} anos.',
+  'stadium.work.payback.one': 'Se paga em cerca de {n} ano.',
+  'stadium.work.show': 'Há um show marcado em {day}. A obra só pode começar depois de {after}.',
   'stadium.work.neverPays': 'Não se paga em {n} anos com o público de hoje.',
   'stadium.work.noGain': 'A torcida do clube hoje não enche esses lugares: a obra não traria mais renda.',
   'stadium.work.start': 'Começar a obra',
