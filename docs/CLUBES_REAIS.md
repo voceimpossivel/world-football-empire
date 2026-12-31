@@ -17,7 +17,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Antígua e Barbuda (`ATG`) | 48 | 35 | 16 | 35 | 31 | 25 | Premier Division (12, 2026); First Division (14, 2026); Second Division (20, 2026) |
 | Arábia Saudita (`KSA`) | 68 | 98 | 51 | 100 | 100 | 70 | Pro League (18); First Division League (18); Second Division League (32, 2026) |
 | Argélia (`ALG`) | 148 | 58 | 54 | 58 | 58 | 58 | Ligue 1 (16); Ligue 2 (32); Inter-Régions (96) |
-| Argentina (`ARG`) | 101 | 100 | 86 | 100 | 93 | 88 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
+| Argentina (`ARG`) | 101 | 100 | 86 | 100 | 93 | 90 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
 | Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 22 | 45 | 45 | 50 | 45 | 36 | Division di Honor (11); Division Uno (12, 2026) |
 | Austrália (`AUS`) | 42 | 100 | 100 | 100 | 100 | 90 | A-League Men (12); National Premier Leagues NSW (16, 2026); National Premier Leagues Victoria (14, 2026) |
@@ -156,7 +156,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Palestina (`PLE`) | 48 | 22 | 16 | 22 | 25 | 18 | Liga da Cisjordânia (12, 2023); Liga da Faixa de Gaza (12, 2023); Primeira Divisão da Cisjordânia (12, 2023); Primeira Divisão da Faixa de Gaza (12, 2023) |
 | Panamá (`PAN`) | 33 | 100 | 100 | 100 | 54 | 45 | Liga Panameña de Fútbol (12, 2026); Liga Prom (21, 2026) |
 | Papua-Nova Guiné (`PNG`) | 12 | 41 | 41 | 91 | 50 | 41 | Premier Soccer League (12, 2026) |
-| Paraguai (`PAR`) | 31 | 100 | 96 | 100 | 96 | 90 | Copa de Primera (12); División Intermedia (16) |
+| Paraguai (`PAR`) | 31 | 100 | 96 | 100 | 96 | 93 | Copa de Primera (12); División Intermedia (16) |
 | Peru (`PER`) | 72 | 100 | 94 | 100 | 79 | 87 | Liga 1 (18); Liga 2 (18); Liga 3 (37, 2026) |
 | Polônia (`POL`) | 126 | 82 | 65 | 61 | 78 | 69 | Ekstraklasa (18); I liga (18); II liga (18); III liga (72) |
 | Porto Rico (`PUR`) | 8 | 75 | 75 | 100 | 75 | 62 | Liga Puerto Rico (8, 2025) |
@@ -334,6 +334,8 @@ A amostra compara com a mesma família de fontes: mostra erro de leitura, não e
 - **Murici.** O Murici Futebol Clube foi extinto em 17/11/2025; quem joga a Série D de 2027 é o Murici Sport Clube (antigo Guarany Alagoano, que absorveu o extinto), com o treinador, o elenco, a reputação e o ranking. O antigo fica só no Alagoano de 2025.
 
 - **Estádio pela Wikidata.** 57 estádios e 81 capacidades vieram do estádio registrado na ficha do clube (P115 e P1083), só em campo vazio. Ficaram de fora estádios encerrados, clubes com mais de um estádio sem preferência e estádios de país diferente do clube. A capacidade da Wikidata pode estar desatualizada: não foi conferida em segunda fonte.
+
+- **Cores de clubes do mundo padrão.** Sete clubes que apareciam em cinza ganharam as cores escritas no artigo da Wikipédia (o Celta Fortuna usa as do Celta). A Wikidata não tem cor para nenhum deles. Seguem sem fonte outros 21 sem cores e 5 sem estádio.
 
 ## Acrescentar um país
 

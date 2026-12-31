@@ -92,6 +92,7 @@ function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask) => void })
     <li data-stage={r.answerUntil ? 'wants_out' : 'calm'}>
       <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>
       <p className="hint">{r.accepted === null ? (r.answerUntil ? t('room.answerBy', { day: i18n.day(r.answerUntil) }) : t('room.ignored')) : t(r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused', { player })}</p>
+      {r.answerUntil && <p className="hint">{t('room.raiseIf', { value: wage })}</p>}
       {r.answerUntil && room.canManage && (
         <div className="actions">
           <Button kind="primary" aria-label={t('room.raiseAcceptOne', { player })} onClick={() => answer(true)}>{t('room.raiseAccept')}</Button>

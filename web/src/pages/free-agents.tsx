@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
-import { POSITIONS } from '../app/game.ts';
 import { Button, Loaded, Filters, More, Panel, Select } from '../ui/kit.tsx';
 import { Deal } from './deal.tsx';
 import { MarketCard } from './market-card.tsx';
+import { PositionChips } from './market-tabs.tsx';
 
 type Free = Routes['getFreeAgents']['response']['players'][number];
 type Category = NonNullable<Routes['signFreeAgent']['body']['category']>;
@@ -26,8 +26,8 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
   return (
     <Panel title={t('free.title')}>
       <p className="hint">{t('free.hint')}</p>
-      <Filters active={[i18n.code('position', position!), maxAge && `${t('free.maxAge')}: ${maxAge}`, maxWageCentsMonth && t('free.upTo', { value: i18n.money(maxWageCentsMonth) })]}>
-        <Select label={t('free.position')} value={position} options={POSITIONS.map((p) => [p as Position, i18n.code('position', p)] as const)} onChange={setPosition} />
+      <PositionChips label={t('free.position')} value={position!} onChange={setPosition} />
+      <Filters active={[maxAge && `${t('free.maxAge')}: ${maxAge}`, maxWageCentsMonth && t('free.upTo', { value: i18n.money(maxWageCentsMonth) })]}>
         <Select label={t('free.maxAge')} value={maxAge} options={[['', t('transfers.any')], ...['18', '21', '23', '25', '28', '32'].map((n) => [n, n] as const)]} onChange={setMaxAge} />
         {wages && <Select label={t('free.wage')} value={within} options={[['wages', t('free.upTo', { value: i18n.money(wages) })], ['any', t('transfers.any')]] as const} onChange={setWithin} />}
       </Filters>
