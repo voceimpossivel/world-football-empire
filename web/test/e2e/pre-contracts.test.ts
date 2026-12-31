@@ -94,6 +94,34 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   await panel.locator('.card').first().waitFor();
   looks.push(...await audit(page, 'mercado 360'));
   if (process.env['WFE_SHOTS']) await panel.screenshot({ path: `${process.env['WFE_SHOTS']}/mercado-celular.png` });
+  // Da busca do mercado, a um toque: quem está em fim de contrato tem o botão no próprio resultado.
+  await page.goto(`${s.origin}/club/${club}/transfers`);
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  const others = (await s.db.query<{ name: string }>(`SELECT p.full_name name FROM contracts.contract c JOIN players.player p ON p.id = c.player_id
+    WHERE c.club_id <> $1 AND upper(c.period) = '2028-01-01' AND p.birth_date < '2003-01-01' AND NOT EXISTS (SELECT 1 FROM transfers.approach a WHERE a.player_id = p.id)
+      AND NOT EXISTS (SELECT 1 FROM transfers.pre_contract x WHERE x.player_id = p.id) ORDER BY c.wage_cents_month LIMIT 20`, [club])).rows;
+  const sign = page.locator('.market .card .btn.primary').filter({ hasText: 'Assinar para janeiro' });
+  let found = '';
+  for (const o of others) {
+    await page.getByLabel('Ou procure pelo nome').fill(o.name);
+    await page.locator('.market .card', { hasText: o.name }).first().waitFor();
+    await page.waitForFunction(() => !document.querySelector('.loading'));
+    if (await sign.count()) { found = o.name; break; }
+  }
+  assert.ok(found, 'a busca oferece o pré-contrato');
+  const card = page.locator('.market .card', { hasText: found }).first();
+  await card.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/busca-fim-de-contrato.png` });
+  looks.push(...await audit(page, 'busca 360'));
+  await sign.first().click();
+  await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+  await toast(page).getByText(/decide em/).or(dialog.locator('.notice')).first().waitFor();
+  await page.goto(`${s.origin}/club/${club}`);
+  const answer = page.getByText(/responde ao seu pré-contrato até/).first();
+  await answer.waitFor();
+  await answer.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/inicio-avisos.png` });
+  looks.push(...await audit(page, 'início com avisos 360'));
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
