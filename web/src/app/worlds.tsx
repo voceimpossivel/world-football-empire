@@ -7,6 +7,8 @@ import { refreshAll, useAction, useQuery, type Query } from './data.ts';
 import { watchNext } from './live-now.tsx';
 import { useMe } from './me.tsx';
 import { href } from './paths.ts';
+import { addDays, scorersOf } from './game.ts';
+import { shirtName } from './identity.ts';
 
 export type MyWorlds = Routes['getMyWorlds']['response'];
 export type World = MyWorlds['worlds'][number];
@@ -31,17 +33,20 @@ export function useWaitingWorlds(): World[] {
 }
 
 /** Parado, o que muda é um amigo ficar pronto; andando ou sendo criado, há o que mostrar a cada instante. */
-const CALM = 10_000, MOVING = 2000;
+const CALM = 10_000, MOVING = 2000, CLOSING = 1000;
 /** "Mundo de treinador-a58c…": o nome que saía do apelido automático. */
 const AUTO_NAMED = /treinador-[0-9a-f]{6,}/i;
 const busy = (d: MyWorlds | undefined): boolean => d?.latest?.status === 'creating' || (d?.worlds.some((w) => w.goingTo !== null) ?? false);
+// Esperando o meu placar, cada segundo conta. Com a partida no ar quem a acompanha é a tela dela.
+const scoring = (d: MyWorlds | undefined): boolean => d?.worlds.some((w) => !w.closing?.mine && (w.closing?.locked || (w.goingTo !== null && w.matchToday && !w.liveMatchId))) ?? false;
 
 export function WorldsProvider({ children }: { children: ReactNode }) {
   const [every, setEvery] = useState(CALM);
   const query = useQuery('getMyWorlds', {}, every);
   const { clubs, reloadClubs } = useMe(), { reload } = query;
   const moving = busy(query.data);
-  useEffect(() => setEvery(moving ? MOVING : CALM), [moving]);
+  const awaiting = scoring(query.data);
+  useEffect(() => setEvery(awaiting ? CLOSING : moving ? MOVING : CALM), [moving, awaiting]);
   // Assumir ou deixar um clube muda quem precisa estar pronto.
   const held = clubs.map((c) => c.id).join();
   const before = useRef(held);
@@ -115,6 +120,24 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   );
 }
 
+/** O meu jogo assim que acaba: placar, quem marcou e o caminho para a súmula. */
+function DayScore({ mine }: { mine: NonNullable<NonNullable<World['closing']>['mine']> }) {
+  const { i18n: { t } } = useUi();
+  const match = useQuery('getMatch', { params: { matchId: mine.id } }).data;
+  const scorers = (side: 'home' | 'away') => match ? scorersOf(match.events, side, match.halfSeconds).flatMap((r) => {
+    const name = r.type === 'goal' && r.player !== null ? match[r.from].lineup.find((p) => p.rosterIndex === r.player)?.name : undefined;
+    return name ? [`${shirtName(name, 18)}${r.at.length > 1 ? ` (${r.at.length})` : ''}${r.own ? ` (${t('match.own')})` : ''}`] : [];
+  }) : [];
+  return (
+    <Link className="day-score" data-is={mine.outcome} to={href.match(mine.id)}>
+      <span><strong>{t(`worlds.arrived.${mine.outcome}`)}</strong>{mine.competition && <small>{mine.competition}</small>}</span>
+      <b>{mine.home} {mine.homeScore} × {mine.awayScore} {mine.away}</b>
+      {(['home', 'away'] as const).map((side) => { const names = scorers(side); return names.length > 0 && <small key={side} className="day-scorers">{mine[side]}: {names.join(', ')}</small>; })}
+      <span className="day-more">{t('worlds.daySummary')}</span>
+    </Link>
+  );
+}
+
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
 export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { i18n } = useUi();
@@ -124,8 +147,12 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
   const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
   const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
-  const going = w.goingTo !== null, mine = me.club?.owner ?? false;
-  const text = going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
+  const going = w.goingTo !== null, mine = me.club?.owner ?? false, closing = w.closing;
+  // Fechando o dia, o servidor recusa o que mudaria o dia: os botões saem, e só "Parar" fica.
+  const locked = closing?.locked ?? false, stop = going || me.readyUntil !== null;
+  const closingLast = locked && going && w.goingTo! <= addDays(w.currentDay, 1);
+  const text = closing && (locked || closing.mine) ? t('worlds.closing', { played: closing.played, total: closing.total })
+    : going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
     : !mine ? t('worlds.ownersDecide')
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
@@ -137,19 +164,20 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><WorldKind kind={w.mode === 'solo' ? 'solo' : 'friends'} people={w.members.length} /><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
+      {closing?.mine && <DayScore mine={closing.mine} />}
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
-      {mine && <div className="actions">
-        {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
+      {mine && !closingLast && (stop || !locked) && <div className="actions">
+        {me.absent && !going && !locked && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
         {/* Com a partida do dia em campo, não há o que parar: ela vai até o fim. */}
-        {going && w.matchToday ? null : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
-          : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button>{w.nextMatchOn && <Button busy={busy} onClick={() => say('match', false)}>{t('worlds.resultAndOn')}</Button>}</>
+        {(going && w.matchToday && !closing?.mine) || closingLast ? null : stop ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
+          : locked ? null : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button>{w.nextMatchOn && <Button busy={busy} onClick={() => say('match', false)}>{t('worlds.resultAndOn')}</Button>}</>
           : <><Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
       {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
       {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}
-      {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
+      {(!going || me.absent) && !locked && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />
     </section>
   );

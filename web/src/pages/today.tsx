@@ -58,7 +58,10 @@ function MoneyTask({ club }: { club: MyClub }) {
 /** O que a pessoa pode decidir agora neste clube, cada coisa a um toque. O que tem prazo vem primeiro, como aviso. */
 export function Today({ club, teamId, next, several }: { club: MyClub; teamId: string | undefined; next: Fixture | undefined; /** Com mais de um clube, o título diz de qual é a lista. */ several: boolean }) {
   const { i18n: { t } } = useUi();
+  // Enquanto o dia é calculado o servidor recusa as decisões: a lista volta quando ele vira.
+  const locked = useWorlds().data?.worlds.find((w) => w.universeId === club.universeId)?.closing?.locked ?? false;
   const may = (p: string) => club.permissions.includes(p);
+  if (locked) return null;
   return (
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
       <div className="asks">
