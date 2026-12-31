@@ -2791,4 +2791,5 @@ export const es: Messages = {
   'daily.ownWhy': 'También pesa: {why}.',
   'contracts.risk.noneNow': 'Ninguno de ellos se va al final de este año.',
   'loan.saves': 'El club ahorra {value} al mes en salarios.',
+  'transfers.worth': 'Vale {value}',
 };
