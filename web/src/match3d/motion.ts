@@ -381,16 +381,22 @@ export class Motion {
   /** Goleiro com a bola perto: joelhos dobrados, tronco à frente e luvas abertas, também enquanto se ajeita com passos curtos. */
   #watch = 0;
   #alert(s: Step): void {
-    const w = !s.keeper || s.action ? 0 : (1 - smooth(16, 28, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
+    // Em posição de espera sempre que a bola está no terço dele, também nos instantes antes de mergulhar ou encaixar.
+    const act = s.action, ready = !act ? 1 : act.kind === 'dive' || act.kind === 'catch' ? 1 - smooth(-0.75, -0.5, act.at) : 0;
+    const w = !s.keeper ? 0 : ready * (1 - smooth(28, 36, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
     // Saindo do gol em cima da bola: braços abertos e baixos para fechar o ângulo, em vez de correr como jogador de linha.
     const rush = !s.keeper || s.action ? 0 : smooth(3, 4.5, this.#speed) * (1 - smooth(7, 11, Math.hypot(s.bx, s.by)));
     if (rush > 0.01) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.62, 0.22], [0.62, -0.5, 0.6], rush * 0.8);
-    this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
+    this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * (ready < 1 ? 14 : 4))); // a defesa tem pressa
     const k = this.#watch, bob = Math.sin(this.#idle * 5 + this.#own * 6) * 0.015; if (k < 0.02) return;
     for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.055 * k);
     this.#lift(this.#neck, 0.13 * k); this.#lift(this.#head, 0.2 * k); // olhos na bola, não no chão this.hips[1]! -= (0.075 + bob) * k;
-    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); const free = n === 'L' ? this.#own : 1 - this.#own; this.#arm(n, [0.5 + 0.2 * free, -0.8, 0.22 + bob], [0.1 + 0.15 * free, 0.5 + 0.2 * free + bob * 3, 0.8], k * 0.9); }
+    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.55 * k); this.#bend(this.#at(`shin${n}`), 0.95 * k); this.#bend(this.#at(`foot${n}`), -0.4 * k); const free = n === 'L' ? this.#own : 1 - this.#own; this.#arm(n, [0.7 + 0.15 * free, -0.66, 0.28 + bob], [0.34 + 0.15 * free, 0.22 + 0.2 * free + bob * 3, 0.9], k); }
     this.hips[1]! -= this.lowest() * k;
+    // Parado, abre a base e dá toques curtos com um pé e depois o outro, pronto para sair para qualquer lado.
+    const still = k * (1 - smooth(0.3, 1, this.#speed)); if (still < 0.02) return;
+    const feet = this.ankles(), beat = Math.sin(this.#idle * 8 + this.#own * 6), busy = smooth(0.2, 0.7, Math.sin(this.#idle * 1.7 + this.#own * 9));
+    for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [out * 0.25, feet[n][1] + Math.max(0, beat * out) * 0.05 * busy, feet[n][2]], still, undefined, [out * 0.15, 0, 1]); }
   }
   /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */
   #cover = 0;
