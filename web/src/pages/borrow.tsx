@@ -18,19 +18,17 @@ type Guest = Market['athletes'][number];
 type Asked = Market['asked'][number];
 const PAGE = 6;
 
-/** Do caixa sai o salário inteiro, todo mês; a parte do dono entra de uma vez, no dia do acordo. */
-/** Na ficha, sem centavos; na confirmação, o valor exato. */
-function useTerms(): (x: Guest, exact?: boolean) => string | null {
+/** Do caixa sai o salário inteiro, todo mês; a parte do dono entra de uma vez, no dia do acordo. Sem centavos, como no resto do jogo. */
+function useTerms(): (x: Guest) => string | null {
   const { i18n } = useUi();
-  const show = (exact: boolean) => (exact ? i18n.price : i18n.money);
-  return (x, exact = false) => (x.theyPayCents === '0' ? null : i18n.t('borrow.theyPay', { value: show(exact)(x.theyPayCents), net: show(exact)(x.wePayCentsMonth) }));
+  return (x) => (x.theyPayCents === '0' ? null : i18n.t('borrow.theyPay', { value: i18n.money(x.theyPayCents), net: i18n.money(x.wePayCentsMonth) }));
 }
 
 /** O dono é outra pessoa: aqui só sai o pedido, e nada muda até ela aceitar. */
 function Ask({ clubId, x, reload, onClose }: { clubId: string; x: Guest; reload: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const terms = useTerms()(x, true), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
+  const terms = useTerms()(x), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
   const confirm = async () => {
     let until = '';
     const ok = await run(async (call) => {
@@ -43,7 +41,7 @@ function Ask({ clubId, x, reload, onClose }: { clubId: string; x: Guest; reload:
   return (
     <Confirm title={t('ask.title', who)} action={t('ask.action')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
       <p>{t('ask.explain', who)}</p>
-      <p>{t('borrow.wage', { value: i18n.price(x.wageCentsMonth) })}{terms && ` ${terms}`}</p>
+      <p>{t('borrow.wage', { value: i18n.money(x.wageCentsMonth) })}{terms && ` ${terms}`}</p>
     </Confirm>
   );
 }
@@ -78,7 +76,7 @@ export function LoanAsks({ clubId }: { clubId: string }) {
 function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Guest; d: Market; reload: () => Promise<unknown>; onDone: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const terms = useTerms()(x, true), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
+  const terms = useTerms()(x), { busy, error, run } = useAction(), who = { player: x.player.name, club: x.owner.name };
   const confirm = async () => {
     const ok = await run(async (call) => {
       // Oferta que mudou ou acabou: relê a lista por trás do diálogo, e o motivo fica à vista.
@@ -86,12 +84,12 @@ function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Gu
       catch (e) { if (e instanceof ApiError) await reload(); throw e; }
       await onDone();
     });
-    if (ok) { say(t('borrow.done', { ...who, day: i18n.day(d.startsOn), wage: i18n.price(x.wePayCentsMonth) })); onClose(); }
+    if (ok) { say(t('borrow.done', { ...who, day: i18n.day(d.startsOn), wage: i18n.money(x.wePayCentsMonth) })); onClose(); }
   };
   return (
     <Confirm title={t('borrow.takeTitle', who)} action={t('borrow.take')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
       <p>{t('borrow.dates', { from: i18n.day(d.startsOn), to: i18n.day(d.endsOn) })}</p>
-      <p>{t('borrow.wage', { value: i18n.price(x.wageCentsMonth) })}{terms && ` ${terms}`}</p>
+      <p>{t('borrow.wage', { value: i18n.money(x.wageCentsMonth) })}{terms && ` ${terms}`}</p>
       <p>{t('borrow.recall')}</p>
     </Confirm>
   );
@@ -110,7 +108,7 @@ export function LoanMarket({ clubId, onDone }: { clubId: string; onDone: () => P
         const all = [...d.askable, ...d.athletes], has = POSITIONS.filter((p) => all.some((x) => x.player.position === p)), match = (x: Guest) => !position || x.player.position === position, shown = d.athletes.filter(match), people = d.askable.filter(match);
         const card = (x: Guest, label: string, act: (x: Guest) => void) => {
           const say = terms(x);
-          return <MarketCard key={x.player.id} player={{ ...x.player, level: x.level, year: x.year, secondaryPositions: x.secondaryPositions, preferredFoot: x.preferredFoot, heightCm: x.heightCm }} club={x.owner} from={<ClubName club={x.owner} />} price={[t('borrow.price'), i18n.price(x.wageCentsMonth)]} note={{ good: true, text: say ? `${t(`borrow.role.${x.role}`)}. ${say}` : t(`borrow.role.${x.role}`) }}
+          return <MarketCard key={x.player.id} player={{ ...x.player, level: x.level, year: x.year, secondaryPositions: x.secondaryPositions, preferredFoot: x.preferredFoot, heightCm: x.heightCm }} club={x.owner} from={<ClubName club={x.owner} />} price={[t('borrow.price'), i18n.money(x.wageCentsMonth)]} note={{ good: true, text: say ? `${t(`borrow.role.${x.role}`)}. ${say}` : t(`borrow.role.${x.role}`) }}
             action={d.canManage && !d.blocked && <Button kind="primary" aria-label={`${label}: ${x.player.name}, ${x.owner.name}`} onClick={() => act(x)}>{label}</Button>} />;
         };
         return (
