@@ -160,3 +160,9 @@ Continuam inventados: o treinador do Athletic, que estava sem um em 29/12/2026, 
 ## Contratos
 
 Não há fonte de licença livre com o fim dos contratos, então ele é do jogo, não da vida real. O sorteio de abertura deixava 28% com um ano só. Nos clubes reais, os 14 atletas reais mais bem pagos ficam com pelo menos três temporadas até os 28 anos, duas até os 31 e uma acima disso (`keepStars` em `real.ts`). No mundo 7, 603 de 4.901 atletas reais começam com um ano só.
+
+## Vizinhos da Conmebol
+
+Primeiro lote (31/12/2026): 212 atletas de 10 clubes (Boca, River, Peñarol, Nacional, Olimpia, Cerro Porteño, Colo-Colo, Atlético Nacional, LDU e Independiente del Valle), em `real-conmebol-squads.json`. Elenco pela Wikipédia em espanhol (só os fatos), nascimento pela Wikidata (CC0). Só entra quem tem data completa, igual no artigo e na Wikidata, e 18 anos ou mais. O resto do elenco e os outros 67 clubes de fora nas copas continuam gerados.
+
+**Nível.** Destes atletas o jogo não usa nota nem estatística: o nível sai da reputação do clube, da posição sorteada dentro do setor, da ordem no elenco, da idade e do sorteio da semente. Depois, titulares e reservas são ajustados ao nível do elenco inventado que substituíram, para a troca de nomes não mudar a força do clube. Medido em cinco sementes, antes e depois: média do elenco até 0,5 ponto de diferença, onze melhores até 0,9, folha igual.
