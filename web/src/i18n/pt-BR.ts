@@ -1569,6 +1569,7 @@ export const ptBR = {
   'lineup.mean.level': 'Nível médio do onze',
   'lineup.levelOne': 'nível {n}',
   'lineup.playsAs': 'é {position}',
+  'lineup.mood': 'A maioria do time está {mood}. No campo, só leva o rosto quem foge disso.',
   'lineup.mean.condition': "Condição média do onze",
   'lineup.mean.age': "Idade média",
   'lineup.mean.height': "Altura média",

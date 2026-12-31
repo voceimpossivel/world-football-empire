@@ -1570,6 +1570,7 @@ export const es: Messages = {
   'lineup.mean.level': 'Nivel medio del once',
   'lineup.levelOne': 'nivel {n}',
   'lineup.playsAs': 'es {position}',
+  'lineup.mood': 'La mayoría del equipo está {mood}. En el campo, solo lleva el rostro quien se sale de eso.',
   'lineup.mean.condition': "Condición media del once",
   'lineup.mean.age': "Edad media",
   'lineup.mean.height': "Altura media",

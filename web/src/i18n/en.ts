@@ -1570,6 +1570,7 @@ export const en: Messages = {
   'lineup.mean.level': 'Average eleven level',
   'lineup.levelOne': 'level {n}',
   'lineup.playsAs': 'plays {position}',
+  'lineup.mood': 'Most of the team is {mood}. On the pitch, only those who differ show a face.',
   'lineup.mean.condition': "Starting eleven's average condition",
   'lineup.mean.age': "Average age",
   'lineup.mean.height': "Average height",
