@@ -47,3 +47,4 @@ Cada tela tem teste no Chromium com API e PostgreSQL reais em `web/test/e2e/`, q
 | Transferências: fichas mais baixas no celular | testes market e accessibility no navegador |
 | Transferências: busca em uma linha por atleta no celular, que abre ao toque | testes market, pre-contracts e accessibility no navegador |
 | Contratos: quem pode sair este ano no alto; empréstimo diz quanto a folha economiza | testes why, loan-requests, loans, market e accessibility no navegador |
+| Base: renovar na lista de quem sai na virada do ano | testes academy, accessibility e season no navegador; renovação conferida no jogo |
