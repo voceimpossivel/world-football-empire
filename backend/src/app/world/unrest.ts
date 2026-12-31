@@ -34,6 +34,8 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
     const team = c.teams.get('men_first')!, squad = players.filter((p) => p.clubId === c.id), men = squad.filter((p) => p.category === 'men_first').sort((a, b) => compareText(a.key, b.key)), stages = new Map<string, string>();
     const top = men.reduce((n, p) => Math.max(n, p.wage), 0);
     let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r)).length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
+    // Quem não responde não pode levar um pedido e um incidente toda semana: há um intervalo por clube.
+    let pestered = asked.some((r) => r.clubId === c.id && r.days < RAISE.apart), flared = bursts.some((b) => b.clubId === c.id && b.days < OUTBURST.apart);
     for (const p of men) {
       const key = `${c.id}/${p.id}`, mood = morale.mood(team, p.id), was = before.get(key) ?? null, exit = exits.get(key), promise = promises.get(`${team}/${p.id}`);
       if (!mood) { if (was) await recordUnrest(tx, { ...was, universeId: u.id, week: u.day }); continue; }
@@ -45,23 +47,23 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
       });
       // O empresário aproveita a valorização ou a proposta de fora, uma vez a cada meio ano. Perto da virada ninguém pede.
       const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : null;
-      if (reason && p.age >= 18 && waiting < RAISE.open && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
+      if (reason && !pestered && p.age >= 18 && waiting < RAISE.open && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
         && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(RAISE.chance)) {
         const wage = raiseAsk(reason, p.wage, usualWage(squad, 'men_first', p.level, p.seasonAge), top);
         await recordRaise(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, reason, wageCentsMonth: String(wage) });
-        waiting++; done.raises++;
+        waiting++; done.raises++; pestered = true;
       }
       if (!now.heat) continue;
       await recordUnrest(tx, { universeId: u.id, clubId: c.id, playerId: p.id, week: u.day, ...now });
       stages.set(p.id, now.stage);
       done.felt++; if (now.stage === 'wants_out') done.out++;
       // Quem pediu para sair e não tem a saída prometida nem está afastado pode forçar: treina mal ou fala à imprensa.
-      if (now.stage !== 'wants_out' || aside.has(key) || (exit && exit.until > u.day)) continue;
+      if (now.stage !== 'wants_out' || flared || aside.has(key) || (exit && exit.until > u.day) || bursts.some((b) => b.clubId === c.id && b.playerId === p.id)) continue;
       const rng = new Rng(`${u.seed}/outburst/${u.day}/${p.key}`);
       if (!rng.chance(OUTBURST.chance * (1.5 - patience(u.seed, year, p.key)) * (talked.has(`${team}/${p.id}`) ? .5 : 1))) continue;
       const kind = !spoke && !bursts.some((b) => b.playerId === p.id && b.kind === 'statement') && rng.chance(OUTBURST.statement) ? 'statement' as const : 'slack' as const;
       await recordOutburst(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, kind });
-      spoke ||= kind === 'statement'; done.outbursts++;
+      spoke ||= kind === 'statement'; done.outbursts++; flared = true;
     }
     // Uma briga por vez: na semana seguinte a outra, ninguém se atreve.
     if (recent.some((q) => q.clubId === c.id)) continue;
