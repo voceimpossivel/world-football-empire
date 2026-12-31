@@ -143,4 +143,22 @@
 .for-sale { margin: 0 0 .25rem; font-size: .875rem; }
 .sale-cell .btn { white-space: nowrap; }
 @media (max-width: 48rem) { .squad.stacked tbody td.sale-cell { grid-column: 1 / -1; } .sale-cell .btn { width: 100%; justify-content: center; } }
-.for-sale a { display: inline-block; min-height: 2.75rem; line-height: 2.75rem; font-weight: 700; text-decoration: underline !important; color: var(--pitch); }
+.for-sale a.btn { display: flex; justify-content: center; margin-top: .5rem; }
+.for-sale a:not(.btn) { display: inline-block; min-height: 2.75rem; line-height: 2.75rem; font-weight: 700; text-decoration: underline !important; color: var(--pitch); }
+.squad .flags { display: none; }
+@container page (max-width: 44rem) {
+  .squad.stacked tbody td.flags { display: flex; flex-wrap: wrap; gap: .375rem; grid-column: 1 / -1; }
+  .squad.stacked tbody td.flags:empty, .squad.stacked tr[data-open='true'] td.flags { display: none; }
+  .flags span { padding: 0 .5rem; border-radius: 999px; border: 1px solid currentColor; font-size: .75rem; font-weight: 700; }
+  .flags [data-flag='offer'] { background: var(--pitch); border-color: var(--pitch); color: var(--on-pitch, #06131f); }
+  .flags [data-flag='injury'], .flags [data-flag='suspended'] { color: var(--danger); }
+  .squad.stacked th .more-row { position: absolute; right: -.5rem; top: .5rem; bottom: auto; }
+  .squad.stacked tbody tr { position: relative; cursor: pointer; padding-right: 2.25rem; }
+  .squad.stacked tbody tr[data-open='false'] { row-gap: 0; padding-block: .375rem; }
+  .squad.stacked tr[data-open='false'] td:not(.brief, [data-sorted]), .squad.stacked tr[data-open='false'] th > .hint, .squad.stacked tr[data-open='false'] .fresh .bar { display: none; }
+  .squad.stacked tr[data-open='false'] td.brief[data-label]::before { display: inline; content: attr(data-label) ' '; }
+  .squad.stacked tr[data-open='false'] td.brief:not(.at, .flags) { grid-column: span 4; font-size: .875rem; }
+  .squad.stacked tr[data-open='false'] th { grid-column: 1 / span 8; }
+  .squad.stacked tr[data-open='false'] th .jersey { width: 2rem; height: 2rem; margin-block: -.25rem; }
+  .squad.stacked tr[data-open='false'] th .more-row { top: 50%; transform: translateY(-50%); }
+}

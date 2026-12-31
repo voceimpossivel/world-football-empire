@@ -321,7 +321,7 @@ export const en: Messages = {
   'squad.view.contracts': 'Contracts',
   'squad.count': '{n} of {total} players',
   'squad.age': 'Age',
-  'squad.attributesOf': 'Attributes of {name}',
+  'squad.attributesOf': 'Details of {name}',
   'squad.condition': 'Condition',
   'squad.level': 'Level',
   'squad.morale': 'Morale',
@@ -3105,4 +3105,9 @@ export const en: Messages = {
   'sale.waiting': 'Offer of {value} from {club} waiting for your answer until {day}.',
   'sale.running': 'Offer of {value} from {club} in progress.',
   'sale.see': 'See the offer',
+  'squad.flag.injury': 'Injured',
+  'squad.flag.suspended': 'Suspended',
+  'squad.flag.unregistered': 'Not registered',
+  'squad.flag.offer': 'Offer',
+  'squad.flag.ending': 'Contract ending',
 };

@@ -52,6 +52,7 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   if (process.env['WFE_SHOTS']) {
     const before = page.viewportSize()!;
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: `Detalhes de ${who}`, exact: true }).click();
     await page.getByText('À venda, nenhuma proposta aberta.').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env['WFE_SHOTS']}/elenco-a-venda.png` });
     await page.setViewportSize(before);

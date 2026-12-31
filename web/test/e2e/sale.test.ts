@@ -17,7 +17,11 @@ test('venda: quem foi posto à venda recebe proposta de verdade, e a linha diz d
   // Os cinco mais fracos do principal: quem a IA aceita levar mais depressa.
   const names = await s.db.query<{ name: string }>(`SELECT p.full_name name FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id
     WHERE t.club_id = $1 AND t.category = 'men_first' AND p.position <> 'GK' AND m.period @> '2027-01-12'::date ORDER BY p.birth_date DESC LIMIT 5`, [club]).then((r) => r.rows);
-  for (const x of names) await page.getByRole('button', { name: `Pôr à venda: ${x.name}`, exact: true }).click();
+  for (const x of names) {
+    await page.getByRole('button', { name: `Detalhes de ${x.name}`, exact: true }).click();
+    await page.getByRole('button', { name: `Pôr à venda: ${x.name}`, exact: true }).click();
+    await page.getByRole('button', { name: `Detalhes de ${x.name}`, exact: true }).click();
+  }
 
   const open = () => s.db.query<{ player: string; name: string }>(`SELECT n.player_id player, p.full_name name FROM transfers.negotiation n JOIN players.player p ON p.id = n.player_id WHERE n.seller_club_id = $1 AND n.state = 'open'`, [club]).then((r) => r.rows);
   let offers = await open();
@@ -27,7 +31,13 @@ test('venda: quem foi posto à venda recebe proposta de verdade, e a linha diz d
   await page.goto(`${s.origin}/club/${club}/squad`);
   await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByLabel('Mostrar').selectOption('contracts');
+  // Fechada, a linha avisa que há proposta; aberta, o botão principal é vê-la.
+  const card = page.locator('.squad tbody tr', { has: page.locator(`a[href$="/player/${offers[0]!.player}"]`) });
+  await card.locator('.flags [data-flag="offer"]').waitFor();
+  assert.ok((await card.boundingBox())!.height <= 130, 'ficha fechada é baixa, mesmo com aviso');
+  await card.getByRole('button', { name: /^Detalhes de / }).click();
   await visible(page, /Proposta de .* esperando sua resposta até /);
+  assert.match((await card.getByRole('link', { name: 'Ver a proposta' }).getAttribute('class'))!, /primary/);
   const looks = await audit(page, 'venda no elenco 390');
   const shot = process.env['WFE_SHOTS'];
   if (shot) {

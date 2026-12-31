@@ -81,6 +81,13 @@ function Sales({ clubId, onData }: { clubId: string; onData: (s: Sold) => void }
   return null;
 }
 
+type Deals = Routes['getTransfers']['response']['negotiations'];
+function Proposals({ clubId, onData }: { clubId: string; onData: (d: Deals) => void }) {
+  const { data } = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH);
+  useEffect(() => { if (data) onData(data.negotiations); }, [data, onData]);
+  return null;
+}
+
 export function SquadSection({ clubId, teamId }: { clubId: string; teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -91,7 +98,9 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   const played = new Map(useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH).data?.players.map((p) => [p.playerId, p]));
   const [view, setView] = useState<View>('attributes');
   // Na visão de contratos, a venda se pede na própria linha. Só lê os contratos quem tem cargo para vê-los.
-  const sees = useMe().clubs.find((c) => c.id === clubId)?.permissions.includes('contracts.view');
+  const permissions = useMe().clubs.find((c) => c.id === clubId)?.permissions, sees = permissions?.includes('contracts.view');
+  const [deals, setDeals] = useState<Deals>([]);
+  const offered = new Set(deals.filter((n) => n.role === 'seller' && n.state === 'open').map((n) => n.player.id));
   const [contracts, setContracts] = useState<Sold | null>(null), { say } = useUi(), selling = useAction();
   const sale = new Map(contracts?.data.canManage ? contracts.data.contracts.filter((c) => c.category === 'men_first' && !c.loanedFrom && c.startsOn <= contracts.data.currentDay).map((c) => [c.player.id, c.listed]) : []);
   const sell = async (playerId: string, name: string, listed: boolean) => {
@@ -124,22 +133,25 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
           {sees && view === 'contracts' && <Sales clubId={clubId} onData={setContracts} />}
           <Failure error={selling.error} />
+          {permissions?.includes('transfers.view') && <Proposals clubId={clubId} onData={setDeals} />}
           {view === 'stats' ? <TeamStats teamId={teamId} shown={new Set(list.map((p) => p.id))} /> : <TableWrap><table className="squad stacked" role="table">
             <thead role="rowgroup"><tr role="row">
               {head('name', t('squad.name'))}{head('position', t('squad.position'))}{head('age', t('squad.age'))}{head('level', t('squad.level'))}{head('condition', t('squad.condition'))}{head('morale', t('squad.morale'))}<th scope="col" className="num">{t('stats.matches')}</th><th scope="col" className="num">{t('stats.goals')}</th>
               {view === 'attributes' ? ATTRIBUTES.map((a) => head(a, t(`attribute.short.${a}`), t(`attribute.${a}`))) : <>{head('ends', t('squad.contractEnds'))}{head('wage', t('squad.wage'))}<th scope="col">{t('player.foot')}</th>{sale.size > 0 && <th scope="col">{t('sale.column')}</th>}</>}
             </tr></thead>
-            <tbody role="rowgroup">{list.map((p) => (
-              <tr key={p.id} role="row" data-open={open.has(p.id)}>
-                <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span>{p.injury && <span className="hint out">{t(p.injury.expectedTo < currentDay ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
-                <td role="cell" className="day at"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
-                <td role="cell" className={view === 'attributes' ? 'num extra' : 'num'} data-label={t('squad.age')}>{p.age}</td>
-                <td role="cell" className="num key level" data-label={t('squad.level')}>{p.attributes ? Math.round(levelOf(p)!) : '–'}</td>
-                <td role="cell" className="num fresh key" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
+            <tbody role="rowgroup">{list.map((p) => {
+              // No celular a ficha começa fechada: estes avisos dizem o que abrir.
+              const flags = [p.injury && 'injury', p.cards.some((c) => c.suspended.length) && 'suspended', p.unregistered.length > 0 && 'unregistered', offered.has(p.id) && 'offer', p.contract?.endsOn.startsWith(currentDay.slice(0, 4)) && 'ending'].filter((x) => !!x) as ('injury' | 'suspended' | 'unregistered' | 'offer' | 'ending')[];
+              return (
+              <tr key={p.id} role="row" data-open={open.has(p.id)} onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) toggle(p.id); }}>
+                <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span><button type="button" className="more-row" aria-expanded={open.has(p.id)} aria-label={t('squad.attributesOf', { name: p.name })} onClick={() => toggle(p.id)} />{p.injury && <span className="hint out">{t(p.injury.expectedTo < currentDay ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
+                <td role="cell" className="day at brief"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
+                <td role="cell" className="num brief" data-label={t('squad.age')}>{p.age}</td>
+                <td role="cell" className="num key level brief" data-label={t('squad.level')}>{p.attributes ? Math.round(levelOf(p)!) : '–'}</td>
+                <td role="cell" className="num fresh key brief" data-label={t('squad.condition')}>{p.condition === null ? '–' : <>{i18n.percent(p.condition)}<Fresh value={p.condition} /></>}</td>
                 <td role="cell" className={view === 'attributes' ? 'extra' : undefined} data-label={t('squad.morale')}>{p.morale === null ? '–' : <Morale value={p.morale} />}</td>
                 <td role="cell" className="num key" data-label={t('stats.matches')}>{played.get(p.id)?.matches ?? '–'}</td>
-                <td role="cell" className="num key" data-label={t('stats.goals')}>{played.get(p.id)?.goals ?? '–'}
-                  {view === 'attributes' && <button type="button" className="more-row" aria-expanded={open.has(p.id)} aria-label={t('squad.attributesOf', { name: p.name })} onClick={() => toggle(p.id)} />}</td>
+                <td role="cell" className="num key" data-label={t('stats.goals')}>{played.get(p.id)?.goals ?? '–'}</td>
                 {view === 'attributes' ? ATTRIBUTES.map((a) => { const v = p.attributes?.[a]; return <td key={a} role="cell" className="heat" data-sorted={sort.by === a || undefined} data-label={t(`attribute.short.${a}`)} style={{ '--v': v ?? 0 } as object}>{v ?? '–'}</td>; }) : <>
                   <td role="cell" className="day" data-label={t('squad.contractEnds')}>{p.contract ? i18n.day(p.contract.endsOn) : t('squad.noContract')}</td>
                   <td role="cell" className="num" data-label={t('squad.wage')}>{!p.contract ? '–' : p.contract.wageCentsMonth === null ? t('squad.wageHidden') : i18n.money(p.contract.wageCentsMonth)}</td>
@@ -147,8 +159,10 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
                   {sale.size > 0 && <td role="cell" className="sale-cell">{sale.has(p.id) && <>
                     {sale.get(p.id) && <ForSale clubId={clubId} playerId={p.id} />}
                     <button type="button" className="btn plain" disabled={selling.busy} aria-label={t(sale.get(p.id) ? 'contracts.unlistOne' : 'contracts.listOne', { player: p.name })} onClick={() => void sell(p.id, p.name, !sale.get(p.id))}>{t(sale.get(p.id) ? 'contracts.unlist' : 'contracts.list')}</button></>}</td>}</>}
+                <td role="cell" className="brief flags">{flags.map((f) => <span key={f} data-flag={f}>{t(`squad.flag.${f}`)}</span>)}</td>
               </tr>
-            ))}</tbody>
+              );
+            })}</tbody>
           </table></TableWrap>}
           <Compare players={players} />
         </>
