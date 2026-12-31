@@ -8,6 +8,7 @@ import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
+import { CoachCall } from './coach.tsx';
 import { scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
@@ -172,6 +173,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
+      {ordering && !sheet && <CoachCall match={match} live={live} mine={mine} open={open} />}
       {ordering && (
         <div className="live-orders" data-open={sheet ?? undefined}>
           <Button kind="quiet" className="close" onClick={() => open(null)}>{t('live.close')}</Button>
