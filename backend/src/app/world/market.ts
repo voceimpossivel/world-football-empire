@@ -1,8 +1,9 @@
-import type { Tx } from '../../platform/db.ts';
+import { overEverything, type Tx } from '../../platform/db.ts';
+import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
-import { movePlayer } from '../../modules/academy/contract.ts';
+import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
@@ -32,16 +33,19 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
   const { rows } = await tx.query<Omit<MarketClub, 'teams' | 'recovering'>>(
     `SELECT c.id, c.name, c.control, c.reputation, c.profile, c.country_id country, k.confederation_id confederation
      FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id${lock ? ' FOR SHARE OF c' : ''}`, [universeId]);
-  const teams = (await tx.query<{ id: string; club: string; category: Category }>('SELECT id, club_id club, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
+  const teams = (await tx.query<{ id: string; club: string; category: Category }>('SELECT id, club_id club, category FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL AND closed_on IS NULL AND category = ANY($2) ORDER BY id', [universeId, CATEGORIES])).rows;
   const byClub = new Map(rows.map((c) => [c.id, new Map<Category, string>()]));
   for (const t of teams) byClub.get(t.club)!.set(t.category, t.id);
   const recovering = new Set((await recoveries(tx, rows.map((c) => c.id), { open: true })).map((r) => r.clubId));
-  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id) }]));
+  const down = new Set((await tx.query<{ club: string }>(
+    `SELECT t.club_id club FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN clubs.team t ON t.id = s.team_id JOIN world.universe u ON u.id = e.universe_id
+     WHERE e.universe_id = $1 AND e.category = 'men_first' AND s.outcome = 'relegated' AND left(e.season, 4)::int >= extract(year FROM u.current_day)::int - 1`, [universeId])).rows.map((r) => r.club));
+  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id), relegated: down.has(c.id) }]));
 }
 
 /** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. clubId: só os deste clube, ou destes. */
 export async function marketPlayers(tx: Tx, universeId: string, day: string, position: Position | null = null, clubId: string | readonly string[] | null = null): Promise<MarketPlayer[]> {
-  const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
+  const read = () => tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; clubId: string; wage: string; until: string; category: Category } & Record<(typeof ATTRIBUTES)[number], number>>(
     `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
        c.club_id "clubId", c.wage_cents_month::text wage, upper(c.period)::text "until", t.category, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
      FROM contracts.contract c JOIN players.player p ON p.id = c.player_id JOIN world.country k ON k.id = p.country_id
@@ -49,6 +53,8 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, pos
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
      WHERE c.universe_id = $1 AND c.period @> $2::date + 1 AND (p.retired_on IS NULL OR p.retired_on > $2::date) AND p.gender = 'men' AND ($4::text IS NULL OR p.position = $4) AND ($5::bigint[] IS NULL OR c.club_id = ANY($5))
        AND NOT EXISTS (SELECT 1 FROM contracts.contract x WHERE x.player_id = p.id AND lower(x.period) > $2::date + 1)`, [universeId, day, CATEGORIES, position, typeof clubId === 'string' ? [clubId] : clubId]);
+  // O mundo inteiro cruza por tabelas; um clube, pelos índices.
+  const { rows } = await (clubId === null ? overEverything(tx, read) : read());
   const open = [await currentWindow(tx, universeId, day), ...(await countryWindows(tx, universeId, day)).values()].filter((w) => w?.open);
   const moved = open.length ? await movedInWindow(tx, universeId, Number(day.slice(0, 4)), [...new Set(open.map((w) => w!.code))]) : new Set<string>(), year = Number(day.slice(0, 4));
   // Quem chegou livre nesta janela também não troca de clube outra vez nela.
@@ -60,7 +66,7 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, pos
     if (known && CATEGORIES.indexOf(known.category) <= CATEGORIES.indexOf(r.category)) continue;
     out.set(r.id, {
       id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
-      level: levelOf(r, r.position), potential: null, clubId: r.clubId, category: r.category, wage: Number(r.wage), until: r.until, moved: moved.has(r.id),
+      level: levelOf(r, r.position), shown: rating(r, r.position === 'GK'), potential: null, clubId: r.clubId, category: r.category, wage: Number(r.wage), until: r.until, moved: moved.has(r.id),
     });
   }
   return [...out.values()].sort((a, b) => compareText(a.key, b.key));
@@ -80,7 +86,7 @@ export async function freePlayers(tx: Tx, universeId: string, day: string, only:
   const year = Number(day.slice(0, 4));
   return rows.map((r) => ({
     id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
-    level: levelOf(r, r.position), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released,
+    level: levelOf(r, r.position), shown: rating(r, r.position === 'GK'), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released,
   })).sort((a, b) => compareText(a.key, b.key));
 }
 
@@ -319,6 +325,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
       const n = await shop(tx, m, c, now, shelves, tried, asked);
       if (n) { now.push(n); out.offers++; }
     }
+    out.offers += await salesDay(tx, m, u, now, buying, tried);
   }
   for (const n of now) if (n.state === 'open') {
     const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);

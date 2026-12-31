@@ -146,13 +146,15 @@ export function earnings(table: PrizeTable, c: Campaign): { what: string; amount
     if (v) out.push({ what, amount: v * rate, label });
   };
   const phase = (s: string): string => PHASE[s] ?? s;
-  for (const s of c.reached) add(`${s}:vaga`, table.reach?.[s], `participação na ${phase(s)}`);
-  for (const [s, won] of c.ties) add(`${s}:${won ? 'passou' : 'caiu'}`, (won ? table.won : table.lost)?.[s], s === 'final' ? (won ? 'título' : 'vice') : `${won ? 'classificação na' : 'queda na'} ${phase(s)}`);
+  /** A fase com a preposição: "nas quartas", "no Dérbi das Américas", "na final". */
+  const at = (s: string): string => `${/^(oitavas|quartas)/.test(phase(s)) ? 'nas' : s === 'derbi' ? 'no' : 'na'} ${phase(s)}`;
+  for (const s of c.reached) add(`${s}:vaga`, table.reach?.[s], `participação ${at(s)}`);
+  for (const [s, won] of c.ties) add(`${s}:${won ? 'passou' : 'caiu'}`, (won ? table.won : table.lost)?.[s], s === 'final' ? (won ? 'título' : 'vice') : `${won ? 'classificação' : 'queda'} ${at(s)}`);
   for (const [word, per, count] of [['vitória', table.win, c.wins], ['empate', table.draw, c.draws]] as const)
-    for (const [s, n] of count) for (let i = 1; i <= n; i++) add(`${s}:${word}${i}`, per?.[s], `${word} na ${phase(s)}`);
+    for (const [s, n] of count) for (let i = 1; i <= n; i++) add(`${s}:${word}${i}`, per?.[s], `${word} ${at(s)}`);
   if (table.table && c.place) {
     const { position, clubs } = c.place, bonus = table.table.bonus.find(([last]) => position <= last)?.[1] ?? 0;
-    add(`${table.table.stage}:posicao`, table.table.share * (clubs - position + 1) + bonus, `${position}º na ${phase(table.table.stage)}`);
+    add(`${table.table.stage}:posicao`, table.table.share * (clubs - position + 1) + bonus, `${position}º ${at(table.table.stage)}`);
   }
   return out;
 }

@@ -192,6 +192,9 @@
                 "additionalProperties": false
               }
             },
+            "listed": {
+              "type": "boolean"
+            },
             "keepWageCentsMonth": {
               "anyOf": [
                 {
@@ -289,6 +292,7 @@
             "will",
             "willReason",
             "suitors",
+            "listed",
             "keepWageCentsMonth",
             "nextClub",
             "loanedFrom"

@@ -14,6 +14,9 @@ export type Action =
   | { kind: 'throw'; at: number; /** Segundos desde que a bola saiu das mãos. */ gone?: number }
   | { kind: 'hold' | 'wings' | 'cheer' | 'sit'; at: number };
 
+/** Quanto o boneco é desenhado maior que o atleta: numa tela pequena, do tamanho real quase não se vê quem é quem. */
+export const STATURE = { of: 1 };
+
 export interface Step {
   dt: number; /** Segundos de jogo desde o último quadro. */
   game: number;
@@ -108,7 +111,12 @@ export class Motion {
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
 
-  step(s: Step): void {
+  step(world: Step): void {
+    // Com o boneco desenhado maior, o campo fica menor para ele: assim o pé segue chegando na bola e sem escorregar.
+    const k = STATURE.of, f = world.foot, s: Step = k === 1 ? world : { ...world, vx: world.vx / k, vy: world.vy / k, bx: world.bx / k, by: world.by / k,
+      ...(world.sx === undefined ? {} : { sx: world.sx / k }), ...(world.sy === undefined ? {} : { sy: world.sy / k }),
+      ...(world.px === undefined ? {} : { px: world.px / k }), ...(world.py === undefined ? {} : { py: world.py / k }),
+      ...(f ? { foot: { ...f, x: f.x / k, y: f.y / k, z: f.z / k } } : {}) };
     const speed = Math.hypot(s.vx, s.vy), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), pace = Math.hypot(wx, wy), ease = this.#fresh ? 1 : 1 - Math.exp(-s.dt * 10);
     // Correndo, olha para onde vai; devagar, para a bola.
     const travel = headingOf(s.vx, s.vy), ball = headingOf(s.bx, s.by), runs = smooth(s.keeper ? 3 : 0.9, s.keeper ? 4.5 : 1.8, speed);

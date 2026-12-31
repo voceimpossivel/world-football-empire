@@ -1,6 +1,6 @@
 import { inviteIn } from './invite.ts';
 
-export const SECTIONS = ['overview', 'squad', 'lineup', 'daily', 'training', 'academy', 'fixtures', 'competitions', 'transfers', 'contracts', 'finance', 'stadium', 'news', 'history'] as const;
+export const SECTIONS = ['overview', 'squad', 'lineup', 'daily', 'training', 'academy', 'fixtures', 'competitions', 'transfers', 'contracts', 'finance', 'stadium', 'news', 'history', 'summary'] as const;
 export type Section = (typeof SECTIONS)[number];
 /** Telas que mostram uma equipe por vez. */
 export type TeamSection = 'squad' | 'lineup' | 'daily' | 'training';
@@ -21,7 +21,7 @@ export const href = {
 };
 
 const ID = '([1-9]\\d{0,17})';
-const CLUB = new RegExp(`^/club/${ID}(?:/(academy|fixtures|competitions|transfers|contracts|finance|stadium|news|history)|/(squad|lineup|daily|training)(?:/${ID})?)?$`);
+const CLUB = new RegExp(`^/club/${ID}(?:/(academy|fixtures|competitions|transfers|contracts|finance|stadium|news|history|summary)|/(squad|lineup|daily|training)(?:/${ID})?)?$`);
 const UNIVERSE = new RegExp(`^/universes/${ID}$`), NATION = new RegExp(`^/nation/${ID}$`);
 const THING = new RegExp(`^/(player|edition|match)/${ID}$`), EDITION = new RegExp(`^/edition/${ID}/(games|leaders)$`);
 const OPERATIONS_MATCH = new RegExp(`^/operations/match/${ID}$`);

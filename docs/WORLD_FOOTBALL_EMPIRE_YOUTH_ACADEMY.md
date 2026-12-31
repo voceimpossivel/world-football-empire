@@ -190,3 +190,15 @@ Clube que só tem o profissional (no mundo real do jogo, as Séries C e D e quem
 ## Quem empresta a uma pessoa
 
 Qualquer clube da IA do país, maior ou menor. Entram os garotos que sobram (até 22 anos, os 4 melhores) e, à parte, até 2 reservas de 23 a 31 anos. O clube menor que o do dono só leva quem seria titular; o maior leva também quem entraria no rodízio. O dono ainda prefere um clube bem maior que o da pessoa, se ele escalaria o atleta. Medido no mundo real no dia inicial, antes e depois: Flamengo 0 e 16 nomes, Palmeiras 0 e 15, Vitória 0 e 53, Figueirense (C) 6 e 13, CSA (D) 10 e 47. A tela mostra até 40.
+
+## Quem assume um clube sem base
+
+O jogo oferece criar a base, com o custo por ano antes de confirmar. A pessoa aceita agora, depois ou nunca; nada é cobrado enquanto não aceita. Aceitando, o clube ganha um sub-20 com 18 garotos inventados de 16 a 19 anos, do país e no nível do clube, paga um quarto da despesa usual da base mais os salários e tem peneira local. Clubes da IA continuam sem.
+
+Dá para fechar depois: os garotos saem sem multa e a despesa para. Com jogo marcado ou emprestado em curso, só depois dele. Reabrir, só no ano seguinte. Quem larga o clube fecha a base junto, se der.
+
+O sub-20 novo não joga na temporada em que nasce, porque os campeonatos dela já foram sorteados em janeiro. Entra na copa nacional sub-20 da temporada seguinte, onde o país a tem. Não entra na liga sub-20, que tem número fixo de vagas, preenchidas pela divisão do profissional. Não existe estadual sub-20 no jogo.
+
+Conferido no mundo real com o motor de teste: o sub-20 aberto pelo Trem em fevereiro de 2027 estava na Copa Sub-20 do Brasil de 2028. Custo para o Trem na oferta: 395 mil por ano (151 mil de salários e 244 mil da estrutura).
+
+**Amistosos da primeira temporada.** O sub-20 recém-criado não tem campeonato até o ano seguinte, então ao criar a base o jogo marca até 6 amistosos, um a cada 35 dias até 30 de novembro, contra sub-20 de clubes do computador do mesmo país, os de reputação mais próxima. Não têm bilheteria, os minutos contam na evolução e os placares vêm em `friendlies` (getAcademy). Fechar a base desmarca os que ainda não foram abertos.

@@ -5,7 +5,7 @@ import { Rng } from '../universe/rng.ts';
 import { PRE_CONTRACT } from './ambition.ts';
 import { candidates } from './lineup.ts';
 import { marketClubs, openMarket, payrollCeiling, study, type Market } from './market.ts';
-import { pickEnding, pullOf, STYLE, type MarketClub, type MarketPlayer } from './market-rules.ts';
+import { courting, pullOf, STYLE, type EndingDeal, type MarketClub, type MarketPlayer } from './market-rules.ts';
 import { moraleOn } from './morale.ts';
 import { compareText, squadMax } from './season-plan.ts';
 
@@ -87,17 +87,37 @@ export async function preContractDay(tx: Tx, u: { id: string; day: string; seed:
   const settled = new Set(all.filter((a) => a.outcome === 'listening' && a.decidesOn! <= u.day).map((a) => a.playerId)), tried = new Set(all.map((a) => `${a.toClubId}/${a.playerId}`));
   const pool = [...m.players.values()].filter((p) => p.category !== 'men_u17' && p.category !== 'men_u15' && ending(p, u.day) && !taken.has(p.id) && !settled.has(p.id)).sort((a, b) => compareText(a.key, b.key));
   const order = (c: MarketClub): number => new Rng(`${u.seed}/ending-order/${u.day}/${c.name}`).unit();
-  for (const c of looking.map((x) => [x, order(x)] as const).sort((a, b) => a[1] - b[1] || compareText(a[0].name, b[0].name)).map(([x]) => x)) {
-    if ((came.get(c.id) ?? 0) + (asked.get(c.id) ?? 0) >= PRE_CONTRACT.arrivals) continue;
-    const open = pool.filter((p) => !tried.has(`${c.id}/${p.id}`) && (left.get(p.clubId) ?? 0) + (courted.get(p.clubId) ?? 0) < PRE_CONTRACT.departures);
-    const d = pickEnding(buyerIn(m, c.id), open, clubs, m.squads);
-    if (!d) continue;
+  const turn = looking.map((x) => [x, order(x)] as const).sort((a, b) => a[1] - b[1] || compareText(a[0].name, b[0].name)).map(([x]) => x);
+  const picks = new Map(turn.map((c) => [c.id, courting(buyerIn(m, c.id))]));
+  const full = (c: MarketClub): boolean => (came.get(c.id) ?? 0) + (asked.get(c.id) ?? 0) >= PRE_CONTRACT.arrivals;
+  const gone = (p: MarketPlayer): boolean => (left.get(p.clubId) ?? 0) + (courted.get(p.clubId) ?? 0) >= PRE_CONTRACT.departures;
+  const approach = async (c: MarketClub, d: EndingDeal): Promise<void> => {
     await recordApproach(tx, {
       universeId: u.id, playerId: d.player.id, fromClubId: d.player.clubId, toClubId: c.id, control: 'ai', madeOn: u.day, attempt: 1, wageCentsMonth: String(d.wage), contractUntil: `${d.until}-01-01`,
       outcome: 'listening', decidesOn: decisionDay(u.day), reason: null, askedWageCentsMonth: null, askedUntil: null,
     });
+    tried.add(`${c.id}/${d.player.id}`); asked.set(c.id, (asked.get(c.id) ?? 0) + 1);
     courted.set(d.player.clubId, (courted.get(d.player.clubId) ?? 0) + 1);
     out.approaches++;
+  };
+  // Os melhores do mundo em último ano são cobiçados: em vez de esperar que sejam o alvo número um de um clube, procura-se para cada um quem lhe pague mais.
+  // Sem isto, cada clube escolhia um só entre milhares, e quase nenhum craque era sequer procurado.
+  const best = new Set([...m.players.values()].sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, PRE_CONTRACT.coveted).map((p) => p.id));
+  const busy = new Set(waiting.map((a) => a.playerId));
+  for (const p of pool.filter((x) => best.has(x.id) && !busy.has(x.id)).sort((a, b) => b.level - a.level || compareText(a.key, b.key))) {
+    if (gone(p)) continue;
+    let top: { c: MarketClub; d: EndingDeal } | null = null;
+    for (const c of turn) {
+      if (full(c) || tried.has(`${c.id}/${p.id}`)) continue;
+      const d = picks.get(c.id)!([p], clubs, m.squads);
+      if (d && (!top || d.wage > top.d.wage)) top = { c, d };
+    }
+    if (top) await approach(top.c, top.d);
+  }
+  for (const c of turn) {
+    if (full(c)) continue;
+    const d = picks.get(c.id)!(pool.filter((p) => !tried.has(`${c.id}/${p.id}`) && !gone(p)), clubs, m.squads);
+    if (d) await approach(c, d);
   }
   return out;
 }

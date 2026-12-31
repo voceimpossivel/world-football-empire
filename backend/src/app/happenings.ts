@@ -32,11 +32,31 @@ export async function happenings(db: Db | Tx, universeId: string, clubIds: strin
      ) x ORDER BY day, key`, [universeId, clubIds, from, halting])).rows;
 }
 
+/**
+ * O que já se resolveu entre surgir e a pessoa olhar: a proposta aceita vira venda (com o preço), e o que foi recusado, venceu ou espera o outro lado sai.
+ * Devolve, por chave, o preço da venda, ou nulo para o que sai. O que não está no mapa segue como surgiu.
+ */
+export async function settled(db: Db | Tx, items: Happening[], today: string): Promise<Map<string, string | null>> {
+  const ids = (kind: string) => items.filter((h) => h.kind === kind).map((h) => h.key.split(':')[1]!);
+  const { rows } = await db.query<{ key: string; fee: string | null }>(
+    `SELECT 'offer:' || id key, CASE WHEN state = 'completed' THEN fee_cents::text END fee FROM transfers.negotiation WHERE id = ANY($1::bigint[]) AND (state <> 'open' OR awaiting <> 'seller')
+     UNION ALL SELECT 'loan:' || id, NULL FROM transfers.loan_request WHERE id = ANY($2::bigint[]) AND (declined_on IS NOT NULL OR valid_until < $3)`, [ids('offer'), ids('loan'), today]);
+  return new Map(rows.map((r) => [r.key, r.fee]));
+}
+
+/** Das lesões que surgiram, as de quem ainda não voltou. */
+export async function stillOut(db: Db | Tx, items: Happening[]): Promise<Set<string>> {
+  const ids = items.filter((h) => h.kind === 'injury').map((h) => h.key.split(':')[1]!);
+  return new Set((await db.query<{ key: string }>(`SELECT 'injury:' || id key FROM medical.injury WHERE id = ANY($1::bigint[]) AND returned_on IS NULL`, [ids])).rows.map((r) => r.key));
+}
+
 /** Placares da equipe principal do clube de `from` em diante. Não param o avanço: servem para quem ficou fora. */
 export async function resultsSince(db: Db | Tx, universeId: string, clubId: string, from: string) {
-  return (await db.query<{ id: string; day: string; home: string; away: string; homeScore: number; awayScore: number }>(
-    `SELECT m.id, f.world_day::text "day", h.name home, a.name away, m.home_score "homeScore", m.away_score "awayScore"
+  return (await db.query<{ id: string; day: string; home: string; away: string; homeScore: number; awayScore: number; outcome: 'won' | 'drew' | 'lost'; competition: string | null }>(
+    `SELECT m.id, f.world_day::text "day", h.name home, a.name away, m.home_score "homeScore", m.away_score "awayScore", p.name competition,
+       CASE WHEN m.home_score = m.away_score THEN 'drew' WHEN (th.club_id = $2) = (m.home_score > m.away_score) THEN 'won' ELSE 'lost' END outcome
      FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id JOIN clubs.team th ON th.id = f.home_team_id JOIN clubs.club h ON h.id = th.club_id JOIN clubs.team ta ON ta.id = f.away_team_id JOIN clubs.club a ON a.id = ta.club_id
+       LEFT JOIN competitions.edition e ON e.id = f.edition_id LEFT JOIN competitions.competition p ON p.id = e.competition_id
      WHERE f.universe_id = $1 AND f.world_day >= $3 AND m.home_score IS NOT NULL AND (th.club_id = $2 AND th.category = 'men_first' OR ta.club_id = $2 AND ta.category = 'men_first') ORDER BY f.world_day, m.id`, [universeId, clubId, from])).rows;
 }
 
@@ -51,8 +71,22 @@ export async function clubGames(db: Db | Tx, universeId: string, clubIds: string
   return new Map(rows.map(({ clubId, ...game }) => [clubId, game]));
 }
 
+/** Jogo marcado durante o avanço (o mata-mata sorteado no meio dele) pode cair antes do dia pedido: o mundo não passa por cima. */
+const playsToday = async (db: Db | Tx, universeId: string, clubIds: string[]): Promise<boolean> =>
+  (await db.query(
+    `SELECT 1 FROM world.universe u JOIN calendar.fixture f ON f.universe_id = u.id AND f.world_day = u.current_day JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) AND t.category = 'men_first'
+     LEFT JOIN matches.match m ON m.fixture_id = f.id WHERE u.id = $1 AND t.club_id = ANY($2::bigint[]) AND m.status IS DISTINCT FROM 'completed' LIMIT 1`, [universeId, clubIds])).rows.length > 0;
+
 const owned = async (db: Db | Tx, universeId: string): Promise<string[]> =>
   (await db.query<{ club: string }>(`SELECT club_id club FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner'`, [universeId])).rows.map((r) => r.club);
+
+/** Sem jogo marcado em tantos dias, o clube está parado. */
+const NEAR = 14;
+async function withMatchAhead(tx: Tx, universeId: string, clubIds: string[]): Promise<Set<string>> {
+  return new Set((await tx.query<{ club: string }>(
+    `SELECT DISTINCT t.club_id club FROM world.universe u, clubs.team t JOIN calendar.team_day d ON d.team_id = t.id
+     WHERE u.id = $1 AND t.club_id = ANY($2::bigint[]) AND t.category = 'men_first' AND d.world_day BETWEEN u.current_day AND u.current_day + ${NEAR}`, [universeId, clubIds])).rows.map((r) => r.club));
+}
 
 /** Antes de abrir um dia de um mundo que está andando à mão: guarda o que já pedia decisão, se ainda não guardou. */
 export async function watchAdvance(db: Db, universeId: string): Promise<void> {
@@ -70,7 +104,9 @@ export async function haltOnNews(db: Db, u: Pick<UniverseClock, 'id'>): Promise<
     if (!(await lockWorld(tx, u.id)) || !(await paceOf(tx, [u.id])).get(u.id)?.goingTo) return;
     const w = await watchOf(tx, u.id);
     if (!w?.wentFrom) return;
-    const seen = new Set(w.seen);
-    if ((await happenings(tx, u.id, await owned(tx, u.id), w.wentFrom, true)).some((h) => !seen.has(h.key))) await haltWorld(tx, u.id);
+    const clubs = await owned(tx, u.id), seen = new Set(w.seen), fresh = (await happenings(tx, u.id, clubs, w.wentFrom, true)).filter((h) => !seen.has(h.key));
+    // Nas férias não há escalação a refazer: a lesão de clube sem jogo por perto espera o resumo da chegada.
+    const playing = fresh.some((h) => h.kind === 'injury') ? await withMatchAhead(tx, u.id, fresh.map((h) => h.clubId)) : null;
+    if (fresh.some((h) => h.kind !== 'injury' || playing!.has(h.clubId)) || await playsToday(tx, u.id, clubs)) await haltWorld(tx, u.id);
   });
 }

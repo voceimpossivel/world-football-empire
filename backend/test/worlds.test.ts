@@ -313,6 +313,13 @@ test('o avanço à mão para quando surge algo que pede decisão, e conta o que 
   const w = await me();
   assert.equal(w.goingTo, null);
   assert.equal(w.members[0].readyUntil, null);
+
+  // Jogo que aparece antes do dia pedido (mata-mata sorteado no meio do avanço) para o mundo.
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+  await watchAdvance(db, universe);
+  await db.query(`UPDATE calendar.fixture SET world_day = $2::date WHERE id = (SELECT f.id FROM calendar.fixture f JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) AND t.category = 'men_first' WHERE t.club_id = $1 AND f.world_day > $2::date ORDER BY f.world_day LIMIT 1)`, [clubs[0], today]);
+  await haltOnNews(db, { id: universe });
+  assert.equal((await me()).goingTo, null, 'jogo no dia para o avanço');
 });
 
 test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async (t) => {
@@ -335,6 +342,10 @@ test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async
   await shift();
   const live = await friend();
   assert.equal(live.live, true);
+  // O botão "Assistir" tem de abrir: o amigo vê a partida, sem as ordens do outro.
+  const seen = await as('coach0', 'GET', `/v1/matches/${live.id}`);
+  assert.equal(seen.status, 200);
+  assert.equal((seen.body['events'] as { type: string }[]).some((e) => e.type.startsWith('command_')), false);
   await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE matches.kickoff SET deadline_at = clock_timestamp()'); });
   await stepUniverse(db, u);
   const done = await friend();
@@ -349,9 +360,45 @@ test('com hora marcada, quem volta depois de dias vê o que perdeu até dizer qu
   const first = await today(db, u);
   for (let i = 0; i < 6; i++) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
   await db.query('INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date + 2 FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1', [clubs[0], first]);
+  // Pedido de empréstimo que já venceu não fica "esperando você".
+  await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until) SELECT c.universe_id, c.player_id, c.club_id, $2, $3::date + 1, $3::date + 2 FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1`, [clubs[0], clubs[1], first]);
   const back = (await see()).arrived;
   assert.equal(back.since, first);
+  assert.ok(!back.items.some((x: any) => x.kind === 'loan'));
   assert.ok(back.items.some((x: any) => x.kind === 'quarrel'));
   assert.equal((await see()).arrived.since, first, 'fica até ler');
   assert.equal((await see(true)).arrived, null);
+});
+
+test('com a temporada fechada, "ir até a pré-temporada" marca o primeiro dia da próxima', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  assert.equal((await mine()).resumesOn, null, 'com jogo à frente não há o que pular');
+  const last = await one(db, 'SELECT max(world_day)::text FROM calendar.fixture WHERE universe_id = $1', [u]);
+  while (await today(db, u) <= last) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  const over = await mine();
+  assert.equal(over.resumesOn, `${Number(last.slice(0, 4)) + 1}-01-01`);
+  const went = (await as('coach0', 'PUT', `${world}/ready`, { to: 'preseason' })).body;
+  assert.equal(went.goingTo, over.resumesOn);
+});
+
+test('nas férias a lesão não para o avanço; com jogo por perto, para', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  const hurt = async (n: number) => db.query(`INSERT INTO medical.injury (universe_id, player_id, origin, type, severity, recurrence, injured_on, expected_from, expected_to, heals_on) SELECT c.universe_id, c.player_id, 'training', 'fracture', 'severe', false, w.current_day, w.current_day + 50, w.current_day + 60, w.current_day + 55 FROM contracts.contract c JOIN world.universe w ON w.id = c.universe_id
+    WHERE c.club_id = $1 AND c.period @> w.current_day ORDER BY c.player_id OFFSET $2 LIMIT 1`, [clubs[0], n]);
+  const go = async () => { await as('coach0', 'PUT', `${world}/ready`, { to: 'match' }); await watchAdvance(db, u); };
+  const first = (await mine()).nextMatchOn;
+  while (await today(db, u) < first) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  await go();
+  await hurt(0); await haltOnNews(db, { id: u });
+  assert.equal((await mine()).goingTo, null, 'com jogo à frente, para');
+  const last = await one(db, 'SELECT max(world_day)::text FROM calendar.fixture WHERE universe_id = $1', [u]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: null });
+  while (await today(db, u) <= last) await db.query('UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1', [u]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'preseason' }); await watchAdvance(db, u);
+  await hurt(1); await haltOnNews(db, { id: u });
+  assert.notEqual((await mine()).goingTo, null, 'parado, segue');
 });
