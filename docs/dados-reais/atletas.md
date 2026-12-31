@@ -198,3 +198,7 @@ Elencos dos 77 clubes lidos em 31/12/2026 (campo `squadAsOf` de cada clube). Ros
 ## Experiência tirada da carreira
 
 Atleta real sem nenhum fato de qualidade, mas com jogos gravados na carreira, sobe ou desce em relação aos colegas do elenco na mesma situação: até 3 pontos de experiência pelos jogos (peso 1 nas cinco grandes ligas e em clube hoje na Série A, 0,6 em clube hoje na Série B, 0,35 no resto; base não conta) e, para meias, pontas e centroavantes, até 1 pelos gols acima do comum. Cada ponto acima da média vale 2 de nível, no máximo 4. Quem não tem carreira gravada é desconhecido e fica como o sorteio o fez. Ressalva: a carreira gravada não diz a divisão da época; o peso usa a divisão de hoje.
+
+## Jogos estimados na ficha
+
+Atleta real adulto sem número de jogos em nenhuma fonte mostra uma **estimativa**, marcada como tal: temporadas desde os 18 (parciais até os 22) vezes os jogos usuais da divisão do clube (28 na primeira ou fora do Brasil, 26 na B, 18 na C, 12 na D), com variação fixa por atleta de 20% para mais ou para menos; goleiro, 60%. Aos 18 não se estima. É só da ficha: não nomeia clubes nem gols, não entra nos arquivos de dados e não muda a força.

@@ -2620,6 +2620,8 @@ export const ptBR = {
   'career.total': 'Na carreira',
   'career.totalAtLeast': 'Na carreira, pelo menos',
   'career.readOn': 'lido em {day}',
+  'career.estimate': 'Estimativa na carreira',
+  'career.estimateHint': 'não é dado real: calculada pela idade e pela divisão do clube',
   'career.noNumbers': 'Sem dado real de jogos e gols.',
   'career.oneMatch': '{n} jogo em ligas',
   'career.manyMatches': '{n} jogos em ligas',

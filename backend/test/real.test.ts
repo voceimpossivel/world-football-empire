@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES, POSITIONS, PROFILES, type Profile } from '../src/app/universe/generate.ts';
 import { plain } from '../src/app/universe/names.ts';
 import { entrants } from '../src/app/universe/clubs/index.ts';
-import { ABROAD, COACHES, FEET, estimatedFields, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, SOUTH, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
+import { ABROAD, COACHES, FEET, estimatedFields, estimatedMatches, LOWER, openingDebt, placeSquad, REAL, REAL_U20, realUniverse, REGIONAL_STORIES, SECONDARY, SOUTH, STORIES, WORLD_STORIES } from '../src/app/universe/real.ts';
 import { factsOf, merit, QUALITY, shaped } from '../src/app/universe/real-quality.ts';
 import { CAREERS, careerOf, experience, honour, TITLES } from '../src/app/universe/real-career.ts';
 import { DIVISION_GAP, pointsOf, STANDINGS, strengthOf } from '../src/app/universe/real-strength.ts';
@@ -394,4 +394,12 @@ test('atletas reais dos vizinhos: maiores de idade com data completa e ninguém 
       seen.add(key);
     }
   }
+});
+
+test('jogos estimados: crescem com a idade, goleiro joga menos, aos 18 não há', () => {
+  const n = (year: number, position = 'CM') => estimatedMatches('Ninguém da Silva', `${year}-05-05`, position);
+  assert.equal(n(2009), null);
+  assert.ok(n(1997)! > n(2005)! && n(2005)! > 0);
+  assert.ok(n(1997, 'GK')! < n(1997)!);
+  assert.equal(n(1997), n(1997));
 });
