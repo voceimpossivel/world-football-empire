@@ -661,7 +661,7 @@
       {"name": "André Luis Silva", "pos": "FW", "birth": "1994-03-09"},
       {"name": "Fabinho", "pos": "FW", "birth": "1999-11-18", "height": 180, "wikidata": "Q96377583"},
       {"name": "Alex Haren", "pos": "DF", "birth": "2007-11-06"},
-      {"name": "Kerlon", "pos": "MF", "yearGuess": 2006},
+      
       {"name": "Eduardo Ribeiro", "pos": "RB", "yearGuess": 2001},
       {"name": "Lucas Rodrigues", "pos": "CB", "yearGuess": 2002},
       {"name": "Kaká", "pos": "FW", "yearGuess": 2004}
@@ -1114,7 +1114,7 @@
       {"name": "Caio Dantas", "pos": "ST", "birth": "1993-02-19", "wikidata": "Q61677045"},
       {"name": "Paulinho", "pos": "W", "birth": "2002-09-29", "wikidata": "Q139855643"},
       {"name": "Ronald", "pos": "W", "birth": "1997-02-05", "height": 160, "wikidata": "Q111169335"},
-      {"name": "Juan Rikelme", "pos": "DF", "yearGuess": 2006},
+      
       {"name": "Isaque Ferreira", "pos": "FW", "birth": "2008-02-25"},
       {"name": "Felipe Santana", "pos": "DF", "yearGuess": 2005},
       {"name": "Alemão", "pos": "RB", "birth": "1990-10-18", "height": 186, "wikidata": "Q35647141"},
