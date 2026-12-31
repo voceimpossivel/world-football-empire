@@ -8,8 +8,8 @@ export class LoginError extends Error {
 
 export interface LoginProvider {
   signIn(email: string, password: string): Promise<string>;
-  /** Devolve o token se o provedor não exigir confirmação; null se um e-mail foi enviado. */
-  signUp(email: string, password: string): Promise<string | null>;
+  /** Devolve o token se o provedor não exigir confirmação; null se um e-mail foi enviado. `to`: onde o link do e-mail deve abrir. */
+  signUp(email: string, password: string, to?: string): Promise<string | null>;
   requestReset(email: string): Promise<void>;
   setPassword(resetToken: string, password: string): Promise<void>;
   /** A sessão do jogo é nossa; a do provedor é encerrada assim que cumpre o papel. */
@@ -53,23 +53,32 @@ export function supabaseLogin(c: Config['login'], origin: string, send: typeof f
       if (!t) throw new LoginError('failed');
       return t;
     },
-    signUp: async (email, password) => tokenOf(await call('POST', `signup?${back}`, { email, password })),
+    // O endereço só é aceito pelo Supabase se estiver na lista de retornos dele; fora dela, o link abre o endereço principal.
+    signUp: async (email, password, to = '/') => tokenOf(await call('POST', `signup?redirect_to=${encodeURIComponent(`${origin}${to}`)}`, { email, password })),
     requestReset: async (email) => { await call('POST', `recover?${back}`, { email }); },
     setPassword: async (token, password) => { await call('PUT', 'user', { password }, token); },
     discard: async (token) => { await call('POST', 'logout?scope=local', undefined, token).catch(() => {}); },
   };
 }
 
-export type EmailReturn = { kind: 'reset'; token: string } | { kind: 'confirmed' } | { kind: 'expired' };
+export type EmailReturn = { kind: 'reset'; token: string } | { kind: 'confirmed'; token: string; email: string | null } | { kind: 'expired' };
+
+/** O e-mail escrito no token, sem conferir a assinatura: quem confere é o servidor, quando o token é usado. */
+function emailIn(token: string): string | null {
+  try {
+    const email = (JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { email?: unknown }).email;
+    return typeof email === 'string' ? email : null;
+  } catch { return null; }
+}
 
 /**
- * Lê o que o link do e-mail trouxe no fragmento do endereço. Um link de confirmação nunca abre sessão sozinho:
- * quem recebe um link de terceiros entraria, sem perceber, na conta de quem o enviou.
+ * Lê o que o link do e-mail trouxe no fragmento do endereço. Um link de confirmação só abre sessão sozinho no navegador
+ * que pediu aquele cadastro (app/signup.ts): senão, quem recebe um link de terceiros entraria, sem perceber, na conta de quem o enviou.
  */
 export function readEmailReturn(hash: string): EmailReturn | null {
   const p = new URLSearchParams(hash.replace(/^#/, ''));
   if (p.has('error') || p.has('error_code')) return { kind: 'expired' };
   const token = p.get('access_token');
   if (!token) return null;
-  return p.get('type') === 'recovery' ? { kind: 'reset', token } : { kind: 'confirmed' };
+  return p.get('type') === 'recovery' ? { kind: 'reset', token } : { kind: 'confirmed', token, email: emailIn(token) };
 }

@@ -69,3 +69,40 @@ test('links do e-mail: confirmação não abre sessão, link vencido avisa, troc
   await visible(reset, 'Seus clubes');
   assert.deepEqual(s.problems, []);
 });
+
+test('confirmar o e-mail: no navegador do cadastro entra direto no convite; em outro, ou com link de outra pessoa, pede a senha', async (t) => {
+  const s = await stack(t);
+  const signUp = async (path: string) => {
+    const page = await s.open(path);
+    const asked = page.waitForRequest((r) => r.url().includes('/signup'));
+    await page.getByLabel('E-mail', { exact: true }).fill('nova@teste.local');
+    await page.getByLabel('Senha', { exact: true }).fill('senha-de-teste');
+    await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    assert.equal(new URL((await asked).url()).searchParams.get('redirect_to'), `${s.origin}/join/ABCD2345`, 'o link do e-mail volta ao convite');
+    await visible(page, /você vai receber um link de confirmação/);
+    return page;
+  };
+  const page = await signUp('/join/ABCD2345');
+  const link = (sub: string, email: string) => `/join/ABCD2345#access_token=${s.login.issue(sub, email)}&type=signup`;
+  const sessions = async () => (await s.db.query('SELECT 1 FROM identity.session')).rowCount;
+
+  // Outro navegador (o do aplicativo de e-mail): sem sessão, com o convite e o e-mail já preenchido.
+  const other = await s.open(link('novo-nova@teste.local', 'nova@teste.local'));
+  await visible(other, 'E-mail confirmado. Agora entre com a sua senha.');
+  await visible(other, /recebeu um convite/);
+  assert.equal(await other.getByLabel('E-mail', { exact: true }).inputValue(), 'nova@teste.local');
+  assert.equal(await sessions(), 0);
+
+  // Link de outra pessoa no navegador de quem está se cadastrando: não entra na conta dela.
+  await page.goto(`${s.origin}/`);
+  await page.goto(`${s.origin}${link('coach1', 'coach1@teste.local')}`);
+  await visible(page, /recebeu um convite/);
+  assert.equal(await sessions(), 0);
+
+  // O link certo, no navegador do cadastro: entra sem digitar de novo e cai no convite.
+  await page.goto(`${s.origin}/`);
+  await page.goto(`${s.origin}${link('novo-nova@teste.local', 'nova@teste.local')}`);
+  await page.getByRole('heading', { level: 1, name: 'Convite para um mundo' }).waitFor();
+  assert.equal(await sessions(), 1);
+  assert.deepEqual(s.problems, []);
+});
