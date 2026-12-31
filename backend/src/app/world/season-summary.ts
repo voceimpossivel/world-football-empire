@@ -1,5 +1,10 @@
 import type { Tx } from '../../platform/db.ts';
+import { exactReputations, teamLabels, type TeamLabel } from '../../modules/clubs/contract.ts';
+import { conmebolPlacesOf } from './continental.ts';
+import { cupExitOf } from './cup-exit.ts';
+import { seasonMoves } from './season-moves.ts';
 import { finishedSeasons } from './season-over.ts';
+import { compareText } from './season-plan.ts';
 
 /**
  * A temporada da equipe principal como quem joga a vê: campanha por competição, destaques, premiação, se chegou onde a reputação
@@ -7,11 +12,12 @@ import { finishedSeasons } from './season-over.ts';
  */
 export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string, today: string, wanted: string | null, seesMoney: boolean) {
   const team = (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [clubId])).rows[0];
-  if (!team) return { season: null, over: false, competitions: [], topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  const nothing = { left: [], arrived: [], over: false, competitions: [], movement: null, qualified: null, topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  if (!team) return { season: null, ...nothing };
   const season = wanted ?? (await tx.query<{ season: string }>(
     `SELECT e.season FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' JOIN competitions.edition e ON e.id = f.edition_id
      WHERE f.universe_id = $1 AND $2 IN (f.home_team_id, f.away_team_id) ORDER BY e.season DESC LIMIT 1`, [universeId, team.id])).rows[0]?.season ?? null;
-  if (season === null) return { season, over: false, competitions: [], topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  if (season === null) return { season, ...nothing };
 
   const competitions = (await tx.query<{
     editionId: string; name: string; format: 'league' | 'cup' | 'staged'; tier: number | null; state: 'scheduled' | 'running' | 'finished'; champion: boolean; teams: number; position: number | null; points: number | null;
@@ -29,6 +35,12 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
              FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' AND m.home_score IS NOT NULL
              WHERE f.edition_id = e.id AND n.team_id IN (f.home_team_id, f.away_team_id)) x) g
      WHERE n.team_id = $2 AND c.universe_id = $1 ORDER BY (c.tier IS NOT NULL) DESC, (c.format = 'league') DESC, e.id`, [universeId, team.id, season])).rows;
+
+  const exits = new Map<string, { stage: string | null; round: number | null; position: number | null; by: TeamLabel | null }>();
+  for (const c of competitions) {
+    const exit = await cupExitOf(tx, { id: c.editionId, format: c.format, championTeamId: c.champion ? team.id : null, finished: c.state === 'finished' }, team.id);
+    if (exit) exits.set(c.editionId, { stage: exit.stage, round: exit.round, position: exit.position, by: exit.byTeamId === null ? null : (await teamLabels(tx, [exit.byTeamId])).get(exit.byTeamId)! });
+  }
 
   const best = async (column: 'goals' | 'assists') => (await tx.query<{ playerId: string; name: string; total: number }>(
     `SELECT p.id "playerId", p.full_name name, sum(s.${column})::int total FROM calendar.fixture f
@@ -50,25 +62,39 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
   let expectation: { expected: number; position: number | null; met: boolean | null } | null = null;
   if (league) {
     const stored = (await tx.query<{ expected: number | null; position: number | null }>('SELECT expected, position FROM clubs.reputation_change WHERE club_id = $1 AND season = $2', [clubId, Number(season)])).rows[0];
-    const expected = stored?.expected ?? (await tx.query<{ n: number }>(
-      `SELECT 1 + count(*)::int n FROM competitions.entry x JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
-       WHERE x.edition_id = $1 AND k.reputation > (SELECT reputation FROM clubs.club WHERE id = $2)`, [league.editionId, clubId])).rows[0]!.n;
+    let expected = stored?.expected;
+    if (!expected) {
+      // O mesmo desempate da virada: reputação exata e, empatados, o nome.
+      const entered = new Set((await tx.query<{ club: string }>('SELECT t.club_id club FROM competitions.entry x JOIN clubs.team t ON t.id = x.team_id WHERE x.edition_id = $1', [league.editionId])).rows.map((r) => r.club));
+      const ranked = (await exactReputations(tx, universeId)).filter((c) => entered.has(c.clubId)).sort((a, b) => b.exact - a.exact || compareText(a.name, b.name));
+      expected = 1 + ranked.findIndex((c) => c.clubId === clubId);
+    }
     const position = league.position ?? stored?.position ?? null;
     expectation = { expected, position, met: position === null ? null : position <= expected };
   }
 
-  const later = (await tx.query<{ season: string; name: string; tier: number | null; firstGameOn: string | null }>(
-    `SELECT e.season, c.name, c.tier, (SELECT min(f.world_day)::text FROM calendar.fixture f WHERE f.edition_id = e.id AND $1 IN (f.home_team_id, f.away_team_id)) "firstGameOn"
+  const later = (await tx.query<{ season: string; name: string; tier: number | null; continental: boolean; firstGameOn: string | null }>(
+    `SELECT e.season, c.name, c.tier, c.country_id IS NULL "continental", (SELECT min(f.world_day)::text FROM calendar.fixture f WHERE f.edition_id = e.id AND $1 IN (f.home_team_id, f.away_team_id)) "firstGameOn"
      FROM competitions.entry n JOIN competitions.edition e ON e.id = n.edition_id JOIN competitions.competition c ON c.id = e.competition_id
      WHERE n.team_id = $1 AND e.season > $2 ORDER BY e.season, (c.tier IS NOT NULL) DESC, e.id`, [team.id, season])).rows;
   const [done] = await finishedSeasons(tx, universeId, today, clubId);
   const over = later.length > 0 || done?.season === Number(season);
   const nextSeason = later[0]?.season ?? String(Number(season) + 1);
+  const following = later.filter((l) => l.season === nextSeason);
+  // Vaga continental: o que já está inscrito; antes disso, só onde dá para calcular (Conmebol).
+  let qualified: string[] | null = null;
+  if (following.length) qualified = following.filter((l) => l.continental).map((l) => l.name);
+  else if (over) {
+    const code = (await tx.query<{ code: string }>('SELECT y.code FROM clubs.club k JOIN world.country y ON y.id = k.country_id WHERE k.id = $1', [clubId])).rows[0]!.code;
+    qualified = await conmebolPlacesOf(tx, universeId, season, team.id, code);
+  }
   return {
-    season, over,
-    competitions,
+    season, over, ...await seasonMoves(tx, universeId, clubId, season, today),
+    competitions: competitions.map((c) => ({ ...c, eliminated: exits.get(c.editionId) ?? null })), qualified,
+    // Acesso e queda saem da liga nacional.
+    movement: competitions.find((c) => c.outcome !== null)?.outcome ?? null,
     topScorer: await best('goals'), topAssist: await best('assists'), prizes, expectation,
     // Antes de a temporada seguinte ser montada não há lista de competições: só o dia em que ela começa.
-    next: over ? { season: nextSeason, startsOn: done?.resumesOn ?? later.flatMap((l) => l.firstGameOn ?? []).sort()[0] ?? null, competitions: later.filter((l) => l.season === nextSeason).map(({ season: _, ...l }) => l) } : null,
+    next: over ? { season: nextSeason, startsOn: done?.resumesOn ?? later.flatMap((l) => l.firstGameOn ?? []).sort()[0] ?? null, competitions: following.map(({ season: _, continental: __, ...l }) => l) } : null,
   };
 }

@@ -15,6 +15,7 @@ import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NEXT_SEARCH, NextUp, nextGame, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
+import { SeasonCard } from './summary.tsx';
 import { Guide, Today } from './today.tsx';
 
 const SPAN = 60;
@@ -90,6 +91,7 @@ function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /*
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
       {next && <NextUp club={club} f={next} />}
+      <SeasonCard clubId={club.id} {...(several && { club: club.name })} />
       {guide && <Guide club={club} teamId={league?.teamId} />}
       <Today club={club} teamId={league?.teamId} next={next} several={several} />
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>

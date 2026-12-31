@@ -29,6 +29,9 @@ test('mundo com ritmo: prazo da escalação, hora do jogo, partida ao vivo e res
   await visible(page, 'Relógio do mundo');
   await visible(page, /Cada dia do mundo dura 20 minutos/);
   const looks = await audit(page, 'relógio');
+  await page.goto(s.origin);
+  await visible(page, /Dá para mudar o time até .* \(em [45] minutos\)/);
+  await page.goto(`${s.origin}/club/${club}`);
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Escalação' }).click();
   await visible(page, /se for salva até .* \(em [45] minutos\)/);
 

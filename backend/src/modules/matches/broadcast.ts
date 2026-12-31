@@ -8,6 +8,7 @@ export type LiveEvent = Advance['events'][number] & { order?: string };
 export interface Watcher { send(message: Buffer): void; close(): void }
 type Mask = 0 | 1 | 2 | 3; // bit 0: tem cargo no mandante; bit 1: no visitante
 
+const PING = Buffer.from(':\n\n');
 const text = (hex: readonly string[]): string => Buffer.from(hex.join(''), 'hex').toString('base64');
 const message = (event: string, data: object, id?: string): Buffer => Buffer.from(`${id ? `id: ${id}\n` : ''}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
@@ -87,5 +88,7 @@ export class Broadcast {
     const b = endMessage(status, hash);
     for (const w of this.#watchers.keys()) w.send(b);
   }
+  /** Com a partida parada não há mensagem: um comentário diz à tela que a conexão continua de pé. */
+  ping(): void { for (const w of this.#watchers.keys()) w.send(PING); }
   close(): void { for (const w of [...this.#watchers.keys()]) w.close(); this.#watchers.clear(); }
 }

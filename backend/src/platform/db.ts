@@ -44,6 +44,16 @@ export async function inTx<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> 
 const codeOf = (e: unknown): unknown => (e as { code?: unknown } | null)?.code;
 
 /** Pedido de pessoa: enquanto espera uma trava, ele ocupa uma conexão que faz falta a todos. Passando de um instante, vira conflict, que se repete. */
+/**
+ * Para as consultas que leem o mundo inteiro. Pelos períodos, o banco espera poucas linhas e cruza as tabelas uma linha por vez,
+ * quatro vezes mais devagar. Vale só para o que `work` consultar, e só dentro de transação.
+ */
+export async function overEverything<T>(tx: Db | Tx, work: () => Promise<T>): Promise<T> {
+  await tx.query('SET LOCAL enable_nestloop = off');
+  const out = await work();
+  await tx.query('SET LOCAL enable_nestloop = on');
+  return out;
+}
 export const inShortTx = <T>(db: Db, work: (tx: Tx) => Promise<T>, waitMs = 1500): Promise<T> => inTx(db, async (tx) => {
   await tx.query(`SELECT set_config('lock_timeout', $1, true)`, [String(waitMs)]);
   return work(tx);

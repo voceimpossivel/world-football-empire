@@ -32,8 +32,9 @@ export const REACH: Record<TryoutReach, { group: number; error: number; cost: bi
 const FOCUS: Record<TryoutFocus, readonly Position[]> = {
   any: ['GK', 'CB', 'ST', 'CM', 'RB', 'LW', 'DM', 'LB', 'AM', 'RW', 'ST', 'CB'], goalkeeper: ['GK'], defence: ['CB', 'RB', 'LB', 'CB'], midfield: ['CM', 'DM', 'AM'], attack: ['ST', 'RW', 'LW', 'ST'],
 };
-/** Equipe em que entra um garoto da peneira: o sub-15, se o clube o tem e a idade cabe; senão, o sub-17. */
-export const homeOf = (club: { teams: ReadonlyMap<Category, string> }, age: number): Category => (age <= MAX_AGE.men_u15 && club.teams.has('men_u15') ? 'men_u15' : 'men_u17');
+/** Equipe em que entra um garoto da peneira: o sub-15, se o clube o tem e a idade cabe; senão, o sub-17; no clube que só tem o sub-20, nele. */
+export const homeOf = (club: { teams: ReadonlyMap<Category, string> }, age: number): Category =>
+  (age <= MAX_AGE.men_u15 && club.teams.has('men_u15') ? 'men_u15' : club.teams.has('men_u17') ? 'men_u17' : 'men_u20');
 
 /** Nomes do país, para os garotos novos, e os já usados no universo. */
 export async function localNames(tx: Tx, universeId: string, country: string): Promise<{ names: NamePool; used: Set<string> }> {

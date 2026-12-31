@@ -33,9 +33,11 @@ export function useQuery<K extends keyof Routes>(name: K, args: Reading<K>, ever
     // Uma leitura lenta termina antes da próxima: cancelar a cada volta deixaria a tela sem resposta nenhuma.
     const again = () => { if (!pending.current) void load(); };
     const visible = () => { if (!document.hidden) again(); };
+    // Depois de uma ordem, a leitura que já estava a caminho traz o estado antigo: é trocada por outra.
+    const changed = () => { if (!document.hidden) void load(); };
     const timer = every ? setInterval(() => { if (hidden) again(); else visible(); }, every) : undefined;
-    if (every) { document.addEventListener('visibilitychange', visible); addEventListener('wfe:refresh', visible); }
-    return () => { removeEventListener('wfe:refresh', visible); abort.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+    if (every) { document.addEventListener('visibilitychange', visible); addEventListener('wfe:refresh', changed); }
+    return () => { removeEventListener('wfe:refresh', changed); abort.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [load, every, hidden]);
   const mine = state.key === key;
   return { data: mine ? state.data : undefined, error: mine ? state.error : null, loading: !mine || (state.data === undefined && !state.error), at: state.at, reload: load };
