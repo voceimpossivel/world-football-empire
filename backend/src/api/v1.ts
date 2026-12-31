@@ -752,6 +752,8 @@ const World = z.strictObject({
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
   /** Outras pessoas com assunto que parou o último avanço. */ stoppedFor: z.array(text),
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
+  /** O dia corrente está aberto: played de total jogos prontos; mine é o meu, assim que acaba. Tabela, lesões, cartões e dinheiro ainda são os de antes. locked: o dia está sendo calculado, e avançar de novo ou decidir no clube responde day_closing. */
+  closing: z.strictObject({ locked: z.boolean(), played: n, total: n, mine: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), competition: text.nullable() }).nullable() }).nullable(),
 });
 export const MyWorlds = z.strictObject({
   worlds: z.array(World), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
@@ -772,6 +774,7 @@ export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, a
 const share = z.number().min(0).max(1), mood = z.number().min(-1).max(1);
 /** load: auto deixa com a comissão, que alivia quem está cansado. focus nulo: o da equipe. */
 export const NewAthleteTraining = z.strictObject({ load: z.enum(['auto', 'rest', 'light', 'normal', 'extra']), focus: z.enum(['balanced', 'physical', 'technical', 'tactical', 'goalkeeping']).nullable() });
+export const NewAssistant = z.strictObject({ on: z.boolean() });
 export const NewSquadRole = z.strictObject({ role: z.enum(SQUAD_ROLES) });
 export const NewTalk = z.strictObject({ topic: z.enum(TOPICS) });
 /** Nulo: fica sem mentor. */
@@ -788,6 +791,8 @@ export const DayReport = z.strictObject({
   compared: z.boolean(),
   // O próximo jogo, se for em até 3 dias, e quem está abaixo de 75% de condição para ele.
   next: z.strictObject({ day, opponent: z.string() }).nullable(), low: z.array(z.strictObject({ playerId: id, name: z.string(), condition: z.number() })),
+  // O auxiliar ligado e o que ele decidiu para hoje: quem descansa, quem treina leve e quem voltou ao normal.
+  assistant: z.strictObject({ on: z.boolean(), rest: z.array(z.strictObject({ playerId: id, name: z.string() })), light: z.array(z.strictObject({ playerId: id, name: z.string() })), back: z.array(z.strictObject({ playerId: id, name: z.string() })) }),
   // Quem o jogo tirou do descanso: volta a treinar hoje.
   rested: z.array(z.strictObject({ playerId: id, name: z.string() })),
   match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),
@@ -828,6 +833,8 @@ export const TrainingResults = z.strictObject({ teamId: id, currentDay: day, rea
 /** O dia a dia de uma equipe. Datas nextOn e nextChangeOn nulas: pode hoje. canLead: papel, conversa e capitão; canTrain: plano individual. */
 export const SquadLife = z.strictObject({
   ...teamRef, currentDay: day, canLead: z.boolean(), canTrain: z.boolean(),
+  // O auxiliar cuida de descanso e carga desta equipe.
+  assistant: z.boolean(),
   // Conversas que a equipe ainda pode ter até renewOn.
   talks: z.strictObject({ left: z.int().min(0), renewOn: day }),
   // chosen false: ninguém escolheu, e o grupo segue o mais indicado. O capitão segura parte da moral coletiva quando ela cai.
@@ -1034,6 +1041,7 @@ export const routes = {
   holdSquadMeeting: route('POST', '/v1/teams/{teamId}/meetings', 200, TeamParams, NewMeeting, MeetingResult),
   talkToPlayer: route('POST', '/v1/teams/{teamId}/players/{playerId}/talks', 200, TeamPlayerParams, NewTalk, TalkResult),
   putMentor: route('PUT', '/v1/teams/{teamId}/players/{playerId}/mentor', 200, TeamPlayerParams, NewMentor, SquadLife),
+  putAssistant: route('PUT', '/v1/teams/{teamId}/assistant', 200, TeamParams, NewAssistant, SquadLife),
   putCaptain: route('PUT', '/v1/teams/{teamId}/captain', 200, TeamParams, NewCaptain, SquadLife),
   getClubCompetitions: route('GET', '/v1/clubs/{clubId}/competitions', 200, ClubParams, null, ClubCompetitions, true, ClubCompetitionsQuery),
   getClubAbout: route('GET', '/v1/clubs/{clubId}/about', 200, ClubParams, null, ClubAbout),

@@ -64,12 +64,13 @@ export function LendButton({ clubId, who, onDone }: { clubId: string; who: Lent;
 }
 
 function Recall({ clubId, x, onDone, onClose }: { clubId: string; x: Loan; onDone: () => Promise<unknown>; onClose: () => void }) {
-  const { i18n: { t }, say } = useUi();
+  const { i18n, say } = useUi();
+  const { t } = i18n;
   const { busy, error, run } = useAction();
   const confirm = async () => {
     if (await run(async (call) => { await call('recallPlayer', { params: { clubId, playerId: x.player.id }, body: { loanId: x.loanId } }); await onDone(); })) { say(t('loan.recalled', { player: x.player.name })); onClose(); }
   };
-  return <Confirm title={t('loan.recallTitle', { player: x.player.name })} action={t('loan.recall')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}><p>{t(x.subsidyCents === '0' ? 'loan.recallText' : 'loan.recallPaid')}</p></Confirm>;
+  return <Confirm title={t('loan.recallTitle', { player: x.player.name })} action={t('loan.recall')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}><p>{t('loan.recallText')}</p><p>{t('loan.recallWage', { value: i18n.price(x.wageCentsMonth) })}{x.recall && x.recall.forfeitCents !== '0' && ` ${t('loan.recallLost', { value: i18n.price(x.recall.forfeitCents) })}`}</p></Confirm>;
 }
 
 /** Onde joga, quanto jogou e evoluiu lá, até quando fica e, quando dá, o botão de chamar de volta. */
@@ -77,7 +78,9 @@ function LoanFacts({ x, d, onRecall }: { x: Loan; d: Loans; onRecall: (x: Loan) 
   const { i18n } = useUi();
   const { t } = i18n;
   // O dia em que pode voltar conta o de amanhã; sem janela aberta, o servidor recusa.
-  const can = d.canManage && x.state === 'running' && !x.recalled && x.recallFrom <= d.currentDay && d.window?.open;
+  const can = d.canManage && !x.recalled && x.recall !== null && !x.recall.blocked;
+  const why = d.canManage && !x.recalled ? x.recall?.blocked?.code : undefined;
+  const months = x.months.filter((m) => m.games > 0 || m.matches > 0).reverse().slice(0, 3);
   return (
     <>
       <p className="loan-at"><ClubName club={x.host} /> <span className="hint">{t(`loan.role.${x.role}`)}</span></p>
@@ -87,8 +90,12 @@ function LoanFacts({ x, d, onRecall }: { x: Loan; d: Loans; onRecall: (x: Loan) 
         <div><dt>{t('loan.growth')}</dt><dd>{i18n.signed(x.growth)}</dd></div>
       </dl>
       {x.injured && <p className="hint out">{t('injury.injured')}</p>}
+      {x.warning && <p className="loan-warning" role="status">{t(`loan.warning.${x.warning}`)}</p>}
+      {months.length > 0 && <ul className="loan-months" aria-label={t('loan.months')}>{months.map((m) => (
+        <li key={m.month}><strong>{i18n.month(m.month.length === 7 ? `${m.month}-01` : m.month)}</strong> <span>{t('loan.monthPlayed', { matches: m.matches, games: m.games, minutes: i18n.number(m.minutes) })}{m.rating !== null && `, ${t('loan.monthRating', { n: i18n.number(Math.round(m.rating * 10) / 10) })}`}, {t('loan.monthGrowth', { n: i18n.signed(m.growth) })}</span></li>
+      ))}</ul>}
       <div className="prospect-end">
-        <p className="hint">{x.state === 'agreed' ? t('loan.starts', { day: i18n.day(x.startsOn) }) : x.state === 'ended' ? t('loan.ended', { day: i18n.day(x.endsOn) }) : x.recalled ? t('loan.recalled', { player: x.player.name }) : t('loan.until', { day: i18n.day(x.endsOn) })}{x.state === 'running' && !x.recalled && d.canManage && !can && ` ${x.recallFrom > d.currentDay ? t('loan.recallFrom', { day: i18n.day(x.recallFrom) }) : t('loan.recallWindow')}`}</p>
+        <p className="hint">{x.state === 'agreed' ? t('loan.starts', { day: i18n.day(x.startsOn) }) : x.state === 'ended' ? t('loan.ended', { day: i18n.day(x.endsOn) }) : x.recalled ? t('loan.recalled', { player: x.player.name }) : t('loan.until', { day: i18n.day(x.endsOn) })}{why && ` ${why === 'too_soon' ? t('loan.recallFrom', { day: i18n.day(x.recallFrom) }) : why === 'squad_limit' ? t('loan.recallFull') : t('loan.recallWindow')}`}</p>
         {can && <Button aria-label={`${t('loan.recall')}: ${x.player.name}`} onClick={() => onRecall(x)}>{t('loan.recall')}</Button>}
       </div>
     </>
