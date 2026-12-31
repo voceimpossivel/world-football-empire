@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { pushKey, subscribe, unsubscribe } from '../modules/notifications/contract.ts';
 import { dayReport } from '../app/day-report.ts';
 import { trainingResults } from '../app/training-results.ts';
 import { randomUUID } from 'node:crypto';
@@ -150,6 +151,8 @@ export function createApi(deps: Deps): Server {
       invites: (await invitesTo(db, auth.userId)).map((i) => ({ clubId: i.clubId, role: i.role, state: i.state, createdAt: i.createdAt })),
     }),
     setPresence: ({ auth, body }) => beat(db, auth.userId, body.status),
+    getPush: async () => ({ publicKey: await pushKey(db) }),
+    putPush: ({ auth, body }) => (body.on ? subscribe(db, auth.userId, body.endpoint, body.origin) : unsubscribe(db, auth.userId, body.endpoint)),
     getClubPresence: async ({ auth, params }) => await reads.presence(db, auth.userId, params.clubId) as Out<Routes['getClubPresence']['response']>,
     getMyClubs: ({ auth }) => reads.myClubs(db, auth.userId),
     getClub: async ({ auth, params }) => await reads.club(db, auth.userId, params.clubId) as Out<Routes['getClub']['response']>,
@@ -225,6 +228,7 @@ export function createApi(deps: Deps): Server {
       const [rank, sum, id] = cursor?.split('_') ?? [];
       return preContracts.preContractTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
+    listPlayer: ({ auth, params, body }) => contracts.listPlayer(db, auth.userId, params.clubId, body),
     offerPreContract: ({ auth, params, body }) => preContracts.offerPreContract(db, auth.userId, params.clubId, body),
     getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
     getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,

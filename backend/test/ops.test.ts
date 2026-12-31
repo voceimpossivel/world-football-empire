@@ -116,9 +116,9 @@ test('eventos pendentes: contados por consumidor, e a lista de consumidores é a
   assert.deepEqual([...subscriptions], CONSUMERS);
   await inTx(db, (tx) => publish(tx, { type: 'identity.user_deleted', version: 1, source: 'identity', data: { userId: '999' } }));
   await inTx(db, (tx) => publish(tx, { type: 'identity.user_created', version: 1, source: 'identity', data: { userId: '999' } })); // ninguém escuta
-  assert.deepEqual((await summary(db)).pending.map((p) => [p.consumer, p.pending]), [['calendar', 0], ['multiplayer', 1], ['permissions', 1]]);
+  assert.deepEqual((await summary(db)).pending.map((p) => [p.consumer, p.pending]), [['calendar', 0], ['multiplayer', 1], ['notifications', 1], ['permissions', 1]]);
   await runConsumers(db);
-  assert.deepEqual((await summary(db)).pending, [{ consumer: 'calendar', pending: 0, oldestSeconds: 0 }, { consumer: 'multiplayer', pending: 0, oldestSeconds: 0 }, { consumer: 'permissions', pending: 0, oldestSeconds: 0 }]);
+  assert.deepEqual((await summary(db)).pending, [{ consumer: 'calendar', pending: 0, oldestSeconds: 0 }, { consumer: 'multiplayer', pending: 0, oldestSeconds: 0 }, { consumer: 'notifications', pending: 0, oldestSeconds: 0 }, { consumer: 'permissions', pending: 0, oldestSeconds: 0 }]);
 });
 
 test('alertas: cada regra dispara no limiar, não antes, e o log só fala quando muda', async (t) => {
@@ -147,5 +147,5 @@ test('alertas: cada regra dispara no limiar, não antes, e o log só fala quando
   await db.query(`INSERT INTO platform.event (type, version, source, data, occurred_at) VALUES ('identity.user_deleted', 1, 'identity', '{"userId":"9"}', now() - interval '5 minutes')`);
   const r = cli(db, 'alerts.ts');
   assert.equal(r.status, 1);
-  assert.deepEqual(r.stdout.trim().split('\n').map((l) => JSON.parse(l).subject), ['consumer:multiplayer', 'consumer:permissions']);
+  assert.deepEqual(r.stdout.trim().split('\n').map((l) => JSON.parse(l).subject), ['consumer:multiplayer', 'consumer:notifications', 'consumer:permissions']);
 });

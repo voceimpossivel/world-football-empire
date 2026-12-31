@@ -1,4 +1,5 @@
 /** Os 22 jogadores em campo: uma malha só, com a cor de cada parte decidida no desenho, e o corpo e o rosto de cada um esculpidos na hora de vestir. */
+import { STATURE } from './motion.ts';
 import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, Texture, Vector3, Vector4, type IUniform } from 'three';
 import type { Measure, PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
@@ -369,7 +370,7 @@ export class Figure {
     // Cabelo de até 1,5 mm é só cor na pele.
     this.#hairy = Math.max(cut.top, cut.side) > 0.0015 || beard.length > 0.001; this.detail(this.shown);
     this.#cast.index(this.#geometry, Math.max(cut.top, cut.side) > 0.0015, beard.length > 0.001);
-    this.#mesh.scale.setScalar(look.height); this.#fur?.scale.setScalar(look.height);
+    this.#mesh.scale.setScalar(look.height * STATURE.of); this.#fur?.scale.setScalar(look.height * STATURE.of);
   }
   /** Quanto detalhe desenhar: o rosto inteiro só quando a câmera chega perto. */
   detail(d: Detail): void { this.shown = d; this.#mesh.geometry = this.#geometry[d];

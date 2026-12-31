@@ -110,6 +110,7 @@ function Sheet({ p }: { p: Player }) {
   return (
     <Panel title={t('development.title')}>
       <Path p={p} desk={desk} />
+      {YOUTH.includes(p.team!.category) && <p>{t('academy.minutesRule')}</p>}
       <Reach level={overall(now, keeper)} range={estimate ?? null} />
       {estimate ? <p className="hint">{t('development.estimate', { day: i18n.day(estimate.estimatedOn) })} {t(`known.${known(estimate.confidence)}`)}</p> : <p className="hint">{t('development.noEstimate')}</p>}
       {estimate && <Horizon level={overall(now, keeper)} range={estimate} desk={desk} />}

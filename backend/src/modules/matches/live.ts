@@ -56,6 +56,8 @@ export class LiveMatch {
   mode: Mode = 'friendly';
   /** Quantas vezes mais rápido que o tempo real. Igual para os dois lados; só o mundo de uma pessoa a muda com o jogo andando. */
   speed = 1;
+  /** Parada a pedido: o relógio não anda. */
+  paused = false;
   /** A velocidade marcada para o jogo. */
   #booked = 1;
   get times(): number { return this.speed / this.#booked; }
@@ -159,12 +161,20 @@ export class LiveMatch {
     this.speed = speed;
     this.#o = { ...this.#o, checkpointEvery: this.#base.checkpointEvery * speed, horizonTicks: this.#base.horizonTicks * speed };
   }
-  /** Aplica a velocidade gravada, se alguém a mudou. Devolve true quando mudou. */
+  /** Aplica a velocidade e a parada gravadas, se alguém as mudou. Devolve true quando algo mudou. */
   async syncSpeed(): Promise<boolean> {
-    const speed = (await this.db.query<{ speed: number | null }>('SELECT speed FROM matches.live WHERE match_id = $1 AND owner = $2', [this.matchId, this.owner])).rows[0]?.speed;
-    if (!speed || speed === this.speed) return false;
-    await this.#run(async () => { this.#pace(speed); this.#announce = true; });
+    const row = (await this.db.query<{ speed: number | null; paused: boolean }>(
+      'SELECT speed, coalesce(paused_until > clock_timestamp(), false) paused FROM matches.live WHERE match_id = $1 AND owner = $2', [this.matchId, this.owner])).rows[0];
+    if (!row) return false;
+    const flipped = row.paused !== this.paused;
+    this.paused = row.paused;
+    if (!row.speed || row.speed === this.speed) return flipped;
+    await this.#run(async () => { this.#pace(row.speed!); this.#announce = true; });
     return true;
+  }
+  /** Parada, a partida não grava checkpoint: a posse se renova por aqui, para outro servidor não assumir. */
+  hold(): Promise<void> {
+    return this.#run(async () => { await inTx(this.db, (tx) => this.#fence(tx)); this.#air.ping(); });
   }
 
   #run<T>(work: () => Promise<T>): Promise<T> {
@@ -286,7 +296,7 @@ export class LiveMatch {
   async watch(w: Watcher, mine: readonly [boolean, boolean], since: string | undefined, info: object): Promise<() => void> {
     // Entra entre dois avanços: no meio de um, que já foi pedido sem quadros, faltaria um pedaço.
     try {
-      return await this.#run(async () => this.#air.join(w, mine, since, { tick: this.last!.tick, snapshot: this.last!.snapshot, control: this.control }, { ...info, totalTicks: this.totalTicks }));
+      return await this.#run(async () => this.#air.join(w, mine, since, { tick: this.last!.tick, snapshot: this.last!.snapshot, control: this.control, ...(this.last!.possession ? { possession: this.last!.possession, energy: this.last!.energy! } : {}) }, { ...info, totalTicks: this.totalTicks }));
     } catch { throw new AppError('match_server_unavailable'); }
   }
   get watchers(): number { return this.#air.size; }

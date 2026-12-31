@@ -52,3 +52,32 @@ test('aviso de partida: título da aba, permissão do navegador e aviso único c
   await titled('Preferências · World Football Empire');
   assert.deepEqual(s.problems, []);
 });
+
+test('aviso com o jogo fechado: liga e desliga o aparelho no servidor', async (t) => {
+  const s = await stack(t);
+  const page = await s.signedIn('coach0');
+  // O Chromium sem tela não tem serviço de avisos: finge o do navegador e confere o que chega ao servidor.
+  await page.addInitScript(() => {
+    let made: object | null = null;
+    const sub = () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/teste', unsubscribe: async () => { made = null; sessionStorage.removeItem('made'); return true; } });
+    if (sessionStorage.getItem('made')) made = sub();
+    const registration = { pushManager: { getSubscription: async () => made, subscribe: async () => { sessionStorage.setItem('made', '1'); return (made = sub()); } } };
+    Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistration: async () => registration, register: async () => registration, ready: Promise.resolve(registration) } });
+    (window as unknown as { Notification: unknown }).Notification = class { static permission = 'granted'; static requestPermission = async () => 'granted'; };
+  });
+  await page.goto(`${s.origin}/preferences`);
+  const box = page.getByLabel('Avisar no celular quando algo esperar por mim');
+  const devices = async () => (await s.db.query('SELECT endpoint FROM notifications.push')).rowCount;
+  await box.click();
+  await page.waitForFunction(() => sessionStorage.getItem('made') === '1');
+  for (let i = 0; i < 50 && (await devices()) !== 1; i++) await page.waitForTimeout(100);
+  assert.equal(await devices(), 1);
+  await page.reload();
+  // Quem diz se está ligado é o navegador, e a resposta chega depois de a tela aparecer.
+  await box.and(page.locator(':checked')).waitFor();
+  assert.deepEqual(await audit(page, 'aviso ligado'), []);
+  await box.click();
+  for (let i = 0; i < 50 && (await devices()) !== 0; i++) await page.waitForTimeout(100);
+  assert.equal(await devices(), 0);
+  assert.deepEqual(s.problems, []);
+});

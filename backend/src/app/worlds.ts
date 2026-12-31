@@ -5,7 +5,7 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
@@ -143,12 +143,16 @@ export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'm
   });
 }
 
-/** Mexer no relógio de uma partida em andamento: só no mundo solo à mão, em que ninguém mais está assistindo, e só para o dono de um dos dois clubes. */
-function ownClock(db: Db, userId: string, matchId: string): Promise<void> {
+/**
+ * Mexer no relógio de uma partida em andamento, num mundo à mão: só o dono de um dos dois clubes, e nunca com outra pessoa no comando do outro lado.
+ * pause: parar o relógio é só do mundo solo; entre amigos, seguraria o dia de todos.
+ */
+function ownClock(db: Db, userId: string, matchId: string, pause = false): Promise<void> {
   return inTx(db, async (tx) => {
     const v = await viewer(tx, matchId, userId), universeId = (v.m as typeof v.m & { universe_id: string }).universe_id;
     const owns = (await rolesInUniverse(tx, userId, universeId)).some((r) => r.role === 'owner' && v.clubs.includes(r.clubId));
-    if (!owns || (await privateWorld(tx, universeId))?.mode !== 'solo' || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
+    const mode = (await privateWorld(tx, universeId))?.mode;
+    if (!owns || !mode || (pause && mode !== 'solo') || !(await paceOf(tx, [universeId])).get(universeId)?.byHand || await otherOwner(tx, universeId, v.clubs, userId)) throw new AppError('not_your_pace');
   });
 }
 
@@ -159,9 +163,9 @@ export async function finishMatch(db: Db, userId: string, matchId: string): Prom
   return { status: 'completed' };
 }
 
-/** Passa a partida em andamento mais depressa, ou de volta à velocidade marcada. O resultado não muda. */
-export async function matchSpeed(db: Db, userId: string, matchId: string, times: 1 | 2 | 4): Promise<{ speed: number }> {
-  await ownClock(db, userId, matchId);
+/** Passa a partida em andamento mais depressa, de volta à velocidade marcada, ou a para (0) por até dois minutos. O resultado não muda. */
+export async function matchSpeed(db: Db, userId: string, matchId: string, times: 0 | 1 | 2 | 4): Promise<{ speed: number }> {
+  await ownClock(db, userId, matchId, times === 0);
   return { speed: await setLiveSpeed(db, matchId, times) };
 }
 

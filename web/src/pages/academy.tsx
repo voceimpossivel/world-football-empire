@@ -2,13 +2,14 @@ import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import { ApiError } from '../api/client.ts';
+import { refreshAll, useAction, useQuery } from '../app/data.ts';
 import { POSITIONS, addDays, formOf } from '../app/game.ts';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
-import { Button, Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Button, Confirm, Empty, Filters, Loaded, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
 import { Score } from './fixtures.tsx';
 import { GroundPanel } from './ground.tsx';
@@ -121,6 +122,7 @@ function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals 
   const list = among.filter((x) => !advice || x.notes?.advice?.action === advice).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
   return (
     <Panel title={t('academy.talents')} aside={<p className="hint" role="status">{t('squad.count', { n: list.length, total: all.length })}</p>}>
+      <p>{t('academy.minutesRule')}</p>
       {ADVICE.some((a) => a !== 'keep' && says(a) > 0) && (
         <div className="decide" role="group" aria-label={t('academy.decide')}>
           <p>{t('academy.decide')}</p>
@@ -205,6 +207,25 @@ function YouthResults({ clubId, today }: { clubId: string; today: string }) {
   ) : null;
 }
 
+/** Sub-20 recém-criado ainda não tem campeonato: enquanto isso, joga amistosos. */
+function Friendlies({ list }: { list: Routes['getAcademy']['response']['friendlies'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  // Só o próximo fica à vista: a lista inteira empurrava os atletas para fora da tela.
+  const next = list.find((f) => !f.score) ?? list.at(-1), rest = list.filter((f) => f !== next);
+  if (!next) return null;
+  const row = (f: (typeof list)[number]) => {
+    const [ours = 0, theirs = 0] = f.score ?? [], is = f.score && (ours > theirs ? 'win' : ours < theirs ? 'loss' : 'draw');
+    return <li key={f.day}><span className="hint">{i18n.day(f.day)}</span><span>{f.opponent} ({t(`fixtures.${f.home ? 'home' : 'away'}`)})</span><strong>{f.score ? `${f.score[0]}–${f.score[1]}` : t('academy.toPlay')}</strong>{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</li>;
+  };
+  return (
+    <Panel title={t('academy.friendlies')}>
+      <ul className="scores by-team">{row(next)}</ul>
+      {rest.length > 0 && <details><summary>{t('academy.allFriendlies', { n: list.length })}</summary><ul className="scores by-team">{rest.map(row)}</ul></details>}
+    </Panel>
+  );
+}
+
 const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
@@ -219,6 +240,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
           <YouthResults clubId={club.id} today={club.currentDay} />
+          <Friendlies list={notes.friendlies} />
           {(() => {
             const list = (deals?: Deals) => <List key={shown} deals={deals} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />;
             return mine?.permissions.includes('contracts.view') ? <WithDeals clubId={club.id}>{list}</WithDeals> : list();
@@ -230,13 +252,89 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         {tab === 'investment' && <>
           {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} seesCash={mine?.permissions.includes('finance.view') ?? false} reload={academy.reload} />}
           <InvestmentPanel clubId={club.id} investment={notes.investment} canInvest={notes.canInvest} reload={academy.reload} />
+          {notes.canInvest && notes.closable && <CloseAcademy clubId={club.id} reload={reload} />}
         </>}
       </div>
     )}</Loaded>
   );
 }
+/** A base que a pessoa fecha: criar de novo, só no ano seguinte. */
+function CloseAcademy({ clubId, reload }: { clubId: string; reload: () => Promise<void> }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const { busy, error, run, clear } = useAction();
+  const [asking, ask] = useState(false), [until, wait] = useState<string | null>(null);
+  const close = async () => {
+    let closed = false;
+    await run(async (call) => {
+      try { await call('closeAcademy', { params: { clubId } }); closed = true; }
+      catch (e) {
+        // Jogo marcado ou atleta emprestado: o servidor diz a partir de quando dá, e a frase é desta tela.
+        const day = e instanceof ApiError && e.code === 'work_limit' ? e.fields.find((f) => f.startsWith('retry_on:'))?.slice(9) : undefined;
+        if (!day) throw e;
+        wait(day); ask(false);
+      }
+    });
+    if (closed) { say(t('academy.closed')); refreshAll(); await reload(); }
+  };
+  return (
+    <Panel title={t('academy.close')}>
+      <p>{t('academy.closeHint')}</p>
+      {until && <Notice kind="info"><p>{t('academy.closeBlocked', { day: i18n.day(until) })}</p></Notice>}
+      <div className="actions"><Button kind="danger" disabled={until !== null} onClick={() => ask(true)}>{t('academy.close')}</Button></div>
+      {asking && <Confirm title={t('academy.close')} action={t('academy.close')} danger busy={busy} error={error} onConfirm={() => void close()} onClose={() => { clear(); ask(false); }}><p>{t('academy.closeConfirm')}</p></Confirm>}
+    </Panel>
+  );
+}
+
+/** Se cabe: o custo de um ano perto do que há em caixa hoje. */
+function Weight({ clubId, cost }: { clubId: string; cost: string }) {
+  const { i18n } = useUi();
+  const cash = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH).data?.accounts.find((a) => a.code === 'cash')?.balanceCents;
+  if (cash === undefined) return null;
+  const has = Number(cash);
+  return <Notice kind="info"><p>{has > 0 ? i18n.t('academy.openWeight', { cash: i18n.money(cash), share: i18n.percent(Number(cost) / has) }) : i18n.t('academy.openNoCash', { cash: i18n.money(cash) })}</p></Notice>;
+}
+
+/** Clube sem base: em vez de tela vazia, o que custa criar uma e o que ela dá. */
+function Founding({ club, seesCash }: { club: Club; seesCash: boolean }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH);
+  const { busy, error, run, clear } = useAction();
+  const [asking, ask] = useState(false);
+  return (
+    <Loaded query={query}>{({ offer, canInvest, currentDay }) => {
+      if (!offer) return <Empty title={t('academy.none')}><p>{t('academy.noneHint')}</p></Empty>;
+      const later = offer.availableOn > currentDay;
+      const open = async () => {
+        if (await run(async (call) => { await call('openAcademy', { params: { clubId: club.id }, body: { costCentsYear: offer.costCentsYear } }); })) { ask(false); say(t('academy.opened')); refreshAll(); }
+      };
+      return (
+        <Panel title={t('academy.open')}>
+          <p>{t('academy.noneHint')}</p>
+          <dl className="facts">
+            <div><dt>{t('academy.openCost')}</dt><dd>{i18n.money(offer.costCentsYear)}</dd></div>
+            <div><dt>{t('academy.openWages')}</dt><dd>{i18n.money(offer.wagesCentsYear)}</dd></div>
+            <div><dt>{t('academy.openRunning')}</dt><dd>{i18n.money(offer.runningCentsYear)}</dd></div>
+          </dl>
+          <ul className="gets">
+            <li>{t('academy.getsSquad', { n: offer.players })}</li>
+            <li>{t('academy.getsTryouts')}</li>
+            <li>{t('academy.getsCup')}</li>
+          </ul>
+          {seesCash && <Weight clubId={club.id} cost={offer.costCentsYear} />}
+          {later && <Notice kind="info"><p>{t('academy.openLater', { day: i18n.day(offer.availableOn) })}</p></Notice>}
+          {!canInvest && <p className="hint">{t('academy.openNoRight')}</p>}
+          <div className="actions"><Button kind="primary" disabled={!canInvest || later} onClick={() => ask(true)}>{t('academy.open')}</Button></div>
+          {asking && <Confirm title={t('academy.open')} action={t('academy.open')} busy={busy} error={error} onConfirm={() => void open()} onClose={() => { clear(); ask(false); }}><p>{t('academy.openConfirm', { cost: i18n.money(offer.costCentsYear) })}</p></Confirm>}
+        </Panel>
+      );
+    }}</Loaded>
+  );
+}
+
 export function AcademySection({ club, mine }: { club: Club; mine: MyClub | undefined }) {
-  const { i18n: { t } } = useUi();
-  if (!club.teams.some((x) => YOUTH.includes(x.category))) return <Empty title={t('academy.none')}><p>{t('academy.noneHint')}</p></Empty>;
+  if (!club.teams.some((x) => YOUTH.includes(x.category))) return <Founding club={club} seesCash={mine?.permissions.includes('finance.view') ?? false} />;
   return <Academy club={club} mine={mine} />;
 }

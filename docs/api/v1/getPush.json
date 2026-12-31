@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/v1/me/push",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "publicKey": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "publicKey"
+    ],
+    "additionalProperties": false
+  }
+}
