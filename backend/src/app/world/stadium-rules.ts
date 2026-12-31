@@ -27,7 +27,7 @@ export const STADIUM = {
   /** Obra: custo por lugar novo, em reais, antes do tamanho do mercado. Escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o Liverpool previa para o Anfield. */
   seatCost: 10_000,
   /** Arquibancada simples de estádio pequeno é bem mais barata: o preço por lugar vai do menor ao maior conforme o tamanho da casa. */
-  smallSeatCost: 2000, smallHouse: 8000, bigHouse: 40_000,
+  smallSeatCost: 3000, smallHouse: 8000, bigHouse: 40_000,
   /** Lugares de uma obra: o mínimo, a maior parte da casa e o teto do estádio. */
   minWork: 500, maxWork: .5, maxCapacity: 120_000,
   /** Dias de obra: um tanto fixo e mais um dia a cada tantos lugares. */

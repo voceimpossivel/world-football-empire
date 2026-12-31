@@ -181,8 +181,8 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
 
 test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a torcida enche', () => {
   const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
-  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 2_500_000_000n });
-  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [2000, 5000, 10_000, 10_000], 'arquibancada de estádio pequeno é mais barata');
+  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 2_812_500_000n });
+  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [3000, 5625, 10_000, 10_000], 'arquibancada de estádio pequeno é mais barata');
   assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
   assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
