@@ -259,7 +259,15 @@ export function PendingOffers({ clubId, club }: { clubId: string; club: string }
   if (!query.data) return <Failure error={query.error} retry={query.reload} />;
   if (!waiting.length) return null;
   const first = waiting.map((n) => n.expiresOn).sort()[0]!;
-  return <Notice kind="info"><p>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>;
+  // Cada proposta com quem, quanto e até quando: um aviso só com a contagem passava batido, e a proposta vencia.
+  const soon = [...waiting].sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
+  return (
+    <Notice kind="info">
+      <p><strong>{t(waiting.length === 1 ? 'transfers.pendingOne' : 'transfers.pending', { club, n: waiting.length, day: i18n.day(first) })}</strong></p>
+      <ul>{soon.slice(0, 3).map((n) => <li key={n.id}>{t(n.role === 'seller' ? 'transfers.pendingSell' : 'transfers.pendingBuy', { player: n.player.name, club: n.counterpart.name, value: i18n.money(n.feeCents), day: i18n.day(n.expiresOn) })}</li>)}</ul>
+      <Link className="btn primary" to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link>
+    </Notice>
+  );
 }
 
 /** Na ficha de um atleta de outro clube do mesmo universo, para quem pode negociar. Fora da janela diz quando abre. */

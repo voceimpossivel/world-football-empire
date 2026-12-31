@@ -819,5 +819,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .time-clock { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--control); border-radius: var(--radius); }
 .world-kind { font-size: .8125rem; font-weight: 640; text-transform: uppercase; letter-spacing: .06em; }
 .who { padding: .5rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
-.who ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; } .who li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; overflow-wrap: anywhere; }
+.who summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; } .who ul { display: grid; }
+.who li { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.who li > * { overflow: hidden; text-overflow: ellipsis; } .who li > :last-child { margin-inline-start: auto; font-size: .8125rem; }
 @media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }

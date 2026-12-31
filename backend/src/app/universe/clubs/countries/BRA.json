@@ -174,7 +174,7 @@
     {"id": "bra-flamengo", "name": "Flamengo", "region": "RJ", "wikidata": "Q17479", "detailed": true, "stadium": "Estádio Jornalista Mário Filho", "capacity": 78838},
     {"id": "bra-palmeiras", "name": "Palmeiras", "region": "SP", "wikidata": "Q80964", "detailed": true, "stadium": "Nubank Parque", "capacity": 43713},
     {"id": "bra-corinthians", "name": "Corinthians", "region": "SP", "wikidata": "Q35933", "detailed": true, "stadium": "Neo Química Arena", "capacity": 47252},
-    {"id": "bra-atletico-mineiro", "name": "Atlético Mineiro", "region": "MG", "wikidata": "Q270995", "detailed": true, "stadium": "Arena MRV"},
+    {"id": "bra-atletico-mineiro", "name": "Atlético Mineiro", "region": "MG", "wikidata": "Q270995", "detailed": true, "stadium": "Arena MRV", "capacity": 46000},
     {"id": "bra-vasco-da-gama", "name": "Vasco da Gama", "region": "RJ", "wikidata": "Q5014111", "detailed": true, "stadium": "Estádio Vasco da Gama", "capacity": 25000},
     {"id": "bra-fluminense", "name": "Fluminense", "region": "RJ", "wikidata": "Q80987", "detailed": true, "stadium": "Estádio Jornalista Mário Filho", "capacity": 78838},
     {"id": "bra-cruzeiro", "name": "Cruzeiro", "region": "MG", "wikidata": "Q188277", "detailed": true, "stadium": "Estádio Governador Magalhães Pinto", "capacity": 66658},

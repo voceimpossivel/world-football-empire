@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
@@ -8,16 +8,20 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
-import { Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
+import { Button, Empty, Filters, Loaded, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
 import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
-import { LoanRequests, LoansPanel } from './loans.tsx';
+import { Release, Renew } from './contracts.tsx';
+import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
 import { TryoutsPanel } from './tryouts.tsx';
 import '../ui/academy.css';
 
 type Club = Routes['getClub']['response'];
+type Contracts = Routes['getClubContracts']['response'];
+/** Para decidir o conselho na própria ficha: só quem pode mexer em contratos recebe. */
+interface Deals { data: Contracts; reload: () => Promise<void> }
 type Order = 'advice' | 'potential' | 'ready' | 'level' | 'young' | 'ends';
 const ORDERS: readonly Order[] = ['advice', 'potential', 'ready', 'level', 'young', 'ends'];
 const rank = (x: Prospect): number => (x.notes?.advice ? ADVICE.indexOf(x.notes.advice.action) : ADVICE.length), hope = (x: Prospect): number => (x.notes?.estimate ? x.notes.estimate.low + x.notes.estimate.high : -1);
@@ -55,8 +59,26 @@ function Ladder({ clubId, teams, sizes, shown, show }: { clubId: string; teams: 
   );
 }
 
+/** O conselho vira botão: renovar, emprestar ou dispensar sem sair da lista. */
+function Decide({ clubId, x, deals, reload }: { clubId: string; x: Prospect; deals: Deals; reload: () => Promise<unknown> }) {
+  const { i18n: { t } } = useUi();
+  const [asking, ask] = useState(false);
+  const c = deals.data.contracts.find((y) => y.player.id === x.p.id), what = x.notes?.advice?.action, after = async () => { await Promise.all([deals.reload(), reload()]); };
+  if (!c || c.loanedFrom || c.will === 'gone' || c.startsOn > deals.data.currentDay) return null;
+  const kind = what === 'renew' ? 'renew' : what === 'loan' && c.player.age >= LOAN_AGE ? 'lend' : what === 'release' && c.severanceCents !== null ? 'release' : null;
+  if (!kind) return null;
+  return (
+    <>
+      <Button kind="primary" aria-label={t(`contracts.${kind}One`, { player: c.player.name })} onClick={() => ask(true)}>{t(`contracts.${kind}`)}</Button>
+      {asking && kind === 'renew' && <Renew clubId={clubId} c={c} today={deals.data.currentDay} reload={after as () => Promise<void>} onClose={() => ask(false)} />}
+      {asking && kind === 'lend' && <LendDialog clubId={clubId} who={{ id: c.player.id, name: c.player.name, contractId: c.contractId }} onDone={after} onClose={() => ask(false)} />}
+      {asking && kind === 'release' && <Release clubId={clubId} c={c} reload={after as () => Promise<void>} onClose={() => ask(false)} />}
+    </>
+  );
+}
+
 /** O que decide fica à vista; o resto abre, para caber mais gente na tela do celular. */
-function Card({ club, today, x, mine, sizes, reload }: { club: Club; sizes: Sizes; today: string; x: Prospect; mine: MyClub | undefined; reload: () => Promise<unknown> }) {
+function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | undefined; club: Club; sizes: Sizes; today: string; x: Prospect; mine: MyClub | undefined; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const look = useClubLook(), { p, notes: n } = x, to = targets(mine, club.teams, x.category), above = sizes.find((s) => s.category === nextStep(x.category));
@@ -81,6 +103,7 @@ function Card({ club, today, x, mine, sizes, reload }: { club: Club; sizes: Size
           </dl>}
           <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
         </details>
+        {deals && <Decide clubId={club.id} x={x} deals={deals} reload={reload} />}
         {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
       </div>
     </li>
@@ -88,7 +111,7 @@ function Card({ club, today, x, mine, sizes, reload }: { club: Club; sizes: Size
 }
 
 const PAGE = 12;
-function List({ club, all, mine, sizes, shown, reload }: { club: Club; sizes: Sizes; all: readonly Prospect[]; mine: MyClub | undefined; shown: string; reload: () => Promise<unknown> }) {
+function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals | undefined; club: Club; sizes: Sizes; all: readonly Prospect[]; mine: MyClub | undefined; shown: string; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [order, setOrder] = useState<Order>('advice'), [position, setPosition] = useState(''), [advice, setAdvice] = useState<Advice | ''>(''), [many, setMany] = useState(PAGE);
@@ -97,12 +120,18 @@ function List({ club, all, mine, sizes, shown, reload }: { club: Club; sizes: Si
   const list = among.filter((x) => !advice || x.notes?.advice?.action === advice).sort((a, b) => compare[order](a, b) || a.p.name.localeCompare(b.p.name, i18n.locale));
   return (
     <Panel title={t('academy.talents')} aside={<p className="hint" role="status">{t('squad.count', { n: list.length, total: all.length })}</p>}>
+      {ADVICE.some((a) => a !== 'keep' && says(a) > 0) && (
+        <div className="decide" role="group" aria-label={t('academy.decide')}>
+          <p>{t('academy.decide')}</p>
+          {ADVICE.filter((a) => a !== 'keep' && says(a) > 0).map((a) => <button key={a} type="button" aria-pressed={advice === a} onClick={() => { setAdvice(advice === a ? '' : a); setMany(PAGE); }}><strong>{says(a)}</strong> {t(`academy.filter.${a}`)}</button>)}
+        </div>
+      )}
       <Filters active={[t(`academy.order.${order}`), advice && t(`academy.filter.${advice}`), position && i18n.code('position', position)]}>
         <Select label={t('academy.order')} value={order} options={ORDERS.map((o) => [o, t(`academy.order.${o}`)] as const)} onChange={setOrder} />
         <Select label={t('academy.filter')} value={advice} options={[['', t('academy.filter.all')], ...ADVICE.filter((a) => a === advice || says(a) > 0).map((a) => [a, t('academy.filter.count', { what: t(`academy.filter.${a}`), n: says(a) })] as const)]} onChange={setAdvice} />
         <Select label={t('squad.position')} value={position} options={[['', t('squad.allPositions')], ...POSITIONS.map((p) => [p, i18n.code('position', p)] as const)]} onChange={setPosition} />
       </Filters>
-      {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <><p className="reach-first">{t('academy.barKey')}</p><ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} club={club} today={club.currentDay} x={x} mine={mine} sizes={sizes} reload={reload} />)}</ul></>}
+      {!list.length ? <Empty title={t('academy.nobody')}><p>{t('academy.nobodyHint')}</p></Empty> : <><p className="reach-first">{t('academy.barKey')}</p><ul className="prospects">{list.slice(0, many).map((x) => <Card key={x.p.id} deals={deals} club={club} today={club.currentDay} x={x} mine={mine} sizes={sizes} reload={reload} />)}</ul></>}
       {list.length > many && <div className="actions"><button type="button" className="btn plain" onClick={() => setMany(many + PAGE)}>{t('app.more')}</button></div>}
     </Panel>
   );
@@ -145,6 +174,12 @@ function useSquads(teams: Club['teams']) {
   return { ...all[0]!, data: all.every((q) => q.data) ? found : undefined, error: all.find((q) => q.error)?.error ?? null, reload: async () => { await Promise.all(all.map((q) => q.reload())); } };
 }
 
+/** Lê os contratos só para quem pode decidir sobre eles. */
+function WithDeals({ clubId, children }: { clubId: string; children: (d: Deals | undefined) => ReactNode }) {
+  const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH);
+  return children(query.data?.canManage ? { data: query.data, reload: query.reload } : undefined);
+}
+
 const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
@@ -158,7 +193,10 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
         <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => x !== 'loans' || mine?.permissions.includes('contracts.view')).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
-          <List key={shown} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />
+          {(() => {
+            const list = (deals?: Deals) => <List key={shown} deals={deals} club={club} all={prospects(teams, notes.players)} mine={mine} sizes={notes.teams} shown={shown} reload={reload} />;
+            return mine?.permissions.includes('contracts.view') ? <WithDeals clubId={club.id}>{list}</WithDeals> : list();
+          })()}
           {mine?.permissions.includes('contracts.view') && <YearEnd clubId={club.id} />}
         </>}
         {tab === 'loans' && <><LoanRequests clubId={club.id} onChange={() => { relend((n) => n + 1); return reload(); }} /><LoansPanel key={lent} clubId={club.id} onChange={reload} /></>}

@@ -37,6 +37,15 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await toast(page).getByText(/muda de equipe amanhã/).waitFor();
   assert.equal(await teamOn(id), 'men_first');
 
+  // O que pede decisão vem no alto; o conselho de renovar vira botão na própria ficha.
+  await page.locator('.decide').getByRole('button', { name: /Renovar/ }).click();
+  await page.locator('.prospect').getByRole('button', { name: /^Renovar com / }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Enviar proposta' }).waitFor();
+  looks.push(...await audit(page, 'renovar pela base 390'));
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/base-renovar.png` });
+  await page.keyboard.press('Escape');
+  await page.locator('.decide').getByRole('button', { name: /Renovar/ }).click();
+
   // Quem sobe amanhã ainda aparece hoje; a ficha tem o caminho, a estimativa e as decisões.
   await page.getByRole('button', { name: /^Sub-17/ }).click();
   await page.locator('.prospect h3 a').first().click();
