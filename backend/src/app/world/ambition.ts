@@ -56,17 +56,17 @@ export const WAITS = .5;
 export const waits = (seed: string, year: number, p: Person, club: Pick<Place, 'reputation'>): boolean => inPrime(p.seasonAge, p.position) && merit(p.level) >= club.reputation && patience(seed, year, p.key) < WAITS;
 
 /**
- * A disputa do último ano de quem é de uma pessoa: bom jogador em fim de contrato cobra o que o clube não entrega. Antes de julho só recusa quem acumulou
+ * A disputa do último ano de quem é de uma pessoa: o bom jogador, e quem quase não joga, em fim de contrato cobra o que o clube não entrega. Antes de julho só recusa quem acumulou
  * muita queixa; de julho em diante, com outros clubes podendo oferecer pré-contrato, basta menos. Suposições nossas, calibradas em temporadas jogadas.
  */
 export const LAST_YEAR = {
-  from: '07-01', ages: [20, 32],
-  /** Só os melhores do elenco disputam; os cinco primeiros se sentem estrelas, e os onze primeiros esperam jogar. */
-  core: 16, star: 5, starters: 11,
+  from: '07-01', ages: [20, 34],
+  /** Só os melhores do elenco se acham grandes demais; os cinco primeiros se sentem estrelas, e os onze primeiros esperam ser titulares. */
+  core: 18, star: 5, starters: 11,
   /** Folga, em pontos de reputação, entre o que ele merece e o clube: acima de big ele já se vê maior. */
-  big: 4, size: -4,
-  /** Parte dos minutos abaixo da qual quem devia ser titular se sente encostado; salário abaixo desta parte do usual; lugares abaixo do esperado na liga. */
-  bench: .35, under: .85, behind: 4, sour: -.2, sourer: -.45,
+  big: 3, size: -6,
+  /** Parte dos minutos abaixo da qual se sente encostado quem devia ser titular (bench) e qualquer um (idle); salário abaixo desta parte do usual; lugares abaixo do esperado na liga. */
+  bench: .45, idle: .1, under: .88, behind: 4, sour: -.12, sourer: -.45,
   /** Pontos de queixa que viram pedido ou recusa: de julho em diante, e antes. */
   demands: 3, leaves: 4, early: 6,
   /** Quanto pede a mais, sobre o usual, quem cobra para ficar. */
@@ -80,11 +80,11 @@ export interface LastYearFacts {
 export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[] }
 export function lastYear(f: LastYearFacts, late: boolean): LastYear {
   const c = LAST_YEAR, gripes: Gripe[] = [];
-  if (f.seasonAge < c.ages[0] || f.seasonAge > c.ages[1] || f.rank > c.core) return { state: 'calm', gripes };
+  if (f.seasonAge < c.ages[0] || f.seasonAge > c.ages[1]) return { state: 'calm', gripes };
   const gap = merit(f.level) - f.reputation;
   let score = f.rank <= c.star ? 1 : 0;
-  if (gap >= c.size) { gripes.push('bigger'); score += gap >= c.big ? 2 : 1; }
-  if (f.rank <= c.starters && f.share !== null && f.share < c.bench) { gripes.push('bench'); score += 2; }
+  if (f.rank <= c.core && gap >= c.size) { gripes.push('bigger'); score += gap >= c.big ? 2 : 1; }
+  if (f.share !== null && f.share < (f.rank <= c.starters ? c.bench : c.idle)) { gripes.push('bench'); score += 3; }
   if (f.behind >= c.behind) { gripes.push('results'); score += 1; }
   if (f.wageRatio < c.under) { gripes.push('wage'); score += 1; }
   if (f.morale <= c.sour) { gripes.push('unhappy'); score += f.morale <= c.sourer ? 2 : 1; }
