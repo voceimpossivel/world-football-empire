@@ -487,3 +487,16 @@ test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', asy
   await liveTo(db, u, '2027-03-04');
   assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), 0);
 });
+
+test('craque veterano perde preço mais devagar; abaixo do nível de craque a idade pesa como antes', () => {
+  const at = (level: number, age: number) => value(100_000, level, age, 'ST');
+  const keeps = (level: number, age: number) => at(level, age) / at(level, 26);
+  for (const age of [32, 34, 36]) {
+    assert.equal(keeps(60, age).toFixed(9), keeps(70, age).toFixed(9), 'até o nível 70 a curva é a mesma');
+    assert.ok(keeps(78, age) > keeps(70, age) && keeps(74, age) > keeps(70, age) && keeps(74, age) < keeps(78, age), 'sobe aos poucos até o 78');
+  }
+  for (let level = 60; level <= 90; level++) for (let age = 24; age < 42; age++) {
+    assert.ok(at(level + 1, age) > at(level, age), `mais nível vale mais (${level}, ${age})`);
+    assert.ok(at(level, age + 1) <= at(level, age), `mais idade não vale mais (${level}, ${age})`);
+  }
+});
