@@ -26,7 +26,7 @@ async function moving(page: Page): Promise<void> {
 }
 
 const side = (tiers: number, roof: 'none' | 'full') => ({ tiers, roof });
-const STADIUM = { id: '00000000-0000-4000-8000-000000000001', name: 'Estádio de Teste', city: 'Rio de Janeiro', capacity: 24584, reason: 'home', plan: { outline: 'rounded', track: false, corners: 'open', stands: { main: side(2, 'full'), opposite: side(1, 'none'), left: side(1, 'none'), right: side(1, 'none') } } };
+const STADIUM = { id: '00000000-0000-4000-8000-000000000001', name: 'Estádio de Teste', city: 'Rio de Janeiro', capacity: 24584, reason: 'home', weather: { rain: 'none', pitch: 'dry', stop: null }, plan: { outline: 'rounded', track: false, corners: 'open', stands: { main: side(2, 'full'), opposite: side(1, 'none'), left: side(1, 'none'), right: side(1, 'none') } } };
 test('campo em 3D: ao vivo e na repetição, com o motor de verdade', async (t) => {
   assert.ok(process.env['WFE_MATCH_RUNNER'], 'compile o motor: scripts/check.sh interface');
   // Partida de 80 segundos no relógio da parede: em 30, ela acabava antes das conferências numa máquina lenta, e o campo ao vivo saía da tela.

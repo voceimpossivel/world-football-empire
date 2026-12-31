@@ -1,0 +1,132 @@
+{
+  "method": "PUT",
+  "path": "/v1/clubs/{clubId}/stadium/tickets",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "prices": {
+        "type": "object",
+        "properties": {
+          "regional": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "league": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "cup": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "continental": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "decisive": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          }
+        },
+        "required": [
+          "regional",
+          "league",
+          "cup",
+          "continental",
+          "decisive"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "prices"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "prices": {
+        "type": "object",
+        "properties": {
+          "regional": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "league": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "cup": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "continental": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          },
+          "decisive": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 200,
+            "multipleOf": 10
+          }
+        },
+        "required": [
+          "regional",
+          "league",
+          "cup",
+          "continental",
+          "decisive"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "prices"
+    ],
+    "additionalProperties": false
+  }
+}

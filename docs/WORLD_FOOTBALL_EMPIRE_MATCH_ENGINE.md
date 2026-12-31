@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.12.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.14.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -181,6 +181,25 @@ São elencos iguais, em 80 a 120 partidas; a posse, em 16 (32 nas regras 8), pel
 | Dribles sem necessidade | 42 | 41 |
 
 São 16 partidas nos passes e nos dribles e 80 no acerto. O drible à toa não mudou. Com mais passe rasteiro, o passe sem corte perto do rival subiu de 35 para 50 por 90 minutos na medida da tela 3D; o rival passou a esticar a perna até 1,05 m, e voltou a 35.
+
+**Expulsões (regras 11).** Nas regras 10 quase ninguém levava o segundo amarelo. Quem já tem amarelo agora se contém menos, e o último homem, mais. Série A guardada, 380 partidas, vermelhos por jogo:
+
+| Motivo | Regras 9 | Regras 10 | Regras 11 |
+|---|---|---|---|
+| Gol evitado | 0,16 | 0,14 | 0,09 |
+| Segundo amarelo | 0,12 | 0,01 | 0,10 |
+| Total | 0,29 | 0,15 | 0,20 |
+
+**Drible à toa (regras 12).** Conduzir com risco tendo um passe seguro acontecia cerca de 43 vezes por partida. O risco agora custa mais, e custa menos a quem dribla bem. Como quem dribla menos leva menos botes, o marcador batido segura mais e o bote sai mais cedo, para as faltas não caírem.
+
+| Medida | Regras 11 | Regras 12 |
+|---|---|---|
+| Condução arriscada com passe seguro, por partida | 43 | 30 |
+| Faltas, Série A guardada | 23 | 24 |
+| Vermelhos, Série A guardada | 0,20 | 0,24 |
+| Gols, Série A guardada, duas temporadas | 2,39 e 2,50 | 2,25 e 2,44 |
+
+Os gols ficaram um pouco abaixo da meta de 2,5.
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 

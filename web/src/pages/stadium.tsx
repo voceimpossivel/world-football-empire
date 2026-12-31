@@ -7,7 +7,7 @@ import { href } from '../app/paths.ts';
 import { ArenaView } from '../ui/arena.tsx';
 import { useClubLook } from '../ui/club.tsx';
 import { GroundShape, type GroundPlan } from '../ui/ground.tsx';
-import { Button, Confirm, Empty, Loaded, Panel, Select, TableWrap } from '../ui/kit.tsx';
+import { Button, Confirm, Empty, Loaded, Notice, Panel, Select, TableWrap, useErrorText } from '../ui/kit.tsx';
 
 type Ground = Routes['getClubStadium']['response'];
 type Home = NonNullable<Ground['home']>;
@@ -36,11 +36,12 @@ function useShapeText(): (p: GroundPlan) => string {
 
 function About({ home: h }: { home: Home }) {
   const { i18n } = useUi();
-  const { t } = i18n;
+  const { t, code } = i18n;
   const shape = useShapeText();
   const place = [h.city, h.region].filter(Boolean).join(', ');
   const facts = [
     [t('history.capacity'), t('history.seats', { n: i18n.number(h.capacity) })], [t('history.city'), place], [t('stadium.opened'), h.openedYear], [t('stadium.surface'), t(`stadium.surface.${h.surface}`)],
+    [t('stadium.drainage'), `${code('stadium.drainage', String(h.drainage))} (${t('stadium.floodRisk', { n: i18n.number(h.floodPercent) })})`], [t('stadium.services'), code('stadium.services', String(h.services))],
     [t('stadium.owner'), h.owner && `${h.owner.name} (${t(`stadium.owner.${h.owner.kind}`)})`],
   ].filter((f) => f[1]);
   const known = h.plan?.outline ? h.plan : null;
@@ -49,12 +50,37 @@ function About({ home: h }: { home: Home }) {
       <ArenaView name={h.name} capacity={h.capacity} plan={h.plan} club={useClubLook()}>{known && <figure className="ground-view"><GroundShape plan={known} capacity={h.capacity} label={t('stadium.shapeOf', { name: h.name })} /></figure>}</ArenaView>
       <p className="hint arena-note">{h.plan && `${shape(h.plan)} `}{t(known ? 'arena.known' : 'arena.guess')}</p>
       <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <div><h3>{t('stadium.sectors')}</h3><SectorList seats={h.sectors} />{!h.sectorsKnown && <p className="hint">{t('stadium.sectors.usual')}</p>}</div>
       <p>{t(`stadium.tenure.${h.tenure}`, { n: h.rentPercent })}</p>
       {h.others.length > 0 && <div><h3>{t('stadium.others')}</h3><ul className="tenants">{h.others.map((o) => <li key={o.clubId}><Link to={href.club(o.clubId, 'stadium')}>{o.name}</Link> <span className="hint">{t(`stadium.as.${o.tenure}`)}</span></li>)}</ul></div>}
       {(!h.owner || h.source) && <p className="hint">{!h.owner && `${t('stadium.noOwner')} `}{h.source && <a href={h.source} target="_blank" rel="noreferrer">{t('stadium.source')}</a>}</p>}
     </Panel>
   );
 }
+
+const SECTORS = ['popular', 'standard', 'premium', 'box'] as const;
+function SectorList({ seats }: { seats: Home['sectors'] }) {
+  const { i18n } = useUi();
+  return <dl className="facts">{SECTORS.map((k) => <div key={k}><dt>{i18n.t(`stadium.sector.${k}`)}</dt><dd>{i18n.number(seats[k])}</dd></div>)}</dl>;
+}
+
+type Offered = { costCents: string; yearCents: string; readyOn: string; closedSeats: number; closed: boolean; affordable: boolean };
+/** O que se diz de qualquer obra antes de contratar. */
+function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const until = o.closed ? t('stadium.work.shut', { day: i18n.day(o.readyOn) }) : o.closedSeats ? t('stadium.work.until', { day: i18n.day(o.readyOn), closed: i18n.number(o.closedSeats) }) : t('stadium.work.ready', { day: i18n.day(o.readyOn) });
+  return (
+    <>
+      <p><strong>{i18n.price(o.costCents)}</strong></p>
+      <p>{until}</p>
+      {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents) }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
+    </>
+  );
+}
+
+type WorkOrder = Routes['startWork']['body'];
+interface Picked { title: string; order: WorkOrder; offer: Offered; done: string }
 
 function useShowText(): (s: { kind: Offer['kind']; startsOn: string; nights: number }) => string {
   const { i18n } = useUi();
@@ -104,40 +130,134 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
 function Works({ clubId, home, work, inside, canManage, reload }: { clubId: string; home: Home; work: Ground['work']; inside: Inside | null; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
-  const [picked, pick] = useState<Inside['works'][number] | null>(null);
+  const [picked, pick] = useState<Picked | null>(null);
   const { busy, error, run, clear } = useAction();
   const send = async () => {
-    const { seats, costCents } = picked!;
-    const ok = await run(async (call) => { try { await call('startWork', { params: { clubId }, body: { seats, costCents } }); } finally { await reload(); } });
-    if (ok) { say(t('stadium.work.started', { n: i18n.number(seats) })); pick(null); }
+    const { order, done } = picked!;
+    const ok = await run(async (call) => { try { await call('startWork', { params: { clubId }, body: order }); } finally { await reload(); } });
+    if (ok) { say(done); pick(null); }
   };
-  const works = inside?.works ?? [];
-  if (!work && !works.length) return null;
+  const choose = (p: Picked) => { clear(); pick(p); };
+  const sizes = inside?.works ?? [], more = inside?.evolve;
+  const under = () => {
+    const w = work!, day = i18n.day(w.readyOn), closed = i18n.number(w.closedSeats);
+    if (w.kind === 'expand') return t('stadium.work.under', { n: i18n.number(w.seats), day, closed });
+    const what = t(w.kind === 'pitch' ? `stadium.pitch.${w.surface!}` : `stadium.evolve.${w.kind}`);
+    return w.closed ? t('stadium.work.underShut', { what, day }) : t('stadium.work.underOther', { what, day, closed });
+  };
+  const evolutions = !more ? [] : [
+    more.services && { kind: 'services' as const, title: t('stadium.evolve.services'), hint: t('stadium.evolve.servicesHint'), offer: more.services, order: { kind: 'services' as const, costCents: more.services.costCents } },
+    more.pitch && { kind: 'pitch' as const, title: t(`stadium.pitch.${more.pitch.surface!}`), hint: t(`stadium.pitch.${more.pitch.surface!}.hint`), offer: more.pitch, order: { kind: 'pitch' as const, surface: more.pitch.surface!, costCents: more.pitch.costCents } },
+    more.drainage && { kind: 'drainage' as const, title: t('stadium.evolve.drainage'), hint: t('stadium.evolve.drainageHint', { now: i18n.number(home.floodPercent), after: i18n.number(more.drainageFloodPercent!) }), offer: more.drainage, order: { kind: 'drainage' as const, costCents: more.drainage.costCents } },
+  ].flatMap((x) => x || []);
+  if (!work && !sizes.length && !more?.sectors && !evolutions.length) return null;
+  const start = (label: string, p: Picked) => canManage && (p.offer.affordable
+    ? <div className="actions"><Button aria-label={`${t('stadium.work.start')}: ${label}`} onClick={() => choose(p)}>{t('stadium.work.start')}</Button></div>
+    : <p className="hint">{t('stadium.work.noMoney')}</p>);
   return (
-    <Panel title={t('stadium.work')}>
-      {work ? <p>{t('stadium.work.under', { n: i18n.number(work.seats), day: i18n.day(work.readyOn), closed: i18n.number(work.closedSeats) })}</p> : (
-        <>
-          <p className="hint">{t('stadium.work.hint')}</p>
-          <ul className="posts">{works.map((w) => (
-            <li key={w.seats}>
-              <h3>{t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })}</h3>
-              <p className="num"><strong>{i18n.price(w.costCents)}</strong></p>
-              <p>{t('stadium.work.until', { day: i18n.day(w.readyOn), closed: i18n.number(w.closedSeats) })}</p>
-              <p>{BigInt(w.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(w.yearCents) }) : t('stadium.work.noGain')}</p>
-              {canManage && (w.affordable
-                ? <div className="actions"><Button aria-label={`${t('stadium.work.start')}: ${t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })}`} onClick={() => { clear(); pick(w); }}>{t('stadium.work.start')}</Button></div>
-                : <p className="hint">{t('stadium.work.noMoney')}</p>)}
-            </li>
-          ))}</ul>
-        </>
+    <>
+      <Panel title={t('stadium.work')}>
+        {work ? <p>{under()}</p> : (
+          <>
+            <p className="hint">{t('stadium.work.hint')}</p>
+            <ul className="posts">
+              {sizes.map((w) => {
+                const title = t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) }), offer = { ...w, closed: false };
+                return (
+                  <li key={w.seats}>
+                    <h3>{title}</h3>
+                    <Terms offer={offer} kind="expand" />
+                    {start(title, { title: t('stadium.work.title', { n: i18n.number(w.seats) }), order: { kind: 'expand', seats: w.seats, costCents: w.costCents }, offer, done: t('stadium.work.started', { n: i18n.number(w.seats) }) })}
+                  </li>
+                );
+              })}
+              {evolutions.map((e) => (
+                <li key={e.kind}>
+                  <h3>{e.title}</h3>
+                  <p className="hint">{e.hint}</p>
+                  <Terms offer={e.offer} kind={e.kind} />
+                  {start(e.title, { title: e.title, order: e.order, offer: e.offer, done: t('stadium.work.begun', { what: e.title }) })}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {picked && (
+          <Confirm title={picked.title} action={t('stadium.work.start')} busy={busy} error={error} onConfirm={() => void send()} onClose={() => pick(null)}>
+            <Terms offer={picked.offer} kind={picked.order.kind} />
+            <p className="hint">{t('stadium.work.final')}</p>
+          </Confirm>
+        )}
+      </Panel>
+      {!work && more?.sectors && <SectorPlan clubId={clubId} home={home} choose={choose} canManage={canManage} />}
+    </>
+  );
+}
+
+/** A pessoa monta a divisão dos lugares, vê o preço e o efeito, e só então contrata. */
+function SectorPlan({ clubId, home, canManage, choose }: { clubId: string; home: Home; canManage: boolean; choose: (p: Picked) => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const total = Math.max(1, home.capacity), now = (k: 'popular' | 'premium' | 'box') => String(Math.round((home.sectors[k] * 100) / total));
+  const [want, set] = useState({ popular: now('popular'), premium: now('premium'), box: now('box') });
+  const [quote, show] = useState<{ want: typeof want; option: Routes['quoteSectors']['response']['option'] } | null>(null);
+  const { busy, error, run, clear } = useAction(), errorText = useErrorText();
+  const MOST = { popular: 60, premium: 25, box: 10 } as const;
+  const ask = () => void run(async (call) => { const r = await call('quoteSectors', { params: { clubId }, query: want }); show({ want, option: r.option }); });
+  const option = quote?.option, standard = 100 - Number(want.popular) - Number(want.premium) - Number(want.box);
+  return (
+    <Panel title={t('stadium.sectors.change')}>
+      <p className="hint">{t('stadium.sectors.hint')}</p>
+      <div className="filters">
+        {(['popular', 'premium', 'box'] as const).map((k) => (
+          <Select key={k} label={t('stadium.sectors.share', { sector: t(`stadium.sector.${k}`) })} value={want[k]} onChange={(v) => { clear(); show(null); set({ ...want, [k]: v }); }}
+            options={[...new Set([...Array.from({ length: MOST[k] / (k === 'popular' ? 5 : 1) + 1 }, (_, i) => i * (k === 'popular' ? 5 : 1)), Number(now(k))])].sort((a, b) => a - b).map((n) => [String(n), i18n.percent(n / 100)] as const)} />
+        ))}
+      </div>
+      <p>{t('stadium.sectors.rest', { n: i18n.percent(standard / 100) })}</p>
+      <div className="actions"><Button busy={busy} onClick={ask}>{t('stadium.sectors.quote')}</Button></div>
+      {error ? <Notice kind="error">{errorText(error)}</Notice> : null}
+      {quote && !option && <p role="status">{t('stadium.sectors.none')}</p>}
+      {quote && option && (
+        <div role="status">
+          <SectorList seats={option.seats} />
+          <p>{t('stadium.sectors.total', { n: i18n.number(option.capacity) })}</p>
+          <Terms offer={option} kind="sectors" />
+          {canManage && (option.affordable
+            ? <div className="actions"><Button kind="primary" onClick={() => choose({ title: t('stadium.sectors.change'), offer: option, order: { kind: 'sectors', popular: Number(quote.want.popular), premium: Number(quote.want.premium), box: Number(quote.want.box), costCents: option.costCents }, done: t('stadium.work.begun', { what: t('stadium.evolve.sectors') }) })}>{t('stadium.work.start')}</Button></div>
+            : <p className="hint">{t('stadium.work.noMoney')}</p>)}
+        </div>
       )}
-      {picked && (
-        <Confirm title={t('stadium.work.title', { n: i18n.number(picked.seats) })} action={t('stadium.work.start')} busy={busy} error={error} onConfirm={() => void send()} onClose={() => pick(null)}>
-          <p className="num"><strong>{i18n.price(picked.costCents)}</strong></p>
-          <p>{t('stadium.work.until', { day: i18n.day(picked.readyOn), closed: i18n.number(picked.closedSeats) })}</p>
-          <p className="hint">{t('stadium.work.final')}</p>
-        </Confirm>
-      )}
+    </Panel>
+  );
+}
+
+function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside: Inside; canManage: boolean; reload: Reload }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [changed, set] = useState<Partial<Record<Inside['tickets'][number]['kind'], number>>>({});
+  const { busy, error, run } = useAction(), errorText = useErrorText();
+  const at = (x: Inside['tickets'][number]) => changed[x.kind] ?? x.percent, dirty = inside.tickets.some((x) => at(x) !== x.percent);
+  const send = async () => {
+    const prices = Object.fromEntries(inside.tickets.map((x) => [x.kind, at(x)])) as Routes['putTicketPrices']['body']['prices'];
+    const ok = await run(async (call) => { try { await call('putTicketPrices', { params: { clubId }, body: { prices } }); } finally { await reload(); } });
+    if (ok) { say(t('stadium.tickets.saved')); set({}); }
+  };
+  return (
+    <Panel title={t('stadium.tickets')}>
+      <p className="hint">{t('stadium.tickets.hint')}</p>
+      <ul className="posts">{inside.tickets.map((x) => {
+        const o = x.options.find((y) => y.percent === at(x)) ?? x.options[0]!, name = t(`stadium.tickets.${x.kind}`);
+        return (
+          <li key={x.kind}>
+            {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => set({ ...changed, [x.kind]: Number(v) })}
+              options={x.options.map((y) => [String(y.percent), `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ''}`] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
+            <p className="hint">{t('stadium.tickets.result', { crowd: i18n.number(o.crowd), net: i18n.money(o.netCents) })}</p>
+          </li>
+        );
+      })}</ul>
+      {error ? <Notice kind="error">{errorText(error)}</Notice> : null}
+      {canManage && dirty && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void send()}>{t('stadium.tickets.save')}</Button></div>}
     </Panel>
   );
 }
@@ -174,14 +294,14 @@ function Games({ clubId, home, inside, canManage, reload }: { clubId: string; ho
   const { i18n } = useUi();
   const { t } = i18n;
   const [picked, set] = useState<string | null>(null), open = inside.games.find((g) => g.fixtureId === picked);
-  const where = (g: Game) => (g.neutral ? t('stadium.game.neutral') : g.chosen ? g.chosen.name : g.blockedByShow ? t('stadium.game.show') : home.name);
+  const where = (g: Game) => (g.neutral ? t('stadium.game.neutral') : g.chosen ? g.chosen.name : g.blockedByShow ? t('stadium.game.show') : g.blockedByWorks ? t('stadium.game.works') : home.name);
   return (
     <Panel title={t('stadium.games')}>
       {!inside.games.length ? <p>{t('stadium.noGames')}</p> : (
         <ul className="posts venues">{inside.games.map((g) => (
           <li key={g.fixtureId}>
             <div><strong>{g.opponent}</strong><p className="hint">{i18n.weekday(g.day)}{g.competition && `, ${g.competition}`}</p></div>
-            <p data-moved={g.chosen || g.blockedByShow ? '' : undefined}>{where(g)}</p>
+            <p data-moved={g.chosen || g.blockedByShow || g.blockedByWorks ? '' : undefined}>{where(g)}</p>
             {canManage && !g.neutral && inside.options.length > 0 && <Button aria-label={t('stadium.venue.changeOf', { opponent: g.opponent, day: i18n.day(g.day) })} onClick={() => set(g.fixtureId)}>{t('stadium.venue.change')}</Button>}
           </li>
         ))}</ul>
@@ -214,6 +334,7 @@ export function StadiumSection({ clubId }: { clubId: string }) {
         <About home={home} />
         {inside && <Money inside={inside} today={currentDay} />}
         {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} canManage={canManage} reload={reload} />}
+        {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>
         {inside && <Games clubId={clubId} home={home} inside={inside} canManage={canManage} reload={reload} />}

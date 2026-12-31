@@ -1,0 +1,139 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/stadium/sectors",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "popular": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]?)$"
+      },
+      "premium": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]?)$"
+      },
+      "box": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]?)$"
+      }
+    },
+    "required": [
+      "popular",
+      "premium",
+      "box"
+    ],
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "option": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "closedSeats": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "readyOn": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "costCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "yearCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "affordable": {
+                "type": "boolean"
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "seats": {
+                "type": "object",
+                "properties": {
+                  "popular": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "standard": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "premium": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "box": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "popular",
+                  "standard",
+                  "premium",
+                  "box"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "closedSeats",
+              "closed",
+              "readyOn",
+              "costCents",
+              "yearCents",
+              "affordable",
+              "capacity",
+              "seats"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "option"
+    ],
+    "additionalProperties": false
+  }
+}
