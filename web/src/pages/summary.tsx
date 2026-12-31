@@ -25,6 +25,8 @@ type Move = Summary['left'][number] | Summary['arrived'][number];
 const LOANS: readonly Move['reason'][] = ['loaned', 'loan_end', 'loan', 'loan_return'];
 /** Saídas e chegadas de vez, sem os empréstimos: é a mesma conta no Início e na página. */
 export const moves = <T extends Move>(list: readonly T[]) => list.filter((m) => !LOANS.includes(m.reason));
+/** Quem chegou ao elenco: a nova geração do sub-15 nasce no clube e não conta como chegada. */
+const arrivals = (list: Summary['arrived']) => moves(list).filter((m) => m.category !== 'men_u15');
 
 function Names({ list, fees }: { list: readonly Move[]; fees: ReadonlyMap<string, string> }) {
   const { i18n } = useUi();
@@ -57,7 +59,7 @@ function Side({ title, list, fees }: { title: string; list: readonly Move[]; fee
 
 function Squad({ s, fees }: { s: Summary; fees: ReadonlyMap<string, string> }) {
   const { i18n: { t } } = useUi();
-  const left = moves(s.left), arrived = moves(s.arrived), loans = [...s.left, ...s.arrived].filter((m) => LOANS.includes(m.reason));
+  const left = moves(s.left), arrived = arrivals(s.arrived), loans = [...s.left, ...s.arrived].filter((m) => LOANS.includes(m.reason));
   if (!left.length && !arrived.length && !loans.length) return null;
   return (
     <section className="career-part">
@@ -136,7 +138,7 @@ export function TurnTask({ clubId, today }: { clubId: string; today: string }) {
   const { i18n: { t } } = useUi();
   const s = useQuery('getSeasonSummary', { params: { clubId } }, WORLD_REFRESH).data;
   if (!s || today.slice(5) > '01-07') return null;
-  const since = `${Number(today.slice(0, 4)) - 1}-12-31`, left = moves(s.left), arrived = moves(s.arrived);
+  const since = `${Number(today.slice(0, 4)) - 1}-12-31`, left = moves(s.left), arrived = arrivals(s.arrived);
   // Só na virada de fato: alguém saiu ou chegou nela. Os números são os do ano, iguais aos da página.
   if (![...left, ...arrived].some((m) => m.day >= since)) return null;
   return <li data-urgent={left.length > 0 || undefined}><Link to={href.club(clubId, 'summary')}><Icon name="squad" /><span><strong>{t('today.turn', { left: left.length, arrived: arrived.length })}</strong><span className="hint">{t('today.turnHint')}</span></span></Link></li>;
