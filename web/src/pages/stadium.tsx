@@ -264,10 +264,13 @@ function SectorPlan({ clubId, home, canManage, choose }: { clubId: string; home:
   );
 }
 
+/** Perda que merece destaque: mais de 10% do que o preço de costume renderia. */
+const bigLoss = (now: string, usual: string): boolean => (BigInt(usual) - BigInt(now)) * 10n > BigInt(usual);
+const emptyShare = (r: NonNullable<Inside['recent']>, k: keyof Inside['sectorPrices']): number => 1 - r.sold[k] / r.seats[k];
 /** O que os últimos jogos mostraram e quanto vale mexer, sem prometer o que o preço não entrega. */
 function SectorTip({ inside }: { inside: Inside }) {
   const { i18n } = useUi(), { t } = i18n, r = inside.recent;
-  const empty = r && (['popular', 'standard', 'premium', 'box'] as const).filter((k) => r.seats[k] > 0).map((k) => ({ k, share: 1 - r.sold[k] / r.seats[k] })).sort((a, b) => b.share - a.share)[0];
+  const empty = r && (['popular', 'standard', 'premium', 'box'] as const).filter((k) => r.seats[k] > 0).map((k) => ({ k, share: emptyShare(r, k) })).sort((a, b) => b.share - a.share)[0];
   let now = 0n, best = 0n;
   for (const { sector, options } of inside.sectorQuotes) {
     now += BigInt((options.find((o) => o.percent === inside.sectorPrices[sector]) ?? options[0]!).netCents);
@@ -308,7 +311,7 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
             {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => set({ ...changed, [x.kind]: Number(v) })}
               options={x.options.map((y) => [String(y.percent), `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ''}`] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
             <p className="hint">{t('stadium.tickets.result', { crowd: i18n.number(o.crowd), net: i18n.money(o.netCents) })}</p>
-            {usual && o.percent !== 100 && <p className="strong">{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
+            {usual && o.percent !== 100 && <p className={bigLoss(o.netCents, usual.netCents) ? 'strong' : 'hint'}>{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
           </li>
         );
       })}</ul>
@@ -322,7 +325,8 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
           <li key={k}>
             {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => setSectors({ ...sectors, [k]: Number(v) })} options={options.map((y) => [String(y.percent), label(y)] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
             <p className="hint">{t('stadium.tickets.sectorResult', { crowd: i18n.number(o.crowd), seats: i18n.number(o.seats), net: i18n.money(o.netCents) })}</p>
-            {o.percent !== 100 && <p className="strong">{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
+            {inside.recent && inside.recent.seats[k] > 0 && <p className="hint">{t('stadium.tickets.was', { share: i18n.percent(emptyShare(inside.recent, k)) })}</p>}
+            {o.percent !== 100 && <p className={bigLoss(o.netCents, usual.netCents) ? 'strong' : 'hint'}>{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
           </li>
         );
       })}</ul>
