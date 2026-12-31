@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
@@ -5,9 +6,11 @@ import type { ClubLook } from '../app/identity.ts';
 import { addDays, around, formOf, mainLeague, meanCondition, tableOf } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
+import { useWorlds } from '../app/worlds.tsx';
 import { ClubName } from '../ui/club.tsx';
-import { Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
+import { Button, Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
+import { Renew } from './contracts.tsx';
 import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
@@ -101,9 +104,13 @@ export function EndingContracts({ club }: { club: DashClub }) {
 export function LoanAsks({ club }: { club: DashClub }) {
   const { i18n: { t, day, names } } = useUi();
   const d = useQuery('getClubLoans', { params: { clubId: club.id } }, WORLD_REFRESH).data;
-  if (!d?.canManage || !d.requests.length) return null;
+  const friends = new Set(useWorlds().data?.worlds.find((w) => w.universeId === club.universeId)?.members.flatMap((m) => (!m.you && m.club ? [m.club.id] : [])));
+  // Só de amigo: o que se pega de um clube da inteligência artificial é fechado na hora, pela própria pessoa.
+  const came = d?.arrivals.filter((x) => friends.has(x.owner.id)) ?? [];
+  const arrived = came.map((x) => <Notice key={x.loanId} kind="info"><p>{t('dash.arrived', { club: club.name, player: x.player.name, owner: x.owner.name, day: day(x.startsOn) })} <Link to={href.player(x.player.id)}>{t('dash.arrivedSee')}</Link></p></Notice>);
+  if (!d?.canManage || !d.requests.length) return <>{arrived}</>;
   const by = d.requests.map((x) => x.answerUntil).sort()[0]!, players = [...new Set(d.requests.map((x) => x.player.name))], more = players.length - NAMED;
-  return <Notice kind="info"><p>{t('dash.asks', { club: club.name, names: names(more > 0 ? [...players.slice(0, NAMED), t('dash.more', { n: more })] : players), day: day(by) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.asksSee')}</Link></p></Notice>;
+  return <>{arrived}<Notice kind="info"><p>{t('dash.asks', { club: club.name, names: names(more > 0 ? [...players.slice(0, NAMED), t('dash.more', { n: more })] : players), day: day(by) })} <Link to={href.club(club.id, 'contracts')}>{t('dash.asksSee')}</Link></p></Notice></>;
 }
 
 /** O que no vestiário ainda espera resposta: pedido de aumento, saída pedida e briga. */
@@ -123,6 +130,44 @@ export function RoomAsks({ club }: { club: DashClub }) {
 export function RoomCount({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi(), n = useRoomAsks(clubId);
   return n ? <span className="count"><span aria-hidden="true">{n}</span><span className="sr">{t('dash.roomCount', { n })}</span></span> : null;
+}
+
+/** A resposta às propostas de pré-contrato do clube: quem ainda pensa, quem assinou e quem não aceitou, por duas semanas. */
+export function PreAsks({ club }: { club: DashClub }) {
+  const { i18n: { t, day } } = useUi();
+  const d = useQuery('getPreContracts', { params: { clubId: club.id } }, WORLD_REFRESH).data;
+  const mine = d?.deals.filter((x) => x.direction === 'in' && (x.state !== 'signed' || x.day >= addDays(d.currentDay, -14))) ?? [];
+  if (!d || !mine.length) return null;
+  return (
+    <Notice kind="info">
+      {mine.slice(0, NAMED).map((x) => <p key={x.player.id}>{t(`dash.pre.${x.state}`, { player: x.player.name, day: day(x.state === 'signed' ? d.startsOn : x.day) })}</p>)}
+      <p><Link to={href.club(club.id, 'transfers')}>{t('transfers.see')}</Link></p>
+    </Notice>
+  );
+}
+
+/** Atleta que outro clube procura, ou que já assinou para o ano que vem. Renovar tem prazo, e o botão abre a renovação aqui mesmo. */
+export function ContractAsks({ club }: { club: DashClub }) {
+  const { i18n: { t, day } } = useUi();
+  const query = useQuery('getClubContracts', { params: { clubId: club.id } }, WORLD_REFRESH), [renewing, setRenewing] = useState<string | null>(null);
+  const d = query.data;
+  if (!d?.canManage) return null;
+  const courted = d.contracts.filter((c) => !c.loanedFrom && c.will !== 'gone' && c.suitors.length), gone = d.contracts.filter((c) => c.nextClub && !c.loanedFrom);
+  if (!courted.length && !gone.length) return null;
+  const at = courted.find((c) => c.contractId === renewing);
+  return (
+    <Notice kind="info">
+      {courted.slice(0, NAMED).map((c) => (
+        <div key={c.contractId}>
+          <p>{t('dash.courted', { player: c.player.name, other: c.suitors.map((s) => s.name).join(', '), day: day(c.suitors.map((s) => s.decidesOn).sort()[0]!) })}</p>
+          <Button kind="primary" onClick={() => setRenewing(c.contractId)}>{t('dash.renew', { player: c.player.name })}</Button>
+        </div>
+      ))}
+      {gone.slice(0, NAMED).map((c) => <p key={c.contractId}>{t('dash.gone', { player: c.player.name, other: c.nextClub!.name })}</p>)}
+      {(courted.length > NAMED || gone.length > NAMED) && <p><Link to={href.club(club.id, 'contracts')}>{t('dash.endingSee')}</Link></p>}
+      {at && <Renew clubId={club.id} c={at} today={d.currentDay} reload={query.reload} onClose={() => setRenewing(null)} />}
+    </Notice>
+  );
 }
 
 type Story = Routes['getClubNews']['response']['news'][number];

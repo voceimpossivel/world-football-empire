@@ -1,16 +1,19 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
 import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
+import { Who } from '../app/time.tsx';
+import { useWaitingWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
+import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
-import { NextUp, ended, type Fixture } from './fixtures.tsx';
+import { NEXT_SEARCH, NextUp, nextGame, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { Guide, Today } from './today.tsx';
 
@@ -82,7 +85,7 @@ function HistoryTile({ club }: { club: MyClub }) {
 function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /** O ciclo do jogo aparece uma vez, logo depois das pendências do primeiro clube. */ guide: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const next = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: '10' } }, WORLD_REFRESH).data?.fixtures.find((f) => !ended(f));
+  const next = nextGame(useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, limit: NEXT_SEARCH } }, WORLD_REFRESH).data?.fixtures);
   const league = mainLeague(useCompetitions(club.id));
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
@@ -163,7 +166,11 @@ export function HomePage() {
   const { i18n } = useUi();
   const { t } = i18n;
   const { clubs } = useMe();
-  return (
+  // Quem entrou num mundo de amigos e ainda não tem clube nele precisa ver onde está e quem está lá, mesmo tendo clube em outro mundo.
+  const waiting = useWaitingWorlds();
+  // Recém-chegado a um mundo de amigos: a primeira tela é só o mundo, quem está nele e o botão de escolher o clube.
+  const [first] = waiting;
+  const home = (
     <>
       <div className={`stage night art${clubs.length === 1 ? ' own' : ''}`} style={clubs[0] && colours(clubs[0])}>
         <PageTitle>{t('home.title')}</PageTitle>
@@ -177,8 +184,25 @@ export function HomePage() {
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
       <MyInvites />
+      {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
+    </>
+  );
+  if (!first) return home;
+  return (
+    <>
+      {waiting.map((w, i) => (
+        <Fragment key={w.universeId}>
+          <div className="stage night art">
+            {i === 0 ? <PageTitle>{w.name}</PageTitle> : <h2>{w.name}</h2>}
+            <div className="stage-empty"><p>{t('home.emptyIn', { world: w.name })}</p><p className="actions"><Link className="btn primary big" to={href.universe(w.universeId)}>{t('home.choose')}</Link></p></div>
+          </div>
+          <Who w={w} />
+        </Fragment>
+      ))}
+      <MyInvites />
+      {clubs.length > 0 && <details className="elsewhere"><summary>{t('home.elsewhere')}</summary>{home}</details>}
     </>
   );
 }

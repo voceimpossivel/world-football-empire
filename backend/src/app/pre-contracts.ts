@@ -78,17 +78,17 @@ export const preContractTargets = (db: Db, userId: string, clubId: string, f: Om
     if (p.clubId === clubId || known.has(p.id) || !ending(p, day) || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit({ ...p, moved: false }, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = observe(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0)) return [];
-    const { ask, interest } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(p.clubId)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
+    const { ask, interest, why } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(p.clubId)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
-    return [{ p, low, high, sum, ask, interest, fits, rank }];
+    return [{ p, low, high, sum, ask, interest, why, fits, rank }];
   }).sort((a, b) => a.rank - b.rank || b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id));
   const page = found.slice(0, f.limit), last = page.at(-1), profiles = await profilesOf(tx, page.map((x) => x.p.id), day), heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((x) => [x.id, x]));
   return {
     currentDay: day, period: period(day), canSign: can.includes('contracts.manage') && !club.recovering,
-    players: page.map(({ p, low, high, ask, interest, fits }) => {
+    players: page.map(({ p, low, high, ask, interest, why, fits }) => {
       const k = heads.get(p.clubId)!;
-      return { id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, club: { id: k.id, name: k.name, shortName: k.shortName, colours: k.colours }, level: { low, high }, guideWageCentsMonth: String(ask), interest, fitsPayroll: fits, ...profiles.get(p.id)! };
+      return { id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, club: { id: k.id, name: k.name, shortName: k.shortName, colours: k.colours }, level: { low, high }, guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits, ...profiles.get(p.id)! };
     }),
     nextCursor: found.length > page.length ? `${last!.rank}_${last!.sum}_${last!.p.id}` : null,
   };
@@ -102,9 +102,12 @@ export const preContracts = (db: Db, userId: string, clubId: string) => snapshot
   const can = await permissionsOf(tx, userId, clubId);
   if (!can.includes('contracts.view')) throw new AppError('forbidden');
   const day = c.currentDay, open = (await approachesOf(tx, c.universeId, yearOf(day), clubId)).filter((a) => listening(a, day)), done = await preContractsFor(tx, c.universeId, nextTurn(day), clubId);
+  // Passou o dia de decidir sem assinatura aqui: ficou onde está ou foi para outro. Sem dizer, a proposta sumia calada.
+  const declined = (await approachesOf(tx, c.universeId, yearOf(day), clubId)).filter((a) => a.toClubId === clubId && a.outcome === 'listening' && a.decidesOn! < day && a.decidesOn! >= shift(day, -14) && !done.some((x) => x.playerId === a.playerId && x.toClubId === clubId));
   const settled = new Set(done.map((x) => x.playerId)), rows = [
     ...open.filter((a) => !settled.has(a.playerId)).map((a) => ({ a, state: 'deciding' as const, on: a.decidesOn!, until: a.contractUntil })),
     ...done.map((a) => ({ a, state: 'signed' as const, on: a.signedOn, until: a.contractUntil })),
+    ...declined.map((a) => ({ a, state: 'declined' as const, on: a.decidesOn!, until: a.contractUntil })),
   ];
   const other = (a: { fromClubId: string; toClubId: string }): string => (a.toClubId === clubId ? a.fromClubId : a.toClubId);
   const heads = new Map((await clubHeads(tx, [...new Set(rows.map((r) => other(r.a)))])).map((x) => [x.id, x])), people = new Map((await playersOn(tx, [...new Set(rows.map((r) => r.a.playerId))], day)).map((p) => [p.id, p]));
@@ -115,7 +118,7 @@ export const preContracts = (db: Db, userId: string, clubId: string) => snapshot
       return {
         player: { id: p.id, name: p.name, position: p.position, age: p.age }, club: { id: k.id, name: k.name, shortName: k.shortName, colours: k.colours }, direction: arriving ? 'in' as const : 'out' as const, state,
         /** Dia da decisão ou da assinatura. */
-        day: on, wageCentsMonth: arriving ? a.wageCentsMonth : null, contractEndsOn: arriving ? shift(until, -1) : null,
+        day: on, wageCentsMonth: arriving && state !== 'declined' ? a.wageCentsMonth : null, contractEndsOn: arriving && state !== 'declined' ? shift(until, -1) : null,
       };
     }),
   };

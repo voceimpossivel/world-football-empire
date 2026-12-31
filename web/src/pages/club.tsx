@@ -13,9 +13,10 @@ import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
-import { EndingContracts, Headlines, LoanAsks, MiniTable, Pulse, RoomAsks } from './dashboard.tsx';
+import { DayNews } from './day-report.tsx';
+import { ContractAsks, EndingContracts, Headlines, LoanAsks, MiniTable, PreAsks, Pulse, RoomAsks } from './dashboard.tsx';
 import { FinanceSection } from './finance.tsx';
-import { FixtureList, FixturesSection, NextOf, ended } from './fixtures.tsx';
+import { FixtureList, FixturesSection, NextOf, ended, NEXT_SEARCH, nextGame } from './fixtures.tsx';
 import { HistorySection } from './history.tsx';
 import { LineupSection } from './lineup.tsx';
 import { MembersPanel } from './members.tsx';
@@ -37,9 +38,9 @@ function Matches({ club }: { club: Club }) {
   const { i18n: { t } } = useUi();
   const today = club.currentDay, params = { clubId: club.id };
   // No dia corrente há jogos já encerrados e outros por jogar: cada um vai para a sua lista.
-  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: String(SHOWN + 1 + club.teams.length) } }, WORLD_REFRESH);
+  const next = useQuery('getClubFixtures', { params, query: { from: today, limit: NEXT_SEARCH } }, WORLD_REFRESH);
   const past = useQuery('getClubFixtures', { params, query: { from: addDays(today, -SPAN), to: today, limit: '100' } }, WORLD_REFRESH);
-  const games = next.data?.fixtures.filter((f) => !ended(f)), /** O primeiro já está em cena, acima. */ ahead = games?.slice(games.length > 1 ? 1 : 0, SHOWN + 1);
+  const games = next.data?.fixtures.filter((f) => !ended(f)), featured = nextGame(games), /** O que está em cena, acima, não se repete. */ ahead = games?.filter((f) => f !== featured || games.length === 1).slice(0, SHOWN);
   return (
     <>
       <Panel title={t('club.next')}><Loaded query={next}>{() => (ahead?.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>)}</Loaded></Panel>
@@ -49,7 +50,7 @@ function Matches({ club }: { club: Club }) {
 }
 
 function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
-  const { i18n: { t }, say } = useUi();
+  const { i18n: { t, day }, say } = useUi();
   const { reloadClubs } = useMe();
   const [asking, ask] = useState(false);
   const { busy, error, run, clear } = useAction();
@@ -59,9 +60,28 @@ function Claim({ club, reload }: { club: Club; reload: () => Promise<void> }) {
   };
   return (
     <>
-      <div className="actions"><Button kind="primary" onClick={() => ask(true)}>{t('claim.action')}</Button></div>
+      {club.claimFrom && <p>{t('claim.wait', { day: day(club.claimFrom) })}</p>}
+      <div className="actions"><Button kind="primary" disabled={club.claimFrom !== null} onClick={() => ask(true)}>{t('claim.action')}</Button></div>
       {asking && <Confirm title={t('claim.title', { club: club.name })} action={t('claim.confirm')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={close}><p>{t('claim.explain')}</p></Confirm>}
     </>
+  );
+}
+
+/** O elenco de um clube que não é o meu: é por ele que se chega ao atleta para fazer uma proposta. */
+function Roster({ teams }: { teams: Club['teams'] }) {
+  const teamId = teams.find((x) => x.category === 'men_first')?.id;
+  return teamId ? <Players teamId={teamId} /> : null;
+}
+function Players({ teamId }: { teamId: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const query = useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH);
+  return (
+    <Panel title={t('section.squad')}>
+      <Loaded query={query}>{(d) => (
+        <ul className="club-roster">{d.players.map((p) => <li key={p.playerId}><Link to={href.player(p.playerId)}>{p.name}</Link><span className="hint">{i18n.code('position', p.position)}</span></li>)}</ul>
+      )}</Loaded>
+    </Panel>
   );
 }
 
@@ -93,10 +113,16 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
   return (
     <>
       {!mine && (club.control === 'ai' ? <Claim club={club} reload={reload} /> : <Taken clubId={club.id} />)}
-      {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
-      {canOpen(mine, 'daily') && <RoomAsks club={club} />}
-      {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><EndingContracts club={club} /></>}
+      {mine?.permissions.includes('lineup.edit') && <DayNews club={club} />}
+      {/* Do que vence antes para o que só informa; com três ou mais, viram uma lista só. */}
+      <div className="asks">
+        {mine?.permissions.includes('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {canOpen(mine, 'contracts') && <ContractAsks club={club} />}
+        {canOpen(mine, 'daily') && <RoomAsks club={club} />}
+        {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
+      </div>
       <Pulse club={club} permissions={mine?.permissions ?? []} />
+      {!mine && <Roster teams={club.teams} />}
       <NextOf club={club} />
       <div className="dash"><div className="stack"><Matches club={club} /></div><div className="stack"><MiniTable club={club} /><Headlines club={club} /></div></div>
       {canOpen(mine, 'squad') && <Teams clubId={club.id} teams={club.teams} />}

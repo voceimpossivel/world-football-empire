@@ -108,7 +108,7 @@ function Invite({ w, reload }: { w: World; reload: () => Promise<void> }) {
         <Button kind={'share' in navigator ? 'plain' : 'primary'} onClick={copy}>{t('worlds.copy')}</Button>
         <Button kind="quiet" busy={busy} onClick={open}>{t('worlds.newCode')}</Button><Button kind="quiet" busy={busy} onClick={shut}>{t('worlds.closeInvite')}</Button>
       </div>
-      <p className="hint">{t('worlds.validUntil', { when: i18n.dateTime(w.invite.expiresAt) })}</p>
+      <p className="hint">{t('worlds.validUntil', { when: i18n.left(w.invite.expiresAt) })}</p>
       <Failure error={error} />
     </div>
   );
@@ -199,7 +199,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const { i18n } = useUi();
   const { t } = i18n;
   const { profile } = useMe();
-  const [name, setName] = useState(() => (autoHandle(profile.handle) ? t('worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
+  const [name, setName] = useState(() => (autoHandle(profile.handle) ? t(mode === 'solo' ? 'worlds.soloNameAuto' : 'worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
   const nick = useNickname();
   const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');

@@ -45,7 +45,7 @@ test('meus clubes e página do clube', async (t) => {
   assert.deepEqual((await get('/v1/me/clubs', 'nobody')).body, { clubs: [] });
 
   const { teams, ...club } = (await get(`/v1/clubs/${s.clubs[1]}`, 'nobody')).body;
-  assert.deepEqual(club, { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', colours: DEFAULT_COLOURS, universeId: s.universe, currentDay: '2027-01-10', control: 'ai', country: { id: s.country, code: 'AUR', name: 'Aurora' }, pace: null, coach: null });
+  assert.deepEqual(club, { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', colours: DEFAULT_COLOURS, universeId: s.universe, currentDay: '2027-01-10', control: 'ai', country: { id: s.country, code: 'AUR', name: 'Aurora' }, pace: null, coach: null, claimFrom: null });
   assert.deepEqual(teams.map((x: { category: string }) => x.category), ['men_first', 'men_u20', 'men_u17']);
   for (const p of ['', '/fixtures', '/finance', '/presence']) await denied(`/v1/clubs/999999${p}`, 'owner', 404, 'club_not_found');
   const seen = await get(`/v1/clubs/${s.clubs[1]}/presence`, 'rival');

@@ -92,6 +92,8 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await go(page, 'Jogos');
   await page.getByRole('button', { name: 'Mês anterior' }).click();
   await visible(page, 'fevereiro de 2027');
+  // O calendário abre no principal; a conta abaixo é de todas as equipes.
+  await page.getByLabel('Equipe').selectOption('');
   const played = (await s.db.query<{ id: string; score: string }>(`SELECT m.id, m.home_score || '–' || m.away_score || coalesce(' (' || m.home_penalties || '–' || m.away_penalties || ' nos pênaltis)', '') score FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) WHERE t.club_id = $1 AND f.world_day < '2027-03-01' ORDER BY f.world_day, f.id`, [clubId])).rows;
   assert.ok(played.length >= 3);
   for (const m of played) assert.equal(await page.locator(`a[href="/match/${m.id}"]`).textContent(), m.score);
@@ -117,6 +119,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
 
   // Finanças: o caixa é o do razão.
   await go(page, 'Finanças');
+  await page.getByText('Contabilidade completa').click();
   // Conta sem movimento não some: fica em uma linha só, e nenhuma linha da tabela mostra zero ao lado de contas com valor.
   await page.getByText(/^Sem movimento: /).first().waitFor();
   assert.deepEqual((await page.locator('.books tbody td').allTextContents()).filter((v) => v === '0'), []);

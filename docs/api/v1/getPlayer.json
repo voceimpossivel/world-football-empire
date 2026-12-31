@@ -63,6 +63,19 @@
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "estimated": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "position",
+            "foot",
+            "height",
+            "birth",
+            "secondary"
+          ]
+        }
+      },
       "preferredFoot": {
         "type": "string",
         "enum": [
@@ -758,6 +771,7 @@
       "secondaryPositions",
       "birthDate",
       "age",
+      "estimated",
       "preferredFoot",
       "heightCm",
       "country",

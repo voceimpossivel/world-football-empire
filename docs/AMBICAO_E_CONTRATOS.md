@@ -88,6 +88,10 @@ Medido com placar sorteado, 16 clubes de pessoa sem ninguém, um ano, uma execu�
 - O pedido nunca passa do dobro do salário de hoje, nem de 1,2 vez o maior salário do elenco.
 - Em vez de aceitar ou recusar, a pessoa pode propor o valor do meio (o empresário aceita em 50% das vezes), o valor do meio com mais um ano (75%) ou um bônus de seis meses da diferença sem mexer no salário (60%). Ele responde na hora, pela semente do mundo, uma vez por pedido; a recusa vale como um não.
 
+## O que a pessoa vê antes de propor
+
+A busca, o pré-contrato e a lista de livres dizem o motivo da recusa (quer clube maior, ou acha o clube pequeno e pede bem mais). Nos contratos, cada recusa vem com o que dá para fazer. Proposta de fora se cobre: uma renovação com salário 10% acima da maior proposta volta a ser conversada como as outras.
+
 ## Três anos no mundo inteiro
 
 Medido em 30/12/2026, semente 7, mercado, contratos, finanças e viradas de 2027 a 2029, sem partidas e sem copas continentais depois de 2027, uma execução.
@@ -106,3 +110,11 @@ A queda do segundo ano aparece também sem esta mudança, mas a causa não está
 - Queixa e briga não viram notícia; aparecem só na tela do elenco.
 - Medir o vestiário com o motor real e com alguém respondendo.
 - O atleta não olha idioma, família nem adaptação.
+
+## Avisos na tela inicial e na do clube
+
+Proposta de outro clube por quem está em fim de contrato aparece como aviso, com o prazo e o botão que abre a renovação ali mesmo. Quem já assinou para o ano seguinte também aparece. Antes, os dois casos só eram vistos na tela de contratos. Vale para quem pode ver contratos; emprestado de outro clube não entra.
+
+## Pré-contrato a partir da busca do mercado
+
+O resultado da busca de atletas traz "Assinar para janeiro" em quem está em fim de contrato. A resposta aparece no Início: até quando ele decide, que aceitou e quando chega, ou que não aceitou (por duas semanas). Com três avisos ou mais, eles viram uma lista só, do que vence antes para o que só informa.
