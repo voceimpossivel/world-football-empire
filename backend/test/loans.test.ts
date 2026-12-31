@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
-import { ask, clubLoans, decline, lend, loanOptions, recall } from '../src/app/loans.ts';
+import { ask, borrow, clubLoans, decline, lend, loanOptions, recall } from '../src/app/loans.ts';
 import { judge, LOAN, stalled, STALLED } from '../src/app/world/lending.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
@@ -203,6 +204,15 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   // Sem resposta no prazo: o pedido não some, fica vencido para quem pediu.
   const c = (await market())['askable'][0];
   const sentC = await ask(db, them, theirs, c.player.id, body);
+  // Quem fecha a porta ao recusar uma proposta também não recebe mais pedido de empréstimo daquele clube.
+  const wanted = (await market())['askable'][0].player.id, offer = (feeCents: string) => proposeTransfer(db, them, theirs, { playerId: wanted, feeCents, wageCentsMonth: '100000', seasons: 2, category: 'men_first' });
+  const floor = await offer('1').then(() => '', (e: { fields: string[] }) => e.fields.find((f) => f.startsWith('minimum:'))!.slice(8));
+  const sent = await offer(floor);
+  await answerTransfer(db, me, mine, sent.id, { version: sent.version, action: 'reject', block: true });
+  const blocked = code('offers_blocked', 'until:2027-02-09');
+  await assert.rejects(ask(db, them, theirs, (await market())['askable'][0].player.id, body), blocked);
+  await assert.rejects(borrow(db, them, theirs, wanted, { ownerClubId: mine, theyPayCents: '0' }), blocked);
+  assert.deepEqual((await page())['requests'], [], 'o pedido que esperava some da fila do dono');
   await runTo(db, u, '2027-01-20');
   const late = await market(), gone = late['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
   assert.deepEqual([gone.requestId, gone.declined, gone.answerUntil < late['currentDay']], [sentC.requestId, false, true]);

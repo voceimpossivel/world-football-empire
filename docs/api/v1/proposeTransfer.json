@@ -270,6 +270,17 @@
           }
         ]
       },
+      "keepTalkingFeeCents": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "athlete": {
         "anyOf": [
           {
@@ -429,6 +440,7 @@
       "closedOn",
       "closeReason",
       "blockedUntil",
+      "keepTalkingFeeCents",
       "athlete",
       "history"
     ],

@@ -8,7 +8,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, doorsOf, movesOf, negotiation, preContractsFor, propose, spokeFor, talkedOn, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
-import { feeRange, guideFee, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted } from './world/market-rules.ts';
+import { feeRange, guideFee, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
@@ -52,6 +52,13 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
   const clubs = new Map((await clubHeads(tx, [...new Set(list.map(other))])).map((c) => [c.id, c]));
   const people = new Map((await playersOn(tx, [...new Set(list.map((n) => n.playerId))], day)).map((p) => [p.id, p]));
   const moves = await movesOf(tx, list.map((n) => n.id)), doors = await doorsOf(tx, clubId, day);
+  // Só o clube do computador tem paciência contada.
+  const ai = new Set<string>();
+  for (const id of new Set(list.filter((n) => n.buyerClubId === clubId && n.state === 'open' && n.awaiting === 'buyer').map((n) => n.sellerClubId))) if ((await clubControl(tx, id))?.control === 'ai') ai.add(id);
+  const least = (n: Negotiation) => {
+    const mine = moves.filter((m) => m.negotiationId === n.id), asked = mine.filter((m) => m.side === 'seller' && m.kind === 'counter'), bid = mine.filter((m) => m.side === 'buyer' && (m.kind === 'offer' || m.kind === 'counter')).at(-1);
+    return ai.has(n.sellerClubId) && n.buyerClubId === clubId && n.state === 'open' && n.awaiting === 'buyer' && asked.length && bid ? String(leastBid(asked.length, Number(n.feeCents), Number(bid.feeCents))) : null;
+  };
   return list.map((n) => {
     const buying = n.buyerClubId === clubId, c = clubs.get(other(n))!, p = people.get(n.playerId)!;
     return {
@@ -60,6 +67,8 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
       /** O vendedor não ouve propostas novas do comprador até este dia. */
       blockedUntil: doors.get(`${n.buyerClubId}/${n.sellerClubId}`) ?? null,
+      /** Abaixo disto o clube do computador pode encerrar a conversa. */
+      keepTalkingFeeCents: least(n),
       // O salário que o convence é assunto de quem compra; se ele vai ou não, os dois sabem.
       athlete: answers.has(n.id) ? { interest: answers.get(n.id)!.interest, why: answers.get(n.id)!.why, wageCentsMonth: buying ? String(answers.get(n.id)!.ask) : null } : null,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,

@@ -7,7 +7,7 @@ import { dealOn, recallContract } from '../modules/contracts/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { ATTRIBUTES, playersOn } from '../modules/players/contract.ts';
-import { arrivedAt, askLoan, currentWindow, declineLoanRequest, hostedBy, loanRequestsBy, loanRequestsOf, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
+import { doorsOf, arrivedAt, askLoan, currentWindow, declineLoanRequest, hostedBy, loanRequestsBy, loanRequestsOf, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
 import { act, affordable, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
@@ -35,6 +35,11 @@ async function blockers(d: Pick<Desk, 'tx' | 'universeId' | 'day' | 'tomorrow' |
   const no = limit(p, d.squad, [], p.category);
   return no?.startsWith('seller.') ? new AppError('squad_limit', [no.replace('seller', 'from')]) : null;
 }
+/** Quem fechou a porta a um clube não recebe dele pedido de empréstimo, pelo mesmo prazo. */
+const shutOut = async (tx: Tx, ownerClubId: string, askerClubId: string, day: string): Promise<AppError | null> => {
+  const until = (await doorsOf(tx, askerClubId, day)).get(`${askerClubId}/${ownerClubId}`);
+  return until ? new AppError('offers_blocked', [`until:${until}`]) : null;
+};
 /** Nome, sigla e cores, para o escudo sair igual ao das outras páginas. */
 const labels = async (tx: Tx, ids: string[]) => new Map((await clubHeads(tx, ids)).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
 
@@ -170,6 +175,8 @@ export const borrow = (db: Db, userId: string, clubId: string, playerId: string,
   const no = await closed(d.tx, d.universeId, d.day, d.club, backOn(d.day));
   if (no) throw no;
   if (!d.clubs.has(r.ownerClubId)) throw new AppError('club_not_found');
+  const shut = await shutOut(d.tx, r.ownerClubId, clubId, d.day);
+  if (shut) throw shut;
   const found = (await offeredTo(d.tx, { id: d.universeId, day: d.day }, d.club, d.clubs, r.ownerClubId)).find((x) => x.player.id === playerId);
   if (!found) throw new AppError('loan_refused', ['not_offered']);
   if (found.view.subsidyCents !== BigInt(r.theyPayCents)) throw new AppError('version_conflict', [`subsidy:${found.view.subsidyCents}`]);
@@ -183,6 +190,8 @@ export const borrow = (db: Db, userId: string, clubId: string, playerId: string,
 export const ask = (db: Db, userId: string, clubId: string, playerId: string, r: { ownerClubId: string }) => act(db, userId, clubId, playerId, manages, async (d) => {
   const owner = d.clubs.get(r.ownerClubId);
   if (!owner || owner.id === clubId) throw new AppError('club_not_found');
+  const shut = await shutOut(d.tx, owner.id, clubId, d.day);
+  if (shut) throw shut;
   const about = (await loanRequestsOf(d.tx, owner.id, shift(d.day, -LENDING.again))).filter((x) => x.playerId === playerId);
   const open = about.find((x) => x.hostClubId === clubId && !x.declined && x.validUntil >= d.day);
   if (open) return { requestId: open.id, answerUntil: open.validUntil, replayed: true };
@@ -252,6 +261,7 @@ async function requests(tx: Tx, universeId: string, clubId: string, day: string)
   const named = await labels(tx, waiting.map((r) => r.hostClubId)), out = [];
   for (const r of waiting) {
     const p = squad.find((x) => x.id === r.playerId), host = clubs.get(r.hostClubId)!, at = host.teams.get('men_first'), deal = p && (await dealOn(tx, p.id, tomorrow));
+    if (await shutOut(tx, clubId, r.hostClubId, day)) continue;
     if (!p || !at || !deal || deal.clubId !== clubId || deal.startsOn > day || (await blockers({ tx, universeId, day, tomorrow, club, squad }, p, back))) continue;
     const person = r.byPerson && host.control === 'human';
     if (person && (await closed(tx, universeId, day, host, back))) continue;

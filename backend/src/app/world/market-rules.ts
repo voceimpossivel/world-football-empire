@@ -398,6 +398,14 @@ export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'nam
 }
 /** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
 export const PATIENCE = [1, .94, .9] as const;
+/** Parte do último pedido abaixo da qual a paciência acaba, depois de 1, 2 e 3 contrapropostas do vendedor. */
+const WALK = [0, .7, .8, .98] as const;
+/** O que a próxima oferta precisa alcançar para o clube não encerrar a conversa: a tela diz antes. Sobe em passos de mil, sem passar do pedido. */
+export function leastBid(countered: number, asked: number, previous: number): number {
+  const least = Math.ceil(asked * WALK[Math.min(countered, 3)]! / 1e5) * 1e5;
+  // Até a última palavra também é preciso subir o que já se ofereceu.
+  return Math.min(asked, countered < 3 ? Math.max(least, previous + 1e5) : least);
+}
 /**
  * countered: quantas contrapropostas o vendedor já fez nesta conversa; asked: o valor da última; raised: o comprador subiu desde a oferta anterior.
  * A primeira pede o preço; cada uma das duas seguintes cede menos que a anterior, até a última palavra. A paciência acaba antes com quem não sobe a
@@ -410,9 +418,9 @@ export function answerOffer(s: Seller, p: MarketPlayer, fee: number, countered =
   const no = { kind: 'reject', reason: 'fee_too_low' } as const;
   if (!countered) return fee >= ask ? { kind: 'accept' } : fee < .5 * ask ? no : { kind: 'counter', fee: ask };
   const floor = PATIENCE[countered];
-  if (floor === undefined) return fee >= .98 * asked ? { kind: 'accept' } : no;
+  if (floor === undefined) return fee >= WALK[3] * asked ? { kind: 'accept' } : no;
   if (fee >= floor * ask) return { kind: 'accept' };
-  return !raised || fee < (countered === 1 ? .7 : .8) * asked ? no : { kind: 'counter', fee: Math.min(asked, round(Math.max(floor * ask, (asked + fee) / 2))) };
+  return !raised || fee < WALK[countered]! * asked ? no : { kind: 'counter', fee: Math.min(asked, round(Math.max(floor * ask, (asked + fee) / 2))) };
 }
 
 // ===== atleta =====

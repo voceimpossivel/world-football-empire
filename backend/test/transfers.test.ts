@@ -311,12 +311,14 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     // Insistir um pouco abaixo, subindo: ele cede cada vez menos, três vezes, e acabou.
     const bid = (share: number) => String(Math.round(share * first.ask / 100_000) * 100_000), asked = [first.ask];
     for (const share of [.86, .87]) {
+      assert.ok(Number(bid(share)) >= Number(n.keepTalkingFeeCents), 'o que a tela pede para a conversa seguir basta');
       n = await answerTransfer(db, user, mine, n.id, { version: n.version, action: 'counter', feeCents: bid(share) });
       assert.equal(n.state, 'open');
       asked.push(Number(n.feeCents));
     }
     const [one_, two, three] = asked as [number, number, number];
     assert.ok(two < one_ && three < two && one_ - two > two - three && three >= .9 * one_ - 100_000, asked.join(' '));
+    assert.ok(Number(bid(.88)) < Number(n.keepTalkingFeeCents), 'e a tela já dizia que isto não bastava');
     n = await answerTransfer(db, user, mine, n.id, { version: n.version, action: 'counter', feeCents: bid(.88) });
     assert.deepEqual([n.state, n.closeReason, n.blockedUntil], ['rejected', 'fee_too_low', null], 'recusa comum não fecha a porta');
     // Um centavo ofende: não há proposta nova por nenhum atleta daquele clube até a porta reabrir.

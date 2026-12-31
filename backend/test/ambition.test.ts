@@ -2,6 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { clubContracts, renewContract, seasonPreview } from '../src/app/contracts.ts';
+import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { offerPreContract, preContracts, preContractTargets } from '../src/app/pre-contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { AMBITION, merit, pull, snubs, stance } from '../src/app/world/ambition.ts';
@@ -99,6 +100,13 @@ test('pré-contrato: procura, prazo para o dono, assinatura, e a virada o encont
     const first = await renewContract(db, poor.id, small, second.id, { contractId: mine.contractId, seasons: 3, wageCentsMonth: '100000' });
     assert.equal((await renewContract(db, poor.id, small, second.id, { contractId: mine.contractId, seasons: first.asks!.seasons, wageCentsMonth: first.asks!.wageCentsMonth })).outcome, 'accepted');
   }
+
+  // Porta fechada ao recusar uma venda também impede acertar de graça com outro atleta do mesmo clube.
+  const third = theirs[2]!.id, offer = (feeCents: string) => proposeTransfer(db, rich.id, big, { playerId: third, feeCents, wageCentsMonth: '100000', seasons: 2, category: 'men_first' });
+  const floor = await offer('1').then(() => '', (e: { fields: string[] }) => e.fields.find((f) => f.startsWith('minimum:'))!.slice(8));
+  const sale = await offer(floor);
+  await answerTransfer(db, poor.id, small, sale.id, { version: sale.version, action: 'reject', block: true });
+  await assert.rejects(offerPreContract(db, rich.id, big, { playerId: third, seasons: 2, wageCentsMonth: wage }), code('offers_blocked', 'until:2027-07-31'));
 
   const done = await x.week('2027-07-19');
   assert.ok(done.signed >= 1, JSON.stringify(done));

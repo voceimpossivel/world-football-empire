@@ -40,6 +40,8 @@ test('negociação com o clube do computador no celular: responde na hora, três
   };
   await fill(target.id, target.fee, target.wage);
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await shot(page, '12-confirmar-compra');
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   await visible(page, /pede /);
   await shot(page, '1-contraproposta-do-clube');
   const looks = await audit(page, 'resposta do clube');
@@ -51,13 +53,14 @@ test('negociação com o clube do computador no celular: responde na hora, três
     await page.getByRole('button', { name: /^Contrapropor por/ }).click();
     await page.getByLabel('Valor pago ao clube').fill(String(Math.round(share * target.ask / 100_000) * 1_000));
     await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
+    await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   };
   const card = async (name: string) => { await page.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(page, name); };
   await again(.87);
-  await visible(page, 'Contraproposta 2 de 3 do clube.');
+  await visible(page, /Contraproposta 2 de 3 do clube\. Para ele seguir conversando, ofereça pelo menos/);
   await card('2-segunda-rodada');
   await again(.885);
-  await visible(page, 'Última palavra do clube: insistir abaixo disso encerra a conversa.');
+  await visible(page, /Última palavra do clube: ofereça pelo menos/);
   await card('3-ultima-palavra');
   looks.push(...await audit(page, 'última palavra'));
   // Insistir abaixo da última palavra: recusa, com o motivo.
@@ -71,6 +74,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await visible(page, /Muito abaixo do valor de referência/);
   await shot(page, '5-aviso-antes-de-enviar');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   await visible(page, /oferta muito abaixo do valor/);
   await shot(page, '6-porta-fechada');
   await page.getByRole('button', { name: 'Entendi' }).click();
@@ -87,6 +91,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await other.setViewportSize({ width: 390, height: 844 });
   await fill(theirs, 70_000_000, target.wage);
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   await visible(page, /Proposta enviada/);
   await other.goto(`${s.origin}/club/${friend}/transfers`);
   await other.getByRole('button', { name: /^Propostas/ }).click();
