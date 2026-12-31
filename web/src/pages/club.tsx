@@ -49,8 +49,8 @@ function Matches({ club }: { club: Club }) {
   const ahead = first.filter((f) => f !== featured || first.length === 1).slice(0, SHOWN), others = main.length ? games!.filter((f) => f.category !== 'men_first').slice(0, SHOWN) : [];
   return (
     <>
-      <Panel title={t('club.next')}><Loaded query={next}>{() => (<>{ahead.length ? <FixtureList fixtures={ahead} /> : <p className="hint">{t('club.noNext')}</p>}{others.length > 0 && <details><summary>{t('club.youthNext')}</summary><FixtureList fixtures={others} /></details>}</>)}</Loaded></Panel>
-      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureList fixtures={played} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
+      <Panel title={t('club.next')}><Loaded query={next}>{() => (<>{ahead.length ? <FixtureList fixtures={ahead} us={club.name} /> : <p className="hint">{t('club.noNext')}</p>}{others.length > 0 && <details><summary>{t('club.youthNext')}</summary><FixtureList fixtures={others} us={club.name} /></details>}</>)}</Loaded></Panel>
+      <Panel title={t('club.recent')}><Loaded query={past}>{({ fixtures }) => { const played = fixtures.filter(ended).slice(-SHOWN).reverse(); return played.length ? <FixtureList fixtures={played} us={club.name} /> : <p className="hint">{t('club.noRecent', { n: SPAN })}</p>; }}</Loaded></Panel>
     </>
   );
 }
@@ -167,7 +167,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
         <ClubColours club={club}>
           <PageTitle club={club} small={section !== 'overview'} sub={<><p className="lede">{section === 'overview' ? `${where}${mine ? ` ${t('club.role')}: ${mine.roles.map((r) => i18n.code('role', r)).join(', ')}.` : ''}` : `${club.name}. ${t('club.today', { day: i18n.day(club.currentDay) })}`}</p>{section === 'overview' && club.manager !== null && <p className="lede">{t('club.manager', { name: shown(club.manager) })}</p>}{section === 'overview' && club.coach && <p className="lede">{t('club.coach', { name: club.coach.name, style: i18n.code('style', club.coach.style) })}</p>}</>}>{section === 'overview' ? club.name : t(`section.${section}`)}</PageTitle>
           {section === 'overview' && <Overview club={club} mine={mine} reload={reload} />}
-          {section === 'fixtures' && <FixturesSection clubId={clubId} today={club.currentDay} teams={club.teams} />}
+          {section === 'fixtures' && <FixturesSection club={club} />}
           {section === 'competitions' && <CompetitionsSection club={club} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} today={club.currentDay} />}
           {section === 'stadium' && <StadiumSection clubId={clubId} />}

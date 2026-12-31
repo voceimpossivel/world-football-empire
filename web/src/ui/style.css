@@ -704,8 +704,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .tabbar a { display: grid; justify-items: center; gap: .125rem; padding: .5rem .125rem .4375rem; color: var(--side-soft); font-size: min(.75rem, 14px); font-stretch: 78%; font-weight: 620; text-decoration: none; border-top: 3px solid transparent; }
   @media (max-width: 22rem) { .tabbar a { padding-inline: 0; font-stretch: 64%; } } @media (max-width: 24rem) { .side-top .brand { gap: .5rem; font-size: .9375rem; font-stretch: 90%; } }
   .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* O aviso fica acima dos atalhos, sem cobrir nenhum. */
-  .toast { left: 1rem; bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  /* O aviso desce do alto, para não cobrir os atalhos nem o próximo jogo, e deixa o toque passar para o que está embaixo. */
+  .toast { left: 1rem; bottom: auto; top: calc(.5rem + env(safe-area-inset-top)); pointer-events: none; }
   .tabbar a[aria-current] { color: var(--side-ink); border-color: var(--flag-a); } .tabbar :focus-visible { outline-color: var(--focus-side); outline-offset: -3px; }
   h1 { font-size: 2rem; }
   .shell { display: block; }
@@ -914,7 +914,34 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
   .market .card[data-row='closed'] .card-ref { display: block; font-size: .8125rem; color: var(--soft); white-space: nowrap; }
   .market .card[data-row='closed'] .card-open { inset: 0; width: 100%; height: 100%; }
   .market .card[data-row='closed'] .card-open::after { position: absolute; right: .875rem; bottom: .75rem; }
-  .market .card[data-row='closed'] :is(.card-who h3, .card-from a) { position: relative; z-index: 1; justify-self: start; width: fit-content; }
+  .market .card[data-row='closed'] .card-who h3 { position: relative; z-index: 1; justify-self: start; width: fit-content; }
+  /* Na linha fechada o nome do clube não é link: o toque ali abria a tela do clube no lugar da proposta. */
+  .market .card[data-row='closed'] .card-from a { pointer-events: none; color: inherit; text-decoration: none; }
+  /* Fazer a proposta, ou por que ainda não dá, fica à vista sem abrir a linha. */
+  .market li.card[data-row='closed'] > .card-cta.card-cta { display: inline-flex; grid-column: 1 / -1; justify-self: start; position: relative; z-index: 1; margin: .25rem 0 0; }
 }
 .risk .urgent { border-left: .25rem solid var(--danger); padding-left: .75rem; }
 @media (max-width: 30rem) { .scores.by-team li { grid-template-columns: minmax(0, 1fr) auto auto; } .scores.by-team li > .hint { grid-column: 1 / -1; max-width: none; } }
+
+/* Em que faixa a equipe está, logo abaixo da tabela curta. */
+.race { display: grid; gap: .125rem; padding-top: .75rem; }
+.league.mini tr[data-tone] > :first-child { box-shadow: inset .3125rem 0 0 var(--tone); }
+/* As equipes da base, fechadas, na tela de competições. */
+.comps-team.fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .875rem; min-height: 2.75rem; cursor: pointer; }
+.comps-team.fold > summary h2 { display: inline; font-stretch: 85%; }
+.comps-team.fold[open] > .comps { margin-top: .75rem; }
+
+/* A conta do mês: três números lado a lado, também no celular. */
+.month-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .625rem; }
+.month-sums dt { color: var(--soft); font-size: .875rem; }
+.month-sums dd { font-size: min(1.375rem, 5.6vw); font-stretch: 80%; font-weight: 800; overflow-wrap: anywhere; }
+.month-sums [data-over] dd { color: var(--danger); }
+
+/* O placar por extenso, com o clube da lista em destaque. */
+.game-line { margin-top: .125rem; font-size: .875rem; overflow-wrap: anywhere; }
+.game-line .score { white-space: normal; font-size: inherit; font-weight: inherit; }
+
+/* O meu placar assim que sai, com o resto do dia ainda sendo jogado. */
+.day-score { display: grid; justify-items: center; gap: .25rem; padding: .75rem; border: var(--border) solid var(--line); border-top: .3125rem solid var(--control); border-radius: var(--radius); background: var(--raised); color: inherit; text-align: center; text-decoration: none; }
+.day-score[data-is='won'] { border-top-color: var(--on); } .day-score[data-is='lost'] { border-top-color: var(--danger); }
+.day-score small { display: block; color: var(--soft); } .day-more { text-decoration: underline; } .day-score b { font-size: 1.5rem; font-stretch: 80%; font-weight: 800; }
