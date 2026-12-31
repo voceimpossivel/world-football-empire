@@ -1,6 +1,8 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { Button, Failure, Icon } from '../ui/kit.tsx';
+import { Button, Confirm, Failure, Icon } from '../ui/kit.tsx';
+import { mine } from '../pages/transfers.tsx';
+import type { Call } from '../api/client.ts';
 import { BeforeSkip } from '../pages/preseason.tsx';
 import { Link, useUi, usePath } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
@@ -188,9 +190,25 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   // Aberta pelo toque na linha; ao trocar de aba, volta a ser uma linha.
   const path = usePath(), [openAt, setOpenAt] = useState<string | null>(null), short = compact && openAt !== path;
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
-  const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
+  type To = 'day' | 'match' | 'preseason' | null;
+  const send = async (call: Call, to: To, live?: boolean) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); };
+  // Proposta à espera de resposta vence sozinha com os dias: antes de avançar, pergunta uma vez por proposta.
+  const [asking, setAsking] = useState<{ n: number; day: string; keys: string[]; go: () => void } | null>(null);
+  const say = (to: To, live?: boolean) => {
+    const watch = () => { if (to === 'day' && live !== false && w.matchToday) watchNext(me.club!.id); };
+    const go = () => { watch(); void run((call) => send(call, to, live)); };
+    if (to === null || to === 'preseason') return go();
+    void run(async (call) => {
+      // Sem permissão de ver o mercado não há o que perguntar.
+      const open = await call('getTransfers', { params: { clubId: me.club!.id }, query: { state: 'open', limit: '100' } }).then((d) => d.negotiations.filter(mine), () => []);
+      const asked = new Set<string>(JSON.parse(localStorage.getItem(`wfe.asked.${w.universeId}`) ?? '[]') as string[]);
+      const keys = open.map((n) => `${n.id}:${n.expiresOn}:${n.feeCents}`);
+      if (keys.every((k) => asked.has(k))) { watch(); await send(call, to, live); return; }
+      setAsking({ n: open.length, day: open.map((n) => n.expiresOn).sort()[0]!, keys, go });
+    });
+  };
   const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => shown(m.handle)), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => shown(m.handle));
-  const going = w.goingTo !== null, mine = me.club?.owner ?? false, closing = w.closing;
+  const going = w.goingTo !== null, owns = me.club?.owner ?? false, closing = w.closing;
   // Fechando o dia, o servidor recusa o que mudaria o dia: os botões saem, e só "Parar" fica.
   const locked = closing?.locked ?? false, stop = going || me.readyUntil !== null;
   const closingLast = locked && going && w.goingTo! <= addDays(w.currentDay, 1);
@@ -199,7 +217,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   const waiting = still && (still.match!.minutesLeft === null ? t('worlds.awaiting', { name: shown(still.handle) }) : t('worlds.awaitingFor', { name: shown(still.handle), n: still.match!.minutesLeft }));
   const text = closing && (locked || closing.mine) ? t('worlds.closing', { played: closing.played, total: closing.total })
     : going ? (w.matchToday ? t('worlds.playing') : waiting ?? t('worlds.going', { day: i18n.day(w.goingTo!) }))
-    : !mine ? t('worlds.ownersDecide')
+    : !owns ? t('worlds.ownersDecide')
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
     : early.length ? t('worlds.waitingYou', { names: i18n.names(early) })
@@ -220,15 +238,20 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   const count = shared ? t('worlds.readyCount', { r: waited.filter((m) => m.readyUntil).length, n: waited.length }) : null;
   // Antes de alguém ficar pronto não há relógio correndo: diz-se de quanto ele é.
   const limit = shared && !going && !w.movesAt ? t('worlds.limit', { time: waitLabel(t, w.waitMinutes) }) : null;
+  const ask = asking && me.club && <Confirm title={t('worlds.openTalks')} action={t('worlds.goAnyway')} busy={busy} error={error} onClose={() => setAsking(null)}
+        onConfirm={() => { localStorage.setItem(`wfe.asked.${w.universeId}`, JSON.stringify(asking.keys)); setAsking(null); asking.go(); }}>
+        <p>{t(asking.n === 1 ? 'worlds.openTalksOne' : 'worlds.openTalksMany', { n: asking.n, day: i18n.day(asking.day) })}</p>
+        <Link to={href.club(me.club.id, 'transfers')}>{t('transfers.see')}</Link>
+      </Confirm>;
   const skip = skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />;
   if (short) {
-    const status = going ? t('worlds.short.going') : !mine ? '' : me.absent ? t('worlds.isAway') : me.readyUntil ? t('worlds.short.waiting') : early.length ? t('worlds.short.yourTurn')
+    const status = going ? t('worlds.short.going') : !owns ? '' : me.absent ? t('worlds.isAway') : me.readyUntil ? t('worlds.short.waiting') : early.length ? t('worlds.short.yourTurn')
       : w.matchToday ? t('worlds.short.matchToday') : w.nextMatchOn ? t('worlds.short.next', { day: i18n.day(w.nextMatchOn) }) : '';
     // O mesmo botão principal da faixa aberta.
-    const main = !mine || (going && w.matchToday) ? null
+    const main = !owns || (going && w.matchToday) ? null
       : me.absent && !going ? <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>
       : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
-      : w.matchToday ? <Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button>
+      : w.matchToday ? <Button kind="primary" busy={busy} onClick={() => say('day')}>{t('worlds.play')}</Button>
       : <Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.short.toMatch' : 'worlds.ahead')}</Button>;
     return (
       <section className={`world-bar compact${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
@@ -236,6 +259,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
         {main}
         {w.trouble && <p className="notice" role="alert">{w.trouble === 'stalled' ? t('worlds.stalled', { what: t(`worlds.part.${w.stalledOn ?? 'other'}`) }) : t('worlds.skipped')}</p>}
         {skip}
+        {ask}
         <Failure error={error} />
       </section>
     );
@@ -249,14 +273,15 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
       {/* A regra dita antes do apito, onde se escolhe jogar ou não. */}
       {mine && !going && w.matchToday && w.mode === 'shared' && w.dayMinutes === null && <p className="hint">{t('worlds.openInTime')}</p>}
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
-      {mine && !closingLast && (stop || !locked) && <div className="actions">
+      {owns && !closingLast && (stop || !locked) && <div className="actions">
         {me.absent && !going && !locked && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
         {/* Com a partida do dia em campo, não há o que parar: ela vai até o fim. */}
         {(going && w.matchToday && !closing?.mine) || closingLast ? null : stop ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
-          : locked ? null : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button>{w.nextMatchOn && <Button busy={busy} onClick={() => say('match', false)}>{t('worlds.resultAndOn')}</Button>}</>
+          : locked ? null : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => say('day')}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button>{w.nextMatchOn && <Button busy={busy} onClick={() => say('match', false)}>{t('worlds.resultAndOn')}</Button>}</>
           : <><Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
+      {ask}
       {skip}
       {compact && <button type="button" className="world-fold" aria-expanded="true" onClick={() => setOpenAt(null)}>{t('worlds.short.fold')} ▴</button>}
       <Departures w={w} />
