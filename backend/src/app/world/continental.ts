@@ -54,20 +54,14 @@ async function qualified(tx: Tx, universeId: string, season: string): Promise<Ma
   return new Map(rows.map((r) => [r.code, r.code === 'BOL' ? { order: [...new Set([...r.teams.slice(0, 2), ...r.early, ...r.teams])], early: [] } : { order: [...new Set([...r.teams.slice(0, 1), ...r.titles, ...r.teams])], early: r.early }]));
 }
 
-/** As duas copas da temporada seguinte, num mundo que já as tem. Chamar em 31/12, depois de abertas as ligas dela. */
-export async function openNextContinental(tx: Tx, n: { universeId: string; season: string; nextSeason: string; seed: string }): Promise<number> {
-  const { rows } = await tx.query<{ name: string; champion: string | null; next: boolean }>(
-    `SELECT c.name, e.champion_team_id::text champion, EXISTS (SELECT 1 FROM competitions.edition f WHERE f.competition_id = c.id AND f.season = $3) "next"
-     FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2 WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = ANY($4)`,
-    [n.universeId, n.season, n.nextSeason, [LIBERTADORES.name, SUDAMERICANA.name]]);
-  if (rows.length < 2 || rows.some((r) => r.next)) return 0;
-  const byCountry = await qualified(tx, n.universeId, n.season), pools = { grupos: [] as string[], fase2: [] as string[], fase1: [] as string[] }, second = { grupos: [] as string[], fase1: [] as string[] };
-  const holders = rows.map((r) => r.champion);
+/** Quem joga cada copa no ano seguinte. holders: os campeões das duas, nulos se não acabaram. */
+async function conmebolPools(tx: Tx, universeId: string, season: string, nextSeason: string, holders: readonly (string | null)[]) {
+  const byCountry = await qualified(tx, universeId, season), pools = { grupos: [] as string[], fase2: [] as string[], fase1: [] as string[] }, second = { grupos: [] as string[], fase1: [] as string[] };
   // Torneio que não acabou não tem campeão: a vaga dele vai para o próximo do país com mais vagas.
   const taken = new Set<string>(holders.filter((h) => h !== null));
   const next = (code: string, count: number, early = false): string[] => {
     const c = byCountry.get(code)!, out = [...new Set([...(early ? c.early : []), ...c.order])].filter((t) => !taken.has(t)).slice(0, count);
-    if (out.length < count) throw new Error(`Conmebol ${n.nextSeason}: faltam clubes de ${code}`);
+    if (out.length < count) throw new Error(`Conmebol ${nextSeason}: faltam clubes de ${code}`);
     for (const t of out) taken.add(t);
     return out;
   };
@@ -75,6 +69,31 @@ export async function openNextContinental(tx: Tx, n: { universeId: string; seaso
   for (const [code, p] of Object.entries(PLACES)) for (const k of ['grupos', 'fase2', 'fase1'] as const) pools[k].push(...next(code, p.libertadores[k], k !== 'grupos'));
   if (pools.grupos.length < LIBERTADORES.pools['grupos']!) pools.grupos.push(...next('BRA', LIBERTADORES.pools['grupos']! - pools.grupos.length));
   for (const [code, p] of Object.entries(PLACES)) for (const k of ['grupos', 'fase1'] as const) second[k].push(...next(code, p.sudamericana[k]));
+  return { pools, second, taken };
+}
+
+/**
+ * Em que copa da Conmebol a equipe jogará no ano seguinte, com a temporada encerrada e antes de elas serem montadas.
+ * Nulo para país de outra confederação ou mundo sem as duas copas: ainda não se sabe.
+ */
+export async function conmebolPlacesOf(tx: Tx, universeId: string, season: string, teamId: string, countryCode: string): Promise<string[] | null> {
+  if (!PLACES[countryCode]) return null;
+  const { rows } = await tx.query<{ champion: string | null }>(
+    `SELECT e.champion_team_id::text champion FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2 WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = ANY($3)`,
+    [universeId, season, [LIBERTADORES.name, SUDAMERICANA.name]]);
+  if (rows.length < 2) return null;
+  const { pools, second } = await conmebolPools(tx, universeId, season, String(Number(season) + 1), rows.map((r) => r.champion));
+  return [...(Object.values(pools).flat().includes(teamId) ? [LIBERTADORES.name] : []), ...(Object.values(second).flat().includes(teamId) ? [SUDAMERICANA.name] : [])];
+}
+
+/** As duas copas da temporada seguinte, num mundo que já as tem. Chamar em 31/12, depois de abertas as ligas dela. */
+export async function openNextContinental(tx: Tx, n: { universeId: string; season: string; nextSeason: string; seed: string }): Promise<number> {
+  const { rows } = await tx.query<{ name: string; champion: string | null; next: boolean }>(
+    `SELECT c.name, e.champion_team_id::text champion, EXISTS (SELECT 1 FROM competitions.edition f WHERE f.competition_id = c.id AND f.season = $3) "next"
+     FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2 WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = ANY($4)`,
+    [n.universeId, n.season, n.nextSeason, [LIBERTADORES.name, SUDAMERICANA.name]]);
+  if (rows.length < 2 || rows.some((r) => r.next)) return 0;
+  const { pools, second, taken } = await conmebolPools(tx, n.universeId, n.season, n.nextSeason, rows.map((r) => r.champion));
   // Do mais forte ao mais fraco, para os potes. A Conmebol usa o ranking dela; aqui vale a reputação.
   const strength = (await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) ORDER BY c.reputation DESC, c.name', [[...taken]])).rows.map((r) => r.id);
   const sort = (p: Pools): Pools => Object.fromEntries(Object.entries(p).map(([k, l]) => [k, strength.filter((t) => l.includes(t))]));
