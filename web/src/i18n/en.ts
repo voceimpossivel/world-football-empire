@@ -2252,6 +2252,8 @@ export const en: Messages = {
   'room.pledgeMet': 'Promise kept. Played: {played}. Target: {need}.',
   'room.pledgeLost': 'It can no longer be kept. Played: {played}. Target: {need}. Matches left: {left}.',
   'room.pledgeGames': 'Matches played towards the target: {played} of {need}. Still needed: {miss}. Matches before the deadline: {left}.',
+  'room.pledgeCalmLost': 'Not complaining yet, but the target is out of reach: after {day} his unhappiness comes back stronger.',
+  'room.pledgeCalmMet': 'Not complaining.',
   'room.pledgeCalm': 'Not complaining right now; the promise still stands.',
   'room.brokeTrust': 'The promise of more games was broken. He will not accept another any time soon.',
   'room.raiseNow': 'Offer a raise',

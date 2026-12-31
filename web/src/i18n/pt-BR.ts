@@ -2251,6 +2251,8 @@ export const ptBR = {
   'room.pledgeMet': 'Meta cumprida. Entrou em: {played}. Meta: {need}.',
   'room.pledgeLost': 'Já não dá para cumprir. Entrou em: {played}. Meta: {need}. Jogos que restam: {left}.',
   'room.pledgeGames': 'Entrou em {played} dos {need} jogos da meta. Ainda precisa de: {miss}. Jogos até o prazo: {left}.',
+  'room.pledgeCalmLost': 'Não está reclamando agora, mas a meta já não dá: depois de {day} a insatisfação volta mais forte.',
+  'room.pledgeCalmMet': 'Não está reclamando.',
   'room.pledgeCalm': 'Não está reclamando agora; a promessa segue valendo.',
   'room.brokeTrust': 'A promessa de mais jogos não foi cumprida. Ele não aceita outra tão cedo.',
   'room.raiseNow': 'Oferecer aumento',

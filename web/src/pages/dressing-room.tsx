@@ -75,7 +75,7 @@ function Complaint({ p, room, ask, talk }: { p: Upset; room: Room; ask: (a: Ask)
     <li data-stage={p.stage}>
       <p><strong><Link to={href.player(p.player.id)}>{player}</Link></strong> <span className="hint">{i18n.code('position.short', p.player.position)}</span></p>
       {p.stage !== 'calm' && <p>{t(`room.stage.${p.stage}`)}{why && ` ${t('room.why', { why })}`}</p>}
-      {p.stage === 'calm' && p.pledge && <p>{t('room.pledgeCalm')}</p>}
+      {p.stage === 'calm' && p.pledge && <p>{pledgeSays(p.pledge) === 'room.pledgeLost' ? t('room.pledgeCalmLost', { day: i18n.day(p.pledge.until) }) : t(pledgeSays(p.pledge) === 'room.pledgeMet' ? 'room.pledgeCalmMet' : 'room.pledgeCalm')}</p>}
       {p.exitPromisedUntil && <p className="hint">{t('room.exitUntil', { day: i18n.day(p.exitPromisedUntil) })}</p>}
       {p.sidelinedUntil && <p className="hint">{t('room.asideUntil', { day: i18n.day(p.sidelinedUntil) })}</p>}
       {p.promisedUntil && <p className="hint">{t('room.promisedUntil', { day: i18n.day(p.promisedUntil) })}</p>}

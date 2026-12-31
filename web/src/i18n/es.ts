@@ -2252,6 +2252,8 @@ export const es: Messages = {
   'room.pledgeMet': 'Promesa cumplida. Jugó: {played}. Meta: {need}.',
   'room.pledgeLost': 'Ya no se puede cumplir. Jugó: {played}. Meta: {need}. Partidos que quedan: {left}.',
   'room.pledgeGames': 'Partidos jugados de la meta: {played} de {need}. Aún necesita: {miss}. Partidos hasta el plazo: {left}.',
+  'room.pledgeCalmLost': 'Ahora no se queja, pero la meta ya no se alcanza: después del {day} el descontento vuelve más fuerte.',
+  'room.pledgeCalmMet': 'No se queja.',
   'room.pledgeCalm': 'Ahora no se queja; la promesa sigue en pie.',
   'room.brokeTrust': 'La promesa de más partidos no se cumplió. No aceptará otra pronto.',
   'room.raiseNow': 'Ofrecer aumento',
