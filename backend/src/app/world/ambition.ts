@@ -55,6 +55,46 @@ export function stance(seed: string, year: number, p: Person, club: Pick<Place, 
 export const WAITS = .5;
 export const waits = (seed: string, year: number, p: Person, club: Pick<Place, 'reputation'>): boolean => inPrime(p.seasonAge, p.position) && merit(p.level) >= club.reputation && patience(seed, year, p.key) < WAITS;
 
+/**
+ * A disputa do último ano de quem é de uma pessoa: bom jogador em fim de contrato cobra o que o clube não entrega. Antes de julho só recusa quem acumulou
+ * muita queixa; de julho em diante, com outros clubes podendo oferecer pré-contrato, basta menos. Suposições nossas, calibradas em temporadas jogadas.
+ */
+export const LAST_YEAR = {
+  from: '07-01', ages: [20, 32],
+  /** Só os melhores do elenco disputam; os cinco primeiros se sentem estrelas, e os onze primeiros esperam jogar. */
+  core: 16, star: 5, starters: 11,
+  /** Folga, em pontos de reputação, entre o que ele merece e o clube: acima de big ele já se vê maior. */
+  big: 4, size: -4,
+  /** Parte dos minutos abaixo da qual quem devia ser titular se sente encostado; salário abaixo desta parte do usual; lugares abaixo do esperado na liga. */
+  bench: .35, under: .85, behind: 4, sour: -.2, sourer: -.45,
+  /** Pontos de queixa que viram pedido ou recusa: de julho em diante, e antes. */
+  demands: 3, leaves: 4, early: 6,
+  /** Quanto pede a mais, sobre o usual, quem cobra para ficar. */
+  raise: 1.3,
+} as const;
+export type Gripe = 'bigger' | 'bench' | 'results' | 'wage' | 'unhappy';
+export interface LastYearFacts {
+  seasonAge: number; level: number; reputation: number; /** Posição dele no elenco por nível, de 1. */ rank: number;
+  /** Parte dos minutos jogada; null sem jogos que bastem. */ share: number | null; wageRatio: number; morale: number; /** Lugares abaixo do esperado na liga. */ behind: number; calm: number;
+}
+export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[] }
+export function lastYear(f: LastYearFacts, late: boolean): LastYear {
+  const c = LAST_YEAR, gripes: Gripe[] = [];
+  if (f.seasonAge < c.ages[0] || f.seasonAge > c.ages[1] || f.rank > c.core) return { state: 'calm', gripes };
+  const gap = merit(f.level) - f.reputation;
+  let score = f.rank <= c.star ? 1 : 0;
+  if (gap >= c.size) { gripes.push('bigger'); score += gap >= c.big ? 2 : 1; }
+  if (f.rank <= c.starters && f.share !== null && f.share < c.bench) { gripes.push('bench'); score += 2; }
+  if (f.behind >= c.behind) { gripes.push('results'); score += 1; }
+  if (f.wageRatio < c.under) { gripes.push('wage'); score += 1; }
+  if (f.morale <= c.sour) { gripes.push('unhappy'); score += f.morale <= c.sourer ? 2 : 1; }
+  score += f.calm < .3 ? 1 : f.calm > .7 ? -1 : 0;
+  // Sem queixa nenhuma, só o temperamento e a fama não bastam.
+  if (!gripes.length) return { state: 'calm', gripes };
+  if (!late) return { state: score >= c.early ? 'leaves' : 'calm', gripes };
+  return { state: score >= c.leaves ? 'leaves' : score >= c.demands ? 'demands' : 'calm', gripes };
+}
+
 /** Pré-contrato: quem está nos últimos seis meses de contrato pode assinar com outro clube, sem taxa, para começar quando o atual acabar. */
 export const PRE_CONTRACT = {
   /** Quantos dos melhores do mundo são procurados mesmo sem serem o alvo número um de ninguém. */

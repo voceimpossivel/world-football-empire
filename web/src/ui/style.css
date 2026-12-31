@@ -895,6 +895,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .calendar .date[data-next] { outline: .1875rem solid var(--pitch); outline-offset: -.1875rem; } .date-next { font-size: .5625rem; font-weight: 800; font-stretch: 75%; white-space: nowrap; text-align: center; color: var(--pitch); }
 .date-game i { white-space: nowrap; }
 .risk { display: grid; gap: 1.25rem; } .risk section { display: grid; gap: .5rem; } .risk h3 { margin: 0; font-size: 1rem; } .risk p, .risk ul { margin: 0; } .risk ul { display: grid; gap: .5rem; padding: 0; list-style: none; } .risk li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.ending { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; } .ending li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; } .ending li p { margin: 0; flex: 1 1 14rem; }
 .risk .names { display: flex; flex-wrap: wrap; gap: .25rem .875rem; } .risk .names strong { flex-basis: 100%; }
 .arrived h3 { margin-top: .5rem; font-size: .875rem; color: var(--soft); }
 .arrived li > a small, .arrived p > small { display: block; font-size: .8125rem; color: var(--soft); }
