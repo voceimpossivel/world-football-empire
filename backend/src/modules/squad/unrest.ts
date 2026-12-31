@@ -126,7 +126,7 @@ export async function reinstate(tx: Tx, clubId: string, playerId: string, on: st
 }
 
 /** Quem pediu para sair força a saída. chance: por semana, num atleta de paciência média; conversa recente a corta pela metade. Efeitos na moral somem aos poucos. */
-export const OUTBURST = { chance: .15, statement: .3, statementEvery: 28, talked: 14, slack: -.1, slackFades: 14, group: -.04, groupFades: 21, groupMost: -.08, shown: 30 } as const;
+export const OUTBURST = { chance: .15, statement: .3, statementEvery: 28, talked: 14, slack: -.1, slackFades: 14, apart: 14, group: -.04, groupFades: 21, groupMost: -.08, shown: 30 } as const;
 export interface Outburst { clubId: string; playerId: string; on: string; days: number; kind: 'slack' | 'statement' }
 export async function outburstsOf(db: Db | Tx, clubIds: readonly string[], day: string, back: number = OUTBURST.shown): Promise<Outburst[]> {
   return (await db.query<Outburst>(`SELECT club_id "clubId", player_id "playerId", happened_on::text "on", $2::date - happened_on days, kind FROM squad.outburst
@@ -145,7 +145,7 @@ export function outburstEffect(list: readonly Pick<Outburst, 'playerId' | 'kind'
 }
 
 /** Pedido de aumento. Sobre o salário atual: paid abaixo de valued, ou proposta recente recusada. */
-export const RAISE = { valued: .75, over: 1.25, offer: 1.3, chance: .12, every: 180, open: 2, answer: 21, shown: 45, most: 2, top: 1.2 } as const;
+export const RAISE = { valued: .75, over: 1.25, offer: 1.3, chance: .12, every: 180, open: 2, answer: 21, apart: 30, shown: 45, most: 2, top: 1.2 } as const;
 /** Quanto o empresário pede: o usual para o nível dele (ou um quarto a mais), e 30% a mais depois de uma proposta. Nunca mais que o dobro, nem muito acima do maior salário do elenco. */
 export const raiseAsk = (reason: 'valued' | 'offer', wage: number, usual: number, top: number): number => Math.ceil(Math.min(
   reason === 'valued' ? Math.max(usual, wage * RAISE.over) : wage * RAISE.offer, wage * RAISE.most, Math.max(top, wage) * RAISE.top) / 1000) * 1000;

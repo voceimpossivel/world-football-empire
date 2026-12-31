@@ -2,3 +2,4 @@ export { rulesVersion, runMatch, runnerFor, simulate, installedRunner, type Engi
 export { findDivergence, firstTrackDifference, type Divergence } from './divergence.ts';
 export { decodeFrame, type Frame } from './frame.ts';
 export { BadCheckpoint, EngineSession, type Advance, type Alternative, type Decision, type EngineCommand } from './session.ts';
+export { summarize, SUMMARY_VERSION } from './summary.ts';
