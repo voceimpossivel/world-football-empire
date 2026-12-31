@@ -2766,7 +2766,7 @@ export const es: Messages = {
   'worlds.waitAgain': 'Volver a esperar a {name}',
   'worlds.markedAway': '{name} está ausente. El mundo no espera.',
   'worlds.markedBack': 'El mundo vuelve a esperar a {name}.',
-  'worlds.awayNow': 'Ausente: {names}. El mundo no espera, y los partidos del club se resuelven sin partido en directo.',
+  'worlds.awayNow': 'Ausente: {names}. El mundo no espera, y los partidos del club se juegan sin partido en vivo, con la alineación guardada (o la mejor disponible). Nadie negocia por el club: las ofertas sin respuesta caducan, y al cambiar de temporada solo se renueva el mínimo para que el plantel juegue.',
   'worlds.summarised': 'Resumidos',
   'worlds.stoppedFor': 'El avance se detuvo: surgió un asunto que {names} debe decidir. Quien ya lo había pedido no tiene que pedirlo de nuevo.',
   'worlds.seasonOver': 'La temporada de tu club terminó. La próxima empieza el {day}.',

@@ -2765,7 +2765,7 @@ export const ptBR = {
   'worlds.waitAgain': 'Voltar a esperar por {name}',
   'worlds.markedAway': '{name} está ausente. O mundo não espera.',
   'worlds.markedBack': 'O mundo voltou a esperar por {name}.',
-  'worlds.awayNow': 'Ausente: {names}. O mundo não espera, e os jogos do clube saem sem partida ao vivo.',
+  'worlds.awayNow': 'Ausente: {names}. O mundo não espera, e os jogos do clube saem sem partida ao vivo, com a escalação salva (ou a melhor disponível). Ninguém negocia pelo clube: propostas sem resposta vencem, e na virada da temporada só se renova o mínimo para o elenco jogar.',
   'worlds.summarised': 'Resumidos',
   'worlds.stoppedFor': 'O avanço parou: surgiu um assunto para {names} decidir. Quem já tinha pedido não precisa pedir de novo.',
   'worlds.seasonOver': 'A temporada do seu clube acabou. A próxima começa em {day}.',

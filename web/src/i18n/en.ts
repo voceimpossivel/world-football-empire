@@ -2766,7 +2766,7 @@ export const en: Messages = {
   'worlds.waitAgain': 'Wait for {name} again',
   'worlds.markedAway': '{name} is away. The world won’t wait.',
   'worlds.markedBack': 'The world is waiting for {name} again.',
-  'worlds.awayNow': 'Away: {names}. The world won’t wait, and that club’s matches are decided without a live match.',
+  'worlds.awayNow': 'Away: {names}. The world does not wait, and the club\'s matches are played without a live game, with the saved lineup (or the best available). Nobody negotiates for the club: unanswered offers lapse, and at the turn of the season only the minimum needed to field a squad is renewed.',
   'worlds.summarised': 'Summarised',
   'worlds.stoppedFor': 'The advance stopped: something came up for {names} to decide. Whoever had already asked doesn’t need to ask again.',
   'worlds.seasonOver': "Your club's season is over. The next one starts on {day}.",
