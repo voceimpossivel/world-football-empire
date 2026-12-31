@@ -72,12 +72,19 @@ export async function teamLabels(db: Db | Tx, teamIds: readonly string[]): Promi
 export type Control = 'human' | 'ai';
 export interface ClubCard { id: string; name: string; shortName: string; colours: Colours; country: { id: string; code: string; name: string }; reputation: number; control: Control }
 /** Clubes do universo em ordem de id, depois de `after`. */
-export async function clubCards(db: Db | Tx, universeId: string, p: { country?: string | undefined; after?: string | undefined; limit: number }): Promise<ClubCard[]> {
+export async function clubCards(db: Db | Tx, universeId: string, p: { country?: string | undefined; ids?: readonly string[] | undefined; after?: string | undefined; limit: number }): Promise<ClubCard[]> {
   const { rows } = await db.query<ClubCard>(
     `SELECT c.id, c.name, c.short_name "shortName", ${COLOURS}, json_build_object('id', k.id::text, 'code', k.code, 'name', k.name) country, c.reputation, c.control
      FROM clubs.club c JOIN world.country k ON k.id = c.country_id
-     WHERE c.universe_id = $1 AND c.id > $2 AND ($3::bigint IS NULL OR c.country_id = $3) ORDER BY c.id LIMIT $4`, [universeId, p.after ?? '0', p.country ?? null, p.limit]);
+     WHERE c.universe_id = $1 AND c.id > $2 AND ($3::bigint IS NULL OR c.country_id = $3)
+       AND ($5::bigint[] IS NULL OR c.id = ANY($5)) ORDER BY c.id LIMIT $4`, [universeId, p.after ?? '0', p.country ?? null, p.limit, p.ids ?? null]);
   return rows;
+}
+
+/** Quantos clubes cada país tem, pelo id do país. País que não aparece não tem nenhum. */
+export async function clubsPerCountry(db: Db | Tx, universeIds: readonly string[]): Promise<Map<string, number>> {
+  const { rows } = await db.query<{ id: string; n: number }>(`SELECT country_id id, count(*)::int n FROM clubs.club WHERE universe_id = ANY($1) GROUP BY country_id`, [universeIds]);
+  return new Map(rows.map((r) => [r.id, r.n]));
 }
 
 export async function clubControl(tx: Tx, clubId: string): Promise<{ universeId: string; universeKind: string; control: Control } | null> {
