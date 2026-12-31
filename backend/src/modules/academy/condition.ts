@@ -5,8 +5,8 @@ export const FATIGUE = {
   match: 3_000,
   /** Um dia de treino em intensidade 100. Em dia de jogo não há treino. Semanas só de treino em intensidade 50 acomodam a condição perto de 0,96. */
   training: 300,
-  /** O que cada ponto acima de 50 pesa a mais, na mesma escala: treinar em 80 cansa 420 por dia, e não 240. Até 50 nada muda. */
-  hard: 600,
+  /** O que cada ponto acima de 50 pesa a mais, na mesma escala: treinar em 80 cansa 285 por dia, e não 240. Até 50 nada muda. */
+  hard: 150,
   /** Um dia parado por lesão, sem jogo nem treino. Não é cansaço, é falta de ritmo: em duas semanas a condição de um atleta comum se acomoda perto de 0,69. */
   injured: 1_300,
 } as const;

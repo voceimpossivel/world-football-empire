@@ -163,7 +163,7 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
     assert.ok(p.players.some((x) => x.minutes > 0 && x.condition && x.risk));
   }
   assert.ok(results.week.from > results.month.from && results.month.players.some((x) => x.changes.some((c) => c.progress !== 0)));
-  assert.ok(results.month.matches.length > 0 && results.month.matches.every((m) => m.body === 0 && m.head === 0 && m.condition === 0), 'sem plano marcado, o jogo não muda');
+  assert.ok(results.month.matches.length > 0 && results.month.matches.every((m) => m.sharpness === 0 && m.head === 0 && m.condition === 0), 'sem plano marcado, o jogo não muda');
   await assert.rejects(trainingResults(db, rival, team), code('forbidden'));
 
   const dir = await mkdtemp(join(tmpdir(), 'wfe-life-'));

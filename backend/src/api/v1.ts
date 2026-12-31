@@ -743,9 +743,9 @@ export const DayReport = z.strictObject({
 });
 const attributeName = z.enum(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure']);
 const riskLevel = z.enum(['low', 'normal', 'high', 'very_high']);
-// O que o treino dos sete dias antes leva para um jogo, em frações: body, fôlego e força; head, posicionamento e calma (foco tático);
+// O que o treino dos sete dias antes leva para um jogo, em frações: sharpness, o ritmo de jogo (fôlego, força, técnica, velocidade); head, posicionamento e calma (foco tático);
 // condition, quanto de condição a intensidade custou em relação a treinar em 50 (negativo: poupou), num atleta que não jogou na semana.
-const trainingEffect = { body: z.number(), head: z.number(), condition: z.number() };
+const trainingEffect = { sharpness: z.number(), head: z.number(), condition: z.number() };
 const trainingPeriod = z.strictObject({
   // delta e level: hoje contra o que valia em from. progress, condição e risco: contra o retrato mais antigo do período (since); sem retrato, progress 0 e o resto nulo.
   from: day, since: day.nullable(), plans: z.array(z.strictObject({ weekStart: day, focus, intensity: pct })),

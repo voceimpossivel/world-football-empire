@@ -17,8 +17,6 @@ export const FLOODED = 1.5;
 export const SYNTHETIC = 1.1;
 /** Horas de campo em um dia de treino, na média da semana. A intensidade entra como risco, não como tempo. */
 export const TRAINING_HOURS = 1;
-/** O que o treino acima de 50 pesa a mais no risco de lesão. */
-export const HARD = .2;
 /** Dias fora de cada gravidade, do menor ao maior. */
 export const DAYS: Record<Severity, readonly [number, number]> = { mild: [2, 7], moderate: [8, 21], severe: [22, 60], long_term: [90, 220] };
 const SEVERITIES = Object.keys(DAYS) as Severity[];
@@ -49,7 +47,7 @@ export interface Past { recent: number; lastReturn: { days: number; type: Injury
 export function baseRisk(e: Exposure): number {
   const age = e.ageDays / 365.25, tired = .9 + 1.2 * (e.fatigue / 10_000);
   const old = age < 18 ? .8 : age < 21 ? .9 : 1 + Math.min(.5, Math.max(0, age - 29) * .05);
-  const hours = e.minutes > 0 ? (RATE.match * e.minutes) / 60 : e.intensity > 0 ? RATE.training * TRAINING_HOURS * (.3 + (.7 * e.intensity) / 50 + (HARD * Math.max(0, e.intensity - 50)) / 50) : 0;
+  const hours = e.minutes > 0 ? (RATE.match * e.minutes) / 60 : e.intensity > 0 ? RATE.training * TRAINING_HOURS * (.3 + (.7 * e.intensity) / 50) : 0;
   return (hours / 1000) * tired * old;
 }
 /** Teto de baseRisk para quem jogou estes minutos, seja qual for o resto. */

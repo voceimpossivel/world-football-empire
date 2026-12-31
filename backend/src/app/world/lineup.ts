@@ -144,10 +144,10 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
 export const UNSETTLED = .06;
 /** Do 1 a 100 do jogo para as unidades do motor. O cansaço acumulado reduz só o fôlego. settled: adaptação de quem subiu da base ou chegou de fora, de 0 a 1. prep: o que o treino da semana leva para o jogo. */
 const boost = (v: number, by: number): number => Math.min(1, v * (1 + by));
-export const toEngine = (c: Candidate, morale = 0, settled = 1, prep: Preparation = { body: 0, head: 0 }) => ({
-  playerId: c.playerId, maxSpeed: 6.2 + .033 * c.skills.pace, accel: 2.6 + .026 * c.skills.acceleration, stamina: boost(c.skills.stamina / 100, prep.body), condition: c.condition, morale,
+export const toEngine = (c: Candidate, morale = 0, settled = 1, prep: Preparation = { sharpness: 0, head: 0 }) => ({
+  playerId: c.playerId, maxSpeed: (6.2 + .033 * c.skills.pace) * (1 + prep.sharpness / 2), accel: (2.6 + .026 * c.skills.acceleration) * (1 + prep.sharpness / 2), stamina: boost(c.skills.stamina / 100, prep.sharpness), condition: c.condition, morale,
   skills: {
-    strength: boost(c.skills.strength / 100, prep.body), passing: c.skills.passing / 100 * (1 - UNSETTLED * (1 - settled)), dribbling: c.skills.dribbling / 100, finishing: c.skills.finishing / 100,
-    tackling: c.skills.tackling / 100, positioning: boost(c.skills.positioning / 100 * (1 - UNSETTLED * (1 - settled)), prep.head), goalkeeping: c.skills.goalkeeping / 100, composure: boost(c.skills.composure / 100 * (1 - UNSETTLED * (1 - settled)), prep.head), height: c.heightCm / 100,
+    strength: boost(c.skills.strength / 100, prep.sharpness), passing: boost(c.skills.passing / 100 * (1 - UNSETTLED * (1 - settled)), prep.sharpness), dribbling: boost(c.skills.dribbling / 100, prep.sharpness), finishing: boost(c.skills.finishing / 100, prep.sharpness),
+    tackling: boost(c.skills.tackling / 100, prep.sharpness), positioning: boost(c.skills.positioning / 100 * (1 - UNSETTLED * (1 - settled)), prep.head), goalkeeping: boost(c.skills.goalkeeping / 100, prep.sharpness), composure: boost(c.skills.composure / 100 * (1 - UNSETTLED * (1 - settled)), prep.head), height: c.heightCm / 100,
   },
 });

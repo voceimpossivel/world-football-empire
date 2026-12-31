@@ -40,7 +40,7 @@
       "ready": {
         "type": "object",
         "properties": {
-          "body": {
+          "sharpness": {
             "type": "number"
           },
           "head": {
@@ -51,7 +51,7 @@
           }
         },
         "required": [
-          "body",
+          "sharpness",
           "head",
           "condition"
         ],
@@ -128,7 +128,7 @@
                 "opponent": {
                   "type": "string"
                 },
-                "body": {
+                "sharpness": {
                   "type": "number"
                 },
                 "head": {
@@ -142,7 +142,7 @@
                 "fixtureId",
                 "day",
                 "opponent",
-                "body",
+                "sharpness",
                 "head",
                 "condition"
               ],
@@ -474,7 +474,7 @@
                 "opponent": {
                   "type": "string"
                 },
-                "body": {
+                "sharpness": {
                   "type": "number"
                 },
                 "head": {
@@ -488,7 +488,7 @@
                 "fixtureId",
                 "day",
                 "opponent",
-                "body",
+                "sharpness",
                 "head",
                 "condition"
               ],
