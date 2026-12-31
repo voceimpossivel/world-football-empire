@@ -10,6 +10,7 @@ import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
 import { moveOn, registerWorld, type WorldMode, resultOnlyClubs } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
+import { concludeUnwatched } from '../src/app/unwatched.ts';
 import { LiveMatches } from '../src/modules/matches/contract.ts';
 import { fakeEngine, today } from './world-support.ts';
 
@@ -429,6 +430,33 @@ test('entre amigos, quem joga sozinho contra o computador pode terminar o jogo, 
   assert.equal((await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 0 })).status, 409, 'parar o relógio é só do solo');
   assert.equal((await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })).status, 200);
   assert.equal((await as('ana', 'POST', `/v1/matches/${match}/finish`)).status, 200);
+  await stepUniverse(db, u);
+  assert.notEqual(await today(db, u), before, 'o dia virou');
+});
+
+test('entre amigos, a partida de quem saiu e que ninguém vê termina sem esperar', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  for (let n = 0; n < 60 && !(await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].matchToday; n++) { await as('ana', 'PUT', `${world}/ready`, { to: 'day' }); await stepUniverse(db, u); }
+  const before = await today(db, u);
+  await as('ana', 'PUT', `${world}/ready`, { to: 'day' });
+  await stepUniverse(db, u);
+  const match = await one(db, `SELECT match_id FROM matches.kickoff LIMIT 1`);
+  const move = (interval: string) => inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query(`UPDATE matches.kickoff SET kickoff_at = clock_timestamp() - $1::interval`, [interval]); });
+  const seen = (ago: string) => db.query(`INSERT INTO multiplayer.presence (user_id, status, seen_at) SELECT user_id, 'online', now() - $1::interval FROM permissions.club_role WHERE role = 'owner' AND club_id = $2
+    ON CONFLICT (user_id) DO UPDATE SET seen_at = excluded.seen_at`, [ago, clubs[0]]);
+  const nobody = { running: new Map<string, { watchers: number }>() };
+  await db.query('DELETE FROM multiplayer.presence');
+  await move('5 seconds');
+  assert.equal(await concludeUnwatched(db, nobody), 0, 'acabou de começar');
+  await move('1 minute');
+  await seen('90 seconds');
+  assert.equal(await concludeUnwatched(db, nobody), 0, 'o dono saiu há pouco');
+  await seen('10 minutes');
+  assert.equal(await concludeUnwatched(db, { running: new Map([[match, { watchers: 1 }]]) }), 0, 'alguém assiste');
+  assert.equal(await concludeUnwatched(db, nobody), 1);
+  assert.equal(await one(db, 'SELECT status FROM matches.match WHERE id = $1', [match]), 'completed');
   await stepUniverse(db, u);
   assert.notEqual(await today(db, u), before, 'o dia virou');
 });
