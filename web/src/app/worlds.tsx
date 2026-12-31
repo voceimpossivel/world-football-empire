@@ -4,6 +4,7 @@ import { Button, Failure, Icon } from '../ui/kit.tsx';
 import { BeforeSkip } from '../pages/preseason.tsx';
 import { Link, useUi, usePath } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
+import { useShownName } from './nickname.tsx';
 import { watchNext } from './live-now.tsx';
 import { useMe } from './me.tsx';
 import { href } from './paths.ts';
@@ -143,10 +144,11 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const { i18n } = useUi();
   const { t } = i18n;
   const { busy, error, run } = useAction();
+  const shown = useShownName();
   const [skipping, setSkipping] = useState(false);
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
   const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
-  const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
+  const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => shown(m.handle)), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => shown(m.handle));
   const going = w.goingTo !== null, mine = me.club?.owner ?? false, closing = w.closing;
   // Fechando o dia, o servidor recusa o que mudaria o dia: os botões saem, e só "Parar" fica.
   const locked = closing?.locked ?? false, stop = going || me.readyUntil !== null;

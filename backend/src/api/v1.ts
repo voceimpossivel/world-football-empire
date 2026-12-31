@@ -72,7 +72,8 @@ export const LiveStream = z.strictObject({
 });
 
 const time = z.iso.datetime();
-const handle = z.string().regex(/^[\p{L}\p{N}_-]{3,24}$/u);
+// Aceita acento e espaço ("João Silva"); sem espaço nas pontas nem dois seguidos.
+const handle = z.string().regex(/^(?!.*  )[\p{L}\p{N}_-][\p{L}\p{N}_ -]{1,22}[\p{L}\p{N}_-]$/u);
 export const NewSession = z.strictObject({ loginToken: z.string().min(1).max(8192).regex(/^[\x21-\x7e]+$/), device: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]*$/u) });
 export const NewSessionResult = z.strictObject({ token: z.string(), userId: id, created: z.boolean() });
 const SessionInfo = z.strictObject({ id: z.uuid(), device: z.string(), createdAt: time, lastSeenAt: time });
@@ -136,6 +137,8 @@ export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
   // Treinador fictício. Decide enquanto o clube é da IA. Nulo só em universo antigo que ainda não abriu um dia.
+  /** Nome escolhido pela pessoa que comanda o clube; com ela, `coach` é nulo. */
+  manager: z.string().nullable(),
   coach: z.strictObject({ name: z.string(), style: z.enum(STYLES) }).nullable(),
   // Quem largou outro clube deste universo espera por este: o primeiro dia em que pode assumi-lo. Nulo: não há espera.
   claimFrom: day.nullable(),
