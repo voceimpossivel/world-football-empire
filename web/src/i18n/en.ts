@@ -1408,6 +1408,7 @@ export const en: Messages = {
   'coach.break': 'Half-time summary',
   'coach.clock': 'Half-time',
   'coach.attention': 'Needs your attention',
+  'coach.stopped': 'Play is stopped. It restarts on its own in 2 minutes.',
   'coach.go': 'Play on',
   'coach.booked': 'On a yellow card: {names}.',
   'coach.injury': 'Injured on the pitch. Substitute to avoid making it worse.',
