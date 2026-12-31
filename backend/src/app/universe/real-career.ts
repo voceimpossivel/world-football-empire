@@ -6,7 +6,7 @@ import won from './real-titles.json' with { type: 'json' };
 type ClubRow = [string, string | null, 0 | 1, number | null, number | null, number | null, number | null, 1?];
 /** País, categoria (A, B, olympic, U23, U20...), de, até, jogos, gols. */
 type NationRow = [string, string, number | null, number | null, number | null, number | null];
-export const CAREERS = data as unknown as { readOn: string; players: { name: string; birth: string; item: string; clubs: ClubRow[]; national: NationRow[]; /** Artigo da Wikipédia em inglês de onde vieram os clubes; sem ele, vieram da Wikidata. */ article?: string }[] };
+export const CAREERS = data as unknown as { readOn: string; players: { name: string; birth: string; /** Item da Wikidata; falta em quem só veio do artigo. */ item?: string; clubs: ClubRow[]; national: NationRow[]; /** Artigo da Wikipédia (em inglês, ou no idioma de `lang`) de onde vieram os clubes; sem ele, vieram da Wikidata. */ article?: string; lang?: 'pt' }[] };
 
 /**
  * Campeões de cada competição (Wikipédia) e quem estava no clube ou na seleção naquele ano. Só o que não deixa dúvida:
@@ -45,7 +45,7 @@ export function careerOf(name: string, birth: string): Career | null {
   const season = f && (f.season || f.assists !== undefined || f.cleanSheets !== undefined), honours = (f?.awards ?? []).map((a) => honour(a.what));
   if (!c && !season && !honours.length && !titles.length) return null;
   return {
-    readOn: CAREERS.readOn, source: !c ? null : c.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(c.article.replaceAll(' ', '_'))}` : `https://www.wikidata.org/wiki/${c.item}`,
+    readOn: CAREERS.readOn, source: !c ? null : c.article ? `https://${c.lang ?? 'en'}.wikipedia.org/wiki/${encodeURIComponent(c.article.replaceAll(' ', '_'))}` : `https://www.wikidata.org/wiki/${c.item}`,
     clubs: (c?.clubs ?? []).map(([club, country, loan, from, to, matches, goals, listed]) => ({ name: club, country, loan: loan === 1, from, to, matches, goals, listed: listed === 1 })),
     national: (c?.national ?? []).map(([country, level, from, to, matches, goals]) => ({ country, level, from, to, matches, goals })),
     lastSeason: season ? {

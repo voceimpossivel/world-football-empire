@@ -81,7 +81,8 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await refused.getByText(/queria/).waitFor();
 
   // Busca: só atletas da posição, de outros clubes.
-  await buyer.getByLabel('Posição', { exact: true }).selectOption({ label: 'Goleiro' });
+  // "Pegar emprestado" também tem um campo Posição: este é o da busca.
+  await buyer.locator('.panel', { hasText: 'Procurar atletas' }).getByLabel('Posição', { exact: true }).selectOption({ label: 'Goleiro' });
   const rows = buyer.locator('.panel', { hasText: 'Procurar atletas' }).locator('.market > li');
   const wanted = Number(await s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN clubs.club c ON c.id = t.club_id JOIN players.player p ON p.id = m.player_id WHERE c.universe_id = $1 AND c.id <> $2 AND p.position = 'GK' AND m.period @> '2027-01-11'::date`, [s.u.universeId, mine]));
   // Abre em quem é do tamanho do clube, do próprio país; ampliar mostra o que cabe, e depois todos.

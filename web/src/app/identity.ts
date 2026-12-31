@@ -53,12 +53,14 @@ export function contrast(a: string, b: string): number {
  */
 const TRADITION = new Map<string, readonly [(typeof PATTERNS)[number], (true | readonly [string, string])?]>([
   ...['Atlético Mineiro', 'Avaí', 'Botafogo', 'Ceará', 'Figueirense', 'Fluminense', 'Grêmio', 'Juventude', 'Náutico', 'Operário Ferroviário', 'Paysandu',
-    'Juventus', 'Udinese', 'Newcastle United', 'Sunderland', 'Sheffield United', 'Stoke City', 'Sporting Gijón', 'Real Betis', 'Real Sociedad', 'Espanyol', 'Porto', 'Peñarol'].map((n) => [n, ['stripes']] as const),
+    'Juventus', 'Udinese', 'Newcastle United', 'Sunderland', 'Sheffield United', 'Stoke City', 'Sporting Gijón', 'Real Betis', 'Real Sociedad', 'Espanyol', 'Porto', 'Peñarol', 'AC Milan', 'Inter Milan', 'Barcelona'].map((n) => [n, ['stripes']] as const),
   ...['Atlético Goianiense', 'Flamengo', 'Fortaleza', 'Santa Cruz', 'Sport', 'Vitória', 'Celtic', 'Queens Park Rangers'].map((n) => [n, ['hoops']] as const),
   ['Coritiba', ['hoops', true]], ['Reading', ['hoops', true]], ['São Paulo', ['band']], ['Criciúma', ['band']], ['CRB', ['band', true]],
-  ['Vasco da Gama', ['sash']], ['Ponte Preta', ['sash', true]], ['Athletico Paranaense', ['sash', true]], ['Rayo Vallecano', ['sash']], ['Blackburn Rovers', ['halves']],
+  ['Boca Juniors', ['band']], ['Vasco da Gama', ['sash']], ['Ponte Preta', ['sash', true]], ['Athletico Paranaense', ['sash', true]], ['Rayo Vallecano', ['sash']], ['Blackburn Rovers', ['halves']],
   ['Corinthians', ['plain', true]], ['Bahia', ['plain', ['#FFFFFF', '#0B4EA2']]],
 ]);
+/** Há clube com o mesmo nome em outro país (Barcelona de Guayaquil, por exemplo): o desenho vale só para o das cores daqui. */
+const ONLY_IN = new Map([['Barcelona', '#05003B'], ['Boca Juniors', '#000080'], ['Real Sociedad', '#0042FF']]);
 
 export function identityOf({ name, colours }: ClubLook): Identity {
   // Sem clube: camisa neutra.
@@ -67,7 +69,7 @@ export function identityOf({ name, colours }: ClubLook): Identity {
   // Vermelho com preto, por exemplo, não se lê: as letras vão para branco ou preto.
   const ink = contrast(main, second) >= 3 ? second : contrast(main, '#ffffff') >= contrast(main, '#10131a') ? '#ffffff' : '#10131a';
   // Clube com cores conhecidas não ganha desenho sorteado: sem fonte que descreva o desenho, camisa lisa. O sorteio é só para clube sem cor nenhuma.
-  const pattern = PATTERNS[(h >>> 8) % PATTERNS.length]!, [worn, swap] = (colours && TRADITION.get(name)) || [colours ? 'plain' : pattern], from = swap === true ? [second, main] as const : swap ?? [main, second] as const;
+  const pattern = PATTERNS[(h >>> 8) % PATTERNS.length]!, [worn, swap] = (colours && (ONLY_IN.get(name) ?? main) === main && TRADITION.get(name)) || [colours ? 'plain' : pattern], from = swap === true ? [second, main] as const : swap ?? [main, second] as const;
   return { main, second, ink, pattern, shape: SHAPES[(h >>> 16) % SHAPES.length]!, initials: initialsOf(name), wear: { main: from[0], second: from[1], pattern: worn } };
 }
 

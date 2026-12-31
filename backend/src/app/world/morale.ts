@@ -75,6 +75,8 @@ export interface Morale {
   /** Quem comanda o grupo: o escolhido pela pessoa, se está no elenco; senão, o mais indicado. */
   captain(teamId: string): { playerId: string; chosen: boolean; leadership: number } | null;
   leadership(teamId: string, playerId: string): number | null;
+  /** Os garotos que ganhariam um mentor se o clube escolhesse sozinho: os melhores, um para cada veterano em condições de guiar. */
+  pupils(teamId: string): string[];
 }
 
 /** Quanto rende na própria posição, descansado. */
@@ -162,6 +164,11 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
   return {
     of: (team, player) => moods.get(`${team}:${player}`)?.total ?? round((group.get(team)?.team ?? 0) + (group.get(team)?.captain ?? 0)),
     mood: (team, player) => moods.get(`${team}:${player}`) ?? null, captain: (team) => chiefs.get(team) ?? null, leadership: (team, player) => leads.get(`${team}:${player}`) ?? null,
+    pupils: (team) => {
+      const squad = [...(squads.get(team) ?? [])].sort((a, b) => level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1)), who = (c: Candidate) => people.get(`${team}:${c.playerId}`)!;
+      const guides = squad.filter((c) => who(c).age >= LIFE.mentor.age && leads.get(`${team}:${c.playerId}`)! >= LIFE.mentor.leadership).length;
+      return squad.filter((c) => year - who(c).born <= LIFE.mentor.pupilAge).slice(0, Math.min(guides, LIFE.mentor.perTeam)).map((c) => c.playerId);
+    },
   };
 }
 
@@ -172,6 +179,9 @@ export async function motivation(tx: Tx, universeId: string, day: string): Promi
   const teams = (await tx.query<{ id: string }>('SELECT id FROM clubs.team WHERE universe_id = $1 AND club_id IS NOT NULL ORDER BY id', [universeId])).rows.map((r) => r.id), out = new Map<string, number>();
   const squads = await candidates(tx, teams, day), morale = await moraleOn(tx, squads, day);
   for (const [team, squad] of squads) for (const c of squad) { const m = morale.of(team, c.playerId); if (m) out.set(c.playerId, 1 + MOTIVATION * m); }
+  // Clube da IA escolhe mentor para os garotos da equipe principal, sem gravar a escolha.
+  const ai = (await tx.query<{ id: string }>(`SELECT t.id FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE c.universe_id = $1 AND c.control = 'ai' AND t.category = 'men_first' ORDER BY t.id`, [universeId])).rows;
+  for (const t of ai) for (const id of morale.pupils(t.id)) out.set(id, (out.get(id) ?? 1) * LIFE.mentor.growth);
   for (const m of await mentorsOf(tx, teams, day)) if (m.days >= 7) out.set(m.playerId, (out.get(m.playerId) ?? 1) * LIFE.mentor.growth); // a semana inteira com ele
   return out;
 }

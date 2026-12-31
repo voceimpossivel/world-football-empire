@@ -67,7 +67,7 @@ O que continua **estimado**: a reputação dos clubes, que diz o tamanho deles; 
 
 ## Carreira dos atletas
 
-A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 3.167 dos 4.931 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Quase todos (3.154) têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; para 2.541 atletas, os clubes, jogos e gols vêm do quadro de carreira da **Wikipédia em inglês**, mais completo, e o campo `source` leva ao artigo; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá. Por divisão: 644 de 1.122 nas Séries A e B, 2.304 de 2.714 na Europa e 219 de 981 nas Séries C e D. Nos 1.352 que entraram só pela Wikipédia falta a seleção, e nulo no país quer dizer clube não reconhecido.
+A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez antes do jogo, para 3.476 dos 4.942 profissionais reais: clubes com os anos, empréstimos, jogos e gols, seleções principal e de base, a última temporada e os prêmios. Quase todos (3.458) têm número de jogos em pelo menos um clube. Vem da **Wikidata (CC0)**, lida em 30/12/2026, em `real-careers.json`; para 2.857 atletas, os clubes, jogos e gols vêm do quadro de carreira da **Wikipédia em inglês** (9 deles, da Wikipédia em português, de onde saem só os clubes e os anos, porque o total pode somar todas as competições), mais completo, e o campo `source` leva ao artigo; temporada e prêmios vêm de `real-quality.json`, com as fontes de lá. Por divisão: 897 de 1.122 nas Séries A e B, 2.316 de 2.714 na Europa e 263 de 1.106 nas Séries C e D. Em quem entrou só pela Wikipédia falta a seleção, e nulo no país quer dizer clube não reconhecido.
 
 - **Os números são de liga e costumam estar atrasados**, porque voluntários os atualizam. Nos clubes brasileiros o quadro da Wikipédia costuma somar o estadual ao nacional. Total incompatível com isso fica nulo, como os 712 jogos do Cássio no Corinthians e os 789 do Fábio no Cruzeiro (mais de 45 por ano em passagem longa). Valem como "pelo menos", até a leitura. Falta clube, principalmente recente: por isso a ficha não soma nada como total de carreira. Nulo é "não se sabe", nunca zero.
 - Só entra quem foi ligado à Wikidata por nome e nascimento iguais. Trinta ligações mais fracas ficaram de fora, e quem não tem data de nascimento também.
@@ -77,7 +77,7 @@ A ficha do atleta (`GET /v1/players/{id}`, campo `career`) mostra o que ele fez 
 
 ## Posições pela Wikipédia
 
-O quadro de 2.711 artigos da Wikipédia em inglês deu a posição exata de 1.111 atletas de quem só se sabia o setor, e a segunda posição de 235 (`real-positions.json`, com o endereço da versão lida). "Winger" sem lado vale para os dois lados. Quem o quadro mostra com uma posição só segue com a segunda **sorteada** entre as vizinhas. Em 18 casos o quadro diverge da posição que já tínhamos do elenco do clube, e ficou a do clube. Programa: `posicoes.py`, na pasta do projeto.
+O quadro de 2.711 artigos da Wikipédia em inglês deu a posição exata de 1.115 atletas de quem só se sabia o setor, e a segunda posição de 252 (`real-positions.json`, com o endereço da versão lida). "Winger" sem lado vale para os dois lados. Quem o quadro mostra com uma posição só segue com a segunda **sorteada** entre as vizinhas. Em 18 casos o quadro diverge da posição que já tínhamos do elenco do clube, e ficou a do clube. Programa: `posicoes.py`, na pasta do projeto.
 
 ### Homônimos
 
@@ -89,7 +89,7 @@ De 119 atletas vem de fonte (`real-feet.json`): Wikidata, ou a frase do artigo n
 
 ## Títulos
 
-O campo `career.titles` traz os títulos de 688 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
+O campo `career.titles` traz os títulos de 748 atletas com o clube ou a seleção (`real-titles.json`). As listas de campeões são da Wikipédia em inglês, lidas em 30/12/2026, com o endereço de cada uma no arquivo; delas saem só os fatos.
 
 - **Clube:** Libertadores, Sul-Americana, Séries A e B, Copa do Brasil, Liga dos Campeões, Liga Europa, Liga Conferência, os campeonatos de Inglaterra, Espanha, Itália, Alemanha, França, Portugal e Holanda, e as copas dos cinco primeiros. O campeão de cada ano é cruzado com os anos do atleta no clube, os mesmos da carreira.
 - **A lista é "pelo menos estes".** Ficam de fora o ano de chegada, o de saída, o ano com outra passagem no meio, quem não jogou pelo clube, quem ainda não tinha 18 anos, e toda passagem sem data de fim quando o atleta já está em outro clube. Por isso faltam títulos conhecidos, como a Série A de 2018 do Weverton e a Libertadores de 2019 do Arrascaeta, ganhas no ano em que chegaram.

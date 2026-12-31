@@ -70,7 +70,7 @@ export async function arrange(tx: Tx, a: { universeId: string; day: string; owne
 }
 
 /** oldest: idade que completa no ano; out e into: quantos um clube tem fora e recebe ao mesmo tempo; look: quantos garotos o clube oferece por semana. asks: pedidos à espera no clube de uma pessoa; answer: dias para responder; again: dias até alguém pedir o mesmo atleta outra vez. */
-export const LENDING = { oldest: 22, out: 2, into: 2, look: 4, asks: 2, answer: 6, again: 28, /** Quanto a reputação do clube de uma pessoa pode ficar abaixo da do melhor destino do garoto. */ below: 5 } as const;
+export const LENDING = { oldest: 22, out: 2, into: 2, look: 4, asks: 2, /** Pedidos de uma pessoa a outras, à espera ao mesmo tempo. */ asking: 4, answer: 6, again: 28, /** Quanto a reputação do clube de uma pessoa pode ficar abaixo da do melhor destino do garoto. */ below: 5 } as const;
 const largest = (cs: MarketClub[]): MarketClub[] => cs.sort((a, b) => b.reputation - a.reputation || compareText(a.name, b.name));
 /** Quem sairia e quem receberia hoje, entre os clubes dados. Todos têm profissional e janela aberta. */
 async function board(tx: Tx, universeId: string, day: string, clubs: readonly MarketClub[]) {
@@ -151,7 +151,7 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
   // Depois dos acordos do dia, e sem mexer neles: o que uma pessoa tem para emprestar não muda o que os outros clubes fazem hoje.
   for (const owner of largest(open.filter((c) => c.control === 'human'))) {
     const recent = await loanRequestsOf(tx, owner.id, shift(u.day, -LENDING.again)), asked = new Set(recent.map((r) => r.playerId));
-    if (recent.filter((r) => !r.declined && r.validUntil >= u.day).length >= LENDING.asks) continue;
+    if (recent.filter((r) => !r.byPerson && !r.declined && r.validUntil >= u.day).length >= LENDING.asks) continue; // pedido de amigo não tira a vez da IA
     for (const p of spare(owner)) {
       const me = asked.has(p.id) ? undefined : fitOf(owner, p), found = me && hosts(owner, p, me).next().value;
       if (!found) continue;
