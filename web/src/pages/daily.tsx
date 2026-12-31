@@ -199,7 +199,7 @@ const compare: Record<Order, (a: Man, b: Man) => number> = {
 };
 
 /** Um toque para o que mais se repete no dia: poupar no treino de amanhã quem está com risco alto. */
-function RestRisky({ life, reload }: { life: Life; reload: () => Promise<void> }) {
+export function RestRisky({ life, reload }: { life: Life; reload: () => Promise<void> }) {
   const { i18n: { t }, say } = useUi();
   const { busy, error, run } = useAction();
   const due = life.players.filter((p) => risky(p) && !p.injured && p.training.tomorrow.load !== 'rest');

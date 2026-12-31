@@ -7,7 +7,7 @@ import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { paceFor } from '../src/app/universe/requests.ts';
 import { runConsumers } from '../src/app/consumers.ts';
 import { haltOnNews, watchAdvance } from '../src/app/happenings.ts';
-import { moveOn, registerWorld, type WorldMode } from '../src/modules/permissions/contract.ts';
+import { moveOn, registerWorld, type WorldMode, resultOnlyClubs } from '../src/modules/permissions/contract.ts';
 import { setPace } from '../src/modules/world/contract.ts';
 import { start } from './api-support.ts';
 import { fakeEngine, today } from './world-support.ts';
@@ -176,6 +176,11 @@ test('terminar agora: no solo, a partida ao vivo é jogada até o fim na hora e 
   assert.equal(await stepUniverse(db, u), 'waiting');
   const match = await one<string>(db, 'SELECT match_id::text FROM matches.kickoff');
   assert.deepEqual(failure(await as('ana', 'POST', `/v1/matches/${match}/finish`)), [404, 'match_not_found'], 'de fora, a partida não existe');
+  assert.deepEqual(failure(await as('ana', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })), [404, 'match_not_found']);
+  const booked = await one<number>(db, 'SELECT speed FROM matches.kickoff WHERE match_id = $1', [match]);
+  assert.deepEqual((await as('coach0', 'PUT', `/v1/matches/${match}/speed`, { times: 4 })).body, { speed: booked * 4 });
+  assert.equal(await one(db, 'SELECT speed FROM matches.live WHERE match_id = $1', [match]), booked * 4);
+  assert.equal((await as('coach0', 'PUT', `/v1/matches/${match}/speed`, { times: 3 })).status, 400);
   assert.deepEqual((await as('coach0', 'POST', `/v1/matches/${match}/finish`)).body, { status: 'completed' });
   assert.equal(await one(db, 'SELECT status FROM matches.match WHERE id = $1', [match]), 'completed');
   assert.equal(await one(db, 'SELECT count(*)::int FROM matches.live'), 0);
@@ -247,6 +252,12 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   assert.equal(await one(db, 'SELECT count(*)::int FROM permissions.club_role WHERE user_id <> $1 AND club_id = $2', [s.users[0], clubs[1]]), 1, 'o clube continua dela');
   const away = async () => (await mine()).members.filter((m: any) => m.absent).length;
   assert.equal(await away(), 1);
+  assert.deepEqual([...(await inTx(db, (tx) => resultOnlyClubs(tx, u, first)))], [clubs[1]], 'o jogo de quem sumiu não fica ao vivo segurando os outros');
+  // Quem ficou fora vê o que aconteceu com o clube enquanto o mundo seguia.
+  await db.query('INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1', [clubs[1], first]);
+  const missed = (await as('ana', 'GET', '/v1/worlds')).body['worlds'][0].arrived;
+  assert.equal(missed.since, first);
+  assert.ok(missed.items.some((x: any) => x.kind === 'quarrel'));
   // Daí em diante o mundo não espera o prazo inteiro por ela a cada dia.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
   assert.deepEqual([(await mine()).goingTo !== null, (await mine()).movesAt], [true, null]);

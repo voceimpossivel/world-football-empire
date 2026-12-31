@@ -7,11 +7,11 @@ import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
   enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
-import { concludeNow, viewer } from '../modules/matches/contract.ts';
+import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
-import { happenings } from './happenings.ts';
+import { happenings, resultsSince } from './happenings.ts';
 import { snapshot } from './reads.ts';
 import { EXTRA_OPTIONS, DEFAULT_CLUBS } from './universe/leagues.ts';
 import { ownRequest, paceFor, WORLD_LIMITS, worldLimit } from './universe/requests.ts';
@@ -33,6 +33,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const u = (await universesNamed(tx, [w.universeId]))[0]!, pace = (await paceOf(tx, [w.universeId])).get(w.universeId), members = await worldMembers(tx, w.universeId);
   const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids);
   const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
+  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : null;
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
   return {
     universeId: w.universeId, name: u.name, mode: w.mode, currentDay: u.currentDay, host: w.hostUserId === userId, maxMembers: w.maxMembers, waitHours: w.waitHours, movesAt: w.movesAt,
@@ -42,18 +43,24 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
       return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false) };
     }),
     invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
-    arrived: mine && !pace?.goingTo ? await arrived(tx, w.universeId, mine.club, u.currentDay) : null,
+    arrived: mine && (awayFrom || !pace?.goingTo) ? await arrived(tx, w.universeId, mine.club, u.currentDay, awayFrom) : null,
     ...(mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null }),
   };
 }
-/** O que surgiu para o clube desde que o mundo saiu pela última vez. Nulo: nada a contar. */
-async function arrived(tx: Tx, universeId: string, clubId: string, today: string) {
-  const w = await watchOf(tx, universeId);
-  if (!w?.wentFrom || w.wentFrom >= today) return null;
-  const seen = new Set(w.seen), fresh = (await happenings(tx, universeId, [clubId], w.wentFrom)).filter((h) => !seen.has(h.key));
-  if (!fresh.length) return null;
+/** O que surgiu para o clube desde que o mundo saiu pela última vez, ou desde que seguiu sem a pessoa (aí com os placares). Nulo: nada a contar. */
+async function arrived(tx: Tx, universeId: string, clubId: string, today: string, awayFrom: string | null) {
+  const w = await watchOf(tx, universeId), since = awayFrom ?? w?.wentFrom;
+  if (!since || since >= today) return null;
+  const seen = new Set(awayFrom ? [] : w!.seen), fresh = (await happenings(tx, universeId, [clubId], since)).filter((h) => !seen.has(h.key) && (!awayFrom || h.day >= since));
+  const games = awayFrom ? await resultsSince(tx, universeId, clubId, since) : [];
+  if (!fresh.length && !games.length) return null;
   const names = new Map((await playersOn(tx, fresh.flatMap((h) => (h.playerId ? [h.playerId] : [])), today)).map((p) => [p.id, p.name]));
-  return { since: w.wentFrom, items: fresh.slice(-30).map((h) => ({ kind: h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null })) };
+  return {
+    since, items: [
+      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match })),
+      ...fresh.slice(-30).map((h) => ({ kind: h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null })),
+    ],
+  };
 }
 type WorldView = Awaited<ReturnType<typeof view>>;
 
@@ -115,18 +122,26 @@ export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'm
   });
 }
 
-/**
- * Termina agora uma partida em andamento: o motor joga o resto com as ordens já dadas. Só no mundo solo à mão, em que ninguém mais
- * está assistindo, e só para o dono de um dos dois clubes.
- */
-export async function finishMatch(db: Db, userId: string, matchId: string): Promise<{ status: 'completed' }> {
-  await inTx(db, async (tx) => {
+/** Mexer no relógio de uma partida em andamento: só no mundo solo à mão, em que ninguém mais está assistindo, e só para o dono de um dos dois clubes. */
+function ownClock(db: Db, userId: string, matchId: string): Promise<void> {
+  return inTx(db, async (tx) => {
     const v = await viewer(tx, matchId, userId), universeId = (v.m as typeof v.m & { universe_id: string }).universe_id;
     const owns = (await rolesInUniverse(tx, userId, universeId)).some((r) => r.role === 'owner' && v.clubs.includes(r.clubId));
     if (!owns || (await privateWorld(tx, universeId))?.mode !== 'solo' || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
   });
+}
+
+/** Termina agora uma partida em andamento: o motor joga o resto com as ordens já dadas. */
+export async function finishMatch(db: Db, userId: string, matchId: string): Promise<{ status: 'completed' }> {
+  await ownClock(db, userId, matchId);
   await concludeNow(db, matchId);
   return { status: 'completed' };
+}
+
+/** Passa a partida em andamento mais depressa, ou de volta à velocidade marcada. O resultado não muda. */
+export async function matchSpeed(db: Db, userId: string, matchId: string, times: 1 | 2 | 4): Promise<{ speed: number }> {
+  await ownClock(db, userId, matchId);
+  return { speed: await setLiveSpeed(db, matchId, times) };
 }
 
 /** Quem tem o código vê o bastante para decidir se entra. */

@@ -16,9 +16,9 @@ export function advance(live: Live, m: LiveMessage): Live {
   const { control } = m.data, events = m.event === 'state' && m.data.reset ? m.data.events : m.data.events.length ? [...live.events, ...m.data.events] : live.events;
   const start = events.findLast((e) => OPENS.includes(e.type))?.tick ?? 0, tick = start + Math.ceil((m.data.tick - start) / BEAT) * BEAT;
   if (m.event === 'state') return { phase: 'live', tick, speed: m.data.speed, control, orders: m.data.orders, error: null, events };
-  const same = live.control?.home === control.home && live.control.away === control.away;
-  if (same && !m.data.orders && !m.data.events.length && live.tick === tick && live.phase === 'live') return live;
-  return { phase: 'live', tick, speed: live.speed, control: same ? live.control : control, orders: m.data.orders ?? live.orders, error: null, events };
+  const same = live.control?.home === control.home && live.control.away === control.away, speed = m.data.speed ?? live.speed;
+  if (same && !m.data.orders && !m.data.events.length && speed === live.speed && live.tick === tick && live.phase === 'live') return live;
+  return { phase: 'live', tick, speed, control: same ? live.control : control, orders: m.data.orders ?? live.orders, error: null, events };
 }
 /** Placar pelos gols transmitidos. O lado do gol é o de quem marcou ponto. */
 export const scoreOf = (events: State['events']): { home: number; away: number } => ({

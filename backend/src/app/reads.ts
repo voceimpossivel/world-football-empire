@@ -225,7 +225,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const ids = past ? await clubsNamed(tx, card.universeId, past.clubs.filter((x) => x.listed).map((x) => ({ name: x.name, country: x.country! }))) : new Map<string, string>();
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
   return {
-    ...open, career, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
+    ...open, realPlayer: real, career, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
     club: c && { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
     season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },

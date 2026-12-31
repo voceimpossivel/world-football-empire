@@ -8,7 +8,7 @@ import { freshDb, seed } from './support.ts';
 import { RULES } from './rules.ts';
 
 const BODIES: Record<string, unknown> = {
-  submitCommand: { clientKey: '7b0e2c1e-3f55-4a53-9d0e-0a4a5a0c9d11', side: 'home', type: 'set_line', value: 70 }, attendMatch: { side: 'home' },
+  submitCommand: { clientKey: '7b0e2c1e-3f55-4a53-9d0e-0a4a5a0c9d11', side: 'home', type: 'set_line', value: 70 }, setMatchSpeed: { times: 2 }, attendMatch: { side: 'home' },
   putLineup: { version: 0, starters: Array.from({ length: 11 }, (_, i) => String(i + 1)), bench: [] }, putTraining: { weekStart: '2027-01-11', focus: 'balanced', intensity: 50 },
   appointIdol: { post: 'ambassador', idolId: '1', wageCentsMonth: '100000' }, renewContract: { contractId: '1', seasons: 1, wageCentsMonth: '100000' }, releasePlayer: { contractId: '1', severanceCents: '1' }, movePlayer: { fromTeamId: '1', toTeamId: '2' },
   setSidelined: { sidelined: true }, answerQuarrel: { kind: 'mediate' }, answerRaise: { accept: true, wageCentsMonth: '100000' }, signFreeAgent: { playerId: '1', seasons: 1, wageCentsMonth: '100000' }, offerPreContract: { playerId: '1', seasons: 1, wageCentsMonth: '100000' }, inviteMember: { userId: '1', handle: 'coach0', role: 'coach' },
@@ -17,7 +17,7 @@ const BODIES: Record<string, unknown> = {
   putAcademyInvestment: { level: 3, costCentsMonth: '1' }, buildPitch: { pitches: 3, costCents: '1' }, holdTryout: { focus: 'any', costCents: '1' },
   updateWorld: { maxMembers: 3 }, putWorldReady: { to: 'day' },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' },
-  putAthleteTraining: { load: 'rest', focus: null }, putSquadRole: { role: 'key' }, talkToPlayer: { topic: 'praise' }, putMentor: { mentorId: '1' }, putCaptain: { playerId: '1' }, hireCrewMember: { job: 'physio', name: 'Ana Lima', wageCentsMonth: '100000' },
+  putAthleteTraining: { load: 'rest', focus: null }, putSquadRole: { role: 'key' }, talkToPlayer: { topic: 'praise' }, holdSquadMeeting: { tone: 'support' }, putMentor: { mentorId: '1' }, putCaptain: { playerId: '1' }, hireCrewMember: { job: 'physio', name: 'Ana Lima', wageCentsMonth: '100000' },
 };
 const QUERY: Record<string, string> = { searchPeople: '?handle=coach', getFreeAgents: '?position=ST', getTransferTargets: '?position=ST', getPreContractTargets: '?position=ST', quoteSectors: '?popular=20&premium=8&box=2' };
 

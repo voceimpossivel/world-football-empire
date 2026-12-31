@@ -76,6 +76,9 @@
           ]
         }
       },
+      "realPlayer": {
+        "type": "boolean"
+      },
       "preferredFoot": {
         "type": "string",
         "enum": [
@@ -772,6 +775,7 @@
       "birthDate",
       "age",
       "estimated",
+      "realPlayer",
       "preferredFoot",
       "heightCm",
       "country",
