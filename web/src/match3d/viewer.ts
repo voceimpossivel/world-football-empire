@@ -254,7 +254,8 @@ export class Viewer {
     let since = performance.now();
     for (const o of this.#late) { if (o !== this.#halo || this.#mood !== 'day') o.visible = true; await this.#settled(); await breath(); if (this.#gone) return; }
     await this.#sharpen(); if (this.#gone) return;
-    const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
+    // Antes do apito ninguém vê a bola rolar: cada quadro pode trabalhar bem mais, e o campo fica pronto antes.
+    const turn = async () => { if (performance.now() - since < (this.clock.tick < 2 * TICKS ? 32 : 6)) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
     for (const group of [this.#crowd, this.#bench]) {
       for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
       await this.#compile(group.mesh); if (this.#gone) return;
