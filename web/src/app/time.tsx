@@ -82,7 +82,7 @@ export function Who({ w }: { w: World }) {
           {/* Desconectado ao lado de "jogando agora" parecia contradição: quem está em campo é o time. */}
           <span className="hint">{m.match?.live && m.status === 'offline' ? t('time.teamPlaying') : [t(`presence.${m.status}`), state(m)].filter(Boolean).join(' · ')}</span>
           {m.match && (m.match.live
-            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}{w.dayMinutes === null && m.match.minutesLeft !== null && ` ${t('time.dayWaits', { n: m.match.minutesLeft })}`}</span><Link className="btn" to={href.match(m.match.id)}>{t('time.watchGo')}</Link></span>
+            ? <span className="game"><span>{t('time.watch', { home: m.match.home, away: m.match.away })}{w.dayMinutes === null && m.match.minutesLeft !== null && ` ${t('time.dayWaits', { n: m.match.minutesLeft })}`}</span><Link className="btn" to={href.match(m.match.id)}>{t(m.match.id === w.members.find((o) => o.you)?.match?.id ? 'worlds.myMatch' : 'time.watchGo')}</Link></span>
             : <Link className="game" to={href.match(m.match.id)}>{t('time.played', { score: `${m.match.home} ${m.match.homeScore} × ${m.match.awayScore} ${m.match.away}` })}</Link>)}
         </li>
       ))}</ul>
