@@ -85,7 +85,7 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
 
 /** A conta do mês, no alto: quanto entra, quanto sai, o que sobra e por quanto tempo o caixa aguenta nesse ritmo. */
 function Month({ cash, list, today, health: h }: { cash: string; list: Finance['transactions']; today: string; health: Finance['health'] }) {
-  const { i18n: { t, money } } = useUi();
+  const { i18n: { t, money, day } } = useUi();
   const m = monthlyCash(list, today);
   if (!m) return <Panel title={t('finance.month')}><p className="hint">{t('finance.monthShort')}</p></Panel>;
   const net = m.in - m.out, months = net < 0n ? BigInt(cash) / -net : null;
@@ -95,6 +95,9 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
     : months !== null ? `${t('finance.verdict.bad', { value: money(String(-net)) })} ${months < 1n ? t('finance.runwayNow') : t('finance.runway', { n: Number(months) })}`
       : over > 0n ? t(regular < 0n ? 'finance.verdict.wagesLucky' : 'finance.verdict.wages', { value: money(String(over)) })
         : regular < 0n ? t('finance.verdict.lucky', { value: money(String(-regular)) }) : t('finance.verdict.ok');
+  // O que já está contratado até o fim do ano: a folha de hoje pelos dias que faltam. Receita não entra, porque pode parar com o calendário.
+  const end = `${today.slice(0, 4)}-12-31`, left = BigInt(Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000));
+  const due = BigInt(h.wagesCentsMonth) * left * 12n / 365n, gap = due - BigInt(cash);
   return (
     <Panel title={t('finance.month')}>
       <dl className="month-sums">
@@ -103,6 +106,7 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
         <div data-over={net < 0n || undefined}><dt>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</dt><dd>{money(String(net < 0n ? -net : net))}</dd></div>
       </dl>
       <p className="strong">{verdict}</p>
+      {due > 0n && <p data-short={gap > 0n || undefined}>{t(gap > 0n ? 'finance.yearShort' : 'finance.yearCovered', { day: day(end), due: money(String(due)), gap: money(String(gap > 0n ? gap : -gap)) })}</p>}
       <p className="hint">{t('finance.monthHint', { n: m.days })}</p>
     </Panel>
   );

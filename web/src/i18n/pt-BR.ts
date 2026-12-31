@@ -3182,6 +3182,8 @@ export const ptBR = {
   'compare.outside': 'De fora do clube só se vê o que os observadores estimam: atributos, condição e contrato ficam sem dado, e salário e valor são referências.',
   'compare.positions': 'Posições diferentes: {a} contra {b}. O que pesa muda de uma para outra; a ordem abaixo é a de {name}.',
   'loan.opensOn': 'A janela abre em {day}. Volte nesse dia para emprestar.',
+  'finance.yearCovered': 'Só a folha até {day} soma {due}. O caixa de hoje cobre e sobram {gap}, sem contar o que ainda entrar ou outras despesas.',
+  'finance.yearShort': 'Só a folha até {day} soma {due}. Faltam {gap} no caixa de hoje: é o que precisa entrar, fora as outras despesas.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

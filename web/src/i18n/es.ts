@@ -3183,4 +3183,6 @@ export const es: Messages = {
   'compare.outside': 'Fuera del club solo se ve lo que estiman los ojeadores: atributos, condición y contrato quedan sin dato, y sueldo y valor son referencias.',
   'compare.positions': 'Posiciones distintas: {a} contra {b}. Lo que pesa cambia; el orden de abajo es el de {name}.',
   'loan.opensOn': 'La ventana abre el {day}. Vuelve ese día para ceder al jugador.',
+  'finance.yearCovered': 'Solo los sueldos hasta el {day} suman {due}. La caja de hoy los cubre y sobran {gap}, sin contar ingresos nuevos ni otros gastos.',
+  'finance.yearShort': 'Solo los sueldos hasta el {day} suman {due}. A la caja de hoy le faltan {gap}: eso tiene que entrar, sin contar otros gastos.',
 };

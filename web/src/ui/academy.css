@@ -213,3 +213,5 @@
   .stacked.deals.fold tr[data-open='false'] td.num:not(:has(> .more-row)) { grid-area: 2 / 1; }
   .stacked.deals.fold tr[data-open='false'] td.day { grid-area: 2 / 2 / 3 / 4; }
 }
+[data-short] { color: var(--danger); }
+.deals td[data-ending] { color: var(--busy); font-weight: 700; }

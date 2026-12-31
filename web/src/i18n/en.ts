@@ -3183,4 +3183,6 @@ export const en: Messages = {
   'compare.outside': 'Outside your club you only see what scouts estimate: attributes, condition and contract have no data, and wage and value are guides.',
   'compare.positions': 'Different positions: {a} against {b}. What matters changes; the order below is the one for {name}.',
   'loan.opensOn': 'The window opens on {day}. Come back then to arrange the loan.',
+  'finance.yearCovered': "Wages alone until {day} come to {due}. Today's cash covers it with {gap} to spare, not counting new income or other costs.",
+  'finance.yearShort': "Wages alone until {day} come to {due}. Today's cash is {gap} short: that much has to come in, before other costs.",
 };
