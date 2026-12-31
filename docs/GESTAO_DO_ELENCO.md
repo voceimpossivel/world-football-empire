@@ -98,3 +98,10 @@ Migrações 0090 a 0099 são desta frente.
 - Chance: 15% mais 60% vezes a liderança do capitão, menos 20 pontos por reunião nos últimos 90 dias; cobrança cai à metade com a fase em -0,55 ou pior.
 
 Os números são escolha nossa.
+## Lesões, condição e ânimo (31/12/2026)
+
+Pedido dos testes: cansaço demais por jogo, elenco quebrado por lesão e vestiário em baixa no meio da tabela. Os números abaixo são de medição nossa, e os alvos são suposições, não dados de um estudo.
+
+- Condição: um jogo inteiro tira 30 pontos (era 35) e uma noite recupera 42% do cansaço (era 26%). Três dias depois do jogo o atleta volta a 87% (era 77%); quatro, 91% (82%); sete, 95% (89%).
+- Lesões: ausências mais curtas e menos efeito acumulado de cansaço e histórico. Brasil real, 151 dias, um mundo (placar de teste fora do clube): de 2,08 para 1,86 por atleta/ano, de 16,4 para 10,5 dias fora, pico de 10 para 8 no mesmo clube, dias com mais de 5 fora de 2,6% para 0,1%. Quatro mundos pequenos com o motor real: de 1,89 para 1,67 por atleta/ano, de 15,8 para 10,6 dias, pico de 9 para 7.
+- Ânimo: o peso da fase do time caiu de 1,75 para 1,1.

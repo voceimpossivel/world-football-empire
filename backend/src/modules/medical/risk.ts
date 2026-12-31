@@ -16,24 +16,24 @@ export const SYNTHETIC = 1.1;
 /** Horas de campo em um dia de treino, na média da semana. A intensidade entra como risco, não como tempo. */
 export const TRAINING_HOURS = 1;
 /** Dias fora de cada gravidade, do menor ao maior. */
-export const DAYS: Record<Severity, readonly [number, number]> = { mild: [2, 7], moderate: [8, 28], severe: [29, 90], long_term: [91, 260] };
+export const DAYS: Record<Severity, readonly [number, number]> = { mild: [2, 7], moderate: [8, 21], severe: [22, 60], long_term: [90, 220] };
 const SEVERITIES = Object.keys(DAYS) as Severity[];
 /** Peso no jogo, peso no treino, e pesos de cada gravidade. returns: pode voltar no mesmo lugar logo depois da volta. */
 const CATALOG: Record<InjuryType, { match: number; training: number; severity: readonly [number, number, number, number]; returns: boolean }> = {
-  muscle_strain: { match: 32, training: 40, severity: [34, 52, 14, 0], returns: true },
-  bruise: { match: 24, training: 12, severity: [85, 15, 0, 0], returns: false },
-  ankle_sprain: { match: 17, training: 15, severity: [45, 42, 13, 0], returns: true },
-  tendon_overload: { match: 7, training: 16, severity: [40, 42, 18, 0], returns: true },
-  back_pain: { match: 4, training: 10, severity: [70, 28, 2, 0], returns: true },
-  knee_ligament: { match: 7, training: 4, severity: [10, 35, 33, 22], returns: true },
-  fracture: { match: 5, training: 2, severity: [0, 15, 65, 20], returns: false },
-  head_knock: { match: 4, training: 1, severity: [55, 45, 0, 0], returns: false },
+  muscle_strain: { match: 32, training: 40, severity: [50, 40, 10, 0], returns: true },
+  bruise: { match: 24, training: 12, severity: [90, 10, 0, 0], returns: false },
+  ankle_sprain: { match: 17, training: 15, severity: [60, 32, 8, 0], returns: true },
+  tendon_overload: { match: 7, training: 16, severity: [55, 35, 10, 0], returns: true },
+  back_pain: { match: 4, training: 10, severity: [80, 19, 1, 0], returns: true },
+  knee_ligament: { match: 7, training: 4, severity: [20, 40, 28, 12], returns: true },
+  fracture: { match: 5, training: 2, severity: [0, 30, 55, 15], returns: false },
+  head_knock: { match: 4, training: 1, severity: [65, 35, 0, 0], returns: false },
 };
 const TYPES = Object.keys(CATALOG) as InjuryType[];
 /** Dias depois da volta em que o risco ainda é maior, e quanto ele é maior no primeiro deles. */
-export const RELAPSE = { days: 56, extra: 1.2, sameType: .5 } as const;
+export const RELAPSE = { days: 56, extra: .8, sameType: .5 } as const;
 /** Cada lesão que terminou no último ano pesa um pouco, até o teto. */
-const HISTORY = { each: .08, max: .4 } as const;
+const HISTORY = { each: .06, max: .25 } as const;
 export const MAX_PAST_FACTOR = (1 + RELAPSE.extra) * (1 + HISTORY.max);
 
 /** O dia de um atleta. fatigue de 0 a 10000, como estava antes da carga de hoje. */
@@ -43,7 +43,7 @@ export interface Past { recent: number; lastReturn: { days: number; type: Injury
 
 /** Chance de se machucar hoje, sem contar o passado. Quem jogou não treinou. */
 export function baseRisk(e: Exposure): number {
-  const age = e.ageDays / 365.25, tired = .9 + 1.7 * (e.fatigue / 10_000);
+  const age = e.ageDays / 365.25, tired = .9 + 1.2 * (e.fatigue / 10_000);
   const old = age < 18 ? .8 : age < 21 ? .9 : 1 + Math.min(.5, Math.max(0, age - 29) * .05);
   const hours = e.minutes > 0 ? (RATE.match * e.minutes) / 60 : e.intensity > 0 ? RATE.training * TRAINING_HOURS * (.3 + (.7 * e.intensity) / 50) : 0;
   return (hours / 1000) * tired * old;

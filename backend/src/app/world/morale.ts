@@ -23,7 +23,7 @@ export const MORALE = {
   /** Quanto vale vencer por um gol, por dois e por três ou mais; a derrota é o espelho. Perder por pouco abate menos. */
   margin: [.5, .86, .95, 1],
   weight: { friendly: .25, league: 1, knockout: 1.5 },
-  team: 1.75,
+  team: 1.1,
   /** Parte de cada um: quem merece jogar e não joga se frustra, e quem joga mais do que o esperado se anima. O que cada um espera está em modules/squad. */
   own: { games: 5, down: .4, up: .25 },
 } as const;
