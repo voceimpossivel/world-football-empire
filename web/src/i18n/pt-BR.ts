@@ -2537,6 +2537,19 @@ export const ptBR = {
   'academy.decide': 'Para decidir na base',
   'transfers.pendingSell': 'O {club} oferece {value} por {player}. Vence em {day}.',
   'transfers.pendingBuy': '{club} respondeu sobre {player}: {value}. Vence em {day}.',
+  'training.preset.light': 'Leve ({n})',
+  'training.preset.normal': 'Normal ({n})',
+  'training.preset.hard': 'Forte ({n})',
+  'training.band.light': 'Semana leve: evolui menos, chega mais descansado ao jogo e se machuca menos no treino.',
+  'training.band.normal': 'Semana normal: evolução, descanso e risco de lesão em equilíbrio.',
+  'training.band.hard': 'Semana forte: evolui mais, mas cansa e aumenta o risco de lesão no treino.',
+  'training.currentHint': 'Esta semana já está definida.',
+  'training.toDaily': 'Para mudar o treino de amanhã, abra o Dia a dia.',
+  'training.rested': 'Os {n} atletas estão descansados (95% ou mais).',
+  'crew.range': 'a partir de {from} por mês · o melhor: {effect}',
+  'crew.best': 'Rende mais',
+  'crew.cheapest': 'Mais barato',
+  'crew.year': 'Em um ano, {value}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
