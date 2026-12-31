@@ -9,7 +9,7 @@ import { act, manages, type DealTerms, type FreeAgentFilter } from './contracts.
 import { mustSee, snapshot } from './reads.ts';
 import { PRE_CONTRACT } from './world/ambition.ts';
 import { contractEnd, marketClubs, marketPlayers, payrollCeiling, profilesOf, wageCeiling } from './world/market.ts';
-import { answerPlayer, DEALS, observe, sound, unfit, type MarketPlayer } from './world/market-rules.ts';
+import { answerPlayer, DEALS, sound, unfit, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { decisionDay, ending, nextTurn, noRoom, seekingOn } from './world/pre-contracts.ts';
 import { compareText, contractYears } from './world/season-plan.ts';
 
@@ -76,7 +76,7 @@ export const preContractTargets = (db: Db, userId: string, clubId: string, f: Om
   const room = Number(await payrollCeiling(tx, clubId)) - Number(kept) - mine.filter((a) => listening(a, day)).reduce((n, a) => n + Number(a.wageCentsMonth), 0), known = new Set(mine.map((a) => a.playerId));
   const found = !seekingOn(day) ? [] : all.flatMap((p) => {
     if (p.clubId === clubId || known.has(p.id) || !ending(p, day) || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit({ ...p, moved: false }, clubs.get(p.clubId)!.country, club.country)) return [];
-    const { low, high } = observe(seed, club, p, year), sum = low + high;
+    const { low, high } = sighted(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0)) return [];
     const { ask, interest, why } = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(p.clubId)!, club, most), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];

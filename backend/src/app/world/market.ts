@@ -3,7 +3,7 @@ import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
-import { movePlayer } from '../../modules/academy/contract.ts';
+import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
@@ -64,7 +64,7 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, pos
     if (known && CATEGORIES.indexOf(known.category) <= CATEGORIES.indexOf(r.category)) continue;
     out.set(r.id, {
       id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
-      level: levelOf(r, r.position), potential: null, clubId: r.clubId, category: r.category, wage: Number(r.wage), until: r.until, moved: moved.has(r.id),
+      level: levelOf(r, r.position), shown: rating(r, r.position === 'GK'), potential: null, clubId: r.clubId, category: r.category, wage: Number(r.wage), until: r.until, moved: moved.has(r.id),
     });
   }
   return [...out.values()].sort((a, b) => compareText(a.key, b.key));
@@ -84,7 +84,7 @@ export async function freePlayers(tx: Tx, universeId: string, day: string, only:
   const year = Number(day.slice(0, 4));
   return rows.map((r) => ({
     id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
-    level: levelOf(r, r.position), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released,
+    level: levelOf(r, r.position), shown: rating(r, r.position === 'GK'), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released,
   })).sort((a, b) => compareText(a.key, b.key));
 }
 

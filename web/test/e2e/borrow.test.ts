@@ -20,8 +20,8 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   const looks = await audit(page, 'pegar 390');
   if (process.env['WFE_SHOTS']) { await panel.scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await panel.screenshot({ path: `${process.env['WFE_SHOTS']}/pegar.png` }); }
   // Prefere quem vem com parte do salário paga pelo dono: é a conta que pode enganar.
-  const paid = panel.locator('.card', { hasText: 'O dono paga' }), card = await paid.count() ? paid.first() : panel.locator('.card').first();
-  const button = card.getByRole('button', { name: /^Pegar emprestado/ }), [, name, owner] = /^Pegar emprestado: (.*), (.*)$/.exec((await button.getAttribute('aria-label'))!)!, note = await card.locator('.card-note').count() ? await card.locator('.card-note').textContent() : null, before = await cash();
+  const paid = panel.locator('.card', { hasText: 'O dono ajuda' }), card = await paid.count() ? paid.first() : panel.locator('.card').first();
+  const button = card.getByRole('button', { name: /^Pegar emprestado/ }), [, name, owner] = /^Pegar emprestado: (.*), (.*)$/.exec((await button.getAttribute('aria-label'))!)!, help = await card.locator('.card-note', { hasText: 'O dono ajuda' }).count(), before = await cash();
   await button.click();
   await visible(page, `Pegar ${name} emprestado do ${owner}?`);
   looks.push(...await audit(page, 'confirmar 390'));
@@ -29,8 +29,8 @@ test('pegar emprestado: a lista do servidor, o salário e a parte do dono, e o a
   await dialog.getByRole('button', { name: 'Pegar emprestado' }).click();
   await toast(page).getByText(new RegExp(`^${name} chega do ${owner} em `)).waitFor();
   const got = await cash() - before;
-  if (note) assert.ok(note.replaceAll('\u00a0', ' ').includes(`O dono paga ${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' }).format(Number(got) / 100)} hoje`), `${note}: entrou ${got}`);
-  else assert.equal(got, 0n);
+  // Toda ficha diz o papel; a ajuda do dono, quando há, é o que se abre nela.
+  assert.equal(got > 0n, help > 0, `ajuda na ficha: ${help}, entrou ${got}`);
   assert.equal(await s.one('SELECT p.full_name v FROM transfers.loan l JOIN players.player p ON p.id = l.player_id WHERE l.host_club_id = $1', [club]), name);
   assert.equal(await panel.getByRole('button', { name: `Pegar emprestado: ${name}, ${owner}` }).count(), 0, 'saiu da lista');
 

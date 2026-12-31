@@ -1,6 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
-import { rolesOf, seesUniverse } from '../permissions/contract.ts';
+import { isWorldMember, rolesOf, seesUniverse } from '../permissions/contract.ts';
 
 export type Score = { home: number; away: number } | null;
 export interface MatchSummary { fixtureId: string; id: string; status: 'live' | 'completed' | 'void'; score: Score; /** Gols na disputa de pênaltis; nulo se não houve. */ penalties: Score; /** Só de partida com hora marcada para ser jogada ao vivo. */ kickoffAt: string | null }
@@ -21,7 +21,7 @@ export async function matchesOfFixtures(db: Db | Tx, fixtureIds: string[]): Prom
   return rows.map(({ kick, ...r }) => ({ ...r, kickoffAt: kick?.toISOString() ?? null }));
 }
 
-/** Só para quem administra um dos dois clubes. */
+/** Para quem administra um dos dois clubes, e para os amigos do mesmo mundo, que veem só o que o estádio vê. */
 export async function matchView(db: Db | Tx, matchId: string, viewerId: string): Promise<MatchView> {
   const side = (t: string, c: string) => `json_build_object('teamId', ${t}.id::text, 'clubId', ${c}.id::text, 'name', ${c}.name, 'shortName', ${c}.short_name, 'colours', json_build_object('main', ${c}.primary_color, 'second', ${c}.secondary_color), 'category', ${t}.category)`;
   const m = (await db.query<Omit<MatchView, 'events' | 'completedAt' | 'kickoffAt'> & { at: Date | null; kick: Date | null; universe: string }>(
@@ -33,7 +33,7 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
   if (!m || !(await seesUniverse(db, viewerId, m.universe))) throw new AppError('match_not_found');
   const mine = new Set((await rolesOf(db, viewerId)).map((r) => r.clubId));
   const own = [m.home, m.away].flatMap((s, i) => (mine.has(s.clubId) ? [i] : []));
-  if (!own.length) throw new AppError('forbidden');
+  if (!own.length && !(await isWorldMember(db, viewerId, m.universe))) throw new AppError('forbidden');
   const line = await db.query<{ side: 0 | 1; rosterIndex: number; playerId: string; name: string; heightCm: number }>(
     `SELECT l.side, l.roster_index "rosterIndex", l.player_id "playerId", p.full_name name, p.height_cm "heightCm"
      FROM matches.lineup l JOIN players.player p ON p.id = l.player_id WHERE l.match_id = $1 ORDER BY l.side, l.roster_index`, [matchId]);
