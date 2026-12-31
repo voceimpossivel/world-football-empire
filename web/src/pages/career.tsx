@@ -10,7 +10,23 @@ type Career = NonNullable<Routes['getPlayer']['response']['career']>;
 interface Spell { from: number | null; to: number | null; matches: number | null; goals: number | null }
 const SHORT = 6;
 
-/** O que ele fez de verdade antes do jogo. Os números são de liga, vêm com atraso e nulo é falta de dado, dita uma vez no rodapé: por isso nada aqui é somado. */
+/**
+ * A linha que resume os números reais: os do clube em que ele entrou no último ano antes do jogo e, na falta deles,
+ * a soma do que a fonte informa na carreira, dita como mínimo quando falta algum clube.
+ */
+export function Numbers({ career: c, clubId, keeper }: { career: Career | null; clubId: string | undefined; keeper: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const year = c ? Number(c.readOn.slice(0, 4)) : 0, known = (c?.clubs ?? []).filter((x) => x.matches !== null);
+  if (!c || !known.length) return <p className="hint">{t('career.noNumbers')}</p>;
+  const last = known.filter((x) => x.from === year), one = last.find((x) => x.clubId !== null && x.clubId === clubId) ?? last.at(-1);
+  const said = (matches: number, goals: number | null) => [t('career.matches', { n: matches }), ...(goals === null || (keeper && goals === 0) ? [] : [t('career.goals', { n: goals })])].join(', ');
+  if (one) return <p><strong>{t(one.clubId !== null && one.clubId === clubId ? 'career.here' : 'career.there', { club: one.name, year })}:</strong> {said(one.matches!, one.goals)} <span className="hint">({t('career.readOn', { day: i18n.day(c.readOn) })})</span></p>;
+  const sum = (list: (number | null)[]) => (list.every((x) => x === null) ? null : list.reduce<number>((a, x) => a + (x ?? 0), 0));
+  return <p><strong>{t(known.length < c.clubs.length ? 'career.totalAtLeast' : 'career.total')}:</strong> {said(sum(known.map((x) => x.matches))!, sum(known.map((x) => x.goals)))} <span className="hint">({t('career.readOn', { day: i18n.day(c.readOn) })})</span></p>;
+}
+
+/** O que ele fez de verdade antes do jogo. Os números são de liga, vêm com atraso e nulo é falta de dado, dita uma vez no rodapé. */
 export function RealCareer({ career: c, clubId, keeper }: { career: Career; clubId: string | undefined; keeper: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -22,6 +38,7 @@ export function RealCareer({ career: c, clubId, keeper }: { career: Career; club
   const last = c.lastSeason, level = (x: string) => (x === 'A' ? t('career.senior') : x === 'B' ? t('career.teamB') : x === 'olympic' ? t('career.olympic') : t('career.under', { n: x.slice(1) }));
   return (
     <Panel title={t('career.title')}>
+      <Numbers career={c} clubId={clubId} keeper={keeper} />
       {last && (last.leagues.length > 0 || last.assists !== null || last.cleanSheets !== null) && (
         <dl className="tiles career-last">
           {last.leagues.map((x) => <div key={x.league}><dt>{x.league} {x.season}</dt><dd>{i18n.number(x.goals)}</dd><dd className="hint">{t('career.leagueGoals')}{x.penalties > 0 && `, ${t('career.penalties', { n: x.penalties })}`}</dd></div>)}

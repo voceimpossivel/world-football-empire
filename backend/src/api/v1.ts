@@ -449,6 +449,7 @@ export const TeamStats = z.strictObject({ teamId: id, currentDay: day, year: z.i
 export const Player = z.strictObject({
   id, universeId: id, currentDay: day, name: z.string(), position: z.string(), secondaryPositions: z.array(z.string()), birthDate: day, age: z.int(),
   /** Do atleta real, o que nenhuma fonte dá e o jogo sorteou. Vazio no inventado, que é todo do jogo. */ estimated: z.array(z.enum(['position', 'foot', 'height', 'birth', 'secondary'])),
+  /** Pessoa real (o mundo pode misturar com inventados). */ realPlayer: z.boolean(),
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
   club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }).nullable(), team: z.strictObject({ id, category: z.string() }).nullable(),
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
