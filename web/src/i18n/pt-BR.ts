@@ -2602,6 +2602,8 @@ export const ptBR = {
   'stadium.tickets.versus': 'Contra o preço de costume: {net} por jogo, {crowd} pagantes.',
   'crew.nights': 'Depois de um jogo, um titular comum volta a 90% em {with} noites (sem preparador, {without}).',
   'crew.ofCash': 'É {share} do caixa de hoje.',
+  'news.new': 'Nova',
+  'news.since': 'Novidades desde a sua última visita: {n}.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -2603,4 +2603,6 @@ export const en: Messages = {
   'stadium.tickets.versus': 'Against the usual price: {net} a match, {crowd} spectators.',
   'crew.nights': 'After a match, a typical starter is back to 90% in {with} nights (without a coach, {without}).',
   'crew.ofCash': 'That is {share} of today’s cash.',
+  'news.new': 'New',
+  'news.since': 'New since your last visit: {n}.',
 };
