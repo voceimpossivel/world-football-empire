@@ -2373,7 +2373,7 @@ export const ptBR = {
   'borrow.hint': 'Titulares para o seu time que outros clubes emprestariam até {to}. Depois disso, voltam.',
   'borrow.none': 'Ninguém para emprestar hoje',
   'borrow.noneHint': 'Só clubes de reputação igual ou maior que a do seu emprestam a ele.',
-  'borrow.theyPay': 'O dono paga {value} hoje, de uma vez. No fim, custa {net} por mês.',
+  'borrow.theyPay': 'O dono ajuda com {value}, pagos de uma vez hoje. Com a ajuda, sai por {net} por mês.',
   'borrow.position': 'Posição',
   'borrow.price': 'Salário por mês',
   'borrow.wage': 'Seu clube paga o salário de {value} por mês.',
@@ -2385,6 +2385,19 @@ export const ptBR = {
   'borrow.more': 'Mostrar mais ({n})',
   'error.why.guests_limit': 'O clube já recebeu dois emprestados, o máximo.',
   'error.why.not_offered': 'O dono já não oferece esse atleta nessas condições.',
+  'ask.people': 'De outros treinadores',
+  'ask.peopleHint': 'O dono é outra pessoa: você pede, e ela decide se empresta.',
+  'ask.action': 'Pedir',
+  'ask.title': 'Pedir {player} ao {club}?',
+  'ask.explain': 'O {club} decide. Se aceitar, {player} passa a jogar pelo seu clube até o fim do ano.',
+  'ask.sent': 'Pedido de {player} enviado ao {club}. A resposta vem até {day}.',
+  'ask.sentTitle': 'Pedidos que você fez',
+  'ask.waiting': 'Aguardando resposta até {day}.',
+  'ask.declined': 'Recusado.',
+  'error.why.declined': 'O dono já recusou esse pedido.',
+  'error.why.already_asked': 'Outro clube já pediu esse atleta.',
+  'error.why.asking_limit': 'Você já tem pedidos demais esperando resposta.',
+  'error.why.host_payroll': 'A folha do clube que pede não comporta o salário.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
