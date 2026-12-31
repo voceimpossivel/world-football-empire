@@ -32,4 +32,4 @@ Acréscimos de 31/12/2026: Luizão (Uberlândia, [Regionalzão](https://regional
 
 Treinador acrescentado em 31/12/2026, pelo site oficial do clube: Adriano Balbino (Horizonte, [fonte](https://horizontefc.com.br/categoria-jogadores/equipe-tecnica/)).
 
-Depois, de fontes da regra: Paulo Sales (Gazin Porto Velho, [fonte](https://ecportovelho.com/gazin-porto-velho-anuncia-paulo-sales-como-tecnico-para-a-temporada-2027/)), Flávio Araújo (Iguatu, [fonte](https://pt.wikipedia.org/wiki/Associa%C3%A7%C3%A3o_Desportiva_Iguatu)), Luiz Carlos Prima (União-TO, [fonte](https://pt.wikipedia.org/wiki/Uni%C3%A3o_Atl%C3%A9tico_Clube)).
+Depois, de fontes da regra: Paulo Sales (Gazin Porto Velho, [fonte](https://ecportovelho.com/gazin-porto-velho-anuncia-paulo-sales-como-tecnico-para-a-temporada-2027/)), Flávio Araújo (Iguatu, [fonte](https://pt.wikipedia.org/wiki/Associa%C3%A7%C3%A3o_Desportiva_Iguatu)).
