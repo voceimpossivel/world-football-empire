@@ -2989,6 +2989,7 @@ export const ptBR = {
   'training.measured': 'Números de testes do jogo com um time; no seu, variam.',
   'academy.renewalAsk': 'Renovar: {value} por mês, {n} temporadas',
   'academy.renewTop': 'Renovar os {n} melhores custa {value} por mês.',
+  'academy.renewMore': 'São {value} por mês a mais do que ganham hoje.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

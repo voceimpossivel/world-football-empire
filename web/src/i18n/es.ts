@@ -2990,4 +2990,5 @@ export const es: Messages = {
   'training.measured': 'Cifras de pruebas del juego con un equipo; en el tuyo varían.',
   'academy.renewalAsk': 'Renovar: {value} al mes, {n} temporadas',
   'academy.renewTop': 'Renovar a los {n} mejores cuesta {value} al mes.',
+  'academy.renewMore': 'Son {value} al mes más de lo que ganan hoy.',
 };

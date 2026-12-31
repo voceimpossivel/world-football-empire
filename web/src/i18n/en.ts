@@ -2990,4 +2990,5 @@ export const en: Messages = {
   'training.measured': 'Figures from game tests with one team; yours will differ.',
   'academy.renewalAsk': 'Renewal: {value} a month, {n} seasons',
   'academy.renewTop': 'Renewing the best {n} costs {value} a month.',
+  'academy.renewMore': 'That is {value} a month more than they earn today.',
 };

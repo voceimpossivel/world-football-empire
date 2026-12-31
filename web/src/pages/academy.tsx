@@ -159,10 +159,11 @@ function YearEnd({ clubId, deals, known }: { clubId: string; deals?: Deals | und
         // Quanto a folha passa a pagar para segurar os melhores de quem sairia, pelo pedido de hoje.
         const top = base.filter((p) => p.outcome === 'not_renewed' && contract(p.player.id)?.renewal).sort((a, b) => worth(b.player.id) - worth(a.player.id)).slice(0, TOP);
         const total = top.reduce((sum, p) => sum + BigInt(contract(p.player.id)!.renewal!.wageCentsMonth), 0n);
+        const more = total - top.reduce((sum, p) => sum + BigInt(contract(p.player.id)!.wageCentsMonth), 0n);
         return (
           <>
             <p className="hint">{t('academy.yearEndHint', { day: i18n.day(d.turnsOn) })}</p>
-            {top.length > 1 && <p><strong>{t('academy.renewTop', { n: top.length, value: i18n.money(String(total)) })}</strong></p>}
+            {top.length > 1 && <p><strong>{t('academy.renewTop', { n: top.length, value: i18n.money(String(total)) })}</strong>{more > 0n && ` ${t('academy.renewMore', { value: i18n.money(String(more)) })}`}</p>}
             {!base.length ? <p role="status">{t('academy.yearEndNone')}</p> : <div className="fates">{OUTCOMES.map((o) => {
               const who = base.filter((p) => p.outcome === o).sort((a, b) => worth(b.player.id) - worth(a.player.id));
               return who.length > 0 && (
