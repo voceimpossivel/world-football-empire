@@ -17,7 +17,7 @@ export const es: Messages = {
   'app.requestId': 'Código para soporte: {id}',
 
   'login.title': 'Entrar',
-  'login.intro': 'Dirige tu club y mira sus partidos en 3D.',
+  'login.intro': 'Dirige tu club, solo o en línea con amigos, y mira sus partidos en 3D.',
   'login.email': 'Correo electrónico',
   'login.password': 'Contraseña',
   'login.newPassword': 'Nueva contraseña',
@@ -2644,6 +2644,7 @@ export const es: Messages = {
   'ground.next': 'Un campo más cuesta {price} y queda listo en {days} días. El ritmo de evolución pasa a ser {to}.',
   'ground.cash': 'El club tiene {cash} en caja.',
   'ground.short': 'El club tiene {cash} en caja: no puede pagar ahora.',
+  'login.invitedBy': '{host} te invitó al mundo {name}. Entra, o crea tu cuenta, para aceptar.',
   'login.invited': "Recibiste una invitación a un mundo del juego. Entra, o crea tu cuenta, para verla.",
   'pace.byHand': "Este mundo no tiene horario: avanza cuando los dueños de los clubes lo deciden.",
   'worlds.title': "Tus mundos",

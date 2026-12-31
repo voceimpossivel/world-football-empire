@@ -31,7 +31,7 @@ async function setup(t: TestContext, mode: WorldMode, maxMembers = 3, dayMinutes
 const failure = (r: { status: number; body: Record<string, any> }) => [r.status, r.body['code'], ...(r.body['fields'] ? [r.body['fields']] : [])];
 
 test('mundo com amigos: convite por código, vagas, clube, saída e troca de anfitrião', async (t) => {
-  const { db, as, u, world, clubs, s } = await setup(t, 'shared', 2);
+  const { db, as, call, u, world, clubs, s } = await setup(t, 'shared', 2);
   // Quem está de fora não sabe que o mundo existe, em nenhuma rota dele.
   for (const [m, p, b] of [['PATCH', world, { maxMembers: 5 }], ['DELETE', world], ['POST', `${world}/invite`], ['DELETE', `${world}/invite`], ['PUT', `${world}/ready`, { to: 'day' }], ['DELETE', `${world}/members/${s.users[0]}`]] as const) assert.deepEqual(failure(await as('ana', m, p, b)), [404, 'universe_not_found'], p);
   assert.equal((await as('ana', 'GET', '/v1/universes')).body['universes'].some((x: any) => x.id === u), false);
@@ -42,6 +42,8 @@ test('mundo com amigos: convite por código, vagas, clube, saída e troca de anf
   const seen = (await as('ana', 'GET', `/v1/world-invites/${code.slice(0, 4).toLowerCase()}-${code.slice(4)}`)).body;
   assert.deepEqual([seen['name'], seen['host'], seen['members'], seen['maxMembers'], seen['joined']], ['Mundo da turma', 'coach0', 1, 2, false]);
   assert.deepEqual(failure(await as('ana', 'GET', '/v1/world-invites/AAAAAAAA')), [404, 'world_invite_not_found']);
+  // Sem conta: o nome do mundo e de quem chamou, e nada mais.
+  assert.deepEqual((await call('GET', `/v1/world-invite-cards/${code}`, { token: null })).body, { name: 'Mundo da turma', host: 'coach0' });
 
   // Uma vaga e três pessoas ao mesmo tempo: uma entra.
   await Promise.all(['ana', 'bia', 'caio'].map((w) => as(w, 'GET', '/v1/me')));

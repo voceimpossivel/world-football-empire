@@ -179,6 +179,13 @@ export const seeInvite = (db: Db, userId: string, code: string) => snapshot(db, 
   return { universeId: v.universeId, name: v.name, host: v.members.find((m) => m.host)!.handle, members: v.members.length, maxMembers: v.maxMembers, currentDay: v.currentDay, dayMinutes: v.dayMinutes, joined: v.members.some((m) => m.you) };
 });
 
+/** Sem conta: só o bastante para a pessoa saber de quem é o convite. */
+export const inviteCard = (db: Db, code: string) => snapshot(db, async (tx) => {
+  const w = await worldByCode(tx, code);
+  if (!w) throw new AppError('world_invite_not_found');
+  return { name: (await universesNamed(tx, [w.universeId]))[0]!.name, host: (await handlesOf(tx, [w.hostUserId!])).get(w.hostUserId!)! };
+});
+
 export function joinWorld(db: Db, userId: string, code: string): Promise<WorldView> {
   return inTx(db, async (tx) => {
     await lockUser(tx, userId);

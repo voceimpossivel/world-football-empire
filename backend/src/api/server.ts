@@ -132,6 +132,7 @@ export function createApi(deps: Deps): Server {
   const userLimit = deps.userLimit ?? new RateLimiter(120, 10);
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
+  const cardLimit = new RateLimiter(30, 30 / 60);
   const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
 
   const heavy = deps.heavy ?? new Gate();
@@ -288,6 +289,7 @@ export function createApi(deps: Deps): Server {
     removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
     // Sem o limite, daria para procurar códigos por tentativa.
     getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },
+    getWorldInviteCard: async ({ params }) => worlds.inviteCard(db, params.code),
     joinWorld: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.joinWorld(db, auth.userId, params.code)) as World; },
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
@@ -375,7 +377,7 @@ export function createApi(deps: Deps): Server {
           if (known.size > 20_000) known.delete(known.keys().next().value!);
           limit(userLimit, s.userId);
         }
-      } else limit(loginLimit, clientIp(req));
+      } else limit(name === 'getWorldInviteCard' ? cardLimit : loginLimit, clientIp(req));
       const params = parse(r.params, { ...m.groups });
       const query = parse(r.query, readQuery(req.url ?? ''));
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;

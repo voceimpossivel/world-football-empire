@@ -17,7 +17,7 @@ export const en: Messages = {
   'app.requestId': 'Support code: {id}',
 
   'login.title': 'Sign in',
-  'login.intro': 'Run your club and watch its matches in 3D.',
+  'login.intro': 'Run your club, solo or online with friends, and watch its matches in 3D.',
   'login.email': 'Email',
   'login.password': 'Password',
   'login.newPassword': 'New password',
@@ -2644,6 +2644,7 @@ export const en: Messages = {
   'ground.next': 'One more pitch costs {price} and takes {days} days. The development pace becomes {to}.',
   'ground.cash': 'The club has {cash} in cash.',
   'ground.short': 'The club has {cash} in cash: it cannot pay now.',
+  'login.invitedBy': '{host} invited you to the world {name}. Sign in, or create your account, to accept.',
   'login.invited': "You have been invited to a game world. Sign in, or create your account, to see it.",
   'pace.byHand': "This world has no set times: it moves when the club owners tell it to.",
   'worlds.title': "Your worlds",
