@@ -153,9 +153,10 @@ test('estaduais: quem enfrenta quem, mandos, quedas e fases paralelas seguem o r
     const rivals = new Map(e.map((x) => [x.teamId, games.filter((g) => g.homeTeamId === x.teamId || g.awayTeamId === x.teamId).map((g) => (g.homeTeamId === x.teamId ? g.awayTeamId : g.homeTeamId))]));
     for (const [t, l] of rivals) {
       // Em turno e returno, cada rival aparece duas vezes, uma em cada mando.
-      assert.equal(new Set(l).size, rounds / first.legs, `${r.name}: ${t} repete rival ou folga`);
+      // Grupo de número ímpar folga uma vez por turno.
+      assert.equal(new Set(l).size, l.length / first.legs, `${r.name}: ${t} repete rival ou folga`);
       const home = games.filter((g) => g.homeTeamId === t).length;
-      assert.ok(Math.abs(2 * home - rounds) <= 1, `${r.name}: ${t} tem ${home} mandos em ${rounds}`);
+      assert.ok(Math.abs(2 * home - l.length) <= (l.length < rounds ? 2 : 1), `${r.name}: ${t} tem ${home} mandos em ${l.length}`);
     }
     if (first.meet === 'outside' && !first.overall) for (const g of p.stages[0]!.groups) for (const x of g) assert.ok(g.every((y) => !rivals.get(x.teamId)!.includes(y.teamId)));
     if (typeof first.meet === 'object') { const pot = (t: string): number => Math.floor((e.find((x) => x.teamId === t)!.seed - 1) / 4); for (const [t, l] of rivals) assert.equal(l.filter((x) => pot(x) === pot(t)).length, 3); }

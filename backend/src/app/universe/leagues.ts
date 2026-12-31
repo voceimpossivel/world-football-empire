@@ -16,7 +16,7 @@ export const CAF = 'CAF';
 export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND, ...THIRD, ...CUPS, CONCACAF, AFC, CAF])].sort();
 
 /** Clubes do mundo padrão e quantos cada escolha soma sozinha, conferidos em test/leagues.test.ts. Escolhas juntas podem repetir clube: a soma é um teto. */
-export const DEFAULT_CLUBS = 1367;
+export const DEFAULT_CLUBS = 1395;
 const CLUBS = 'AFC:35 ALG:48 AUT:16 BEL:16 BLR:16 BUL:30 CAF:17 CAN:8 CHN:16 CONCACAF:12 CRO:3 CYP:12 CZE:0 DEN:0 EGY:0 ENG:29 ESP:37 EST:20 FIN:21 FRA:16 FRO:20 GEO:19 GER:20 GRE:0 HUN:7 IDN:18 IND:23 IRL:20 IRN:18 ISL:24 ISR:19 ITA:60 JPN:20 KAZ:15 KSA:5 LVA:9 MEX:16 POL:21 POR:19 ROU:22 RUS:35 SCO:20 SRB:16 SUI:11 SVK:13 SVN:13 THA:34 TUN:28 TUR:20 UKR:16';
 /** Países que só entram inteiros e trazem também a copa. */
 const WHOLE_WITH_CUP = 'RUS BUL SVK SVN ISR CYP'.split(' ');

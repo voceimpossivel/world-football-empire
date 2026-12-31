@@ -122,6 +122,33 @@ export const SERGIPANO = state('Campeonato Sergipano', 10, [
 ], [{ stage: 'grupos', from: 1, to: 5, worst: 2 }], ['https://fsf-se.com.br/fsf-divulga-regulamento-e-tabela-do-sergipao-2027/'],
 [GROUPS, TIE, 'começa no dia 10, um dia depois do real', GUESS]);
 
+export const PIAUIENSE = state('Campeonato Piauiense', 8, [league(), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 2)],
+  [at('liga', 8)], ['https://conectapiaui.com.br/blog/conecta-esporte/confira-todos-os-detalhes-do-campeonato-piauiense-serie-a-2027-33790.html'],
+  [TIE, 'a fonte não fala em rebaixamento: aqui cai o último', GUESS]);
+
+export const TOCANTINENSE = state('Campeonato Tocantinense', 8, [league(PAIR), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 2)],
+  [at('liga', 7, 8)], ['https://folhadobico.com.br/tocantinense-2027-comeca-em-16-de-janeiro-veja-os-oito-clubes-e-o-formato-da-disputa/'], [GUESS]);
+
+export const BRASILIENSE = state('Campeonato Brasiliense', 10, [league(), ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 1)],
+  [at('liga', 9, 10)], ['https://www.correiobraziliense.com.br/esportes/2026/11/7535989-candangao-2027-mantem-regulamento-e-tera-bola-rolando-a-partir-de-janeiro.html'],
+  [TIE, 'a final tem mandante, e não o Mané Garrincha como campo neutro', 'começa no dia 10, um dia depois do real', GUESS]);
+
+export const MATO_GROSSENSE = state('Campeonato Mato-Grossense', 10, [
+  league(), ko('quartas', [at('liga', 3, 6)], 1), ko('semifinal', [at('liga', 1, 2), winners('quartas')], 2), ko('final', [winners('semifinal')], 2),
+], [at('liga', 9, 10)], ['https://www.sonoticias.com.br/esportes/fmf-define-formato-e-datas-do-campeonato-mato-grossense-de-2027/'],
+[TIE, 'a fonte não diz quantos jogos têm a semifinal e a final: aqui são dois', 'começa no dia 10, um dia depois do real', GUESS]);
+
+export const RORAIMENSE = state('Campeonato Roraimense', 7, [league(), ko('semifinal', [at('liga', 1, 4)], 1), ko('final', [winners('semifinal')], 1)],
+  [at('liga', 7)], ['https://www.futebolroraimense.com.br/post/roraimense-giroagro-2027-re%C3%BAne-sete-clubes-na-disputa-pelo-t%C3%ADtulo-a-partir-de-janeiro'],
+  [TIE, 'a fonte não fala em rebaixamento: aqui cai o último', GUESS]);
+
+export const RONDONIENSE = state('Campeonato Rondoniense', 8, [
+  { key: 'grupos', kind: 'groups', from: [{ pool: 'clubes' }], groups: 2, legs: 2, table: TABLE },
+  ko('quartas', [at('grupos', 2, 3)], 1, 'crossed'), ko('semifinal', [at('grupos', 1), winners('quartas')], 2), ko('final', [winners('semifinal')], 2),
+], [{ stage: 'grupos', from: 1, to: 4, worst: 1 }], ['https://extraderondonia.com.br/2026/10/30/ffer-e-clubes-definem-novo-formato-de-disputa-para-o-rondoniense-sicredi-2027/'],
+['os grupos são sorteados, e não os de capital e interior', TIE, 'a fonte não fala em rebaixamento: aqui cai o pior da primeira fase', 'o jogo do terceiro lugar não é disputado', GUESS]);
+
 export const STATES: readonly Published[] = [PAULISTA, CARIOCA, MINEIRO, GAUCHO, PARANAENSE, CATARINENSE, BAIANO, CEARENSE, GOIANO, PERNAMBUCANO,
   PARAENSE, MARANHENSE, SUL_MATO_GROSSENSE, POTIGUAR, PARAIBANO, CAPIXABA, ALAGOANO,
-  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO];
+  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO,
+  PIAUIENSE, TOCANTINENSE, BRASILIENSE, MATO_GROSSENSE, RORAIMENSE, RONDONIENSE];

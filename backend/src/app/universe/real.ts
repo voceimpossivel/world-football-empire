@@ -90,6 +90,7 @@ const STATES: readonly { region: string; regulation: regulations.Published; list
   'Campeonato Paraense': { region: 'PA' }, 'Campeonato Maranhense': { region: 'MA' }, 'Campeonato Sul-Mato-Grossense': { region: 'MS' }, 'Campeonato Potiguar': { region: 'RN' }, 'Campeonato Paraibano': { region: 'PB' },
   'Campeonato Capixaba': { region: 'ES' }, 'Campeonato Alagoano': { region: 'AL' },
   'Campeonato Amapaense': { region: 'AP' }, 'Campeonato Amazonense': { region: 'AM' }, 'Campeonato Acreano': { region: 'AC' }, 'Campeonato Sergipano': { region: 'SE' },
+  'Campeonato Piauiense': { region: 'PI' }, 'Campeonato Tocantinense': { region: 'TO' }, 'Campeonato Brasiliense': { region: 'DF' }, 'Campeonato Mato-Grossense': { region: 'MT' }, 'Campeonato Roraimense': { region: 'RR' }, 'Campeonato Rondoniense': { region: 'RO' },
   'Campeonato Pernambucano': { region: 'PE', list: 'Campeonato Pernambucano, fase principal' },
 } as Record<string, { region: string; list?: string }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => entrants(HOME, s.list ?? s.regulation.name, SEASON);
