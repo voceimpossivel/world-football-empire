@@ -205,8 +205,8 @@ test('solo é de uma pessoa só; conta apagada fecha o mundo dela', async (t) =>
 test('qualquer pessoa cria o próprio mundo, dentro dos limites, sem virar mundo de todos', async (t) => {
   const { db, call, login } = await start(t), token = await login('coach0'), stranger = await login('coach1');
   const ask = (body: object = {}) => call('POST', '/v1/worlds', { token, body: { name: 'Só meu', mode: 'solo', maxMembers: 1, leagues: [], dayMinutes: null, ...body } });
-  for (const bad of [{ maxMembers: 4 }, { mode: 'shared' }, { mode: 'shared', maxMembers: 21 }, { leagues: ['XXX'] }, { dayMinutes: 5 }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad));
-  assert.equal((await ask()).status, 202);
+  for (const bad of [{ maxMembers: 4 }, { mode: 'shared' }, { mode: 'shared', maxMembers: 21 }, { leagues: ['XXX'] }, { dayMinutes: 5 }, { mode: 'shared', maxMembers: 3, summaryMatches: true }]) assert.equal((await ask(bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await ask({ summaryMatches: true })).status, 202);
   assert.deepEqual(failure(await ask()), [409, 'world_being_created']);
   const mine = async () => (await call('GET', '/v1/worlds', { token })).body;
   let m = await mine();
@@ -215,6 +215,7 @@ test('qualquer pessoa cria o próprio mundo, dentro dos limites, sem virar mundo
   const w = m['worlds'][0];
   assert.deepEqual([w.name, w.mode, w.host, w.dayMinutes, w.goingTo, w.members.length], ['Só meu', 'solo', true, null, null, 1]);
   assert.equal(await one(db, 'SELECT kind FROM world.universe WHERE id = $1', [w.universeId]), 'custom');
+  assert.equal(await one(db, 'SELECT summary_matches FROM world.universe WHERE id = $1', [w.universeId]), true);
   const theirs = (await call('GET', '/v1/worlds', { token: stranger })).body;
   assert.deepEqual([theirs['worlds'], theirs['latest']], [[], null], 'o pedido de um não aparece para o outro');
   assert.equal((await call('GET', `/v1/universes/${w.universeId}/clubs`, { token: stranger })).status, 404);

@@ -2592,6 +2592,8 @@ export const ptBR = {
   'worlds.play': "Jogar a partida de hoje",
   'worlds.toMatch': "Ir até o próximo jogo",
   'worlds.arrivedRead': 'Já li',
+  'worlds.summary': 'Resumir os jogos sem pessoas',
+  'worlds.summaryHint': 'Jogos sem pessoas são resumidos: o tempo anda bem mais rápido; os seus jogos continuam jogados por inteiro. Vale só para este mundo e não muda depois.',
   'worlds.ahead': "Avançar duas semanas",
   'worlds.arrived': 'Desde {day}, o que pede sua atenção: {n}',
   'worlds.arrived.offer': 'Proposta por {player}',

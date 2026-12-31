@@ -2593,6 +2593,8 @@ export const en: Messages = {
   'worlds.play': "Play today's match",
   'worlds.toMatch': "Go to the next match",
   'worlds.arrivedRead': 'Got it',
+  'worlds.summary': 'Summarise matches without people',
+  'worlds.summaryHint': 'Matches without people are summarised: time moves much faster; your own matches are still played in full. This applies to this world only and cannot be changed later.',
   'worlds.ahead': "Advance two weeks",
   'worlds.arrived': 'Since {day}, needs your attention: {n}',
   'worlds.arrived.offer': 'Offer for {player}',
