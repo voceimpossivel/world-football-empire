@@ -6,7 +6,7 @@ import { goUntil, stopPace } from '../world/contract.ts';
 /** Mundos de pessoas. solo: só quem criou. shared: quem criou e quem entrou com o código. */
 export type WorldMode = 'solo' | 'shared';
 export interface PrivateWorld { universeId: string; mode: WorldMode; hostUserId: string; maxMembers: number; inviteCode: string | null; inviteExpiresAt: Date | null; /** O código ainda vale. */ inviteOpen: boolean; /** Horas que se espera por quem não responde; nulo, sempre. */ waitHours: number | null; /** Quando o mundo segue sem quem falta. */ movesAt: Date | null }
-export interface WorldMember { userId: string; joinedAt: Date; readyUntil: string | null; /** Deixou o prazo vencer: não é esperado até responder. */ absent: boolean; /** O dia do mundo em que ele seguiu sem a pessoa. */ awayFrom: string | null }
+export interface WorldMember { userId: string; joinedAt: Date; readyUntil: string | null; /** Deixou o prazo vencer: não é esperado até responder. */ absent: boolean; /** O dia do mundo em que ele seguiu sem a pessoa. */ awayFrom: string | null; /** Com hora marcada: o último dia visto antes de um sumiço que ainda não foi lido. */ missedFrom: string | null }
 
 const COLUMNS = `universe_id "universeId", mode, host_user_id "hostUserId", max_members "maxMembers", invite_code "inviteCode", invite_expires_at "inviteExpiresAt", coalesce(invite_expires_at > now(), false) "inviteOpen", wait_hours "waitHours", moves_at "movesAt"`;
 /** Sem 0, 1, I, L, O e U: ninguém troca um pelo outro ao ditar. */
@@ -24,7 +24,7 @@ export async function worldsOf(db: Db | Tx, userId: string): Promise<PrivateWorl
   return (await db.query<PrivateWorld>(`SELECT ${COLUMNS} FROM permissions.private_world WHERE closed_at IS NULL AND universe_id IN (SELECT universe_id FROM permissions.world_member WHERE user_id = $1) ORDER BY universe_id`, [userId])).rows;
 }
 export async function worldMembers(db: Db | Tx, universeId: string): Promise<WorldMember[]> {
-  return (await db.query<WorldMember>('SELECT user_id "userId", joined_at "joinedAt", ready_until::text "readyUntil", absent, away_from::text "awayFrom" FROM permissions.world_member WHERE universe_id = $1 ORDER BY joined_at, user_id', [universeId])).rows;
+  return (await db.query<WorldMember>('SELECT user_id "userId", joined_at "joinedAt", ready_until::text "readyUntil", absent, away_from::text "awayFrom", missed_from::text "missedFrom" FROM permissions.world_member WHERE universe_id = $1 ORDER BY joined_at, user_id', [universeId])).rows;
 }
 export async function isWorldMember(db: Db | Tx, userId: string, universeId: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM permissions.world_member m JOIN permissions.private_world w USING (universe_id) WHERE m.user_id = $1 AND m.universe_id = $2 AND w.closed_at IS NULL', [userId, universeId])).rowCount === 1;
@@ -144,4 +144,14 @@ export async function haltWorld(tx: Tx, universeId: string): Promise<void> {
   await tx.query('UPDATE permissions.world_member SET ready_until = NULL, results_only = NULL WHERE universe_id = $1', [universeId]);
   await tx.query('UPDATE permissions.private_world SET moves_at = NULL WHERE universe_id = $1', [universeId]);
   await goUntil(tx, universeId, null);
+}
+
+/**
+ * A pessoa está vendo o mundo hoje. Se passou mais de um dia desde a última vez, guarda de onde contar o que ela perdeu, até que diga que leu.
+ */
+export async function markSeen(tx: Tx, universeId: string, userId: string, dismiss: boolean): Promise<void> {
+  await tx.query(
+    `UPDATE permissions.world_member m SET seen_day = u.current_day,
+       missed_from = CASE WHEN $3 THEN NULL WHEN u.current_day - m.seen_day >= 2 THEN coalesce(m.missed_from, m.seen_day) ELSE m.missed_from END
+     FROM world.universe u WHERE u.id = m.universe_id AND m.universe_id = $1 AND m.user_id = $2`, [universeId, userId, dismiss]);
 }
