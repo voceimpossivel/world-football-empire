@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useUi, Link } from '../app/context.tsx';
 import { useQuery } from '../app/data.ts';
-import { tableOf } from '../app/game.ts';
+import { parseDetail, tableOf } from '../app/game.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
@@ -69,7 +69,16 @@ export function FullTime({ match }: { match: Match }) {
     ...(p.injury ? [t('full.injured', { from: i18n.day(p.injury.expectedFrom) })] : []),
     ...p.cards.filter((c) => c.suspended.length).map((c) => t('full.banned', { competition: c.competition.name })),
   ];
-  const out = mine.flatMap((s) => outOf(mine.length > 1 && s === 'away' ? visit : squad, new Set(match[s].lineup.map((p) => p.playerId)), say));
+  // O laudo e a suspensão só chegam ao elenco quando o mundo passa o dia; no apito, a súmula já diz quem se machucou ou foi expulso.
+  const out = mine.flatMap((s) => {
+    const listed = outOf(mine.length > 1 && s === 'away' ? visit : squad, new Set(match[s].lineup.map((p) => p.playerId)), say);
+    for (const e of match.events) {
+      if (e.side !== s || (e.type !== 'injury' && e.type !== 'red_card')) continue;
+      const i = parseDetail(e.detail)('player'), p = i === null ? undefined : match[s].lineup[i];
+      if (p && !listed.some((o) => o.id === p.playerId)) listed.push({ id: p.playerId, name: p.name, why: t(e.type === 'injury' ? 'full.hurt' : 'full.sentOff') });
+    }
+    return listed;
+  });
   const score = (n: number) => n.toLocaleString(i18n.locale, { minimumFractionDigits: 1 });
   return (
     <Panel title={t('full.title')}>
