@@ -323,7 +323,7 @@ export const ptBR = {
   'squad.view.contracts': 'Contratos',
   'squad.count': '{n} de {total} atletas',
   'squad.age': 'Idade',
-  'squad.attributesOf': 'Atributos de {name}',
+  'squad.attributesOf': 'Detalhes de {name}',
   'squad.condition': 'Condição',
   'squad.level': 'Nível',
   'squad.morale': 'Moral',
@@ -3156,6 +3156,16 @@ export const ptBR = {
   'sale.waiting': 'Proposta de {value} do {club} esperando sua resposta até {day}.',
   'sale.running': 'Proposta de {value} do {club} em andamento.',
   'sale.see': 'Ver a proposta',
+  'squad.flag.injury': 'Lesionado',
+  'squad.flag.suspended': 'Suspenso',
+  'squad.flag.unregistered': 'Sem inscrição',
+  'squad.flag.offer': 'Proposta',
+  'squad.flag.ending': 'Contrato acaba',
+  'squad.flag.yellows': '{n} de {limit} amarelos',
+  'loan.line': '{matches} jogos, {minutes} min',
+  'loan.flag.not_playing': 'Não joga',
+  'loan.flag.playing_little': 'Joga pouco',
+  'loan.flag.not_improving': 'Sem evoluir',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
