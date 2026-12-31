@@ -48,7 +48,7 @@ function NextWeek({ teamId, data, reload }: { teamId: string; data: Training; re
         <p className="change" data-band={band(intensity)}>{t(`training.band.${band(intensity)}`)}</p>
         <p className="hint">{t('training.measured')}</p>
         <Failure error={error} />
-        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty}>{t('app.save')}</Button></div>}
+        {data.canEdit && <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!dirty && next.source === 'plan'}>{t('app.save')}</Button></div>}
       </form>
     </Panel>
   );
