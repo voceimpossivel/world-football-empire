@@ -138,6 +138,8 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><WorldKind kind={w.mode === 'solo' ? 'solo' : 'friends'} people={w.members.length} /><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
+      {/* A regra dita antes do apito, onde se escolhe jogar ou não. */}
+      {mine && !going && w.matchToday && w.mode === 'shared' && w.dayMinutes === null && <p className="hint">{t('worlds.openInTime')}</p>}
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
       {mine && <div className="actions">
         {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
