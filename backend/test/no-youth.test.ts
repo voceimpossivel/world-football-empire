@@ -56,6 +56,6 @@ test('clube só com o profissional não paga categorias de base', async (t) => {
   assert.equal(closed.offer!.availableOn, '2028-01-01');
   await assert.rejects(openAcademy(db, user, trem, closed.offer!), /work_limit/);
   await inShortTx(db, async (tx) => assert.deepEqual(await academyCosts(tx, u.universeId, trem, day), [0n, 0n, 0n, 0n, 0n]));
-  await runTo(db, u.universeId, '2027-03-02');
+  await runTo(db, u.universeId, '2027-02-03'); // um dia só: o teste tem tempo limite no GitHub
   assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
 });
