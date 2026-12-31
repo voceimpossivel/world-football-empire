@@ -483,7 +483,9 @@
                           "minutes",
                           "role",
                           "talks",
-                          "armband"
+                          "armband",
+                          "unrest",
+                          "row"
                         ]
                       },
                       "effect": {
