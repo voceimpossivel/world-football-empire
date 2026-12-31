@@ -15,8 +15,12 @@ test('pausa pedida entre duas pessoas: o outro vê quem parou, e quem pediu devo
   }
   await s.db.query("UPDATE clubs.club SET control = 'human'");
   await kickOff(s.db, s.s.match);
-  live.start(20);
+  // A tela chega antes de o servidor abrir a partida: espera calada e tenta de novo.
+  const refused = pages[0]!.waitForResponse((r) => r.status() === 503);
   for (const p of pages) await p.getByRole('link', { name: 'Ir para a partida' }).click();
+  await refused;
+  for (const p of pages) assert.equal(await p.getByRole('alert').count(), 0);
+  live.start(20);
   const [home, away] = pages as [typeof pages[0], typeof pages[0]];
   const ask = (p: typeof home) => p.getByRole('button', { name: /^Tempo \(\d\)$/ }).filter({ visible: true });
   await ask(home).waitFor();
