@@ -7,7 +7,7 @@ import { href } from '../app/paths.ts';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
 import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
-import { PendingOffers } from './transfers.tsx';
+import { DoneDeals, PendingOffers } from './transfers.tsx';
 
 /** Moral abaixo disto pede uma conversa: o mesmo corte dos avisos do Dia a dia. */
 const SAD = -.15;
@@ -54,6 +54,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
       <div className="asks">
         {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {may('transfers.view') && <DoneDeals clubId={club.id} club={club.name} universeId={club.universeId} />}
         {may('contracts.view') && <ContractAsks club={club} />}
         {may('squad.view') && <RoomAsks club={club} />}
         {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}

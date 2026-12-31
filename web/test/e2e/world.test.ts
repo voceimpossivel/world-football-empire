@@ -220,7 +220,7 @@ test('escalação e treino: salvar, conflito, recusa por vaga e permissão', asy
 
   // Treino.
   await a.goto(`${s.origin}/club/${clubId}/training`);
-  await a.getByLabel('Foco').selectOption({ label: 'Tático' });
+  await a.getByRole('radio', { name: /^Tático/ }).check();
   await a.getByLabel('Intensidade').press('End');
   await a.getByRole('button', { name: 'Salvar' }).click();
   await toast(a).getByText('Treino da próxima semana salvo.').waitFor();
