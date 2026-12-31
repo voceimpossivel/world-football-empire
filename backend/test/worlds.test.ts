@@ -205,6 +205,17 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   assert.ok((await today(db, u)) > first, 'vencido o prazo, o dia anda sem ela');
   assert.deepEqual([(await mine()).goingTo, (await mine()).movesAt], [null, null], 'e só até onde quem ficou pediu');
   assert.equal(await one(db, 'SELECT count(*)::int FROM permissions.club_role WHERE user_id <> $1 AND club_id = $2', [s.users[0], clubs[1]]), 1, 'o clube continua dela');
+  const away = async () => (await mine()).members.filter((m: any) => m.absent).length;
+  assert.equal(await away(), 1);
+  // Daí em diante o mundo não espera o prazo inteiro por ela a cada dia.
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  assert.deepEqual([(await mine()).goingTo !== null, (await mine()).movesAt], [true, null]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: null });
+  await as('ana', 'PUT', `${world}/ready`, { to: null });
+  assert.equal(await away(), 0, 'quem responde volta a ser esperado');
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  assert.deepEqual([(await mine()).goingTo, (await mine()).movesAt !== null], [null, true]);
+  await as('coach0', 'PUT', `${world}/ready`, { to: null });
   // Vencido o prazo no meio do caminho, a volta dela segura o mundo de novo.
   await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
   await age(25);
