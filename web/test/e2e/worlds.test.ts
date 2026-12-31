@@ -30,7 +30,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   assert.equal(await page.getByLabel('Quantas pessoas cabem').count(), 0);
   await page.getByText('Somar mais ligas (opcional)').click();
   await page.getByLabel('Croácia', { exact: true }).check();
-  await visible(page, 'Total: até 1.351 clubes.');
+  await visible(page, 'Total: até 1.370 clubes.');
   await page.getByText('Somar mais ligas (opcional)').click();
   looks.push(...await audit(page, 'novo mundo'));
   await shot(page, 'novo');
