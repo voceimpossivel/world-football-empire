@@ -5,7 +5,7 @@ import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
 import { REASONS, SHOWS, TENURES } from '../modules/infrastructure/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
-import { TRYOUT_FOCUS } from '../modules/academy/contract.ts';
+import { TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
 import { SQUAD_ROLES, TOPICS } from '../modules/squad/contract.ts';
@@ -745,15 +745,18 @@ export const NewPitch = z.strictObject({ pitches: z.int().min(1), costCents: cen
 export const PitchOrdered = z.strictObject({ readyOn: day, replayed: z.boolean() });
 /** Garotos inventados, nunca pessoas reais. level e potential são o que os observadores enxergaram, e podem errar. playerId: nulo até assinar. */
 const TryoutView = z.strictObject({
-  id, heldOn: day, closesOn: day, focus: z.enum(TRYOUT_FOCUS), costCents: cents, signsLeft: z.int().min(0),
+  id, heldOn: day, closesOn: day, focus: z.enum(TRYOUT_FOCUS), reach: z.enum(TRYOUT_REACH), costCents: cents, signsLeft: z.int().min(0),
   candidates: z.array(z.strictObject({
     number: z.int().positive(), name: z.string(), birthDate: day, age: z.int(), position: z.enum(POSITIONS), secondaryPositions: z.array(z.string()), preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(),
     level: z.strictObject({ low: rating, high: rating }), potential: z.strictObject({ low: rating, high: rating, confidence: z.number() }), wageCentsMonth: cents, playerId: id.nullable(),
   })),
 });
 /** nextOn: primeiro dia em que o clube pode fazer outra; se é hoje, já pode. */
-export const Tryouts = z.strictObject({ currentDay: day, canScout: z.boolean(), costCents: cents, nextOn: day, tryouts: z.array(TryoutView) });
-export const NewTryout = z.strictObject({ focus: z.enum(TRYOUT_FOCUS), costCents: cents });
+export const Tryouts = z.strictObject({ currentDay: day, canScout: z.boolean(), costCents: cents, nextOn: day, tryouts: z.array(TryoutView),
+  // Até onde procurar: costCents acima é o da regional, a usual.
+  reaches: z.array(z.strictObject({ reach: z.enum(TRYOUT_REACH), costCents: cents, group: z.int().min(1) })),
+});
+export const NewTryout = z.strictObject({ focus: z.enum(TRYOUT_FOCUS), reach: z.enum(TRYOUT_REACH).optional(), costCents: cents });
 export const TryoutResult = z.strictObject({ tryout: TryoutView, replayed: z.boolean() });
 export const CandidateSigned = z.strictObject({ playerId: id, startsOn: day, contractEndsOn: day, wageCentsMonth: cents, replayed: z.boolean() });
 
