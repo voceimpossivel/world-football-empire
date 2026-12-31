@@ -3071,4 +3071,11 @@ export const en: Messages = {
   'unfit.improvised': 'Out of position.',
   'unfit.none': 'No other {position} available.',
   'unfit.market': 'Go to the market',
+  'depth.title': 'Positions',
+  'depth.full': 'Every position has a natural backup.',
+  'depth.noCover': 'no backup',
+  'depth.nobody': 'no starter',
+  'depth.missing': 'No natural starter at: {positions}.',
+  'depth.noBackup': 'No natural backup: {positions}.',
+  'depth.cover': 'Can fill in: {names}',
 };

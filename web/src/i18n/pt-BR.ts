@@ -3070,6 +3070,13 @@ export const ptBR = {
   'unfit.improvised': 'Improvisado na posição.',
   'unfit.none': 'Não há outro jogador de {position} disponível.',
   'unfit.market': 'Ver o mercado',
+  'depth.title': 'Posições',
+  'depth.full': 'Todas as posições têm reserva da própria posição.',
+  'depth.noCover': 'sem reserva',
+  'depth.nobody': 'falta titular',
+  'depth.missing': 'Falta titular da posição em: {positions}.',
+  'depth.noBackup': 'Sem reserva da posição: {positions}.',
+  'depth.cover': 'Quebra o galho: {names}',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

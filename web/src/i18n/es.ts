@@ -3071,4 +3071,11 @@ export const es: Messages = {
   'unfit.improvised': 'Improvisado en la posición.',
   'unfit.none': 'No hay otro jugador de {position} disponible.',
   'unfit.market': 'Ver el mercado',
+  'depth.title': 'Posiciones',
+  'depth.full': 'Todas las posiciones tienen suplente natural.',
+  'depth.noCover': 'sin suplente',
+  'depth.nobody': 'falta titular',
+  'depth.missing': 'Falta titular de la posición en: {positions}.',
+  'depth.noBackup': 'Sin suplente de la posición: {positions}.',
+  'depth.cover': 'Puede cubrir: {names}',
 };
