@@ -90,7 +90,7 @@ function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Gu
   );
 }
 
-/** Atletas que clubes de reputação igual ou maior emprestariam a este. Quem oferece e em que condições é conta do servidor. */
+/** Atletas que outros clubes emprestariam a este. Quem oferece e em que condições é conta do servidor. */
 export function LoanMarket({ clubId, onDone }: { clubId: string; onDone: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n;

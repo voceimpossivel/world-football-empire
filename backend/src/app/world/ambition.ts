@@ -57,6 +57,8 @@ export const PRE_CONTRACT = {
   opens: '07-01', closes: '12-10',
   /** Dias que ele leva para decidir, no mínimo; a resposta sai na segunda-feira seguinte. É o tempo que o clube atual tem para renovar. */
   thinks: 14,
+  /** Quanto o salário de uma renovação precisa passar a maior proposta de fora para ele voltar a conversar. */
+  match: 1.1,
   /** Idade que completa no ano: mais novo que isso, na virada ainda seria da base. */
   youngest: 20,
   /** Clubes da IA: chance por semana, sobre o ímpeto de cada perfil, e o máximo por ano de quem chega e de quem sai. */

@@ -4,11 +4,14 @@ import { useQuery } from '../app/data.ts';
 import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
+import { Who } from '../app/time.tsx';
+import { useWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Icon, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
+import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NextUp, ended, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
@@ -163,6 +166,8 @@ export function HomePage() {
   const { i18n } = useUi();
   const { t } = i18n;
   const { clubs } = useMe();
+  // Quem entrou num mundo de amigos e ainda não tem clube nele precisa ver onde está e quem está lá, mesmo tendo clube em outro mundo.
+  const waiting = useWorlds().data?.worlds.filter((w) => w.mode === 'shared' && !clubs.some((c) => c.universeId === w.universeId)) ?? [];
   return (
     <>
       <div className={`stage night art${clubs.length === 1 ? ' own' : ''}`} style={clubs[0] && colours(clubs[0])}>
@@ -176,7 +181,14 @@ export function HomePage() {
         )}
         {clubs.length === 1 && <Stars club={clubs[0]!} />}
       </div>
+      {waiting.map((w) => (
+        <section key={w.universeId} className="stack" aria-label={w.name}>
+          <p>{t('home.emptyIn', { world: w.name })} <Link to={href.universe(w.universeId)}>{t('home.choose')}</Link></p>
+          <Who w={w} />
+        </section>
+      ))}
       <MyInvites />
+      {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
     </>

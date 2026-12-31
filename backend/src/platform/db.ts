@@ -16,7 +16,8 @@ export const SERVER_LIMITS = { statement_timeout: 30_000, query_timeout: 35_000,
 export const LIVE_LIMITS = { ...SERVER_LIMITS, statement_timeout: 3500, query_timeout: 4000, connectionTimeoutMillis: 4000 } as const;
 
 export function connect(connectionString: string, limits: pg.PoolConfig = {}): Db {
-  const pool = new pg.Pool({ connectionString, max: 10, ...limits });
+  // JIT desligado: as consultas do dia do mundo levam dezenas a centenas de milissegundos, e compilá-las custava mais do que rodá-las.
+  const pool = new pg.Pool({ connectionString, max: 10, options: '-c jit=off', ...limits });
   // Sem estes ouvintes, a queda do banco derruba o processo Node. Quem fez a consulta recebe o erro dela.
   pool.on('error', () => {});
   pool.on('connect', (c) => { c.on('error', () => {}); });

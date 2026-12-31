@@ -1,4 +1,5 @@
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
+import { noteDay } from './day-note.ts';
 import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
@@ -99,6 +100,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 
   return inTxAgain(db, async (tx) => {
     if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
+    await noteDay(tx, u); // antes de tudo: o boletim de amanhã compara com este retrato
     const { hurt, ...games } = await closeMatches(tx, u, stuck);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.

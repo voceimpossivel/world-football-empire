@@ -119,6 +119,16 @@ function Row({ q, room, ask }: { q: Quarrel; room: Room; ask: (a: Ask | Choice) 
       <p>{b ? t('room.between', { one: a!.name, two: b.name, day: i18n.day(q.on) }) : t('room.withCoach', { player: a!.name, day: i18n.day(q.on) })}</p>
       <p className="hint">{r ? (r.kind === 'fine' ? t('room.fined', { player: blamed ?? '–', value: i18n.money(r.fineCents!) }) : t(r.worked ? 'room.worked' : 'room.failed')) : q.answerUntil ? t('room.answerBy', { day: i18n.day(q.answerUntil) }) : t('room.ignored')}</p>
       {q.answerUntil && (
+        <details className="more">
+          <summary>{t('room.outcomes')}</summary>
+          <ul className="hint">
+            {room.canLead && <li>{t(b ? 'room.mediateText' : 'room.mediateCoach')}</li>}
+            {room.canManage && fined.length > 0 && <li>{t('room.fineAbout')}</li>}
+            <li>{t('room.ignoreAbout')}</li>
+          </ul>
+        </details>
+      )}
+      {q.answerUntil && (
         <div className="actions">
           {room.canLead && <Button kind="primary" aria-label={`${t('room.mediate')}: ${i18n.names(names)}`} onClick={() => ask({ title: t('room.mediate'), text: t(b ? 'room.mediateText' : 'room.mediateCoach'), yes: t('room.mediate'), done: t('room.mediated'), send: (call) => call('answerQuarrel', { params, body: { kind: 'mediate' } }) })}>{t('room.mediate')}</Button>}
           {room.canManage && fined.length > 0 && <Button aria-label={`${t('room.fine')}: ${i18n.names(fined.map((p) => p.name))}`} onClick={() => ask({ label: t('room.fineWho'), of: fined.map((p) => ({ id: p.id, name: p.name, ask: {

@@ -1,6 +1,6 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
-import { administered, permissionsOf, seesUniverse, worldsOf } from '../modules/permissions/contract.ts';
+import { administered, permissionsOf, seesUniverse, waitsUntil, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, clubsPerCountry, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
@@ -10,6 +10,7 @@ import { conditionsOf, estimatesBy, playedBetween, rating, seenPotential, squadO
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { careerOf } from './universe/real-career.ts';
+import { estimatedFields } from './universe/real.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
 import { clubFixtures, cupCalendar, type FixturePage } from '../modules/calendar/contract.ts';
@@ -51,7 +52,7 @@ export async function club(db: Db, userId: string, clubId: string) {
   return snapshot(db, async (tx) => {
     await requireClub(tx, userId, clubId);
     const c = (await clubDetail(tx, clubId))!, coach = (await coachesOf(tx, [clubId])).get(clubId);
-    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
+    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null, claimFrom: await waitsUntil(tx, userId, clubId) };
   });
 }
 
@@ -224,7 +225,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const ids = past ? await clubsNamed(tx, card.universeId, past.clubs.filter((x) => x.listed).map((x) => ({ name: x.name, country: x.country! }))) : new Map<string, string>();
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
   return {
-    ...open, career,
+    ...open, career, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
     club: c && { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,
     season: { year: Number(currentDay.slice(0, 4)), ...(await playedBetween(tx, playerId, `${currentDay.slice(0, 4)}-01-01`, currentDay)) },

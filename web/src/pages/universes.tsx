@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useUniverseName } from '../app/worlds.tsx';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { usePages, useQuery } from '../app/data.ts';
@@ -54,6 +55,7 @@ export function UniversesPage({ at }: { at: string | null }) {
   const list = useQuery('getUniverses', {}, WORLD_REFRESH);
   const { clubs } = useMe();
   const [picked, pick] = useState<string | null>(at);
+  const nameOf = useUniverseName();
   return (
     <>
       <PageTitle scene sub={<p className="lede">{t('universes.intro')}</p>}>{t('universes.title')}</PageTitle>
@@ -62,7 +64,7 @@ export function UniversesPage({ at }: { at: string | null }) {
         if (!universe) return <Empty title={t('universes.empty')}><p>{t('universes.emptyHint')}</p></Empty>;
         return (
           <>
-            {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, u.name] as const)} onChange={pick} /></div>}
+            {universes.length > 1 && <div className="filters"><Select label={t('universes.universe')} value={universe.id} options={universes.map((u) => [u.id, nameOf(u)] as const)} onChange={pick} /></div>}
             {universe.access !== 'official' && <p><Link to={href.worlds()}>{t('worlds.title')}</Link></p>}
             <p>{t('universes.today', { name: universe.name, day: i18n.day(universe.currentDay) })}</p>
             {universe.pace && <WorldClock pace={universe.pace} today={universe.currentDay} />}

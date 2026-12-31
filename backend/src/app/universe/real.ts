@@ -89,6 +89,7 @@ const STATES: readonly { region: string; regulation: regulations.Published; list
   'Campeonato Catarinense, Série A': { region: 'SC' }, 'Campeonato Baiano': { region: 'BA' }, 'Campeonato Goiano': { region: 'GO' }, 'Campeonato Cearense': { region: 'CE' },
   'Campeonato Paraense': { region: 'PA' }, 'Campeonato Maranhense': { region: 'MA' }, 'Campeonato Sul-Mato-Grossense': { region: 'MS' }, 'Campeonato Potiguar': { region: 'RN' }, 'Campeonato Paraibano': { region: 'PB' },
   'Campeonato Capixaba': { region: 'ES' }, 'Campeonato Alagoano': { region: 'AL' },
+  'Campeonato Amapaense': { region: 'AP' }, 'Campeonato Amazonense': { region: 'AM' }, 'Campeonato Acreano': { region: 'AC' }, 'Campeonato Sergipano': { region: 'SE' },
   'Campeonato Pernambucano': { region: 'PE', list: 'Campeonato Pernambucano, fase principal' },
 } as Record<string, { region: string; list?: string }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => entrants(HOME, s.list ?? s.regulation.name, SEASON);
@@ -111,6 +112,31 @@ const SECTOR: Record<string, readonly Position[]> = {
   /** Lateral ou ponta, sem o lado. */ FB: ['RB', 'LB'], W: ['RW', 'LW'],
   DF: ['RB', 'CB', 'CB', 'LB'], MF: ['DM', 'CM', 'AM'], FW: ['RW', 'LW', 'ST'], '?': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'CM', 'AM', 'RW', 'LW', 'ST'],
 };
+export const ESTIMABLE = ['position', 'foot', 'height', 'birth', 'secondary'] as const;
+export type Estimable = (typeof ESTIMABLE)[number];
+/**
+ * O que o jogo sorteou num atleta real, porque nenhuma fonte dá, e que a tela precisa dizer que é estimativa. Quem não
+ * tem nascimento no arquivo ganha um no sorteio, então é achado pelo nome.
+ */
+const known = new Map<string, Set<Estimable>>();
+{
+  const sourced = (list: readonly { name: string; birth: string }[]): Set<string> => new Set(list.map((p) => `${p.name}|${p.birth}`));
+  const feet = sourced(FEET.players), second = sourced(SECONDARY.players);
+  for (const c of [...REAL.clubs, ...LOWER.clubs, ...ABROAD.clubs, ...REAL_U20]) for (const p of c.players) {
+    const key = p.birth ? `${p.name}|${p.birth}` : p.name, have = known.get(key) ?? new Set<Estimable>();
+    known.set(key, have);
+    if (!SECTOR[p.pos]) have.add('position');
+    if (p.height) have.add('height');
+    if (p.birth) have.add('birth');
+    if (feet.has(key)) have.add('foot');
+    if (second.has(key)) have.add('secondary');
+  }
+}
+export const estimatedFields = (name: string, birth: string): Estimable[] => {
+  const have = known.get(`${name}|${birth}`) ?? known.get(name);
+  return have ? ESTIMABLE.filter((x) => !have.has(x)) : [];
+};
+
 /** Altura de quem não tem a dele no arquivo. */
 const USUAL_HEIGHT = 181;
 /** No setor, a posição que costuma ficar com os mais altos. */

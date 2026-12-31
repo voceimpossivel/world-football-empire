@@ -13,6 +13,11 @@ Registro da frente das telas de gestão do time, da base ao profissional. Regras
 | Mercado em abas (buscar, sem clube, emprestar, propostas), posição à vista e passos da negociação | `pages/transfers.tsx`, `market-tabs.tsx` | 31/12/2026 |
 | Base: o que pede decisão no alto e o conselho como botão; aviso de proposta recebida com prazo | `pages/academy.tsx`, `transfers.tsx` | 31/12/2026 |
 | Treino e comissão: o que muda em cada intensidade, atalhos, candidatos comparados | `pages/training.tsx`, `crew.tsx` | 31/12/2026 |
+| Finanças e ingressos: o que decidir, contra o preço de costume, comissão em noites e em parte do caixa | `pages/finance.tsx`, `stadium.tsx`, `crew.tsx` | 31/12/2026 |
+| Notícias: o que chegou desde a última visita, resultados compactos | `pages/news.tsx` | 31/12/2026 |
+| Base: jogos dos garotos, o que fazer com o principal cheio, peneiras explicadas | `pages/academy.tsx`, `move.tsx`, `investment.tsx` | 31/12/2026 |
+| Dia a dia: poupar com um toque quem está em risco; fichas mais baixas; resultados em uma linha nas notícias | `pages/daily.tsx`, `ui/style.css` | 31/12/2026 |
+| Dia a dia: escolher o capitão e ver quem está em risco | `pages/daily.tsx` | 31/12/2026 |
 | Dia a dia: conversa, treino próprio, papel, capitão | `pages/daily.tsx` | PR 108 |
 | Comissão técnica | `pages/crew.tsx` | PR 108 |
 | Gestão na página do atleta | `pages/manage.tsx` | PR 108 |

@@ -199,7 +199,7 @@ function NewWorldForm({ mode, d, reload }: { mode: 'solo' | 'shared'; d: MyWorld
   const { i18n } = useUi();
   const { t } = i18n;
   const { profile } = useMe();
-  const [name, setName] = useState(() => (autoHandle(profile.handle) ? t('worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
+  const [name, setName] = useState(() => (autoHandle(profile.handle) ? t(mode === 'solo' ? 'worlds.soloNameAuto' : 'worlds.nameAuto') : t('worlds.nameOf', { name: profile.handle }).slice(0, 40)));
   const nick = useNickname();
   const [day, setDay] = useState<string>('' satisfies Day);
   const [size, setSize] = useState('8');

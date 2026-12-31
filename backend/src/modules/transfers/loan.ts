@@ -10,6 +10,11 @@ export interface Loan {
 const LOAN = `id, universe_id "universeId", player_id "playerId", owner_club_id "ownerClubId", host_club_id "hostClubId", owner_category "ownerCategory", host_category "hostCategory", role,
   agreed_on::text "agreedOn", starts_on::text "startsOn", coalesce(recalled_on, ends_on)::text "until", recalled_on IS NOT NULL recalled, wage_cents_month::text "wageCentsMonth", subsidy_cents::text "subsidyCents"`;
 
+/** Empréstimos que este clube recebeu e que foram fechados de `since` em diante. */
+export async function arrivedAt(db: Db | Tx, hostClubId: string, since: string): Promise<Loan[]> {
+  return (await db.query<Loan>(`SELECT ${LOAN} FROM transfers.loan WHERE host_club_id = $1 AND agreed_on >= $2::date AND recalled_on IS NULL ORDER BY agreed_on DESC, id DESC`, [hostClubId, since])).rows;
+}
+
 /** De quem para quem, nos empréstimos que valem amanhã. */
 export async function loansOn(tx: Tx, universeId: string, day: string): Promise<Pick<Loan, 'ownerClubId' | 'hostClubId'>[]> {
   return (await tx.query<Pick<Loan, 'ownerClubId' | 'hostClubId'>>('SELECT owner_club_id "ownerClubId", host_club_id "hostClubId" FROM transfers.loan WHERE universe_id = $1 AND coalesce(recalled_on, ends_on) > $2::date + 1', [universeId, day])).rows;
