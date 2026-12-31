@@ -2737,7 +2737,7 @@ export const es: Messages = {
   'time.ready': 'listo',
   'time.missing': 'no pidió el día siguiente',
   'worlds.going': "Avanzando hasta {day}…",
-  'worlds.playing': 'Día de partido en curso.',
+  'worlds.playing': 'Día de partido en curso. La pantalla se actualiza sola al terminar.',
   'worlds.waitingFor': "Estás listo. Falta: {names}.",
   'worlds.waitingYou': "Te esperan. Ya listos: {names}.",
   'worlds.matchToday': "Hoy hay partido. Revisa antes la alineación.",

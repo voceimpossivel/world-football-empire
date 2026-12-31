@@ -2737,7 +2737,7 @@ export const en: Messages = {
   'time.ready': 'ready',
   'time.missing': 'hasn’t asked for the next day',
   'worlds.going': "Advancing to {day}…",
-  'worlds.playing': 'Match day in progress.',
+  'worlds.playing': 'Match day in progress. The screen updates by itself when it ends.',
   'worlds.waitingFor': "You are ready. Waiting for: {names}.",
   'worlds.waitingYou': "Waiting for you. Already ready: {names}.",
   'worlds.matchToday': "There is a match today. Check your lineup first.",
