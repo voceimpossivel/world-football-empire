@@ -52,13 +52,21 @@ export async function enterWorld(tx: Tx, w: PrivateWorld, userId: string): Promi
 }
 
 /** Tira a pessoa, que já não pode ter cargo no universo. Sai o anfitrião: assume quem entrou antes. Sai o último: o mundo fecha. */
-export async function dropMember(tx: Tx, w: PrivateWorld, userId: string): Promise<{ closed: boolean; host: string | null }> {
+export async function dropMember(tx: Tx, w: PrivateWorld, userId: string, removed = false): Promise<{ closed: boolean; host: string | null }> {
   await tx.query('DELETE FROM permissions.world_member WHERE universe_id = $1 AND user_id = $2', [w.universeId, userId]);
   const next = (await worldMembers(tx, w.universeId))[0];
   if (!next) { await shutWorld(tx, w.universeId); return { closed: true, host: null }; }
   if (w.hostUserId === userId) await tx.query('UPDATE permissions.private_world SET host_user_id = $2 WHERE universe_id = $1', [w.universeId, next.userId]);
+  const host = w.hostUserId === userId ? next.userId : null;
+  await tx.query('INSERT INTO permissions.world_departure (universe_id, user_id, removed, new_host_id) VALUES ($1,$2,$3,$4)', [w.universeId, userId, removed, host]);
   await moveOn(tx, w.universeId);
-  return { closed: false, host: w.hostUserId === userId ? next.userId : null };
+  return { closed: false, host };
+}
+
+/** As saídas dos últimos três dias, no relógio de verdade, desde que a pessoa está no mundo. */
+export async function departuresSince(db: Db | Tx, universeId: string, joinedAt: Date): Promise<{ userId: string; removed: boolean; newHostId: string | null }[]> {
+  return (await db.query<{ userId: string; removed: boolean; newHostId: string | null }>(
+    `SELECT user_id "userId", removed, new_host_id "newHostId" FROM permissions.world_departure WHERE universe_id = $1 AND left_at > greatest(now() - interval '3 days', $2::timestamptz) ORDER BY id`, [universeId, joinedAt])).rows;
 }
 
 /** O mundo para e some para todos. A história continua no banco: nada do que aconteceu é apagado. */

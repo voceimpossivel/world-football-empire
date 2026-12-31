@@ -6,7 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { dropInvite, inviteIn } from '../app/invite.ts';
 import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
-import { useWorlds, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
+import { useWorlds, Departures, WorldControls, type MyWorlds, type World } from '../app/worlds.tsx';
 import { Button, Check, Confirm, Empty, Failure, Field, Icon, Loaded, Notice, PageTitle, Panel, Select } from '../ui/kit.tsx';
 import { validHandle } from './account.tsx';
 import { LeaguePicker, LeagueTotal } from './leagues.tsx';
@@ -150,7 +150,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   return (
     <Panel title={w.name} aside={<span className="hint">{t(w.mode === 'solo' ? 'worlds.solo' : 'worlds.shared')}</span>}>
       <dl className="facts"><div><dt>{t('ops.day')}</dt><dd>{i18n.day(w.currentDay)}</dd></div><div><dt>{t('worlds.pace')}</dt><dd>{pace}</dd></div>{w.summaryMatches && <div><dt>{t('worlds.others')}</dt><dd>{t('worlds.summarised')}</dd></div>}</dl>
-      {me.club && w.dayMinutes === null && <WorldControls w={w} reload={reload} />}
+      {me.club && w.dayMinutes === null ? <WorldControls w={w} reload={reload} /> : <Departures w={w} />}
       <div className="actions">{me.club ? <Link className="btn primary" to={href.club(me.club.id)}>{t('worlds.openClub', { club: me.club.name })}</Link> : <Link className="btn primary" to={href.universe(w.universeId)}>{t('worlds.pickClub')}</Link>}</div>
       {w.mode === 'shared' && <>
         <h3>{t('worlds.members', { n: w.members.length, max: w.maxMembers })}</h3>
@@ -177,6 +177,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
           title={asking.what === 'remove' ? t('worlds.removeOne', { name: asking.member.handle }) : t(asking.what === 'leave' ? 'worlds.leaveAsk' : 'worlds.closeAsk', { name: w.name })}
           action={t(asking.what === 'remove' ? 'worlds.remove' : asking.what === 'leave' ? 'worlds.leave' : 'worlds.close')}>
           <p>{t(asking.what === 'remove' ? 'worlds.removeHint' : asking.what === 'close' ? 'worlds.closeHint' : w.host ? 'worlds.leaveHostHint' : 'worlds.leaveHint')}</p>
+          {asking.what === 'leave' && w.openDeals > 0 && <p>{t(w.openDeals === 1 ? 'worlds.leaveDeals.one' : 'worlds.leaveDeals.other', { n: w.openDeals })}</p>}
         </Confirm>
       )}
     </Panel>

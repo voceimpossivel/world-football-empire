@@ -71,7 +71,7 @@ export function Missed({ w, clubId }: { w: World; clubId: string }) {
     const day = `${w.universeId} ${w.currentDay}`;
     if (told.current !== day) { told.current = day; see(false); }
   });
-  return <>{w.arrived && <section className="time-clock"><Arrived clubId={clubId} news={w.arrived} onRead={() => see(true)} /></section>}<Failure error={error} /></>;
+  return <><Departures w={w} />{w.arrived && <section className="time-clock"><Arrived clubId={clubId} news={w.arrived} onRead={() => see(true)} /></section>}<Failure error={error} /></>;
 }
 
 /** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
@@ -120,6 +120,14 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   );
 }
 
+/** Quem saiu do mundo: senão o nome só some da lista, e quem herda o posto de anfitrião não fica sabendo. */
+export function Departures({ w }: { w: World }) {
+  const { i18n: { t } } = useUi();
+  return <>{w.departures.map((d, i) => <p key={i} className="world-say" role="status">
+    {t(d.removed ? 'worlds.wasRemoved' : 'worlds.hasLeft', { name: d.name })}{d.youHost ? ` ${t('worlds.youHost')}` : d.newHost && ` ${t('worlds.newHost', { name: d.newHost })}`}
+  </p>)}</>;
+}
+
 /** Num mundo que anda à mão, o que a pessoa pode fazer agora: jogar, ir até o próximo jogo, esperar os outros ou parar. */
 export function WorldControls({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const { i18n } = useUi();
@@ -153,6 +161,7 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
       {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
+      <Departures w={w} />
       {/* Todos ficam sabendo de quem o mundo não espera. */}
       {w.members.some((m) => m.absent && !m.you) && <p className="hint">{t('worlds.awayNow', { names: w.members.filter((m) => m.absent && !m.you).map((m) => m.handle).join(', ') })}</p>}
       {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}

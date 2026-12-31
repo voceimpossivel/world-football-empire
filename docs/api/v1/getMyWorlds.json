@@ -675,6 +675,41 @@
                 "type": "string"
               }
             },
+            "departures": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "removed": {
+                    "type": "boolean"
+                  },
+                  "newHost": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "youHost": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "removed",
+                  "newHost",
+                  "youHost"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "openDeals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
             "resumesOn": {
               "anyOf": [
                 {
@@ -708,6 +743,8 @@
             "matchToday",
             "nextMatchOn",
             "stoppedFor",
+            "departures",
+            "openDeals",
             "resumesOn"
           ],
           "additionalProperties": false

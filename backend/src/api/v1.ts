@@ -749,6 +749,8 @@ const World = z.strictObject({
   /** Só para o anfitrião de mundo com amigos. Nulo: ninguém entra. */ invite: z.strictObject({ code: text, expiresAt: when }).nullable(),
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
   /** Outras pessoas com assunto que parou o último avanço. */ stoppedFor: z.array(text),
+  /** Quem saiu nos últimos dias. youHost: quem pergunta virou anfitrião por isso. */ departures: z.array(z.strictObject({ name: text, removed: z.boolean(), newHost: text.nullable(), youHost: z.boolean() })),
+  /** Negociações em aberto do clube da pessoa: caem se ela sair. */ openDeals: n,
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
 });
 export const MyWorlds = z.strictObject({

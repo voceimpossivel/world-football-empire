@@ -5,13 +5,14 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { lastSeen, statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, setAway, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, markSeen, moveOn, otherOwner, setAway, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, setWatch, watchOf, worldByCode, worldMembers, departuresSince, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { concludeNow, setLiveSpeed, viewer } from '../modules/matches/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, setSummary, summaryOn, universesNamed } from '../modules/world/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { quitWorld } from './claims.ts';
 import { currentEntries, editionHeads, standings } from '../modules/competitions/contract.ts';
+import { clubNegotiations } from '../modules/transfers/contract.ts';
 import { cashSince, returnedSince, clubGames, happenings, resultsSince, settled, stillOut } from './happenings.ts';
 import { snapshot } from './reads.ts';
 import { seasonResumesOn } from './world/season-over.ts';
@@ -33,10 +34,11 @@ async function matchDays(tx: Tx, clubId: string, today: string): Promise<{ match
 
 async function view(tx: Tx, userId: string, w: PrivateWorld) {
   const u = (await universesNamed(tx, [w.universeId]))[0]!, pace = (await paceOf(tx, [w.universeId])).get(w.universeId), members = await worldMembers(tx, w.universeId);
-  const ids = members.map((m) => m.userId), handles = await handlesOf(tx, ids), on = await statusOf(tx, ids), seenAt = w.hostUserId === userId ? await lastSeen(tx, ids) : new Map<string, Date>();
+  const me = members.find((m) => m.userId === userId), gone = me ? await departuresSince(tx, w.universeId, me.joinedAt) : [];
+  const ids = members.map((m) => m.userId), handles = await handlesOf(tx, [...ids, ...gone.flatMap((d) => (d.newHostId ? [d.userId, d.newHostId] : [d.userId]))]), on = await statusOf(tx, ids), seenAt = w.hostUserId === userId ? await lastSeen(tx, ids) : new Map<string, Date>();
   const { rows } = await tx.query<{ user: string; club: string; owner: boolean }>(`SELECT user_id "user", club_id club, bool_or(role = 'owner') owner FROM permissions.club_role WHERE universe_id = $1 GROUP BY 1, 2`, [w.universeId]);
   // Quem ficou fora: o mundo à mão seguiu sem a pessoa, ou o de hora marcada virou dias sem ela olhar.
-  const me = members.find((m) => m.userId === userId), awayFrom = me?.absent ? me.awayFrom : me?.missedFrom ?? null;
+  const awayFrom = me?.absent ? me.awayFrom : me?.missedFrom ?? null;
   const at = new Map(rows.map((r) => [r.user, r])), clubs = new Map((await clubHeads(tx, [...new Set(rows.map((r) => r.club))])).map((c) => [c.id, c.name])), mine = at.get(userId);
   const games = await clubGames(tx, w.universeId, rows.map((r) => r.club)), own = mine ? games.get(mine.club) : undefined;
   const days = mine ? await matchDays(tx, mine.club, u.currentDay) : { matchToday: false, nextMatchOn: null };
@@ -54,6 +56,9 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     stoppedFor: pace?.goingTo ? [] : ((await watchOf(tx, w.universeId))?.stoppedFor ?? []).flatMap((id) => (id === userId ? [] : handles.get(id) ?? [])),
     ...days,
     // Sem jogo à frente e com a temporada fechada: dá para pular até a próxima.
+    departures: gone.flatMap((d) => { const name = handles.get(d.userId); return name ? [{ name, removed: d.removed, newHost: d.newHostId ? handles.get(d.newHostId) ?? null : null, youHost: d.newHostId === userId }] : []; }),
+    // Quem sai precisa saber o que cai junto.
+    openDeals: mine?.owner ? (await clubNegotiations(tx, mine.club, { open: true, limit: 1000 })).length : 0,
     resumesOn: mine && !days.matchToday && !days.nextMatchOn ? await seasonResumesOn(tx, w.universeId, mine.club, u.currentDay) : null,
   };
 }
@@ -215,7 +220,7 @@ export function removeMember(db: Db, userId: string, universeId: string, memberI
     if (memberId !== userId && w.hostUserId !== userId) throw new AppError('forbidden');
     await lockMember(tx, memberId);
     if (!(await isWorldMember(tx, memberId, universeId))) return;
-    const r = await quitWorld(tx, w, memberId);
+    const r = await quitWorld(tx, w, memberId, memberId !== userId);
     // O código que a pessoa conhece deixa de valer: senão, quem foi tirado voltava em seguida.
     if (memberId !== userId && w.inviteCode) await setInvite(tx, universeId, true);
     await audit(tx, userId, memberId === userId ? 'worlds.leave' : 'worlds.remove', `universe:${universeId}`, { member: memberId, ...r });

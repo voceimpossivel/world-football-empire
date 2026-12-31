@@ -74,6 +74,7 @@ test('mundo com amigos: convite por código, vagas, clube, saída e troca de anf
   assert.equal((await as('coach0', 'DELETE', `${world}/members/${s.users[0]}`)).status, 204);
   const left = (await as(other, 'GET', '/v1/worlds')).body['worlds'][0];
   assert.deepEqual([left.host, left.members.length], [true, 1]);
+  assert.deepEqual([left.departures.at(-1).youHost, left.departures.at(-1).removed], [true, false], 'quem fica sabe que o anfitrião saiu e que agora é ele');
   await db.query(`UPDATE permissions.private_world SET invite_expires_at = now() - interval '1 second' WHERE universe_id = $1`, [u]);
   assert.deepEqual(failure(await as('caio', 'POST', `/v1/world-invites/${code2}/join`)), [404, 'world_invite_not_found'], 'código vencido');
   assert.equal((await as(other, 'DELETE', `${world}/members/${left.members[0].userId}`)).status, 204);

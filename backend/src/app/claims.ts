@@ -77,7 +77,7 @@ export function releaseClub(db: Db, userId: string, clubId: string): Promise<voi
 }
 
 /** Sai do mundo: o clube volta à IA, os cargos nos clubes dos outros acabam. A conta de quem sai já está travada, como em claimClub. */
-export async function quitWorld(tx: Tx, w: PrivateWorld, userId: string): Promise<{ closed: boolean; host: string | null }> {
+export async function quitWorld(tx: Tx, w: PrivateWorld, userId: string, removed = false): Promise<{ closed: boolean; host: string | null }> {
   for (const { clubId, role } of await rolesInUniverse(tx, userId, w.universeId)) {
     await lockClubRoles(tx, clubId, 'change');
     if (role === 'owner') await release(tx, userId, clubId, 'released');
@@ -85,7 +85,7 @@ export async function quitWorld(tx: Tx, w: PrivateWorld, userId: string): Promis
   }
   // O mundo por último: quem fecha o dia ou assume clube nunca espera por esta linha com o universo travado.
   const now = await lockWorld(tx, w.universeId);
-  return now ? dropMember(tx, now, userId) : { closed: true, host: null };
+  return now ? dropMember(tx, now, userId, removed) : { closed: true, host: null };
 }
 
 /** Conta apagada: os clubes dela voltam à IA, em vez de ficarem sem ninguém. */
