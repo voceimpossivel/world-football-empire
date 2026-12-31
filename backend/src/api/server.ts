@@ -10,7 +10,7 @@ import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../pla
 import { Gate } from '../platform/gate.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
-import { invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
+import { cleanCode, invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
 import * as championships from '../app/championships.ts';
@@ -132,7 +132,8 @@ export function createApi(deps: Deps): Server {
   const userLimit = deps.userLimit ?? new RateLimiter(120, 10);
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
-  const cardLimit = new RateLimiter(30, 30 / 60);
+  // O convite aberto sem conta é limitado por endereço e por código.
+  const cardLimit = new RateLimiter(30, 30 / 60), cardCodeLimit = new RateLimiter(30, 30 / 60);
   const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
 
   const heavy = deps.heavy ?? new Gate();
@@ -289,7 +290,7 @@ export function createApi(deps: Deps): Server {
     removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
     // Sem o limite, daria para procurar códigos por tentativa.
     getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },
-    getWorldInviteCard: async ({ params }) => worlds.inviteCard(db, params.code),
+    getWorldInviteCard: async ({ params }) => { limit(cardCodeLimit, cleanCode(params.code)); return worlds.inviteCard(db, params.code); },
     joinWorld: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.joinWorld(db, auth.userId, params.code)) as World; },
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
