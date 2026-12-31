@@ -2,6 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { teamLabels, type TeamLabel } from '../../modules/clubs/contract.ts';
 import { conmebolPlacesOf } from './continental.ts';
 import { cupExitOf } from './cup-exit.ts';
+import { seasonMoves } from './season-moves.ts';
 import { finishedSeasons } from './season-over.ts';
 
 /**
@@ -10,7 +11,7 @@ import { finishedSeasons } from './season-over.ts';
  */
 export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string, today: string, wanted: string | null, seesMoney: boolean) {
   const team = (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [clubId])).rows[0];
-  const nothing = { over: false, competitions: [], movement: null, qualified: null, topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
+  const nothing = { left: [], arrived: [], over: false, competitions: [], movement: null, qualified: null, topScorer: null, topAssist: null, prizes: null, expectation: null, next: null };
   if (!team) return { season: null, ...nothing };
   const season = wanted ?? (await tx.query<{ season: string }>(
     `SELECT e.season FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' JOIN competitions.edition e ON e.id = f.edition_id
@@ -83,7 +84,7 @@ export async function seasonSummaryOf(tx: Tx, universeId: string, clubId: string
     qualified = await conmebolPlacesOf(tx, universeId, season, team.id, code);
   }
   return {
-    season, over,
+    season, over, ...await seasonMoves(tx, universeId, clubId, season, today),
     competitions: competitions.map((c) => ({ ...c, eliminated: exits.get(c.editionId) ?? null })), qualified,
     // Acesso e queda saem da liga nacional.
     movement: competitions.find((c) => c.outcome !== null)?.outcome ?? null,

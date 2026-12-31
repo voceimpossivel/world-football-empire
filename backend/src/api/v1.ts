@@ -368,6 +368,9 @@ export const ClubHistory = z.strictObject({
     }).nullable(),
   })),
 });
+const moveOf = <R extends [string, ...string[]]>(reasons: R) => z.array(z.strictObject({
+  playerId: id, name: z.string(), position: z.string(), category: z.string(), reason: z.enum(reasons), otherClub: z.strictObject({ clubId: id, name: z.string() }).nullable(), day,
+}));
 export const SeasonSummaryQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** A temporada da equipe principal: campanha, destaques, premiação, meta e o ano seguinte. */
 export const SeasonSummary = z.strictObject({
@@ -381,6 +384,8 @@ export const SeasonSummary = z.strictObject({
     lastRound: z.int().positive().nullable(), played: count,
     eliminated: cupExit, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count,
   })),
+  /** Quem saiu e quem chegou, do começo da temporada até hoje, a virada inclusive. */
+  left: moveOf(['contract_end', 'sold', 'released', 'retired', 'loaned', 'loan_end']), arrived: moveOf(['bought', 'free', 'loan', 'loan_return', 'promoted']),
   /** Subiu ou caiu de divisão; nulo se ficou ou se a liga não acabou. */
   movement: z.enum(['promoted', 'relegated']).nullable(),
   /** Torneios continentais do ano seguinte; vazio se não se classificou, nulo se ainda não se sabe. */

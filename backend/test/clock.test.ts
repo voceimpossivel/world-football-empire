@@ -67,6 +67,15 @@ test('um ano inteiro e a virada: com quedas em todas as fases, a história é a 
   assert.deepEqual([sum.qualified, sum.movement], [[], league.outcome]);
   assert.ok(BigInt(sum.prizes!.totalCents) > 0n && sum.next!.competitions.length > 0 && sum.next!.startsOn! >= '2028-01-01');
   assert.equal((await inTx(a, (tx) => seasonSummaryOf(tx, ua.universeId, won!.club, '2028-02-02', null, false))).prizes, null);
+  // Quem saiu e quem chegou: cada decisão da virada e cada venda do ano aparece uma vez no clube dela.
+  const { rows: [busy] } = await a.query<{ club: string; gone: number; came: number }>(
+    `WITH c AS (SELECT club_id club FROM contracts.season_decision WHERE kind IN ('not_renewed', 'released', 'retired') GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1)
+     SELECT c.club, (SELECT count(*)::int FROM contracts.season_decision d WHERE d.club_id = c.club AND d.decided_on = '2027-12-31' AND d.kind IN ('not_renewed', 'released', 'retired'))
+       + (SELECT count(*)::int FROM transfers.transfer t WHERE t.from_club_id = c.club AND t.completed_on >= '2027-01-01') gone,
+       (SELECT count(*)::int FROM transfers.transfer t WHERE t.to_club_id = c.club AND t.completed_on >= '2027-01-01') came FROM c`);
+  const moves = await inTx(a, (tx) => seasonSummaryOf(tx, ua.universeId, busy!.club, '2028-02-02', '2027', false));
+  assert.ok(busy!.gone > 0);
+  assert.deepEqual([moves.left.filter((m) => !['loaned', 'loan_end'].includes(m.reason)).length, moves.arrived.filter((m) => m.reason === 'bought').length], [busy!.gone, busy!.came]);
   assert.deepEqual(await inTx(a, (tx) => balanceDrift(tx)), []);
 
   // O ano também teve lesões, em quantidade plausível, e ninguém jogou lesionado.
