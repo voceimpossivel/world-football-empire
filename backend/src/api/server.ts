@@ -203,6 +203,8 @@ export function createApi(deps: Deps): Server {
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
     getDressingRoom: ({ auth, params }) => room.dressingRoom(db, auth.userId, params.clubId),
+    promiseGames: ({ auth, params }) => room.promiseGames(db, auth.userId, params.clubId, params.playerId),
+    fineOutburst: ({ auth, params, body }) => room.fineOutburst(db, auth.userId, params.clubId, params.playerId, body.happenedOn, body.fineCents),
     promiseExit: ({ auth, params }) => room.letGo(db, auth.userId, params.clubId, params.playerId),
     setSidelined: ({ auth, params, body }) => room.setSidelined(db, auth.userId, params.clubId, params.playerId, body.sidelined),
     answerQuarrel: ({ auth, params, body }) => room.answerQuarrel(db, auth.userId, params.clubId, params.quarrelId, body),

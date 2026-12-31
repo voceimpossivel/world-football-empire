@@ -215,16 +215,24 @@ export function RestRisky({ life, reload }: { life: Life; reload: () => Promise<
   const { i18n: { t }, say } = useUi();
   const { busy, error, run } = useAction();
   const due = life.players.filter((p) => risky(p) && !p.injured && p.training.tomorrow.load !== 'rest');
-  if (!life.canTrain || !due.length) return null;
-  const rest = async () => {
+  // Quem descansa não treina; o servidor devolve ao treino com 95% de condição ou em 7 dias, e daqui dá para devolver antes.
+  const resting = life.players.filter((p) => !p.injured && p.training.tomorrow.load === 'rest');
+  if (!life.canTrain || (!due.length && !resting.length)) return null;
+  const set = async (who: typeof due, load: 'rest' | 'auto', done: string) => {
     const ok = await run(async (call) => {
       try {
-        for (const p of due) await call('putAthleteTraining', { params: { teamId: life.teamId, playerId: p.playerId }, body: { load: 'rest', focus: p.training.tomorrow.focus } });
+        for (const p of who) await call('putAthleteTraining', { params: { teamId: life.teamId, playerId: p.playerId }, body: { load, focus: p.training.tomorrow.focus } });
       } finally { await reload(); }
     });
-    if (ok) say(t('daily.rested', { n: due.length }));
+    if (ok) say(done);
   };
-  return <div className="stack"><Failure error={error} /><div className="actions"><Button kind="primary" busy={busy} onClick={() => void rest()}>{t('daily.restRisky', { n: due.length })}</Button></div><p className="hint">{t('daily.restRiskyHint')}</p></div>;
+  return (
+    <div className="stack">
+      <Failure error={error} />
+      {due.length > 0 && <><div className="actions"><Button kind="primary" busy={busy} onClick={() => void set(due, 'rest', t('daily.rested', { n: due.length }))}>{t('daily.restRisky', { n: due.length })}</Button></div><p className="hint">{t('daily.restRiskyHint')}</p></>}
+      {resting.length > 0 && <><p>{t('daily.restingNow', { n: resting.length, names: resting.map((p) => p.name).join(', ') })}</p><div className="actions"><Button busy={busy} onClick={() => void set(resting, 'auto', t('daily.backDone', { n: resting.length }))}>{t('daily.back', { n: resting.length })}</Button></div></>}
+    </div>
+  );
 }
 
 /** Sem capitão escolhido, a escolha fica aqui mesmo, com os de maior liderança primeiro. */

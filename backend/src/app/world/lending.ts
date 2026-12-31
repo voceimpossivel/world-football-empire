@@ -17,6 +17,10 @@ export const backOn = (day: string): string => `${day.slice(0, 4)}-12-31`;
 /** least: menos dias do que isto não dá rodagem; stay: dias antes de o dono poder chamar de volta; shown: clubes mostrados. */
 export const LOAN = { /** O empréstimo é para o profissional de outro clube: antes dos 18, quase nunca acontece. */ youngest: 18, least: 60, stay: 30, shown: 10 } as const;
 
+/** Quando o empréstimo não rende: depois de meio ano fora, quem ainda está na idade de crescer e não subiu de nível. */
+export const STALLED = { days: 180, age: 23 } as const;
+export const stalled = (l: { days: number; age: number; growth: number }): boolean => l.days >= STALLED.days && l.age <= STALLED.age && l.growth <= 0;
+
 export type HostRefusal = 'host_not_available' | 'host_abroad' | 'host_debt' | 'host_full' | 'host_no_place';
 export interface HostView { role: LoanRole; subsidyCents: bigint; hostPaysCentsMonth: bigint }
 /** Onde o atleta entraria no profissional de quem o recebe, com todos descansados; nulo se não jogaria. */

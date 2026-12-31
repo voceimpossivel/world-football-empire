@@ -26,6 +26,8 @@ export function recoveryOf(ageDays: number, stamina: number): number {
  */
 export const LOADS = { auto: { training: 100, rest: 0 }, rest: { training: 0, rest: 6 }, light: { training: 50, rest: 3 }, normal: { training: 100, rest: 0 }, extra: { training: 130, rest: 0 } } as const;
 export type Load = keyof typeof LOADS;
+/** O descanso acaba sozinho, para ninguém ficar esquecido perdendo físico: com o atleta recuperado (cansaço até fatigue) ou depois de days dias. */
+export const REST = { days: 7, fatigue: 500 } as const;
 export const TIRED_FROM = 3_000;
 export const loadOn = (load: Load, fatigue: number): Load => (load === 'auto' ? (fatigue >= TIRED_FROM ? 'light' : 'normal') : load);
 

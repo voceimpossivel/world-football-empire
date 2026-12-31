@@ -75,6 +75,7 @@ function Report({ club, teamId }: { club: DashClub; teamId: string }) {
     <Panel title={t('day.title')}>
       {d.match && <p><strong>{t(d.match.goalsFor > d.match.goalsAgainst ? 'day.won' : d.match.goalsFor < d.match.goalsAgainst ? 'day.lost' : 'day.drew', { opponent: d.match.opponent, score: `${d.match.goalsFor}–${d.match.goalsAgainst}` })}</strong>{scorers.length > 0 && ` ${t('day.scorers', { names: i18n.names(scorers) })}`}</p>}
       {group.map((line) => <p key={line}>{line}</p>)}
+      {d.rested.length > 0 && <p>{t('day.rested', { names: names(d.rested.map((p) => p.name)) })}</p>}
       <Meeting teamId={teamId} />
       {alerts.length > 0 ? <ul className="day-news">{alerts}</ul> : <p className="hint quiet">{t('day.quiet')}</p>}
     </Panel>

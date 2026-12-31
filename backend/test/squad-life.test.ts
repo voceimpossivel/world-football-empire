@@ -1,3 +1,4 @@
+import { REST } from '../src/modules/academy/condition.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { z } from 'zod';
@@ -135,7 +136,7 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   await runTo(db, universe, '2027-06-15'); // atravessa dois domingos: a semana usa o plano individual
   assert.equal(await lineupMorale(db), 0);
   const later = await life();
-  assert.deepEqual([of(later, star.playerId).training.today.load, of(later, other.playerId).training.today], ['rest', { load: 'extra', focus: 'physical' }]);
+  assert.deepEqual([of(later, star.playerId).training.today.load, of(later, other.playerId).training.today], ['auto', { load: 'extra', focus: 'physical' }]);
   assert.equal(later.talks.left, LIFE.talksPerWeek);
   await assert.rejects(putRole(db, user, team, star.playerId, 'rotation'), code('too_soon', /^retry_on:2027-07-02$/));
   await assert.rejects(putCaptain(db, user, team, star.playerId), code('too_soon'));
@@ -172,6 +173,27 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   for (const table of ['squad.role_promise', 'squad.captain', 'squad.talk', 'squad.meeting', 'academy.athlete_plan'])
     assert.deepEqual((await db.query<{ n: number }>(`SELECT count(*)::int n FROM ${table} WHERE universe_id = ANY($1) GROUP BY universe_id`, [[universe, copy]])).rows.map((r) => r.n).length, 2, table);
   assert.ok(club);
+});
+
+test('descanso acaba sozinho: com o atleta recuperado ou no sétimo dia, e o boletim avisa quem voltou', async (t) => {
+  const { db, user, team, universe } = await manager(t);
+  const life = async () => SquadLife.parse(await squadLife(db, user, team));
+  const [fresh, tired] = (await life()).players.map((p) => p.playerId) as [string, string];
+  for (const id of [fresh, tired]) await putAthleteTraining(db, user, team, id, { load: 'rest', focus: null });
+  const today = async () => (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [universe])).rows[0]!.d;
+  const start = await today();
+  // Quem está exausto fica em descanso o prazo inteiro; o descansado volta depois do primeiro dia parado.
+  const exhaust = () => db.query('UPDATE academy.condition SET fatigue = 10000 WHERE player_id = $1', [tired]);
+  const load = async (id: string) => (await life()).players.find((p) => p.playerId === id)!.training.today.load;
+  const back: Record<string, number> = {};
+  for (let n = 1; n <= 10; n++) {
+    await exhaust();
+    await runTo(db, universe, new Date(Date.parse(`${start}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10));
+    const report = DayReport.parse(await dayReport(db, user, team));
+    for (const p of report.rested) back[p.playerId] ??= n;
+  }
+  assert.deepEqual([back[fresh], back[tired]], [2, 1 + REST.days]);
+  assert.deepEqual([await load(fresh), await load(tired)], ['auto', 'auto']);
 });
 
 test('o banco e o modelo fazem a mesma conta do dia, com qualquer plano e cansaço', async (t) => {
