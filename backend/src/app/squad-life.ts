@@ -4,7 +4,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { seedOf } from '../platform/seed.ts';
 import type { TeamHead } from '../modules/clubs/contract.ts';
-import { athletePlansOn, conditionsOf, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
+import { athletePlansOn, conditionsOf, plansWithOwner, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
 import { contractsOn } from '../modules/contracts/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
@@ -46,6 +46,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   const year = Number(day.slice(0, 4)), names = new Map(people.map((p) => [p.id, p.name]));
   return {
     teamId: team.id, clubId: team.clubId, category: team.category, currentDay: day, canLead, canTrain,
+    assistant: (await tx.query('SELECT 1 FROM squad.assistant_care WHERE team_id = $1', [team.id])).rowCount! > 0,
     talks: { left: Math.max(0, LIFE.talksPerWeek - thisWeek), renewOn: shift(week, 7) },
     meeting: await meetingView(tx, team.id, day, morale),
     captain: captain && { ...captain, nextChangeOn: named ? again(named.namedOn, LIFE.captainDays) : null },
@@ -130,6 +131,23 @@ const act = <T>(db: Db, userId: string, teamId: string, playerId: string, action
   return work(tx, team);
 });
 const fresh = async (tx: Tx, userId: string, team: TeamHead) => lifeView(tx, team, (await readable(tx, userId, team.id, 'lineup.edit')).canEdit, (await readable(tx, userId, team.id, 'training.edit')).canEdit);
+
+/** Liga ou desliga o auxiliar. Ao desligar, o que ele tinha decidido volta ao normal a partir de amanhã. */
+export const putAssistant = (db: Db, userId: string, teamId: string, p: { on: boolean }) => inShortTx(db, async (tx) => {
+  const { universeId } = await editable(tx, userId, teamId, 'training.edit');
+  await lockUniverse(tx, universeId);
+  await lockSquad(tx, teamId);
+  const team = await editable(tx, userId, teamId, 'training.edit'), tomorrow = shift(team.currentDay, 1);
+  if (p.on) await tx.query('INSERT INTO squad.assistant_care (universe_id, team_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [universeId, teamId]);
+  else {
+    await tx.query('DELETE FROM squad.assistant_care WHERE team_id = $1', [teamId]);
+    const decided = new Set((await tx.query<{ id: string }>('SELECT DISTINCT player_id id FROM academy.athlete_plan WHERE team_id = $1 AND by_assistant', [teamId])).rows.map((r) => r.id));
+    for (const [playerId, plan] of await plansWithOwner(tx, teamId, tomorrow))
+      if (decided.has(playerId) && plan.free && plan.load !== 'auto') await setAthletePlan(tx, { universeId, teamId, playerId, on: tomorrow, load: 'auto', focus: plan.focus });
+  }
+  await audit(tx, userId, 'squad.assistant', `team:${teamId}`, p);
+  return fresh(tx, userId, team);
+});
 
 export const putAthleteTraining = (db: Db, userId: string, teamId: string, playerId: string, p: AthletePlan) => act(db, userId, teamId, playerId, 'training.edit', async (tx, team) => {
   if (p.focus === 'goalkeeping' && (await playersOn(tx, [playerId], team.currentDay))[0]?.position !== 'GK') throw new AppError('invalid_request', ['focus']);
