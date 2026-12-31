@@ -86,7 +86,8 @@ export async function load(tx: Tx, universeId: string, day: string, next: string
      CROSS JOIN LATERAL (VALUES (t.from_club_id, t.from_category, t.old_wage_cents_month), (t.to_club_id, t.to_category, -t.new_wage_cents_month)) x(club, category, cents)
      WHERE t.universe_id = $1 AND t.completed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(old_wage_cents_month - wage_cents_month)::text FROM contracts.offer WHERE universe_id = $1 AND outcome = 'accepted' AND made_on < $2::date GROUP BY 1, 2
-     UNION ALL SELECT t.club_id, CASE WHEN y.id IS NOT NULL AND extract(year FROM n.signed_on) - left(n.draft->>'birthDate', 4)::int <= 15 THEN 'men_u15' ELSE 'men_u17' END, (-sum(n.wage_cents_month))::text
+     UNION ALL SELECT t.club_id, CASE WHEN y.id IS NOT NULL AND extract(year FROM n.signed_on) - left(n.draft->>'birthDate', 4)::int <= 15 THEN 'men_u15'
+       WHEN NOT EXISTS (SELECT 1 FROM clubs.team z WHERE z.club_id = t.club_id AND z.category = 'men_u17') THEN 'men_u20' ELSE 'men_u17' END, (-sum(n.wage_cents_month))::text
        FROM academy.tryout_candidate n JOIN academy.tryout t ON t.id = n.tryout_id LEFT JOIN clubs.team y ON y.club_id = t.club_id AND y.category = 'men_u15' WHERE n.universe_id = $1 AND n.signed_on < $2::date GROUP BY 1, 2
      UNION ALL SELECT club_id, category, sum(wage_cents_month)::text FROM contracts.release WHERE universe_id = $1 AND released_on < $2::date GROUP BY 1, 2`, [universeId, reference])).rows) {
     const k = `${t.club}/${t.category}`;

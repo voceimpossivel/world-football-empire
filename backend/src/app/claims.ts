@@ -8,7 +8,8 @@ import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
 import { endCrew, endTerms } from '../modules/staff/contract.ts';
-import { lockDay } from '../modules/world/contract.ts';
+import { lockDay, lockUniverse } from '../modules/world/contract.ts';
+import { foundAcademy } from './world/academy-founding.ts';
 
 /** Primeiro dia do mês seguinte. */
 export const monthAfter = (day: string): string => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 1)).toISOString().slice(0, 10);
@@ -29,6 +30,9 @@ export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clu
     if (c.control !== 'ai') throw new AppError('club_taken');
     await mayJoin(tx, userId, clubId);
     await setControl(tx, clubId, 'human');
+    // Quem assume um clube sem base ganha um sub-20 na hora. Universo montado à mão, sem semente, fica como está.
+    const u = await lockUniverse(tx, c.universeId).catch((e: unknown) => { if (e instanceof AppError) return null; throw e; });
+    if (u) await foundAcademy(tx, u, clubId);
     await actingAs(tx, userId, 'claimed');
     await grantRole(tx, c.universeId, clubId, userId, 'owner');
     await setReady(tx, c.universeId, userId, null); // quem acabou de chegar ainda não disse que está pronto, e tem o prazo inteiro para dizer

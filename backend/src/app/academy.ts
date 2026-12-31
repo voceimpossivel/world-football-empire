@@ -191,9 +191,12 @@ const tryoutView = ({ candidates, ...t }: Tryout, day: string) => ({ ...t, signs
 /** Meio mês do gasto usual da base, seja qual for o investimento. */
 const priceOf = async (tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint> => (await academyCosts(tx, universeId, clubId, day))[USUAL_LEVEL - 1]! / 2n;
 const reachPrice = (regional: bigint, reach: TryoutReach): bigint => regional * REACH[reach].cost / 100n;
+/** Base enxuta, só com o sub-20: os observadores não vão além da cidade. */
+const reachesFor = async (tx: Tx, clubId: string): Promise<readonly TryoutReach[]> =>
+  ((await tx.query(`SELECT 1 FROM clubs.team WHERE club_id = $1 AND category = 'men_u17'`, [clubId])).rowCount ? TRYOUT_REACH : ['local']);
 const reaches = async (tx: Tx, universeId: string, clubId: string, day: string) => {
   const regional = await priceOf(tx, universeId, clubId, day);
-  return TRYOUT_REACH.map((reach) => ({ reach, costCents: String(reachPrice(regional, reach)), group: REACH[reach].group }));
+  return (await reachesFor(tx, clubId)).map((reach) => ({ reach, costCents: String(reachPrice(regional, reach)), group: REACH[reach].group }));
 };
 /** Peneira em dezembro teria de ser decidida antes da virada, que refaz os elencos. */
 const nextOn = (last: string | undefined, day: string): string => {
@@ -214,11 +217,12 @@ export const clubTryouts = (db: Db, userId: string, clubId: string) => snapshot(
 /** Faz a peneira hoje e devolve quem apareceu. Repetir no mesmo dia devolve a mesma, sem cobrar de novo. */
 export const holdTryout = (db: Db, userId: string, clubId: string, p: { focus: TryoutFocus; reach?: TryoutReach | undefined; costCents: string }) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
   const last = (await tryoutsOf(tx, clubId, 1))[0], free = nextOn(last?.heldOn, day);
-  const reach = p.reach ?? 'regional';
+  const allowed = await reachesFor(tx, clubId), reach = p.reach ?? (allowed.includes('regional') ? 'regional' : 'local');
+  if (!allowed.includes(reach)) throw new AppError('invalid_request', ['reach']);
   if (last?.heldOn === day && last.focus === p.focus && last.reach === reach) return { tryout: tryoutView(last, day), replayed: true };
   if (free > day) throw new AppError('tryout_limit', [`retry_on:${free}`]);
   const club = (await marketClubs(tx, universeId, false)).get(clubId)!;
-  if (!club.teams.has('men_u17')) throw new AppError('team_not_found');
+  if (!club.teams.has('men_u17') && !club.teams.has('men_u20')) throw new AppError('team_not_found');
   const cost = reachPrice(await priceOf(tx, universeId, clubId, day), reach);
   if (cost !== BigInt(p.costCents)) throw new AppError('version_conflict', [`cost:${cost}`]);
   if (club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
