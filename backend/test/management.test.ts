@@ -231,7 +231,7 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
   await db.query(`INSERT INTO academy.potential_estimate (player_id, club_id, estimated_on, low, high, confidence) VALUES ($1,$2,'2027-01-01',60,70,0.5), ($1,$2,'2026-12-01',55,75,0.4), ($1,$2,'2027-02-01',1,2,0.4), ($1,$3,'2027-01-02',10,20,0.3)`, [id, s.clubs[0], s.clubs[1]]);
   const { attributeHistory, potentialEstimates, injuries, ...common } = (await get(path, 'coach')).body;
   assert.deepEqual(common, {
-    id, name: 'Jogador 0-1', position: 'CM', secondaryPositions: [], birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, retired: false, career: null,
+    id, name: 'Jogador 0-1', position: 'CM', positionEstimated: false, secondaryPositions: [], birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, retired: false, career: null,
     country: { id: s.country, code: 'AUR', name: 'Aurora' }, universeId: s.universe, currentDay: '2027-01-10',
     club: { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', colours: DEFAULT_COLOURS }, team: { id: s.teams[0], category: 'men_first' }, season: { year: 2027, matches: 1, minutes: 70 },
   });

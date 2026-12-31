@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface EngineInput {
-  /** Regras da partida. Só importam para falar com o executável arquivado das regras 1. */
+  /** Regras da partida: escolhem o executável arquivado delas, se houver. Sem elas, vale o motor instalado. */
   rules?: number;
   seed: string; pitchLength: number; pitchWidth: number; halfSeconds: number; maxSubs: number; surface: string;
   /** 1 casa cheia do mandante, 0 campo neutro (padrão), -1 torcida toda do visitante. */
@@ -53,13 +53,20 @@ export interface RunOptions { runner?: string; dump?: [from: number, to: number]
 export const installedRunner = (): string | undefined => process.env['WFE_MATCH_RUNNER'];
 
 /**
- * Executável que reproduz partidas desta versão. WFE_ENGINE_ARCHIVE guarda um por versão já publicada, com o nome
+ * Executável que joga ou reproduz partidas desta versão. WFE_ENGINE_ARCHIVE guarda um por versão já publicada, com o nome
  * wfe_match_runner-r<regras>-s<estado>; sem ele, vale o atual, e quem chama confere a versão que ele declara.
+ * Partida ainda não encerrada não tem formato de estado gravado: vale o mais novo das regras dela.
  */
 export function runnerFor(rules: number, stateFormat: number | null): string | undefined {
-  const dir = process.env['WFE_ENGINE_ARCHIVE'], old = dir && join(dir, `wfe_match_runner-r${rules}-s${stateFormat}`);
-  return old && existsSync(old) ? old : installedRunner();
+  const dir = process.env['WFE_ENGINE_ARCHIVE'];
+  if (!dir || !existsSync(dir)) return installedRunner();
+  const prefix = `wfe_match_runner-r${rules}-s`;
+  const name = stateFormat !== null ? prefix + stateFormat
+    : readdirSync(dir).filter((f) => f.startsWith(prefix) && /^\d+$/.test(f.slice(prefix.length))).sort((a, b) => Number(b.slice(prefix.length)) - Number(a.slice(prefix.length)))[0];
+  return name && existsSync(join(dir, name)) ? join(dir, name) : installedRunner();
 }
+/** O motor com que uma partida destas regras é jogada. */
+const engineOf = (rules: number | undefined): string | undefined => (rules === undefined ? installedRunner() : runnerFor(rules, null));
 
 const skills = ({ skills: s, morale, condition }: EnginePlayer): string =>
   s ? ` ${s.strength} ${s.passing} ${s.dribbling} ${s.finishing} ${s.tackling} ${s.positioning} ${s.goalkeeping} ${s.composure} ${s.height}${morale === undefined && condition === undefined ? '' : ` ${morale ?? 0} ${condition ?? 1}`}` : '';
@@ -75,7 +82,7 @@ export const protocol = (i: EngineInput): string => [
 
 /** Executa a partida no processo C++. O backend nunca calcula resultado esportivo. Aceita a entrada já em texto. */
 export async function simulate(input: EngineInput | string, o: RunOptions = {}): Promise<EngineOutput> {
-  const runner = o.runner ?? installedRunner();
+  const runner = o.runner ?? engineOf(typeof input === 'string' ? undefined : input.rules);
   if (!runner) throw new Error('WFE_MATCH_RUNNER is not set');
   let text = typeof input === 'string' ? input : protocol(input);
   if (o.dump) text = text.replace(/^RUN\r?$/m, `DUMP ${o.dump[0]} ${o.dump[1]}\nRUN`);

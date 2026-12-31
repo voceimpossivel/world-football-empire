@@ -182,3 +182,11 @@ Cada clube da IA faz uma peneira por ano, numa segunda entre março e maio, se o
 
 A pessoa escolhe até onde os observadores procuram (`reach`, migração 0107): local (8 garotos, erro 25% maior, 60% do preço), regional (12, o usual) ou nacional (16, erro 25% menor, o dobro do preço). Não há regiões geográficas no jogo, e estrangeiro menor de 18 não vem: o alcance é isso. Os números são escolha nossa.
 
+
+## Clube sem equipe de base
+
+Clube que só tem o profissional (no mundo real do jogo, as Séries C e D e quem está fora da pirâmide: 1.308 de 1.348 no mundo padrão) não paga "Categorias de base", não recebe oferta de coordenador da base e não encomenda campo da base. Antes pagava 6% da receita de referência por nada. Dar base e peneira a esses clubes é etapa à parte: pede atletas e campeonatos novos.
+
+## Quem empresta a uma pessoa
+
+Qualquer clube da IA do país, maior ou menor. Entram os garotos que sobram (até 22 anos, os 4 melhores) e, à parte, até 2 reservas de 23 a 31 anos. O clube menor que o do dono só leva quem seria titular; o maior leva também quem entraria no rodízio. O dono ainda prefere um clube bem maior que o da pessoa, se ele escalaria o atleta. Medido no mundo real no dia inicial, antes e depois: Flamengo 0 e 16 nomes, Palmeiras 0 e 15, Vitória 0 e 53, Figueirense (C) 6 e 13, CSA (D) 10 e 47. A tela mostra até 40.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
 import { Link, useUi } from '../app/context.tsx';
-import { useNow, useQuery } from '../app/data.ts';
+import { useAction, useNow, useQuery } from '../app/data.ts';
 import { KEY_EVENTS, SLOTS, countEvents, instant, parseDetail, redReason, scorersOf, upcoming, varKey, varSide, clockAt, clockText, clocksOf, duration, shootoutOf, type Clock } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { shirtName } from '../app/identity.ts';
@@ -14,7 +14,7 @@ import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
 import { LanceMark } from '../ui/lance.tsx';
-import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
+import { Button, Check, Empty, Failure, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
 import { useWorlds } from '../app/worlds.tsx';
 
 type Match = Routes['getMatch']['response'];
@@ -152,11 +152,22 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const ordering = started && live.phase !== 'ended' && live.phase !== 'replaced' && mine.length > 0;
   const who = useWho(match);
   const lance = live.events.findLast((e) => KEY_EVENTS.has(e.type) && e.type !== 'command_applied');
+  // Terminar agora: só o dono, num mundo solo que anda à mão. O servidor confere a mesma coisa.
+  const worlds = useWorlds().data?.worlds ?? [];
+  const finishable = started && live.phase !== 'ended' && live.phase !== 'replaced' && clubs.some((c) => (c.id === match.home.clubId || c.id === match.away.clubId) && c.roles.includes('owner')
+    && worlds.some((w) => w.universeId === c.universeId && w.mode === 'solo' && w.dayMinutes === null));
+  // Não dá para desfazer: o primeiro toque só pergunta.
+  const [sure, setSure] = useState(false);
+  const finish = useAction();
+  const end = () => { if (!sure) { setSure(true); return; } void finish.run(async (call) => { await call('finishMatch', { params: { matchId: match.id } }); reload(); }); };
+  const finisher = (place: string) => finishable && <Button className={place} kind={sure ? 'primary' : 'plain'} busy={finish.busy} onClick={end} onBlur={() => setSure(false)}>{t(sure ? 'live.finishSure' : 'live.finish')}</Button>;
   return (
     <div className="live-match">
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {started && live.phase !== 'replaced' && <LivePitch match={match} live={live} feed={feed} />}
+      {finisher('finish-wide')}
+      {finish.error ? <Failure error={finish.error} /> : null}
       {/* Texto pelo CSS: é só para os olhos; quem ouve a tela já recebe o lance pelos lances, abaixo. */}
       {started && lance && <p className="last-lance" aria-hidden="true" data-type={lance.type}><LanceMark type={lance.type} /><span data-text={`${i18n.code('event', lance.type)}${lance.side ? ` (${match[lance.side].name})` : ''}${who(lance) && `: ${who(lance)}`}`} /></p>}
       {pilots.length > 0 && <p className="hint">{t('live.autopilot', { teams: pilots.map((s) => match[s].name).join(', ') })}</p>}
@@ -167,9 +178,11 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
         </div>
       )}
       {started && <Report match={match} events={live.events} live />}
-      {ordering && (
+      <Lineups match={match} events={live.events} />
+      {(ordering || finishable) && (
         <div className="live-bar">
-          {(['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
+          {ordering && (['swap', 'tactics'] as const).map((k) => <Button key={k} kind={sheet === k ? 'primary' : 'plain'} aria-expanded={sheet === k} onClick={() => open(sheet === k ? null : k)}>{t(`live.bar.${k}`)}</Button>)}
+          {finisher('finish-bar')}
         </div>
       )}
     </div>
@@ -181,6 +194,35 @@ function Phase({ live, resume }: { live: Live; resume: () => void }) {
   if (live.phase === 'live') return null;
   const why = live.error && live.error.code !== 'match_server_unavailable' && live.phase !== 'ended' ? ` ${i18n.code('error', live.error.code)}` : '';
   return <Notice kind={live.phase === 'lost' ? 'error' : 'info'}><p>{t(`live.${live.phase}`)}{why}</p>{(live.phase === 'replaced' || (live.phase === 'ended' && live.error)) && <Button onClick={resume}>{t('live.resume')}</Button>}</Notice>;
+}
+
+/** Quem está em campo agora: quem entrou fica na vaga de quem saiu, e quem saiu desce para o banco. */
+function Lineups({ match, events }: { match: Match; events: readonly Event[] }) {
+  const { i18n: { t } } = useUi();
+  return (
+    <div className="columns">{(['home', 'away'] as const).map((s) => {
+      const all = match[s].lineup, field = SLOTS.map((_, i) => i), off = new Set<number>();
+      for (const e of events) {
+        if (e.type !== 'substitution' || e.side !== s) continue;
+        const d = parseDetail(e.detail), out = d('out'), slot = out === null ? -1 : field.indexOf(out), into = d('in');
+        if (slot < 0 || into === null) continue;
+        field[slot] = into;
+        off.add(out!);
+      }
+      const on = field.flatMap((i, slot) => { const p = all.find((x) => x.rosterIndex === i); return p ? [{ p, slot }] : []; });
+      const bench = all.filter((p) => !field.includes(p.rosterIndex));
+      return (
+        <Panel key={s} title={match[s].name}>
+          {all.length ? (
+            <>
+              <ol className="roster eleven">{on.map(({ p, slot }) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={match[s]} keeper={slot === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name, 11)}</Link><Position code={SLOTS[slot]!} /></li>)}</ol>
+              {bench.length > 0 && <><h3>{t('lineup.bench')}</h3><ul className="subs">{bench.map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={match[s]} /><Link to={href.player(p.playerId)}>{off.has(p.rosterIndex) ? t('match.off', { name: p.name }) : p.name}</Link></li>)}</ul></>}
+            </>
+          ) : <p className="hint">{t('match.noLineup')}</p>}
+        </Panel>
+      );
+    })}</div>
+  );
 }
 
 export function MatchPage({ matchId }: { matchId: string }) {
@@ -203,16 +245,7 @@ export function MatchPage({ matchId }: { matchId: string }) {
             <Report match={m} events={m.events} />
           </>
         )}
-        <div className="columns">{(['home', 'away'] as const).map((s) => (
-          <Panel key={s} title={m[s].name}>
-            {m[s].lineup.length ? (
-              <>
-                <ol className="roster eleven">{m[s].lineup.filter((p) => p.rosterIndex < SLOTS.length).map((p) => <li key={p.playerId}><Jersey id={p.playerId} name={p.name} club={m[s]} keeper={p.rosterIndex === 0} /><Link to={href.player(p.playerId)} title={p.name}>{shirtName(p.name, 11)}</Link><Position code={SLOTS[p.rosterIndex]!} /></li>)}</ol>
-                {m[s].lineup.length > SLOTS.length && <><h3>{t('lineup.bench')}</h3><ul className="subs">{m[s].lineup.filter((p) => p.rosterIndex >= SLOTS.length).map((p) => <li key={p.playerId} className="with-shirt"><Shirt club={m[s]} /><Link to={href.player(p.playerId)}>{p.name}</Link></li>)}</ul></>}
-              </>
-            ) : <p className="hint">{t('match.noLineup')}</p>}
-          </Panel>
-        ))}</div>
+        {!(m.status === 'live' && !upcoming(m, now) && !instant(m)) && <Lineups match={m} events={m.events} />}
       </>
     )}</Loaded>
   );
