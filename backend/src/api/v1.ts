@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HAPPENINGS } from '../app/happenings.ts';
+import { HAPPENINGS, OUTGOINGS } from '../app/happenings.ts';
 import { ERRORS } from '../platform/errors.ts';
 import { FORMATIONS } from '../modules/matches/contract.ts';
 import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
@@ -756,28 +756,30 @@ export const NewWorld = z.strictObject({ name: z.string().trim().min(3).max(40),
 /** Mundos de pessoas. readyUntil: até que dia o membro já deixou o mundo andar; o mundo anda quando todos os donos de clube deixaram. */
 const World = z.strictObject({
   universeId: id, name: text, mode: z.enum(['solo', 'shared']), currentDay: day, host: z.boolean(), maxMembers: n, /** Nulo: anda quando as pessoas mandam. */ dayMinutes: z.number().nullable(), paused: z.boolean(), goingTo: day.nullable(), /** Jogo sem clube de gente sai por um cálculo curto. */ summaryMatches: z.boolean(),
-  /** Em mundo que anda quando as pessoas mandam: quanto se espera por quem não responde, nulo para sempre, e a hora em que o mundo segue sem quem falta. */ waitHours: n.nullable(), movesAt: when.nullable(),
-  members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean(),
+  /** Em mundo que anda quando as pessoas mandam: quantos minutos se espera por quem não responde, contados do primeiro pronto, e a hora em que o mundo segue sem quem falta. */ waitMinutes: n, movesAt: when.nullable(),
+  members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer, ou o anfitrião a marcou: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean(), /** Só para o anfitrião, de outra pessoa. */ lastSeenAt: when.nullable(),
     /** De outra pessoa: o jogo do clube dela que está no ar, ou o último acabado. Sem placar enquanto está no ar e nada foi fechado. */
     match: z.strictObject({ id, home: text, away: text, live: z.boolean(), homeScore: n.nullable(), awayScore: n.nullable(), /** Só no ar: estimativa de quanto falta. */ minutesLeft: n.nullable() }).nullable() })),
   /** A partida ao vivo do clube da pessoa, agora. */ liveMatchId: id.nullable(),
   /** O que surgiu para o clube da pessoa desde o último avanço, que para quando surge algo assim. Nulo: nada a contar, ou o mundo está andando. */
-  arrived: z.strictObject({ since: day, /** Os jogos contados desde então, mesmo os que não entram na lista. */ record: z.strictObject({ won: n, drew: n, lost: n }), items: z.array(z.strictObject({ kind: z.enum([...HAPPENINGS, 'sold']), day, player: z.strictObject({ id, name: text }).nullable(), /** Só no placar de quem ficou fora. */ match: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), /** Nulo: amistoso. */ competition: text.nullable() }).nullable(), /** Só na venda fechada. */ feeCents: cents.nullable(), /** Em lesão: ainda não voltou. */ out: z.boolean(), /** Em lesão: previsão de volta de quem está fora. Nulo: já voltou ou passou da previsão. */ back: z.strictObject({ from: day, to: day }).nullable() })) }).nullable(),
+  arrived: z.strictObject({ since: day, /** Voltou de uma ausência: fica até a pessoa dizer que leu. */ unread: z.boolean(), /** Só para quem ficou fora: o que mudou no clube além do que está na lista. */ away: z.strictObject({ position: z.strictObject({ competition: text, /** Nulo: a liga não tinha começado. */ before: n.nullable(), now: n }).nullable(), /** Só para o dono do clube. */ cash: z.strictObject({ /** Positivo: o caixa subiu no período. */ netCents: cents, /** Para onde foi a maior parte do que saiu. */ top: z.strictObject({ account: z.enum(OUTGOINGS), cents }).nullable() }).nullable(), returned: z.array(z.strictObject({ id, name: text })) }).nullable(), /** Os jogos contados desde então, mesmo os que não entram na lista. */ record: z.strictObject({ won: n, drew: n, lost: n }), items: z.array(z.strictObject({ kind: z.enum([...HAPPENINGS, 'sold']), day, player: z.strictObject({ id, name: text }).nullable(), /** Só no placar de quem ficou fora. */ match: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), /** Nulo: amistoso. */ competition: text.nullable() }).nullable(), /** Só na venda fechada. */ feeCents: cents.nullable(), /** Em lesão: ainda não voltou. */ out: z.boolean(), /** Em lesão: previsão de volta de quem está fora. Nulo: já voltou ou passou da previsão. */ back: z.strictObject({ from: day, to: day }).nullable() })) }).nullable(),
   /** Só para o anfitrião de mundo com amigos. Nulo: ninguém entra. */ invite: z.strictObject({ code: text, expiresAt: when }).nullable(),
   /** Jogo da equipe principal do clube da pessoa: hoje, ainda por jogar, e o próximo depois de hoje. */ matchToday: z.boolean(), nextMatchOn: day.nullable(),
   /** Outras pessoas com assunto que parou o último avanço. */ stoppedFor: z.array(text),
+  /** Quem saiu nos últimos dias. youHost: quem pergunta virou anfitrião por isso. */ departures: z.array(z.strictObject({ name: text, removed: z.boolean(), newHost: text.nullable(), youHost: z.boolean() })),
+  /** Negociações em aberto do clube da pessoa: caem se ela sair. */ openDeals: n,
   /** Temporada do clube fechada: o primeiro dia da próxima. */ resumesOn: day.nullable(),
   /** O dia corrente está aberto: played de total jogos prontos; mine é o meu, assim que acaba. Tabela, lesões, cartões e dinheiro ainda são os de antes. locked: o dia está sendo calculado, e avançar de novo ou decidir no clube responde day_closing. */
   closing: z.strictObject({ locked: z.boolean(), played: n, total: n, mine: z.strictObject({ id, home: text, away: text, homeScore: n, awayScore: n, outcome: z.enum(['won', 'drew', 'lost']), competition: text.nullable() }).nullable() }).nullable(),
 });
 export const MyWorlds = z.strictObject({
-  worlds: z.array(World), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
+  worlds: z.array(World), /** Mundos que a pessoa fechou e ainda pode reabrir. */ closed: z.array(z.strictObject({ universeId: id, name: z.string(), until: when })), latest: RequestedWorld.nullable(), limits: z.strictObject({ person: n, reached: z.enum(['person', 'week', 'server']).nullable() }),
   defaultClubs: n, options: WorldRequests.shape.options,
 });
 export const OwnWorld = NewWorld.extend({ mode: z.enum(['solo', 'shared']), /** Contando quem cria. Em mundo solo é sempre 1. */ maxMembers: z.int().min(1).max(20),
   /** Jogo sem clube de gente sai por um cálculo curto, fora do motor. */ summaryMatches: z.boolean().optional() })
   .refine((w) => (w.mode === 'solo') === (w.maxMembers === 1), { path: ['maxMembers'] });
-export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitHours: z.int().min(1).max(168).nullable().optional(), paused: z.boolean().optional(), summaryMatches: z.boolean().optional() });
+export const WorldPatch = z.strictObject({ dayMinutes: z.int().min(30).max(1440).nullable().optional(), maxMembers: z.int().min(2).max(20).optional(), waitMinutes: z.int().min(5).max(10080).optional(), paused: z.boolean().optional(), summaryMatches: z.boolean().optional() });
 /** day: mais um dia. match: até o dia do próximo jogo, e no dia de jogo ele é jogado antes. Nulo: parar. live falso: os jogos de hoje do clube saem na hora, sem partida ao vivo; com match, o mundo já segue até o próximo jogo. */
 export const WorldReady = z.strictObject({ to: z.enum(['day', 'match', 'preseason']).nullable(), live: z.boolean().optional() });
 /** Sem dismiss: a pessoa abriu o mundo. Com ele: já leu o que perdeu. */
@@ -1160,11 +1162,13 @@ export const routes = {
   closeWorld: route('DELETE', '/v1/worlds/{universeId}', 204, WorldParams, null, null),
   /** Código novo; o anterior deixa de valer. */
   openWorldInvite: route('POST', '/v1/worlds/{universeId}/invite', 200, WorldParams, null, World),
+  reopenWorld: route('POST', '/v1/worlds/{universeId}/reopen', 200, WorldParams, null, World),
   closeWorldInvite: route('DELETE', '/v1/worlds/{universeId}/invite', 200, WorldParams, null, World),
   putWorldReady: route('PUT', '/v1/worlds/{universeId}/ready', 200, WorldParams, WorldReady, World),
   putWorldSeen: route('PUT', '/v1/worlds/{universeId}/seen', 200, WorldParams, WorldSeen, World),
   /** O anfitrião tira alguém, ou a própria pessoa sai. O clube volta à inteligência artificial. */
   removeWorldMember: route('DELETE', '/v1/worlds/{universeId}/members/{userId}', 204, z.strictObject({ universeId: id, userId: id }), null, null),
+  putWorldMemberAway: route('PUT', '/v1/worlds/{universeId}/members/{userId}/away', 200, z.strictObject({ universeId: id, userId: id }), z.strictObject({ away: z.boolean() }), World),
   getWorldInvite: route('GET', '/v1/world-invites/{code}', 200, CodeParams, null, WorldInvite),
   joinWorld: route('POST', '/v1/world-invites/{code}/join', 200, CodeParams, null, World),
   getOperationsAudit: route('GET', '/v1/operations/audit', 200, none, null, AuditLog),

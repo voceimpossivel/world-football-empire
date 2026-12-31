@@ -832,8 +832,15 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .invite-link { overflow-wrap: anywhere; user-select: all; }
 .more > summary { cursor: pointer; font-weight: 640; padding: .5rem 0; } .more[open] > summary { margin-bottom: .75rem; }
 .world-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--cta-line); border-radius: var(--radius); }
-.world-bar.going { border-inline-start-color: var(--on); } .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
-@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } }
+.world-bar.going { border-inline-start-color: var(--on); }
+.world-bar.compact { flex-wrap: wrap; min-width: 0; justify-content: space-between; gap: .75rem; padding: .375rem .75rem; }
+.world-line, .world-fold { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.world-line { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 8rem; min-width: 0; min-height: 2.75rem; align-content: center; } .world-line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8125rem; color: var(--soft); }
+.world-bar.compact .btn { flex: none; }
+/* Com o texto curto cabe em uma linha a 390 px; em tela menor ou com letra grande, quebra em vez de alargar a página. */
+.notice:has(.oneline) { padding-block: .375rem; } .notice:has(.oneline) > div { min-width: 0; }
+.world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
+@media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } .world-members li > button { grid-column: 1 / -1; justify-self: start; } }
 
 /* O que fazer agora e o ciclo do jogo: linhas inteiras tocáveis. */
 .todo { list-style: none; display: grid; gap: .5rem; }
@@ -922,6 +929,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 }
 .risk .urgent { border-left: .25rem solid var(--danger); padding-left: .75rem; }
 @media (max-width: 30rem) { .scores.by-team li { grid-template-columns: minmax(0, 1fr) auto auto; } .scores.by-team li > .hint { grid-column: 1 / -1; max-width: none; } }
+/* No celular, o banner das abas é baixo: o conteúdo precisa aparecer na primeira tela. */
+@media (max-width: 640px) { .hero.small { padding-block: .5rem; gap: .75rem; } .hero.small h1 { font-size: 1.375rem; } .hero.small .lede { font-size: .8125rem; } .hero.small > .crest.l { width: 2.25rem; height: 2.375rem; } }
 
 /* Em que faixa a equipe está, logo abaixo da tabela curta. */
 .race { display: grid; gap: .125rem; padding-top: .75rem; }

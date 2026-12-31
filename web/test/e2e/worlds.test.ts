@@ -89,9 +89,21 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await page.goto(`${s.origin}/worlds`);
   await page.getByRole('link', { name: `Abrir ${name}` }).waitFor();
   await page.getByRole('button', { name: 'Fechar mundo' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Fechar mundo' }).click();
+  // Sem digitar a palavra, não fecha.
+  const dialog = page.getByRole('dialog'), yes = dialog.getByRole('button', { name: 'Fechar mundo' });
+  assert.ok(await yes.isDisabled());
+  await dialog.getByLabel('Digite FECHAR para confirmar').fill('fechar');
+  looks.push(...await audit(page, 'fechar mundo'));
+  await shot(page, 'fechar');
+  await yes.click();
   await toast(page).getByText('Feito.').waitFor();
   await page.getByRole('link', { name: `Abrir ${name}` }).waitFor({ state: 'detached' });
+  // Foi engano: o anfitrião reabre e o clube volta junto.
+  await page.getByRole('button', { name: 'Reabrir mundo' }).waitFor();
+  looks.push(...await audit(page, 'mundo fechado'));
+  await shot(page, 'fechado');
+  await page.getByRole('button', { name: 'Reabrir mundo' }).click();
+  await page.getByRole('link', { name: `Abrir ${name}` }).waitFor();
   assert.deepEqual([looks, s.problems, s.logged], [[], [], []]);
 });
 
@@ -117,6 +129,8 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   const friend = await s.open(new URL(link).pathname, PHONE);
   await visible(friend, /recebeu um convite/);
   await shot(friend, 'convite-login');
+  // O convite abre em criar conta; este amigo já tem uma.
+  await friend.getByRole('button', { name: 'Já tenho conta' }).click();
   await s.enter(friend, 'coach1');
   await friend.getByRole('heading', { name: 'Liga da turma' }).waitFor();
   looks.push(...await audit(friend, 'convite'));
@@ -141,8 +155,19 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
     await page.locator('.world-bar').waitFor();
   };
   await take(host, 0); await take(friend, 1);
+  // No celular, fora do Início, a faixa é uma linha: abre no toque. E a barra de baixo volta ao último clube, mesmo depois de recarregar.
+  const theirs = friend.url().match(/\/club\/\d+/)?.[0] ?? (await friend.getByRole('navigation').getByRole('link', { name: 'Elenco' }).last().getAttribute('href'))!.replace(/\/squad.*$/, '');
+  await friend.goto(`${s.origin}${theirs}/squad`);
+  await friend.locator('.world-bar.compact .world-line').click();
+  await friend.getByRole('button', { name: /Recolher/ }).click();
+  await friend.locator('.world-bar.compact').waitFor();
+  await friend.goto(`${s.origin}/`);
+  await friend.locator('.world-bar').first().waitFor();
+  assert.ok((await friend.getByRole('navigation').getByRole('link', { name: 'Elenco' }).last().getAttribute('href'))!.startsWith(theirs), 'volta ao último clube usado');
   const day = async () => (await s.db.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [u])).rows[0]!.day, before = await day();
   const go = (page: typeof host) => page.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida/ });
+  await host.locator('.world-bar').getByText('0 de 2 prontos.').waitFor();
+  await visible(host, /o dia espera os outros por no máximo 30 minutos/);
   await shot(host, 'antes');
   await host.setViewportSize(PHONE.viewport);
   await host.goto(s.origin);
@@ -157,12 +182,36 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await go(host).click();
   await host.locator('.world-bar').getByText(/Você está pronto\. Falta: coach1/).waitFor();
   await friend.locator('.world-bar').getByText(/Esperando você\. Já prontos: coach0/).waitFor({ timeout: 15_000 });
-  await visible(friend, /Sem resposta, o dia anda em/);
+  await visible(friend, /Se alguém não responder, o dia anda em \d+ minutos/);
+  await visible(host, /Se alguém não responder, o dia anda em \d+ minutos/);
+  await friend.locator('.world-bar').getByText('1 de 2 prontos.').waitFor();
+  await host.setViewportSize({ width: 390, height: 844 });
+  await shot(host, 'esperando-quem-pediu');
   await shot(friend, 'esperando');
   assert.equal(await day(), before);
   await go(friend).click();
   await friend.locator('.world-now strong').filter({ hasNotText: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(before)) }).waitFor({ timeout: 20_000 });
   assert.ok(await day() > before);
+
+  // Quem sumiu e volta vê o que aconteceu, até dizer que leu.
+  await host.goto(`${s.origin}/worlds`);
+  await host.getByRole('button', { name: 'Marcar coach1 como ausente' }).click();
+  await host.getByRole('button', { name: 'Voltar a esperar por coach1' }).waitFor();
+  const gone = await day();
+  await s.db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, u.current_day FROM permissions.club_role r JOIN contracts.contract c ON c.club_id = r.club_id JOIN world.universe u ON u.id = c.universe_id WHERE r.universe_id = $1 AND r.user_id = $2 LIMIT 1`, [u, s.s.users[1]]);
+  // Só o anfitrião pede, e o dia passa.
+  await host.goto(`${s.origin}/`);
+  await host.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Só o resultado|Jogar a partida/ }).first().click();
+  await host.locator('.world-now strong').filter({ hasNotText: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(gone)) }).waitFor({ timeout: 30_000 });
+  await host.goto(`${s.origin}/worlds`);
+  await host.getByRole('button', { name: 'Voltar a esperar por coach1' }).click();
+  await host.getByRole('button', { name: 'Marcar coach1 como ausente' }).waitFor();
+  const read = friend.locator('.world-bar').getByRole('button', { name: 'Já li' });
+  await read.waitFor({ timeout: 20_000 });
+  looks.push(...await audit(friend, 'resumo de volta'));
+  await shot(friend, 'resumo-de-volta');
+  await read.click();
+  await read.waitFor({ state: 'detached' });
 
   // Celular estreito, com o mundo cheio de gente e de botões.
   await host.goto(`${s.origin}/worlds`);
@@ -172,9 +221,9 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await shot(host, 'mundo-320');
   await host.setViewportSize({ width: 1280, height: 800 });
   await shot(host, 'mundo');
-  await host.getByLabel('Quanto esperar por quem não responde').selectOption('6');
+  await host.getByLabel('Tempo limite do dia').selectOption('30');
   await toast(host).getByText('Configuração salva.').waitFor();
-  assert.equal((await s.db.query<{ h: number }>('SELECT wait_hours h FROM permissions.private_world')).rows[0]!.h, 6);
+  assert.equal((await s.db.query<{ h: number }>('SELECT wait_minutes h FROM permissions.private_world')).rows[0]!.h, 30);
   await host.getByLabel('Como o tempo passa').selectOption('60');
   await toast(host).getByText('Configuração salva.').waitFor();
   await host.getByRole('button', { name: 'Pausar o mundo' }).click();
