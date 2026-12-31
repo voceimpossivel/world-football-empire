@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { concludeOverdue, scheduleKickOff } from '../../modules/matches/contract.ts';
 import { lockUniverse, markOpened, pacedUniverses, paceFailed, paceHealthy, paceState, skipMissed, type UniverseClock } from '../../modules/world/contract.ts';
-import { lockWorld, moveOn, overdueWorlds } from '../../modules/permissions/contract.ts';
+import { lockWorld, moveOn, overdueWorlds, resultOnlyClubs } from '../../modules/permissions/contract.ts';
 import { closeDay, openDay, playDay } from './clock.ts';
 
 export interface PacerOptions {
@@ -67,8 +67,10 @@ async function bookLive(tx: Tx, u: UniverseClock, graceSeconds: number): Promise
     `SELECT m.id, array_agg(c.id::text ORDER BY c.id) clubs FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) JOIN clubs.team_category k ON k.code = t.category JOIN clubs.club c ON c.id = t.club_id
      WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status = 'live' AND k.max_age IS NULL AND c.control = 'human' GROUP BY m.id ORDER BY m.id`, [u.id, u.day]);
+  // Sem hora marcada, a partida é jogada na hora, como as da inteligência artificial. Basta um dono querer assistir para ela passar ao vivo.
+  const skip = await resultOnlyClubs(tx, u.id, u.day);
   const slots = kickoffs.map((at) => ({ at, games: 0, clubs: new Set<string>() }));
-  for (const m of rows) {
+  for (const m of rows.filter((x) => !x.clubs.every((c) => skip.has(c)))) {
     const free = slots.filter((s) => !m.clubs.some((c) => s.clubs.has(c)));
     const slot = (free.length ? free : slots).reduce((a, b) => (b.games < a.games ? b : a)); // empate: o mais cedo
     slot.games++;

@@ -2003,6 +2003,7 @@ export const ptBR = {
   'room.raiseRefuseText': 'Ele não gosta, e a insatisfação cresce por algumas semanas.',
   'room.raiseAccepted': 'Aumento de {player} aceito.',
   'room.raiseRefused': 'Aumento de {player} recusado.',
+  'room.raiseIf': 'Se aceitar, o salário passa a {value} por mês. Se recusar ou não responder, a insatisfação cresce.',
   'room.outbursts': 'Atitudes de quem quer sair',
   'room.outburst.slack': '{player} treinou mal de propósito em {day}.',
   'room.outburst.statement': '{player} disse à imprensa em {day} que quer sair.',
@@ -2450,6 +2451,7 @@ export const ptBR = {
   'worlds.toMatch': "Ir até o próximo jogo",
   'worlds.ahead': "Avançar duas semanas",
   'worlds.oneDay': "Avançar um dia",
+  'worlds.resultOnly': "Só o resultado",
   'worlds.stop': "Parar",
   'worlds.notReady': "Ainda não estou pronto",
   'error.world_invite_not_found': "Este convite não vale mais.",
@@ -2475,6 +2477,12 @@ export const ptBR = {
   'loan.declined': 'Pedido do {club} por {player} recusado.',
   'dash.asks': '{club}: pediram emprestado {names}. Responda até {day}.',
   'dash.asksSee': 'Ver pedidos',
+  'dash.room': '{club}: o vestiário espera sua resposta.',
+  'dash.roomRaise': 'O empresário de {player} pede {value} por mês. Responda até {day}.',
+  'dash.roomOut': '{player} pediu para sair.',
+  'dash.roomQuarrel': '{names}: desentendimento. Responda até {day}.',
+  'dash.roomCoach': '{names} discutiu com o treinador. Responda até {day}.',
+  'dash.roomSee': 'Responder no vestiário',
   'borrow.title': 'Pegar emprestado',
   'borrow.hint': 'Titulares para o seu time que outros clubes emprestariam até {to}. Depois disso, voltam.',
   'borrow.none': 'Ninguém para emprestar hoje',
@@ -2519,6 +2527,8 @@ export const ptBR = {
   'market.noOffers': 'Nenhuma proposta em aberto',
   'market.noOffersHint': 'Procure um atleta e faça a primeira proposta. A resposta aparece aqui.',
   'market.talking': 'Ver a minha proposta',
+  'preview.closed': 'Quem sairia, subiria ou renovaria se ninguém decidisse nada.',
+  'preview.open': 'Ver atleta por atleta',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
