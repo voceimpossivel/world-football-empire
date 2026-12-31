@@ -63,6 +63,20 @@ export const ABROAD = europeSquads as Squads;
 /** Quem treinava cada clube no fim de dezembro de 2026. Clube que estava sem treinador não aparece e ganha um inventado. */
 export const COACHES = coaches as { club: string; name: string; source: string }[];
 const START = '2027-01-10', SEASON = 2027, HOME = 'BRA';
+
+/**
+ * Nenhuma fonte livre diz quando acabam os contratos, e o sorteio deixava um quarto dos destaques sair de graça na primeira virada.
+ * Os 14 atletas reais mais bem pagos de cada clube ficam, no mínimo, três temporadas até os 28 anos e duas até os 31. Não mexe no sorteio.
+ */
+const STARS = 14;
+function keepStars(signed: PlayerPlan[]): PlayerPlan[] {
+  const best = signed.filter((p) => p.origin === 'public').sort((a, b) => Number(b.contract.wageCents - a.contract.wageCents) || a.fullName.localeCompare(b.fullName, 'en')).slice(0, STARS);
+  for (const p of best) {
+    const age = SEASON - Number(p.birthDate.slice(0, 4)), until = `${SEASON + (age <= 28 ? 3 : age <= 31 ? 2 : 1)}-01-01`;
+    if (p.contract.until < until) p.contract.until = until;
+  }
+  return signed;
+}
 /** O menor elenco profissional que o jogo aceita. Página incompleta é completada com atletas inventados, marcados como tais. */
 const MINIMUM = { players: 20, keepers: 2 };
 
@@ -294,7 +308,8 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       const invented = category === 'men_first' ? [] : squad(s, { ...mind, country: 0 }, category, config, SEASON, origins, used).map((d) => ({ ...d, country: home }));
       const real = category === 'men_u20' ? REAL_U20.find((x) => x.club === c.name)?.players : undefined;
       const drafts = category === 'men_first' ? professionals(s, c.players, { ...mind, reputation: strengthOf(c.name), profile: 'traditional' }, country, used, undefined, undefined, QUALITY.covered.includes(c.name)) : real ? under20(s, invented, real, mind, country) : invented;
-      for (const p of sign(s, drafts, mind, category, SEASON)) { players.push(p); payroll += p.contract.wageCents; }
+      const signed = sign(s, drafts, mind, category, SEASON);
+      for (const p of category === 'men_first' ? keepStars(signed) : signed) { players.push(p); payroll += p.contract.wageCents; }
     }
     clubs.push({
       country: home, name: c.name, shortName: c.short, city: c.city, foundedYear: c.founded, reputation: c.reputation, profile, primaryColor: c.colours[0]!, secondaryColor: c.colours[1]!,
@@ -313,7 +328,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const known = [LOWER, ABROAD].flatMap((x) => x.clubs).find((x) => x.id === c.id);
     const strong = at.country === home ? mind : { ...mind, reputation: abroadStrength(c) };
     const drafts = known ? professionals(s, known.players, strong, country, used, config.squads.men_first, at.country === home ? undefined : { country: at.country, pool: at.origins[0]!.pool }) : squad(s, { ...strong, country: 0 }, 'men_first', config, SEASON, at.origins, used, INVENTED.spread, INVENTED.known).map((d) => ({ ...d, country: at.from?.[d.country] ?? at.country }));
-    const signed = sign(s, drafts, mind, 'men_first', SEASON);
+    const signed = keepStars(sign(s, drafts, mind, 'men_first', SEASON));
     players.push(...signed);
     const [main, second] = c.colours ?? ['#6B7280', '#FFFFFF'];
     clubs.push({
