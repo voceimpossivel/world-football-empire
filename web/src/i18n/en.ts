@@ -2759,7 +2759,7 @@ export const en: Messages = {
   'worlds.toMatch': "Go to the next match",
   'worlds.arrivedRead': 'Got it',
   'worlds.summary': 'Summarise matches without people',
-  'worlds.summaryHint': 'Time moves much faster; people’s matches are still played in full. Applies to this world only.',
+  'worlds.summaryHint': 'Each world day takes about 7 seconds when summarised, against about 27 otherwise (measured in tests; it depends on the game’s computer and the leagues). People’s matches are still played in full. You can switch it later in World settings.',
   'worlds.others': 'Matches without people',
   'worlds.summarised': 'Summarised',
   'worlds.stoppedFor': 'The advance stopped: something came up for {names} to decide. Whoever had already asked doesn’t need to ask again.',

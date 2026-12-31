@@ -2758,7 +2758,7 @@ export const ptBR = {
   'worlds.toMatch': "Ir até o próximo jogo",
   'worlds.arrivedRead': 'Já li',
   'worlds.summary': 'Resumir os jogos sem pessoas',
-  'worlds.summaryHint': 'O tempo anda bem mais rápido; os jogos das pessoas continuam jogados por inteiro. Vale só para este mundo.',
+  'worlds.summaryHint': 'Cada dia do mundo leva perto de 7 segundos resumindo, contra perto de 27 sem resumir (medido em testes; varia com o computador do jogo e as ligas). Os jogos das pessoas continuam por inteiro. Dá para ligar e desligar depois, em Configurações do mundo.',
   'worlds.others': 'Jogos sem pessoas',
   'worlds.summarised': 'Resumidos',
   'worlds.stoppedFor': 'O avanço parou: surgiu um assunto para {names} decidir. Quem já tinha pedido não precisa pedir de novo.',
