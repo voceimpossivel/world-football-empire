@@ -2740,7 +2740,7 @@ export const en: Messages = {
   'worlds.bar': "Progress of {name}",
   'worlds.nameAuto': 'Friends league',
   'worlds.soloNameAuto': 'My career',
-  'worlds.yourNameHint': 'This is how friends see you. 3 to 24 letters, numbers, spaces, _ or -, no spaces.',
+  'worlds.yourNameHint': 'This is how friends see you. 3 to 24 letters, numbers, spaces, _ or -.',
   'worlds.yourName': 'Your name in the game',
   'time.soloWho': 'You are the only person in this world.',
   'time.onlineWho': 'Open to every player.',

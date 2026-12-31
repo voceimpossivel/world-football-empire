@@ -2739,7 +2739,7 @@ export const ptBR = {
   'worlds.bar': "Andamento de {name}",
   'worlds.nameAuto': 'Liga dos amigos',
   'worlds.soloNameAuto': 'Minha carreira',
-  'worlds.yourNameHint': 'É como os amigos vão ver você. De 3 a 24 letras, números, espaço, _ ou -, sem espaços.',
+  'worlds.yourNameHint': 'É como os amigos vão ver você. De 3 a 24 letras, números, espaço, _ ou -.',
   'worlds.yourName': 'Seu nome no jogo',
   'time.soloWho': 'Só você joga neste mundo.',
   'time.onlineWho': 'Aberto a todos os jogadores.',
