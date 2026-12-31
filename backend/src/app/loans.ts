@@ -15,7 +15,7 @@ import { arrange, backOn, daysBetween, judge, LENDING, LOAN, offeredTo, placeIn,
 import { candidates } from './world/lineup.ts';
 import { marketClubs, marketPlayers, profilesOf } from './world/market.ts';
 import { limit, observe, type MarketClub, type MarketPlayer } from './world/market-rules.ts';
-import { compareText, SQUAD } from './world/season-plan.ts';
+import { compareText, SQUAD, squadMax } from './world/season-plan.ts';
 
 /**
  * Empréstimo de um atleta do clube de uma pessoa a um clube da IA do mesmo país, para jogar no profissional dele. Vale de amanhã até a véspera da
@@ -104,7 +104,7 @@ async function closed(tx: Tx, universeId: string, day: string, club: MarketClub,
   if (club.recovering) return new AppError('insufficient_funds', ['debt_agreement']);
   const guests = (await hostedBy(tx, club.id, day)).size;
   if (guests >= LENDING.into) return new AppError('loan_refused', ['guests_limit', `maximum:${LENDING.into}`]);
-  return (await marketPlayers(tx, universeId, day, null, club.id)).filter((x) => x.category === 'men_first').length + guests >= SQUAD.men_first.max ? new AppError('squad_limit', ['to.maximum']) : null;
+  return (await marketPlayers(tx, universeId, day, null, club.id)).filter((x) => x.category === 'men_first').length + guests >= squadMax('men_first', club.control) ? new AppError('squad_limit', ['to.maximum']) : null;
 }
 /** Atletas de outras pessoas do país que este clube pode pedir hoje: podem sair, e teriam lugar no profissional dele. Quem decide é o dono. */
 async function askable(tx: Tx, universeId: string, day: string, me: MarketClub, clubs: ReadonlyMap<string, MarketClub>, ownerId?: string) {
@@ -208,7 +208,7 @@ export const recall = (db: Db, userId: string, clubId: string, playerId: string,
   if (d.tomorrow < from) throw new AppError('loan_refused', ['too_soon', `retry_on:${shift(from, -1)}`]);
   if (!(await currentWindow(d.tx, d.universeId, d.day, clubId))?.open) throw new AppError('window_closed');
   const home = l.ownerCategory as Category;
-  if (d.squad.filter((x) => x.category === home).length >= SQUAD[home].max) throw new AppError('squad_limit', ['to.maximum']);
+  if (d.squad.filter((x) => x.category === home).length >= squadMax(home, d.club.control)) throw new AppError('squad_limit', ['to.maximum']);
   if (!(await recallContract(d.tx, { playerId, owner: clubId, host: l.hostClubId, on: d.tomorrow, back: l.until }))) throw new Error(`loan ${l.id} does not match the contracts`);
   await movePlayer(d.tx, { universeId: d.universeId, playerId, teamId: d.club.teams.get(home)!, on: d.tomorrow });
   await recallLoan(d.tx, l, d.tomorrow);

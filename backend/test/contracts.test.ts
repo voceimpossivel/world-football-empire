@@ -4,6 +4,7 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { foundUniverse } from '../src/app/world/found.ts';
 import { chosenLineups } from '../src/app/management.ts';
 import { candidates, pickLineup } from '../src/app/world/lineup.ts';
+import { HUMAN_ROOM, SQUAD, squadMax } from '../src/app/world/season-plan.ts';
 import { answerDeal, severance, type MarketClub, type MarketPlayer } from '../src/app/world/market-rules.ts';
 import { clubContracts, freeAgents, reassignPlayer, dismissPlayer, renewContract, seasonPreview, signFreeAgent } from '../src/app/contracts.ts';
 import { turnReputation } from '../src/app/world/health.ts';
@@ -139,7 +140,11 @@ test('mover entre equipes: idade, tamanho, papel, repetição e escalação salv
   for (const id of rest.slice(0, 4)) out.push(await move(id, 'men_u20', 'men_first'));
   assert.deepEqual(out.map((r) => r.body['fields'] ?? r.status), [200, 200, 200, ['from.minimum']]);
   assert.equal((await move(of('men_u17')[1]!.player.id, 'men_u17', 'men_u20')).status, 200);
-  assert.deepEqual((await move(rest[3]!, 'men_u20', 'men_first')).body['fields'], ['to.maximum']);
+  // Clube de pessoa passa dos 28 do computador: há clube real que começa com 37.
+  const size = () => one<number>(db, `SELECT count(*)::int FROM academy.squad_member WHERE team_id = $1 AND period @> $2::date`, [teams['men_first'], NEXT]);
+  assert.equal((await move(rest[3]!, 'men_u20', 'men_first')).status, 200);
+  assert.ok(await size() > SQUAD.men_first.max);
+  assert.deepEqual([squadMax('men_first', 'human'), squadMax('men_first', 'ai'), squadMax('men_u20', 'human')], [HUMAN_ROOM, SQUAD.men_first.max, SQUAD.men_u20.max]);
   const keepers = list.filter((d) => d.category === 'men_u17' && d.player.position === 'GK'), last = [];
   for (const k of keepers) last.push(await move(k.player.id, 'men_u17', 'men_u20'));
   assert.deepEqual(last.at(-1)!.body['fields'], ['from.goalkeepers']);
