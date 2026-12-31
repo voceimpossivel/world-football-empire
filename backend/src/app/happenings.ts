@@ -63,6 +63,21 @@ export async function resultsSince(db: Db | Tx, universeId: string, clubId: stri
      WHERE f.universe_id = $1 AND f.world_day >= $3 AND m.home_score IS NOT NULL AND (th.club_id = $2 AND th.category = 'men_first' OR ta.club_id = $2 AND ta.category = 'men_first') ORDER BY f.world_day, m.id`, [universeId, clubId, from])).rows;
 }
 
+/** Quem do elenco voltou de lesão de `from` em diante. */
+export async function returnedSince(db: Db | Tx, universeId: string, clubId: string, from: string, today: string): Promise<string[]> {
+  return (await db.query<{ id: string }>(
+    `SELECT DISTINCT i.player_id id FROM medical.injury i JOIN contracts.contract k ON k.player_id = i.player_id AND k.period @> $4::date AND k.club_id = $2
+     WHERE i.universe_id = $1 AND i.returned_on >= $3::date AND i.severity <> 'mild' ORDER BY 1`, [universeId, clubId, from, today])).rows.map((r) => r.id);
+}
+
+/** O que entrou e o que saiu do caixa do clube de `from` em diante. */
+export async function cashSince(db: Db | Tx, clubId: string, from: string): Promise<{ inCents: string; outCents: string }> {
+  return (await db.query<{ inCents: string; outCents: string }>(
+    `SELECT coalesce(sum(e.amount_cents) FILTER (WHERE e.amount_cents > 0), 0)::text "inCents", coalesce(-sum(e.amount_cents) FILTER (WHERE e.amount_cents < 0), 0)::text "outCents"
+     FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id
+     WHERE e.club_id = $1 AND t.world_day >= $2::date`, [clubId, from])).rows[0]!;
+}
+
 /** O jogo da equipe principal que está no ar, ou o último acabado: é por ele que um membro do mundo vê o amigo jogar. */
 export async function clubGames(db: Db | Tx, universeId: string, clubIds: string[]) {
   const { rows } = await db.query<{ clubId: string; id: string; live: boolean; home: string; away: string; homeScore: number | null; awayScore: number | null; minutesLeft: number | null }>(

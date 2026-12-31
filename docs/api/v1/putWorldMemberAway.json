@@ -313,6 +313,107 @@
               "unread": {
                 "type": "boolean"
               },
+              "away": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "competition": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "now": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "competition",
+                              "before",
+                              "now"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cash": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "inCents": {
+                                "type": "string",
+                                "pattern": "^(0|-?[1-9][0-9]*)$"
+                              },
+                              "outCents": {
+                                "type": "string",
+                                "pattern": "^(0|-?[1-9][0-9]*)$"
+                              }
+                            },
+                            "required": [
+                              "inCents",
+                              "outCents"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "returned": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "position",
+                      "cash",
+                      "returned"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "record": {
                 "type": "object",
                 "properties": {
@@ -504,6 +605,7 @@
             "required": [
               "since",
               "unread",
+              "away",
               "record",
               "items"
             ],
