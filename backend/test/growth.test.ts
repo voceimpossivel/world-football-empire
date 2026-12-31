@@ -210,3 +210,17 @@ test('o foco escolhido muda o desenho em três meses, sem mudar o nível geral; 
   assert.ok(Math.abs(physical.level - balanced.level) < 0.05 && Math.abs(technical.level - balanced.level) < 0.05);
   assert.ok(run(34, 'physical', 52).physical - run(34, 'balanced', 52).physical > 2);
 });
+
+test('foco em goleiro puxa o fundamento e tira do resto sem mudar o nível; jogador de linha não muda de desenho', () => {
+  const run = (goalkeeper: boolean, focus: Focus) => {
+    const me = { seed: 9, goalkeeper, ...drawTraits(9) };
+    let values = { ...constant(50), goalkeeping: goalkeeper ? 62 : 10 }, carry = constant(0);
+    const a = { ...me, ceiling: drawCeiling(me, 56, 26 * 365.25) };
+    for (let w = 0; w < 13; w++) ({ values, carry } = advanceWeek(a, { ageDays: 26 * 365.25 + 7 * w, week: 3000 + w, focus, intensity: 70, minutes: 90, environment: 1, motivation: 1 }, values, carry, 0));
+    const at = (n: Attribute) => values[n] + carry[n] / POINT;
+    return { keeping: at('goalkeeping'), positioning: at('positioning'), level: rating(values, goalkeeper) + rating(carry, goalkeeper) / POINT };
+  };
+  const balanced = run(true, 'balanced'), trained = run(true, 'goalkeeping');
+  assert.ok(trained.keeping - balanced.keeping > 1 && trained.positioning < balanced.positioning - 0.8);
+  assert.ok(Math.abs(trained.level - balanced.level) < 0.4);
+});

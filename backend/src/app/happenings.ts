@@ -33,14 +33,16 @@ export async function happenings(db: Db | Tx, universeId: string, clubIds: strin
 }
 
 /**
- * O que já se resolveu entre surgir e a pessoa olhar: a proposta aceita vira venda (com o preço), e o que foi recusado, venceu ou espera o outro lado sai.
+ * O que já se resolveu entre surgir e a pessoa olhar: a proposta aceita vira venda (com o preço), e o que foi recusado, respondido, venceu ou espera o outro lado sai.
  * Devolve, por chave, o preço da venda, ou nulo para o que sai. O que não está no mapa segue como surgiu.
  */
 export async function settled(db: Db | Tx, items: Happening[], today: string): Promise<Map<string, string | null>> {
   const ids = (kind: string) => items.filter((h) => h.kind === kind).map((h) => h.key.split(':')[1]!);
   const { rows } = await db.query<{ key: string; fee: string | null }>(
     `SELECT 'offer:' || id key, CASE WHEN state = 'completed' THEN fee_cents::text END fee FROM transfers.negotiation WHERE id = ANY($1::bigint[]) AND (state <> 'open' OR awaiting <> 'seller')
-     UNION ALL SELECT 'loan:' || id, NULL FROM transfers.loan_request WHERE id = ANY($2::bigint[]) AND (declined_on IS NOT NULL OR valid_until < $3)`, [ids('offer'), ids('loan'), today]);
+     UNION ALL SELECT 'loan:' || id, NULL FROM transfers.loan_request WHERE id = ANY($2::bigint[]) AND (declined_on IS NOT NULL OR valid_until < $3)
+     UNION ALL SELECT 'raise:' || request_id, NULL FROM squad.raise_answer WHERE request_id = ANY($4::bigint[])
+     UNION ALL SELECT 'quarrel:' || quarrel_id, NULL FROM squad.quarrel_ruling WHERE quarrel_id = ANY($5::bigint[])`, [ids('offer'), ids('loan'), today, ids('raise'), ids('quarrel')]);
   return new Map(rows.map((r) => [r.key, r.fee]));
 }
 

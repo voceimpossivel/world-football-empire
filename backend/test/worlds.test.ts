@@ -322,6 +322,13 @@ test('o avanço à mão para quando surge algo que pede decisão, e conta o que 
   await db.query(`UPDATE calendar.fixture SET world_day = $2::date WHERE id = (SELECT f.id FROM calendar.fixture f JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) AND t.category = 'men_first' WHERE t.club_id = $1 AND f.world_day > $2::date ORDER BY f.world_day LIMIT 1)`, [clubs[0], today]);
   await haltOnNews(db, { id: universe });
   assert.equal((await me()).goingTo, null, 'jogo no dia para o avanço');
+  // Respondido, sai do que espera a pessoa.
+  await db.query(`UPDATE world.universe SET current_day = current_day + 1 WHERE id = $1`, [universe]);
+  const quarrels = async () => ((await me()).arrived?.items ?? []).filter((x: any) => x.kind === 'quarrel').length;
+  await db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, happened_on) SELECT c.universe_id, c.club_id, c.player_id, $2::date + 1 FROM contracts.contract c WHERE c.club_id = $1 LIMIT 1`, [clubs[0], today]);
+  assert.equal(await quarrels(), 1);
+  await db.query(`INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, worked) SELECT id, $1::date + 1, 'mediate', true FROM squad.quarrel`, [today]);
+  assert.equal(await quarrels(), 0);
 });
 
 test('o jogo do amigo aparece para os outros, no ar e depois; o meu não', async (t) => {
