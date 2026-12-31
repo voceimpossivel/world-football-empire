@@ -15,6 +15,7 @@ import { Jersey } from '../ui/athlete.tsx';
 import { Crest, Position, Shirt, duel } from '../ui/club.tsx';
 import { LanceMark } from '../ui/lance.tsx';
 import { Button, Check, Empty, Loaded, Notice, PageTitle, Panel, TableWrap } from '../ui/kit.tsx';
+import { useWorlds } from '../app/worlds.tsx';
 
 type Match = Routes['getMatch']['response'];
 type Event = Omit<Match['events'][number], 'commandSeq'>;
@@ -93,10 +94,19 @@ function Scorers({ match, events, side }: { match: Match; events: readonly Event
   return <ul className="scorers" data-side={side} aria-label={match[side].name}>{rows.map((r) => <li key={`${r.type}${r.from}${r.player}`}><LanceMark type={r.type} /><span>{r.type === 'red_card' && <span className="sr">{t('match.sentOff')} </span>}{shirtName(name(r), 18)}{r.own && ` (${t('match.own')})`} <span className="num">{r.at.map((c) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'))).join(', ')}</span></span></li>)}</ul>;
 }
 
+/** Num mundo com amigos, diz quando o outro lado é uma pessoa. */
+function Rivals({ match }: { match: Match }) {
+  const { i18n: { t } } = useUi();
+  const members = useWorlds().data?.worlds.flatMap((w) => w.members) ?? [];
+  const rivals = [match.home, match.away].flatMap((side) => members.filter((x) => !x.you && x.club?.id === side.clubId).map((x) => ({ name: x.handle, status: x.status, club: side.name })));
+  return <>{rivals.map((r) => <p key={r.name} className="rival"><span className={`presence ${r.status}`}><i aria-hidden="true" />{t('match.rival', { name: r.name, club: r.club, status: t(`presence.${r.status}`) })}</span></p>)}</>;
+}
+
 function Result({ match: m, score, events = m.events, children }: { match: Match; score: Match['score']; events?: readonly Event[]; children?: ReactNode }) {
   const { i18n: { t } } = useUi();
   const kicks = m.penalties ?? shootoutOf(events);
   return (
+    <>
     <div className="result duelling" style={duel(m.home, m.away)}>
       <p><Crest club={m.home} size="xl" /><Link to={href.club(m.home.clubId)}>{m.home.name}</Link></p>
       <div className="middle">
@@ -107,6 +117,8 @@ function Result({ match: m, score, events = m.events, children }: { match: Match
       <p><Crest club={m.away} size="xl" /><Link to={href.club(m.away.clubId)}>{m.away.name}</Link></p>
       <Scorers match={m} events={events} side="home" /><Scorers match={m} events={events} side="away" />
     </div>
+    <Rivals match={m} />
+    </>
   );
 }
 

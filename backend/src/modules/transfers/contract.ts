@@ -4,5 +4,5 @@ export {
 export {
   clubNegotiations, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, negotiation, openNegotiations, spokeFor, triedSince, type MoveRow, type OpenWindow,
 } from './read.ts';
-export { askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsBy, loanRequestsOf, loansOf, loansOn, recallLoan, recordLoan, type Loan, type LoanRequest, type LoanRole } from './loan.ts';
+export { arrivedAt, askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsBy, loanRequestsOf, loansOf, loansOn, recallLoan, recordLoan, type Loan, type LoanRequest, type LoanRole } from './loan.ts';
 export { approachesOf, preContractsFor, recordApproach, recordPreContract, type Approach, type ApproachReason, type PreContract } from './ending.ts';

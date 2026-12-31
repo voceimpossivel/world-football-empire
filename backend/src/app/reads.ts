@@ -1,6 +1,6 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError, type ErrorCode } from '../platform/errors.ts';
-import { administered, permissionsOf, seesUniverse, worldsOf } from '../modules/permissions/contract.ts';
+import { administered, permissionsOf, seesUniverse, waitsUntil, worldsOf } from '../modules/permissions/contract.ts';
 import { lentBy } from '../modules/transfers/contract.ts';
 import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, clubsPerCountry, reputationHistory, teamHead, teamLabels, type ClubHead } from '../modules/clubs/contract.ts';
 import { candidates } from './world/lineup.ts';
@@ -51,7 +51,7 @@ export async function club(db: Db, userId: string, clubId: string) {
   return snapshot(db, async (tx) => {
     await requireClub(tx, userId, clubId);
     const c = (await clubDetail(tx, clubId))!, coach = (await coachesOf(tx, [clubId])).get(clubId);
-    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null };
+    return { ...c, coach: coach ? { name: coach.name, style: coach.style } : null, pace: (await paceOf(tx, [c.universeId])).get(c.universeId) ?? null, claimFrom: await waitsUntil(tx, userId, clubId) };
   });
 }
 

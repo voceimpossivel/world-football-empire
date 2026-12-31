@@ -7,7 +7,7 @@ import { dealOn, recallContract } from '../modules/contracts/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { ATTRIBUTES, playersOn } from '../modules/players/contract.ts';
-import { askLoan, currentWindow, declineLoanRequest, hostedBy, loanRequestsBy, loanRequestsOf, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
+import { arrivedAt, askLoan, currentWindow, declineLoanRequest, hostedBy, loanRequestsBy, loanRequestsOf, loansOf, recallLoan, type Loan } from '../modules/transfers/contract.ts';
 import { act, affordable, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import type { Attributes, Category, Position } from './universe/generate.ts';
@@ -246,6 +246,8 @@ async function requests(tx: Tx, universeId: string, clubId: string, day: string)
   return out;
 }
 
+/** Por quantos dias do mundo um empréstimo recebido é novidade. */
+const ARRIVALS = 3;
 /** Emprestados do clube neste ano, com o que cada um jogou e quanto evoluiu lá, e os pedidos à espera de resposta. */
 export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
@@ -263,9 +265,12 @@ export const clubLoans = (db: Db, userId: string, clubId: string) => snapshot(db
      CROSS JOIN LATERAL (SELECT json_build_object(${values('x')}) v FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= l.agreed_on ORDER BY x.effective_on DESC LIMIT 1) b
      CROSS JOIN LATERAL (SELECT json_build_object(${values('x')}) v FROM players.attribute_history x WHERE x.player_id = p.id AND x.effective_on <= least($2::date, coalesce(l.recalled_on, l.ends_on)) ORDER BY x.effective_on DESC LIMIT 1) w
      WHERE l.id = ANY($1)`, [loans.map((l) => l.id), day]);
+  const came = await arrivedAt(tx, clubId, shift(day, -ARRIVALS)), owners = await labels(tx, came.map((l) => l.ownerClubId));
+  const names = new Map((await playersOn(tx, came.map((l) => l.playerId), day)).map((x) => [x.id, x.name]));
   const hosts = await labels(tx, loans.map((l) => l.hostClubId)), by = new Map(rows.map((r) => [r.id, r])), tenth = (n: number): number => Math.round(n * 10) / 10;
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), window: await currentWindow(tx, c.universeId, day, clubId), requests: await requests(tx, c.universeId, clubId, day),
+    arrivals: came.map((l) => ({ loanId: l.id, player: { id: l.playerId, name: names.get(l.playerId)! }, owner: owners.get(l.ownerClubId)!, startsOn: l.startsOn, endsOn: shift(l.until, -1) })),
     loans: loans.map((l) => {
       const r = by.get(l.id)!, keeper = r.position === 'GK', level = rating(r.now, keeper);
       return {

@@ -130,6 +130,8 @@ export const Club = z.strictObject({
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
   // Treinador fictício. Decide enquanto o clube é da IA. Nulo só em universo antigo que ainda não abriu um dia.
   coach: z.strictObject({ name: z.string(), style: z.enum(STYLES) }).nullable(),
+  // Quem largou outro clube deste universo espera por este: o primeiro dia em que pode assumi-lo. Nulo: não há espera.
+  claimFrom: day.nullable(),
 });
 // Fatos de fora de campo. history: texto em português, só em clube real; source: a página de onde vieram os fatos.
 // idols: ex-atletas reais; anos nulos quando nenhuma fonte os confirma. Falecido aparece na história e não pode ser chamado para nada.
@@ -835,6 +837,8 @@ export const NewRuling = z.strictObject({ kind: z.enum(['mediate', 'fine']), bla
 export const NewSideline = z.strictObject({ sidelined: z.boolean() });
 export const ClubLoans = z.strictObject({
   currentDay: day, canManage: z.boolean(), window: window.nullable(),
+  // Atletas que este clube recebeu por empréstimo nos últimos dias: é como quem pediu fica sabendo que o dono aceitou.
+  arrivals: z.array(z.strictObject({ loanId: id, player: z.strictObject({ id, name: z.string() }), owner: namedClub, startsOn: day, endsOn: day })),
   // Pedidos de outros clubes, da IA ou de pessoas, que dá para aceitar hoje: aceitar é lendPlayer com contractId, host.id e subsidyCents daqui. answerUntil: último dia.
   requests: z.array(z.strictObject({
     requestId: id, contractId: id, player: person, category: z.enum(CATEGORIES), host: namedClub, reputation: z.int(), askedOn: day, answerUntil: day,

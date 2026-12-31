@@ -269,7 +269,7 @@ tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 }
 .scorers { align-self: start; list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; align-content: start; font-size: .9375rem; line-height: 1.3; color: var(--side-ink); grid-column: 1; } .scorers[data-side='away'] { grid-column: 3; }
 .scorers li { display: flex; gap: .375rem; justify-content: center; } .scorers .lance { width: 1.125rem; height: 1.125rem; } .scorers .num { color: var(--side-soft); font-weight: 680; }
-.roster li { display: flex; justify-content: space-between; gap: 1rem; }
+.club-roster li { display: flex; justify-content: space-between; gap: 1rem; }
 .roster .bench-start { border-top: max(1px, var(--border)) solid var(--line); padding-top: .5rem; }
 
 /* Uma ordem por formulário: cada botão manda só a sua. */
@@ -820,3 +820,5 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .who { padding: .5rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .who ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; } .who li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; overflow-wrap: anywhere; }
 @media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
+.club-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0 1.5rem; }
+.club-roster li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
