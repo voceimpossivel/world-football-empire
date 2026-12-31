@@ -37,7 +37,7 @@ Barreira escolhida pelo treinador, pé preferido, campo de visão, personalidade
 
 | Constante | Muda quando | Valor |
 |---|---|---|
-| `kEngineVersion` | há nova entrega do núcleo | 0.16.0 |
+| `kEngineVersion` | há nova entrega do núcleo | 0.17.0 |
 | `kRulesVersion` | a mesma entrada passa a dar outra partida | 9 |
 | `kStateFormat` | o hash passa a cobrir outra coisa | 5 |
 
@@ -225,6 +225,24 @@ O acerto real fica perto de 80% (sem fonte conferida): ainda falta. As finaliza�
 | Gols, Premier League (380 jogos) | 2,35 | 2,45 | 2,46 |
 | Goleadas, Premier League | 1,3% | 3,2% | 2,1% |
 | Zebra com 6 ou mais de força a menos, Premier League | 14% | 16% | 19% |
+
+**Quem goleia administra mais (regras 15).** O recuo por gol de vantagem dobrou (kEase de 0,015 para 0,03) e a diferença de força voltou a pesar como antes das regras 14 (kGap 0,66).
+
+| Medida | Regras 14 | Regras 15 |
+|---|---|---|
+| Série A, 4 temporadas: goleadas (5 ou mais) | 1,8% | 1,2% |
+| Série A: gols por jogo | 2,50 | 2,52 |
+| Série A: favorito vence | 48,0% | 50,1% |
+| Série A: favorito com 9 pontos de força a mais | 58,6% | 62,0% |
+| Série A: campeão e lanterna (pontos) | 78 e 30 | 82 e 24 |
+| Três séries, 2 temporadas: favorito vence | 48,2% e 46,2% | 48,4% e 45,0% |
+| Série B: gols / goleadas | 2,34 e 2,44 / 2,0% e 1,5% | 2,38 e 2,25 / 0,5% e 0,0% |
+| Série D: gols / goleadas | 2,52 e 2,50 / 1,0% e 0,5% | 2,42 e 2,40 / 0,5% e 0,5% |
+| Premier League, 380 jogos: gols / goleadas | 2,46 / 2,1% | 2,38 / 1,1% |
+| Premier League: zebra com 6 ou mais de força a menos | 19% | 16% |
+| Acerto de passe | 73% | 73% (mesmo erro de passe) |
+
+Somando as três séries, o favorito não vence mais do que antes: o ganho dele aparece só na Série A. O campeão da Série A passou um pouco da faixa de 75 a 80 pontos.
 
 **Jogo direto, a fraqueza que resta.** Um time que leve a bola para a frente de qualquer jeito ainda venceria 43% dos jogos e perderia 29% (400 partidas, regras 10; nas regras 9, 44% e 32%). Na quarta calibração vencia 87%; na quinta, 68%; na sexta, 60%; nas regras 6, 48%.
 
