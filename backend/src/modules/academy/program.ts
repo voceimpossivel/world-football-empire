@@ -11,6 +11,9 @@ export const INVESTMENT = [
   { level: 4, cost: 2.2, growth: 1.06, intake: 1.3, scoutError: 2.7 },
   { level: 5, cost: 3, growth: 1.08, intake: 1.8, scoutError: 2.3 },
 ] as const;
+/** Pontos de teto que um ano na base do clube acrescenta, por nível de investimento, e o máximo que um atleta junta. Valores supostos. */
+export const CEILING_GAIN = { perYear: [0, 0, 0.6, 1.2, 1.8], most: 8 } as const;
+export const ceilingGainAt = (level: number): number => CEILING_GAIN.perYear[level - 1] ?? 0;
 export const USUAL_LEVEL = 2;
 export type Investment = (typeof INVESTMENT)[number];
 export const investmentAt = (level: number): Investment => INVESTMENT[level - 1]!;
