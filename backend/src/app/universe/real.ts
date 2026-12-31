@@ -97,6 +97,7 @@ const STATES: readonly { region: string; regulation: regulations.Published; list
   // Participantes de 2026 que o mundo já tem; em Santa Catarina entra o Brusque, que caiu para a Série C.
   'Copa Santa Catarina': { region: 'SC', clubs: ['bra-barra-sc', 'bra-brusque', 'bra-figueirense', 'bra-joinville', 'bra-marcilio-dias', 'bra-santa-catarina', 'bra-hercilio-luz'] },
   'Copa Paulista': { region: 'SP', clubs: ['bra-noroeste', 'bra-uniao-sao-joao', 'bra-xv-de-piracicaba', 'bra-juventus-sp', 'bra-primavera', 'bra-sao-jose-sp'] },
+  'Copa Paraíba': { region: 'PB', clubs: ['bra-atletico-pb', 'bra-campinense', 'bra-esporte-pb', 'bra-nacional-pb', 'bra-serra-branca', 'bra-treze'] },
 } as Record<string, { region: string; list?: string; clubs?: readonly string[] }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => (s.clubs ? s.clubs.map(clubById).filter(isListed) : entrants(HOME, s.list ?? s.regulation.name, SEASON));
 /** Nomes comuns no Brasil, para a base, os treinadores e quem falta. O mundo real não usa as culturas inventadas. */

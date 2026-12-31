@@ -124,11 +124,12 @@ export const SERGIPANO = state('Campeonato Sergipano', 10, [
 
 /** Copas do 2º semestre. Não há regulamento de 2027 publicado: o formato e as datas são os de 2026, supostos para 2027. */
 const CUP_GAPS = ['não há regulamento de 2027: valem o formato e a época de 2026', 'só entram clubes que já existem no mundo', 'a vaga na Copa do Brasil ou na Série D que o campeão ganha na vida real não é dada', 'jogos às quartas, para não mexer no Brasileirão'];
-const cup = (name: string, clubes: number, legs: 1 | 2, sources: string[]): Published =>
-  state(name, clubes, [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs, table: TABLE }, ko('semifinal', [at('liga', 1, 4)], 2), ko('final', [winners('semifinal')], 2)], [], sources, CUP_GAPS);
+const cup = (name: string, clubes: number, legs: 1 | 2, sources: string[], semi: 1 | 2 = 2): Published =>
+  state(name, clubes, [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs, table: TABLE }, ko('semifinal', [at('liga', 1, 4)], semi), ko('final', [winners('semifinal')], 2)], [], sources, CUP_GAPS);
 export const COPA_SANTA_CATARINA = cup('Copa Santa Catarina', 7, 1, ['https://fcf.com.br/copa-santa-catarina-2026-sera-iniciada-em-30-de-agosto/']);
 export const COPA_PAULISTA = cup('Copa Paulista', 6, 2, ['https://www.ocuriosodofutebol.com.br/2026/07/copa-paulista-2026-comeca-com-novo-formato-e-vagas-nacionais-em-disputa.html']);
+export const COPA_PARAIBA = cup('Copa Paraíba', 6, 1, ['https://paraibadiaadia.com.br/fpf-pb-define-regulamento-e-datas-da-copa-paraiba-2026/'], 1);
 
 export const STATES: readonly Published[] = [PAULISTA, CARIOCA, MINEIRO, GAUCHO, PARANAENSE, CATARINENSE, BAIANO, CEARENSE, GOIANO, PERNAMBUCANO,
   PARAENSE, MARANHENSE, SUL_MATO_GROSSENSE, POTIGUAR, PARAIBANO, CAPIXABA, ALAGOANO,
-  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO, COPA_SANTA_CATARINA, COPA_PAULISTA];
+  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO, COPA_SANTA_CATARINA, COPA_PAULISTA, COPA_PARAIBA];
