@@ -137,6 +137,8 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
       {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
+      {/* Todos ficam sabendo de quem o mundo não espera. */}
+      {w.members.some((m) => m.absent && !m.you) && <p className="hint">{t('worlds.awayNow', { names: w.members.filter((m) => m.absent && !m.you).map((m) => m.handle).join(', ') })}</p>}
       {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}
       {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />

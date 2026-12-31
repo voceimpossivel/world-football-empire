@@ -738,7 +738,7 @@ export const NewWorld = z.strictObject({ name: z.string().trim().min(3).max(40),
 const World = z.strictObject({
   universeId: id, name: text, mode: z.enum(['solo', 'shared']), currentDay: day, host: z.boolean(), maxMembers: n, /** Nulo: anda quando as pessoas mandam. */ dayMinutes: z.number().nullable(), paused: z.boolean(), goingTo: day.nullable(), /** Jogo sem clube de gente sai por um cálculo curto. */ summaryMatches: z.boolean(),
   /** Em mundo que anda quando as pessoas mandam: quanto se espera por quem não responde, nulo para sempre, e a hora em que o mundo segue sem quem falta. */ waitHours: n.nullable(), movesAt: when.nullable(),
-  members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean(),
+  members: z.array(z.strictObject({ userId: id, handle: text, host: z.boolean(), you: z.boolean(), status: z.enum(['online', 'busy', 'in_match', 'offline']), club: z.strictObject({ id, name: text, owner: z.boolean() }).nullable(), readyUntil: day.nullable(), /** Deixou o prazo vencer, ou o anfitrião a marcou: o mundo não espera por essa pessoa até ela responder. */ absent: z.boolean(), /** Só para o anfitrião, de outra pessoa. */ lastSeenAt: when.nullable(),
     /** De outra pessoa: o jogo do clube dela que está no ar, ou o último acabado. Sem placar enquanto está no ar e nada foi fechado. */
     match: z.strictObject({ id, home: text, away: text, live: z.boolean(), homeScore: n.nullable(), awayScore: n.nullable(), /** Só no ar: estimativa de quanto falta. */ minutesLeft: n.nullable() }).nullable() })),
   /** A partida ao vivo do clube da pessoa, agora. */ liveMatchId: id.nullable(),
@@ -1137,6 +1137,7 @@ export const routes = {
   putWorldSeen: route('PUT', '/v1/worlds/{universeId}/seen', 200, WorldParams, WorldSeen, World),
   /** O anfitrião tira alguém, ou a própria pessoa sai. O clube volta à inteligência artificial. */
   removeWorldMember: route('DELETE', '/v1/worlds/{universeId}/members/{userId}', 204, z.strictObject({ universeId: id, userId: id }), null, null),
+  putWorldMemberAway: route('PUT', '/v1/worlds/{universeId}/members/{userId}/away', 200, z.strictObject({ universeId: id, userId: id }), z.strictObject({ away: z.boolean() }), World),
   getWorldInvite: route('GET', '/v1/world-invites/{code}', 200, CodeParams, null, WorldInvite),
   joinWorld: route('POST', '/v1/world-invites/{code}/join', 200, CodeParams, null, World),
   getOperationsAudit: route('GET', '/v1/operations/audit', 200, none, null, AuditLog),

@@ -78,7 +78,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'putWorldMemberAway', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -286,6 +286,7 @@ export function createApi(deps: Deps): Server {
     putWorldSeen: async ({ auth, params, body }) => wire(await worlds.seen(db, auth.userId, params.universeId, body.dismiss)) as World,
     putWorldReady: async ({ auth, params, body }) => wire(await worlds.ready(db, auth.userId, params.universeId, body.to, body.live)) as World,
     removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
+    putWorldMemberAway: async ({ auth, params, body }) => wire(await worlds.away(db, auth.userId, params.universeId, params.userId, body.away)) as World,
     // Sem o limite, daria para procurar códigos por tentativa.
     getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },
     joinWorld: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.joinWorld(db, auth.userId, params.code)) as World; },

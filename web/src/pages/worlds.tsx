@@ -140,6 +140,7 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
   const [asking, ask] = useState<Asking>(null);
   const me = w.members.find((m) => m.you)!, alone = w.members.length === 1, params = { universeId: w.universeId };
   const close = () => { ask(null); clear(); };
+  const setAway = (m: World['members'][number], away: boolean) => void run(async (call) => { await call('putWorldMemberAway', { params: { ...params, userId: m.userId }, body: { away } }); await reload(); }).then((ok) => { if (ok) say(t(away ? 'worlds.markedAway' : 'worlds.markedBack', { name: m.handle })); });
   const confirm = () => void run(async (call) => {
     if (asking?.what === 'close') await call('closeWorld', { params });
     else await call('removeWorldMember', { params: { ...params, userId: asking?.what === 'remove' ? asking.member.userId : me.userId } });
@@ -158,9 +159,12 @@ function WorldCard({ w, reload }: { w: World; reload: () => Promise<void> }) {
             <span className={`presence ${m.status}`}><i aria-hidden="true" /><strong>{m.handle}</strong><span className="sr">{t(`presence.${m.status}`)}</span></span>
             <span className="hint">{[m.you && t('worlds.you'), m.host && t('worlds.host'), m.readyUntil && w.dayMinutes === null && t('worlds.isReady'), m.absent && t('worlds.isAway')].filter(Boolean).join(' · ')}</span>
             <span>{m.club ? <Link to={href.club(m.club.id)}>{m.club.name}</Link> : t('worlds.noClub')}</span>
+            {m.lastSeenAt && m.status === 'offline' && <span className="hint">{t('worlds.lastSeen', { when: i18n.ago(m.lastSeenAt) })}</span>}
+            {w.host && !m.you && m.club?.owner && w.dayMinutes === null && <Button kind="quiet" busy={busy} onClick={() => setAway(m, !m.absent)}>{t(m.absent ? 'worlds.waitAgain' : 'worlds.markAway', { name: m.handle })}</Button>}
             {w.host && !m.you && <Button kind="quiet" aria-label={t('worlds.removeOne', { name: m.handle })} onClick={() => ask({ what: 'remove', member: m })}>{t('worlds.remove')}</Button>}
           </li>
         ))}</ul>
+        <Failure error={asking ? null : error} />
         {w.host && <><h3>{t('worlds.inviteTitle')}</h3><Invite w={w} reload={reload} /></>}
       </>}
       {w.host && <details className="more"><summary>{t('worlds.settings')}</summary><Settings w={w} reload={reload} /></details>}

@@ -527,3 +527,30 @@ test('no solo já criado, o resumo dos jogos sem pessoas liga e desliga', async 
     assert.deepEqual([r.status, r.body['summaryMatches']], [200, on]);
   }
 });
+
+test('o anfitrião vê quem sumiu, marca como ausente e desmarca; quem volta a responder sai da ausência', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  await as('ana', 'POST', `/v1/world-invites/${code}/join`); await as('ana', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[1]}/claim`);
+  const of = (who: string) => as(who, 'GET', '/v1/worlds').then((r) => r.body['worlds'][0]);
+  const other = (w: { members: { you: boolean; userId: string; absent: boolean; lastSeenAt: string | null }[] }) => w.members.find((m) => !m.you)!;
+  const ana = other(await of('coach0')).userId, host = other(await of('ana')).userId;
+  await db.query(`INSERT INTO multiplayer.presence (user_id, status, seen_at) VALUES ($1, 'online', now() - interval '3 days'), ($2, 'online', now()) ON CONFLICT (user_id) DO UPDATE SET seen_at = excluded.seen_at`, [ana, host]);
+  assert.ok(Date.parse(other(await of('coach0')).lastSeenAt!) < Date.now() - 2 * 86_400_000);
+  assert.equal(other(await of('ana')).lastSeenAt, null, 'só o anfitrião vê');
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  assert.equal((await of('coach0')).goingTo, null, 'espera por ela');
+  assert.equal((await as('ana', 'PUT', `${world}/members/${host}/away`, { away: true })).status, 403);
+  assert.equal((await as('coach0', 'PUT', `${world}/members/${host}/away`, { away: true })).status, 400, 'não a si mesmo');
+  const marked = await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
+  assert.equal(marked.status, 200);
+  assert.equal(other(marked.body as never).absent, true);
+  assert.notEqual((await of('ana')).goingTo, null, 'o mundo segue sem ela');
+  await stepUniverse(db, u);
+  assert.equal((await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: false })).status, 200);
+  assert.equal(other(await of('coach0')).absent, false);
+  await as('coach0', 'PUT', `${world}/members/${ana}/away`, { away: true });
+  await as('ana', 'PUT', `${world}/ready`, { to: null });
+  assert.equal(other(await of('coach0')).absent, false, 'respondeu, voltou');
+});

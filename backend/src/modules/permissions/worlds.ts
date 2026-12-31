@@ -87,6 +87,13 @@ export async function setInvite(tx: Tx, universeId: string, open: boolean): Prom
   await tx.query(`UPDATE permissions.private_world SET invite_code = $2, invite_expires_at = CASE WHEN $2::text IS NOT NULL THEN now() + make_interval(days => $3) END WHERE universe_id = $1`, [universeId, code, INVITE_DAYS]);
 }
 
+/** O anfitrião diz que a pessoa sumiu, e o mundo deixa de esperar por ela; ou volta a esperar. Ela mesma desfaz ao responder. */
+export async function setAway(tx: Tx, universeId: string, userId: string, away: boolean): Promise<void> {
+  await tx.query(away
+    ? 'UPDATE permissions.world_member m SET absent = true, away_from = coalesce(m.away_from, u.current_day), ready_until = NULL, results_only = NULL FROM world.universe u WHERE u.id = m.universe_id AND m.universe_id = $1 AND m.user_id = $2'
+    : 'UPDATE permissions.world_member SET absent = false, away_from = NULL, answered_at = clock_timestamp() WHERE universe_id = $1 AND user_id = $2', [universeId, userId]);
+}
+
 /** O dono do clube quer só o resultado dos jogos de `day`; nulo, volta a querer assistir. */
 export async function setResultsOnly(tx: Tx, universeId: string, userId: string, day: string | null): Promise<void> {
   await tx.query('UPDATE permissions.world_member SET results_only = $3 WHERE universe_id = $1 AND user_id = $2', [universeId, userId, day]);
