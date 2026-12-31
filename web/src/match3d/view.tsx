@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { Routes } from '../api/v1.gen.ts';
 import type { Live } from '../app/broadcast.ts';
 import { useSession, useUi } from '../app/context.tsx';
-import type { Query } from '../app/data.ts';
+import { useAction, type Query } from '../app/data.ts';
 import { clockAt, clocksOf, clockText, parseDetail, type Clock, varKey, varSide } from '../app/game.ts';
 import { Crest } from '../ui/club.tsx';
 import { Button, Failure, Loaded, Notice, Select } from '../ui/kit.tsx';
@@ -41,7 +41,7 @@ function useViewer(o: { match: Match; pitch: PitchSize; track: Track; ready: (v:
 }
 
 /** O quadro da imagem com o placar. O que está escrito aqui também está em texto na página, então o leitor de tela ouve só o nome da cena. */
-function Stage({ match, view, events, speed, badge, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; controls: ReactNode }) {
+function Stage({ match, view, events, speed, badge, corner, controls }: { match: Match; view: ReturnType<typeof useViewer>; events: readonly PlayEvent[]; speed: number; badge?: ReactNode; corner?: ReactNode; controls: ReactNode }) {
   const { i18n, prefs, setPrefs } = useUi();
   const { t } = i18n;
   const box = useRef<HTMLDivElement>(null);
@@ -79,6 +79,7 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
           {viewer && camera === 'air' && match.venue && <p className="place"><b>{match.venue.name}</b>{match.venue.city && <span>{match.venue.city}</span>}<span>{match.attendance !== null ? t('match.attendance', { n: i18n.number(match.attendance) }) : t('pitch.capacity', { n: i18n.number(match.venue.capacity) })}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
         </div>
+        {corner}
       </div>
       <div className="controls">
         {controls}
@@ -95,11 +96,24 @@ function Stage({ match, view, events, speed, badge, controls }: { match: Match; 
 }
 
 const BEFORE = 7 * TICKS, AFTER = 4 * TICKS;
+const PACES = [1, 2, 4] as const;
+/** 1x, 2x, 4x sobre o campo. O marcado é o que a transmissão diz, em qualquer aparelho. */
+function Pace({ matchId, times }: { matchId: string; times: number }) {
+  const { i18n: { t } } = useUi();
+  const action = useAction();
+  const choose = (n: (typeof PACES)[number]) => void action.run((call) => call('setMatchSpeed', { params: { matchId }, body: { times: n } }));
+  return (
+    <div className="pace">
+      {action.error ? <Failure error={action.error} /> : null}
+      <div role="group" aria-label={t('pitch.speed')}>{PACES.map((n) => <button key={n} type="button" aria-pressed={times === n} disabled={action.busy} onClick={() => choose(n)}>{t('pitch.times', { n })}</button>)}</div>
+    </div>
+  );
+}
 /** O replay que abre sozinho depois do gol é mais curto, e espera a comemoração. */
 const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
 /** Lances que vale a pena rever durante a partida. */
 const MOMENTS = new Set(['goal', 'save', 'woodwork', 'yellow_card', 'red_card']);
-export function LiveView({ match, live, feed }: { match: Match; live: Live; feed: LiveFeed }) {
+export function LiveView({ match, live, feed, pace }: { match: Match; live: Live; feed: LiveFeed; pace: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const view = useViewer({ match, pitch: feed.pitch!, track: feed.track, ready: (v) => { v.live = true; v.speed = feed.speed; } });
@@ -138,7 +152,7 @@ export function LiveView({ match, live, feed }: { match: Match; live: Live; feed
     const id = setTimeout(() => { setDue(null); if (viewer?.live) play(due, AUTO_BEFORE, AUTO_AFTER); }, CHEERED);
     return () => clearTimeout(id);
   }, [due, viewer, play]);
-  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} controls={
+  return <Stage match={match} view={view} events={live.events} speed={until === null ? live.speed : 1} badge={until === null ? t('live.mark') : t('pitch.replay')} corner={pace && until === null && <Pace matchId={match.id} times={live.times} />} controls={
     until !== null ? <Button kind="primary" onClick={back}>{t('pitch.back')}</Button> : seen && live.phase === 'live' && <Button onClick={() => play(moment.tick, BEFORE, AFTER)}>{t('pitch.again', { lance: i18n.code('event', moment.type) })}</Button>
   } />;
 }
@@ -174,7 +188,8 @@ function Replayed({ match, replay }: { match: Match; replay: Replay }) {
   const [, redraw] = useState(0);
   const jump = (tick: number) => { viewer?.seek(tick); redraw((n) => n + 1); };
   const go = (tick: number) => { jump(tick); setPlaying(true); };
-  const choose = (m: Mode) => { pick(m); go(m === 'whole' ? 0 : (m === 'goals' ? scored : moments)[0]?.fromTick ?? 0); };
+  // No celular os seletores ficam abaixo do campo: escolhido o que ver, o campo volta à vista.
+  const choose = (m: Mode) => { view.canvas.current?.scrollIntoView({ block: 'center' }); pick(m); go(m === 'whole' ? 0 : (m === 'goals' ? scored : moments)[0]?.fromTick ?? 0); };
   const seek = (tick: number) => { pick('whole'); jump(tick); };
   const minute = (c: Clock | null) => (c ? t('match.minute', { n: clockText(c) }) : t('match.kicks'));
   const [clocks] = useState(() => clocksOf(replay.events, match.halfSeconds)), goals = replay.events.map((e, i) => ({ ...e, clock: clocks[i]! })).filter((e) => e.type === 'goal' && e.side);
