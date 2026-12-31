@@ -1,5 +1,5 @@
 import type { Db, Tx } from '../../platform/db.ts';
-import type { ShowKind, Tenure, VenueReason } from './service.ts';
+import type { Rain, ShowKind, Tenure, VenueReason, Weather } from './service.ts';
 
 export type OwnerKind = 'club' | 'public' | 'private';
 /** Formato para o desenho em 3D. Nulo: a fonte não diz, e quem desenha usa o comum para o tamanho. left e right são os fundos, vistos do lado dos bancos (main). */
@@ -9,11 +9,13 @@ export interface Plan {
   stands: Record<'main' | 'opposite' | 'left' | 'right', Stand> | null;
   seats?: string[]; sideGap?: number; endGap?: number;
 }
+/** Milésimos dos lugares em cada setor; o resto são cadeiras comuns. */
+export interface Sectors { popular: number; premium: number; box: number }
 export interface Stadium {
   id: string; key: string; countryId: string; name: string; city: string | null; region: string | null; capacity: number; openedYear: number | null;
-  ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; surface: 'grass' | 'synthetic'; source: string | null; origin: string;
+  ownerKind: OwnerKind | null; ownerName: string | null; cityPeople: number | null; plan: Plan | null; surface: 'grass' | 'synthetic'; /** Nulo: a divisão de costume. */ sectors: Sectors | null; /** De 0 a 3. */ services: number; /** De 1 a 3. */ drainage: number; source: string | null; origin: string;
 }
-const STADIUM = `s.id, s.key, s.country_id "countryId", s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.source, s.content_origin origin`;
+const STADIUM = `s.id, s.key, s.country_id "countryId", s.name, s.city, s.region, s.capacity, s.opened_year "openedYear", s.owner_kind "ownerKind", s.owner_name "ownerName", s.city_people "cityPeople", s.plan, s.surface, s.sectors, s.services, s.drainage, s.source, s.content_origin origin`;
 
 /** Todos os estádios do universo, na ordem do identificador estável. */
 export async function stadiumsOf(db: Db | Tx, universeId: string): Promise<Stadium[]> {
@@ -33,18 +35,21 @@ export async function showsBetween(db: Db | Tx, universeId: string, from: string
 }
 
 export interface VenueView {
-  fixtureId: string; reason: VenueReason; rentPermille: number; capacity: number;
+  fixtureId: string; reason: VenueReason; rentPermille: number; capacity: number; weather: Weather;
   stadium: Pick<Stadium, 'id' | 'name' | 'city' | 'capacity' | 'plan'>;
 }
 export async function venuesOf(db: Db | Tx, fixtureIds: readonly string[]): Promise<Map<string, VenueView>> {
-  const { rows } = await db.query<VenueView>(`SELECT v.fixture_id "fixtureId", v.reason, v.rent_permille "rentPermille", s.capacity, json_build_object('id', s.id::text, 'name', s.name, 'city', s.city, 'capacity', s.capacity, 'plan', s.plan) stadium
+  const { rows } = await db.query<Omit<VenueView, 'weather'> & { rain: Rain; pitch: Weather['pitch']; at: number | null; minutes: number | null }>(`SELECT v.rain, v.pitch, v.stopped_at at, v.stopped_minutes minutes, v.fixture_id "fixtureId", v.reason, v.rent_permille "rentPermille", s.capacity, json_build_object('id', s.id::text, 'name', s.name, 'city', s.city, 'capacity', s.capacity, 'plan', s.plan) stadium
     FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE v.fixture_id = ANY($1)`, [fixtureIds]);
-  return new Map(rows.map((r) => [r.fixtureId, r]));
+  return new Map(rows.map(({ rain, pitch, at, minutes, ...r }) => [r.fixtureId, { ...r, weather: { rain, pitch, stop: at === null ? null : { at, minutes: minutes! } } }]));
 }
-/** Piso do estádio de cada jogo; jogo sem estádio registrado fica de fora. */
-export async function surfacesOf(db: Db | Tx, fixtureIds: readonly string[]): Promise<Map<string, Stadium['surface']>> {
-  return new Map((await db.query<{ f: string; s: Stadium['surface'] }>('SELECT v.fixture_id f, s.surface s FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE v.fixture_id = ANY($1)', [fixtureIds])).rows.map((r) => [r.f, r.s]));
+/** Piso de cada jogo, já com a chuva; jogo sem estádio registrado fica de fora. Sintético molhado continua sintético: o motor não distingue. */
+export async function surfacesOf(db: Db | Tx, fixtureIds: readonly string[]): Promise<Map<string, 'dry_grass' | 'wet_grass' | 'synthetic'>> {
+  return new Map((await db.query<{ f: string; s: 'dry_grass' | 'wet_grass' | 'synthetic' }>(`SELECT v.fixture_id f, CASE WHEN s.surface = 'synthetic' THEN 'synthetic' WHEN v.pitch = 'dry' THEN 'dry_grass' ELSE 'wet_grass' END s FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id WHERE v.fixture_id = ANY($1)`, [fixtureIds])).rows.map((r) => [r.f, r.s]));
 }
+/** Partidas do dia em campo alagado. */
+export const floodedMatches = async (db: Db | Tx, universeId: string, day: string): Promise<string[]> => (await db.query<{ id: string }>(
+  `SELECT m.id FROM infrastructure.venue v JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND v.pitch = 'flooded' ORDER BY m.id`, [universeId, day])).rows.map((r) => r.id);
 /** Uma proposta ou show pelo id. */
 export const showById = async (db: Db | Tx, universeId: string, id: string): Promise<Show | null> => (await db.query<Show>(`SELECT ${SHOW} FROM infrastructure.show x WHERE x.universe_id = $1 AND x.id = $2`, [universeId, id])).rows[0] ?? null;
 /** Pedidos de pessoas para jogar fora da casa: partida → estádio. */

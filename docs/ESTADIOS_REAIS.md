@@ -61,6 +61,29 @@ O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a
 
 É só cadastro: o jogo ainda não usa estes dados. O efeito na formação e no treino é da gestão da base.
 
+## Evoluções, público e preço do ingresso (migração 0084)
+
+Pedido da pessoa (30/12/2026): obras com custo e tempo parado e mais receita depois; escolher cadeiras e camarotes; grama natural ou artificial; drenagem, com casos raros de campo alagado; público conforme fase do time, clima, campeonato e fase; preço do ingresso decidido por quem administra. Números em `STADIUM` (stadium-rules.ts), `SECTORS` e `DEMAND` (economy.ts) e `WEATHER` (weather.ts). São estimativas do jogo.
+
+- **Obras** (uma por vez, só na casa própria, pagas no dia): ampliar; nova divisão dos setores; bares, lojas e estacionamento (3 níveis, +5% de bilheteria cada); trocar o gramado; melhorar a drenagem (3 níveis). Gramado e drenagem fecham o campo: os jogos vão para outro estádio e não se marca show. Obra de campo não começa com show já assinado no período.
+- **Setores**: popular ocupa 0,75 de um lugar e paga 0,6; premium ocupa 1,4 e paga 2,2; camarote ocupa 2,5 e paga 6. Premium e camarote só vendem até 12% e 3% da torcida do clube. Com a divisão de costume (20% popular, 8% premium, 2% camarotes) a bilheteria é exatamente a de antes. O popular traz mais gente, não mais dinheiro.
+- **Gramado sintético**: manutenção 15% menor e 25% mais noites de show. **Aberto:** só isso o torna quase sempre vantajoso; falta um contra (desgaste da grama natural, reclamação de atletas).
+- **Chuva e campo alagado**: chance de temporal 2%, chuva forte 8%, fraca 20%, igual no mundo inteiro e no ano todo (**aberto:** clima por país e mês). Alaga em 80%, 35% ou 3% dos temporais conforme a drenagem, e em 10% das chuvas fortes com drenagem simples. A drenagem de abertura sai do tamanho da casa, porque nenhuma fonte a diz. Campo alagado: atraso ou parada de 15 a 60 minutos, registrados na partida, grama molhada no motor e risco de lesão 1,5 vez maior. **Aberto:** o motor não para no meio nem muda a bola além do piso molhado; a parada é um registro.
+- **Público**: ocupação de antes, vezes o campeonato (estadual 0,85; copa 0,95; liga 1; continental 1,1), a fase (oitavas 1,05; quartas 1,12; semifinal 1,25; final 1,4; liga de 0,95 a 1,05 ao longo das rodadas) e a chuva (0,97; 0,88; 0,75).
+- **Preço**: de 50% a 200% do de costume, por tipo de jogo (estadual, liga, copa, continental, decisivo). A procura cai menos em jogo de mais atração. O clube da IA cobra o de costume.
+- **Pesquisa**: num clube inglês, cerca de 6% dos lugares (hospitalidade) dão perto de 40% da renda do dia (Bournemouth); o Athletico estima ter gasto R$ 4 milhões no sintético e economizar cerca de R$ 2,4 milhões por ano; instalação estimada de R$ 4 a 12 milhões, em cerca de dois meses. Não achamos estudo confiável de lesão em campo alagado no futebol: o estudo achado (futebol australiano) diz que chão apenas macio machuca menos o joelho.
+
+**Medição (30/12/2026), com e sem as regras novas.** `bench/seasons.ts --real`, duas temporadas, sementes 1 e 2, motor falso (só o dinheiro vale).
+
+| Clubes no vermelho | 1º ano sem | 1º ano com | 2º ano sem | 2º ano com |
+| --- | --- | --- | --- | --- |
+| semente 1 | 16 | 11 | 44 | 32 |
+| semente 2 | 14 | 15 | 45 | 39 |
+
+A receita total do mundo ficou de 0,2% a 0,4% menor com as regras novas, e a despesa não mudou de forma relevante. O clube da IA não faz as obras novas nem muda preço, então a medição cobre o público (chuva, campeonato, fase), não o retorno das obras.
+
+Futebol com chuva, motor real, turno e returno da Série A duas vezes (760 jogos, `bench/league-lab.ts --rounds=2 --surface=wet_grass`): 2,50 gols na grama seca e 2,62 na molhada; amarelos 3,63 e 4,28 por jogo. Chove em cerca de 3 jogos em 10, então o efeito na temporada é pequeno.
+
 ## Registro desta frente
 
 O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disputar as mesmas linhas com as outras frentes.
@@ -71,3 +94,4 @@ O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disput
 - 30/12/2026: 830 estádios (eram 617), 862 clubes com casa, formato de 143 deles e 105 centros de treinamento.
 - 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).
 - 30/12/2026: piso do estádio em 30 campos sintéticos (migração 0083). Antes, toda partida era em grama seca; agora ela é jogada no piso do lugar onde acontece. Medido com o motor real, duas vezes o turno e returno da Série A em cada piso (760 jogos): 2,73 gols na grama e 2,51 no sintético, mandante 41% e 43%. Repetir com `bench/league-lab.ts --rounds=2 --surface=synthetic`.
+- 30/12: evoluções do estádio, público e preço do ingresso (acima), ramo sobre o piso real. Falta medir duas temporadas.

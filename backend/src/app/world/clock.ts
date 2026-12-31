@@ -23,7 +23,7 @@ import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
 import { pressDay } from './press.ts';
 import { aiWorks } from './works.ts';
-import { finishWorks, surfacesOf } from '../../modules/infrastructure/contract.ts';
+import { finishWorks, floodedMatches, surfacesOf } from '../../modules/infrastructure/contract.ts';
 import { turnSeason } from './season.ts';
 import { assistantEnvironment, crewDay } from './crew.ts';
 import { moraleOn, motivation } from './morale.ts';
@@ -99,7 +99,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const { hurt, ...games } = await closeMatches(tx, u, stuck);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care);
+    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day));
     await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', 'observers')); // sem o dia: cada observador erra sempre para o mesmo lado, e a faixa não pula de um mês para o outro
@@ -182,7 +182,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock): Promise<void> {
     const decider = deciderOf(f.regulation, f.stage, f.leg, f.format), second = f.regulation !== null && f.leg === 2;
     const knockout = !decider.shootout || (second && f.firstHome === null) ? {} : { ...decider, ...(second ? { aggregate: [f.firstAway!, f.firstHome!] as [number, number] } : {}) };
     // Pelos nomes, não pelos ids: a mesma semente conta a mesma história em qualquer banco.
-    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, surface: surfaces.get(f.id) === 'synthetic' ? 'synthetic' : 'dry_grass', crowd: isNeutral(f.regulation, f.stage) ? 0 : HOME_CROWD,
+    matches.push({ fixtureId: f.id, seed: String(seedOf(u.seed, 'match', ...f.key)), ...rules, pitchLength: r.length, pitchWidth: r.width, surface: surfaces.get(f.id) ?? 'dry_grass', crowd: isNeutral(f.regulation, f.stage) ? 0 : HOME_CROWD,
       var: hasVar(f.regulation, f.stage, f.format === null ? null : { category: f.category, format: f.format, tier: f.tier }), lineups: [sides[0].lineup, sides[1].lineup], orders: [sides[0].orders, sides[1].orders], ...knockout });
   }
   const ids = await createMatches(tx, matches);

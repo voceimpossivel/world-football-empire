@@ -25,28 +25,145 @@
   },
   "body": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "properties": {
-      "seats": {
-        "type": "integer",
-        "exclusiveMinimum": 0,
-        "maximum": 9007199254740991
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "expand"
+          },
+          "seats": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "costCents": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "kind",
+          "seats",
+          "costCents"
+        ],
+        "additionalProperties": false
       },
-      "costCents": {
-        "type": "string",
-        "pattern": "^(0|-?[1-9][0-9]*)$"
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "sectors"
+          },
+          "popular": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "premium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 25
+          },
+          "box": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "costCents": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "kind",
+          "popular",
+          "premium",
+          "box",
+          "costCents"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "services"
+          },
+          "costCents": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "kind",
+          "costCents"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "pitch"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "grass",
+              "synthetic"
+            ]
+          },
+          "costCents": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "kind",
+          "surface",
+          "costCents"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "drainage"
+          },
+          "costCents": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "kind",
+          "costCents"
+        ],
+        "additionalProperties": false
       }
-    },
-    "required": [
-      "seats",
-      "costCents"
-    ],
-    "additionalProperties": false
+    ]
   },
   "response": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "expand",
+          "sectors",
+          "services",
+          "pitch",
+          "drainage"
+        ]
+      },
       "seats": {
         "type": "integer",
         "minimum": -9007199254740991,
@@ -66,6 +183,7 @@
       }
     },
     "required": [
+      "kind",
       "seats",
       "readyOn",
       "costCents",

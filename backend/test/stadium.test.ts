@@ -4,13 +4,16 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
-import { answerShowOffer, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
+import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
-import { type ClubEconomy } from '../src/app/world/economy.ts';
+import { match } from '../src/app/reads.ts';
+import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
+import { floodRisk, weatherOf } from '../src/app/world/weather.ts';
+import { appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { affordableWork, attendanceAway, biggestWork, cityNights, expectedShows, nightFee, nightsPerYear, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
+import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
-import { marketSizes } from '../src/app/world/finance.ts';
+import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
 import { recordNews } from '../src/modules/press/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
@@ -206,7 +209,7 @@ test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe
   assert.ok(view.work === null && pick.seats === STADIUM.minWork && before.s === before.c);
   // Dinheiro de sobra, para a obra caber.
   await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: view.currentDay, description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: BigInt(pick.costCents) }, { account: 'equity', cents: -BigInt(pick.costCents) }] }));
-  const had = await cash(), order = { seats: pick.seats, costCents: pick.costCents }, path = `/v1/clubs/${mine}/stadium/works`;
+  const had = await cash(), order = { kind: 'expand' as const, seats: pick.seats, costCents: pick.costCents }, path = `/v1/clubs/${mine}/stadium/works`;
   const stranger = (await x.call('GET', '/v1/me', { token: await x.login('outra') })).body['id'] as string;
   await assert.rejects(orderWork(db, stranger, mine, order), code('forbidden'));
   await assert.rejects(orderWork(db, me, mine, { ...order, costCents: '1' }), code('version_conflict', `cost:${pick.costCents}`));
@@ -255,4 +258,139 @@ test('clube da IA com empréstimo antigo e dinheiro livre amplia a casa pequena;
   assert.equal(await tryAll(), 1);
   assert.equal((await one('SELECT count(*)::int n FROM infrastructure.work WHERE club_id = $1', [mine])).n, 0, 'clube de pessoa decide sozinho');
   assert.deepEqual(await balanceDrift(db), []);
+});
+
+const club = (reputation: number, capacity: number, more: Partial<ClubEconomy> = {}): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1, ...more });
+const gate = (home: ClubEconomy, luck = .5) => ({ home, awayReputation: home.reputation, homeForm: null, awayForm: null, friendly: false, luck });
+
+test('regras: a divisão de costume não muda nada; premium e camarote rendem até acabar quem compra; popular ajuda quem não enche', () => {
+  for (const [r, n] of [[30, 6000], [55, 20_000], [85, 48_000]] as const) for (const luck of [0, .5, .99]) {
+    const plain = gate(club(r, n), luck), usual = gate(club(r, n, { sectors: USUAL_SECTORS }), luck);
+    assert.deepEqual([attendance(usual), gateMoney(usual), gateMoney(plain)], [attendance(plain), gateMoney(plain), attendance(plain) * ticketPrice(plain.home)]);
+  }
+  const money = (r: number, n: number, sectors: Sectors) => gateMoney(gate(club(r, n, { sectors })));
+  assert.ok(money(85, 48_000, { popular: 200, premium: 120, box: 30 }) > money(85, 48_000, USUAL_SECTORS) * 1.05);
+  assert.ok(money(30, 20_000, { popular: 200, premium: 250, box: 100 }) < money(30, 20_000, USUAL_SECTORS), 'clube pequeno não tem a quem vender');
+  assert.ok(attendance(gate(club(40, 20_000, { sectors: { popular: 600, premium: 80, box: 20 } }))) > attendance(gate(club(40, 20_000))));
+  assert.equal(gateMoney(gate(club(60, 20_000, { services: 2 }))), Math.round(gateMoney(gate(club(60, 20_000))) * 1.1));
+  assert.ok(stadiumUpkeep(club(60, 20_000, { synthetic: true })) < stadiumUpkeep(club(60, 20_000)));
+});
+
+test('regras: nova divisão ocupa o mesmo espaço, custa pelo que entra e fecha o que sai', () => {
+  const to = { popular: 200, premium: 120, box: 30 }, p = refit(48_000, null, to, 1)!, seats = seatsBySector(48_000 + p.seats, to), was = seatsBySector(48_000, USUAL_SECTORS);
+  assert.ok(p.seats < 0 && !p.closed && p.closedSeats >= -p.seats);
+  assert.equal(Object.values(seats).reduce((a, b) => a + b, 0), 48_000 + p.seats);
+  assert.equal(Number(p.costCents), Math.round(((seats.premium - was.premium) * STADIUM.sectorCost.premium + (seats.box - was.box) * STADIUM.sectorCost.box) / 1000) * 100_000);
+  const years = Number(p.costCents) / 100 / evolutionReturn(club(85, 48_000), p, 28);
+  assert.ok(years > 5 && years < 18, `paga-se em ${years} anos`);
+  assert.equal(refit(48_000, null, USUAL_SECTORS, 1), null, 'nada muda');
+  assert.equal(refit(48_000, { popular: 0, premium: 0, box: 0 }, { popular: 600, premium: 0, box: 0 }, 1), null, 'é demais de uma vez');
+  assert.ok(!sectorsAllowed({ popular: 700, premium: 0, box: 0 }) && sectorsAllowed(to));
+  assert.deepEqual([moreServices(20_000, 3, 1), betterDrainage(20_000, 3, 1)], [null, null]);
+  assert.ok(newPitch(48_000, 'synthetic', 1).closed && newPitch(48_000, 'synthetic', 1).costCents === 684_000_000n);
+});
+
+test('chuva: igual na cidade inteira, a mesma para a mesma semente, e a drenagem decide quem alaga', () => {
+  const count = (drainage: number) => {
+    let flooded = 0, rainy = 0;
+    for (let i = 0; i < 20_000; i++) { const w = weatherOf('7', `dia${i}`, { key: 'a', city: 'Rio', region: 'RJ', drainage }); if (w.pitch === 'flooded') { flooded++; assert.ok(w.stop!.minutes >= 15 && w.stop!.minutes <= 60 && (w.stop!.at === 0 || w.stop!.at >= 10)); } else assert.equal(w.stop, null); if (w.rain !== 'none') rainy++; }
+    return { flooded: flooded / 20_000, rainy: rainy / 20_000 };
+  };
+  const [poor, good, best] = [count(1), count(2), count(3)];
+  for (const [i, c] of [poor, good, best].entries()) assert.ok(Math.abs(c!.flooded - floodRisk(i + 1)) < .005 && Math.abs(c!.rainy - .3) < .015, JSON.stringify(c));
+  assert.ok(poor!.flooded > good!.flooded && good!.flooded > best!.flooded);
+  const at = (key: string) => weatherOf('7', '2027-03-01', { key, city: 'Rio', region: 'RJ', drainage: 3 }).rain;
+  assert.equal(at('a'), at('b'));
+});
+
+test('pessoa: escolhe os setores, melhora serviços e troca o gramado; no campo em obra ninguém joga, e a entrega vale na bilheteria', async (t) => {
+  const x = await setup(t), { db, u, me, mine, token } = x, path = `/v1/clubs/${mine}/stadium`, one = async (sql: string, args: unknown[] = [mine]) => (await db.query(sql, args)).rows[0];
+  const day = (await clubStadium(db, me, mine)).currentDay, next = (d: string, n = 1) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+  await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: day, description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: 10n ** 12n }, { account: 'equity', cents: -(10n ** 12n) }] }));
+  const view = (await clubStadium(db, me, mine)), house = view.home!;
+  assert.deepEqual([house.sectorsKnown, house.services, view.inside!.evolve.sectors, view.inside!.evolve.pitch!.surface], [false, 0, true, 'synthetic']);
+  // Preço antes de contratar.
+  const want = { popular: 20, premium: 12, box: 2 }, quote = await x.call('GET', `${path}/sectors?popular=20&premium=12&box=2`, { token }), option = quote.body['option'] as { costCents: string; readyOn: string; capacity: number; closedSeats: number };
+  assert.equal(quote.status, 200, JSON.stringify(quote.body));
+  assert.equal((await x.call('GET', `${path}/sectors?popular=20&premium=8&box=2`, { token })).body['option'], null);
+  assert.equal((await x.call('GET', `${path}/sectors?popular=90&premium=8&box=2`, { token })).status, 400);
+  const order = { kind: 'sectors' as const, ...want, costCents: option.costCents };
+  const r = await x.call('POST', `${path}/works`, { token, body: order });
+  assert.deepEqual([r.status, r.body['kind'], r.body['readyOn'], r.body['replayed']], [200, 'sectors', option.readyOn, false], JSON.stringify(r.body));
+  assert.equal((await orderWork(db, me, mine, order)).replayed, true);
+  assert.equal((await clubStadium(db, me, mine)).home!.capacity, house.capacity - option.closedSeats);
+  await assert.rejects(orderWork(db, me, mine, { kind: 'services', costCents: '1' }), code('work_unavailable', 'under_way'));
+  await inTx(db, (tx) => finishWorks(tx, u, option.readyOn));
+  const after = (await clubStadium(db, me, mine)).home!;
+  assert.deepEqual([after.capacity, after.sectorsKnown, after.sectors.premium], [option.capacity, true, Math.round(option.capacity * .12)]);
+
+  const services = (await clubStadium(db, me, mine)).inside!.evolve.services!;
+  await orderWork(db, me, mine, { kind: 'services', costCents: services.costCents });
+  await inTx(db, (tx) => finishWorks(tx, u, services.readyOn));
+  assert.deepEqual([(await clubStadium(db, me, mine)).home!.services, (await clubStadium(db, me, mine)).home!.capacity], [1, option.capacity]);
+
+  // Gramado: os jogos em casa vão para outro estádio até a entrega.
+  const pitch = (await clubStadium(db, me, mine)).inside!, cost = pitch.evolve.pitch!.costCents, game = pitch.games.find((g) => !g.neutral && g.day <= pitch.evolve.pitch!.readyOn)!;
+  await assert.rejects(orderWork(db, me, mine, { kind: 'pitch', surface: 'grass', costCents: cost }), code('work_unavailable', 'best_already'));
+  await orderWork(db, me, mine, { kind: 'pitch', surface: 'synthetic', costCents: cost });
+  const digging = await clubStadium(db, me, mine);
+  assert.deepEqual([digging.work!.closed, digging.home!.surface, digging.inside!.games.find((g) => g.fixtureId === game.fixtureId)!.blockedByWorks], [true, 'grass', true]);
+  await runTo(db, u, next(game.day));
+  const v = await one(`SELECT v.reason, v.stadium_id::text <> h.stadium_id::text away FROM infrastructure.venue v JOIN infrastructure.home h ON h.club_id = $1 WHERE v.fixture_id = $2`, [mine, game.fixtureId]);
+  assert.deepEqual(v, { reason: 'works', away: true });
+  await runTo(db, u, next(digging.work!.readyOn));
+  assert.equal((await clubStadium(db, me, mine)).home!.surface, 'synthetic');
+  assert.deepEqual(await balanceDrift(db), []);
+});
+
+test('campo alagado: a partida diz quando parou e é jogada em grama molhada', async (t) => {
+  const { db, u, me, mine } = await setup(t), game = (await clubStadium(db, me, mine)).inside!.games.find((g) => !g.neutral)!, home = (await clubStadium(db, me, mine)).home!;
+  await runTo(db, u, game.day);
+  const { seed } = (await db.query<{ seed: string }>('SELECT seed::text FROM world.universe WHERE id = $1', [u])).rows[0]!;
+  // A pior drenagem e uma cidade em que chove forte nesse dia.
+  let city = 0;
+  while (weatherOf(seed, game.day, { key: 'x', city: `C${city}`, region: null, drainage: 1 }).rain !== 'storm') city++;
+  const key = Array.from({ length: 200 }, (_, i) => `campo${i}`).find((k) => weatherOf(seed, game.day, { key: k, city: `C${city}`, region: null, drainage: 1 }).pitch === 'flooded')!;
+  await db.query('UPDATE infrastructure.stadium SET city = $2, region = NULL, key = $3, drainage = 1 WHERE id = $1', [home.id, `C${city}`, key]);
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const m = (await db.query<{ id: string; surface: string }>('SELECT id, surface FROM matches.match WHERE fixture_id = $1', [game.fixtureId])).rows[0]!, venue = (await match(db, me, m.id)).venue!;
+  assert.equal(m.surface, 'wet_grass');
+  assert.deepEqual(venue.weather, weatherOf(seed, game.day, { key, city: `C${city}`, region: null, drainage: 1 }));
+  assert.deepEqual(await floodedMatches(db, u, game.day), [m.id]);
+});
+
+test('público: depende do campeonato, da fase e do tempo; preço alto só se aguenta em jogo grande', () => {
+  const at = (kind: 'regional' | 'league' | 'cup' | 'continental', stage: string | null = null, progress = .5) => appealOf({ kind, stage, progress });
+  assert.ok(at('regional') < at('cup') && at('cup') < at('league') && at('league') < at('continental'));
+  assert.ok(at('cup', 'oitavas') < at('cup', 'quartas') && at('cup', 'quartas') < at('cup', 'semifinal') && at('cup', 'semifinal') < at('cup', 'final'));
+  assert.ok(at('league', null, 0) < at('league', null, 1));
+  assert.deepEqual([at('continental', 'apertura_final'), at('cup', 'semifinal_2'), at('cup', 'fase3')], [at('continental', 'final'), at('cup', 'semifinal'), at('cup')]);
+  assert.deepEqual(['oitavas', 'quartas', 'fase2', null].map((stage) => decisive({ kind: 'cup', stage, progress: .5 })), [false, true, false, false]);
+  assert.deepEqual(occasionOf({ friendly: false, format: 'staged', region: null, tier: null, country: null, stage: 'grupos', round: 1, rounds: 6 }), { kind: 'continental', stage: 'grupos', progress: 0 });
+  assert.equal(occasionOf({ friendly: true, format: null, region: null, tier: null, country: null, stage: null, round: null, rounds: null }), null);
+
+  const home = club(60, 30_000), with_ = (price: number, appeal: number) => ({ ...gate(home), price, appeal }), money = (p: number, a: number) => gateMoney(with_(p, a));
+  assert.equal(attendance(with_(1, 1)), attendance(gate(home)), 'com o preço de costume num jogo comum, nada muda');
+  assert.ok(attendance(with_(1.5, 1)) < attendance(with_(1, 1)) && attendance(with_(.7, 1)) > attendance(with_(1, 1)));
+  assert.equal(gatePrice(with_(1.5, 1)), Math.round(ticketPrice(home) * 1.5));
+  // Subir o preço em metade: no estadual perde renda ou quase nada ganha; numa final rende bem mais.
+  const gain = (a: number) => money(1.5, a) / money(1, a);
+  assert.ok(gain(appealOf({ kind: 'regional', stage: null, progress: .5 })) < 1 && gain(appealOf({ kind: 'cup', stage: 'final', progress: .5 })) > 1.04, `${gain(.85)} ${gain(1.33)}`);
+  assert.ok(attendance({ ...gate(home), weather: DEMAND.rain.storm }) < attendance({ ...gate(home), weather: DEMAND.rain.heavy }) && attendance({ ...gate(home), weather: DEMAND.rain.none }) === attendance(gate(home)));
+});
+
+test('pessoa: define o preço do ingresso, vê o efeito antes, e o jogo cobra o que foi escolhido', async (t) => {
+  const { db, u, me, mine, token, call } = await setup(t), view = (await clubStadium(db, me, mine)).inside!, league = view.tickets.find((x) => x.kind === 'league')!;
+  assert.equal(league.percent, 100);
+  const [cheap, usual, dear] = [50, 100, 200].map((p) => league.options.find((o) => o.percent === p)!);
+  assert.ok(cheap!.crowd > usual!.crowd && usual!.crowd > dear!.crowd && BigInt(dear!.priceCents) > BigInt(usual!.priceCents));
+  const prices = { regional: 100, league: 200, cup: 200, continental: 200, decisive: 200 };
+  assert.equal((await call('PUT', `/v1/clubs/${mine}/stadium/tickets`, { token, body: { prices: { ...prices, league: 205 } } })).status, 400);
+  assert.equal((await call('PUT', `/v1/clubs/${mine}/stadium/tickets`, { token, body: { prices } })).status, 200);
+  assert.deepEqual((await clubStadium(db, me, mine)).inside!.tickets.map((x) => x.percent), [100, 200, 200, 200, 200]);
+  const game = view.games.find((g) => !g.neutral && g.competition !== null)!;
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const r = (await db.query<{ cents: string; n: number }>(`SELECT e.amount_cents::text cents, a.spectators n FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id JOIN finance.transaction t ON t.club_id = $1 AND t.idempotency_key = 'gate:' || m.id
+    JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account c ON c.id = e.account_id AND c.code = 'cash' WHERE m.fixture_id = $2`, [mine, game.fixtureId])).rows[0]!;
+  assert.equal(BigInt(r.cents) / BigInt(r.n), BigInt(dear!.priceCents), 'cobra o preço escolhido');
 });
