@@ -90,8 +90,8 @@ function ClubMenu({ club, several, guide }: { club: MyClub; several: boolean; /*
   return (
     <section className="stack" aria-label={club.name} style={colours(club)}>
       {next && <NextUp club={club} f={next} />}
+      {guide && <Guide club={club} teamId={league?.teamId} />}
       <Today club={club} teamId={league?.teamId} next={next} several={several} />
-      {guide && <Guide club={club} />}
       <ul className="doors" aria-label={`${t('menu.label')}: ${club.name}`}>
         {canOpen(club, 'lineup') && <TeamTiles club={club} teamId={league?.teamId} />}
         {league ? <FixturesTile club={club} teamId={league.teamId} next={next} /> : <Tile club={club} section="fixtures">{next?.opponent.name}</Tile>}

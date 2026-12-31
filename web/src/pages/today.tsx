@@ -72,18 +72,60 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
 }
 
 const KEY = 'wfe.guide';
+const FIRST = [['squad', 'squad'], ['lineup', 'lineup'], ['training', 'training'], ['play', 'fixtures']] as const;
 const STEPS = [['lineup', 'lineup'], ['training', 'training'], ['fixtures', 'fixtures'], ['daily', 'daily'], ['transfers', 'transfers']] as const;
 
-/** O ciclo do jogo em cinco passos, aberto no primeiro acesso deste aparelho e depois a um toque. */
-export function Guide({ club }: { club: MyClub }) {
+/** O ciclo do jogo em cinco passos, para consultar depois do começo. */
+function Cycle({ club }: { club: MyClub }) {
   const { i18n: { t } } = useUi();
-  const [open, setOpen] = useState(() => localStorage.getItem(KEY) !== 'done');
+  const [open, setOpen] = useState(false);
   if (!open) return <div className="actions"><Button onClick={() => setOpen(true)}>{t('guide.title')}</Button></div>;
   return (
     <Panel title={t('guide.title')}>
       <p>{t('guide.intro')}</p>
       <ol className="guide">{STEPS.map(([step, section]) => <li key={step}><Link to={href.club(club.id, section)}><strong>{t(`guide.${step}`)}</strong></Link><span className="hint">{t(`guide.${step}Hint`)}</span></li>)}</ol>
-      <div className="actions"><Button kind="primary" onClick={() => { localStorage.setItem(KEY, 'done'); setOpen(false); }}>{t('guide.done')}</Button></div>
+      <div className="actions"><Button kind="primary" onClick={() => setOpen(false)}>{t('guide.done')}</Button></div>
     </Panel>
   );
+}
+
+/** Os primeiros passos de quem acabou de assumir: cada um se marca quando feito, e o quadro some com os quatro. */
+function FirstSteps({ club, teamId, onHide }: { club: MyClub; teamId: string; onHide: () => void }) {
+  const { i18n: { t } } = useUi();
+  // O dia em que a pessoa chegou: partida jogada antes disso não é dela.
+  const [since] = useState(() => {
+    const kept = localStorage.getItem(`${KEY}.since.${club.id}`);
+    if (!kept) localStorage.setItem(`${KEY}.since.${club.id}`, club.currentDay);
+    return kept ?? club.currentDay;
+  });
+  const lineup = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data, plan = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH).data;
+  const games = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: since, to: club.currentDay, limit: '100', teamId } }, WORLD_REFRESH).data;
+  const done = {
+    squad: localStorage.getItem(`${KEY}.squad.${club.id}`) !== null,
+    lineup: (lineup?.version ?? 0) > 0,
+    training: plan !== undefined && [plan.current.source, plan.next.source].includes('plan'),
+    play: games?.fixtures.some((f) => f.match?.status === 'completed') ?? false,
+  };
+  const ready = lineup !== undefined && plan !== undefined && games !== undefined;
+  if (!ready) return null;
+  if (Object.values(done).every(Boolean)) return <Cycle club={club} />;
+  const next = FIRST.find(([step]) => !done[step])![0];
+  return (
+    <Panel title={t('first.title')}>
+      <p>{t('first.intro', { done: Object.values(done).filter(Boolean).length })}</p>
+      <ol className="guide first">{FIRST.map(([step, section]) => (
+        <li key={step} data-done={done[step] || undefined} data-next={step === next || undefined}>
+          <Link to={href.club(club.id, section)}><strong>{t(`first.${step}`)}</strong></Link>{done[step] && <span className="tick">{t('first.done')}</span>}
+          {!done[step] && <span className="hint">{t(`first.${step}Hint`)}</span>}
+        </li>
+      ))}</ol>
+      <div className="actions"><Button onClick={onHide}>{t('first.hide')}</Button></div>
+    </Panel>
+  );
+}
+
+export function Guide({ club, teamId }: { club: MyClub; teamId: string | undefined }) {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(KEY) === 'done');
+  if (!teamId) return null;
+  return hidden ? <Cycle club={club} /> : <FirstSteps club={club} teamId={teamId} onHide={() => { localStorage.setItem(KEY, 'done'); setHidden(true); }} />;
 }
