@@ -2713,7 +2713,7 @@ export const ptBR = {
   'worlds.yourNameHint': 'É como os amigos vão ver você. De 3 a 24 letras, números, _ ou -, sem espaços.',
   'worlds.yourName': 'Seu nome no jogo',
   'time.soloWho': 'Só você joga neste mundo.',
-  'time.onlineWho': 'Aberto a todos: o relógio anda sozinho.',
+  'time.onlineWho': 'Aberto a todos os jogadores.',
   'time.withFriends': '{n} pessoas neste mundo.',
   'time.withFriends.alone': 'Só você por enquanto.',
   'time.youReady': 'Você está pronto',

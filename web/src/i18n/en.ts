@@ -2714,7 +2714,7 @@ export const en: Messages = {
   'worlds.yourNameHint': 'This is how friends see you. 3 to 24 letters, numbers, _ or -, no spaces.',
   'worlds.yourName': 'Your name in the game',
   'time.soloWho': 'You are the only person in this world.',
-  'time.onlineWho': 'Open to everyone: the clock moves on its own.',
+  'time.onlineWho': 'Open to every player.',
   'time.withFriends': '{n} people in this world.',
   'time.withFriends.alone': 'Just you for now.',
   'time.youReady': 'You are ready',
