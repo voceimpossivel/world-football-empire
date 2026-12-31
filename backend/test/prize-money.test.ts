@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { AFC_2027, AFC_CHAMPIONS } from '../src/modules/competitions/afc.ts';
+import { CAF_CHAMPIONS, CAF_CUP } from '../src/modules/competitions/caf.ts';
+import { INTERCONTINENTAL_2027 } from '../src/modules/competitions/intercontinental.ts';
 import { earnings, PRIZE_SCALE, PRIZE_TABLES, type Campaign } from '../src/app/world/prize-money.ts';
 import { EUROPE_CUPS } from '../src/modules/competitions/europe-cups.ts';
 import * as regulations from '../src/modules/competitions/regulations.ts';
 import { UEFA } from '../src/modules/competitions/uefa.ts';
 
-const published = [...UEFA, regulations.LIBERTADORES, regulations.SUDAMERICANA, regulations.COPA_DO_BRASIL, ...EUROPE_CUPS.flatMap((c) => [c.now, c.next])];
+const published = [...UEFA, regulations.LIBERTADORES, regulations.SUDAMERICANA, regulations.COPA_DO_BRASIL, regulations.SUPERCOPA, AFC_2027, AFC_CHAMPIONS, CAF_CHAMPIONS, CAF_CUP, INTERCONTINENTAL_2027, ...EUROPE_CUPS.flatMap((c) => [c.now, c.next])];
 const campaign = (c: Partial<Campaign>): Campaign => ({ tier: 1, reached: new Set(), ties: new Map(), wins: new Map(), draws: new Map(), ...c });
 const total = (name: string, c: Partial<Campaign>): number => earnings(PRIZE_TABLES[name]!, campaign(c)).reduce((n, x) => n + x.amount, 0);
 
@@ -34,4 +37,11 @@ test('na fase de liga da Uefa a posição vale cotas e bônus, e as parcelas tê
   assert.equal(new Set(first.map((x) => x.what)).size, first.length);
   const eur = first.reduce((n, x) => n + x.amount, 0) / PRIZE_SCALE / 6.0546;
   assert.equal(Math.round(eur), 18_620_000 + 2 * 2_100_000 + 700_000 + 36 * 275_000 + 2_000_000);
+});
+
+test('o total por colocação da CAF sai igual ao anunciado, pago fase a fase', () => {
+  const usd = 5.6797 * PRIZE_SCALE, path = ['grupos', 'quartas', 'semifinal', 'final'];
+  const champion = total('Liga dos Campeões da CAF', { reached: new Set(path), ties: new Map(path.slice(1).map((s) => [s, true])) });
+  const out = total('Liga dos Campeões da CAF', { reached: new Set(path.slice(0, 2)), ties: new Map([['quartas', false]]) });
+  assert.deepEqual([champion, out].map((x) => Math.round(x / usd)), [6_000_000, 900_000]);
 });

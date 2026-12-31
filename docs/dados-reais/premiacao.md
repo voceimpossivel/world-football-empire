@@ -18,6 +18,11 @@ Câmbio: PTAX de 29/12/2026 (US$ 1 = R$ 5,6797; € 1 = R$ 6,0546); libra pela p
 | Libertadores | 2026 | [Lance!](https://www.lance.com.br/lance-negocios/premiacao-libertadores-2026-bate-valor-recorde-veja-quanto-vale-cada-fase.html), [Trivela](https://trivela.com.br/america-do-sul/premiacao-libertadores-sul-americana-2026-valores-fases-campeao/) |
 | Sul-Americana | 2026 | [Trivela](https://trivela.com.br/america-do-sul/premiacao-libertadores-sul-americana-2026-valores-fases-campeao/) |
 | Copa do Brasil | 2026 (os de 2027 não saíram) | [Blog de Cassio Zirpoli](https://cassiozirpoli.com.br/premiacao-da-copa-do-brasil-2026-passa-de-r-500-milhoes-confira-as-cotas-de-cada-fase/) |
+| Liga dos Campeões da AFC | 2026–27 | [Regulamento da AFC](https://assets.the-afc.com/downloads/tournament-regulations/Amended-ACL-Elite-26-27-Competition-Regulations-Apr28upd.pdf), artigos 52 e 53 |
+| Liga dos Campeões e Copa da Confederação da CAF | desde 2025–26 | [Pan-Africa Football](https://panafricafootball.com/article/caf-approves-new-increase-in-prize-money-for-teams-in-champions-league-and-confederation-cup) |
+| Copa Intercontinental | edição anterior (a de 2026 não foi publicada) | [MKT Esportivo](https://www.mktesportivo.com/2026/12/qual-a-premiacao-em-dinheiro-da-copa-intercontinental-2026/) |
+| Supercopa Rei | 2026 | [Band](https://www.band.com.br/esportes/cbf-aumenta-premiacao-da-supercopa-veja-quanto-o-campeao-vai-receber-202601301234) |
+| Coppa Italia | 2025–26; a página se contradiz em alguns valores, e vale a tabela dela | [Salary Leaks](https://www.salaryleaks.com/prize-money/coppa-italia) |
 | FA Cup | 2026–27 | [Compound](https://compound.ie/sport/prize-money/football/fa-cup/) |
 | DFB-Pokal | 2026–27 | [Football-finance](https://football-finance.com/dfb-pokal-prize-money-2026-27-germanys-cup-pays-e83m-and-rewrites-the-final/), que cita a kicker e a DFB |
 
@@ -27,12 +32,13 @@ Câmbio: PTAX de 29/12/2026 (US$ 1 = R$ 5,6797; € 1 = R$ 6,0546); libra pela p
 - As demais copas e torneios continentais também.
 - Sul-Americana: o valor da primeira fase não foi achado, e ela não paga.
 - Uefa: não há fases preliminares no jogo, e a parcela por valor de mercado de televisão não é paga.
-- Supercopas, Recopa e Mundial ainda pagam pela conta do jogo.
+- Recopa, demais supercopas e os torneios da Concacaf e da Segunda Liga da AFC ainda pagam pela conta do jogo.
+- AFC: o auxílio de viagem das fases preliminares não se aplica, porque o jogo não as tem.
 - Temporada da Uefa pega em andamento: paga só os jogos disputados dentro do mundo, mais a vaga e a posição final.
 
 ## Efeito na economia
 
 Somando todas as fases, a Liga dos Campeões distribui no jogo cerca de R$ 1,5 bilhão por temporada, a Liga Europa R$ 340 milhões, a Conferência R$ 170 milhões,
-a Libertadores R$ 140 milhões e a Sul-Americana R$ 45 milhões (contas aproximadas sobre os valores das fontes, na escala). Antes, cada copa pagava cerca de 1% da
+a Libertadores R$ 140 milhões e a Sul-Americana R$ 45 milhões (as da Ásia e da África somam bem menos que a Libertadores) (contas aproximadas sobre os valores das fontes, na escala). Antes, cada copa pagava cerca de 1% da
 receita de referência dos participantes. É dinheiro novo no mundo e concentrado nos clubes de torneio continental, como na vida real. O efeito em muitas
 temporadas com o motor real **não foi medido**.

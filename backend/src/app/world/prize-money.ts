@@ -31,6 +31,20 @@ const uefa = (entry: number, win: number, share: number, top: number, next: numb
   table: { stage: 'liga', share, bonus: [[8, top], [16, next]] },
 });
 
+/** A AFC paga por vitória na liga, uma cota por fase alcançada e o prêmio da final. */
+const AFC: PrizeTable = {
+  currency: 'USD',
+  reach: Object.fromEntries(['oeste', 'leste'].map((x) => [x, 800_000]).concat([['oitavas_oeste', 200_000], ['oitavas_leste', 200_000], ['quartas', 400_000], ['semifinal', 600_000]])),
+  won: { final: 10_000_000 }, lost: { final: 4_000_000 }, win: { oeste: 100_000, leste: 100_000 },
+};
+
+/** A CAF anuncia um total por colocação; aqui ele sai aos poucos, cada fase somando a diferença para a anterior. */
+const caf = (group: number, quarter: number, semi: number, runnerUp: number, champion: number): PrizeTable => ({
+  currency: 'USD',
+  reach: { grupos: group, quartas: quarter - group, semifinal: semi - quarter },
+  won: { final: champion - semi }, lost: { final: runnerUp - semi },
+});
+
 export const PRIZE_TABLES: Readonly<Record<string, PrizeTable>> = {
   'Liga dos Campeões da UEFA': uefa(18_620_000, 2_100_000, 275_000, 2_000_000, 1_000_000, 1_000_000, 11_000_000, 12_500_000, 15_000_000, 18_500_000, 6_500_000),
   'Liga Europa da UEFA': uefa(4_310_000, 450_000, 75_000, 600_000, 300_000, 300_000, 1_750_000, 2_500_000, 4_200_000, 7_000_000, 6_000_000),
@@ -52,6 +66,17 @@ export const PRIZE_TABLES: Readonly<Record<string, PrizeTable>> = {
       fase5: 2_000_000, oitavas: 3_000_000, quartas: 4_000_000, semifinal: 9_000_000,
     },
     won: { final: 78_000_000 }, lost: { final: 34_000_000 },
+  },
+  'Liga dos Campeões da AFC': AFC,
+  'Liga dos Campeões da CAF': caf(700_000, 900_000, 1_200_000, 2_000_000, 6_000_000),
+  'Copa da Confederação da CAF': caf(400_000, 550_000, 750_000, 1_000_000, 4_000_000),
+  'Copa Intercontinental da FIFA': { currency: 'USD', won: { final: 5_000_000 }, lost: { derbi: 1_000_000, challenger: 2_000_000, final: 4_000_000 } },
+  // A cota do campeão vem da Conmebol e é anunciada já em reais junto com a da CBF.
+  'Supercopa Rei': { currency: 'BRL', reach: { final: 6_350_000 }, won: { final: 5_200_000 } },
+  'Coppa Italia': {
+    currency: 'EUR',
+    reach: { fase1: 25_000, fase2: 50_000, oitavas: 400_000, quartas: 850_000, semifinal: 1_700_000 },
+    won: { final: 4_000_000 }, lost: { final: 1_700_000 },
   },
   'FA Cup': {
     currency: 'GBP',
@@ -79,6 +104,7 @@ export interface Campaign {
 
 const PHASE: Record<string, string> = {
   preliminar: 'fase preliminar', fase1: '1ª fase', fase2: '2ª fase', fase3: '3ª fase', fase4: '4ª fase', fase5: '5ª fase', fase32: 'fase de 32',
+  oeste: 'fase de liga', leste: 'fase de liga', oitavas_oeste: 'oitavas', oitavas_leste: 'oitavas', derbi: 'Dérbi das Américas', challenger: 'Copa Challenger',
   liga: 'fase de liga', grupos: 'fase de grupos', repescagem: 'repescagem', playoff: 'repescagem', oitavas: 'oitavas', quartas: 'quartas', semifinal: 'semifinal', final: 'final',
 };
 
