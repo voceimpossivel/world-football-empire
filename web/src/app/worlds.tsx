@@ -31,17 +31,20 @@ export function useWaitingWorlds(): World[] {
 }
 
 /** Parado, o que muda é um amigo ficar pronto; andando ou sendo criado, há o que mostrar a cada instante. */
-const CALM = 10_000, MOVING = 2000;
+const CALM = 10_000, MOVING = 2000, CLOSING = 1000;
 /** "Mundo de treinador-a58c…": o nome que saía do apelido automático. */
 const AUTO_NAMED = /treinador-[0-9a-f]{6,}/i;
 const busy = (d: MyWorlds | undefined): boolean => d?.latest?.status === 'creating' || (d?.worlds.some((w) => w.goingTo !== null) ?? false);
+// Esperando o meu placar, cada segundo conta. Com a partida no ar quem a acompanha é a tela dela.
+const scoring = (d: MyWorlds | undefined): boolean => d?.worlds.some((w) => !w.closing?.mine && (w.closing?.locked || (w.goingTo !== null && w.matchToday && !w.liveMatchId))) ?? false;
 
 export function WorldsProvider({ children }: { children: ReactNode }) {
   const [every, setEvery] = useState(CALM);
   const query = useQuery('getMyWorlds', {}, every);
   const { clubs, reloadClubs } = useMe(), { reload } = query;
   const moving = busy(query.data);
-  useEffect(() => setEvery(moving ? MOVING : CALM), [moving]);
+  const awaiting = scoring(query.data);
+  useEffect(() => setEvery(awaiting ? CLOSING : moving ? MOVING : CALM), [moving, awaiting]);
   // Assumir ou deixar um clube muda quem precisa estar pronto.
   const held = clubs.map((c) => c.id).join();
   const before = useRef(held);
@@ -124,8 +127,11 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   const me = w.members.find((m) => m.you)!, owners = w.members.filter((m) => m.club?.owner);
   const say = (to: 'day' | 'match' | 'preseason' | null, live?: boolean) => void run(async (call) => { await call('putWorldReady', { params: { universeId: w.universeId }, body: { to, ...(live === false && { live }) } }); await reload(); });
   const late = owners.filter((m) => !m.readyUntil && !m.absent && !m.you).map((m) => m.handle), early = owners.filter((m) => m.readyUntil && !m.you).map((m) => m.handle);
-  const going = w.goingTo !== null, mine = me.club?.owner ?? false;
-  const text = going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
+  const going = w.goingTo !== null, mine = me.club?.owner ?? false, closing = w.closing;
+  // Fechando o dia, o servidor recusa o que mudaria o dia: os botões saem, e só "Parar" fica.
+  const locked = closing?.locked ?? false, stop = going || me.readyUntil !== null;
+  const text = closing && (locked || closing.mine) ? t('worlds.closing', { played: closing.played, total: closing.total })
+    : going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
     : !mine ? t('worlds.ownersDecide')
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
@@ -137,19 +143,23 @@ export function WorldControls({ w, reload }: { w: World; reload: () => Promise<v
   return (
     <section className={`world-bar${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
       <p className="world-now"><WorldKind kind={w.mode === 'solo' ? 'solo' : 'friends'} people={w.members.length} /><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
+      {closing?.mine && <Link className="day-score" data-is={closing.mine.outcome} to={href.match(closing.mine.id)}>
+        <span><strong>{t(`worlds.arrived.${closing.mine.outcome}`)}</strong>{closing.mine.competition && <small>{closing.mine.competition}</small>}</span>
+        <b>{closing.mine.home} {closing.mine.homeScore} × {closing.mine.awayScore} {closing.mine.away}</b>
+      </Link>}
       <p className="world-say" role="status">{text}{until && ` ${until}`}</p>
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}
-      {mine && <div className="actions">
-        {me.absent && !going && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
+      {mine && (stop || !locked) && <div className="actions">
+        {me.absent && !going && !locked && <Button busy={busy} onClick={() => say(null)}>{t('worlds.waitForMe')}</Button>}
         {/* Com a partida do dia em campo, não há o que parar: ela vai até o fim. */}
-        {going && w.matchToday ? null : going || me.readyUntil ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
-          : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button>{w.nextMatchOn && <Button busy={busy} onClick={() => say('match', false)}>{t('worlds.resultAndOn')}</Button>}</>
+        {going && w.matchToday && !closing?.mine ? null : stop ? <Button busy={busy} onClick={() => say(null)}>{t(going ? 'worlds.stop' : 'worlds.notReady')}</Button>
+          : locked ? null : w.matchToday ? <><Button kind="primary" busy={busy} onClick={() => { watchNext(me.club!.id); say('day'); }}>{t('worlds.play')}</Button><Button busy={busy} onClick={() => say('day', false)}>{t('worlds.resultOnly')}</Button>{w.nextMatchOn && <Button busy={busy} onClick={() => say('match', false)}>{t('worlds.resultAndOn')}</Button>}</>
           : <><Button kind="primary" busy={busy} onClick={() => (w.resumesOn ? setSkipping(true) : say('match'))}>{t(w.resumesOn ? 'worlds.toPreseason' : w.nextMatchOn ? 'worlds.toMatch' : 'worlds.ahead')}</Button><Button busy={busy} onClick={() => say('day')}>{t('worlds.oneDay')}</Button></>}
       </div>}
       {/* Quem sumiu não pediu o avanço: vê o que perdeu mesmo com o mundo andando. */}
       {skipping && w.resumesOn && me.club && <BeforeSkip clubId={me.club.id} until={w.resumesOn} onGo={() => say('preseason')} onClose={() => setSkipping(false)} />}
       {!going && w.stoppedFor.length > 0 && <p className="hint">{t('worlds.stoppedFor', { names: w.stoppedFor.join(', ') })}</p>}
-      {(!going || me.absent) && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
+      {(!going || me.absent) && !locked && w.arrived && me.club && <Arrived clubId={me.club.id} news={w.arrived} />}
       <Failure error={error} />
     </section>
   );

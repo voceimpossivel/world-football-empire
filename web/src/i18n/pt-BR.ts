@@ -2788,6 +2788,7 @@ export const ptBR = {
   'time.ready': 'pronto',
   'time.missing': 'ainda não avançou o dia',
   'worlds.going': "Avançando até {day}…",
+  'worlds.closing': 'O dia está fechando: {played} de {total} jogos.',
   'worlds.playing': 'Dia de jogo em andamento.',
   'worlds.waitingFor': "Você está pronto. Falta: {names}.",
   'worlds.waitingYou': "Esperando você. Já prontos: {names}.",
