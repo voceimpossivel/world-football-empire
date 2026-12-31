@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { navigate, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
+import { useShownName } from '../app/nickname.tsx';
 import { useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Button, Confirm, Failure, Field, Loaded, Panel, Select, TableWrap } from '../ui/kit.tsx';
@@ -55,6 +56,7 @@ function Invite({ clubId, club, grantable, reload }: { clubId: string; club: str
 
 /** Quem administra o clube, com cargos e presença; para quem gere cargos, também os convites. */
 export function MembersPanel({ clubId, club }: { clubId: string; club: string }) {
+  const shown = useShownName();
   const { i18n, say } = useUi();
   const { t } = i18n;
   const { profile, reloadClubs } = useMe();
@@ -76,7 +78,7 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
     const status = presence.data?.members.find((p) => p.userId === m.userId)?.status, self = m.userId === profile.id;
     return (
       <tr key={m.userId} role="row">
-        <th scope="row" role="rowheader">{m.handle}{self && <span className="hint"> ({t('club.you')})</span>}</th>
+        <th scope="row" role="rowheader">{shown(m.handle)}{self && <span className="hint"> ({t('club.you')})</span>}</th>
         <td role="cell" data-label={t('members.role')}><ul className="roles">{m.roles.map(({ role }) => {
           const name = i18n.code('role', role);
           return <li key={role}>{name}{role !== 'owner' && (self || grantable.includes(role)) && <Button kind="quiet" aria-label={t(self ? 'members.leaveOne' : 'members.removeOne', { role: name, who: m.handle })} onClick={() => setRemoving({ userId: m.userId, handle: m.handle, role })}>{t(self ? 'members.leave' : 'members.remove')}</Button>}</li>;
@@ -98,7 +100,7 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
               <h3>{t('members.pending')}</h3>
               <TableWrap><table className="stacked" role="table">
                 <thead role="rowgroup"><tr role="row"><th scope="col">{t('club.member')}</th><th scope="col">{t('members.role')}</th><th scope="col">{t('members.invitedBy')}</th><th scope="col">{t('members.expires')}</th><th scope="col">{t('members.action')}</th></tr></thead>
-                <tbody role="rowgroup">{invites.map((x) => <tr key={x.id} role="row"><th scope="row" role="rowheader">{x.handle}</th><td role="cell" data-label={t('members.role')}>{i18n.code('role', x.role)}</td><td role="cell" data-label={t('members.invitedBy')}>{x.invitedBy ?? '–'}</td><td role="cell" data-label={t('members.expires')}>{i18n.dateTime(x.expiresAt)}</td><td role="cell" className="acts">{grantable.includes(x.role) ? <Button kind="quiet" busy={busy} aria-label={t('members.cancelOne', { who: x.handle })} onClick={() => void cancel(x.id)}>{t('members.cancel')}</Button> : '–'}</td></tr>)}</tbody>
+                <tbody role="rowgroup">{invites.map((x) => <tr key={x.id} role="row"><th scope="row" role="rowheader">{shown(x.handle)}</th><td role="cell" data-label={t('members.role')}>{i18n.code('role', x.role)}</td><td role="cell" data-label={t('members.invitedBy')}>{x.invitedBy ?? '–'}</td><td role="cell" data-label={t('members.expires')}>{i18n.dateTime(x.expiresAt)}</td><td role="cell" className="acts">{grantable.includes(x.role) ? <Button kind="quiet" busy={busy} aria-label={t('members.cancelOne', { who: x.handle })} onClick={() => void cancel(x.id)}>{t('members.cancel')}</Button> : '–'}</td></tr>)}</tbody>
               </table></TableWrap>
             </>
           )}
@@ -106,7 +108,7 @@ export function MembersPanel({ clubId, club }: { clubId: string; club: string })
           {grantable.length > 0 && <Invite clubId={clubId} club={club} grantable={grantable as Role[]} reload={query.reload} />}
         </>
       )}</Loaded>
-      {removing && <Confirm danger title={t(me ? 'members.leaveTitle' : 'members.removeTitle', { role: i18n.code('role', removing.role), who: removing.handle })} action={t(me ? 'members.leave' : 'members.remove')} busy={busy} error={error} onConfirm={() => void remove()} onClose={() => { setRemoving(null); clear(); }}><p>{t(me ? 'members.leaveHint' : 'members.removeHint')}</p></Confirm>}
+      {removing && <Confirm danger title={t(me ? 'members.leaveTitle' : 'members.removeTitle', { role: i18n.code('role', removing.role), who: shown(removing.handle) })} action={t(me ? 'members.leave' : 'members.remove')} busy={busy} error={error} onConfirm={() => void remove()} onClose={() => { setRemoving(null); clear(); }}><p>{t(me ? 'members.leaveHint' : 'members.removeHint')}</p></Confirm>}
     </Panel>
   );
 }

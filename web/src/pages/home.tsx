@@ -1,16 +1,16 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
-import { useQuery } from '../app/data.ts';
+import { useAction, useQuery } from '../app/data.ts';
 import { addDays, formOf, mainLeague, meanCondition, seasonName, strongest } from '../app/game.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { href, type Section } from '../app/paths.ts';
 import { Who } from '../app/time.tsx';
-import { autoHandle } from '../app/nickname.tsx';
+import { autoHandle, useNickname } from '../app/nickname.tsx';
 import { useWaitingWorlds, useWorlds } from '../app/worlds.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
-import { Icon, Notice, PageTitle, type IconName } from '../ui/kit.tsx';
+import { Button, Dialog, Failure, Icon, Notice, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
 import { DayNews } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
@@ -164,13 +164,39 @@ function FreeClubs({ universeId, country, tier }: { universeId: string; country:
   );
 }
 
-/** Quem divide um mundo com alguém e ainda não tem nome é lembrado de escolher um. */
+/**
+ * Quem já joga e ainda não tem nome recebe o pedido na próxima entrada; fechando, o lembrete fica no Início até escolher.
+ */
+const ASKED = 'wfe.nameAsked';
 function NameAsk() {
   const { i18n: { t } } = useUi();
-  const { profile } = useMe();
-  const shared = useWorlds().data?.worlds.some((w) => w.members.length > 1) ?? false;
-  if (!shared || !autoHandle(profile.handle)) return null;
-  return <Notice kind="info"><p>{t('home.noName')} <Link to={href.account()}>{t('home.chooseName')}</Link></p></Notice>;
+  const { profile, clubs } = useMe();
+  const playing = (useWorlds().data?.worlds.length ?? 0) > 0 || clubs.length > 0;
+  if (!playing || !autoHandle(profile.handle)) return null;
+  return (
+    <>
+      <Notice kind="info"><p>{t('home.noName')} <Link to={href.account()}>{t('home.chooseName')}</Link></p></Notice>
+      <NameDialog />
+    </>
+  );
+}
+function NameDialog() {
+  const { i18n: { t } } = useUi();
+  const [open, show] = useState(() => sessionStorage.getItem(ASKED) === null);
+  const nick = useNickname();
+  const { busy, error, run } = useAction();
+  if (!open) return null;
+  const close = () => { sessionStorage.setItem(ASKED, '1'); show(false); };
+  const save = (e: FormEvent) => { e.preventDefault(); if (nick.ready) void run(nick.save).then((ok) => { if (ok) close(); }); };
+  return (
+    <Dialog title={t('home.chooseName')} onClose={close}>
+      <form className="stack" onSubmit={save}>
+        {nick.field}
+        <Failure error={error} />
+        <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!nick.ready}>{t('app.save')}</Button></div>
+      </form>
+    </Dialog>
+  );
 }
 
 export function HomePage() {

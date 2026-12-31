@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { stack, visible } from './stack.ts';
+
+test('quem ainda tem o apelido automático é chamado a escolher um nome ao entrar', async (t) => {
+  const s = await stack(t);
+  await s.db.query(`UPDATE identity.app_user SET handle = 'treinador-0a1b2c3d4e' WHERE id = $1`, [s.s.users[0]]);
+  const page = await s.signedIn('coach0');
+  const ask = page.getByRole('dialog', { name: 'Escolher meu nome' });
+  await ask.getByRole('button', { name: 'Fechar' }).click();
+  await visible(page, 'Os outros ainda não veem o seu nome.');
+  await page.reload();
+  await visible(page, 'Os outros ainda não veem o seu nome.');
+  assert.equal(await ask.count(), 0, 'o pedido não se repete na mesma visita; o lembrete sim');
+  await page.getByRole('link', { name: 'Escolher meu nome' }).click();
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  const again = await s.signedIn('coach0');
+  await again.getByRole('dialog').getByLabel('Seu nome no jogo').fill('Ana_Souza');
+  await again.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
+  await again.getByRole('dialog').waitFor({ state: 'detached' });
+  assert.equal((await s.db.query('SELECT handle FROM identity.app_user WHERE id = $1', [s.s.users[0]])).rows[0]!.handle, 'Ana_Souza');
+  assert.equal(await again.getByText('Os outros ainda não veem o seu nome.').count(), 0);
+  assert.deepEqual(s.problems, []);
+});
