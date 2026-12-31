@@ -2,7 +2,7 @@ import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNod
 import type { Routes } from '../api/v1.gen.ts';
 import { Button, Failure } from '../ui/kit.tsx';
 import { BeforeSkip } from '../pages/preseason.tsx';
-import { Link, useUi } from './context.tsx';
+import { Link, useUi, usePath } from './context.tsx';
 import { refreshAll, useAction, useQuery, type Query } from './data.ts';
 import { watchNext } from './live-now.tsx';
 import { useMe } from './me.tsx';
@@ -77,6 +77,8 @@ export function Missed({ w, clubId }: { w: World; clubId: string }) {
 /** O que surgiu nos dias que passaram: é por isso que o avanço para. Cada linha leva aonde se decide. */
 function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<World['arrived']>; onRead?: () => void }) {
   const { i18n: { t, day, money } } = useUi();
+  // Aberta só no Início: nas outras telas ocupava o celular inteiro antes do que a pessoa foi ver.
+  const path = usePath(), front = path === href.home() || path === href.club(clubId);
   // O que é do vestiário fica no fim do "Dia a dia": o endereço diz à tela para rolar até lá.
   const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]) + (ROOM[x.kind] ?? ''));
   const say = (x: Item) => x.match ? <><strong>{t(`worlds.arrived.${x.match.outcome}`)}</strong> {x.match.home} {x.match.homeScore} × {x.match.awayScore} {x.match.away} <small>{x.match.competition ?? t('worlds.arrived.friendly')}</small></>
@@ -89,7 +91,7 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   const { won, drew, lost } = news.record, games = won + drew + lost;
   const count = (k: 'games' | 'wins' | 'draws' | 'losses', n: number) => t(n === 1 ? `worlds.arrived.${k}.one` : `worlds.arrived.${k}.other`, { n });
   return (
-    <details className="arrived" open={!!onRead || news.items.length <= 6}>
+    <details className="arrived" open={!!onRead || (front && news.items.length <= 6)}>
       <summary>{t(news.items.length === 1 ? 'worlds.arrivedOne' : 'worlds.arrived', { day: day(news.since), n: news.items.length })}</summary>
       {([['waiting', waiting], ['happened', happened]] as const).map(([group, items]) => items.length > 0 && <div key={group}>
         <h3>{t(`worlds.arrived.${group}`)}</h3>

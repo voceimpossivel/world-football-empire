@@ -102,7 +102,8 @@ function Wage({ r, room, ask }: { r: Raise; room: Room; ask: (a: Ask | Choice) =
   const closed = r.offer && r.offer !== 'full' ? (r.accepted ? 'room.counterAccepted' : 'room.counterRefused') : r.accepted ? 'room.raiseAccepted' : 'room.raiseRefused';
   return (
     <li data-stage={r.answerUntil ? 'wants_out' : 'calm'}>
-      <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>
+      {/* Respondido, o pedido já não vale: "hoje são" mostraria o salário novo como se fosse o antigo. */}
+      {r.accepted === null && <p>{t(`room.raise.${r.reason}`, { player, value: wage, now })}</p>}
       <p className="hint">{r.accepted === null ? (r.answerUntil ? t('room.answerBy', { day: i18n.day(r.answerUntil) }) : t('room.ignored')) : t(closed, { player })}</p>
       {r.answerUntil && <p className="hint">{t('room.raiseIf', { value: wage })}</p>}
       {r.answerUntil && room.canManage && (
