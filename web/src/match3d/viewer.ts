@@ -291,7 +291,7 @@ export class Viewer {
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
-    this.#contacts = contacts(PLAYERS + 5 + MOST);
+    this.#contacts = contacts(PLAYERS + 5 + MOST + 1);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
@@ -540,6 +540,10 @@ export class Viewer {
     if (held) { this.#men[hold]!.figure.hands(this.#palms); if (this.#palms.distanceTo(this.#grip === 0 ? from : ground) > 4) this.#grip = 1; } else if (this.#palms.distanceTo(ground) > 4) this.#grip = 0;
     this.#ball.position.lerpVectors(held ? this.#caught : ground, this.#palms, this.#grip);
     this.#net();
+    // A bola também tem a sua sombra de contato: a do sol é fina demais para o mapa, e sem ela a bola parece flutuar.
+    const { x: at, y: up, z: deep } = this.#ball.position, high = Math.max(0, up - BALL * SEEN), wide = high < 3 ? 1.3 + high * 0.3 : 0;
+    this.#contacts.setMatrixAt(PLAYERS + 5 + MOST, this.#spot.makeScale(wide, 1, wide).setPosition(at, 0.018, deep));
+    this.#contacts.instanceMatrix.needsUpdate = true;
     const moved = this.#ball.position.clone().sub(from), far = moved.length();
     if (far > 1e-4 && far < 5) this.#ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(moved.z, 0, -moved.x).normalize(), Math.min(1.2, far / BALL)));
     if (this.#still) { this.#carrier = -1; this.#ring.visible = false; } else this.#who(dt);
