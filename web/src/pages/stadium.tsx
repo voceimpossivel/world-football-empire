@@ -239,6 +239,8 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
   const [changed, set] = useState<Partial<Record<Inside['tickets'][number]['kind'], number>>>({});
   const { busy, error, run } = useAction(), errorText = useErrorText();
   const at = (x: Inside['tickets'][number]) => changed[x.kind] ?? x.percent, dirty = inside.tickets.some((x) => at(x) !== x.percent);
+  const best = (x: Inside['tickets'][number]) => x.options.reduce((a, b) => (BigInt(b.netCents) > BigInt(a.netCents) ? b : a));
+  const signed = (cents: bigint) => `${cents < 0n ? '−' : '+'}${i18n.money(String(cents < 0n ? -cents : cents))}`;
   const send = async () => {
     const prices = Object.fromEntries(inside.tickets.map((x) => [x.kind, at(x)])) as Routes['putTicketPrices']['body']['prices'];
     const ok = await run(async (call) => { try { await call('putTicketPrices', { params: { clubId }, body: { prices } }); } finally { await reload(); } });
@@ -247,13 +249,15 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
   return (
     <Panel title={t('stadium.tickets')}>
       <p className="hint">{t('stadium.tickets.hint')}</p>
+      {canManage && inside.tickets.some((x) => at(x) !== best(x).percent) && <div className="actions"><Button onClick={() => set(Object.fromEntries(inside.tickets.map((x) => [x.kind, best(x).percent])))}>{t('stadium.tickets.best')}</Button></div>}
       <ul className="posts">{inside.tickets.map((x) => {
-        const o = x.options.find((y) => y.percent === at(x)) ?? x.options[0]!, name = t(`stadium.tickets.${x.kind}`);
+        const usual = x.options.find((y) => y.percent === 100), o = x.options.find((y) => y.percent === at(x)) ?? x.options[0]!, name = t(`stadium.tickets.${x.kind}`);
         return (
           <li key={x.kind}>
             {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => set({ ...changed, [x.kind]: Number(v) })}
               options={x.options.map((y) => [String(y.percent), `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ''}`] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
             <p className="hint">{t('stadium.tickets.result', { crowd: i18n.number(o.crowd), net: i18n.money(o.netCents) })}</p>
+            {usual && o.percent !== 100 && <p className="strong">{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
           </li>
         );
       })}</ul>

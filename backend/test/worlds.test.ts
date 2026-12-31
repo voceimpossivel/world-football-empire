@@ -161,6 +161,26 @@ test('só o resultado: no dia do jogo, o mundo joga na hora e fecha o dia, sem p
   assert.equal(await one(db, `SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND m.status <> 'completed'`, [u, before]), 0);
 });
 
+test('terminar agora: no solo, a partida ao vivo é jogada até o fim na hora e o dia fecha', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'solo', 1);
+  await as('coach0', 'POST', `/v1/clubs/${clubs[0]}/claim`);
+  let w: any;
+  for (let n = 0; n < 60; n++) {
+    w = (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+    if (w.matchToday) break;
+    if (!w.goingTo) await as('coach0', 'PUT', `${world}/ready`, { to: 'match' });
+    await stepUniverse(db, u);
+  }
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  assert.equal(await stepUniverse(db, u), 'waiting');
+  const match = await one<string>(db, 'SELECT match_id::text FROM matches.kickoff');
+  assert.deepEqual(failure(await as('ana', 'POST', `/v1/matches/${match}/finish`)), [404, 'match_not_found'], 'de fora, a partida não existe');
+  assert.deepEqual((await as('coach0', 'POST', `/v1/matches/${match}/finish`)).body, { status: 'completed' });
+  assert.equal(await one(db, 'SELECT status FROM matches.match WHERE id = $1', [match]), 'completed');
+  assert.equal(await one(db, 'SELECT count(*)::int FROM matches.live'), 0);
+  assert.equal(await stepUniverse(db, u), 'closed');
+});
+
 test('solo é de uma pessoa só; conta apagada fecha o mundo dela', async (t) => {
   const { db, as, u, world, clubs, s } = await setup(t, 'solo', 1);
   assert.deepEqual(failure(await as('coach0', 'POST', `${world}/invite`)), [403, 'forbidden']);
@@ -249,4 +269,14 @@ test('amigo que some segura o mundo só até o prazo; quem responde ganha o praz
   assert.equal((await mine()).goingTo, null);
   assert.equal((await as('coach0', 'PATCH', world, { waitHours: 1 })).body['waitHours'], 1);
   assert.notEqual((await mine()).goingTo, null, 'prazo menor que a espera já feita vale na hora');
+});
+
+test('quem pede um atleta fica sabendo que o dono aceitou, e quem largou um clube vê de quando pode pegar outro', async (t) => {
+  const { as, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  for (const [i, who] of ['coach0', 'ana'].entries()) { if (i) await as(who, 'POST', `/v1/world-invites/${code}/join`); await as(who, 'POST', `/v1/clubs/${clubs[i]}/claim`); }
+  assert.deepEqual((await as('coach0', 'GET', `/v1/clubs/${clubs[0]}/loans`)).body['arrivals'], []);
+  assert.equal((await as('ana', 'GET', `/v1/clubs/${clubs[2]}`)).body['claimFrom'], null);
+  assert.equal((await as('ana', 'DELETE', `/v1/clubs/${clubs[1]}/claim`)).status, 204);
+  assert.match((await as('ana', 'GET', `/v1/clubs/${clubs[2]}`)).body['claimFrom'], /^2027-/);
 });
