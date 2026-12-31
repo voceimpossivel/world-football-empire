@@ -812,3 +812,13 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .world-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--cta-line); border-radius: var(--radius); }
 .world-bar.going { border-inline-start-color: var(--on); } .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
 @media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } }
+
+/* Tempo do mundo e quem está nele: um bloco por mundo. */
+.time-block { margin-bottom: 1rem; } .time-block .world-bar { margin-bottom: 0; }
+.time-clock { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .75rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-inline-start: .375rem solid var(--control); border-radius: var(--radius); }
+.world-kind { font-size: .8125rem; font-weight: 640; text-transform: uppercase; letter-spacing: .06em; }
+.who { padding: .5rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.who summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; } .who ul { display: grid; }
+.who li { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.who li > * { overflow: hidden; text-overflow: ellipsis; } .who li > :last-child { margin-inline-start: auto; font-size: .8125rem; }
+@media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
