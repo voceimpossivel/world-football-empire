@@ -16,9 +16,22 @@ export function strength(input: EngineInput, team: 0 | 1) {
   };
 }
 
+/** Média de um trecho da escalação: 0 goleiro, depois a defesa, o meio e, no fim, o ataque. */
+const line = (input: EngineInput, team: 0 | 1, from: number, to: number, f: (s: typeof AVERAGE) => number): number => mean(input.rosters[team].slice(from, to), (p, s) => f(s));
+const forwards = (input: EngineInput, team: 0 | 1): number => line(input, team, 8, 11, (s) => (s.finishing + s.composure + s.dribbling) / 3);
+const middle = (input: EngineInput, team: 0 | 1): number => line(input, team, 5, 8, (s) => (s.passing + s.composure + s.tackling) / 3);
+const back = (input: EngineInput, team: 0 | 1): number => line(input, team, 1, 5, (s) => (s.tackling + s.positioning + s.strength) / 3);
+/** As ordens de antes do apito: mentalidade e os três ajustes de 0 a 100. */
+const tactics = (input: EngineInput, team: 0 | 1): number[] => {
+  const at = (type: number): number | undefined => input.commands.find((c) => c.team === team && c.type === type && Number(c.receivedTick) === 0)?.a;
+  return [(at(0) ?? 1) - 1, ((at(1) ?? 50) - 50) / 25, ((at(2) ?? 50) - 50) / 25, ((at(3) ?? 50) - 50) / 25];
+};
+
 /** Variáveis dos gols esperados de `team`. A primeira é a constante. */
 export function features(input: EngineInput, team: 0 | 1): number[] {
-  const a = strength(input, team), b = strength(input, team ? 0 : 1);
+  const other = team ? 0 : 1, a = strength(input, team), b = strength(input, other);
   const home = (input.crowd ?? 0) * (team ? -1 : 1);
-  return [1, home, (a.attack - b.defence) * 5, (a.attack - b.attack) * 5, (a.defence - b.defence) * 5, (b.keeper - .6) * 3, (a.body - b.body) * 5, (a.condition - b.condition) * 3, (a.morale - b.morale), a.attack * 5 - 3, b.defence * 5 - 3, (a.condition + b.condition - 2) * 3];
+  return [1, home, (a.attack - b.defence) * 5, (a.attack - b.attack) * 5, (a.defence - b.defence) * 5, (b.keeper - .6) * 3, (a.body - b.body) * 5, (a.condition - b.condition) * 3, (a.morale - b.morale), a.attack * 5 - 3, b.defence * 5 - 3, (a.condition + b.condition - 2) * 3,
+    (forwards(input, team) - back(input, other)) * 4, (middle(input, team) - middle(input, other)) * 4, forwards(input, team) * 4 - 2.4, back(input, other) * 4 - 2.4,
+    ...tactics(input, team), ...tactics(input, other)];
 }

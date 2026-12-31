@@ -15,7 +15,7 @@ interface Model {
 let model: Model | undefined;
 const load = (): Model => (model ??= JSON.parse(readFileSync(new URL('./summary-model.json', import.meta.url), 'utf8')) as Model);
 
-export const SUMMARY_VERSION = 'summary-2';
+export const SUMMARY_VERSION = 'summary-4';
 const MINUTE = 3000;
 
 function random(seed: Buffer): () => number {
@@ -70,7 +70,7 @@ export function summarize(input: EngineInput): EngineResult {
         const r = m.per90[p.slot]!;
         if (next() < r.red / 90) { events.push({ tick, type: 'red_card', team: t, seq: 0, detail: `player=${p.index} reason=serious_foul` }); remove(t, p, tick); continue; }
         // Quem já tem amarelo se cuida: o segundo sai na frequência medida para ele.
-        if (next() < r.yellow * (p.booked ? 0.45 : 1.18) / 90) {
+        if (next() < r.yellow * (p.booked ? 0.36 : 1.18) / 90) {
           events.push({ tick, type: 'yellow_card', team: t, seq: 0, detail: `player=${p.index}` });
           if (p.booked) { events.push({ tick, type: 'red_card', team: t, seq: 0, detail: `player=${p.index} reason=second_yellow` }); remove(t, p, tick); continue; }
           p.booked = true;
@@ -83,21 +83,21 @@ export function summarize(input: EngineInput): EngineResult {
       }
       // Cada homem a menos tira um quarto do ataque e dá um quarto ao rival.
       const short = 11 - s.on.length, extra = 11 - squads[o]!.on.length;
-      for (let n = poisson(expected[t]! * rate * .75 ** short * 1.25 ** extra); n > 0; n--) {
+      for (let n = poisson(expected[t]! * rate * (score[0] === score[1] ? 1.06 : .96) * .75 ** short * 1.25 ** extra); n > 0; n--) {
         score[t]++;
         if (next() < m.own) {
           const p = pick(squads[o]!.on, (x) => (x.slot >= 1 && x.slot <= 4 ? 1 : .1));
           events.push({ tick, type: 'goal', team: t, seq: 0, detail: p ? `player=${p.index} own=1` : '' });
           continue;
         }
-        const by = pick(s.on, (x) => m.per90[x.slot]!.goals * (skill(t, x, 'finishing') + .1));
+        const by = pick(s.on, (x) => m.per90[x.slot]!.goals * (skill(t, x, 'finishing') + .1) ** 3.5);
         const from = next() < m.assisted ? pick(s.on.filter((x) => x !== by), (x) => m.per90[x.slot]!.assists * (skill(t, x, 'passing') + .1) ** 2) : undefined;
         events.push({ tick, type: 'goal', team: t, seq: 0, detail: by ? `player=${by.index}${from ? ` assist=${from.index}` : ''}` : '' });
       }
     }
   };
-  // Há jogo travado e jogo aberto para os dois lados: sem isto, saem empates e zero a zero de menos.
-  const tempo = .65 + .7 * next();
+  // Há jogo travado e jogo aberto para os dois lados. Com o placar igual os dois buscam mais o gol: sem isto, saem empates demais.
+  const tempo = .8 + .4 * next();
   for (let at = 0; at < 90; at++) minute(at, tempo / 90);
   const regularScore: [number, number] = [score[0], score[1]];
   const level = (): boolean => !!(input.extraTime || input.shootout) && score[0] + (input.aggregate?.[0] ?? 0) === score[1] + (input.aggregate?.[1] ?? 0);
