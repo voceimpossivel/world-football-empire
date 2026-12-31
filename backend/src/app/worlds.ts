@@ -5,7 +5,7 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { handlesOf, lockUser } from '../modules/identity/contract.ts';
 import { statusOf } from '../modules/multiplayer/contract.ts';
 import {
-  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setWait, worldByCode, worldMembers, worldsOf, type PrivateWorld,
+  enterWorld, isWorldMember, lockWorld, moveOn, privateWorld, rolesInUniverse, setInvite, setMaxMembers, setReady, setResultsOnly, setWait, worldByCode, worldMembers, worldsOf, type PrivateWorld,
 } from '../modules/permissions/contract.ts';
 import { lockDay, paceOf, pausePace, setPace, universesNamed } from '../modules/world/contract.ts';
 import { quitWorld } from './claims.ts';
@@ -88,12 +88,13 @@ export function changeInvite(db: Db, userId: string, universeId: string, opened:
 }
 
 /** Diz até onde a pessoa deixa o mundo andar. Ele anda quando todos os donos de clube disserem. */
-export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'match' | null): Promise<WorldView> {
+export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'match' | null, live = true): Promise<WorldView> {
   return inTx(db, async (tx) => {
     const w = await open(tx, userId, universeId, 'member'), mine = (await rolesInUniverse(tx, userId, universeId)).find((r) => r.role === 'owner');
     if (!mine || !(await paceOf(tx, [universeId])).get(universeId)?.byHand) throw new AppError('not_your_pace');
     const today = (await universesNamed(tx, [w.universeId]))[0]!.currentDay;
     await setReady(tx, universeId, userId, to === null ? null : to === 'day' ? addDays(today, 1) : (await matchDays(tx, mine.clubId, today)).nextMatchOn ?? addDays(today, AHEAD));
+    await setResultsOnly(tx, universeId, userId, to === 'day' && !live ? today : null);
     await moveOn(tx, universeId);
     return again(tx, userId, universeId);
   });

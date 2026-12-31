@@ -15,10 +15,30 @@ test('vestiário: prometer a saída, afastar, multar e conversar, conferidos no 
   const uni = await s.one('SELECT universe_id::text v FROM clubs.club WHERE id = $1', [club]);
   await s.db.query(`INSERT INTO squad.unrest VALUES ($1,$2,$3,'2027-02-08',90,'wants_out','{offer,ambition}'), ($1,$2,$4,'2027-02-08',55,'complains','{minutes}')`, [uni, club, men[0].id, men[1].id]);
   await s.db.query(`INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,'2027-02-01'), ($1,$2,$5,NULL,'2027-02-08')`, [uni, club, men[1].id, men[2].id, men[3].id]);
-  await page.reload();
+  await s.db.query(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,'2027-02-05','valued',900000000)`, [uni, club, men[2].id]);
+  await s.db.query(`INSERT INTO squad.outburst (universe_id, club_id, player_id, happened_on, kind) VALUES ($1,$2,$3,'2027-02-06','statement')`, [uni, club, men[0].id]);
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(`${s.origin}/club/${club}`);
+  await visible(page, `${men[0].name} pediu para sair.`);
+  const home = await audit(page, 'aviso do vestiário 390');
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/aviso-celular.png` });
+  await page.getByRole('link', { name: 'Responder no vestiário' }).click();
+  await visible(page, 'Pediu para sair do clube.');
+  if (process.env['WFE_SHOTS']) {
+    await page.getByRole('heading', { name: 'Pedidos de aumento' }).evaluate((e) => { e.scrollIntoView(); scrollBy(0, -90); });
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/vestiario-pedidos.png` });
+  }
+  await page.getByRole('button', { name: `Aceitar o aumento de ${men[2].name}` }).click();
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/aumento-resposta.png` });
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: `Recusar o aumento de ${men[2].name}` }).click();
+  await dialog.getByRole('button', { name: 'Recusar', exact: true }).click();
+  await toast(page).getByText(`Aumento de ${men[2].name} recusado.`).waitFor();
+  assert.equal(await s.one('SELECT accepted::text v FROM squad.raise_answer'), 'false');
+  await page.setViewportSize({ width: 1280, height: 800 });
   await visible(page, 'Pediu para sair do clube.');
   await visible(page, `${men[3].name} discutiu com o treinador em 8 de fev. de 2027.`);
-  const looks = await audit(page, 'vestiário');
+  const looks = [...home, ...await audit(page, 'vestiário')];
   if (process.env['WFE_SHOTS']) await page.locator('.panel', { has: page.getByRole('heading', { name: 'Vestiário' }) }).screenshot({ path: `${process.env['WFE_SHOTS']}/vestiario.png` });
 
   await page.getByRole('button', { name: `Prometer a saída a ${men[0].name}` }).click();
