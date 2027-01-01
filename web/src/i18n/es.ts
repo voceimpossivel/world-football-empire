@@ -3532,4 +3532,6 @@ export const es: Messages = {
   'formation.renewTitle': 'Renovar la formación de {player}',
   'formation.ending': 'La formación termina este año: renueve para retenerlo.',
   'contracts.renewLess': 'Acepta menos de lo que gana hoy: el pedido parte de lo que su nivel suele rendir y baja cuando está contento en el club.',
+  'wage.share': 'Su salario es el {share} de la nómina de {total} al mes.',
+  'wage.shareSmall': 'Su salario es menos del 1% de la nómina de {total} al mes.',
 };

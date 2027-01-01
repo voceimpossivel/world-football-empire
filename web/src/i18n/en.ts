@@ -3532,4 +3532,6 @@ export const en: Messages = {
   'formation.renewTitle': 'Renew the youth bond of {player}',
   'formation.ending': 'The youth bond ends this year: renew to keep him.',
   'contracts.renewLess': 'He will take less than he earns today: the ask starts from what his level usually pays and drops when he is happy at the club.',
+  'wage.share': 'His wage is {share} of the {total} monthly wage bill.',
+  'wage.shareSmall': 'His wage is under 1% of the {total} monthly wage bill.',
 };
