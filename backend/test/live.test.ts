@@ -380,6 +380,7 @@ test('antes do apito o relógio espera as telas avisarem, até o teto; o aviso a
 test('pausa pedida por um técnico: três de até 30 s por lado, só entre duas pessoas, e quem pediu encerra antes', async (t) => {
   const { db, s } = await setup(t, true);
   const live = await LiveMatch.open(db, s.match);
+  t.after(() => live.stop());
   const sent: string[] = [];
   await live.advanceTo(0);
   await live.watch({ send: (b) => { sent.push(String(b)); }, close: () => {} }, [false, true], undefined, {});
@@ -416,6 +417,7 @@ test('pausa pedida por um técnico: três de até 30 s por lado, só entre duas 
 test('contra a comissão não há pausa pedida', async (t) => {
   const { db, s } = await setup(t);
   const live = await LiveMatch.open(db, s.match);
+  t.after(() => live.stop());
   await live.advanceTo(1000);
   await assert.rejects(timeOut(db, s.match, 0, s.users[0]!, true), code('conflict'));
 });
