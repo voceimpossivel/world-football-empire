@@ -549,7 +549,9 @@ export function severance(wageCentsMonth: bigint, days: number, injured: boolean
  * comissão de quem representa o atleta, hoje suspenso.
  */
 export const TALKS = { margin: 1.1, agentPct: 5, rounds: 3, walk: .7, least: .9, shorter: .1 } as const;
-const twoDigits = (cents: number): number => { const step = 10 ** Math.max(0, String(Math.ceil(cents)).length - 2); return Math.ceil(cents / step) * step; };
+const twoDigits = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 2); return Math.ceil(cents / step) * step; };
+/** Para baixo: arredondada para cima, uma diferença pequena nunca andaria. */
+const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
 export interface Contract { wageCents: number; seasons: number; signingCents: number }
 /** minimum: o salário que convence o atleta. leaving: contrato no último ano. allowed: prazos possíveis para a idade. */
 export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number]): Contract {
@@ -558,7 +560,8 @@ export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, a
 }
 /**
  * A resposta à oferta da rodada `round` (1 a 3). Luvas acima de metade do pedido compensam salário, divididas pelos meses do contrato; contrato mais
- * curto que o pedido encarece. A cada contraproposta o salário pedido anda metade do caminho até o mínimo.
+ * curto que o pedido encarece. A contraproposta anda metade do caminho até o que foi oferecido (ou até o mínimo, se a oferta ficou abaixo dele)
+ * e nunca pede menos salário do que o comprador já ofereceu.
  */
 export function agentAnswer(round: number, minimum: number, ask: Contract, offer: Contract): { kind: 'accept' } | { kind: 'reject' } | { kind: 'counter'; ask: Contract } {
   if (offer.wageCents < TALKS.walk * minimum) return { kind: 'reject' };
@@ -566,6 +569,6 @@ export function agentAnswer(round: number, minimum: number, ask: Contract, offer
   const worth = offer.wageCents + (offer.signingCents - ask.signingCents / 2) / (12 * offer.seasons);
   if (offer.wageCents >= TALKS.least * minimum && worth >= ask.wageCents * shorter) return { kind: 'accept' };
   if (round >= TALKS.rounds) return { kind: 'reject' };
-  return { kind: 'counter', ask: { ...ask, wageCents: Math.min(ask.wageCents, twoDigits((ask.wageCents + minimum) / 2)) } };
+  return { kind: 'counter', ask: { ...ask, wageCents: Math.min(ask.wageCents, Math.max(offer.wageCents, threeDigitsDown((ask.wageCents + Math.max(minimum, worth)) / 2))) } };
 }
 export const agentFee = (c: Contract): number => Math.round((c.wageCents * 12 * c.seasons * TALKS.agentPct) / 100);

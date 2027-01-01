@@ -7,7 +7,7 @@ import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Pr
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, settle, study, type Market } from '../src/app/world/market.ts';
 import { SOLIDARITY } from '../src/app/world/rights.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { agentAnswer, agentAsk, answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
@@ -707,4 +707,19 @@ test('resposta em minutos: com prazo configurado, o clube do computador responde
   await db.query('UPDATE transfers.pending_reply SET reply_at = now()');
   assert.equal(await answerDue(db), 0);
   assert.equal((await inTx(db, (tx) => negotiation(tx, second.id)))!.version, closed.version);
+});
+
+test('o empresário cede metade do caminho, nunca pede menos do que já ofereceram e encerra na terceira', () => {
+  const ask = agentAsk(100_000, 27, false, [1, 5]), offer = { ...ask, wageCents: 105_000 };
+  assert.deepEqual([ask.wageCents, ask.seasons, ask.signingCents], [110_000, 3, 330_000]);
+  assert.equal(agentAnswer(1, 100_000, ask, ask).kind, 'accept');
+  const back = agentAnswer(1, 100_000, ask, offer);
+  assert.ok(back.kind === 'counter' && back.ask.wageCents >= offer.wageCents && back.ask.wageCents < ask.wageCents, JSON.stringify(back));
+  // Sem luvas, o salário pedido não cai abaixo do que já estava na mesa.
+  const bare = agentAnswer(1, 100_000, ask, { ...offer, signingCents: 0 });
+  assert.ok(bare.kind === 'counter' && bare.ask.wageCents >= offer.wageCents);
+  assert.equal(agentAnswer(1, 100_000, ask, { ...ask, wageCents: 60_000 }).kind, 'reject');
+  assert.equal(agentAnswer(3, 100_000, ask, offer).kind, 'reject');
+  // Luvas maiores compensam salário.
+  assert.equal(agentAnswer(1, 100_000, ask, { ...offer, signingCents: ask.signingCents + 40_000 * 36 }).kind, 'accept');
 });

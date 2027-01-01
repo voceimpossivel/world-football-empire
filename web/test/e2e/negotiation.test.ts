@@ -153,3 +153,50 @@ test('resposta em minutos no celular: a tela diz até quando o clube responde e 
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
+
+test('contrato com o atleta no celular: os clubes acertam, o empresário pede, contrapropõe e assina', async (t) => {
+  const s = await world(t, '2027-01-11', CONFIG), [mine, other] = s.u.clubIds as [string, string];
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [mine]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], mine]);
+  // Um atleta que o clube vende pelo preço dele e que aceita vir.
+  const target = await inTx(s.db, async (tx) => {
+    const c = await lockUniverse(tx, s.u.universeId), m = await openMarket(tx, c, (await currentWindow(tx, c.id, c.day))!);
+    await study(tx, m, [other]);
+    const seller = { club: m.clubs.get(other)!, squad: m.squads.get(other)!, money: m.money.get(other)!, rate: m.rate, seed: m.seed, year: m.year, day: m.day };
+    for (const p of m.squads.get(other)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && y.age >= 20)) {
+      const fee = Math.ceil(askingPrice(seller, p) * 1.05 / 100_000) * 100_000;
+      if (answerOffer(seller, p, fee).kind === 'accept') return { id: p.id, fee, wage: p.wage * 2 };
+    }
+    throw new Error('ninguém à venda');
+  });
+  const page = await s.signedIn('coach0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${s.origin}/player/${target.id}`);
+  await page.getByRole('button', { name: 'Fazer proposta' }).click();
+  await page.getByLabel('Valor pago ao clube').fill(String(target.fee / 100));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(target.wage / 100)));
+  await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await visible(page, /Os clubes acertaram/);
+  await shot(page, '15-clubes-acertaram');
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await shot(page, '16-o-que-o-empresario-pede');
+  const looks = await audit(page, 'contrato');
+  // Um pouco abaixo: o empresário volta com outro número.
+  const asked = Number((await page.getByLabel('Salário por mês').inputValue()).replace(/\D/g, ''));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(asked * .93)));
+  await page.getByRole('button', { name: 'Oferecer contrato' }).click();
+  await visible(page, /O empresário de .+ respondeu/);
+  await shot(page, '17-empresario-responde');
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await page.getByRole('button', { name: 'Oferecer contrato' }).click();
+  await visible(page, /Negócio fechado|agora é|chegou/i);
+  await shot(page, '18-negocio-fechado');
+  await page.getByRole('button', { name: 'Entendi' }).click();
+  await page.goto(`${s.origin}/club/${mine}/transfers`);
+  await page.getByRole('button', { name: /^Propostas/ }).click();
+  await visible(page, /Luvas de .+ e comissão de /);
+  assert.equal(Number(await s.one('SELECT count(*)::text v FROM transfers.talk WHERE paid_transaction_id IS NOT NULL')), 1);
+  assert.deepEqual(looks, []);
+  assert.deepEqual(s.problems, []);
+});

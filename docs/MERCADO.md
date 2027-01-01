@@ -41,6 +41,20 @@ Regra em `reply` (`backend/src/app/world/market.ts`) e `answerOffer` (`market-ru
 - **Entre pessoas.** Quem recusa escolhe se também deixa de receber propostas daquele clube por 30 dias.
 - Uma conversa encerrada por um atleta só pode ser reaberta no dia seguinte.
 
+## Contrato com o atleta e o empresário
+
+Como é fora do jogo: o negócio entre clubes só vale com o contrato do atleta, em que entram salário, duração, luvas e a comissão do agente. A FIFA limita contratos de profissional a cinco anos (RSTP, art. 18.2). O teto de comissão de 5% do regulamento de agentes da FIFA de 2023 está contestado e suspenso em parte dos países; usar 5% é escolha do jogo.
+
+No jogo, só para clube de pessoa como comprador (entre clubes do computador nada muda):
+
+- Acertado o valor entre os clubes, o empresário pede salário, temporadas e luvas. Nada é pago nem muda de clube até o contrato.
+- O comprador oferece os três. O empresário aceita, contrapropõe ou encerra; são três conversas.
+- A contraproposta anda metade do caminho até o oferecido e nunca pede menos salário do que já foi oferecido. Abaixo de 70% do salário que convence o atleta, ele encerra na hora.
+- Luvas acima de metade do pedido compensam salário; contrato mais curto que o pedido encarece 10% por temporada.
+- Comissão: 5% do salário do contrato inteiro, paga com as luvas, à vista, fora da base do percentual de venda futura e da solidariedade.
+
+Os números (margem de 10% no primeiro pedido, meses de luvas, 70%, 90%, três conversas) são escolha de Claude, sem revisão da dona do projeto.
+
 ## Atleta livre fora da janela
 
 Quem já estava sem contrato quando a última janela do país fechou pode assinar depois dela. A regra real é o art. 6.3.b do regulamento de transferências da Fifa (contrato encerrado antes do fim do período de inscrição), e a CBF aplica o mesmo: [ESPN, 2024](https://www.espn.com.br/futebol/mercado-da-bola/artigo/_/id/14123197/clubes-podem-contratar-mesmo-apos-fim-da-janela-entenda-regra-cbf-negocios-de-ultima-hora), [FIFA RSTP, julho de 2025](https://jusmundi.com/en/document/rule/en-fifa-federation-internationale-de-football-association-regulations-on-the-status-and-transfer-of-players-2025-fifa-rstp-2025-tuesday-1st-july-2025).
