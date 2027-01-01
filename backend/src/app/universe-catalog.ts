@@ -38,7 +38,7 @@ const COLUMNS: Record<string, 'user' | 'key' | 'plain' | { ref: string } | { ins
   'matches.rollback.actor_user_id': 'user', 'transfers.move.actor_user_id': 'user', 'world.universe_version_change.approved_by': 'user', 'finance.transaction.idempotency_key': 'key',
   'academy.match_minutes.match_id': { ref: 'matches.match' }, 'competitions.tie.winner_team_id': { ref: 'clubs.team' }, 'competitions.tie.decided_by': 'plain',
   'competitions.regulation.body': 'plain', // regras; clubes e datas ficam na edição
-  'infrastructure.show.answer_by': 'plain', // uma data
+  'infrastructure.show.answer_by': 'plain', 'infrastructure.rent_deal.answer_by': 'plain', // datas
   'infrastructure.stadium.plan': 'plain', // medidas do desenho
   'infrastructure.stadium.sectors': 'plain', 'infrastructure.work.sectors': 'plain', // milésimos de lugares por setor
   'competitions.edition.opening': 'plain', // placares por força no torneio, não por id

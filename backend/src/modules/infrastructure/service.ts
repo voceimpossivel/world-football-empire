@@ -92,3 +92,17 @@ export async function endTenancies(tx: Tx, universeId: string, day: string): Pro
   await tx.query(`UPDATE infrastructure.home h SET stadium_id = e.to_stadium_id FROM infrastructure.tenancy_end e WHERE e.club_id = h.club_id AND e.stadium_id = h.stadium_id AND h.tenure = 'tenant' AND e.done_on = $2 AND h.club_id = ANY($1)`, [clubs, day]);
   await tx.query('UPDATE clubs.club c SET stadium_name = s.name, stadium_capacity = s.capacity FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id WHERE h.club_id = c.id AND c.id = ANY($1)', [clubs]);
 }
+
+/** Grava o aluguel combinado e encerra a proposta que houvesse. */
+export async function agreeRent(tx: Tx, d: { universeId: string; clubId: string; stadiumId: string; permille: number }): Promise<void> {
+  await tx.query(`INSERT INTO infrastructure.rent_deal (universe_id, club_id, stadium_id, permille) VALUES ($1,$2,$3,$4)
+    ON CONFLICT (club_id, stadium_id) DO UPDATE SET permille = excluded.permille, offer_permille = NULL, offer_by = NULL, answer_by = NULL`, [d.universeId, d.clubId, d.stadiumId, d.permille]);
+}
+/** Uma proposta por contrato: a nova substitui a que esperava. */
+export async function offerRent(tx: Tx, d: { universeId: string; clubId: string; stadiumId: string; permille: number; by: string; answerBy: string }): Promise<void> {
+  await tx.query(`INSERT INTO infrastructure.rent_deal (universe_id, club_id, stadium_id, offer_permille, offer_by, answer_by) VALUES ($1,$2,$3,$4,$5,$6)
+    ON CONFLICT (club_id, stadium_id) DO UPDATE SET offer_permille = excluded.offer_permille, offer_by = excluded.offer_by, answer_by = excluded.answer_by`, [d.universeId, d.clubId, d.stadiumId, d.permille, d.by, d.answerBy]);
+}
+export async function dropRentOffer(tx: Tx, clubId: string, stadiumId: string): Promise<void> {
+  await tx.query('UPDATE infrastructure.rent_deal SET offer_permille = NULL, offer_by = NULL, answer_by = NULL WHERE club_id = $1 AND stadium_id = $2', [clubId, stadiumId]);
+}

@@ -1,0 +1,66 @@
+{
+  "method": "POST",
+  "path": "/v1/clubs/{clubId}/stadium/rent/{tenantId}/answer",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "tenantId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId",
+      "tenantId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "accept": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "accept"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "agreed",
+          "refused",
+          "pending"
+        ]
+      },
+      "percent": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "status",
+      "percent"
+    ],
+    "additionalProperties": false
+  }
+}

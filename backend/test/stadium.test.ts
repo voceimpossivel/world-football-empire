@@ -5,7 +5,7 @@ import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
 import { hardPitchMatches, WORN_DAYS } from '../src/modules/infrastructure/contract.ts';
-import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, endTenancy, orderWork } from '../src/app/stadium.ts';
+import { answerRent, proposeRent, answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, endTenancy, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
@@ -483,4 +483,31 @@ test('inquilino: quem manda no estádio encerra o contrato com aviso, e no dia o
   const after = await home();
   assert.ok(after.stadium !== other.stadium && after.name === done.movesTo);
   assert.ok(!(await clubStadium(db, me, mine)).inside!.tenants.some((x) => x.clubId === other.club));
+});
+
+test('aluguel: o computador aceita dentro da sua faixa, a pessoa responde, e o combinado vale na própria casa', async (t) => {
+  const x = await setup(t), { db, me, mine } = x;
+  const other = (await db.query<{ club: string; stadium: string }>(`SELECT h.club_id club, m.stadium_id stadium FROM infrastructure.home m JOIN infrastructure.home h ON h.club_id <> m.club_id JOIN clubs.club c ON c.id = h.club_id JOIN clubs.club mc ON mc.id = m.club_id AND mc.country_id = c.country_id WHERE m.club_id = $1 AND c.control = 'ai' ORDER BY c.reputation, c.id LIMIT 1`, [mine])).rows[0]!;
+  await db.query(`UPDATE infrastructure.home SET stadium_id = $2, tenure = 'tenant' WHERE club_id = $1`, [other.club, other.stadium]);
+  const row = async () => (await clubStadium(db, me, mine)).inside!.tenants.find((y) => y.clubId === other.club)!;
+  const before = await row();
+  assert.deepEqual(before.talk, { percent: 35, offer: null });
+  assert.equal((await proposeRent(db, me, mine, other.club, 45)).status, 'refused');
+  assert.equal((await proposeRent(db, me, mine, other.club, 38)).status, 'agreed');
+  const after = await row();
+  assert.equal(after.talk!.percent, 38);
+  assert.ok(BigInt(after.rentCents) > BigInt(before.rentCents));
+  await assert.rejects(proposeRent(db, me, mine, mine, 20), code('tenancy_unavailable', 'not_tenant'));
+  await assert.rejects(answerRent(db, me, mine, other.club, true), code('offer_closed'));
+
+  // O inquilino passa a ser de uma pessoa: a proposta espera, quem propôs não responde por ela, e o outro lado aceita.
+  await db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [other.club]);
+  const rival = (await x.call('GET', '/v1/me', { token: await x.login('rival') })).body['id'] as string;
+  await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [rival, other.club]);
+  assert.equal((await proposeRent(db, me, mine, other.club, 45)).status, 'pending');
+  assert.deepEqual((await row()).talk!.offer!.mine, true);
+  await assert.rejects(answerRent(db, me, mine, other.club, true), code('offer_closed'));
+  assert.equal((await clubStadium(db, rival, other.club)).inside!.rent!.offer!.percent, 45);
+  assert.equal((await answerRent(db, rival, other.club, other.club, true)).status, 'agreed');
+  assert.equal((await row()).talk!.percent, 45);
 });

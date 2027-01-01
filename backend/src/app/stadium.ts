@@ -3,7 +3,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { balance, earned, lockAccounts, openAccounts, recoveries } from '../modules/finance/contract.ts';
-import { answerShow, GAMES, sectorPricesOf, setSectorPrices, setTicketPrices, ticketPricesOf, USUAL_SECTOR_PRICES, type SectorPercents, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, orderTenancyEnd, tenancyEnds, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
+import { answerShow, GAMES, sectorPricesOf, setSectorPrices, setTicketPrices, ticketPricesOf, USUAL_SECTOR_PRICES, type SectorPercents, USUAL_PRICES, type GameKind, type TicketPrices, requestVenue, showById, showsBetween, venueRequests, worksOf, WORN_DAYS, orderTenancyEnd, tenancyEnds, agreeRent, offerRent, dropRentOffer, rentOffers, type Sectors, type Show, type Stadium, type Work } from '../modules/infrastructure/contract.ts';
 import { recentSectors } from '../modules/matches/contract.ts';
 import { isNeutral, type Regulation } from '../modules/competitions/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
@@ -82,6 +82,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
       },
       nightsPerYear: Math.round(ground.nights), year: { showsCents: String(-(sums.get('events') ?? 0n)), rentalCents: String(-(sums.get('stadium_rental') ?? 0n)), rentCents: String(sums.get('rent') ?? 0n) },
       tenants: await tenantsOf(tx, g, clubs, clubId, c.currentDay), noticeDays: NOTICE_DAYS,
+      rent: await ownRent(tx, g, clubId, c.currentDay),
       guests: guests.sort((a, b) => a.day.localeCompare(b.day) || a.club.localeCompare(b.club)), wornDays: WORN_DAYS,
       offers: here.filter((s) => s.answer === null && s.clubId === clubId && s.answerBy >= c.currentDay).map((s) => ({ ...offer(s), feeCents: s.feeCents, answerBy: s.answerBy, games: games.filter((x) => takes(s, x.day)).map((x) => ({ fixtureId: x.fixtureId, day: x.day, opponent: x.opponent })),
         // O que se deixa de ganhar levando esses jogos: o aluguel de outra casa sobre a renda de um dia comum.
@@ -112,13 +113,59 @@ async function tenantsOf(tx: Tx, g: Grounds, clubs: ReadonlyMap<string, ClubEcon
   const home = g.homes.get(clubId)!, stadium = g.stadiums.get(home.stadiumId)!, keepers = g.keepers.get(stadium.id) ?? [];
   const list = home.tenure === 'tenant' ? [] : [...g.homes.values()].filter((h) => h.stadiumId === stadium.id && h.tenure === 'tenant');
   if (!list.length) return [];
-  const ends = await tenancyEnds(tx, stadium.id);
+  const ends = await tenancyEnds(tx, stadium.id), offers = await rentOffers(tx, stadium.id, day);
   return list.map((h) => {
     const them = clubs.get(h.clubId)!, end = ends.get(h.clubId), to = end ? g.stadiums.get(end.toStadiumId)! : substitutes(g, h.clubId, them.reputation, () => false)[0]?.stadium;
     const reason = h.control === 'human' ? 'human' as const : keepers.length > 1 ? 'shared' as const : !to ? 'nowhere' as const : null;
-    return { clubId: h.clubId, name: h.club, rentCents: String(rentFrom(g, h.clubId, them, stadium.id, keepers.length || 1)), endsOn: end?.endsOn ?? null, movesTo: to?.name ?? null, blocked: reason };
+    return { clubId: h.clubId, name: h.club, rentCents: String(rentFrom(g, h.clubId, them, stadium.id, keepers.length || 1)), endsOn: end?.endsOn ?? null, movesTo: to?.name ?? null, blocked: reason,
+      talk: keepers.length > 1 || end ? null : talkOf(g, h.clubId, stadium.id, offers.get(h.clubId), clubId) };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** O aluguel de hoje e a proposta que espera, do ponto de vista de quem olha. */
+const talkOf = (g: Grounds, tenantId: string, stadiumId: string, offer: { permille: number; by: string; answerBy: string } | undefined, viewer: string) => ({
+  percent: rentFor(g, tenantId, stadiumId) / 10, offer: offer ? { percent: offer.permille / 10, mine: offer.by === viewer, answerBy: offer.answerBy } : null,
+});
+/** Do lado do inquilino. Estádio com mais de um clube no comando não negocia: nenhum deles responde pelos outros. */
+async function ownRent(tx: Tx, g: Grounds, clubId: string, day: string) {
+  const home = g.homes.get(clubId)!;
+  if (home.tenure !== 'tenant' || (g.keepers.get(home.stadiumId)?.length ?? 0) > 1) return null;
+  return talkOf(g, clubId, home.stadiumId, (await rentOffers(tx, home.stadiumId, day)).get(clubId), clubId);
+}
+
+/** Os dois lados de um contrato de aluguel, vistos por quem age. landlord nulo: dono público ou privado, sem clube no comando. */
+async function lease(tx: Tx, universeId: string, day: string, clubId: string, tenantId: string) {
+  const { grounds: g } = await economy(tx, universeId, day, false), home = g.homes.get(tenantId), keepers = home ? g.keepers.get(home.stadiumId) ?? [] : [];
+  const mine = clubId === tenantId, landlord = keepers[0] ?? null;
+  if (!home || home.tenure !== 'tenant' || (!mine && landlord?.clubId !== clubId)) throw new AppError('tenancy_unavailable', ['not_tenant']);
+  if (keepers.length > 1) throw new AppError('tenancy_unavailable', ['shared']);
+  if ((await tenancyEnds(tx, home.stadiumId)).has(tenantId)) throw new AppError('tenancy_unavailable', ['leaving']);
+  return { g, home, mine, other: mine ? landlord : home, offer: (await rentOffers(tx, home.stadiumId, day)).get(tenantId) };
+}
+
+/** Propõe outro aluguel. Quem é do computador responde na hora; pessoa tem alguns dias. */
+export const proposeRent = (db: Db, userId: string, clubId: string, tenantId: string, percent: number) => manage(db, userId, clubId, async (tx, universeId, day) => {
+  const { g, home, mine, other, offer } = await lease(tx, universeId, day, clubId, tenantId), permille = Math.round(percent * 10);
+  if (permille < STADIUM.rentMin || permille > STADIUM.rentMax) throw new AppError('invalid_request', ['percent']);
+  if (permille === rentFor(g, tenantId, home.stadiumId)) return { status: 'agreed' as const, percent };
+  // Quem propõe o que o outro lado já tinha oferecido está aceitando.
+  const taken = offer && offer.by !== clubId && offer.permille === permille;
+  const deal = { universeId, clubId: tenantId, stadiumId: home.stadiumId, permille };
+  const status = taken || (other?.control !== 'human' && (mine ? permille >= STADIUM.rentFloor : permille <= STADIUM.rentCeiling)) ? 'agreed' as const : other?.control === 'human' ? 'pending' as const : 'refused' as const;
+  if (status === 'agreed') await agreeRent(tx, deal);
+  if (status === 'pending') await offerRent(tx, { ...deal, by: clubId, answerBy: shift(day, STADIUM.rentAnswerDays) });
+  await audit(tx, userId, 'stadium.propose_rent', `club:${clubId}`, { tenantId, percent, status });
+  return { status, percent };
+});
+
+export const answerRent = (db: Db, userId: string, clubId: string, tenantId: string, accept: boolean) => manage(db, userId, clubId, async (tx, universeId, day) => {
+  const { home, offer } = await lease(tx, universeId, day, clubId, tenantId);
+  if (!offer || offer.by === clubId) throw new AppError('offer_closed');
+  if (accept) await agreeRent(tx, { universeId, clubId: tenantId, stadiumId: home.stadiumId, permille: offer.permille });
+  else await dropRentOffer(tx, tenantId, home.stadiumId);
+  await audit(tx, userId, 'stadium.answer_rent', `club:${clubId}`, { tenantId, percent: offer.permille / 10, accept });
+  return { status: accept ? 'agreed' as const : 'refused' as const, percent: offer.permille / 10 };
+});
 
 /** Encerra o contrato de um inquilino, com aviso. Só quem administra o estádio sozinho, e só com clube do computador. */
 export const endTenancy = (db: Db, userId: string, clubId: string, tenantId: string) => manage(db, userId, clubId, async (tx, universeId, day) => {

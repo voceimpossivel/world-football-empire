@@ -410,6 +410,39 @@ function Guests({ guests }: { guests: Inside['guests'] }) {
   );
 }
 
+type Talk = NonNullable<Inside['rent']>;
+const RENTS = [15, 20, 25, 30, 32, 35, 38, 40, 45, 50];
+/** O aluguel de um contrato: quanto é, a proposta que espera e os botões para propor ou responder. Serve aos dois lados. */
+function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: string; tenantId: string; talk: Talk; canManage: boolean; reload: Reload }) {
+  const { i18n: { t, day }, say } = useUi();
+  const [want, setWant] = useState(talk.percent);
+  const { busy, error, run } = useAction(), errorText = useErrorText();
+  const act = async (work: Parameters<typeof run>[0]) => { await run(async (call) => { try { await work(call); } finally { await reload(); } }); };
+  const told = (r: { status: 'agreed' | 'refused' | 'pending'; percent: number }) => say(t(`stadium.rent.${r.status}`, { n: r.percent }));
+  const offer = talk.offer;
+  return (
+    <div>
+      <p>{t('stadium.rent.now', { n: talk.percent })}</p>
+      {offer && <p><strong>{t(offer.mine ? 'stadium.rent.waiting' : 'stadium.rent.asked', { n: offer.percent, day: day(offer.answerBy) })}</strong></p>}
+      {canManage && offer && !offer.mine && (
+        <div className="actions">
+          <Button kind="primary" busy={busy} onClick={() => void act(async (call) => told(await call('answerRent', { params: { clubId, tenantId }, body: { accept: true } })))}>{t('stadium.rent.accept', { n: offer.percent })}</Button>
+          <Button busy={busy} onClick={() => void act(async (call) => told(await call('answerRent', { params: { clubId, tenantId }, body: { accept: false } })))}>{t('stadium.rent.decline')}</Button>
+        </div>
+      )}
+      {canManage && (
+        <div>
+          <Select label={t('stadium.rent.other')} value={String(want)} options={[...new Set([...RENTS, talk.percent])].sort((a, b) => a - b).map((n) => [String(n), `${n}%`] as const)} onChange={(v) => setWant(Number(v))} />
+          <div className="actions">
+            <Button busy={busy} disabled={want === talk.percent} onClick={() => void act(async (call) => told(await call('proposeRent', { params: { clubId, tenantId }, body: { percent: want } })))}>{t('stadium.rent.propose')}</Button>
+          </div>
+        </div>
+      )}
+      {error !== null && error !== undefined && <Notice kind="error">{errorText(error)}</Notice>}
+    </div>
+  );
+}
+
 /** Os inquilinos, o que cada um rende por temporada e o fim do contrato, com o que se perde. */
 function Tenants({ clubId, tenants, notice, canManage, reload }: { clubId: string; tenants: Inside['tenants']; notice: number; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
@@ -427,6 +460,7 @@ function Tenants({ clubId, tenants, notice, canManage, reload }: { clubId: strin
         <li key={x.clubId}>
           <h3>{x.name}</h3>
           <p>{t('stadium.tenants.worth', { value: i18n.money(x.rentCents) })}</p>
+          {x.talk && <RentTalk clubId={clubId} tenantId={x.clubId} talk={x.talk} canManage={canManage} reload={reload} />}
           {x.endsOn && <p><strong>{t('stadium.tenants.leaving', { day: i18n.day(x.endsOn), stadium: x.movesTo! })}</strong></p>}
           {!x.endsOn && x.blocked && <p className="hint">{t(`stadium.tenants.${x.blocked}`)}</p>}
           {!x.endsOn && !x.blocked && canManage && <div className="actions"><Button aria-label={`${t('stadium.tenants.end')}: ${x.name}`} onClick={() => { clear(); set(x); }}>{t('stadium.tenants.end')}</Button></div>}
@@ -467,6 +501,7 @@ export function StadiumSection({ clubId }: { clubId: string }) {
         {inside && <Money inside={inside} today={currentDay} />}
         {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} usualCents={inside.usual.netCents} synthetic={home.surface === 'synthetic'} wornDays={inside.wornDays} canManage={canManage} reload={reload} />}
         {inside && home.tenure !== 'tenant' && inside.guests.length > 0 && <Guests guests={inside.guests} />}
+        {inside?.rent && <Panel title={t('stadium.rent.title')}><RentTalk clubId={clubId} tenantId={clubId} talk={inside.rent} canManage={canManage} reload={reload} /></Panel>}
         {inside && inside.tenants.length > 0 && <Tenants clubId={clubId} tenants={inside.tenants} notice={inside.noticeDays} canManage={canManage} reload={reload} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
