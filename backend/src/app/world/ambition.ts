@@ -66,7 +66,7 @@ export const LAST_YEAR = {
   /** Folga, em pontos de reputação, entre o que ele merece e o clube: acima de big ele já se vê maior. */
   big: 3, size: -6,
   /** Parte dos minutos abaixo da qual se sente encostado quem devia ser titular (bench) e qualquer um (idle); salário abaixo desta parte do usual; lugares abaixo do esperado na liga. */
-  bench: .45, idle: .1, under: .88, behind: 4, sour: -.12, sourer: -.45,
+  bench: .45, idle: .1, under: .88, behind: 8, sour: -.12, sourer: -.45,
   /** Pontos de queixa que viram pedido ou recusa: de julho em diante, e antes. */
   demands: 3, leaves: 4, early: 7,
   /** A campanha pesa nos titulares: brigar pelo título (posição até esta) ou jogar competição continental segura; cair empurra. */
