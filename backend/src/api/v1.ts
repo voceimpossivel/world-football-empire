@@ -1013,11 +1013,13 @@ const trainingPeriod = z.strictObject({
   // focus: o que mais semanas teve. focusImproved e focusDeclined: quantos andaram 0,1 ponto ou mais nos atributos que ele puxa. improved e declined: pelo nível geral.
   summary: z.strictObject({
     focus, players: z.int().min(0), improved: z.int().min(0), declined: z.int().min(0), focusImproved: z.int().min(0), focusDeclined: z.int().min(0),
+    // De quem recuou (focusDeclined), por quê: 30 anos ou mais, treino individual, pouco jogo, ou oscilação normal.
+    declinedWhy: z.strictObject({ age: z.int().min(0), drill: z.int().min(0), bench: z.int().min(0), swing: z.int().min(0) }),
     attributes: z.array(z.strictObject({ attribute: attributeName, up: z.int().min(0), down: z.int().min(0) })),
   }),
   // Do que mais andou nos atributos do foco ao que mais caiu neles. minutes: em campo no período, que também puxam a evolução.
   players: z.array(z.strictObject({
-    playerId: id, name: z.string(), position: z.string(), changes: z.array(z.strictObject({ attribute: attributeName, delta: z.int(), progress: z.number() })),
+    playerId: id, name: z.string(), position: z.string(), age: z.int(), changes: z.array(z.strictObject({ attribute: attributeName, delta: z.int(), progress: z.number() })),
     level: change.nullable(), condition: change.nullable(), risk: z.strictObject({ before: riskLevel, now: riskLevel }).nullable(), minutes: z.int().min(0),
   })),
 });
@@ -1044,7 +1046,7 @@ export const SquadLife = z.strictObject({
     // O plano escolhido hoje só vale amanhã.
     training: z.strictObject({ today: athleteTraining, tomorrow: athleteTraining }),
     // O treino individual escolhido (vale a partir de amanhã): quanto valia quando começou e quanto vale hoje. drillOptions: os que servem para ele.
-    drill: z.strictObject({ name: z.enum(DRILLS), since: day, before: z.int(), now: z.int() }).nullable(),
+    drill: z.strictObject({ name: z.enum(DRILLS), since: day, before: z.int(), now: z.int(), toNext: z.number().min(0).max(1), weeks: z.int().min(1).nullable() }).nullable(),
     drillOptions: z.array(z.enum(DRILLS)),
     // promised: o que o clube combinou neste ano. sees: como ele se vê pelo lugar no elenco. Partes dos minutos, de 0 a 1, nos últimos jogos em que podia jogar.
     role: z.strictObject({

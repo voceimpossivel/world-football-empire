@@ -4,7 +4,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { seedOf } from '../platform/seed.ts';
 import type { TeamHead } from '../modules/clubs/contract.ts';
-import { drillsFor, drillsOn, drillValues, setDrill, type Drill, athletePlansOn, conditionsOf, plansWithOwner, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
+import { drillForecasts, drillsFor, drillsOn, drillValues, setDrill, type Drill, athletePlansOn, conditionsOf, plansWithOwner, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
 import { contractsOn } from '../modules/contracts/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
@@ -35,6 +35,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   const people = await playersOn(tx, ids, day), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, day), load = await recentLoad(tx, ids, day);
   const plans = await athletePlansOn(tx, team.id, day), tomorrow = await athletePlansOn(tx, team.id, shift(day, 1));
   const drills = await drillsOn(tx, team.id, shift(day, 1)), skills = await drillValues(tx, await squadOn(tx, team.id, day), day);
+  const forecasts = await drillForecasts(tx, team.universeId, day, new Map([...drills].map(([id, d]) => [id, d.drill])));
   const morale = await moraleOn(tx, await candidates(tx, [team.id], day), day), settling = await settlingOn(tx, [team.id], day);
   const risk = await outlooks(tx, people.filter((p) => condition.has(p.id)).map((p) => ({ playerId: p.id, ageDays: (Date.parse(day) - Date.parse(p.birthDate)) / 86_400_000, fatigue: Math.round((1 - condition.get(p.id)!) * 10_000) })), day);
   const talks = await talksOf(tx, [team.id], day, 366), prefers = await favourites(tx, team, people);
@@ -58,7 +59,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
         load: load.get(p.id) ?? { minutes7: 0, minutes28: 0, matches14: 0 },
         risk: injuries.has(p.id) ? null : risk.get(p.id) ?? null,
         training: { today: plans.get(p.id) ?? AUTO, tomorrow: tomorrow.get(p.id) ?? AUTO },
-        drill: drills.has(p.id) ? { name: drills.get(p.id)!.drill, since: drills.get(p.id)!.since, before: drills.get(p.id)!.startValue, now: skills.get(p.id)![drills.get(p.id)!.drill] } : null,
+        drill: drills.has(p.id) ? { name: drills.get(p.id)!.drill, since: drills.get(p.id)!.since, before: drills.get(p.id)!.startValue, now: skills.get(p.id)![drills.get(p.id)!.drill], ...(forecasts.get(p.id) ?? { toNext: 0, weeks: null }) } : null,
         drillOptions: [...drillsFor(p.position === 'GK')],
         role: {
           promised: promise?.role ?? null, since: promise?.madeOn ?? null, sees: mood?.ownRole ?? null, nextChangeOn: promise ? again(promise.madeOn, LIFE.roleDays) : null,
