@@ -116,11 +116,19 @@ export function worth(profile: Profile, level: number, age: number, position: Po
 }
 
 /** Anos de folha que valem um atleta, pela idade. */
-const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .7], [33, .18], [35, .08], [39, .03]];
-function horizon(age: number): number {
-  if (age <= CURVE[0]![0]) return CURVE[0]![1];
-  for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
-  return CURVE.at(-1)![1];
+type Curve = readonly (readonly [number, number])[];
+const CURVE: Curve = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .7], [33, .18], [35, .08], [39, .03]];
+/** Quem ainda é craque depois dos 30 perde preço mais devagar: a partir do nível de baixo a curva passa, aos poucos, para a de craque, inteira no de cima. */
+const STAR_CURVE: Curve = [...CURVE.slice(0, 5), [31, 1.1], [33, .28], [35, .1], [39, .045]];
+const STAR = [70, 78] as const;
+function along(curve: Curve, age: number): number {
+  if (age <= curve[0]![0]) return curve[0]![1];
+  for (let i = 1; i < curve.length; i++) { const [a, x] = curve[i - 1]!, [b, y] = curve[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
+  return curve.at(-1)![1];
+}
+function horizon(age: number, level: number): number {
+  const base = along(CURVE, age), star = Math.min(1, Math.max(0, (level - STAR[0]) / (STAR[1] - STAR[0])));
+  return star ? base + star * (along(STAR_CURVE, age) - base) : base;
 }
 /**
  * Salário mensal médio pago na categoria por unidade de wageWeight: no profissional do universo, a régua de preços. Preço acompanha salário, não caixa.
@@ -140,7 +148,7 @@ const PIVOT = 60;
 export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {
   const promise = age < 24 ? .4 * Math.max(0, future(level, age, potential) - level) : 0;
   const q = Math.max(level + promise, 10) / PIVOT, q5 = q * q * q * q * q;
-  return 12 * rate * wageWeight(level + promise, 25) * q5 * horizon(age - (position === 'GK' ? 3 : 0));
+  return 12 * rate * wageWeight(level + promise, 25) * q5 * horizon(age - (position === 'GK' ? 3 : 0), level);
 }
 /**
  * Entre dois clubes de pessoas o preço fica numa faixa ao redor da avaliação do mercado: sem ela, dois amigos passariam todo o caixa de um clube
