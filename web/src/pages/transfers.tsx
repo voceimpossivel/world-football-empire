@@ -102,8 +102,8 @@ function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Ne
         {n.talk!.previousAsk && n.talk!.previousAsk.contractUntil.slice(0, 4) !== n.talk!.previousAsk.contractUntilNow.slice(0, 4) && <p className="hint">{t('transfers.talk.untilMoved', { from: n.talk!.previousAsk.contractUntil.slice(0, 4), to: n.talk!.previousAsk.contractUntilNow.slice(0, 4) })}</p>}
         <dl className="money-now">{now && <div><dt>{t('transfers.talk.now')}</dt><dd>{t('market.perMonth', { value: i18n.price(now) })}</dd></div>}{ready && <div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div>}</dl>
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
-        {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.talk.over')}</p></Notice>}
-        {ready && !room && <Notice kind="info"><p>{t('transfers.talk.noRoom')}</p></Notice>}
+        {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="warn"><p>{t('transfers.talk.overBy', { missing: i18n.price(String(BigInt(wageCentsMonth) - BigInt(room))) })}</p></Notice>}
+        {ready && !room && <Notice kind="warn"><p>{t('transfers.talk.noRoom', { missing: i18n.price(wageCentsMonth ?? '0') })}</p></Notice>}
         <Select label={t('transfers.seasons')} value={seasons} options={SEASONS.map((s) => [s, s] as const)} onChange={setSeasons} />
         <MoneyField label={t('transfers.talk.signing')} hint={t('transfers.talk.signingHint')} value={signing} onChange={setSigning} />
         {total && <dl className="money-now"><div><dt>{t('transfers.talk.firstPart')}</dt><dd>{i18n.price(String(first))}</dd></div>{signingCents !== '0' && <div><dt>{t('transfers.talk.signing')}</dt><dd>{i18n.price(signingCents ?? "0")}</dd></div>}<div><dt>{t('transfers.talk.agent', { pct: n.talk!.agentPct })}</dt><dd>{i18n.price(agent!)}</dd></div><div><dt>{t('transfers.talk.total')}</dt><dd>{i18n.price(total)}</dd></div></dl>}

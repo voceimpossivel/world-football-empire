@@ -1,7 +1,7 @@
 /* Cores por função. Componentes nunca usam cor direta: tema e alto contraste trocam só estas variáveis. */
 :root {
   --ground: #dfe7f0; --surface: #ffffff; --raised: #eef3f9; --ink: #0f1d30; --soft: #435570; --line: #c3cfde; --control: #6c809c;
-  --pitch: #0b6b45; --pitch-strong: #085236; --on-pitch: #ffffff; --danger: #b3261e; --danger-ground: #fdeeec; --info-ground: #e3eefb;
+  --pitch: #0b6b45; --pitch-strong: #085236; --on-pitch: #ffffff; --danger: #b3261e; --danger-ground: #fdeeec; --info-ground: #e3eefb; --warn: #7a4d00; --warn-ground: #fff3d1;
   --cta: #f5c518; --cta-strong: #ffd84a; --on-cta: #161200; --cta-line: #8a6a00;
   --side: #07101d; --side-ink: #eef4fb; --side-soft: #a9bcd3; --side-hover: #16294a; --side-line: #29436b;
   --grass: #17653f; --grass-mown: #1c7247; --chalk: rgb(255 255 255 / .5);
@@ -15,12 +15,12 @@
 }
 @media (prefers-color-scheme: dark) { :root[data-theme='system'] {
   --ground: #0a1424; --surface: #12213a; --raised: #1a2e4f; --ink: #eef4fb; --soft: #a9bcd3; --line: #2a4166; --control: #7d95b3;
-  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055;
+  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055; --warn: #ffd27a; --warn-ground: #3a2d0e;
   --cta-line: #f5c518; --side: #060d18; --focus: #8fb0ff; --on: #63d49c; --busy: #f0b455; --match: #8fb0ff; --off: #93a69b; color-scheme: dark;
 } }
 :root[data-theme='dark'] {
   --ground: #0a1424; --surface: #12213a; --raised: #1a2e4f; --ink: #eef4fb; --soft: #a9bcd3; --line: #2a4166; --control: #7d95b3;
-  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055;
+  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055; --warn: #ffd27a; --warn-ground: #3a2d0e;
   --cta-line: #f5c518; --side: #060d18; --focus: #8fb0ff; --on: #63d49c; --busy: #f0b455; --match: #8fb0ff; --off: #93a69b; color-scheme: dark;
 }
 :root[data-contrast='high'] {
@@ -155,6 +155,7 @@ main.plain { padding: 2rem; max-width: 40rem; }
 .menu-btn { position: relative; }
 .menu-btn .count { position: absolute; top: -.5rem; right: -.5rem; }
 .notice.error { background: var(--danger-ground); border-color: var(--danger); color: var(--danger); }
+.notice.warn { background: var(--warn-ground); border-color: var(--warn); color: var(--warn); }
 .notice.info { background: var(--info-ground); border-color: var(--on); color: var(--on); }
 .loading { color: var(--soft); padding: 1rem 0; }
 .shell-wait { padding: 3rem; }
@@ -593,7 +594,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 /* Sobre a imagem o texto é sempre claro, também no tema claro. No alto contraste a imagem sai. */
 :root:not([data-contrast='high']) .night {
   --ground: #0a1424; --surface: #12213a; --raised: #1a2e4f; --ink: #eef4fb; --soft: #c3d1e3; --line: #2a4166; --control: #7d95b3;
-  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055; --cta-line: #f5c518; --focus: #f5c518; --on: #63d49c;
+  --pitch: #5fdc9a; --pitch-strong: #8becb8; --on-pitch: #06281a; --danger: #ff9a8f; --danger-ground: #3a1a20; --info-ground: #173055; --warn: #ffd27a; --warn-ground: #3a2d0e; --cta-line: #f5c518; --focus: #f5c518; --on: #63d49c;
   color: var(--ink); color-scheme: dark;
 }
 .art { background: #060d18 url('../art/stadium.webp') 72% 100% / cover no-repeat; }

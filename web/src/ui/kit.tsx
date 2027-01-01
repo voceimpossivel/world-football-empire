@@ -107,7 +107,7 @@ export function Panel({ title, children, aside }: { title: string; children: Rea
   return <section className="panel" aria-labelledby={id}><header><h2 id={id}>{title}</h2>{aside}</header>{children}</section>;
 }
 
-export function Notice({ kind, children }: { kind: 'error' | 'info'; children: ReactNode }) {
+export function Notice({ kind, children }: { kind: 'error' | 'info' | 'warn'; children: ReactNode }) {
   return <div className={`notice ${kind}`} role={kind === 'error' ? 'alert' : 'status'}><Icon name={kind === 'error' ? 'alert' : 'info'} /><div>{children}</div></div>;
 }
 
