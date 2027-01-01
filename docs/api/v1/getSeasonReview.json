@@ -1,0 +1,309 @@
+{
+  "method": "GET",
+  "path": "/v1/teams/{teamId}/season-review",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "teamId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "teamId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "season": {
+        "type": "string",
+        "pattern": "^[0-9]{4}$"
+      }
+    },
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "teamId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "season": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "seasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "from": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "to": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "matches": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "setups": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "formation": {
+              "type": "string",
+              "enum": [
+                "4-4-2",
+                "4-3-3",
+                "3-5-2"
+              ]
+            },
+            "width": {
+              "type": "string",
+              "enum": [
+                "narrow",
+                "normal",
+                "wide"
+              ]
+            },
+            "played": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "won": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "drawn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "lost": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "goalsFor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "goalsAgainst": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "formation",
+            "width",
+            "played",
+            "won",
+            "drawn",
+            "lost",
+            "goalsFor",
+            "goalsAgainst"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "condition": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "freshFrom": {
+            "type": "number"
+          },
+          "fresh": {
+            "type": "object",
+            "properties": {
+              "matches": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pointsPerMatch": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "matches",
+              "pointsPerMatch"
+            ],
+            "additionalProperties": false
+          },
+          "tired": {
+            "type": "object",
+            "properties": {
+              "matches": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pointsPerMatch": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "matches",
+              "pointsPerMatch"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "average",
+          "freshFrom",
+          "fresh",
+          "tired"
+        ],
+        "additionalProperties": false
+      },
+      "injuries": {
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "daysOut": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "count",
+              "daysOut"
+            ],
+            "additionalProperties": false
+          },
+          "training": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "daysOut": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "count",
+              "daysOut"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "match",
+          "training"
+        ],
+        "additionalProperties": false
+      },
+      "trainingIntensity": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "substitutions": {
+        "type": "object",
+        "properties": {
+          "ours": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "opponents": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ours",
+          "opponents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "teamId",
+      "season",
+      "seasons",
+      "from",
+      "to",
+      "matches",
+      "setups",
+      "condition",
+      "injuries",
+      "trainingIntensity",
+      "substitutions"
+    ],
+    "additionalProperties": false
+  }
+}

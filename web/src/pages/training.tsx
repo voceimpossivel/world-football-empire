@@ -6,11 +6,12 @@ import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
-import { useClubLook } from '../ui/club.tsx';
+import { Position, useClubLook } from '../ui/club.tsx';
 import { Fresh } from '../ui/fresh.tsx';
 import { Button, Failure, Loaded, Notice, Panel, Range } from '../ui/kit.tsx';
 import '../ui/academy.css';
-import { RestRisky } from './daily.tsx';
+import { DrillProgress, RestRisky } from './daily.tsx';
+import '../ui/daily.css';
 import { Assistant } from './day-report.tsx';
 
 type Training = Routes['getTraining']['response'];
@@ -94,6 +95,42 @@ const SEEN = .05;
 const NOTABLE = .3;
 
 /** O que o treino mudou em cada um: pontos inteiros quase não saem num mês, então vale o que andou de fato. */
+type Man = Routes['getSquadLife']['response']['players'][number];
+/** Um atributo por atleta, escolhido direto na lista; quem já tem treino individual vem primeiro, com o quanto andou. */
+function Drills({ teamId }: { teamId: string }) {
+  const { i18n: { t }, say } = useUi(), { run, busy, error } = useAction();
+  const query = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH), [all, setAll] = useState(false);
+  const pick = async (p: Man, drill: Man['drillOptions'][number] | null) => {
+    if (await run(async (call) => { await call('putAthleteTraining', { params: { teamId, playerId: p.playerId }, body: { ...p.training.tomorrow, drill } }); await query.reload(); })) say(t('daily.trainingSaved'));
+  };
+  return (
+    <Loaded query={query}>
+      {(life) => {
+        const men = [...life.players].sort((a, b) => Number(!!b.drill) - Number(!!a.drill)), shown = all ? men : men.slice(0, Math.max(6, men.filter((p) => p.drill).length));
+        return (
+          <Panel title={t('drill.label')}>
+            <p className="hint">{t('drill.hint')}</p>
+            <p className="drill-cost">{t('drill.cost')}</p>
+            {men.some((p) => p.drill?.name === 'freeKick' || p.drill?.name === 'penalty') && <p className="hint">{t('drill.notInMatch')}</p>}
+            <Failure error={error} />
+            <ul className="drills">{shown.map((p) => (
+              <li key={p.playerId}>
+                <label htmlFor={`drill-${p.playerId}`}><Link to={href.player(p.playerId)}>{p.name}</Link> <Position code={p.position} /></label>
+                <select id={`drill-${p.playerId}`} value={p.drill?.name ?? ''} disabled={!life.canTrain || busy} onChange={(e) => void pick(p, p.drillOptions.find((x) => x === e.target.value) ?? null)}>
+                  <option value="">{t('drill.none')}</option>
+                  {p.drillOptions.map((x) => <option key={x} value={x}>{t(`attribute.${x}`)}</option>)}
+                </select>
+                {p.drill && <DrillProgress drill={p.drill} />}
+              </li>
+            ))}</ul>
+            {men.length > shown.length && <div className="actions"><Button onClick={() => setAll(true)}>{t('drill.all', { n: men.length })}</Button></div>}
+          </Panel>
+        );
+      }}
+    </Loaded>
+  );
+}
+
 function Results({ teamId }: { teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -159,6 +196,7 @@ export function TrainingSection({ teamId }: { teamId: string }) {
       return (
       <div className="stack">
         <Overloaded teamId={teamId} />
+        <Drills teamId={teamId} />
         <Results teamId={teamId} />
         <div className="columns">
         <Panel title={t('training.current', { day: i18n.day(d.current.weekStart) })} aside={<p className="hint">{t(`training.source.${d.current.source}`)}</p>}>

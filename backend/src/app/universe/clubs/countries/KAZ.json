@@ -2,12 +2,14 @@
   "country": "KAZ",
   "readOn": "2026-12-29",
   "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1387973051",
     "https://en.wikipedia.org/w/index.php?oldid=1393444111",
     "https://en.wikipedia.org/w/index.php?oldid=1372085138",
     "https://www.rsssf.org/tablesk/kaz2026.html",
     "https://www.sports.kz/news/opublikovan-kalendar-matchey-kpl-2027"
   ],
   "competitions": [
+    {"competition": "First League", "season": 2027, "tier": 2, "partial": true, "inferred": "Rebaixados em 2026: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["kaz-kaisar"]}},
     {"competition": "Premier Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["kaz-kairat", "kaz-astana", "kaz-zhenis", "kaz-ordabasy", "kaz-aktobe", "kaz-irtysh", "kaz-kyzylzhar", "kaz-altai", "kaz-atyrau", "kaz-elimai", "kaz-tobol", "kaz-caspiy", "kaz-okzhetpes", "kaz-ulytau", "kaz-shakhter", "kaz-turan"]}},
     {"competition": "First League", "season": 2026, "tier": 2, "entries": {"clubes": ["kaz-shakhter", "kaz-kairat-zhastar", "kaz-turan", "kaz-ontustik-akademia", "kaz-astana-2", "kaz-taraz", "kaz-arys", "kaz-zhaiyk", "kaz-khan-tengri", "kaz-caspiy-2", "kaz-ekibastuz", "kaz-aktobe-2", "kaz-tobol-2", "kaz-elimai-2"]}},
     {"competition": "Second League", "season": 2026, "tier": 3, "entries": {"clubes": ["kaz-shakhter-2", "kaz-vpr", "kaz-kyzylzhar-2", "kaz-okzhetpes-2", "kaz-ansat", "kaz-zhenis-2", "kaz-irtysh-2", "kaz-altai-2", "kaz-zhetysu-2", "kaz-ulytau-2"]}},

@@ -2,12 +2,14 @@
   "country": "EGY",
   "readOn": "2026-12-29",
   "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1388076365",
     "https://en.wikipedia.org/w/index.php?oldid=1393178870",
     "https://en.wikipedia.org/w/index.php?oldid=1369791957",
     "https://www.elbalad.news/7032209",
     "https://www.vetogate.com/5693640"
   ],
   "competitions": [
+    {"competition": "Second Division B", "season": 2027, "tier": 3, "partial": true, "inferred": "Rebaixados em 2025–26: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["egy-aswan"]}},
     {"competition": "Premier League", "season": 2027, "tier": 1, "entries": {"clubes": ["egy-al-ahly", "egy-zamalek", "egy-pyramids", "egy-ceramica-cleopatra", "egy-al-masry", "egy-national-bank-of-egypt", "egy-zed", "egy-el-sharkia-enppi", "egy-smouha", "egy-montakhab-el-suez-petrojet", "egy-el-gouna", "egy-wadi-degla-sc", "egy-modern-sport", "egy-al-mokawloon-al-arab", "egy-tala-ea-el-gaish", "egy-ghazl-el-mahalla", "egy-al-ittihad", "egy-abou-qir", "egy-asyut-petroleum", "egy-el-qanah"]}},
     {"competition": "Second Division A", "season": 2027, "tier": 2, "entries": {"clubes": ["egy-ismaily", "egy-pharco", "egy-haras-el-hodoud", "egy-kahrabaa-ismailia", "egy-masar", "egy-proxy", "egy-maleyat-kafr-el-zayat", "egy-la-viena", "egy-telephonat-beni-suef", "egy-el-sekka-el-hadid", "egy-el-mansoura", "egy-tersana", "egy-el-entag-el-harby", "egy-dayrout", "egy-baladiyat-el-mahalla", "egy-tanta", "egy-el-dakhleya", "egy-mega-sport", "egy-team-fc", "egy-al-nasr"]}},
     {"competition": "Second Division A", "season": 2026, "entries": {"clubes": ["egy-abou-qir", "egy-aswan", "egy-asyut-petroleum", "egy-dikernis", "egy-ghazl-el-mahalla", "egy-gomhoriat-shebin", "egy-haras-el-hodoud", "egy-la-viena", "egy-makadi", "egy-misr-lel-makkasa", "egy-al-nasr-lel-taa-den", "egy-nogoom", "egy-petrojet", "egy-proxy", "egy-el-qanah", "egy-raya-ghazl", "egy-el-sekka-el-hadid", "egy-tanta", "egy-telephonat-beni-suef", "egy-wadi-degla-sc"]}}
@@ -33,7 +35,7 @@
     {"id": "egy-abou-qir", "name": "Abou Qir", "short": "ABO", "region": "ALX", "city": "Abu Qir", "founded": 1987, "stadium": "Alexandria Stadium", "capacity": 19676, "colours": null, "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q4670315"},
     {"id": "egy-asyut-petroleum", "name": "Asyut Petroleum", "short": "ASY", "region": "AST", "city": "Asyut", "founded": 1990, "stadium": "Asiut University Stadium", "capacity": 16000, "colours": ["#D0021B", "#111111"], "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q2406805"},
     {"id": "egy-el-qanah", "name": "El Qanah", "short": "ELQ", "region": "IS", "city": "Ismailia", "founded": 1946, "stadium": "Suez Canal Stadium", "capacity": 22000, "colours": ["#0000FF", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 50, "wikidata": "Q16917208"},
-    {"id": "egy-aswan", "name": "Aswan", "short": "ASW", "region": null, "city": "Aswan", "founded": 1930, "stadium": "Aswan Stadium", "capacity": 11000, "colours": ["#0032C2", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 45, "wikidata": "Q615473"},
+    {"id": "egy-aswan", "name": "Aswan", "short": "ASW", "region": null, "city": "Aswan", "founded": 1930, "stadium": "Aswan Stadium", "capacity": 11000, "colours": ["#0032C2", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 45, "wikidata": "Q615473"},
     {"id": "egy-dikernis", "name": "Dikernis", "short": "DIK", "region": null, "city": "Dikernis", "founded": null, "stadium": "Hamdino Abdel Galil Stadium", "capacity": 8000, "colours": null, "tier": null, "ranking": null, "reputation": 45, "wikidata": "Q25455234"},
     {"id": "egy-gomhoriat-shebin", "name": "Gomhoriat Shebin", "short": "GOM", "region": null, "city": "Shibin El Kom", "founded": 1932, "stadium": "Gomhoriat Shebin Stadium", "capacity": 6000, "colours": ["#000000", "#FFFFFF"], "tier": null, "ranking": null, "reputation": 45, "wikidata": "Q22929864"},
     {"id": "egy-haras-el-hodoud", "name": "Haras El Hodoud", "short": "HEH", "region": null, "city": "Mahatet El Raml", "founded": 1932, "stadium": "Haras El Hodoud Stadium", "capacity": 22000, "colours": ["#D2021D", "#111111"], "tier": 2, "ranking": null, "reputation": 45, "wikidata": "Q2274220"},

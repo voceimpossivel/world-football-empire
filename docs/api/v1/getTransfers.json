@@ -236,6 +236,9 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "sellOnProfit": {
+              "type": "boolean"
+            },
             "openedOn": {
               "type": "string",
               "format": "date",
@@ -414,6 +417,9 @@
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   },
+                  "sellOnProfit": {
+                    "type": "boolean"
+                  },
                   "wageCentsMonth": {
                     "anyOf": [
                       {
@@ -464,6 +470,7 @@
                   "kind",
                   "feeCents",
                   "sellOnPct",
+                  "sellOnProfit",
                   "wageCentsMonth",
                   "reason"
                 ],
@@ -484,6 +491,7 @@
             "contractEndsOn",
             "category",
             "sellOnPct",
+            "sellOnProfit",
             "openedOn",
             "expiresOn",
             "closedOn",
@@ -507,6 +515,60 @@
       "rights": {
         "type": "object",
         "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "playerId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "player": {
+                  "type": "string"
+                },
+                "received": {
+                  "type": "boolean"
+                },
+                "club": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "sell",
+                    "buy_back",
+                    "buy",
+                    "sell_back"
+                  ]
+                },
+                "pct": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "priceCents": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "id",
+                "playerId",
+                "player",
+                "received",
+                "club",
+                "action",
+                "pct",
+                "priceCents"
+              ],
+              "additionalProperties": false
+            }
+          },
           "receivable": {
             "type": "array",
             "items": {
@@ -527,6 +589,9 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "profit": {
+                  "type": "boolean"
+                },
                 "since": {
                   "type": "string",
                   "format": "date",
@@ -538,6 +603,7 @@
                 "player",
                 "club",
                 "pct",
+                "profit",
                 "since"
               ],
               "additionalProperties": false
@@ -563,6 +629,9 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "profit": {
+                  "type": "boolean"
+                },
                 "since": {
                   "type": "string",
                   "format": "date",
@@ -574,6 +643,7 @@
                 "player",
                 "club",
                 "pct",
+                "profit",
                 "since"
               ],
               "additionalProperties": false
@@ -628,6 +698,7 @@
           }
         },
         "required": [
+          "offers",
           "receivable",
           "payable",
           "paid"

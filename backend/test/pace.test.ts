@@ -15,6 +15,8 @@ import { advanceDay } from '../src/app/world/clock.ts';
 import { settings } from '../src/app/world/pace.ts';
 import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { candidates, pickLineup } from '../src/app/world/lineup.ts';
+import { goUntil } from '../src/modules/world/contract.ts';
+import { registerWorld } from '../src/modules/permissions/contract.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { getLineup, putLineup } from '../src/app/management.ts';
 import { club, fixtures, match, universes } from '../src/app/reads.ts';
@@ -130,7 +132,7 @@ const order = (x: Eve, matchId: string, side: 0 | 1, a: number) => ({ matchId, u
 test('sem ordens, a história com ritmo e partida ao vivo é igual à do mundo por comando', async (t) => {
   const [a, b] = await Promise.all([eve(t), eve(t)]);
   await pace(a.db, a.u);
-  const live = new LiveMatches(a.db, { speed: 20 });
+  const live = new LiveMatches(a.db, { speed: 20, halfTimeSeconds: 0 });
   t.after(() => live.stop());
   live.start(20);
   const m = await open(a);
@@ -176,7 +178,7 @@ test('duas pessoas jogam ao vivo uma partida do calendário, o servidor cai no m
   await once(w, 'close');
   assert.equal(await status(x, m), 'live');
 
-  const live = new LiveMatches(db, { speed: 2, leaseMs: 1000 });
+  const live = new LiveMatches(db, { speed: 2, leaseMs: 1000, halfTimeSeconds: 0 });
   t.after(() => live.stop());
   live.start(20);
   await until(() => live.running.has(m));
@@ -213,7 +215,7 @@ test('com dois horários, os jogos se dividem; outro servidor cuidando do univer
   await until(async () => (await stepUniverse(db, u)) === 'opened');
   assert.deepEqual((await db.query(`SELECT round(extract(epoch FROM k.kickoff_at - p.day_starts_at))::int at, k.speed, extract(epoch FROM k.deadline_at - k.kickoff_at)::int took FROM matches.kickoff k, world.pace p ORDER BY 1`)).rows,
     [{ at: 130, speed: 4, took: 638 }, { at: 400, speed: 4, took: 638 }]); // 120 s de jogo e até 30 s de acréscimos a 4x, mais dez minutos de folga
-  const live = new LiveMatches(db);
+  const live = new LiveMatches(db, { halfTimeSeconds: 0 });
   await live.poll();
   assert.equal(live.running.size, 0, 'ninguém começa antes da hora');
   await live.stop();
@@ -283,4 +285,18 @@ test('servidor de verdade: anda sozinho com o mundo, substitui o processo que ca
   p.kill('SIGTERM');
   assert.deepEqual(await Promise.race([exit, sleep(9000)]), [0, null]);
   await until(() => { try { process.kill(last!, 0); return false; } catch { return true; } });
+});
+
+test('num mundo por comando, o solo apita em 3 s e o entre amigos dá 20 s para os outros chegarem', async (t) => {
+  for (const [mode, most, least] of [['solo', 3, 0], ['shared', 20, 15]] as const) {
+    const x = await eve(t);
+    await inTx(x.db, async (tx) => {
+      await setPace(tx, x.u, { ...settings({ dayMinutes: '30' }), byHand: true });
+      await registerWorld(tx, { universeId: x.u, mode, hostUserId: x.users[0]!, maxMembers: mode === 'solo' ? 1 : 2 });
+      await goUntil(tx, x.u, (await tx.query<{ d: string }>('SELECT ($1::date + 1)::text d', [x.day])).rows[0]!.d);
+    });
+    assert.equal(await stepUniverse(x.db, x.u), 'waiting'); // abriu o dia e espera a partida ao vivo
+    const lead = await one<number>(x.db, 'SELECT extract(epoch FROM min(kickoff_at) - clock_timestamp())::float8 FROM matches.kickoff');
+    assert.ok(Number(lead) <= most && Number(lead) > least, `${mode}: ${lead}`);
+  }
 });

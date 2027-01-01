@@ -32,7 +32,7 @@ db.on('error', (e) => { internalErrors.inc({ where: 'database' }); console.error
 // Conexões à parte: pedidos da API nunca deixam a simulação esperando.
 const liveDb = connect(need('WFE_DATABASE_URL'), LIVE_LIMITS);
 liveDb.on('error', (e) => { internalErrors.inc({ where: 'database' }); console.error('banco', e.message); });
-const live = new LiveMatches(liveDb, { viewerDb: db, log: (m, e) => console.error(m, e ?? '') });
+const live = new LiveMatches(liveDb, { viewerDb: db, kickoffSeconds: 20, log: (m, e) => console.error(m, e ?? '') });
 const api = createApi({
   db,
   verifyLogin: oidcVerifier({ issuer: need('WFE_OIDC_ISSUER'), audience: need('WFE_OIDC_AUDIENCE'), jwksUrl: need('WFE_OIDC_JWKS_URL') }),

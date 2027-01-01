@@ -955,3 +955,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .day-score { display: grid; justify-items: center; gap: .25rem; padding: .75rem; border: var(--border) solid var(--line); border-top: .3125rem solid var(--control); border-radius: var(--radius); background: var(--raised); color: inherit; text-align: center; text-decoration: none; }
 .day-score[data-is='won'] { border-top-color: var(--on); } .day-score[data-is='lost'] { border-top-color: var(--danger); }
 .day-score small { display: block; color: var(--soft); } .day-more { text-decoration: underline; } .day-score b { font-size: 1.5rem; font-stretch: 80%; font-weight: 800; }
+.stake-options { display: flex; flex-direction: column; gap: .5rem; list-style: none; padding: 0; }
+.stake-options .btn { width: 100%; white-space: normal; text-align: left; }
+.entries li:has(> .actions) { flex-wrap: wrap; }
+.entries li > .actions { flex-basis: 100%; }
+/* Contratos acabando, no alto do elenco. */
+ul.expiring { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+ul.expiring li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }

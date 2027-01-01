@@ -158,5 +158,31 @@ por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe
 - Desliga e marca quem nunca sai em Escalação, "Comissão na partida" (`PUT /v1/teams/{teamId}/match-helper`, `{auto, keep}`).
 - As ordens ficam sem autor e marcadas com `helper` (migração 0190); o banco só aceita assim o tipo 4 em clube de pessoa.
 - Quem assiste e dá qualquer ordem ao vivo assume o banco: as trocas da comissão que ainda não aconteceram são canceladas e não gastam limite. Só assistindo, elas saem normalmente.
-- Não faz: trocar por cartão amarelo nem reagir ao placar (o treinador da IA também não troca por isso). Machucado sai pelo motor, como antes.
+- Aos 75, conforme o placar (IA e comissão): perdendo, o melhor reserva de ataque entra pelo atacante mais cansado; vencendo, o de defesa
+  pelo defensor mais cansado. Pode usar o reserva da terceira troca de cansaço. Depende de haver reserva do setor no banco.
+  Medido (dois mundos pequenos, 534 jogos): gols 2,73 para 2,78, empates 22,7% para 22,1%, trocas 2,50 para 2,53.
+- Ainda não faz: trocar por cartão amarelo (condição do motor no PR 449). Machucado sai pelo motor, como antes.
 - Medido com o motor real, 120 dias, mesmo mundo: clube de pessoa de 0,43 para 2,86 trocas por jogo (IA: 2,89).
+
+## Leitura por partida e quem voltou do descanso
+
+- GET /v1/teams/{teamId}/match-report/{fixtureId}: por relacionado, minutos, condição e ânimo no dia do jogo e no seguinte, lesão daquele jogo com
+  previsão e `daysToFit` (dias até a condição voltar a 90%; estimativa com treino padrão quando o dia ainda não chegou). Jogo de mais de um mês vem
+  sem antes e depois.
+- getDayReport.rested traz também `days` (dias parado) e a condição no começo do descanso e agora.
+
+## Treino individual por atributo
+
+- PUT /v1/teams/{teamId}/players/{playerId}/training aceita `drill` (um atributo, `freeKick`, `penalty` ou nulo; sem o campo, fica). getSquadLife
+  traz `drill` (nome, desde quando, quanto valia e quanto vale) e `drillOptions`. Goleiro não treina falta nem pênalti; vale para a base também.
+- Atributo: sobe ~0,22 ponto por semana com treino máximo e os outros cedem a mesma soma; o nível geral e o teto não mudam. Rende menos com a idade
+  e para quando fica 15 pontos acima do resto.
+- Falta e pênalti: não são atributos da ficha. Saem de passe, finalização e frieza mais um bônus treinado (até 15), que custa um pouco de cada
+  atributo. O motor ainda não lê o bônus: depende da frente do motor.
+- Clube do computador: o treinador escolhe o ponto fraco do que a posição pede.
+## Balanço da temporada
+
+- GET /v1/teams/{teamId}/season-review?season=2027 (só quem treina a equipe): por formação e largura, jogos, V/E/D e gols; pontos por jogo com o
+  time descansado (condição média dos titulares 90% ou mais) e cansado; lesões de jogo e de treino com dias fora; intensidade média de treino;
+  trocas nossas e dos adversários por jogo. Descreve o que aconteceu, não separa o efeito de cada escolha.
+
