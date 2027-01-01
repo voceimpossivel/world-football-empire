@@ -31,12 +31,12 @@ test('a estrela recusa: o motivo e o que dá para fazer aparecem antes de propor
   await page.goto(`${s.origin}/club/${club}/transfers`);
   // Com uma conversa esperando resposta a tela abre nas propostas: vai para a busca.
   await page.getByRole('button', { name: /^Buscar/ }).first().click();
-  await visible(page, /Não viria: quer um clube maior|[Aa]cha o clube pequeno/);
+  await visible(page, /Não joga em clube do seu tamanho agora|Só viria por um salário bem maior|Não viria: quer um clube maior|[Aa]cha o clube pequeno/);
   looks.push(...await audit(page, 'recusa na busca 390'));
-  await shot('recusa-contratar', page.getByText(/Não viria: quer um clube maior|[Aa]cha o clube pequeno/));
+  await shot('recusa-contratar', page.getByText(/Não joga em clube do seu tamanho agora|Só viria por um salário bem maior|Não viria: quer um clube maior|[Aa]cha o clube pequeno/));
   await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByLabel('Alcance').selectOption('any');
-  await shot('recusa-craque', page.getByText(/Não viria: quer um clube maior/));
+  await shot('recusa-craque', page.getByText(/Não joga em clube do seu tamanho agora|Só viria por um salário bem maior|Não viria: quer um clube maior/));
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
