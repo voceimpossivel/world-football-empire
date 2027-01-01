@@ -54,8 +54,17 @@ function useWho(match: Match): (e: Event) => string {
   };
 }
 
+/** Tick em que o campo alagado para o jogo. O minuto do segundo tempo conta do apito do intervalo, depois dos acréscimos do primeiro. */
+function floodTickOf(match: Match, events: readonly Event[]): number {
+  const stop = match.venue?.weather.stop;
+  if (!stop) return Infinity;
+  const after = stop.at * 60 - match.halfSeconds, half = events.find((e) => e.type === 'half_time')?.tick;
+  if (after > 0) return half === undefined ? Infinity : half + after * TICKS_PER_SECOND;
+  return Math.max(KICKOFF_STOP, stop.at * 60 * TICKS_PER_SECOND);
+}
+
 /** Lances e números de uma partida, encerrada ou não. Ao vivo, o mais novo vem primeiro, e a ordem cumprida aparece; depois ela só enche a súmula. */
-function Report({ match, events, live = false }: { match: Match; events: readonly Event[]; live?: boolean }) {
+function Report({ match, events, live = false, reached = Infinity }: { match: Match; events: readonly Event[]; live?: boolean; /** Até onde o jogo já foi: ao vivo, a parada só entra na súmula quando acontece. */ reached?: number }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const who = useWho(match);
@@ -67,16 +76,24 @@ function Report({ match, events, live = false }: { match: Match; events: readonl
   const line = (e: Event) => `${i18n.code('event', e.type)}${e.side ? ` (${match[e.side].name})` : ''}`;
   const shown = [...(all ? timed : key)];
   const last = key.at(-1);
+  const stop = match.venue?.weather.stop, stoppedAt = floodTickOf(match, events), rows: ((typeof timed)[number] | 'flood')[] = shown;
+  if (stop && stoppedAt <= reached) { const after = rows.findIndex((r) => r !== 'flood' && r[0].tick > stoppedAt); rows.splice(after < 0 ? rows.length : after, 0, 'flood'); }
+  if (live) rows.reverse();
   return (
     <>
       <Panel title={t('match.events')}>
         {key.length < events.length && <Check label={t('match.allEvents', { n: events.length })} checked={all} onChange={setAll} />}
-        <ol className="events">{(live ? shown.reverse() : shown).map(([e, i]) => (
-          <li key={i} className={e.type === 'goal' ? 'goal' : undefined} data-type={e.type} data-side={e.side ?? undefined}>
-            <span className="num">{at(clocks[i]!)}</span><LanceMark type={e.type} />
-            <span><strong>{i18n.code('event', e.type)}</strong>{e.side && <span className="of"> ({match[e.side].name})</span>}{who(e) && `: ${who(e)}`}{order(e)}</span>
+        <ol className="events">{rows.map((row) => (row === 'flood' ? (
+          <li key="flood" data-type="flood">
+            <span className="num">{stop!.at === 0 ? t('match.flood.before') : t('match.minute', { n: String(stop!.at) })}</span><LanceMark type="flood" />
+            <span><strong>{stop!.at === 0 ? t('match.flood.late', { n: stop!.minutes }) : t('match.flood.stopped', { at: stop!.at, n: stop!.minutes })}</strong> {t('match.flood.why')} <Link to={`/club/${match.home.clubId}/stadium`}>{t('match.flood.stadium')}</Link></span>
           </li>
-        ))}</ol>
+        ) : (
+          <li key={row[1]} className={row[0].type === 'goal' ? 'goal' : undefined} data-type={row[0].type} data-side={row[0].side ?? undefined}>
+            <span className="num">{at(clocks[row[1]]!)}</span><LanceMark type={row[0].type} />
+            <span><strong>{i18n.code('event', row[0].type)}</strong>{row[0].side && <span className="of"> ({match[row[0].side].name})</span>}{who(row[0]) && `: ${who(row[0])}`}{order(row[0])}</span>
+          </li>
+        )))}</ol>
         {live && <p className="sr" role="status">{last && `${at(clocks[last[1]]!)} ${line(last[0])} ${who(last[0])}`}</p>}
       </Panel>
       {numbers.length > 0 && (
@@ -193,9 +210,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const finishable = started && live.phase !== 'ended' && live.phase !== 'replaced' && clubs.some((c) => (c.id === match.home.clubId || c.id === match.away.clubId) && c.roles.includes('owner')
     && worlds.some((w) => w.universeId === c.universeId && w.dayMinutes === null && !w.members.some((m) => !m.you && m.club?.owner && (m.club.id === match.home.clubId || m.club.id === match.away.clubId))));
   const solo = worlds.some((w) => w.mode === 'solo' && clubs.some((c) => c.universeId === w.universeId && (c.id === match.home.clubId || c.id === match.away.clubId)));
-  // O minuto do segundo tempo conta do apito do intervalo, depois dos acréscimos do primeiro.
-  const stop = match.venue?.weather.stop, after = stop ? stop.at * 60 - match.halfSeconds : 0, half = live.events.find((e) => e.type === 'half_time')?.tick;
-  const floodTick = !stop || (after > 0 && half === undefined) ? Infinity : after > 0 ? half! + after * TICKS_PER_SECOND : Math.max(KICKOFF_STOP, stop.at * 60 * TICKS_PER_SECOND);
+  const stop = match.venue?.weather.stop, floodTick = floodTickOf(match, live.events);
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
@@ -247,7 +262,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{live.kickoff ? t('live.kickoff.clock') : paused ? t('live.timeOut.clock') : left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {live.kickoff && live.phase === 'live' && <KickoffCard match={match} wait={live.kickoff} />}
-      {stop && live.phase === 'live' && live.raw === floodTick && <p className="coach-wait" role="status">{stop.at === 0 ? t('live.flood.late', { n: stop.minutes }) : t('live.flood.stopped', { n: stop.minutes })}</p>}
+      {stop && live.phase === 'live' && live.raw === floodTick && <Notice kind="info">{stop.at === 0 ? t('live.flood.late', { n: stop.minutes }) : t('live.flood.stopped', { n: stop.minutes })}</Notice>}
       {paused && (
         <p className="coach-wait time-out" role="status">{mine.includes(paused) ? t('live.timeOut.mine', { seconds: rest }) : t('live.timeOut.theirs', { team: match[paused].name, seconds: rest })}
           {mine.includes(paused) && <Button kind="primary" busy={asking.busy} onClick={() => timeOut(false)}>{t('live.timeOut.end')}</Button>}</p>
@@ -271,7 +286,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
           {mine.map((s) => <Orders key={s} match={match} side={s} live={live} beats={beats} />)}
         </div>
       )}
-      {started && <Report match={match} events={live.events} live />}
+      {started && <Report match={match} events={live.events} live reached={live.tick} />}
       <Lineups match={match} events={live.events} />
       {(ordering || finishable) && (
         <div className="live-bar">
@@ -355,8 +370,6 @@ export function MatchPage({ matchId }: { matchId: string }) {
       <>
         <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {upcoming(m, now) ? t('match.scheduled') : instant(m) ? t('match.playing') : t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
         {m.venue && <p className="venue">{m.venue.name}{m.venue.city && `, ${m.venue.city}`}. {m.attendance !== null && t('match.attendance', { n: i18n.number(m.attendance) })} {m.venue.reason !== 'home' && t(`match.venue.${m.venue.reason}`)} {m.venue.weather.rain !== 'none' && t(`match.rain.${m.venue.weather.rain}`)}</p>}
-        {/* Antes do fim, o aviso contaria o que ainda não aconteceu: ao vivo quem avisa é o próprio jogo, no minuto. */}
-        {m.status === 'completed' && m.venue?.weather.stop && <Notice kind="info">{m.venue.weather.stop.at === 0 ? t('match.flood.late', { n: m.venue.weather.stop.minutes }) : t('match.flood.stopped', { at: m.venue.weather.stop.at, n: m.venue.weather.stop.minutes })}</Notice>}
         {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : instant(m) ? <Playing match={m} reload={() => void query.reload()} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
             {/* No celular, o placar já diz quem jogou: o título sai da vista e o resultado sobe. */}
