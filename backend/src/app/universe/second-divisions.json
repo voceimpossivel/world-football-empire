@@ -15,6 +15,10 @@
   "Deuxième Division",
   2
  ],
+ "BHR": [
+  "Second Division",
+  2
+ ],
  "CIV": [
   "Ligue 2",
   2
@@ -31,6 +35,18 @@
   "Ligue 2",
   2
  ],
+ "HKG": [
+  "First Division League",
+  1
+ ],
+ "JOR": [
+  "First Division League",
+  2
+ ],
+ "KUW": [
+  "Division One",
+  2
+ ],
  "LBN": [
   "Second Division",
   2
@@ -38,6 +54,10 @@
  "LBR": [
   "Second Division",
   3
+ ],
+ "LUX": [
+  "Divisão de Honra",
+  2
  ],
  "MAC": [
   "2ª Divisão",
@@ -65,6 +85,14 @@
  ],
  "TAN": [
   "Championship League",
+  2
+ ],
+ "TJK": [
+  "First League",
+  1
+ ],
+ "TLS": [
+  "Segunda Divisaun",
   2
  ],
  "TOG": [

@@ -19,9 +19,9 @@ export function countryName(code: string, locale: string): string {
 }
 
 const CONTINENT: Record<string, string> = {
-  europe: 'AUT BEL BLR BUL CRO CYP CZE DEN EST FIN FRO GEO GRE HUN IRL ISL ISR KAZ LVA POL ROU RUS SCO SRB SUI SVK SVN TUR UKR',
+  europe: 'AUT BEL BLR BUL CRO CYP CZE DEN EST FIN FRO GEO GRE HUN IRL ISL ISR KAZ LUX LVA POL ROU RUS SCO SRB SUI SVK SVN TUR UKR',
   africa: 'ALG ANG BDI BEN BFA CIV CPV EGY ETH GAB GAM GUI LBR MLI MWI NIG SEN SLE SSD SWZ TAN TOG TUN',
-  asia: 'CAM CHN IDN IND IRN JPN KSA LBN MAC OMA THA',
+  asia: 'BHR CAM CHN HKG IDN IND IRN JOR JPN KSA KUW LBN MAC OMA THA TJK TLS',
   america: 'CAN MEX',
 };
 /** Continente do país, pela sigla da FIFA, para agrupar as listas; o que faltar aqui cai em "outros". */
