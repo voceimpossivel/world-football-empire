@@ -38,7 +38,7 @@ import { orderName, routes, toEngine, type Routes } from './v1.ts';
 const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
   'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate',
   'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
-  'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld']);
+  'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld']);
 
 export interface Deps {
   db: Db;
@@ -84,7 +84,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'closeWorld', 'reopenWorld', 'putWorldMemberAway', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getPlayerStakes', 'dealPlayerStake', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'closeWorld', 'reopenWorld', 'putWorldMemberAway', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -266,6 +266,8 @@ export function createApi(deps: Deps): Server {
     getUniverseClubs: ({ auth, params, query }) => reads.universeClubs(db, auth.userId, params.universeId, query),
     getTransfers: async ({ auth, params, query }) => await transfers.listNegotiations(db, auth.userId, params.clubId, query) as Out<Routes['getTransfers']['response']>,
     proposeTransfer: async ({ auth, params, body }) => await transfers.proposeTransfer(db, auth.userId, params.clubId, body) as Out<Routes['proposeTransfer']['response']>,
+    getPlayerStakes: async ({ auth, params }) => await transfers.playerStakes(db, auth.userId, params.clubId, params.playerId) as Out<Routes['getPlayerStakes']['response']>,
+    dealPlayerStake: async ({ auth, params, body }) => await transfers.dealPlayerStake(db, auth.userId, params.clubId, params.playerId, body),
     answerTransfer: async ({ auth, params, body }) => await transfers.answerTransfer(db, auth.userId, params.clubId, params.negotiationId, body) as Out<Routes['answerTransfer']['response']>,
     getTransferTargets: ({ auth, params, query: { cursor, ...q } }) => {
       const [rank, sum, id] = cursor?.split('_') ?? [];

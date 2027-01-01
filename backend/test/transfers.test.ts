@@ -6,6 +6,7 @@ import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Pr
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, settle, study, type Market } from '../src/app/world/market.ts';
 import { SOLIDARITY } from '../src/app/world/rights.ts';
+import { dealStake, stakeOptions } from '../src/app/world/stakes.ts';
 import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
@@ -396,6 +397,29 @@ test('solidariedade: dentro do Brasil pela lei, entre países pela FIFA, e o ven
   assert.deepEqual([12, 14, 18, 20].map(SOLIDARITY.brazil), [50, 100, 50, 0]);
   assert.equal([12, 13, 14, 15, 16, 17, 18, 19].reduce((n, a) => n + SOLIDARITY.brazil(a), 0), 600);
   assert.equal(Array.from({ length: 12 }, (_, i) => SOLIDARITY.abroad(12 + i)).reduce((n, x) => n + x, 0), 500);
+});
+
+test('fatia do passe: vender, receber na revenda, recomprar, e a cláusula sobre o lucro', async (t) => {
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const first = await photo(db, u), rich = [...first.clubs.values()].filter((c) => ['buyer', 'investor', 'traditional'].includes(c.profile));
+  for (const c of first.clubs.values()) await give(db, c.id, '2027-01-05', 100_000_000_000n, `aporte-${c.id}`);
+  await liveTo(db, u, '2027-01-05');
+  const run = <T>(work: (tx: Tx, m: Market) => Promise<T>) => inTx(db, async (tx) => { const day = await lockUniverse(tx, u); return work(tx, await openMarket(tx, day, (await currentWindow(tx, u, day.day))!)); });
+  const now = await photo(db, u);
+  const owner = [...now.clubs.values()].find((c) => !rich.some((r) => r.id === c.id))?.id ?? rich[0]!.id;
+  const young = now.squads.get(owner)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.seasonAge >= 19 && p.seasonAge <= 23 && !p.moved).sort((a, b) => b.level - a.level)[0]!;
+  const options = () => run((tx, m) => stakeOptions(tx, m, owner, young.id));
+  const sell = (await options()).find((o) => o.action === 'sell' && o.pct === 20)!;
+  assert.equal(sell.refusal, null);
+  const before = BigInt(await cash(db, owner));
+  await run(async (tx, m) => dealStake(tx, m, owner, young.id, (await stakeOptions(tx, m, owner, young.id)).find((o) => o.action === 'sell' && o.pct === 20)!));
+  assert.equal(BigInt(await cash(db, owner)), before + sell.priceCents);
+  assert.deepEqual((await inTx(db, (tx) => owedOnSale(tx, young.id, owner))).map((s) => [s.creditorClubId, s.pct]), [[sell.clubId, 20]]);
+  assert.ok((await options()).every((o) => o.refusal === 'done_this_season'), 'um negócio de fatia por temporada');
+  // Recomprar custa mais do que se recebeu: ir e voltar não dá lucro.
+  const back = (await options()).find((o) => o.action === 'buy_back')!;
+  assert.ok(back.priceCents > sell.priceCents);
+  assert.deepEqual(await balanceDrift(db), []);
 });
 
 test('o banco recusa transferência pela metade', async (t) => {

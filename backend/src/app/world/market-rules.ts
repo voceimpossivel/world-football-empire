@@ -159,9 +159,11 @@ export function feeRange(rate: number, seed: string, p: MarketPlayer, year: numb
  */
 export const resaleOdds = (age: number): number => (age <= 21 ? .8 : age <= 24 ? .55 : age <= 27 ? .3 : age <= 30 ? .12 : .04);
 /** Uma proposta com percentual da próxima venda, como se fosse toda à vista: é assim que o clube do computador compara. */
-export const sellOnWorth = (fee: number, pct: number, age: number): number => fee * (1 + resaleOdds(age) * pct / 100);
+export const sellOnWorth = (fee: number, pct: number, age: number, profit = false): number => fee * (1 + resaleOdds(age) * pct / 100 * (profit ? PROFIT_WORTH : 1));
+/** A cláusula sobre o lucro rende menos que a sobre o valor todo: para o clube do computador, a metade. */
+export const PROFIT_WORTH = .5;
 /** O caminho de volta: o preço à vista que, somado ao percentual, vale `worth`. Sobe ao mil seguinte, para nunca faltar um centavo. */
-export const cashFor = (worth: number, pct: number, age: number): number => (pct ? Math.max(100_000, Math.ceil(worth / (1 + resaleOdds(age) * pct / 100) / 100_000) * 100_000) : worth);
+export const cashFor = (worth: number, pct: number, age: number, profit = false): number => (pct ? Math.max(100_000, Math.ceil(worth / sellOnWorth(1, pct, age, profit) / 100_000) * 100_000) : worth);
 /** Idade até a qual o clube do computador pensa na revenda, e quem costuma guardar parte dela ao vender. */
 export const SELL_ON = { maxAge: 23, keeps: ['developer', 'seller', 'indebted', 'rebuilding'] as readonly Profile[], ask: 20, offers: [10, 20] as const, offerChance: .5 } as const;
 

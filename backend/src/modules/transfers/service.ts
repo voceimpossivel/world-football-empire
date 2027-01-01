@@ -6,7 +6,7 @@ import { clubNegotiations, negotiation } from './read.ts';
 /** Só compra e venda definitivas, à vista. Empréstimo fica em loan.ts; cláusula, agente e parcela não existem. */
 export type Side = 'buyer' | 'seller' | 'player' | 'system';
 export type Control = 'human' | 'ai';
-export interface Terms { feeCents: bigint; wageCentsMonth: bigint; /** Fim, exclusivo. */ contractUntil: string; /** Parte da próxima venda que fica com quem vende agora, de 0 a 50. Ausente: nada. */ sellOnPct?: number }
+export interface Terms { feeCents: bigint; wageCentsMonth: bigint; /** Fim, exclusivo. */ contractUntil: string; /** Parte da próxima venda que fica com quem vende agora, de 0 a 50. Ausente: nada. */ sellOnPct?: number; /** O percentual é só sobre o lucro da revenda. */ sellOnProfit?: boolean }
 export interface Negotiation extends Terms {
   id: string; universeId: string; playerId: string; sellerClubId: string; buyerClubId: string;
   windowCode: string; openedOn: string; expiresOn: string; toCategory: string;
@@ -37,15 +37,15 @@ export async function openWindows(tx: Tx, universeId: string, windows: readonly 
 }
 
 const writeMove = (tx: Tx, id: string, seq: number, day: string, m: { side: Side; kind: string; control?: Control; reason?: Reason; actor?: string }, t: Terms) =>
-  tx.query('INSERT INTO transfers.move (negotiation_id, seq, made_on, side, control, kind, fee_cents, wage_cents_month, contract_until, reason, actor_user_id, sell_on_pct) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
-    [id, seq, day, m.side, m.control ?? null, m.kind, t.feeCents, t.wageCentsMonth, t.contractUntil, m.reason ?? null, m.actor ?? null, t.sellOnPct ?? 0]);
+  tx.query('INSERT INTO transfers.move (negotiation_id, seq, made_on, side, control, kind, fee_cents, wage_cents_month, contract_until, reason, actor_user_id, sell_on_pct, sell_on_profit) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+    [id, seq, day, m.side, m.control ?? null, m.kind, t.feeCents, t.wageCentsMonth, t.contractUntil, m.reason ?? null, m.actor ?? null, t.sellOnPct ?? 0, !!t.sellOnPct && !!t.sellOnProfit]);
 
 /** Primeira proposta. Quem chama confere o que depende de outros módulos: elenco, caixa e situação do atleta. */
 export async function propose(tx: Tx, n: NewNegotiation): Promise<Negotiation> {
   const { rows } = await tx.query<{ id: string }>(
-    `INSERT INTO transfers.negotiation (universe_id, player_id, seller_club_id, buyer_club_id, window_code, opened_on, expires_on, to_category, fee_cents, wage_cents_month, contract_until, sell_on_pct, awaiting)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'seller') ON CONFLICT DO NOTHING RETURNING id`,
-    [n.universeId, n.playerId, n.sellerClubId, n.buyerClubId, n.windowCode, n.openedOn, n.expiresOn, n.toCategory, n.feeCents, n.wageCentsMonth, n.contractUntil, n.sellOnPct ?? 0]);
+    `INSERT INTO transfers.negotiation (universe_id, player_id, seller_club_id, buyer_club_id, window_code, opened_on, expires_on, to_category, fee_cents, wage_cents_month, contract_until, sell_on_pct, sell_on_profit, awaiting)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'seller') ON CONFLICT DO NOTHING RETURNING id`,
+    [n.universeId, n.playerId, n.sellerClubId, n.buyerClubId, n.windowCode, n.openedOn, n.expiresOn, n.toCategory, n.feeCents, n.wageCentsMonth, n.contractUntil, n.sellOnPct ?? 0, !!n.sellOnPct && !!n.sellOnProfit]);
   if (!rows[0]) throw new AppError('already_negotiating');
   await writeMove(tx, rows[0].id, 1, n.openedOn, { side: 'buyer', kind: 'offer', control: n.control, ...(n.actor ? { actor: n.actor } : {}) }, n);
   return (await negotiation(tx, rows[0].id))!;
@@ -65,8 +65,8 @@ export async function advance(tx: Tx, n: Negotiation, day: string, m: Move): Pro
   const reason = 'reason' in m ? m.reason : null, open = state === 'open';
   const awaiting = !open ? null : m.kind === 'counter' ? (m.side === 'buyer' ? 'seller' : 'buyer') : n.awaiting;
   const r = await tx.query(
-    `UPDATE transfers.negotiation SET version = version + 1, fee_cents = $3, wage_cents_month = $4, contract_until = $5, state = $6, awaiting = $7, closed_on = $8, close_reason = $9, sell_on_pct = $10 WHERE id = $1 AND version = $2`,
-    [n.id, n.version, terms.feeCents, terms.wageCentsMonth, terms.contractUntil, state, awaiting, open ? null : day, open ? null : reason ?? state, terms.sellOnPct ?? 0]);
+    `UPDATE transfers.negotiation SET version = version + 1, fee_cents = $3, wage_cents_month = $4, contract_until = $5, state = $6, awaiting = $7, closed_on = $8, close_reason = $9, sell_on_pct = $10, sell_on_profit = $11 WHERE id = $1 AND version = $2`,
+    [n.id, n.version, terms.feeCents, terms.wageCentsMonth, terms.contractUntil, state, awaiting, open ? null : day, open ? null : reason ?? state, terms.sellOnPct ?? 0, !!terms.sellOnPct && !!terms.sellOnProfit]);
   if (!r.rowCount) throw new AppError('version_conflict');
   const shown = m.kind === 'reject' && m.side === 'player' ? { ...terms, wageCentsMonth: m.wageCentsMonth } : terms;
   await writeMove(tx, n.id, n.version + 1, day, { side: m.side, kind: m.kind, ...('control' in m ? { control: m.control } : {}), ...('actor' in m && m.actor ? { actor: m.actor } : {}), ...(reason ? { reason } : {}) }, shown);

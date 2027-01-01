@@ -7,6 +7,7 @@ import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, doorsOf, holdOf, leviesOf, movesOf, negotiation, sellOnsOf, preContractsFor, propose, spokeFor, talkedOn, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
+import { dealStake, stakeOptions, type StakeAction } from './world/stakes.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { cashFor, feeRange, guideFee, sellOnWorth, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
@@ -60,14 +61,14 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
     if (!(ai.has(n.sellerClubId) && n.buyerClubId === clubId && n.state === 'open' && n.awaiting === 'buyer' && asked.length && bid)) return null;
     // A conta é sobre o preço inteiro, com o percentual; o número mostrado é o dinheiro que falta, mantido o percentual que está na mesa.
     const age = people.get(n.playerId)!.age, pct = n.sellOnPct ?? 0;
-    return String(cashFor(leastBid(asked.length, sellOnWorth(Number(n.feeCents), pct, age), sellOnWorth(Number(bid.feeCents), bid.sellOnPct, age)), pct, age));
+    return String(cashFor(leastBid(asked.length, sellOnWorth(Number(n.feeCents), pct, age, n.sellOnProfit), sellOnWorth(Number(bid.feeCents), bid.sellOnPct, age, bid.sellOnProfit)), pct, age, n.sellOnProfit));
   };
   return list.map((n) => {
     const buying = n.buyerClubId === clubId, c = clubs.get(other(n))!, p = people.get(n.playerId)!;
     return {
       id: n.id, version: n.version, role: buying ? 'buyer' as const : 'seller' as const, player: { id: p.id, name: p.name, position: p.position, age: p.age },
       counterpart: { clubId: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, state: n.state, awaiting: n.awaiting, feeCents: String(n.feeCents),
-      sellOnPct: n.sellOnPct ?? 0, wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
+      sellOnPct: n.sellOnPct ?? 0, sellOnProfit: !!n.sellOnProfit, wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
       /** O vendedor não ouve propostas novas do comprador até este dia. */
       blockedUntil: doors.get(`${n.buyerClubId}/${n.sellerClubId}`) ?? null,
       /** Abaixo disto o clube do computador pode encerrar a conversa. */
@@ -78,7 +79,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       holdUntil: n.state === 'open' ? holdOf(n.personAt ?? null) : null,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
       history: moves.filter((m) => m.negotiationId === n.id).map((m) => ({
-        day: m.madeOn, side: m.side, kind: m.kind, feeCents: m.feeCents, sellOnPct: m.sellOnPct, wageCentsMonth: buying ? m.wageCentsMonth : null, reason: m.reason,
+        day: m.madeOn, side: m.side, kind: m.kind, feeCents: m.feeCents, sellOnPct: m.sellOnPct, sellOnProfit: m.sellOnProfit, wageCentsMonth: buying ? m.wageCentsMonth : null, reason: m.reason,
       })),
     };
   });
@@ -91,7 +92,7 @@ async function rights(tx: Tx, clubId: string, day: string) {
   const clubs = new Map((await clubHeads(tx, [...new Set([...live.flatMap((s) => [s.debtorClubId, s.creditorClubId]), ...done.flatMap((l) => [l.payerClubId, l.receiverClubId])])])).map((c) => [c.id, c.name]));
   const people = new Map((await playersOn(tx, [...new Set([...live, ...done].map((x) => x.playerId))], day)).map((p) => [p.id, p.name]));
   const clauses = (mine: 'creditorClubId' | 'debtorClubId', other: 'creditorClubId' | 'debtorClubId') => live.filter((s) => s[mine] === clubId)
-    .map((s) => ({ playerId: s.playerId, player: people.get(s.playerId)!, club: clubs.get(s[other])!, pct: s.pct, since: s.createdOn }));
+    .map((s) => ({ playerId: s.playerId, player: people.get(s.playerId)!, club: clubs.get(s[other])!, pct: s.pct, profit: s.baseCents !== null, since: s.createdOn }));
   return {
     receivable: clauses('creditorClubId', 'debtorClubId'), payable: clauses('debtorClubId', 'creditorClubId'),
     paid: done.map((l) => ({ day: l.madeOn, kind: l.kind, playerId: l.playerId, player: people.get(l.playerId)!, club: clubs.get(l.receiverClubId === clubId ? l.payerClubId : l.receiverClubId)!, amountCents: l.amountCents, received: l.receiverClubId === clubId })),
@@ -157,10 +158,10 @@ async function insulting(tx: Tx, m: Market, n: Negotiation): Promise<boolean> {
   const buyer = m.clubs.get(n.buyerClubId)!, p = m.players.get(n.playerId);
   if (!p || buyer.control !== 'ai') return false;
   const rate = wageRate([...m.players.values()].filter((x) => x.position === p.position));
-  return sellOnWorth(Number(n.feeCents), n.sellOnPct ?? 0, p.seasonAge) < MARKET.insult * guideFee(rate, m.seed, m.clubs.get(n.sellerClubId)!, p, m.year);
+  return sellOnWorth(Number(n.feeCents), n.sellOnPct ?? 0, p.seasonAge, n.sellOnProfit) < MARKET.insult * guideFee(rate, m.seed, m.clubs.get(n.sellerClubId)!, p, m.year);
 }
 
-export interface NewProposal { playerId: string; feeCents: string; wageCentsMonth: string; /** Parte da próxima venda que fica com o vendedor. */ sellOnPct?: number | undefined; /** Anos civis de contrato, contando o atual. */ seasons: number; category: Category }
+export interface NewProposal { playerId: string; feeCents: string; wageCentsMonth: string; /** Parte da próxima venda que fica com o vendedor. */ sellOnPct?: number | undefined; sellOnProfit?: boolean | undefined; /** Anos civis de contrato, contando o atual. */ seasons: number; category: Category }
 /** Propõe em nome do clube. Clube da IA responde na hora; clube de pessoa, quando ela quiser ou o prazo vencer. */
 export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewProposal): Promise<NegotiationView> => act(db, userId, clubId, null, async (tx, universeId) => {
   if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [p.playerId, universeId])).rowCount) throw new AppError('player_not_found');
@@ -171,7 +172,7 @@ export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewPr
   const reopens = (await doorsOf(tx, clubId, m.day)).get(`${clubId}/${target.clubId}`);
   if (reopens) throw new AppError('offers_blocked', [`until:${reopens}`]);
   if (await talkedOn(tx, p.playerId, clubId, m.day)) throw new AppError('talked_today');
-  const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents), wageCentsMonth: BigInt(p.wageCentsMonth), sellOnPct: p.sellOnPct ?? 0 };
+  const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents), wageCentsMonth: BigInt(p.wageCentsMonth), sellOnPct: p.sellOnPct ?? 0, sellOnProfit: !!p.sellOnProfit };
   const blocked = await obstacle(tx, m, deal);
   if (blocked) await refuse(tx, m, p.playerId, blocked);
   const end = shift(m.day, MARKET.answerDays), window = m.windowOf(clubId);
@@ -189,7 +190,7 @@ export type Answer = { version: number } & (
   | { action: 'accept' | 'reject' | 'withdraw'; block?: boolean | undefined }
   /** Salário e duração são do comprador: o vendedor só fala do preço. */
   /** sellOnPct ausente: fica o que está na mesa. Os dois lados podem mudá-lo. */
-  | { action: 'counter'; feeCents: string; wageCentsMonth?: string | undefined; seasons?: number | undefined; sellOnPct?: number | undefined });
+  | { action: 'counter'; feeCents: string; wageCentsMonth?: string | undefined; seasons?: number | undefined; sellOnPct?: number | undefined; sellOnProfit?: boolean | undefined });
 /**
  * Responde em nome do clube. version é a que a pessoa leu: se a outra parte falou antes, version_conflict e nada muda.
  * No aceite o atleta responde na hora, e a transferência inteira acontece, ou não, nesta mesma transação.
@@ -221,7 +222,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
       const terms: Terms = a.action !== 'counter' ? n : {
         feeCents: BigInt(a.feeCents), wageCentsMonth: a.wageCentsMonth === undefined ? n.wageCentsMonth : BigInt(a.wageCentsMonth),
         contractUntil: a.seasons === undefined || !m.players.has(n.playerId) ? n.contractUntil : until(m, n.playerId, a.seasons),
-        sellOnPct: a.sellOnPct ?? n.sellOnPct ?? 0,
+        sellOnPct: a.sellOnPct ?? n.sellOnPct ?? 0, sellOnProfit: a.sellOnProfit ?? !!n.sellOnProfit,
       };
       // O que a própria pessoa pode consertar volta como erro, com a conversa ainda aberta; o que é do outro lado, settle resolve.
       const blocked = await obstacle(tx, m, { ...n, ...terms });
@@ -235,6 +236,28 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
   }
   await audit(tx, userId, `transfers.${a.action}`, `negotiation:${n.id}`, { clubId, state: after.state, feeCents: String(after.feeCents) });
   return (await views(tx, clubId, m.day, [after]))[0]!;
+});
+
+/** O que o clube pode fazer hoje com as fatias do passe deste atleta. */
+export const playerStakes = (db: Db, userId: string, clubId: string, playerId: string) => inShortTx(db, async (tx) => {
+  const me = await viewer(tx, userId, clubId), window = await currentWindow(tx, me.universeId, me.day, clubId);
+  if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [playerId, me.universeId])).rowCount) throw new AppError('player_not_found');
+  const options = window?.open && me.canNegotiate ? await stakeOptions(tx, await openMarket(tx, await lockUniverse(tx, me.universeId), (await currentWindow(tx, me.universeId, me.day))!), clubId, playerId) : [];
+  const names = new Map((await clubHeads(tx, [...new Set(options.flatMap((o) => (o.clubId ? [o.clubId] : [])))])).map((c) => [c.id, c.name]));
+  return { window, canNegotiate: me.canNegotiate, options: options.map((o) => ({ action: o.action, pct: o.pct, priceCents: String(o.priceCents), club: o.clubId ? names.get(o.clubId)! : null, refusal: o.refusal })) };
+});
+export interface NewStake { action: StakeAction; pct: number; /** O preço que a pessoa viu. */ priceCents: string; club: string }
+/** Fecha na hora, pelo preço e com o clube mostrados; se algo mudou, version_conflict e nada acontece. */
+export const dealPlayerStake = (db: Db, userId: string, clubId: string, playerId: string, s: NewStake) => act(db, userId, clubId, null, async (tx, universeId) => {
+  if (!(await tx.query('SELECT 1 FROM players.player WHERE id = $1 AND universe_id = $2', [playerId, universeId])).rowCount) throw new AppError('player_not_found');
+}, async (tx, m) => {
+  const names = async (id: string) => (await clubHeads(tx, [id]))[0]!.name;
+  let chosen = null;
+  for (const o of await stakeOptions(tx, m, clubId, playerId)) if (o.action === s.action && o.pct === s.pct && !o.refusal && String(o.priceCents) === s.priceCents && await names(o.clubId!) === s.club) { chosen = o; break; }
+  if (!chosen) throw new AppError('version_conflict');
+  await dealStake(tx, m, clubId, playerId, chosen);
+  await audit(tx, userId, `transfers.stake_${s.action}`, `player:${playerId}`, { clubId, pct: s.pct, priceCents: s.priceCents });
+  return { ok: true as const };
 });
 
 /** Sem acento e sem maiúscula: "joao" acha "João". */

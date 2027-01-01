@@ -236,6 +236,9 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "sellOnProfit": {
+              "type": "boolean"
+            },
             "openedOn": {
               "type": "string",
               "format": "date",
@@ -411,6 +414,9 @@
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   },
+                  "sellOnProfit": {
+                    "type": "boolean"
+                  },
                   "wageCentsMonth": {
                     "anyOf": [
                       {
@@ -461,6 +467,7 @@
                   "kind",
                   "feeCents",
                   "sellOnPct",
+                  "sellOnProfit",
                   "wageCentsMonth",
                   "reason"
                 ],
@@ -481,6 +488,7 @@
             "contractEndsOn",
             "category",
             "sellOnPct",
+            "sellOnProfit",
             "openedOn",
             "expiresOn",
             "closedOn",
@@ -523,6 +531,9 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "profit": {
+                  "type": "boolean"
+                },
                 "since": {
                   "type": "string",
                   "format": "date",
@@ -534,6 +545,7 @@
                 "player",
                 "club",
                 "pct",
+                "profit",
                 "since"
               ],
               "additionalProperties": false
@@ -559,6 +571,9 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "profit": {
+                  "type": "boolean"
+                },
                 "since": {
                   "type": "string",
                   "format": "date",
@@ -570,6 +585,7 @@
                 "player",
                 "club",
                 "pct",
+                "profit",
                 "since"
               ],
               "additionalProperties": false
