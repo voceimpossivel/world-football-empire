@@ -28,8 +28,8 @@ import { drawCandidates, enrol, homeOf, localNames, REACH, TRYOUT } from './worl
 /** Gestão da base por uma pessoa: investimento, peneiras e o retrato de cada jovem. A peneira dos clubes da IA está em world/tryout.ts. */
 export { grown, OPEN_DOOR, TRYOUT, walkIn } from './world/tryout.ts';
 const DAY = 86_400_000;
-const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-const yearOf = (day: string): number => Number(day.slice(0, 4));
+export const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+export const yearOf = (day: string): number => Number(day.slice(0, 4));
 
 // ===== retrato da base =====
 export const ADVICE = ['promote', 'move_up', 'renew', 'release', 'loan', 'play', 'keep'] as const;
@@ -135,7 +135,7 @@ export const academyOf = (db: Db, userId: string, clubId: string) => snapshot(db
 
 // ===== decisões =====
 interface Desk { tx: Tx; universeId: string; seed: string; day: string }
-async function manage<T>(db: Db, userId: string, clubId: string, permission: string, work: (d: Desk) => Promise<T>): Promise<T> {
+export async function manage<T>(db: Db, userId: string, clubId: string, permission: string, work: (d: Desk) => Promise<T>): Promise<T> {
   return inShortTx(db, async (tx) => {
     // A mesma ordem de sempre: cargos do clube e depois o universo.
     await lockClubRoles(tx, clubId, 'use');
