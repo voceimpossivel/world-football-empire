@@ -120,7 +120,8 @@ async function rich(t: TestContext, db: Db) {
   for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.player.age >= 18 && !x.injured)) {
     if (!(await loanOptions(db, home, game.club, c.player.id)).clubs.length) continue;
     await db.query('UPDATE contracts.contract SET wage_cents_month = 9000000 WHERE id = $1', [c.contractId]);
-    const host = (await loanOptions(db, home, game.club, c.player.id)).clubs[0]!;
+    // O clube que paga a diferença: com a escalação que prefere quem tem promessa, o primeiro host pode pagar o salário inteiro.
+    const host = (await loanOptions(db, home, game.club, c.player.id)).clubs.find((h) => h.subsidyCents !== '0') ?? (await loanOptions(db, home, game.club, c.player.id)).clubs[0]!;
     assert.notEqual(host.subsidyCents, '0');
     await lend(db, home, game.club, c.player.id, { contractId: c.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents });
     break;
