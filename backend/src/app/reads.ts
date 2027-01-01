@@ -12,7 +12,7 @@ import { conditionsOf, estimatesBy, playedBetween, rating, seenPotential, squadO
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { careerOf } from './universe/real-career.ts';
-import { formation } from './world/rights.ts';
+import { formationSpells } from './world/rights.ts';
 import { estimatedFields, estimatedMatches } from './universe/real.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
@@ -250,13 +250,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const levelOn = (day: string): number => { const a = history?.find((x) => x.effectiveOn <= day); return a ? rating(a, card.position === 'GK') : 0; };
   const past = real && card.age >= 18 ? careerOf(card.name, card.birthDate) : null;
   const ids = past ? await clubsNamed(tx, card.universeId, past.clubs.filter((x) => x.listed).map((x) => ({ name: x.name, country: x.country! }))) : new Map<string, string>();
-  // Um trecho por clube, na ordem das idades.
-  const spells: { clubId: string; fromAge: number; toAge: number; fromSource: boolean }[] = [];
-  for (const f of await formation(tx, playerId, currentDay)) {
-    const last = spells.at(-1);
-    if (last && last.clubId === f.clubId && last.fromSource === f.fromSource && last.toAge === f.age - 1) last.toAge = f.age;
-    else spells.push({ clubId: f.clubId, fromAge: f.age, toAge: f.age, fromSource: f.fromSource });
-  }
+  const spells = await formationSpells(tx, playerId, currentDay, clubId);
   const formers = new Map((await clubHeads(tx, [...new Set(spells.map((x) => x.clubId))])).map((x) => [x.id, x.name]));
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
   return {

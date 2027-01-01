@@ -959,3 +959,5 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .stake-options .btn { width: 100%; white-space: normal; text-align: left; }
 .entries li:has(> .actions) { flex-wrap: wrap; }
 .entries li > .actions { flex-basis: 100%; }
+.formation { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.formation p { margin: 0; }

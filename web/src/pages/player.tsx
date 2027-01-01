@@ -93,7 +93,13 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           <Stats playerId={p.id} keeper={p.position === 'GK'} />
           {p.formation.length > 0 && <Panel title={t('formation.title')}>
             <p className="hint">{t('formation.hint')}</p>
-            <ul className="entries">{p.formation.map((f) => <li key={`${f.clubId}${f.fromAge}`}><span><Link to={href.club(f.clubId)}>{f.name}</Link>, {f.fromAge === f.toAge ? t('formation.age', { a: f.fromAge }) : t('formation.ages', { a: f.fromAge, b: f.toAge })}</span><span className="num">{t(f.fromSource ? 'formation.source' : 'formation.world')}</span></li>)}</ul>
+            <ul className="formation">{p.formation.map((f) => (
+              <li key={`${f.clubId}${f.fromAge}`}>
+                <p><Link to={href.club(f.clubId)}>{f.name}</Link>, {f.fromAge === f.toAge ? t('formation.age', { a: f.fromAge }) : t('formation.ages', { a: f.fromAge, b: f.toAge })}</p>
+                <p><strong className="num">{f.current ? t('formation.current') : [!!f.homePct && t('formation.home', { pct: i18n.number(f.homePct) }), t('formation.abroad', { pct: i18n.number(f.abroadPct) })].filter(Boolean).join(' · ')}</strong></p>
+                <small className="hint">{t(f.fromSource ? 'formation.source' : 'formation.world')}</small>
+              </li>
+            ))}</ul>
           </Panel>}
           {p.career ? <RealCareer career={p.career} clubId={p.club?.id} keeper={p.position === 'GK'} estimate={p.careerEstimate} />
             : p.realPlayer && <Panel title={t('career.title')}><Numbers career={null} clubId={p.club?.id} keeper={p.position === 'GK'} estimate={p.careerEstimate} /></Panel>}

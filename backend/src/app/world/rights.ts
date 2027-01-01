@@ -41,6 +41,23 @@ export async function formation(tx: Tx, playerId: string, day: string): Promise<
   return [...out.values()].sort((a, b) => a.age - b.age);
 }
 
+/**
+ * O que a ficha mostra: um trecho por clube formador, na ordem das idades, com a parte que ele leva de uma venda. abroadPct: venda entre países
+ * (FIFA: 0,25% por ano até os 15, 0,5% dos 16 aos 23). homePct: venda entre clubes do Brasil (6% repartidos dos 12 aos 19); nulo se o clube atual
+ * não é brasileiro. O clube atual não paga a si mesmo.
+ */
+export async function formationSpells(tx: Tx, playerId: string, day: string, currentClubId: string | undefined) {
+  const spells: { clubId: string; fromAge: number; toAge: number; fromSource: boolean; ages: number[] }[] = [];
+  for (const f of await formation(tx, playerId, day)) {
+    const last = spells.at(-1);
+    if (last && last.clubId === f.clubId && last.fromSource === f.fromSource && last.toAge === f.age - 1) { last.toAge = f.age; last.ages.push(f.age); }
+    else spells.push({ clubId: f.clubId, fromAge: f.age, toAge: f.age, fromSource: f.fromSource, ages: [f.age] });
+  }
+  const brazil = !!currentClubId && (await tx.query(`SELECT 1 FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.id = $1 AND k.code = 'BRA'`, [currentClubId])).rowCount === 1;
+  const pct = (ages: number[], share: (age: number) => number): number => ages.reduce((n, a) => n + share(a), 0) / 100;
+  return spells.map(({ ages, ...s }) => ({ ...s, current: s.clubId === currentClubId, abroadPct: pct(ages, SOLIDARITY.abroad), homePct: brazil ? pct(ages, SOLIDARITY.brazil) : null }));
+}
+
 export async function dues(tx: Tx, s: Pick<Sale, 'day' | 'feeCents' | 'sellerClubId' | 'buyerClubId'> & { playerId: string }): Promise<Due[]> {
   const out: Due[] = (await owedOnSale(tx, s.playerId, s.sellerClubId)).map((x) => ({ kind: 'sell_on', clubId: x.creditorClubId, cents: (x.baseCents === null ? s.feeCents : s.feeCents > BigInt(x.baseCents) ? s.feeCents - BigInt(x.baseCents) : 0n) * BigInt(x.pct) / 100n, pct: x.pct }));
   const countries = new Map((await tx.query<{ club: string; code: string }>('SELECT c.id club, k.code FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.id = ANY($1)', [[s.sellerClubId, s.buyerClubId]])).rows.map((r) => [r.club, r.code]));

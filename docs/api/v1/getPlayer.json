@@ -249,6 +249,18 @@
             },
             "fromSource": {
               "type": "boolean"
+            },
+            "current": {
+              "type": "boolean"
+            },
+            "abroadPct": {
+              "type": "number"
+            },
+            "homePct": {
+              "type": [
+                "number",
+                "null"
+              ]
             }
           },
           "required": [
@@ -256,7 +268,10 @@
             "name",
             "fromAge",
             "toAge",
-            "fromSource"
+            "fromSource",
+            "current",
+            "abroadPct",
+            "homePct"
           ],
           "additionalProperties": false
         }
