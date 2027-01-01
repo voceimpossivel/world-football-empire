@@ -50,8 +50,8 @@ test('resposta do atleta: o que ele pede ele aceita, e contrato curto custa mais
     assert.deepEqual(ask(a.asks!.wage, a.asks!.years), { ok: true }, `${seasonAge} ${years}`);
     assert.equal(ask(a.asks!.wage - 1000, a.asks!.years).ok, false, 'pede o mínimo, sem folga');
     const small = { ...club, reputation: 20, name: 'B' }, b = ask(100_000, years, small);
-    // No auge e bom demais para o clube pequeno, salário nenhum o convence.
-    if (!b.ok && b.reason === 'ambition') { assert.equal(b.asks, null); assert.equal(ask(9e12, years, small).ok, false); }
+    // No auge e bom demais para o clube pequeno, salário nenhum o convence até 26 anos. De 27 em diante, salário bem acima pode abrir (ver market-rules.ts).
+    if (!b.ok && b.reason === 'ambition') { assert.equal(b.asks, null); if (seasonAge <= 26) assert.equal(ask(9e12, years, small).ok, false); }
     else if (!b.ok) assert.deepEqual(ask(b.asks!.wage, b.asks!.years, small), { ok: true });
   }
   assert.equal(refused, 1200);
