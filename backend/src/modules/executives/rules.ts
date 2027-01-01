@@ -7,13 +7,13 @@ export const EXEC = {
   /** Multa de rescisão, em fração dos salários dos meses que faltam. */
   releaseShare: 0.5,
   /** Salário anual por faixa da divisão (1 é a primeira), em milhares. */
-  salaryByTier: [1200, 400, 120, 50] as readonly number[],
+  salaryByTier: [400, 140, 35, 12] as readonly number[],
   /** Quanto a avaliação anda por mês em direção ao alvo (competência), em fração da distância. */
   pull: 0.1,
   /** Peso de cada avaliação no efeito: ±4% no máximo, entre a pior e a melhor (diferença de 8%). */
   effectCap: 0.04,
-  /** Salário cresce com a média das avaliações: 0 vira ×1, 100 vira ×1,5. */
-  payBoost: 0.5,
+  /** Salário cresce com a média das avaliações: 0 vira ×1, 100 vira ×1,25. */
+  payBoost: 0.25,
   /** Teto de dirigentes livres no mercado por universo. */
   marketSize: 12,
 } as const;
