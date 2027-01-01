@@ -275,6 +275,9 @@ export class Motion {
         // No chão: fica onde pisou, até a perna não alcançar mais.
         f.ox += f.x - x; f.oy += f.y - y; const o = Math.hypot(f.ox, f.oy), most = 0.3; if (o > most) { f.ox *= most / o; f.oy *= most / o; }
       } else { const k = Math.exp(-s.game * 11); f.ox *= k; f.oy *= k; }
+      // O pé que vai no ar desvia do de apoio, que ficou para trás onde pisou.
+      const mate = this.#soles[n === 'L' ? 'R' : 'L'];
+      if (n !== low && mate.set) { const gx = x + f.ox - mate.x - mate.ox, gy = y + f.oy - mate.y - mate.oy, g = Math.hypot(gx, gy), room = 0.17; if (g < room && g > 0.01) { f.ox += (gx / g) * (room - g); f.oy += (gy / g) * (room - g); } }
       if (!stands && f.go === 0) f.yaw *= Math.exp(-s.game * 11);
       if (Math.abs(f.yaw) > 0.01) leg.turns[3] = times([0, Math.sin(f.yaw / 2), 0, Math.cos(f.yaw / 2)], leg.turns[3]!);
       f.x = x; f.y = y; f.set = true;
