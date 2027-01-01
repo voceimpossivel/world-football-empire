@@ -122,7 +122,12 @@ async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[]
   const rows = await fetch(teams.map((t) => t.country));
   const pools = new Map<string, Candidate[]>(teams.map((t) => [t.country, []]));
   for (const { country, ...c } of rows) pools.get(country)!.push(c);
-  const short = teams.filter((t) => t.games && pools.get(t.country)!.length < POOL).map((t) => ({ ...t, missing: DEPTH.flatMap(([p, n]) => Array<Position>(Math.max(0, n - pools.get(t.country)!.filter((c) => c.position === p).length)).fill(p)) })).filter((t) => t.missing.length);
+  // Quem tem jogo precisa de uma convocação montada: com o elenco de 60 e com as posições da lista. Falta de posição ou de gente completa-se com inventados.
+  const short = teams.filter((t) => t.games && (pools.get(t.country)!.length < POOL || !callUp(pools.get(t.country)!))).map((t) => {
+    const have = pools.get(t.country)!, byPosition = DEPTH.flatMap(([p, n]) => Array<Position>(Math.max(0, n - have.filter((c) => c.position === p).length)).fill(p));
+    const more = Math.max(0, POOL - have.length - byPosition.length), cycle = DEPTH.flatMap(([p, n]) => Array<Position>(n).fill(p));
+    return { ...t, missing: [...byPosition, ...Array.from({ length: more }, (_, i) => cycle[i % cycle.length]!)] };
+  }).filter((t) => t.missing.length);
   if (short.length) {
     await complete(tx, u, short);
     for (const t of short) pools.set(t.country, []);
@@ -131,7 +136,7 @@ async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[]
   const rng = rngOf(u.seed, 'nationals', cup ? `${w.from}:${cup}` : w.from), called: { team: string; players: Candidate[] }[] = [], free: { team: string; power: number }[] = [];
   for (const t of teams) {
     const pool = pools.get(t.country)!, squad = t.games || pool.length >= POOL ? callUp(pool) : null, luck = rng.u32() / 2 ** 32;
-    if (!squad) { if (t.games) throw new Error(`a seleção ${t.code} tem jogo e não tem atletas em ${u.day}`); continue; }
+    if (!squad) { if (t.games) console.error(`alerta: a seleção ${t.code} segue sem convocação em ${u.day}; o jogo segue sem ela`); continue; }
     called.push({ team: t.id, players: squad });
     // Um pouco de sorte na ordem, para os rivais variarem de uma data para outra.
     if (!t.games && !cup) free.push({ team: t.id, power: squad.reduce((n, c) => n + level(c), 0) / squad.length + 6 * luck });
