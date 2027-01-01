@@ -37,11 +37,13 @@ export function moodOf(f: Facts): Mood {
 }
 
 /**
- * Quanto o humor multiplica o público, em por cento somados: a forma (que antes entrava só pela ocupação) mais preço, venda e obra, com um ponto de
- * humor valendo 0,4%. Limitado a 10% para cima ou para baixo. Quem usa isto não passa mais homeForm ao cálculo do público: senão contaria duas vezes.
+ * Quanto o humor multiplica o público. A forma vai inteira, como antes ia pela ocupação (ali ela podia mexer o público em cerca de 25% para baixo ou para
+ * cima, com ocupação típica de .6). Preço, venda de destaque e obra (0,4% por ponto) ficam limitados a 10% para cima ou para baixo, e é a parte nova.
+ * Quem usa isto não passa mais homeForm ao cálculo do público: senão a forma contaria duas vezes.
  */
-export const moodPercent = (m: Mood): number => m.formPercent + Math.round(.4 * (m.price + m.idols + m.works));
-export const moodCrowd = (m: Mood): number => clamp(1 + moodPercent(m) / 100, .9, 1.1);
+export const moodNew = (m: Mood): number => clamp(Math.round(.4 * (m.price + m.idols + m.works)), -10, 10);
+export const moodPercent = (m: Mood): number => m.formPercent + moodNew(m);
+export const moodCrowd = (m: Mood): number => clamp(1 + moodPercent(m) / 100, .6, 1.4);
 
 export async function moodsOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<Map<string, Mood>> {
   const { rows } = await db.query<{ club: string } & Facts>(

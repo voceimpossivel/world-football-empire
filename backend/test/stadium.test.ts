@@ -1,4 +1,4 @@
-import { MOOD, moodCrowd, moodOf } from '../src/app/world/mood.ts';
+import { MOOD, moodCrowd, moodNew, moodOf } from '../src/app/world/mood.ts';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
@@ -522,11 +522,11 @@ test('humor da torcida: a forma e o resto entram no público, limitado a 10%; o 
   const calm = { points: 14, played: 10, priceLost: 0, soldDaysAgo: [], workDaysAgo: null };
   const even = moodOf(calm);
   assert.equal(even.total, 50 + even.results);
-  assert.equal(moodCrowd(moodOf({ ...calm, points: 0 })), .9);
-  assert.equal(moodCrowd(moodOf({ ...calm, points: 30 })), 1.1);
+  assert.ok(moodCrowd(moodOf({ ...calm, points: 0 })) < .8, 'forma ruim tira público como antes');
+  assert.ok(moodCrowd(moodOf({ ...calm, points: 30 })) > 1.2, 'forma boa põe público como antes');
   const sour = moodOf({ ...calm, points: 0, priceLost: .5, soldDaysAgo: [0, 10, 20] });
   assert.equal(sour.price, -MOOD.priceMost);
-  assert.equal(moodCrowd(sour), .9);
+  assert.equal(moodNew(sour), -10);
   assert.ok(moodCrowd(moodOf({ ...calm, workDaysAgo: 30 })) >= 1);
   assert.equal(moodOf({ ...calm, soldDaysAgo: [MOOD.memory] }).idols, 0);
 });
