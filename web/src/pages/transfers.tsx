@@ -98,6 +98,8 @@ function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Ne
         <p>{t(String(ask.wageCentsMonth) === String(n.wageCentsMonth) ? 'transfers.talk.accepts' : 'transfers.talk.asks', { wage: i18n.price(ask.wageCentsMonth), n: ask.seasons, signing: i18n.price(ask.signingCents) })} {t('transfers.talk.round', { n: n.talk!.round })}</p>
         {/* O que se olha antes de oferecer: quanto ele ganha hoje e o que ainda cabe na folha. */}
         {!!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
+        {n.talk!.previousAsk && n.talk!.previousAsk.wageCentsMonth !== String(n.talk!.ask!.wageCentsMonth) && <p className="hint">{t(Number(n.talk!.previousAsk.wageCentsMonth) > Number(n.talk!.ask!.wageCentsMonth) ? 'transfers.talk.lowered' : 'transfers.talk.raised', { from: i18n.price(n.talk!.previousAsk.wageCentsMonth), to: i18n.price(n.talk!.ask!.wageCentsMonth) })}</p>}
+        {n.talk!.previousAsk && n.talk!.previousAsk.contractUntil.slice(0, 4) !== n.talk!.previousAsk.contractUntilNow.slice(0, 4) && <p className="hint">{t('transfers.talk.untilMoved', { from: n.talk!.previousAsk.contractUntil.slice(0, 4), to: n.talk!.previousAsk.contractUntilNow.slice(0, 4) })}</p>}
         <dl className="money-now">{now && <div><dt>{t('transfers.talk.now')}</dt><dd>{t('market.perMonth', { value: i18n.price(now) })}</dd></div>}{ready && <div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div>}</dl>
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
         {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.talk.over')}</p></Notice>}
@@ -339,6 +341,8 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       {talking(n) && !!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
       {talking(n) && n.talk!.round > 1 && <p className="hint">{t('transfers.talk.refusedOffer', { offer: i18n.price(n.wageCentsMonth ?? "0"), wage: i18n.price(n.talk!.ask!.wageCentsMonth) })}</p>}
       {talking(n) && <p className="hint">{t('transfers.talk.seasonsByAgent', { n: n.talk!.ask!.seasons })}</p>}
+      {talking(n) && n.talk!.previousAsk && n.talk!.previousAsk.wageCentsMonth !== String(n.talk!.ask!.wageCentsMonth) && <p className="hint">{t(Number(n.talk!.previousAsk.wageCentsMonth) > Number(n.talk!.ask!.wageCentsMonth) ? 'transfers.talk.lowered' : 'transfers.talk.raised', { from: i18n.price(n.talk!.previousAsk.wageCentsMonth), to: i18n.price(n.talk!.ask!.wageCentsMonth) })}</p>}
+      {talking(n) && n.talk!.previousAsk && n.talk!.previousAsk.contractUntil.slice(0, 4) !== n.talk!.previousAsk.contractUntilNow.slice(0, 4) && <p className="hint">{t('transfers.talk.untilMoved', { from: n.talk!.previousAsk.contractUntil.slice(0, 4), to: n.talk!.previousAsk.contractUntilNow.slice(0, 4) })}</p>}
       {n.state === 'open' && n.talk && !buying && <p className="hint">{t('transfers.talk.selling', { club: n.counterpart.name })}</p>}
       {n.talk?.signed && <p className="hint">{t('transfers.talk.signed', { signing: i18n.price(n.talk.signed.signingCents), agent: i18n.price(n.talk.signed.agentCents) })}</p>}
       {n.state === 'open' && !mine(n) && !n.replyBy && !n.talk && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
