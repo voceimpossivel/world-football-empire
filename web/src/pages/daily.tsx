@@ -36,19 +36,37 @@ export function Alerts({ p, but }: { p: Man; /** Aviso que a tela já mostra de 
   );
 }
 
+type Drill = NonNullable<Man['drill']>['name'];
+export function DrillProgress({ drill }: { drill: NonNullable<Man['drill']> }) {
+  const { i18n } = useUi();
+  const gain = drill.now - drill.before;
+  return (
+    <p className="drill-progress" data-gain={gain > 0 ? 'up' : gain < 0 ? 'down' : 'same'}>
+      <strong>{i18n.t(`attribute.${drill.name}`)} {drill.before} → {drill.now}</strong>
+      <span>{i18n.t('drill.since', { day: i18n.day(drill.since) })}</span>
+    </p>
+  );
+}
+
 function Training({ p, teamId, can, act, busy }: { p: Man; teamId: string; can: boolean; act: Do; busy: boolean }) {
   const { i18n: { t } } = useUi();
   const now = p.training.tomorrow, [touched, touch] = useState<Partial<Man['training']['tomorrow']>>({}), { load, focus } = { ...now, ...touched };
-  const save = async () => { if (await act((call) => call('putAthleteTraining', { params: { teamId, playerId: p.playerId }, body: { load, focus } }), t('daily.trainingSaved'))) touch({}); };
+  // O atributo só vai no pedido quando muda: sem o campo, o servidor mantém o que está.
+  const [picked, pick] = useState<Drill | 'none' | null>(null), drill = picked ?? p.drill?.name ?? 'none';
+  const changed = load !== now.load || focus !== now.focus || drill !== (p.drill?.name ?? 'none');
+  const save = async () => { if (await act((call) => call('putAthleteTraining', { params: { teamId, playerId: p.playerId }, body: { load, focus, ...(picked ? { drill: picked === 'none' ? null : picked } : {}) } }), t('daily.trainingSaved'))) { touch({}); pick(null); } };
   return (
     <section>
       <h3>{t('section.training')}</h3>
       <div className="stack">
         <Select label={t('daily.load')} value={load} disabled={!can} options={LOADS.map((x) => [x, t(`daily.load.${x}`)] as const)} onChange={(x) => touch({ ...touched, load: x })} />
         <Select label={t('training.focus')} value={focus ?? 'team'} disabled={!can} options={[['team', t('daily.focusTeam')], ...[...FOCUS, ...(p.position === 'GK' ? ['goalkeeping' as const] : [])].map((x) => [x, t(`training.focus.${x}`)] as const)]} onChange={(x) => touch({ ...touched, focus: x === 'team' ? null : x })} />
+        <Select label={t('drill.label')} value={drill} disabled={!can} options={[['none', t('drill.none')], ...p.drillOptions.map((x) => [x, t(`attribute.${x}`)] as const)]} onChange={(x) => pick(x === (p.drill?.name ?? 'none') ? null : x)} />
       </div>
+      {p.drill && !picked && <DrillProgress drill={p.drill} />}
+      {(drill === 'freeKick' || drill === 'penalty') && <p className="hint">{t('drill.notInMatch')}</p>}
       <p className="hint">{t(`daily.loadHint.${load}`)} {t('daily.tomorrow')}</p>
-      {can && (load !== now.load || focus !== now.focus) && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.saveTraining')}</Button></div>}
+      {can && changed && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.saveTraining')}</Button></div>}
     </section>
   );
 }

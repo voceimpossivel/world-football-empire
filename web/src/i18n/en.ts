@@ -3299,4 +3299,12 @@ export const en: Messages = {
   'finance.yearShort': 'At this pace the cash runs out around {day}. The year closes {gap} short, income at this pace included.',
   'finance.roomLosing': 'Not the time to raise wages: the month is running at a loss.',
   'finance.roomWhy': 'For a club this size there is room for {value} more in monthly wages. That figure uses a full year of expected income and part of the saved cash; the monthly result above is what actually came in and went out lately.',
+  'attribute.freeKick': 'Free kicks',
+  'attribute.penalty': 'Penalties',
+  'drill.label': 'Individual drill',
+  'drill.none': 'None',
+  'drill.since': 'since {day}',
+  'drill.notInMatch': 'Matches do not use free kicks or penalties yet: the number improves but does not change play for now.',
+  'drill.hint': 'One attribute per player, on top of team training. Starts tomorrow.',
+  'drill.all': 'Show all ({n})',
 };
