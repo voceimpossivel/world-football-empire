@@ -2702,6 +2702,8 @@ export const es: Messages = {
   'career.total': 'En su carrera',
   'career.totalAtLeast': 'En su carrera, al menos',
   'career.readOn': 'leído el {day}',
+  'career.estimate': 'Estimación en su carrera',
+  'career.estimateHint': 'no es un dato real: calculada por la edad y la división del club',
   'career.noNumbers': 'Sin dato real de partidos y goles.',
   'career.oneMatch': '{n} partido de liga',
   'career.manyMatches': '{n} partidos de liga',

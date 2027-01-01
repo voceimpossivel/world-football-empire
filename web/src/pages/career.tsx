@@ -14,11 +14,14 @@ const SHORT = 6;
  * A linha que resume os números reais: os do clube em que ele entrou no último ano antes do jogo e, na falta deles,
  * a soma do que a fonte informa na carreira, dita como mínimo quando falta algum clube.
  */
-export function Numbers({ career: c, clubId, keeper }: { career: Career | null; clubId: string | undefined; keeper: boolean }) {
+export function Numbers({ career: c, clubId, keeper, estimate = null }: { career: Career | null; clubId: string | undefined; keeper: boolean; estimate?: number | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const year = c ? Number(c.readOn.slice(0, 4)) : 0, known = (c?.clubs ?? []).filter((x) => x.matches !== null);
-  if (!c || !known.length) return <p className="hint">{t('career.noNumbers')}</p>;
+  if (!c || !known.length) {
+    return estimate === null ? <p className="hint">{t('career.noNumbers')}</p>
+      : <p><strong>{t('career.estimate')}:</strong> {t('career.manyMatches', { n: estimate })} <span className="hint">({t('career.estimateHint')})</span></p>;
+  }
   const last = known.filter((x) => x.from === year), one = last.find((x) => x.clubId !== null && x.clubId === clubId) ?? last.at(-1);
   // Para o goleiro, "0 gols" não diz nada.
   const said = (matches: number, goals: number | null) => [t(matches === 1 ? 'career.oneMatch' : 'career.manyMatches', { n: matches }), ...(goals === null || (keeper && goals === 0) ? [] : [t(goals === 1 ? 'career.oneGoal' : 'career.manyGoals', { n: goals })])].join(', ');
@@ -28,7 +31,7 @@ export function Numbers({ career: c, clubId, keeper }: { career: Career | null; 
 }
 
 /** O que ele fez de verdade antes do jogo. Os números são de liga, vêm com atraso e nulo é falta de dado, dita uma vez no rodapé. */
-export function RealCareer({ career: c, clubId, keeper }: { career: Career; clubId: string | undefined; keeper: boolean }) {
+export function RealCareer({ career: c, clubId, keeper, estimate }: { career: Career; clubId: string | undefined; keeper: boolean; estimate: number | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [all, showAll] = useState(false), clubs = [...c.clubs].reverse(), national = [...c.national].reverse();
@@ -39,7 +42,7 @@ export function RealCareer({ career: c, clubId, keeper }: { career: Career; club
   const last = c.lastSeason, level = (x: string) => (x === 'A' ? t('career.senior') : x === 'B' ? t('career.teamB') : x === 'olympic' ? t('career.olympic') : t('career.under', { n: x.slice(1) }));
   return (
     <Panel title={t('career.title')}>
-      <Numbers career={c} clubId={clubId} keeper={keeper} />
+      <Numbers estimate={estimate} career={c} clubId={clubId} keeper={keeper} />
       {last && (last.leagues.length > 0 || last.assists !== null || last.cleanSheets !== null) && (
         <dl className="tiles career-last">
           {last.leagues.map((x) => <div key={x.league}><dt>{x.league} {x.season}</dt><dd>{i18n.number(x.goals)}</dd><dd className="hint">{t('career.leagueGoals')}{x.penalties > 0 && `, ${t('career.penalties', { n: x.penalties })}`}</dd></div>)}

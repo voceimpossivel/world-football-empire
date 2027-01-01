@@ -233,7 +233,7 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
   // A régua de mercado segue o mesmo sigilo: só quem vê o elenco do atleta.
   assert.match(marketValueCents, /^[1-9]\d*$/);
   assert.deepEqual(common, {
-    id, name: 'Jogador 0-1', position: 'CM', realPlayer: false, estimated: [], secondaryPositions: [], birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, retired: false, career: null,
+    id, name: 'Jogador 0-1', position: 'CM', realPlayer: false, estimated: [], secondaryPositions: [], birthDate: '2008-05-01', age: 18, preferredFoot: 'right', heightCm: 178, retired: false, career: null, careerEstimate: null,
     country: { id: s.country, code: 'AUR', name: 'Aurora' }, universeId: s.universe, currentDay: '2027-01-10',
     club: { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', colours: DEFAULT_COLOURS }, team: { id: s.teams[0], category: 'men_first' }, season: { year: 2027, matches: 1, minutes: 70 },
   });

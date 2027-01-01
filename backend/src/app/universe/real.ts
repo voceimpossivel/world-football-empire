@@ -150,6 +150,28 @@ export const estimatedFields = (name: string, birth: string): Estimable[] => {
   return have ? ESTIMABLE.filter((x) => !have.has(x)) : [];
 };
 
+/** Jogos por temporada de um profissional adulto, pela divisão do clube de hoje; fora do Brasil, como na primeira. */
+const YEARLY = [28, 26, 18, 12];
+/** Quanto de uma temporada cheia se joga aos 18, 19, 20, 21, 22 anos; depois, a temporada toda. */
+const RAMP = [.15, .3, .5, .7, .85];
+const divisionOf = new Map<string, number>();
+const place = (players: readonly RealPlayer[], tier: number): void => { for (const p of players) divisionOf.set(`${p.name}|${p.birth ?? ''}`, tier); };
+for (const c of REAL.clubs) place(c.players, c.tier);
+for (const c of LOWER.clubs) { const at = clubById(c.id); place(c.players, (at && isListed(at) && at.tier) || 4); }
+/**
+ * Jogos na carreira antes do jogo de um atleta real sem número nenhum de fonte: **estimativa**, só para a ficha, tirada da idade na abertura do mundo e
+ * da divisão do clube. Não nomeia clube nem gol, não sai dos arquivos e não muda a força. Goleiro joga menos; aos 18 não há o que estimar.
+ */
+export function estimatedMatches(name: string, birth: string, position: string): number | null {
+  const age = SEASON - Number(birth.slice(0, 4)), tier = divisionOf.get(`${name}|${birth}`) ?? divisionOf.get(`${name}|`) ?? 1;
+  let seasons = 0;
+  for (let a = 18; a < age; a++) seasons += RAMP[a - 18] ?? 1;
+  if (!seasons) return null;
+  // Espalha quem tem a mesma idade e divisão, sem sorteio: o mesmo atleta dá sempre o mesmo número.
+  const own = [...`${name}|${birth}`].reduce((n, ch) => (n * 31 + ch.codePointAt(0)!) % 997, 7) / 997;
+  return Math.max(5, Math.round(seasons * YEARLY[Math.min(tier, 4) - 1]! * (.8 + .4 * own) * (position === 'GK' ? .6 : 1) / 5) * 5);
+}
+
 /** Altura de quem não tem a dele no arquivo. */
 const USUAL_HEIGHT = 181;
 /** No setor, a posição que costuma ficar com os mais altos. */
