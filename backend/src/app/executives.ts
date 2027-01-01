@@ -6,7 +6,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { ageOf, draftOf, EXEC, personOf, qualityOf, releaseFee, salaryOf, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
+import { ageOf, draftOf, effectsOf, EXEC, personOf, qualityOf, releaseFee, salaryOf, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -192,12 +192,30 @@ export async function payMonthlyFor(tx: Tx, universeId: string, day: string): Pr
   const previous = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
   const rows = (await tx.query<{ id: string; clubId: string; name: string; salary: number }>(
     `SELECT id::text id, club_id::text "clubId", name, salary FROM executives.executive WHERE universe_id = $1 AND state = 'active'`, [universeId])).rows;
+  // Caixa que sobra paga; o que faltar vai para contas a pagar (como o clube deve, sem derrubar o dia).
+  const clubIds = [...new Set(rows.map((r) => r.clubId))];
+  const cash = new Map((await tx.query<{ club: string; cents: string }>(
+    `SELECT club_id::text club, balance_cents::text cents FROM finance.account WHERE code = 'cash' AND club_id = ANY($1::bigint[])`, [clubIds])).rows.map((r) => [r.club, BigInt(r.cents)]));
   const postings = rows.map((r) => {
-    const cents = BigInt(Math.round((r.salary * 100_000) / 12));
+    const cents = BigInt(Math.round((r.salary * 100_000) / 12)), left = cash.get(r.clubId) ?? 0n;
+    const from = left >= cents ? 'cash' : 'payables';
+    cash.set(r.clubId, left - (from === 'cash' ? cents : 0n));
     return {
       clubId: r.clubId, worldDay: day, description: `Salário do mês: ${r.name}`, idempotencyKey: `executive:wages:${previous}:${r.id}`,
-      entries: [{ account: 'wages', cents }, { account: 'cash', cents: -cents }],
+      entries: [{ account: 'wages', cents }, { account: from, cents: -cents }],
     };
   });
   if (postings.length) await postMany(tx, postings);
+}
+
+/**
+ * Efeito real de um cargo sobre uma conta do clube (fração: 1 é neutro). Sem o cargo preenchido, vale 1. Quem chama escolhe o cargo:
+ * finanças usa o diretor, negociação o diretor, base o diretor, torcida o presidente.
+ */
+export async function effectOfClub(tx: Tx, clubId: string, role: Role, key: keyof ReturnType<typeof effectsOf>): Promise<number> {
+  const ev = (await tx.query<Evaluations>(
+    `SELECT v.finance, v.negotiation, v.youth, v.fans FROM executives.executive e
+     JOIN LATERAL (SELECT * FROM executives.evaluation x WHERE x.executive_id = e.id ORDER BY x.day DESC LIMIT 1) v ON true
+     WHERE e.club_id = $1 AND e.role = $2 AND e.state = 'active' LIMIT 1`, [clubId, role])).rows[0];
+  return ev ? effectsOf(ev)[key] : 1;
 }

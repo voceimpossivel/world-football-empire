@@ -1,3 +1,4 @@
+import { effectOfClub } from '../executives.ts';
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { cupRounds, roundsOf, stagedProgress, stageSizes, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
@@ -232,7 +233,10 @@ export const marketSizes = async (tx: Tx, universeId: string, day: string): Prom
 
 /** Quanto o patrocínio deste clube rende num ano inteiro, no contrato fixo, em centavos. */
 export async function sponsorshipYear(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint> {
-  return cents(sponsorship((await economy(tx, universeId, day, false)).clubs.get(clubId)!));
+  const base = cents(sponsorship((await economy(tx, universeId, day, false)).clubs.get(clubId)!));
+  // Diretor financeiro: até ±5% conforme as finanças dele (dirigentes contratáveis).
+  const effect = await effectOfClub(tx, clubId, 'director', 'sponsor');
+  return (base * BigInt(Math.round(effect * 10_000))) / 10_000n;
 }
 
 /** O salário que cada cargo pede hoje neste clube, em centavos por mês. */
