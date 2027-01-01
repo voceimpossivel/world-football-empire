@@ -3704,4 +3704,5 @@ export const es: Messages = {
   'scout.group.technical': "Técnico",
   'scout.group.mental': "Mental",
   'scout.group.keeper': "Portería",
+  'scout.stop': "Dejar de observar",
 };

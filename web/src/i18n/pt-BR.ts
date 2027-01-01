@@ -3703,6 +3703,7 @@ export const ptBR = {
   'scout.group.technical': "Técnico",
   'scout.group.mental': "Mental",
   'scout.group.keeper': "Goleiro",
+  'scout.stop': "Parar de observar",
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

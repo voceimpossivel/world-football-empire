@@ -3704,4 +3704,5 @@ export const en: Messages = {
   'scout.group.technical': "Technical",
   'scout.group.mental': "Mental",
   'scout.group.keeper': "Goalkeeping",
+  'scout.stop': "Stop scouting",
 };

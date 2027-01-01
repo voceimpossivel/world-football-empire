@@ -23,7 +23,12 @@ export function Scout({ playerId, name, universeId, keeper, watch, reload }: { p
   if (watch.lastReportOn) markReportSeen(playerId, watch.lastReportOn);
   const mine = useMe().clubs.find((c) => c.universeId === universeId);
   const act = useAction();
-  const watching = watch.watchingUntil !== null;
+  const watching = watch.watching;
+  const stop = async () => {
+    if (!mine) return;
+    const ok = await act.run((call) => call('stopPotentialWatch', { params: { clubId: mine.id, playerId } }));
+    if (ok) await reload();
+  };
   const blocked = watch.blocked;
   const ask = async () => {
     if (!mine) return;
@@ -34,7 +39,10 @@ export function Scout({ playerId, name, universeId, keeper, watch, reload }: { p
     <Panel title={t('scout.title')}>
       <p className="hint">{t('scout.hint')}</p>
       {watching ? (
-        <p className="scout-state"><strong>{t('scout.watching', { value: i18n.money(watch.costCents), day: i18n.day(watch.watchingUntil!) })}</strong></p>
+        <>
+          <p className="scout-state"><strong>{t('scout.watching', { value: i18n.money(watch.costCents), day: watch.nextReportOn ? i18n.day(watch.nextReportOn) : '—' })}</strong></p>
+          <Button kind="plain" disabled={!mine || act.busy} onClick={() => void stop()}>{t('scout.stop')}</Button>
+        </>
       ) : (
         <>
           {watch.lastReportOn
