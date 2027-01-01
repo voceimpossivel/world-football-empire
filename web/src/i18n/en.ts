@@ -1726,6 +1726,7 @@ export const en: Messages = {
   'live.speed': 'Match time runs {n} times faster than the clock.',
   'live.finish': 'Finish now',
   'live.finishSure': 'Confirm end',
+  'live.finishHint': 'Ends the match now and shows the final result.',
   'live.close': 'Close',
   'live.bar.timeOut': 'Time out ({n})',
   'live.timeOut.mine': 'You called a time out: {seconds} s.',
