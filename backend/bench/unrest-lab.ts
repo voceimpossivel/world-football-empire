@@ -26,7 +26,8 @@ try {
     await db.query(`UPDATE clubs.club SET control = 'human' WHERE id IN (SELECT id FROM (SELECT id, row_number() OVER (ORDER BY reputation DESC, name) n, count(*) OVER () c FROM clubs.club WHERE universe_id = $1) x WHERE (n - 1) % greatest(1, c / $2) = 0 LIMIT $2)`, [u, people]);
     const year = Number((await db.query<{ y: string }>('SELECT left(current_day::text, 4) y FROM world.universe WHERE id = $1', [u])).rows[0]!.y);
     const bosses: [string, string][] = [];
-    if (press) for (const [i, c] of (await db.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND control = 'human' ORDER BY name`, [u])).rows.entries()) {
+    const raise = process.argv.includes('--raise');
+    if (press || raise) for (const [i, c] of (await db.query<{ id: string }>(`SELECT id FROM clubs.club WHERE universe_id = $1 AND control = 'human' ORDER BY name`, [u])).rows.entries()) {
       const who = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ($1) RETURNING id`, [`medida-${w}-${i}`])).rows[0]!.id;
       await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [who, c.id]);
       bosses.push([who, c.id]);
@@ -34,10 +35,13 @@ try {
     for (let closed = ''; closed !== `${year + seasons - 1}-12-31`;) {
       closed = (await advanceDay(db, u, { parallel: 1 })).closedDay;
       if (new Date(`${closed}T00:00:00Z`).getUTCDay() !== 1) continue;
+      if (false) console.error('dia', closed, 'pedidos', (await db.query(`SELECT r.club_id, r.player_id, r.made_on::text, u.stage, u.week::text FROM squad.raise_request r LEFT JOIN squad.unrest u ON u.club_id=r.club_id AND u.player_id=r.player_id WHERE r.universe_id=$1 LIMIT 5`, [u])).rows.length, bosses.length);
       for (const [who, club] of bosses) {
         const view = await room.dressingRoom(db, who, club);
-        for (const p of view.players) if (p.canPromise) await room.promiseGames(db, who, club, p.player.id).catch(() => {});
-        for (const o of view.outbursts) if (o.fineCents) await room.fineOutburst(db, who, club, o.player.id, o.on, o.fineCents).catch(() => {});
+        if (press) for (const p of view.players) if (p.canPromise) await room.promiseGames(db, who, club, p.player.id).catch(() => {});
+        for (const r of (await db.query<{ pid: string }>(`SELECT DISTINCT r.player_id pid FROM squad.raise_request r JOIN squad.unrest u ON u.club_id = r.club_id AND u.player_id = r.player_id AND u.week = (SELECT max(week) FROM squad.unrest WHERE club_id = r.club_id) WHERE r.club_id = $1 AND u.stage IN ('complains','wants_out') AND r.made_on > $2::date - 60`, [club, closed])).rows)
+          await room.promiseRaiseFor(db, who, club, r.pid, 60).catch((e: unknown) => { if (process.env.WFE_DBG) console.error("promessa:", String((e as Error).message).slice(0, 160)); });
+        if (press) for (const o of view.outbursts) if (o.fineCents) await room.fineOutburst(db, who, club, o.player.id, o.on, o.fineCents).catch(() => {});
       }
     }
     return u;
@@ -49,6 +53,7 @@ try {
       SELECT to_char(w.week, 'YYYY-MM') "mês", round(avg(x.any), 1)::float8 "com queixa", round(avg(x.c), 2)::float8 reclamam, round(avg(x.o), 2)::float8 "querem sair", max(x.o)::int "máx" FROM w CROSS JOIN h
       CROSS JOIN LATERAL (SELECT count(*) "any", count(*) FILTER (WHERE stage = 'complains') c, count(*) FILTER (WHERE stage = 'wants_out') o FROM squad.unrest r WHERE r.club_id = h.id AND r.week = w.week) x GROUP BY 1 ORDER BY 1`),
     "motivo principal": await rows(`SELECT stage, coalesce(causes[1], '-') motivo, count(DISTINCT (club_id, player_id))::int atletas FROM squad.unrest WHERE universe_id = ANY($1) AND stage <> 'calm' GROUP BY 1, 2 ORDER BY 1, 3 DESC`),
+    "promessas de aumento feitas": await rows(`SELECT count(*)::int promessas, count(DISTINCT (club_id, player_id))::int atletas FROM squad.raise_promise WHERE universe_id = ANY($1)`),
     "por clube": await rows(`SELECT c.reputation::int fama, (SELECT count(DISTINCT player_id) FROM squad.unrest r WHERE r.club_id = c.id AND stage <> 'calm')::int reclamaram, (SELECT count(DISTINCT player_id) FROM squad.unrest r WHERE r.club_id = c.id AND stage = 'wants_out')::int "pediram para sair",
       (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NOT NULL)::int "brigas entre atletas", (SELECT count(*) FROM squad.quarrel q WHERE q.club_id = c.id AND other_id IS NULL)::int "com o treinador" ,
       (SELECT count(*)::int FROM squad.outburst b WHERE b.club_id = c.id AND kind = 'slack') "treinos ruins", (SELECT count(*)::int FROM squad.outburst b WHERE b.club_id = c.id AND kind = 'statement') "declarações",
