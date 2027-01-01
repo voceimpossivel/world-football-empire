@@ -1,13 +1,15 @@
 {
   "country": "JOR",
-  "readOn": "2026-12-30",
+  "readOn": "2027-01-01",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393499752",
-    "https://en.wikipedia.org/w/index.php?oldid=1391309896"
+    "https://en.wikipedia.org/w/index.php?oldid=1391309896",
+    "https://en.wikipedia.org/w/index.php?oldid=1391309902"
   ],
   "competitions": [
     {"competition": "Pro League", "season": 2027, "tier": 1, "entries": {"clubes": ["jor-al-arabi", "jor-al-baqa-a", "jor-al-faisaly", "jor-al-jazeera", "jor-al-hussein", "jor-al-wehdat", "jor-shabab-al-ordon", "jor-al-ramtha", "jor-doqara", "jor-al-salt"]}},
-    {"competition": "First Division League", "season": 2026, "tier": 2, "entries": {"clubes": ["jor-al-ahli", "jor-al-hashemiya", "jor-al-sareeh", "jor-al-sarhan", "jor-al-yarmouk", "jor-amman-fc", "jor-hay-al-amir-hassan", "jor-ittihad-al-ramtha", "jor-jerash", "jor-ma-an", "jor-sahl-horan", "jor-shabab-al-aqaba"]}}
+    {"competition": "First Division League", "season": 2026, "tier": 2, "entries": {"clubes": ["jor-al-ahli", "jor-al-hashemiya", "jor-al-sareeh", "jor-al-sarhan", "jor-al-yarmouk", "jor-amman-fc", "jor-hay-al-amir-hassan", "jor-ittihad-al-ramtha", "jor-jerash", "jor-ma-an", "jor-sahl-horan", "jor-shabab-al-aqaba"]}},
+    {"competition": "Second Division League", "season": 2026, "tier": 3, "entries": {"clubes": ["jor-ajloun", "jor-al-husn", "jor-al-jalil", "jor-al-karmel", "jor-al-tura", "jor-kufrsoum", "jor-moab", "jor-moghayer-al-sarhan", "jor-samma", "jor-shabab-al-hussein", "jor-shabab-hwarah", "jor-shabab-sarrout", "jor-shabab-talbieh", "jor-wadi-al-rayyan"]}}
   ],
   "clubs": [
     {"id": "jor-al-arabi", "name": "Al-Arabi", "short": "ALA", "region": "IR", "city": "Irbid", "founded": 1945, "stadium": "Al-Hassan Stadium", "capacity": 12301, "colours": ["#E32219", "#FFFFFF"], "tier": 1, "ranking": null, "reputation": 44, "wikidata": "Q4702214"},
@@ -31,6 +33,20 @@
     {"id": "jor-jerash", "name": "Jerash", "short": "JER", "region": null, "city": null, "founded": 1972, "stadium": "Jerash Stadium", "capacity": 1000, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q124159155"},
     {"id": "jor-ma-an", "name": "Ma'an", "short": "MAA", "region": null, "city": null, "founded": 1971, "stadium": null, "capacity": null, "colours": ["#8E173D", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q106129787"},
     {"id": "jor-sahl-horan", "name": "Sahl Horan", "short": "SAH", "region": null, "city": null, "founded": 2021, "stadium": "Al-Hassan Stadium", "capacity": 12000, "colours": null, "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q136211174"},
-    {"id": "jor-shabab-al-aqaba", "name": "Shabab Al-Aqaba", "short": "SAA", "region": null, "city": null, "founded": 1965, "stadium": "Al-Aqaba Stadium", "capacity": 3800, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q12247583"}
+    {"id": "jor-shabab-al-aqaba", "name": "Shabab Al-Aqaba", "short": "SAA", "region": null, "city": null, "founded": 1965, "stadium": "Al-Aqaba Stadium", "capacity": 3800, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 32, "wikidata": "Q12247583"},
+    {"id": "jor-ajloun", "name": "Ajloun", "short": "AJL", "region": null, "city": "Ajloun", "founded": 2014, "stadium": "Jerash Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-al-husn", "name": "Al-Husn", "short": "HUS", "region": null, "city": "Al-Husn", "founded": 1972, "stadium": "Al-Hassan Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-al-jalil", "name": "Al-Jalil", "short": "JAL", "region": null, "city": "Irbid Camp", "founded": 1952, "stadium": "Prince Hashim Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-al-karmel", "name": "Al-Karmel", "short": "KAR", "region": null, "city": "Al-Husn Camp", "founded": 1969, "stadium": "Prince Hashim Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-al-tura", "name": "Al-Tura", "short": "TUR", "region": null, "city": "Al-Turrah", "founded": 1979, "stadium": "Irbid Municipal Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-kufrsoum", "name": "Kufrsoum", "short": "KUF", "region": null, "city": "Kufr Soum", "founded": 1973, "stadium": "Prince Hashim Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-moab", "name": "Moab", "short": "MOA", "region": null, "city": "Al-Karak", "founded": 1981, "stadium": "Prince Faisal Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-moghayer-al-sarhan", "name": "Moghayer Al-Sarhan", "short": "MOG", "region": null, "city": "Badiah Gharbiyah", "founded": 1993, "stadium": "Prince Mohammed Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-samma", "name": "Samma", "short": "SAM", "region": null, "city": "Samma", "founded": 1982, "stadium": "Prince Hashim Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-shabab-al-hussein", "name": "Shabab Al-Hussein", "short": "SHA", "region": null, "city": "Jabal El-Hussein Camp", "founded": 1954, "stadium": "Shabab Al-Hussein Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-shabab-hwarah", "name": "Shabab Hwarah", "short": "SHB", "region": null, "city": "Huwwarah", "founded": 1976, "stadium": "Al-Hassan Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-shabab-sarrout", "name": "Shabab Sarrout", "short": "SHS", "region": null, "city": "Sarrout", "founded": 2018, "stadium": "Russeifa Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-shabab-talbieh", "name": "Shabab Talbieh", "short": "SHT", "region": null, "city": "Talbieh Camp", "founded": 1968, "stadium": "Prince Faisal Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null},
+    {"id": "jor-wadi-al-rayyan", "name": "Wadi Al-Rayyan", "short": "WAD", "region": null, "city": "Wadi Al-Rayyan", "founded": 1985, "stadium": "Al-Hassan Stadium", "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 26, "wikidata": null}
   ]
 }

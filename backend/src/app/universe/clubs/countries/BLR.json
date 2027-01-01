@@ -1,18 +1,20 @@
 {
   "country": "BLR",
-  "readOn": "2026-12-30",
+  "readOn": "2027-01-01",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393087345",
     "https://en.wikipedia.org/w/index.php?oldid=1393866739",
     "https://en.wikipedia.org/w/index.php?oldid=1392309779",
     "https://en.wikipedia.org/w/index.php?oldid=1391306054",
-    "https://football.by/news/227849"
+    "https://football.by/news/227849",
+    "https://en.wikipedia.org/w/index.php?oldid=1393114784"
   ],
   "competitions": [
     {"competition": "Primeira Liga", "season": 2027, "tier": 2, "partial": true, "inferred": "Rebaixados em 2026: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["blr-bate", "blr-naftan"]}},
     {"competition": "Premier Liga", "season": 2027, "tier": 1, "inferred": "lista após as repescagens; falta o licenciamento", "entries": {"clubes": ["blr-dinamo-minsk", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal", "blr-niva-dolbizno", "blr-lida"]}},
     {"competition": "Premier Liga", "season": 2026, "entries": {"clubes": ["blr-dinamo-minsk", "blr-bate", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-naftan", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal"]}},
-    {"competition": "Primeira Liga", "season": 2025, "tier": 2, "entries": {"clubes": ["blr-dnepr-mogilev", "blr-baranovichi", "blr-belshina-bobruisk", "blr-lokomotiv-gomel", "blr-abff-u-19", "blr-bumprom-gomel", "blr-niva-dolbizno", "blr-unixlabs-minsk", "blr-lida", "blr-orsha", "blr-volna-pinsk", "blr-slonim-2017", "blr-osipovichi", "blr-ostrovets", "blr-bate-2-borisov", "blr-dinamo-2-minsk", "blr-gomel-2", "blr-minsk-2"]}}
+    {"competition": "Primeira Liga", "season": 2025, "tier": 2, "entries": {"clubes": ["blr-dnepr-mogilev", "blr-baranovichi", "blr-belshina-bobruisk", "blr-lokomotiv-gomel", "blr-abff-u-19", "blr-bumprom-gomel", "blr-niva-dolbizno", "blr-unixlabs-minsk", "blr-lida", "blr-orsha", "blr-volna-pinsk", "blr-slonim-2017", "blr-osipovichi", "blr-ostrovets", "blr-bate-2-borisov", "blr-dinamo-2-minsk", "blr-gomel-2", "blr-minsk-2"]}},
+    {"competition": "Second League", "season": 2027, "tier": 3, "partial": true, "entries": {"clubes": ["blr-agro-pelishche-kamenetsky", "blr-bsu", "blr-bobovnya-kopylsky", "blr-cherikov", "blr-drut-belynichi", "blr-energetik", "blr-gazovik-vitebsk", "blr-horki", "blr-ivatsevichi", "blr-ivye", "blr-khoiniki", "blr-kommunalnik-byelaazyorsk", "blr-krechet-bereza", "blr-krumkachy-minsk", "blr-leskhoz-gomel", "blr-lyahavitski-volat-lyakhovichi", "blr-mnpz-mozyr", "blr-medvedi-smorgon", "blr-minskoye-more", "blr-miory", "blr-neman-mosty", "blr-neman-belkard-grodno", "blr-novaya-pripyat-olshany", "blr-polotsk-2019", "blr-postavy", "blr-rechytsa", "blr-shchuchyn", "blr-spartak", "blr-sputnik-smolevichi", "blr-stenles-pinsk", "blr-tekhnolog-bsut-mogilev", "blr-turkspor", "blr-urozhaynaya", "blr-vertikal-kalinkovichi", "blr-viktoriya-maryina-gorka", "blr-viliya-vileika"]}}
   ],
   "clubs": [
     {"id": "blr-dinamo-minsk", "name": "Dinamo Minsk", "short": "DIM", "region": "HM", "city": "Minsk", "founded": 1927, "stadium": "Dinamo Stadium", "capacity": 22246, "colours": ["#FFFFFF", "#1450A0"], "tier": 1, "ranking": null, "reputation": 43, "wikidata": "Q211477"},
@@ -45,6 +47,42 @@
     {"id": "blr-bate-2-borisov", "name": "BATE-2 Borisov", "short": "BAB", "region": "MI", "city": "Borisov", "founded": null, "stadium": null, "capacity": null, "colours": ["#F7FF3C", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": null, "reserve": true},
     {"id": "blr-dinamo-2-minsk", "name": "Dinamo-2 Minsk", "short": "DMI", "region": "HM", "city": "Minsk", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 21, "wikidata": null, "reserve": true},
     {"id": "blr-gomel-2", "name": "Gomel-2", "short": "GOE", "region": "HO", "city": "Gomel", "founded": null, "stadium": null, "capacity": null, "colours": ["#008000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": null, "reserve": true},
-    {"id": "blr-minsk-2", "name": "Minsk-2", "short": "MIS", "region": "HM", "city": "Minsk", "founded": null, "stadium": null, "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": null, "reserve": true}
+    {"id": "blr-minsk-2", "name": "Minsk-2", "short": "MIS", "region": "HM", "city": "Minsk", "founded": null, "stadium": null, "capacity": null, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 21, "wikidata": null, "reserve": true},
+    {"id": "blr-agro-pelishche-kamenetsky", "name": "Agro-Pelishche Kamenetsky", "short": "AGR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-bsu", "name": "BSU", "short": "BSU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-bobovnya-kopylsky", "name": "Bobovnya Kopylsky", "short": "BOB", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-cherikov", "name": "Cherikov", "short": "CHE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-drut-belynichi", "name": "Drut Belynichi", "short": "DRU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-energetik", "name": "Energetik", "short": "ENE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-gazovik-vitebsk", "name": "Gazovik Vitebsk", "short": "GAZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-horki", "name": "Horki", "short": "HOR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-ivatsevichi", "name": "Ivatsevichi", "short": "IVA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-ivye", "name": "Ivye", "short": "IVY", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-khoiniki", "name": "Khoiniki", "short": "KHO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-kommunalnik-byelaazyorsk", "name": "Kommunalnik Byelaazyorsk", "short": "KOM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-krechet-bereza", "name": "Krechet Bereza", "short": "KRE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-krumkachy-minsk", "name": "Krumkachy Minsk", "short": "KRU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-leskhoz-gomel", "name": "Leskhoz Gomel", "short": "LES", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-lyahavitski-volat-lyakhovichi", "name": "Lyahavitski-Volat Lyakhovichi", "short": "LYA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-mnpz-mozyr", "name": "MNPZ Mozyr", "short": "MNP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-medvedi-smorgon", "name": "Medvedi Smorgon", "short": "MED", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-minskoye-more", "name": "Minskoye More", "short": "MIK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-miory", "name": "Miory", "short": "MIO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-neman-mosty", "name": "Neman Mosty", "short": "NEA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-neman-belkard-grodno", "name": "Neman-Belkard Grodno", "short": "NEN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-novaya-pripyat-olshany", "name": "Novaya Pripyat Olshany", "short": "NOV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-polotsk-2019", "name": "Polotsk 2019", "short": "POL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-postavy", "name": "Postavy", "short": "POS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-rechytsa", "name": "Rechytsa", "short": "REC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-shchuchyn", "name": "Shchuchyn", "short": "SHC", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-spartak", "name": "Spartak", "short": "SPA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-sputnik-smolevichi", "name": "Sputnik Smolevichi", "short": "SPU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-stenles-pinsk", "name": "Stenles Pinsk", "short": "STE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-tekhnolog-bsut-mogilev", "name": "Tekhnolog-BSUT Mogilev", "short": "TEK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-turkspor", "name": "Turkspor", "short": "TUR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-urozhaynaya", "name": "Urozhaynaya", "short": "URO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-vertikal-kalinkovichi", "name": "Vertikal Kalinkovichi", "short": "VER", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-viktoriya-maryina-gorka", "name": "Viktoriya Maryina Gorka", "short": "VIK", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null},
+    {"id": "blr-viliya-vileika", "name": "Viliya Vileika", "short": "VIL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 21, "wikidata": null}
   ]
 }

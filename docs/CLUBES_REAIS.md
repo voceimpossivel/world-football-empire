@@ -3,31 +3,31 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11414 clubes em 203 países e 532 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11592 clubes em 203 países e 533 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
 | Afeganistão (`AFG`) | 10 | 10 | 10 | 100 | 40 | 10 | Champions League (10, 2026) |
-| África do Sul (`RSA`) | 230 | 20 | 15 | 14 | 16 | 14 | Premiership (16); First Division (16); SAFA Second Division, Mpumalanga (24); SAFA Second Division, Cabo Ocidental (24); SAFA Second Division, Cabo Oriental (20, 2026); SAFA Second Division, Estado Livre (18, 2026); SAFA Second Division, Gauteng (18, 2026); SAFA Second Division, KwaZulu-Natal (24, 2026); SAFA Second Division, Limpopo (24, 2026); SAFA Second Division, Cabo Setentrional (24, 2026); SAFA Second Division, Noroeste (22, 2026) |
+| África do Sul (`RSA`) | 233 | 19 | 15 | 14 | 15 | 14 | Premiership (16); First Division (16); SAFA Second Division, Mpumalanga (24); SAFA Second Division, Cabo Ocidental (24); SAFA Second Division, Cabo Oriental (20, 2026); SAFA Second Division, Estado Livre (18, 2026); SAFA Second Division, Gauteng (18, 2026); SAFA Second Division, KwaZulu-Natal (24, 2026); SAFA Second Division, Limpopo (24, 2026); SAFA Second Division, Cabo Setentrional (24, 2026); SAFA Second Division, Noroeste (22, 2026) |
 | Albânia (`ALB`) | 45 | 100 | 93 | 100 | 97 | 88 | Kategoria Superiore (10); Kategoria e Parë (12); Kategoria e Dytë (23) |
 | Alemanha (`GER`) | 384 | 69 | 65 | 72 | 77 | 72 | Bundesliga (18); 2. Bundesliga (18); 3. Liga (20); Regionalliga (91); Oberliga Baden-Württemberg (18); Bayernliga Nord (18); Bayernliga Süd (18); Oberliga Bremen (13); Oberliga Hamburg (18); Oberliga Hessen (18); Oberliga Mittelrhein (16); Oberliga Niederrhein (18); Oberliga Niedersachsen (16); Oberliga Nordost-Nord (16); Oberliga Nordost-Süd (16); Oberliga Rheinland-Pfalz/Saar (18); Oberliga Schleswig-Holstein (16); Oberliga Westfalen (18) |
-| Andorra (`AND`) | 18 | 77 | 33 | 77 | 77 | 88 | Primeira Divisão (10, 2026); Segona Divisió (8, 2026) |
+| Andorra (`AND`) | 20 | 70 | 30 | 80 | 70 | 80 | Primeira Divisão (10); Segona Divisió (7) |
 | Angola (`ANG`) | 38 | 57 | 57 | 57 | 47 | 47 | Girabola (16, 2026); Campeonato da Segunda Divisão (23) |
 | Anguila (`AIA`) | 10 | 70 | 70 | 80 | 60 | 60 | AFA Football League (10, 2026) |
 | Antígua e Barbuda (`ATG`) | 48 | 35 | 16 | 35 | 31 | 25 | Premier Division (12, 2026); First Division (14, 2026); Second Division (20, 2026) |
 | Arábia Saudita (`KSA`) | 68 | 98 | 51 | 100 | 100 | 70 | Pro League (18); First Division League (18); Second Division League (32, 2026) |
 | Argélia (`ALG`) | 148 | 58 | 54 | 58 | 58 | 58 | Ligue 1 (16); Ligue 2 (32); Inter-Régions (96) |
-| Argentina (`ARG`) | 101 | 100 | 86 | 100 | 93 | 90 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
-| Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
+| Argentina (`ARG`) | 108 | 93 | 80 | 93 | 87 | 84 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
+| Armênia (`ARM`) | 27 | 88 | 88 | 88 | 59 | 48 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 22 | 45 | 45 | 50 | 45 | 36 | Division di Honor (11); Division Uno (12, 2026) |
 | Austrália (`AUS`) | 42 | 100 | 100 | 100 | 100 | 90 | A-League Men (12); National Premier Leagues NSW (16, 2026); National Premier Leagues Victoria (14, 2026) |
 | Áustria (`AUT`) | 91 | 42 | 42 | 100 | 59 | 46 | Bundesliga (12); 2. Liga (16); Regionalliga Ost (16); Regionalliga West (16); Regionalliga Nord (15); Regionalliga Süd (16) |
-| Azerbaijão (`AZE`) | 33 | 63 | 63 | 78 | 57 | 54 | Premier Liga (12); Primeira Divisão (10, 2026); Segunda Liga (12, 2026) |
+| Azerbaijão (`AZE`) | 35 | 65 | 65 | 80 | 54 | 51 | Premier Liga (12); Segunda Liga (12, 2026); Primeira Divisão (10) |
 | Bahamas (`BAH`) | 8 | 37 | 37 | 37 | 37 | 0 | BFA Senior League (8, 2026) |
 | Bahrein (`BHR`) | 21 | 61 | 57 | 76 | 66 | 66 | Premier League (12); Second Division (12, 2026) |
 | Bangladesh (`BAN`) | 20 | 85 | 85 | 90 | 95 | 85 | Football League (13); Championship League (10, 2026) |
 | Barbados (`BRB`) | 23 | 60 | 52 | 39 | 60 | 17 | Premier League (10, 2026); Division One (13, 2026) |
-| Belarus (`BLR`) | 31 | 80 | 74 | 100 | 80 | 80 | Premier Liga (16); Primeira Liga (18, 2025) |
+| Belarus (`BLR`) | 67 | 37 | 34 | 46 | 37 | 37 | Premier Liga (16); Primeira Liga (18, 2025) |
 | Bélgica (`BEL`) | 176 | 51 | 38 | 49 | 50 | 52 | Pro League (18); Challenger Pro League (15); Division 1 (28); Division 2 (50); Division 3 (65) |
 | Belize (`BLZ`) | 8 | 100 | 100 | 100 | 75 | 50 | Premier League (8, 2023) |
 | Benim (`BEN`) | 45 | 37 | 37 | 73 | 31 | 28 | Ligue 1 (18); Ligue 2 (18); Ligue Amateur (10, 2026) |
@@ -46,11 +46,11 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Camboja (`CAM`) | 16 | 100 | 68 | 100 | 81 | 56 | Premier League (11); Cambodian League 2 (5) |
 | Canadá (`CAN`) | 100 | 100 | 46 | 100 | 70 | 45 | Canadian Premier League (8, 2026); Ontario Premier League (12, 2026); Ligue1 Québec (12, 2026); Ligue2 Québec (12, 2026); Ligue3 Québec (25, 2026); British Columbia Premier League (9, 2026); Alberta Premier League (10, 2026); Ontario Premier League, Championship (12, 2026) |
 | Catar (`QAT`) | 24 | 83 | 83 | 100 | 79 | 79 | Stars League (12); Second Division (12) |
-| Cazaquistão (`KAZ`) | 44 | 59 | 47 | 100 | 54 | 68 | Premier Liga (16); First League (14, 2026); Second League (10, 2026) |
+| Cazaquistão (`KAZ`) | 50 | 52 | 42 | 88 | 48 | 60 | Premier Liga (16); First League (14, 2026); Second League (10, 2026) |
 | Chade (`CHA`) | 12 | 16 | 16 | 100 | 16 | 16 | Ligue 1 (12) |
 | Chile (`CHI`) | 46 | 100 | 97 | 100 | 100 | 97 | Liga de Primera (16); Liga de Ascenso (16); Segunda División (14, 2026) |
 | China (`CHN`) | 56 | 100 | 100 | 100 | 87 | 82 | League One (16); Super League (16); League Two (24, 2026) |
-| Chipre (`CYP`) | 27 | 100 | 100 | 100 | 100 | 81 | Primeira Divisão (14); Segunda Divisão (16, 2026) |
+| Chipre (`CYP`) | 33 | 81 | 81 | 81 | 81 | 66 | Primeira Divisão (14); Segunda Divisão (16) |
 | Colômbia (`COL`) | 36 | 100 | 100 | 100 | 100 | 100 | Liga DIMAYOR (20); Torneo DIMAYOR (16) |
 | Comores (`COM`) | 30 | 36 | 30 | 36 | 36 | 36 | Championnat D1 (30) |
 | Congo (`CGO`) | 18 | 72 | 72 | 100 | 44 | 55 | Ligue 1 (18) |
@@ -66,7 +66,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Egito (`EGY`) | 49 | 87 | 85 | 95 | 81 | 71 | Premier League (20); Second Division A (20) |
 | El Salvador (`SLV`) | 25 | 100 | 56 | 76 | 92 | 92 | Primera División (12); Segunda División (15, 2026) |
 | Emirados Árabes (`UAE`) | 31 | 90 | 83 | 87 | 93 | 93 | Pro League (14); First Division League (15) |
-| Equador (`ECU`) | 32 | 100 | 100 | 100 | 84 | 84 | LigaPro Serie A (16); LigaPro Serie B (12) |
+| Equador (`ECU`) | 53 | 60 | 60 | 60 | 50 | 50 | LigaPro Serie A (16); LigaPro Serie B (12) |
 | Escócia (`SCO`) | 93 | 100 | 100 | 100 | 97 | 94 | Premiership (12); Championship (10); League One (10); League Two (10); Lowland League East (16); Lowland League West (17); Highland League (18) |
 | Eslováquia (`SVK`) | 56 | 78 | 78 | 75 | 85 | 67 | Primeira Liga (12); 2. Liga (16); 3. Liga (28) |
 | Eslovênia (`SVN`) | 55 | 60 | 52 | 100 | 72 | 49 | PrvaLiga (10); Segunda Liga (16); 3. SNL (28) |
@@ -106,7 +106,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Índia (`IND`) | 32 | 96 | 90 | 100 | 100 | 90 | Super League (13); Football League (10); I-League 2 (9) |
 | Indonésia (`IDN`) | 62 | 98 | 98 | 98 | 98 | 93 | Super League (18); Championship (20); Liga Nusantara (24) |
 | Inglaterra (`ENG`) | 428 | 100 | 100 | 100 | 99 | 92 | Premier League (20); EFL Championship (24); EFL League One (24); EFL League Two (24); National League (24); National League Norte e Sul (48); Northern Premier League, Premier Division (22); Southern League, Premier Division Central (22); Southern League, Premier Division South (22); Isthmian League, Premier Division (22); Northern Premier League, Division One East (22); Northern Premier League, Division One Midlands (22); Northern Premier League, Division One West (22); Southern League, Division One Central (22); Southern League, Division One South (22); Isthmian League, North Division (22); Isthmian League, South Central Division (22); Isthmian League, South East Division (22) |
-| Irã (`IRN`) | 34 | 100 | 100 | 100 | 91 | 91 | Pro League (18); Azadegan League (16) |
+| Irã (`IRN`) | 67 | 77 | 50 | 77 | 46 | 46 | Pro League (18); Azadegan League (16) |
 | Iraque (`IRQ`) | 40 | 75 | 72 | 60 | 100 | 97 | Stars League (20); Premier Division League (20) |
 | Irlanda (`IRL`) | 20 | 100 | 100 | 100 | 100 | 100 | Premier Division (10); First Division (10); First Division (10, 2026) |
 | Irlanda do Norte (`NIR`) | 28 | 100 | 100 | 100 | 100 | 96 | NIFL Premiership (12); NIFL Championship (16) |
@@ -115,7 +115,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Itália (`ITA`) | 261 | 78 | 77 | 77 | 77 | 76 | Serie A (20); Serie B (20); Serie C (60); Serie D (161) |
 | Jamaica (`JAM`) | 30 | 50 | 50 | 50 | 46 | 43 | Premier League (14); Tier II (18, 2026) |
 | Japão (`JPN`) | 76 | 100 | 100 | 100 | 100 | 98 | J1 League (20); J2 League (20); J3 League (20); Japan Football League (16) |
-| Jordânia (`JOR`) | 22 | 86 | 81 | 59 | 100 | 68 | Pro League (10); First Division League (12, 2026) |
+| Jordânia (`JOR`) | 36 | 91 | 50 | 75 | 100 | 41 | Pro League (10); First Division League (12, 2026); Second Division League (14, 2026) |
 | Kosovo (`KOS`) | 35 | 51 | 40 | 100 | 57 | 48 | Superliga (10); Liga e Parë (9, 2026); Liga e Dytë (18, 2026) |
 | Kuwait (`KUW`) | 19 | 78 | 73 | 63 | 100 | 84 | Premier League (12); Division One (7) |
 | Laos (`LAO`) | 11 | 100 | 100 | 100 | 81 | 81 | League 1 (11) |
@@ -132,7 +132,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Malásia (`MAS`) | 25 | 100 | 100 | 100 | 100 | 96 | Super League (12); A1 Semi-Pro League (13) |
 | Maláui (`MWI`) | 28 | 46 | 42 | 75 | 32 | 25 | Super League (16); National Division League (12) |
 | Maldivas (`MDV`) | 51 | 29 | 25 | 100 | 25 | 23 | Premier League (10); Second Level, ligas regionais (33, 2026); Third Division, Malé (8, 2026) |
-| Mali (`MLI`) | 82 | 17 | 15 | 40 | 14 | 17 | Première Division (14); Ligas regionais (70, 2026) |
+| Mali (`MLI`) | 84 | 16 | 15 | 39 | 14 | 16 | Première Division (14); Ligas regionais (72, 2026) |
 | Malta (`MLT`) | 28 | 96 | 78 | 100 | 100 | 96 | Premier League (12); Challenge League (16) |
 | Marrocos (`MAR`) | 32 | 100 | 100 | 100 | 100 | 96 | Botola Pro (16); Botola Pro 2 (16) |
 | Maurício (`MRI`) | 36 | 41 | 41 | 38 | 30 | 36 | Super League (10); National Division 1 (8, 2026); National Division 2 (8, 2026); Intermediate League (12, 2026) |
@@ -156,7 +156,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Palestina (`PLE`) | 48 | 22 | 16 | 22 | 25 | 18 | Liga da Cisjordânia (12, 2023); Liga da Faixa de Gaza (12, 2023); Primeira Divisão da Cisjordânia (12, 2023); Primeira Divisão da Faixa de Gaza (12, 2023) |
 | Panamá (`PAN`) | 33 | 100 | 100 | 100 | 54 | 45 | Liga Panameña de Fútbol (12, 2026); Liga Prom (21, 2026) |
 | Papua-Nova Guiné (`PNG`) | 12 | 41 | 41 | 91 | 50 | 41 | Premier Soccer League (12, 2026) |
-| Paraguai (`PAR`) | 31 | 100 | 96 | 100 | 96 | 93 | Copa de Primera (12); División Intermedia (16) |
+| Paraguai (`PAR`) | 74 | 41 | 40 | 41 | 40 | 39 | Copa de Primera (12); División Intermedia (16) |
 | Peru (`PER`) | 72 | 100 | 94 | 100 | 79 | 87 | Liga 1 (18); Liga 2 (18); Liga 3 (37, 2026) |
 | Polônia (`POL`) | 126 | 82 | 65 | 61 | 78 | 69 | Ekstraklasa (18); I liga (18); II liga (18); III liga (72) |
 | Porto Rico (`PUR`) | 8 | 75 | 75 | 100 | 75 | 62 | Liga Puerto Rico (8, 2025) |
