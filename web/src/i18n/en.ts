@@ -3541,4 +3541,5 @@ export const en: Messages = {
   'payroll.can': 'You can sign.',
   'payroll.cannot': 'You cannot sign.',
   'payroll.sustain': 'Club income (a warning only, does not block): the wage bill is {value} a month above what it sustains.',
+  'market.levelWord': 'Level',
 };

@@ -3540,6 +3540,7 @@ export const ptBR = {
   'payroll.can': 'Dá para assinar.',
   'payroll.cannot': 'Não dá para assinar.',
   'payroll.sustain': 'Receita do clube (é só aviso, não impede): a folha passa {value} por mês do que ela sustenta.',
+  'market.levelWord': 'Nível',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -3541,4 +3541,5 @@ export const es: Messages = {
   'payroll.can': 'Se puede firmar.',
   'payroll.cannot': 'No se puede firmar.',
   'payroll.sustain': 'Ingresos del club (solo aviso, no impide): la nómina supera en {value} al mes lo que sostienen.',
+  'market.levelWord': 'Nivel',
 };

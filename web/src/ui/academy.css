@@ -238,3 +238,6 @@ ul.expiring li .btn { flex: none; white-space: nowrap; }
   .market li.card[data-row='closed'] .card-who > h3 + p { white-space: normal; }
   .market li.card[data-row='closed'] .card-level { position: static; grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .75rem; justify-items: start; margin-right: 0; }
 }
+/* Na linha fechada da busca o rótulo "Nível estimado" some; a palavra vai junto da faixa. */
+.card-word { display: none; }
+.market li.card[data-row='closed'] .card-word { display: inline; font-size: .8125rem; font-weight: 600; font-stretch: 100%; }
