@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
 import { ask, clubLoans, decline, lend, loanOptions, recall } from '../src/app/loans.ts';
-import { judge, LOAN, stalled, STALLED } from '../src/app/world/lending.ts';
+import { judge, LOAN, owedTurns, stalled, STALLED, TURN } from '../src/app/world/lending.ts';
+import { inTx } from '../src/platform/db.ts';
 import { putAthleteTraining, putCaptain, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { settlingOn } from '../src/app/world/settling.ts';
 import { athletePlansOn } from '../src/modules/academy/contract.ts';
@@ -26,6 +27,11 @@ test('quem recebe: papel pelo elenco, salário pelo que costuma pagar', () => {
   assert.ok(typeof spare !== 'string' && spare.role === 'rotation');
   assert.equal(ask(40), 'host_no_place');
   assert.equal(ask(55, club('h'), 'GK'), 'host_no_place', 'goleiro só vai para ser titular');
+  // Para o clube de uma pessoa o mais fraco também vai, e a proposta diz a verdade: é para o banco.
+  for (const [level, position] of [[40, 'CB'], [55, 'GK']] as const) {
+    const v = judge(365, owner, { ...p, level, position }, fit(99, level, position), club('h', { control: 'human' }), squad, eleven, true);
+    assert.ok(typeof v !== 'string' && v.role === 'bench');
+  }
   assert.equal(ask(70, club('h', { control: 'human' })), 'host_not_available');
   assert.equal(ask(70, club('h', { country: '2' })), 'host_abroad');
   assert.equal(ask(70, club('h', { recovering: true })), 'host_debt');
@@ -56,6 +62,12 @@ test('empréstimo: sai amanhã, joga lá, ninguém o negocia, e volta antes da v
   assert.deepEqual(squads.slice(-2), [{ c: host.club.id, k: 'men_first', a: '2027-01-11', b: '2027-12-31' }, { c: mine, k: 'men_u20', a: '2027-12-31', b: null }]);
   await assert.rejects(recall(db, me, mine, id, { loanId: r.body['loanId'] }), code('loan_refused', 'too_soon', 'retry_on:2027-02-09'));
   await assert.rejects(renewContract(db, me, mine, id, { contractId: deal.contractId, seasons: 4, wageCentsMonth: '10000000' }), (e: unknown) => e instanceof AppError);
+
+  // O papel prometido é cumprido: quem chegou e ainda não jogou tem a vez, titular ou rodízio.
+  const { rows: [hosted] } = await db.query<{ team: string }>(`SELECT t.id team FROM transfers.loan l JOIN clubs.team t ON t.club_id = l.host_club_id AND t.category = l.host_category WHERE l.id = $1`, [r.body['loanId']]);
+  await runTo(db, u, '2027-01-11');
+  assert.ok((await inTx(db, (tx) => owedTurns(tx, [hosted!.team], '2027-01-12'))).get(hosted!.team)?.has(id));
+  assert.ok(TURN.starter > TURN.rotation);
 
   await runTo(db, u, '2027-06-20');
   await assert.rejects(dismissPlayer(db, me, mine, id, { contractId: deal.contractId, severanceCents: '99999999999' }), (e: unknown) => e instanceof AppError);

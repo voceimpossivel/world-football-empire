@@ -2,7 +2,7 @@ import type { Db, Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
 
 /** Empréstimos: o acordo entre os dois clubes. Contratos e elencos mudam em outros módulos, na mesma transação. */
-export type LoanRole = 'starter' | 'rotation';
+export type LoanRole = 'starter' | 'rotation' | 'bench';
 export interface Loan {
   id: string; universeId: string; playerId: string; ownerClubId: string; hostClubId: string; ownerCategory: string; hostCategory: string; role: LoanRole;
   agreedOn: string; startsOn: string; /** Fim, exclusivo, já contando a volta antecipada. */ until: string; recalled: boolean; wageCentsMonth: string; subsidyCents: string;
