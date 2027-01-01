@@ -163,9 +163,9 @@ export function feeRange(rate: number, seed: string, p: MarketPlayer, year: numb
 
 /**
  * Quanto vale hoje, em parte do preço, ficar com 100% da próxima venda: quanto mais novo o atleta, maior a chance de ele ser revendido por bom dinheiro.
- * É escolha nossa, sem fonte de fora.
+ * Ajustada pela medida de três temporadas do mundo padrão (docs/MERCADO.md); sem fonte de fora.
  */
-export const resaleOdds = (age: number): number => (age <= 21 ? .8 : age <= 24 ? .55 : age <= 27 ? .3 : age <= 30 ? .12 : .04);
+export const resaleOdds = (age: number): number => (age <= 21 ? .4 : age <= 24 ? .25 : age <= 27 ? .15 : age <= 30 ? .06 : .02);
 /** Uma proposta com percentual da próxima venda, como se fosse toda à vista: é assim que o clube do computador compara. */
 export const sellOnWorth = (fee: number, pct: number, age: number, profit = false): number => fee * (1 + resaleOdds(age) * pct / 100 * (profit ? PROFIT_WORTH : 1));
 /** A cláusula sobre o lucro rende menos que a sobre o valor todo: para o clube do computador, a metade. */
