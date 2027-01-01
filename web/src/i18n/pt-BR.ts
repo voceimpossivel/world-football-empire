@@ -3327,7 +3327,7 @@ export const ptBR = {
   'transfers.openCard': 'Ver a ficha de {player}',
   'daily.groupDo': 'O que ajuda: vencer, dar minutos a quem espera jogar e usar as conversas da semana (no botão Cuidar) com os mais importantes.',
   'daily.ownWhy': 'Também pesa: {why}.',
-  'contracts.risk.noneNow': 'Nenhum deles sai no fim deste ano.',
+  'contracts.risk.noneNow': 'Ainda há tempo: nenhum contrato em risco acaba neste ano.',
   'loan.saves': 'O clube economiza {value} por mês na folha.',
   'transfers.worth': 'Compra: {value}',
   'academy.canReach': 'pode chegar a {low} a {high}',
