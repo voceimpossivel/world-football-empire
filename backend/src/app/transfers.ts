@@ -5,7 +5,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
-import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, doorsOf, holdOf, leviesOf, movesOf, negotiation, sellOnsOf, preContractsFor, propose, spokeFor, talkedOn, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
+import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, doorsOf, leviesOf, movesOf, negotiation, sellOnsOf, preContractsFor, propose, scheduleReply, spokeFor, talkedOn, type Negotiation, type OpenWindow, type Terms } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { askPerson, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { cashFor, feeRange, guideFee, sellOnWorth, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
@@ -74,8 +74,8 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       keepTalkingFeeCents: least(n),
       // O salário que o convence é assunto de quem compra; se ele vai ou não, os dois sabem.
       athlete: answers.has(n.id) ? { interest: answers.get(n.id)!.interest, why: answers.get(n.id)!.why, wageCentsMonth: buying ? String(answers.get(n.id)!.ask) : null } : null,
-      /** Entre pessoas: não vence antes desta hora real, mesmo que o dia do mundo passe. */
-      holdUntil: n.state === 'open' ? holdOf(n.personAt ?? null) : null,
+      /** Hora real até a qual o clube do computador responde. */
+      replyBy: n.state === 'open' && n.replyAt ? new Date(n.replyAt).toISOString() : null,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
       history: moves.filter((m) => m.negotiationId === n.id).map((m) => ({
         day: m.madeOn, side: m.side, kind: m.kind, feeCents: m.feeCents, sellOnPct: m.sellOnPct, wageCentsMonth: buying ? m.wageCentsMonth : null, reason: m.reason,
@@ -175,14 +175,23 @@ export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewPr
   const blocked = await obstacle(tx, m, deal);
   if (blocked) await refuse(tx, m, p.playerId, blocked);
   const end = shift(m.day, MARKET.answerDays), window = m.windowOf(clubId);
+  // Entre pessoas a proposta espera a resposta até a janela fechar; ninguém responde no lugar de ninguém.
+  const person = m.clubs.get(target.clubId)!.control === 'human';
   const n = await propose(tx, {
-    ...deal, universeId: m.universeId, windowCode: window.code, openedOn: m.day, expiresOn: end < window.closesOn ? end : window.closesOn, control: 'human', actor: userId,
+    ...deal, universeId: m.universeId, windowCode: window.code, openedOn: m.day, expiresOn: !person && end < window.closesOn ? end : window.closesOn, control: 'human', actor: userId,
     contractUntil: until(m, p.playerId, p.seasons),
   });
   await askPerson(tx, m, n);
   await audit(tx, userId, 'transfers.propose', `negotiation:${n.id}`, { clubId, playerId: p.playerId, feeCents: p.feeCents });
-  return (await views(tx, clubId, m.day, [await reply(tx, m, n)]))[0]!;
+  return (await views(tx, clubId, m.day, [await answerSoon(tx, m, n)]))[0]!;
 });
+
+/** O clube do computador responde em alguns minutos (ou na hora, sem prazo configurado); o de uma pessoa, quando ela quiser. */
+async function answerSoon(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
+  const side = n.awaiting === 'seller' ? n.sellerClubId : n.buyerClubId;
+  if (n.state !== 'open' || m.clubs.get(side)!.control === 'human' || !(await scheduleReply(tx, n))) return reply(tx, m, n);
+  return (await negotiation(tx, n.id))!;
+}
 
 export type Answer = { version: number } & (
   /** block: quem vende, ao recusar, deixa de ouvir este comprador por um tempo. */
@@ -228,7 +237,7 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
       if (blocked && (blocked === 'price' || blocked === 'pair' || (blocked === 'no_cash' || blocked === 'payroll' || blocked === 'wage' || blocked === 'recovering' ? side === 'buyer' : blocked.startsWith(`${side}.`)))) await refuse(tx, m, n.playerId, blocked);
       if (a.action === 'counter') {
         await askPerson(tx, m, after = await advance(tx, n, m.day, { kind: 'counter', ...by, terms }));
-        after = await reply(tx, m, after);
+        after = await answerSoon(tx, m, after);
       }
       else after = await settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
     }

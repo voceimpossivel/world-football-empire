@@ -321,7 +321,7 @@
           }
         ]
       },
-      "holdUntil": {
+      "replyBy": {
         "type": [
           "string",
           "null"
@@ -495,7 +495,7 @@
       "closeReason",
       "blockedUntil",
       "keepTalkingFeeCents",
-      "holdUntil",
+      "replyBy",
       "athlete",
       "history"
     ],

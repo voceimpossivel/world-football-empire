@@ -1,4 +1,6 @@
 import type { AddressInfo } from 'node:net';
+import { AI_REPLY } from '../modules/transfers/contract.ts';
+import { answerDue } from './replies.ts';
 import { fork, type ChildProcess } from 'node:child_process';
 import { connect, LIVE_LIMITS, migrate, SERVER_LIMITS } from '../platform/db.ts';
 import { oidcVerifier, purgeSessions } from '../modules/identity/contract.ts';
@@ -81,6 +83,10 @@ const notifyTimer = setInterval(() => { notifying = notifying.then(() => notifyA
 let skipping: Promise<unknown> = Promise.resolve();
 const watched = new Set<string>();
 const skipTimer = setInterval(() => { skipping = skipping.then(() => concludeUnwatched(db, live, watched)).catch(defect('unwatched')); }, 10_000);
+// Resposta do clube do computador: em até cinco minutos depois da proposta.
+AI_REPLY.seconds = Number(process.env['WFE_REPLY_SECONDS'] ?? 300);
+let replying: Promise<unknown> = Promise.resolve();
+const replyTimer = setInterval(() => { replying = replying.then(() => answerDue(db)).catch(defect('replies')); }, 5000);
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
 const alertTimer = setInterval(() => { checking = checking.then(async () => {
@@ -107,6 +113,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   world?.kill();
   clearInterval(timer);
   clearInterval(alertTimer);
+  clearInterval(replyTimer);
   clearInterval(notifyTimer);
   clearInterval(skipTimer);
   clearInterval(integrityTimer);
@@ -114,7 +121,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => {
   metrics?.close();
   metrics?.closeAllConnections();
   const released = live.stop();
-  api.close(() => void Promise.all([running, checking, notifying, skipping, released]).then(() => Promise.all([db.end(), liveDb.end()])));
+  api.close(() => void Promise.all([running, checking, notifying, skipping, replying, released]).then(() => Promise.all([db.end(), liveDb.end()])));
   api.closeIdleConnections();
   setTimeout(() => api.closeAllConnections(), 5000).unref(); // conexão muda ou pedido pela metade não segura a parada
 });

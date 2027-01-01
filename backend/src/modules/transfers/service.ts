@@ -11,7 +11,8 @@ export interface Negotiation extends Terms {
   id: string; universeId: string; playerId: string; sellerClubId: string; buyerClubId: string;
   windowCode: string; openedOn: string; expiresOn: string; toCategory: string;
   /** Hora do último passo de uma pessoa, quando há uma de cada lado. */
-  personAt?: Date | string | null;
+  /** Quando o clube do computador responde, se ainda não respondeu. */
+  replyAt?: Date | string | null;
   state: 'open' | 'completed' | 'rejected' | 'withdrawn' | 'expired' | 'cancelled';
   awaiting: 'buyer' | 'seller' | null; version: number; closedOn: string | null; closeReason: string | null;
 }
@@ -70,7 +71,7 @@ export async function advance(tx: Tx, n: Negotiation, day: string, m: Move): Pro
   if (!r.rowCount) throw new AppError('version_conflict');
   const shown = m.kind === 'reject' && m.side === 'player' ? { ...terms, wageCentsMonth: m.wageCentsMonth } : terms;
   await writeMove(tx, n.id, n.version + 1, day, { side: m.side, kind: m.kind, ...('control' in m ? { control: m.control } : {}), ...('actor' in m && m.actor ? { actor: m.actor } : {}), ...(reason ? { reason } : {}) }, shown);
-  return { ...n, ...terms, state, awaiting, version: n.version + 1, closedOn: open ? null : day, closeReason: open ? null : reason ?? state };
+  return { ...n, ...terms, replyAt: null, state, awaiting, version: n.version + 1, closedOn: open ? null : day, closeReason: open ? null : reason ?? state };
 }
 
 /** O clube ficou sem ninguém que decida: o que ele conversava acaba, em vez de esperar quem o assumir. Quem chama segura o universo. */
