@@ -2112,6 +2112,7 @@ export const es: Messages = {
   'gripe.bigger': 'quiere un club más grande',
   'gripe.bench': 'juega poco',
   'gripe.results': 'el equipo lucha por no descender',
+  'gripe.continental': 'el equipo se quedó sin plaza continental',
   'gripe.wage': 'gana menos de lo que vale',
   'gripe.unhappy': 'está descontento',
   'gripe.promise': 'el fichaje prometido no llegó',

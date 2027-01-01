@@ -2111,6 +2111,7 @@ export const ptBR = {
   'gripe.bigger': 'quer um clube maior',
   'gripe.bench': 'joga pouco',
   'gripe.results': 'o time briga para não cair',
+  'gripe.continental': 'o time ficou sem vaga continental',
   'gripe.wage': 'ganha menos do que vale',
   'gripe.unhappy': 'está insatisfeito',
   'gripe.promise': 'o reforço prometido não veio',
