@@ -65,7 +65,7 @@ export function stepEvaluations(prev: Evaluations, t: Traits, news: Partial<Reco
 
 /** Salário anual em milhares: cresce com a competência escondida e com a média das avaliações (dirigente bom custa caro). */
 export function salaryOf(tier: number, t: Traits, ev: Evaluations): number {
-  const base = EXEC.salaryByTier[clamp(tier - 1, 0, EXEC.salaryByTier.length - 1)];
+  const base = EXEC.salaryByTier[clamp(tier - 1, 0, EXEC.salaryByTier.length - 1)] ?? 0;
   const avg = (ev.finance + ev.negotiation + ev.youth + ev.fans) / 4;
   return Math.round(base * (0.6 + t.competence / 100) * (1 + (EXEC.payBoost * avg) / 100));
 }

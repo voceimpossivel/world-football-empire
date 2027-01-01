@@ -28,6 +28,7 @@
     "history":        { "spec": 20, "schema": "history",      "dependsOn": ["world"], "publishes": [], "listensTo": ["matches.match_completed", "transfers.transfer_completed", "competitions.title_won"] },
     "notifications":  { "spec": 21, "schema": "notifications", "dependsOn": ["identity"], "publishes": [], "listensTo": ["identity.user_deleted"] },
     "moderation":     { "spec": 22, "schema": "moderation",   "dependsOn": ["identity"], "publishes": [], "listensTo": [] },
+    "executives":     { "spec": 0,  "schema": "executives",   "dependsOn": ["world", "clubs"], "publishes": [], "listensTo": [] },
     "admin":          { "spec": 23, "schema": "admin",        "dependsOn": ["identity", "permissions"], "publishes": [], "listensTo": [] }
   }
 }

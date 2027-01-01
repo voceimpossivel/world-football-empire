@@ -1,5 +1,5 @@
 -- Dirigentes contratáveis (presidente e diretor): mercado, contrato, traços escondidos e avaliações mensais.
--- Número provisório no ramo; a faixa final é dada pelo portão. Traços nunca saem na API (ver rules.ts publicView).
+-- Faixa 0270 a 0279 (dada pelo portão). Traços nunca saem na API (ver rules.ts publicView).
 CREATE SCHEMA executives;
 
 -- Um dirigente. club_id nulo = livre no mercado. Traços só no servidor.

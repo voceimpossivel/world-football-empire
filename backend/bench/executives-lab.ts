@@ -33,7 +33,7 @@ for (let s = 0; s < seasons; s++) {
   const perClub = new Array<number>(clubs).fill(0);
   for (let m = 0; m < 12; m++) {
     for (let c = 0; c < clubsState.length; c++) {
-      const club = clubsState[c];
+      const club = clubsState[c]!;
       for (const key of ['pres', 'dir'] as const) {
         const e = club[key];
         e.ev = stepEvaluations(e.ev, e.traits);
@@ -41,10 +41,10 @@ for (let s = 0; s < seasons; s++) {
         if (e.monthsLeft > 0) continue;
         // Contrato acabou: renova ou troca pelo melhor visível do mercado do mesmo cargo.
         const best = market.filter((x) => x.role === e.role).sort((a, b) => avg(b.ev) - avg(a.ev))[0];
-        if (best && avg(best.ev) > avg(e.ev) + 5 && best.salary * 2 <= REVENUE[club.tier - 1] * 0.12) {
+        if (best && avg(best.ev) > avg(e.ev) + 5 && best.salary * 2 <= REVENUE[club!.tier - 1]! * 0.12) {
           market.splice(market.indexOf(best), 1);
           market.push(makeExec(e.role, `mk-${s}-${m}-${c}`, club.tier));
-          club[key] = best; best.monthsLeft = 24; hires++; fires++; perClub[c]++;
+          club[key] = best; best.monthsLeft = 24; hires++; fires++; perClub[c] = (perClub[c] ?? 0) + 1;
         } else {
           e.monthsLeft = 12 * 2;
         }
@@ -55,8 +55,8 @@ for (let s = 0; s < seasons; s++) {
   }
   maxPerClubSeason = Math.max(maxPerClubSeason, ...perClub);
   for (let c = 0; c < clubsState.length; c++) {
-    const club = clubsState[c];
-    const revenue = REVENUE[club.tier - 1];
+    const club = clubsState[c]!;
+    const revenue = REVENUE[club!.tier - 1]!;
     payrollShares.push((club.pres.salary + club.dir.salary) / revenue);
     const f = effectsOf(club.dir.ev), p = effectsOf(club.pres.ev);
     effectSpread.push(Math.abs(f.sponsor - p.sponsor));
@@ -64,13 +64,13 @@ for (let s = 0; s < seasons; s++) {
 }
 
 const sorted = [...payrollShares].sort((a, b) => a - b);
-const pct = (q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] * 100;
+const pct = (q: number): number => (sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0) * 100;
 console.log(JSON.stringify({
   clubs, seasons,
   changesPerClubSeason: +(hires / clubs / seasons).toFixed(2),
   maxChangesOneClubOneSeason: maxPerClubSeason,
   payrollPctOfRevenue: { median: +pct(0.5).toFixed(2), p95: +pct(0.95).toFixed(2) },
   sponsorEffectSpreadPct: +(Math.max(...effectSpread) * 100).toFixed(2),
-  exampleReleaseFee: releaseFee(clubsState[0].dir.salary, 12),
-  exampleSigningFee: signingFee(clubsState[0].dir.salary),
+  exampleReleaseFee: releaseFee(clubsState[0]!.dir.salary, 12),
+  exampleSigningFee: signingFee(clubsState[0]!.dir.salary),
 }, null, 2));
