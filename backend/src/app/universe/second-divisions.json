@@ -43,6 +43,10 @@
   "First Division League",
   2
  ],
+ "KEN": [
+  "National Super League",
+  2
+ ],
  "KUW": [
   "Division One",
   2
@@ -79,6 +83,10 @@
   "Ligue 2",
   2
  ],
+ "SEY": [
+  "Championship",
+  2
+ ],
  "SWZ": [
   "First Division",
   3
@@ -97,6 +105,14 @@
  ],
  "TOG": [
   "Deuxième Division",
+  2
+ ],
+ "UGA": [
+  "Big League",
+  4
+ ],
+ "ZAM": [
+  "National Division One",
   2
  ]
 }

@@ -1,4 +1,4 @@
-# Acesso e queda nos países ligados um a um (fora da África)
+# Acesso e queda nos países ligados um a um
 
 Quantos caem e o número de rodadas de cada país, e de qual temporada veio. Onde a fonte da temporada atual não dizia, vale a anterior,
 como as notas informam: trocar quando a atual sair. O jogo disputa as duas divisões em turno e returno; repescagens não são jogadas.
@@ -13,3 +13,7 @@ Bahrein: 2 caem direto e há repescagem para outros dois. Luxemburgo: turno e re
 | KUW | 2 | 22 | Conforme a tabela final da temporada anterior (2025–26 Kuwaiti Premier League): 10 clubes com 18 jogos, cada par 2 vezes; o mesmo número de confrontos é suposto agora. Segunda fonte: os dois últimos caem. | https://en.wikipedia.org/w/index.php?oldid=1393103104 https://en.wikipedia.org/w/index.php?oldid=1391306895 https://fr.wikipedia.org/w/index.php?oldid=242567598 |
 | TJK | 1 | 22 | Conforme a tabela final da temporada anterior (2025 Tajikistan Higher League): 12 clubes com 22 jogos, cada par 2 vezes; o mesmo número de confrontos é suposto agora. Segunda fonte: o último cai. | https://en.wikipedia.org/w/index.php?oldid=1392453991 https://en.wikipedia.org/w/index.php?oldid=1391305316 https://fr.wikipedia.org/w/index.php?oldid=242142003 |
 | TLS | 2 | 18 | Quedas ditas no artigo. Segunda fonte: turno e returno. | https://fr.wikipedia.org/w/index.php?oldid=238996737 https://pt.wikipedia.org/w/index.php?oldid=73479642 |
+| KEN | 2 | 34 | Temporada 2025–26: a de 2026–27 não foi lida. Quedas pelas zonas marcadas na tabela. O 16º joga repescagem. Conforme a temporada anterior (2024–25 Kenyan Premier League): cada par joga 2 vezes. | https://en.wikipedia.org/w/index.php?oldid=1392480283 https://en.wikipedia.org/w/index.php?oldid=1391304526 |
+| SEY | 2 | 18 | Quedas pelas zonas marcadas na tabela. Segunda fonte: turno e returno (2025–26). | https://en.wikipedia.org/w/index.php?oldid=1391308180 https://fr.wikipedia.org/w/index.php?oldid=241460586 |
+| UGA | 4 | 34 | Quedas pelas zonas marcadas na tabela do artigo. Conforme a temporada anterior (2025–26 Uganda Premier League): cada par joga 2 vezes. | https://en.wikipedia.org/w/index.php?oldid=1391310523 https://en.wikipedia.org/w/index.php?oldid=1391307910 |
+| ZAM | 2 | 34 | Temporada 2025–26: a de 2026–27 não foi lida. Quedas pelas zonas marcadas na tabela. Conforme a tabela final da temporada anterior (2024–25 Zambia Super League): 18 clubes com 34 jogos, cada par 2 vezes; o mesmo número de confrontos é suposto agora. | https://en.wikipedia.org/w/index.php?oldid=1391307493 https://en.wikipedia.org/w/index.php?oldid=1391303743 |
