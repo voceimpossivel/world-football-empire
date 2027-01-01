@@ -150,7 +150,11 @@ function renewalAnswer(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: Mar
   const veteran = p.seasonAge >= (p.position === 'GK' ? VETERAN.keeper : VETERAN.age), fair = Math.max(usual, (usual + p.wage) / 2);
   const base = Math.max((veteran ? Math.min(fair, p.wage) : fair) * (1 - DEALS.morale * morale), mood.rival);
   const longest = veteran ? VETERAN.seasons : (p.age < 18 ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1;
-  return answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), longest);
+  const a = answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), longest);
+  // Garoto não renova ganhando menos do que já recebe, mesmo que o comum para o nível dele seja menos.
+  if (p.age >= 18) return a;
+  if (a.ok) return wage >= p.wage ? a : { ok: false, reason: 'wage', asks: { wage: p.wage, years: seasons - 1 } };
+  return a.asks ? { ...a, asks: { ...a.asks, wage: Math.max(a.asks.wage, p.wage) } } : a;
 }
 
 /**
