@@ -113,3 +113,28 @@ export function publicView<T extends { traits: Traits; evaluations: Evaluations 
   const { traits: _hidden, ...rest } = e;
   return rest;
 }
+
+/** Nomes inventados, separados por sexo (o sexo escolhe a lista do primeiro nome). */
+const MALE_FIRST = ['Antônio', 'Bruno', 'Diego', 'Fábio', 'Gustavo', 'Igor', 'Kleber', 'Marcos', 'Otávio', 'Renato', 'Tiago', 'Wagner', 'Élcio', 'Jonas', 'Rogério', 'Sérgio'] as const;
+const FEMALE_FIRST = ['Carla', 'Elisa', 'Helena', 'Juliana', 'Lúcia', 'Nádia', 'Paula', 'Sílvia', 'Vera', 'Beatriz', 'Cíntia', 'Denise', 'Eliane', 'Fernanda', 'Gisele', 'Raquel'] as const;
+const LAST_NAME = ['Almeida', 'Barbosa', 'Cardoso', 'Dias', 'Esteves', 'Freitas', 'Gomes', 'Horta', 'Lima', 'Moura', 'Nunes', 'Oliveira', 'Pires', 'Queiroz', 'Ramos', 'Souza', 'Teixeira', 'Vieira', 'Xavier', 'Zulian'] as const;
+
+/** Sexo e nome sorteados de um rótulo (o clube e o cargo, ou a vaga do mercado), nunca de um id. */
+export function personOf(universe: string, label: string): { sex: 'f' | 'm'; name: string } {
+  const sex = unitOf(`${universe}|sex|${label}`) < 0.5 ? 'm' : 'f';
+  const first = sex === 'm' ? MALE_FIRST : FEMALE_FIRST;
+  const given = first[Math.floor(unitOf(`${universe}|first|${label}`) * first.length)] ?? first[0];
+  const family = LAST_NAME[Math.floor(unitOf(`${universe}|last|${label}`) * LAST_NAME.length)] ?? LAST_NAME[0];
+  return { sex, name: `${given} ${family}` };
+}
+
+/** Sexo de um nome já sorteado: a lista do primeiro nome. Serve para dirigentes de mundo antigo, sem rótulo. */
+export function sexOf(name: string): 'f' | 'm' {
+  const given = name.split(' ')[0] ?? '';
+  return (FEMALE_FIRST as readonly string[]).includes(given) ? 'f' : 'm';
+}
+
+/** Idade de 40 a 70, sorteada do nome do universo e do nome do dirigente. */
+export function ageOf(universe: string, name: string): number {
+  return 40 + Math.floor(unitOf(`${universe}|age|${name}`) * 31);
+}

@@ -6,7 +6,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { draftOf, EXEC, qualityOf, releaseFee, salaryOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
+import { ageOf, draftOf, EXEC, personOf, qualityOf, releaseFee, salaryOf, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -14,12 +14,12 @@ const cents = (thousands: number): bigint => BigInt(thousands) * 100_000n;
 
 /** Uma linha de dirigente com a última avaliação do mês. Traços escondidos nunca entram aqui. */
 interface Row {
-  id: string; role: Role; name: string; salary: number; contractUntil: string | null; fineThousands: number;
+  id: string; role: Role; name: string; sex: 'f' | 'm'; age: number; salary: number; contractUntil: string | null; fineThousands: number;
   finance: number; negotiation: number; youth: number; fans: number;
 }
 
 /** A multa de demissão hoje (mesma conta de releaseFee, em meses inteiros do dia atual do universo). */
-const SELECT = `SELECT e.id::text id, e.role, e.name, e.salary, e.contract_until::text "contractUntil",
+const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, e.salary, e.contract_until::text "contractUntil",
     COALESCE(ROUND(e.salary / 12.0 * 0.5 * GREATEST(0, (EXTRACT(YEAR FROM e.contract_until) * 12 + EXTRACT(MONTH FROM e.contract_until))
       - (EXTRACT(YEAR FROM u.current_day) * 12 + EXTRACT(MONTH FROM u.current_day))))::int, 0) "fineThousands",
     COALESCE(v.finance, 50)::int finance, COALESCE(v.negotiation, 50)::int negotiation,
@@ -110,11 +110,6 @@ function monthsBetween(from: string, until: string | null): number {
   return Math.max(0, (uy! - fy!) * 12 + (um! - fm!));
 }
 
-const FIRST = ['Antônio', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fábio', 'Gustavo', 'Helena', 'Igor', 'Juliana', 'Kleber', 'Lúcia', 'Marcos', 'Nádia', 'Otávio', 'Paula', 'Renato', 'Sílvia', 'Tiago', 'Vera'];
-const LAST = ['Almeida', 'Barbosa', 'Cardoso', 'Dias', 'Esteves', 'Freitas', 'Gomes', 'Horta', 'Lima', 'Moura', 'Nunes', 'Oliveira', 'Pires', 'Queiroz', 'Ramos', 'Souza', 'Teixeira', 'Vieira', 'Xavier', 'Zulian'];
-/** Nome inventado, sorteado do nome do universo e de um rótulo (nunca do id). */
-const nameOf = (universe: string, label: string): string =>
-  `${FIRST[Math.floor(unitOf(`${universe}|first|${label}`) * FIRST.length)]} ${LAST[Math.floor(unitOf(`${universe}|last|${label}`) * LAST.length)]}`;
 
 /**
  * Mundo que já existe: todo clube ganha presidente e diretor, e o mercado ganha candidatos. Sem bônus de assinatura, porque quem
@@ -124,6 +119,9 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
   const u = (await tx.query<{ name: string; day: string }>(`SELECT name, current_day::text AS day FROM world.universe WHERE id = $1`, [universeId])).rows[0];
   if (!u) return;
   const until = (await tx.query<{ d: string }>(`SELECT (($1::date) + interval '24 months')::date::text d`, [u.day])).rows[0]!.d;
+  // Dirigentes de mundo antigo sem sexo ou idade: sai do primeiro nome e do nome do universo (mesmo resultado em qualquer instalação).
+  const bare = (await tx.query<{ id: string; name: string }>(`SELECT id::text id, name FROM executives.executive WHERE universe_id = $1 AND (sex IS NULL OR age IS NULL)`, [universeId])).rows;
+  for (const b of bare) await tx.query(`UPDATE executives.executive SET sex = $2, age = $3 WHERE id = $1`, [b.id, sexOf(b.name), ageOf(u.name, b.name)]);
   // Dirigentes gerados pelo gerador antigo (as três notas iguais, sem avaliação nova): refaz com o gerador atual, sem mexer em quem já evoluiu.
   const legacy = (await tx.query<{ id: string; role: Role; name: string; clubId: string | null; tier: number | null; day: string }>(
     `SELECT e.id::text id, e.role, e.name, e.club_id::text "clubId", v.day::text AS day,
@@ -152,25 +150,25 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
     const have = new Set((await tx.query<{ role: Role }>(`SELECT role FROM executives.executive WHERE club_id = $1 AND state = 'active'`, [club.id])).rows.map((r) => r.role));
     for (const role of ['president', 'director'] as const) {
       if (have.has(role)) continue;
-      const tier = club.tier ?? 4, name = nameOf(u.name, `club|${club.id}|${role}`);
+      const tier = club.tier ?? 4, { sex, name } = personOf(u.name, `club|${club.id}|${role}`);
       const { traits, ev } = draftOf(u.name, role, name, EXEC.medianByTier[tier - 1] ?? 50), salary = salaryOf(tier, ev);
-      await insertExecutive(tx, { universeId, clubId: club.id, role, name, salary, until, traits, ev, day: u.day });
+      await insertExecutive(tx, { universeId, clubId: club.id, role, name, sex, age: ageOf(u.name, name), salary, until, traits, ev, day: u.day });
     }
   }
   const free = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM executives.executive WHERE universe_id = $1 AND state = 'free'`, [universeId])).rows[0]!.n;
   for (let i = free; i < EXEC.marketSize; i++) {
-    const role: Role = i % 2 ? 'director' : 'president', name = nameOf(u.name, `market|${i}`);
+    const role: Role = i % 2 ? 'director' : 'president', { sex, name } = personOf(u.name, `market|${i}`);
     const { traits, ev } = draftOf(u.name, role, name, EXEC.marketMedian);
-    await insertExecutive(tx, { universeId, clubId: null, role, name, salary: salaryOf(2, ev), until: null, traits, ev, day: u.day });
+    await insertExecutive(tx, { universeId, clubId: null, role, name, sex, age: ageOf(u.name, name), salary: salaryOf(2, ev), until: null, traits, ev, day: u.day });
   }
 }
 
 /** Grava um dirigente e a avaliação do dia (sem movimento e sem lançamento: é o cargo que já existia ou o mercado). */
-async function insertExecutive(tx: Tx, d: { universeId: string; clubId: string | null; role: Role; name: string; salary: number; until: string | null; traits: { honesty: number; competence: number; ambition: number }; ev: Evaluations; day: string }): Promise<void> {
+async function insertExecutive(tx: Tx, d: { universeId: string; clubId: string | null; role: Role; name: string; sex: 'f' | 'm'; age: number; salary: number; until: string | null; traits: { honesty: number; competence: number; ambition: number }; ev: Evaluations; day: string }): Promise<void> {
   const e = (await tx.query<{ id: string }>(
-    `INSERT INTO executives.executive (universe_id, club_id, role, name, salary, contract_until, state, honesty, competence, ambition)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id::text id`,
-    [d.universeId, d.clubId, d.role, d.name, d.salary, d.until, d.clubId ? 'active' : 'free', d.traits.honesty, d.traits.competence, d.traits.ambition])).rows[0]!;
+    `INSERT INTO executives.executive (universe_id, club_id, role, name, sex, age, salary, contract_until, state, honesty, competence, ambition)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id::text id`,
+    [d.universeId, d.clubId, d.role, d.name, d.sex, d.age, d.salary, d.until, d.clubId ? 'active' : 'free', d.traits.honesty, d.traits.competence, d.traits.ambition])).rows[0]!;
   await tx.query(`INSERT INTO executives.evaluation (executive_id, day, finance, negotiation, youth, fans) VALUES ($1, $2, $3, $4, $5, $6)`,
     [e.id, d.day, d.ev.finance, d.ev.negotiation, d.ev.youth, d.ev.fans]);
 }

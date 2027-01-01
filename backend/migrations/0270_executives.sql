@@ -9,6 +9,8 @@ CREATE TABLE executives.executive (
   club_id bigint,
   role text NOT NULL CHECK (role IN ('president', 'director')),
   name text NOT NULL,
+  sex text CHECK (sex IN ('f', 'm')),
+  age smallint CHECK (age BETWEEN 40 AND 70),
   salary integer NOT NULL CHECK (salary > 0),
   contract_until date,
   state text NOT NULL DEFAULT 'free' CHECK (state IN ('free', 'active', 'dismissed')),

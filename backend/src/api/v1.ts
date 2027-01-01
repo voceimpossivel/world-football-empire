@@ -439,7 +439,8 @@ export const SponsorChoice = z.strictObject({ plan: sponsorPlan });
 /** Dirigentes: presidente e diretor. Traços escondidos (honestidade, competência, ambição) nunca saem daqui. */
 const executiveRole = z.enum(['president', 'director']), ranked = z.int().min(0).max(100);
 export const Executive = z.strictObject({
-  id, role: executiveRole, name: z.string(), /** Salário anual, em milhares. */ salary: z.int(), contractUntil: day.nullable(), /** Multa para demitir hoje, em milhares. */ fineThousands: z.int(),
+  id, role: executiveRole, name: z.string(), /** Para o rosto na tela. */ sex: z.enum(['f', 'm']), age: z.int().min(40).max(70),
+  /** Salário anual, em milhares. */ salary: z.int(), contractUntil: day.nullable(), /** Multa para demitir hoje, em milhares. */ fineThousands: z.int(),
   finance: ranked, negotiation: ranked, youth: ranked, fans: ranked,
 });
 export const ExecutiveList = z.strictObject({ clubId: id, executives: z.array(Executive) });

@@ -51,6 +51,18 @@
             "name": {
               "type": "string"
             },
+            "sex": {
+              "type": "string",
+              "enum": [
+                "f",
+                "m"
+              ]
+            },
+            "age": {
+              "type": "integer",
+              "minimum": 40,
+              "maximum": 70
+            },
             "salary": {
               "type": "integer",
               "minimum": -9007199254740991,
@@ -98,6 +110,8 @@
             "id",
             "role",
             "name",
+            "sex",
+            "age",
             "salary",
             "contractUntil",
             "fineThousands",
