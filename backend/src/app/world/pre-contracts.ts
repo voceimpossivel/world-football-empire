@@ -1,6 +1,7 @@
+import { unguarded, type Decide } from './aside.ts';
 import type { Tx } from '../../platform/db.ts';
 import { clubDeals, signContract } from '../../modules/contracts/contract.ts';
-import { approachesOf, currentWindow, preContractsFor, recordApproach, recordPreContract, type Approach } from '../../modules/transfers/contract.ts';
+import { approachesOf, currentWindow, preContractsFor, postponeDecision, recordApproach, recordPreContract, type Approach } from '../../modules/transfers/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { PRE_CONTRACT } from './ambition.ts';
 import { candidates } from './lineup.ts';
@@ -45,14 +46,15 @@ export async function moraleIn(tx: Tx, club: MarketClub, players: readonly Marke
 }
 
 export interface PreContractDay { approaches: number; signed: number; stayed: number }
-export async function preContractDay(tx: Tx, u: { id: string; day: string; seed: string }): Promise<PreContractDay> {
+export async function preContractDay(tx: Tx, u: { id: string; day: string; seed: string }, decide: Decide = unguarded): Promise<PreContractDay> {
   const out: PreContractDay = { approaches: 0, signed: 0, stayed: 0 };
-  if (weekday(u.day) !== 1 || u.day.slice(5) < PRE_CONTRACT.opens || u.day.slice(5) > '12-30') return out;
+  // Fora da segunda-feira só há o que fazer se uma decisão ficou para hoje.
+  if (u.day.slice(5) < PRE_CONTRACT.opens) return out;
   const window = await currentWindow(tx, u.id, u.day), year = Number(u.day.slice(0, 4)), next = nextTurn(u.day);
   if (!window) return out;
   const all = await approachesOf(tx, u.id, year), due = all.filter((a) => a.decidesOn === u.day);
   const clubs = await marketClubs(tx, u.id, true);
-  const looking = !seekingOn(u.day) ? [] : [...clubs.values()].filter((c) => c.control === 'ai' && !c.recovering && c.teams.has('men_first') && new Rng(`${u.seed}/ending/${u.day}/${c.name}`).chance(STYLE[c.profile].drive * PRE_CONTRACT.weekly));
+  const looking = weekday(u.day) !== 1 || !seekingOn(u.day) ? [] : [...clubs.values()].filter((c) => c.control === 'ai' && !c.recovering && c.teams.has('men_first') && new Rng(`${u.seed}/ending/${u.day}/${c.name}`).chance(STYLE[c.profile].drive * PRE_CONTRACT.weekly));
   if (!due.length && !looking.length) return out;
   const m = await openMarket(tx, u, window, clubs), signed = await preContractsFor(tx, u.id, next), taken = new Set(signed.map((s) => s.playerId));
   const count = (list: Iterable<string>): Map<string, number> => { const n = new Map<string, number>(); for (const x of list) n.set(x, (n.get(x) ?? 0) + 1); return n; };
@@ -67,58 +69,66 @@ export async function preContractDay(tx: Tx, u: { id: string; day: string; seed:
     const morale = from.control === 'human' ? (await moraleIn(tx, from, [p], u.day)).get(p.id)! : 0;
     const best = offers.map((a) => ({ a, to: clubs.get(a.toClubId)!, pull: pullOf(m.seed, year, p, from, squad, clubs.get(a.toClubId)!, Number(a.wageCentsMonth), morale) }))
       .filter((x) => x.pull > 0).sort((x, y) => y.pull - x.pull || compareText(x.to.name, y.to.name));
-    let done = false;
-    // Um clube da IA não perde meio time de uma vez: depois de alguns, ele faz de tudo para segurar os outros.
-    if (from.control === 'human' || (left.get(from.id) ?? 0) < PRE_CONTRACT.departures) for (const { a, to } of best) {
-      if (to.recovering || (to.control === 'human' && await noRoom(tx, to.id, u.day, m.squads.get(to.id)!, [], BigInt(a.wageCentsMonth)))) continue;
-      await signContract(tx, { universeId: u.id, clubId: to.id, playerId: p.id, on: next, until: a.contractUntil, wageCentsMonth: a.wageCentsMonth });
-      await recordPreContract(tx, a, u.day, next);
-      taken.add(p.id); left.set(from.id, (left.get(from.id) ?? 0) + 1); came.set(to.id, (came.get(to.id) ?? 0) + 1);
-      done = true;
-      break;
-    }
-    if (done) out.signed++; else out.stayed++;
+    let signer: MarketClub | null = null;
+    // No último dia do ano não há amanhã para onde adiar: a falha segura o dia.
+    const decided = await decide('pre_contract_decision', async () => {
+      // Um clube da IA não perde meio time de uma vez: depois de alguns, ele faz de tudo para segurar os outros.
+      if (from.control === 'human' || (left.get(from.id) ?? 0) < PRE_CONTRACT.departures) for (const { a, to } of best) {
+        if (to.recovering || (to.control === 'human' && await noRoom(tx, to.id, u.day, m.squads.get(to.id)!, [], BigInt(a.wageCentsMonth)))) continue;
+        await signContract(tx, { universeId: u.id, clubId: to.id, playerId: p.id, on: next, until: a.contractUntil, wageCentsMonth: a.wageCentsMonth });
+        await recordPreContract(tx, a, u.day, next);
+        signer = to;
+        break;
+      }
+    }, { skippable: !u.day.endsWith('-12-31'), onSkip: () => postponeDecision(tx, u.id, p.id, u.day, shift(u.day, 1)) });
+    if (!decided) continue;
+    const to = signer as MarketClub | null;
+    if (to) { taken.add(p.id); left.set(from.id, (left.get(from.id) ?? 0) + 1); came.set(to.id, (came.get(to.id) ?? 0) + 1); out.signed++; } else out.stayed++;
   }
 
   // 2. Os clubes da IA procuram. Quem já foi procurado e ficou não é incomodado de novo no mesmo ano; a mais de um clube ao mesmo tempo, sim.
   if (!looking.length) return out;
-  await study(tx, m, looking.map((c) => c.id));
-  const waiting = all.filter((a) => a.decidesOn !== null && a.decidesOn > u.day), asked = count(waiting.map((a) => a.toClubId)), courted = count(waiting.map((a) => a.fromClubId));
-  const settled = new Set(all.filter((a) => a.outcome === 'listening' && a.decidesOn! <= u.day).map((a) => a.playerId)), tried = new Set(all.map((a) => `${a.toClubId}/${a.playerId}`));
-  const pool = [...m.players.values()].filter((p) => p.category !== 'men_u17' && p.category !== 'men_u15' && ending(p, u.day) && !taken.has(p.id) && !settled.has(p.id)).sort((a, b) => compareText(a.key, b.key));
-  const order = (c: MarketClub): number => new Rng(`${u.seed}/ending-order/${u.day}/${c.name}`).unit();
-  const turn = looking.map((x) => [x, order(x)] as const).sort((a, b) => a[1] - b[1] || compareText(a[0].name, b[0].name)).map(([x]) => x);
-  const picks = new Map(turn.map((c) => [c.id, courting(buyerIn(m, c.id))]));
-  const full = (c: MarketClub): boolean => (came.get(c.id) ?? 0) + (asked.get(c.id) ?? 0) >= PRE_CONTRACT.arrivals;
-  const gone = (p: MarketPlayer): boolean => (left.get(p.clubId) ?? 0) + (courted.get(p.clubId) ?? 0) >= PRE_CONTRACT.departures;
-  const approach = async (c: MarketClub, d: EndingDeal): Promise<void> => {
-    await recordApproach(tx, {
-      universeId: u.id, playerId: d.player.id, fromClubId: d.player.clubId, toClubId: c.id, control: 'ai', madeOn: u.day, attempt: 1, wageCentsMonth: String(d.wage), contractUntil: `${d.until}-01-01`,
-      outcome: 'listening', decidesOn: decisionDay(u.day), reason: null, askedWageCentsMonth: null, askedUntil: null,
-    });
-    tried.add(`${c.id}/${d.player.id}`); asked.set(c.id, (asked.get(c.id) ?? 0) + 1);
-    courted.set(d.player.clubId, (courted.get(d.player.clubId) ?? 0) + 1);
-    out.approaches++;
-  };
-  // Os melhores do mundo em último ano são cobiçados: em vez de esperar que sejam o alvo número um de um clube, procura-se para cada um quem lhe pague mais.
-  // Sem isto, cada clube escolhia um só entre milhares, e quase nenhum craque era sequer procurado.
-  const best = new Set([...m.players.values()].sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, PRE_CONTRACT.coveted).map((p) => p.id));
-  const busy = new Set(waiting.map((a) => a.playerId));
-  for (const p of pool.filter((x) => best.has(x.id) && !busy.has(x.id)).sort((a, b) => b.level - a.level || compareText(a.key, b.key))) {
-    if (gone(p)) continue;
-    let top: { c: MarketClub; d: EndingDeal } | null = null;
-    for (const c of turn) {
-      if (full(c) || tried.has(`${c.id}/${p.id}`)) continue;
-      const d = picks.get(c.id)!([p], clubs, m.squads);
-      if (d && (!top || d.wage > top.d.wage)) top = { c, d };
+  const approaches = out.approaches;
+  const sought = await decide('pre_contracts', async () => {
+    await study(tx, m, looking.map((c) => c.id));
+    const waiting = all.filter((a) => a.decidesOn !== null && a.decidesOn > u.day), asked = count(waiting.map((a) => a.toClubId)), courted = count(waiting.map((a) => a.fromClubId));
+    const settled = new Set(all.filter((a) => a.outcome === 'listening' && a.decidesOn! <= u.day).map((a) => a.playerId)), tried = new Set(all.map((a) => `${a.toClubId}/${a.playerId}`));
+    const pool = [...m.players.values()].filter((p) => p.category !== 'men_u17' && p.category !== 'men_u15' && ending(p, u.day) && !taken.has(p.id) && !settled.has(p.id)).sort((a, b) => compareText(a.key, b.key));
+    const order = (c: MarketClub): number => new Rng(`${u.seed}/ending-order/${u.day}/${c.name}`).unit();
+    const turn = looking.map((x) => [x, order(x)] as const).sort((a, b) => a[1] - b[1] || compareText(a[0].name, b[0].name)).map(([x]) => x);
+    const picks = new Map(turn.map((c) => [c.id, courting(buyerIn(m, c.id))]));
+    const full = (c: MarketClub): boolean => (came.get(c.id) ?? 0) + (asked.get(c.id) ?? 0) >= PRE_CONTRACT.arrivals;
+    const gone = (p: MarketPlayer): boolean => (left.get(p.clubId) ?? 0) + (courted.get(p.clubId) ?? 0) >= PRE_CONTRACT.departures;
+    const approach = async (c: MarketClub, d: EndingDeal): Promise<void> => {
+      await recordApproach(tx, {
+        universeId: u.id, playerId: d.player.id, fromClubId: d.player.clubId, toClubId: c.id, control: 'ai', madeOn: u.day, attempt: 1, wageCentsMonth: String(d.wage), contractUntil: `${d.until}-01-01`,
+        outcome: 'listening', decidesOn: decisionDay(u.day), reason: null, askedWageCentsMonth: null, askedUntil: null,
+      });
+      tried.add(`${c.id}/${d.player.id}`); asked.set(c.id, (asked.get(c.id) ?? 0) + 1);
+      courted.set(d.player.clubId, (courted.get(d.player.clubId) ?? 0) + 1);
+      out.approaches++;
+    };
+    // Os melhores do mundo em último ano são cobiçados: em vez de esperar que sejam o alvo número um de um clube, procura-se para cada um quem lhe pague mais.
+    // Sem isto, cada clube escolhia um só entre milhares, e quase nenhum craque era sequer procurado.
+    const best = new Set([...m.players.values()].sort((a, b) => b.level - a.level || compareText(a.key, b.key)).slice(0, PRE_CONTRACT.coveted).map((p) => p.id));
+    const busy = new Set(waiting.map((a) => a.playerId));
+    for (const p of pool.filter((x) => best.has(x.id) && !busy.has(x.id)).sort((a, b) => b.level - a.level || compareText(a.key, b.key))) {
+      if (gone(p)) continue;
+      let top: { c: MarketClub; d: EndingDeal } | null = null;
+      for (const c of turn) {
+        if (full(c) || tried.has(`${c.id}/${p.id}`)) continue;
+        const d = picks.get(c.id)!([p], clubs, m.squads);
+        if (d && (!top || d.wage > top.d.wage)) top = { c, d };
+      }
+      if (top) await approach(top.c, top.d);
     }
-    if (top) await approach(top.c, top.d);
-  }
-  for (const c of turn) {
-    if (full(c)) continue;
-    const d = picks.get(c.id)!(pool.filter((p) => !tried.has(`${c.id}/${p.id}`) && !gone(p)), clubs, m.squads);
-    if (d) await approach(c, d);
-  }
+    for (const c of turn) {
+      if (full(c)) continue;
+      const d = picks.get(c.id)!(pool.filter((p) => !tried.has(`${c.id}/${p.id}`) && !gone(p)), clubs, m.squads);
+      if (d) await approach(c, d);
+    }
+  });
+  if (!sought) out.approaches = approaches;
   return out;
 }
 const buyerIn = (m: Market, id: string) => ({ club: m.clubs.get(id)!, squad: m.squads.get(id)!, money: m.money.get(id)!, rate: m.rate, seed: m.seed, year: m.year });

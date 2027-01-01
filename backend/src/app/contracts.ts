@@ -11,7 +11,7 @@ import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { unrestOf } from '../modules/squad/contract.ts';
-import { approachesOf, currentWindow, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
+import { approachesOf, currentWindow, freeByClose, lastClose, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
@@ -191,13 +191,16 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   const o: Draft = { playerId: s.playerId, kind: 'free_agent', contractId: null, category: s.category, oldWageCentsMonth: '0', wageCentsMonth: s.wageCentsMonth, contractUntil: contractEnd(d.year, s.seasons) };
   const { past, same } = await repeated(d, o), deal = await dealOn(d.tx, s.playerId, d.tomorrow);
   if (same && (same.outcome === 'refused' || deal?.clubId === clubId)) return offerView(same, same.outcome === 'accepted' ? deal!.id : null, true);
-  if (!(await currentWindow(d.tx, d.universeId, d.day, clubId))?.open) throw new AppError('window_closed');
+  const window = await currentWindow(d.tx, d.universeId, d.day, clubId), closed = await lastClose(d.tx, d.universeId, d.day, clubId);
+  if (!window) throw new AppError('window_closed');
   if (deal) throw new AppError('player_not_transferable', [deal.clubId === clubId ? 'own_player' : 'has_contract']);
   const found = (await freePlayers(d.tx, d.universeId, d.day, { playerId: s.playerId }))[0];
   if (!found) {
     const known = (await d.tx.query<{ retired: boolean }>('SELECT retired_on IS NOT NULL retired FROM players.player WHERE id = $1 AND universe_id = $2', [s.playerId, d.universeId])).rows[0];
     throw known ? new AppError('player_not_transferable', [known.retired ? 'retired' : 'has_contract']) : new AppError('player_not_found');
   }
+  // Fora da janela só quem já estava livre quando ela fechou.
+  if (!window.open && !freeByClose(found.freeSince, closed!)) throw new AppError('window_closed');
   if (found.released) throw new AppError('player_not_transferable', ['released_this_season']);
   const p: MarketPlayer = { ...found, category: s.category }, no = unfit(p, p.country, d.club.country), minor = p.age < 18;
   if (no) throw new AppError('player_not_transferable', [no]);
@@ -227,6 +230,7 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
   if (!can.includes('transfers.view')) throw new AppError('forbidden');
   const day = c.currentDay, year = yearOf(day), seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
   const clubs = await marketClubs(tx, c.universeId, false), club = clubs.get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, clubId);
+  const window = await currentWindow(tx, c.universeId, day, clubId), closed = await lastClose(tx, c.universeId, day, clubId);
   const scale = wageScale(await marketPlayers(tx, c.universeId, day));
   const found = (await freePlayers(tx, c.universeId, day, { position: f.position })).flatMap((p) => {
     if (p.released || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit(p, p.country, club.country)) return [];
@@ -245,9 +249,10 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     : usualPage(found.sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id)), f.limit, (x) => `${x.sum}_${x.p.id}`);
   const profiles = await profilesOf(tx, page.map((x) => x.p.id), day);
   return {
-    currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
+    currentDay: day, window, canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, guide, why, asks }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
+      signableNow: window !== null && (window.open || freeByClose(p.freeSince, closed!)),
       guideWageCentsMonth: String(guide), interest: why === 'ambition' ? 'no' as const : why ? 'unlikely' as const : 'likely' as const, why, askWageCentsMonth: asks === null ? null : String(asks), ...profiles.get(p.id)!,
     })),
     nextCursor,
