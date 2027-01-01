@@ -558,6 +558,8 @@ const twoDigits = (value: number): number => { const cents = Math.round(value), 
 /** Para baixo: arredondada para cima, uma diferença pequena nunca andaria. */
 const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
 export interface Contract { wageCents: number; seasons: number; signingCents: number }
+/** O salário que o empresário começa pedindo num clube comum. É o que a busca e as telas mostram: o mínimo do atleta não sai do servidor. */
+export const agentWage = (minimum: number): number => twoDigits(minimum * TALKS.margin);
 /** Quanto acima do que o convence o empresário começa pedindo: clube maior paga mais, e atleta disputado pede mais. */
 export const agentMargin = (buyerReputation: number, rivals: number): number =>
   TALKS.margin + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);

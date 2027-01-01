@@ -1,6 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 
-/** A conversa com o atleta depois do acerto entre os clubes. floorWageCents não é mostrado a ninguém. */
+/** A conversa com o atleta depois do acerto entre os clubes. floorWageCents não sai do servidor. */
 export interface Talk { negotiationId: string; round: number; askWageCents: string; askSeasons: number; askSigningCents: string; floorWageCents: string; currentWageCents: string | null; signingCents: string | null; agentCents: string | null }
 const COLUMNS = `negotiation_id "negotiationId", round, ask_wage_cents::text "askWageCents", ask_seasons "askSeasons", ask_signing_cents::text "askSigningCents",
   floor_wage_cents::text "floorWageCents", current_wage_cents::text "currentWageCents", signing_cents::text "signingCents", agent_cents::text "agentCents"`;
