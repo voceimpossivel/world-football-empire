@@ -19,6 +19,7 @@ test('a observação segue sozinha até parar; parar ou esgotar os períodos enc
   const standing = async () => (await db.query<{ active: boolean }>('SELECT active FROM academy.potential_watch_standing WHERE club_id = $1 AND player_id = $2', [club, kid])).rows[0]?.active ?? null;
   // O dia do jogo é 10/01/2027. Para testar a virada, o período atual é trazido para acabar nesse dia e renova-se nele (o caixa existe nesse dia).
   const rewindAndRenew = async () => {
+    const n = await periods();
     await db.query(`UPDATE academy.potential_watch SET started_on = DATE '2026-06-01' + $3::int, ends_on = DATE '2027-01-10'
       WHERE club_id = $1 AND player_id = $2 AND started_on = (SELECT max(started_on) FROM academy.potential_watch WHERE club_id = $1 AND player_id = $2 AND ends_on = (SELECT max(ends_on) FROM academy.potential_watch WHERE club_id = $1 AND player_id = $2))`, [club, kid, n]);
     await inTx(db, (tx) => renewWatches(tx, u, '2027-01-10'));
