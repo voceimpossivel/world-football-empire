@@ -15,3 +15,4 @@ export {
   type Tryout, type TryoutDraft, type TryoutFocus, type TryoutReach, type Candidate as TryoutCandidate,
 } from './program.ts';
 export { DRILLS, drillsFor, drillsOn, drillValues, setDrill, type Drill } from './drill.ts';
+export { DEFAULT_PLAN } from './service.ts';

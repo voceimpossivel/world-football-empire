@@ -8,9 +8,10 @@ import { claimClub } from '../src/app/claims.ts';
 import { getProfile } from '../src/modules/identity/contract.ts';
 import { holdMeeting, putAssistant, putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
 import { matchReport } from '../src/app/match-report.ts';
+import { seasonReview } from '../src/app/season-review.ts';
 import { dayReport } from '../src/app/day-report.ts';
 import { trainingResults } from '../src/app/training-results.ts';
-import { DayReport, MatchReport, TrainingResults, SquadLife, TalkResult } from '../src/api/v1.ts';
+import { DayReport, MatchReport, SeasonReview, TrainingResults, SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
 import { motivation, placesOf } from '../src/app/world/morale.ts';
 import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
@@ -168,6 +169,15 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.ok(read.players.every((p) => (p.condition.after ?? 1) < .9 || p.daysToFit === null));
   await assert.rejects(matchReport(db, rival, team, fixture), code('forbidden'));
   await assert.rejects(matchReport(db, user, team, '999999999'), code('match_not_found'));
+  // Balanço da temporada: só do próprio clube, e as contas fecham com os jogos.
+  const review = SeasonReview.parse(await seasonReview(db, user, team, null));
+  assert.ok(review.season !== null && review.matches > 0 && review.from! <= review.to!);
+  assert.equal(review.setups.reduce((n, x) => n + x.played, 0), review.matches);
+  assert.ok(review.setups.every((x) => x.won + x.drawn + x.lost === x.played));
+  assert.equal(review.condition.fresh.matches + review.condition.tired.matches, review.matches);
+  assert.ok(review.substitutions.opponents !== null && review.trainingIntensity !== null && review.trainingIntensity >= 0);
+  await assert.rejects(seasonReview(db, rival, team, null), code('forbidden'));
+  assert.deepEqual((await seasonReview(db, user, team, '1999')).matches, 0);
 
   // Resultado do treino: a semana e o mês, o resumo do grupo, e nada para quem não treina o clube.
   const results = TrainingResults.parse(await trainingResults(db, user, team));

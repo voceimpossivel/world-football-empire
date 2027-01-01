@@ -180,4 +180,9 @@ por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe
 - Falta e pênalti: não são atributos da ficha. Saem de passe, finalização e frieza mais um bônus treinado (até 15), que custa um pouco de cada
   atributo. O motor ainda não lê o bônus: depende da frente do motor.
 - Clube do computador: o treinador escolhe o ponto fraco do que a posição pede.
+## Balanço da temporada
+
+- GET /v1/teams/{teamId}/season-review?season=2027 (só quem treina a equipe): por formação e largura, jogos, V/E/D e gols; pontos por jogo com o
+  time descansado (condição média dos titulares 90% ou mais) e cansado; lesões de jogo e de treino com dias fora; intensidade média de treino;
+  trocas nossas e dos adversários por jogo. Descreve o que aconteceu, não separa o efeito de cada escolha.
 

@@ -403,6 +403,21 @@ export const ClubHistory = z.strictObject({
 const moveOf = <R extends [string, ...string[]]>(reasons: R) => z.array(z.strictObject({
   playerId: id, name: z.string(), position: z.string(), category: z.string(), reason: z.enum(reasons), otherClub: z.strictObject({ clubId: id, name: z.string() }).nullable(), day,
 }));
+const counted = z.int().min(0);
+const restedSide = z.strictObject({ matches: counted, pointsPerMatch: z.number().nullable() });
+const hurtSide = z.strictObject({ count: counted, daysOut: counted });
+/** O balanço da temporada da própria equipe. from e to: primeiro e último jogo contado; lesões e treino valem nesse intervalo. */
+export const SeasonReview = z.strictObject({
+  teamId: id, season: z.string().nullable(), seasons: z.array(z.string()), from: day.nullable(), to: day.nullable(), matches: counted,
+  // Largura: narrow abaixo de 35, wide acima de 65. Vale o que estava armado antes do apito.
+  setups: z.array(z.strictObject({ formation: z.enum(FORMATIONS), width: z.enum(['narrow', 'normal', 'wide']), played: counted, won: counted, drawn: counted, lost: counted, goalsFor: counted, goalsAgainst: counted })),
+  // Condição média dos titulares no apito; fresh: jogos em que a média foi freshFrom ou mais.
+  condition: z.strictObject({ average: z.number().nullable(), freshFrom: z.number(), fresh: restedSide, tired: restedSide }),
+  injuries: z.strictObject({ match: hurtSide, training: hurtSide }),
+  trainingIntensity: pct.nullable(),
+  substitutions: z.strictObject({ ours: z.number().nullable(), opponents: z.number().nullable() }),
+});
+export const SeasonReviewQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 export const SeasonSummaryQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** A temporada da equipe principal: campanha, destaques, premiação, meta e o ano seguinte. */
 export const SeasonSummary = z.strictObject({
@@ -1087,6 +1102,7 @@ export const routes = {
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),
   getTrainingResults: route('GET', '/v1/teams/{teamId}/training/results', 200, TeamParams, null, TrainingResults),
   getMatchReport: route('GET', '/v1/teams/{teamId}/match-report/{fixtureId}', 200, TeamFixtureParams, null, MatchReport),
+  getSeasonReview: route('GET', '/v1/teams/{teamId}/season-review', 200, TeamParams, null, SeasonReview, true, SeasonReviewQuery),
   getDayReport: route('GET', '/v1/teams/{teamId}/day-report', 200, TeamParams, null, DayReport),
   getSquadLife: route('GET', '/v1/teams/{teamId}/squad-life', 200, TeamParams, null, SquadLife),
   putAthleteTraining: route('PUT', '/v1/teams/{teamId}/players/{playerId}/training', 200, TeamPlayerParams, NewAthleteTraining, SquadLife),
