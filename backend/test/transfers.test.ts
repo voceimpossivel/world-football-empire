@@ -422,6 +422,36 @@ test('fatia do passe: vender, receber na revenda, recomprar, e a cláusula sobre
   assert.deepEqual(await balanceDrift(db), []);
 });
 
+test('revenda: a fatia vendida sem o atleta sair recebe sobre o valor todo, e a cláusula sobre o lucro só sobre o que passou do preço pago', async (t) => {
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, CONFIG, 21);
+  const [a, b, c] = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE country_id = (SELECT min(country_id) FROM clubs.club WHERE universe_id = $1) ORDER BY id', [u])).rows.map((r) => r.id) as [string, string, string];
+  for (const club of [a, b, c]) await give(db, club, '2027-01-05', 100_000_000_000n, `aporte-${club}`);
+  await liveTo(db, u, '2027-01-05');
+  const player = await one(db, `SELECT p.id FROM players.player p JOIN academy.squad_member s ON s.player_id = p.id JOIN clubs.team y ON y.id = s.team_id AND y.category = 'men_first' AND y.club_id = $1
+    WHERE p.position <> 'GK' AND p.birth_date BETWEEN '2005-01-01' AND '2007-12-31' ORDER BY p.id LIMIT 1`, [a]);
+  const market = async <T>(work: (tx: Tx, m: Market) => Promise<T>) => inTx(db, async (tx) => { const day = await lockUniverse(tx, u); return work(tx, await openMarket(tx, day, (await currentWindow(tx, u, day.day))!)); });
+  const sell = (from: string, to: string, fee: bigint, sellOnPct: number) => market(async (tx, m) => {
+    const p = m.players.get(player)!;
+    const n = await propose(tx, { universeId: u, playerId: player, sellerClubId: from, buyerClubId: to, windowCode: m.windowOf(to).code, openedOn: m.day, expiresOn: m.day, toCategory: 'men_first', control: 'ai', feeCents: fee, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01', sellOnPct, sellOnProfit: sellOnPct > 0 });
+    return settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', side: 'seller', control: 'ai' }));
+  });
+  // a vende a b e fica com 20% do lucro; b vende a um quarto clube uma fatia de 10% sem o atleta sair.
+  assert.equal((await sell(a, b, 1_000_000_00n, 20)).state, 'completed');
+  await liveTo(db, u, '2027-07-05');
+  await db.query(`UPDATE clubs.club SET profile = 'investor' WHERE universe_id = $1`, [u]);
+  const stake = await market(async (tx, m) => {
+    const o = (await stakeOptions(tx, m, b, player)).find((x) => x.action === 'sell' && x.pct === 10)!;
+    await dealStake(tx, m, b, player, o);
+    return o;
+  });
+  assert.notEqual(stake.clubId, b);
+  assert.equal((await sell(b, c, 3_000_000_00n, 0)).state, 'completed');
+  const paid = (await db.query<{ receiver: string; cents: string }>(`SELECT receiver_club_id receiver, amount_cents::text cents FROM transfers.levy WHERE kind = 'sell_on' ORDER BY amount_cents`)).rows;
+  // 10% do valor todo ao dono da fatia; 20% dos 2.000.000 de lucro a quem vendeu primeiro.
+  assert.deepEqual(paid, [{ receiver: stake.clubId, cents: '30000000' }, { receiver: a, cents: '40000000' }]);
+  assert.deepEqual(await balanceDrift(db), []);
+});
+
 test('o banco recusa transferência pela metade', async (t) => {
   const db = await freshDb(t), { universeId: u } = await foundUniverse(db, CONFIG, 7), m = await photo(db, u);
   const p = [...m.players.values()].find((x) => x.age >= 20 && x.category === 'men_first')!, buyer = [...m.clubs.values()].find((c) => c.id !== p.clubId)!;

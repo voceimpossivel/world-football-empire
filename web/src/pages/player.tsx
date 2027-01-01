@@ -18,6 +18,7 @@ import { CompareWith } from '../ui/compare.tsx';
 import { PlayerPhoto } from '../ui/photo.tsx';
 import { Stats } from './stats.tsx';
 import { ProposeFor } from './transfers.tsx';
+import { StakesFor } from './stakes.tsx';
 
 type History = NonNullable<Routes['getPlayer']['response']['attributeHistory']>;
 function Evolution({ history, today, position }: { history: History; today: string; position: string }) {
@@ -58,7 +59,7 @@ type Player = Routes['getPlayer']['response'];
 function Deal({ p, club, reload }: { p: Player; club: NonNullable<Player['club']>; reload: () => Promise<void> }) {
   const mine = useMe().clubs.find((c) => c.universeId === p.universeId && c.permissions.includes('contracts.view'));
   const propose = <ProposeFor target={{ id: p.id, name: p.name, club: club.name }} universeId={p.universeId} clubId={club.id} />;
-  return mine ? <OwnLoan clubId={mine.id} playerId={p.id} onChange={reload}>{propose}</OwnLoan> : propose;
+  return <>{mine ? <OwnLoan clubId={mine.id} playerId={p.id} onChange={reload}>{propose}</OwnLoan> : propose}<StakesFor universeId={p.universeId} playerId={p.id} name={p.name} onDone={() => void reload()} /></>;
 }
 
 export function PlayerPage({ playerId }: { playerId: string }) {

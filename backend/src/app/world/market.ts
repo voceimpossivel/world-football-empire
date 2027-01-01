@@ -379,7 +379,8 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
   await study(tx, m, [...started.map((n) => (n.awaiting === 'seller' ? n.sellerClubId : n.buyerClubId)), ...looking.map((c) => c.id)]);
   const now: Negotiation[] = [];
   // Desfeita uma decisão, a fotografia do mercado em memória não vale mais.
-  const reread = async (ids: readonly string[]) => { m = await openMarket(tx, u, common, clubs); await study(tx, m, ids); };
+  // Quem ainda vai procurar reforço entra junto: sem isso, uma resposta que falha derrubava o resto do mercado do dia.
+  const reread = async (ids: readonly string[]) => { m = await openMarket(tx, u, common, clubs); await study(tx, m, [...ids, ...looking.map((c) => c.id)]); };
   const sides = started.flatMap((n) => [n.sellerClubId, n.buyerClubId]);
   for (const { n } of queue) {
     // Conversa de pessoa no último dia não é desfeita: venceria por uma falha que não é dela. O dia espera.
