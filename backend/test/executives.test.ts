@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXEC, draftOf, effectsOf, publicView, qualityOf, releaseFee, salaryOf, signingFee, stepEvaluations, unitOf, willAccept, type Evaluations } from '../src/modules/executives/rules.ts';
+import { EXEC, draftOf, effectsOf, publicView, qualityOf, releaseFee, salaryFrom, signingFee, stepEvaluations, unitOf, willAccept, type Evaluations } from '../src/modules/executives/rules.ts';
+
+// Referência de receita só para medir: faixas de teste, não são produto.
+const REF_TEST = [76_000, 15_500, 3_000, 800];
+const salaryOf = (tier: number, ev: Evaluations): number => salaryFrom(REF_TEST[tier - 1] ?? 800, ev);
+
 
 const flat = (v: number): Evaluations => ({ finance: v, negotiation: v, youth: v, fans: v });
 

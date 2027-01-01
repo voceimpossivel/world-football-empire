@@ -3,7 +3,12 @@
  * e o efeito real entre o pior e o melhor dirigente. Clubes da IA também têm dirigentes e trocam (para o mercado girar).
  * Uso: node bench/executives-lab.ts --clubs=1000 --seasons=10 --seed=1
  */
-import { EXEC, draftOf, effectsOf, releaseFee, salaryOf, signingFee, stepEvaluations, unitOf, type Evaluations, type Role, type Traits } from '../src/modules/executives/rules.ts';
+import { EXEC, draftOf, effectsOf, releaseFee, salaryFrom, signingFee, stepEvaluations, unitOf, type Evaluations, type Role, type Traits } from '../src/modules/executives/rules.ts';
+
+// Referência de receita só para medir: faixas de teste, não são produto.
+const REF_TEST = [76_000, 15_500, 3_000, 800];
+const salaryOf = (tier: number, ev: Evaluations): number => salaryFrom(REF_TEST[tier - 1] ?? 800, ev);
+
 
 const opt = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const clubs = Number(opt('clubs', '1000')), seasons = Number(opt('seasons', '10')), seed = opt('seed', '1');

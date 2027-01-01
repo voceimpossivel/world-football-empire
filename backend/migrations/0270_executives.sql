@@ -11,7 +11,7 @@ CREATE TABLE executives.executive (
   name text NOT NULL,
   sex text CHECK (sex IN ('f', 'm')),
   age smallint CHECK (age BETWEEN 40 AND 70),
-  salary integer NOT NULL CHECK (salary > 0),
+  salary integer NOT NULL CHECK (salary >= 0),
   contract_until date,
   state text NOT NULL DEFAULT 'free' CHECK (state IN ('free', 'active', 'dismissed')),
   honesty smallint NOT NULL CHECK (honesty BETWEEN 0 AND 100),

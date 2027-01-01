@@ -1,4 +1,5 @@
 import type { Db, Tx } from '../platform/db.ts';
+import { referenceRevenue } from './world/economy.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { inShortTx, inTx } from '../platform/db.ts';
@@ -6,7 +7,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { ageOf, draftOf, effectsOf, EXEC, faceSeedOf, personOf, qualityOf, releaseFee, salaryFrom, salaryOf, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
+import { ageOf, draftOf, effectsOf, EXEC, faceSeedOf, personOf, qualityOf, releaseFee, salaryFrom, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -50,14 +51,14 @@ export const executiveMarket = (db: Db, userId: string, clubId: string) => snaps
   await mustSee(tx, userId, c.universeId, 'club_not_found');
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
   const { rows } = await tx.query<Row>(`${SELECT} WHERE e.universe_id = $1 AND e.state = 'free' ORDER BY e.id LIMIT ${EXEC.marketSize}`, [c.universeId]);
-  const revenue = await clubRevenueThousands(tx, clubId, (await lockUniverse(tx, c.universeId)).day);
+  const reference = await clubReferenceThousands(tx, clubId);
   const latest = await tx.query<{ executive_id: string; finance: number; negotiation: number; youth: number; fans: number }>(
     `SELECT DISTINCT ON (executive_id) executive_id::text, finance, negotiation, youth, fans FROM executives.evaluation
      WHERE executive_id = ANY($1::bigint[]) ORDER BY executive_id, day DESC`, [rows.map((r) => r.id)]);
   const byId = new Map(latest.rows.map((r) => [r.executive_id, r]));
   const executives = rows.map((r) => {
     const ev = byId.get(r.id);
-    return presentRow(revenue > 0 && ev ? { ...r, salary: salaryFrom(revenue, ev) } : r);
+    return presentRow(ev ? { ...r, salary: salaryFrom(reference, ev) } : r);
   });
   return { clubId, executives };
 });
@@ -73,7 +74,7 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   const found = (await tx.query<{ role: Role; salary: number; name: string }>(
     `SELECT role, salary, name FROM executives.executive WHERE id = $1 AND universe_id = $2 AND state = 'free' FOR UPDATE`, [executiveId, c.universeId])).rows[0];
   if (!found) throw new AppError('invalid_request');
-  const revenue = await clubRevenueThousands(tx, clubId, day);
+  const reference = await clubReferenceThousands(tx, clubId);
   const e = found;
   const held = await tx.query(`SELECT 1 FROM executives.executive WHERE club_id = $1 AND role = $2 AND state = 'active'`, [clubId, e.role]);
   if (held.rowCount) throw new AppError('role_already_held');
@@ -83,7 +84,7 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   const ratings = (await tx.query<{ finance: number; negotiation: number; youth: number; fans: number }>(
     `SELECT finance, negotiation, youth, fans FROM executives.evaluation WHERE executive_id = $1 ORDER BY day DESC LIMIT 1`, [executiveId])).rows[0];
   if (ratings && !willAccept(tier, ratings)) throw new AppError('invalid_request');
-  const salary = revenue > 0 && ratings ? salaryFrom(revenue, ratings) : e.salary;
+  const salary = ratings ? salaryFrom(reference, ratings) : e.salary;
   const fee = signingFee(salary);
   await tx.query(
     `UPDATE executives.executive SET club_id = $2, state = 'active', salary = $4, contract_until = ($3::date + interval '24 months')::date WHERE id = $1`,
@@ -155,8 +156,7 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
     const median = g.clubId ? EXEC.medianByTier[(g.tier ?? 4) - 1] ?? 50 : EXEC.marketMedian;
     const { traits, ev } = draftOf(u.name, g.role, g.name, median);
     const tier = g.clubId ? g.tier ?? 4 : 2;
-    const revenue = g.clubId ? await clubRevenueThousands(tx, g.clubId, u.day) : 0;
-    const salary = revenue > 0 ? salaryFrom(revenue, ev) : salaryOf(tier, ev);
+    const salary = g.clubId ? salaryFrom(await clubReferenceThousands(tx, g.clubId), ev) : 0;
     await tx.query(`UPDATE executives.executive SET honesty = $2, competence = $3, ambition = $4, salary = $5 WHERE id = $1`,
       [g.id, traits.honesty, traits.competence, traits.ambition, salary]);
     await tx.query(`UPDATE executives.evaluation SET finance = $3, negotiation = $4, youth = $5, fans = $6 WHERE executive_id = $1 AND day = $2`,
@@ -175,7 +175,7 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
       if (have.has(role)) continue;
       const tier = club.tier ?? 4, { sex, name } = personOf(u.name, `person|${seq++}`);
       const { traits, ev } = draftOf(u.name, role, name, EXEC.medianByTier[tier - 1] ?? 50);
-      const revenue = await clubRevenueThousands(tx, club.id, u.day), salary = revenue > 0 ? salaryFrom(revenue, ev) : salaryOf(tier, ev);
+      const salary = salaryFrom(await clubReferenceThousands(tx, club.id), ev);
       await insertExecutive(tx, { universeId, clubId: club.id, role, name, sex, age: ageOf(u.name, name), salary, until, traits, ev, day: u.day });
     }
   }
@@ -183,7 +183,7 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
   for (let i = free; i < EXEC.marketSize; i++) {
     const role: Role = i % 2 ? 'director' : 'president', { sex, name } = personOf(u.name, `person|${seq++}`);
     const { traits, ev } = draftOf(u.name, role, name, EXEC.marketMedian);
-    await insertExecutive(tx, { universeId, clubId: null, role, name, sex, age: ageOf(u.name, name), salary: salaryOf(2, ev), until: null, traits, ev, day: u.day });
+    await insertExecutive(tx, { universeId, clubId: null, role, name, sex, age: ageOf(u.name, name), salary: 0, until: null, traits, ev, day: u.day });
   }
 }
 
@@ -243,11 +243,14 @@ export async function effectOfClub(tx: Tx, clubId: string, role: Role, key: keyo
 }
 
 /** Receita do clube no último ano (em milhares), pelas contas de receita. Zero se ainda não há receita. */
-async function clubRevenueThousands(tx: Tx, clubId: string, day: string): Promise<number> {
-  const { rows } = await tx.query<{ cents: string | null }>(
-    `SELECT (-sum(e.amount_cents))::text cents FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.club_id = e.club_id
-     JOIN finance.transaction t ON t.id = e.transaction_id AND t.club_id = e.club_id
-     WHERE e.club_id = $1 AND a.code IN ('tickets','broadcasting','sponsorship','prizes','player_sales','debt_relief','events','stadium_rental')
-       AND t.world_day > ($2::date - interval '1 year')`, [clubId, day]);
-  return rows[0]?.cents ? Number(rows[0].cents) / 100_000 : 0;
+/** Receita de referência do próprio clube (reputação e divisão), em milhares: mesma curva do motor econômico. */
+async function clubReferenceThousands(tx: Tx, clubId: string): Promise<number> {
+  const { rows } = await tx.query<{ reputation: number; tier: number | null }>(
+    `SELECT c.reputation, (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry en ON en.team_id = t.id AND en.league_season IS NOT NULL
+       JOIN competitions.edition d ON d.id = en.edition_id JOIN competitions.competition k ON k.id = d.competition_id
+       WHERE t.club_id = c.id AND t.category = 'men_first') tier
+     FROM clubs.club c WHERE c.id = $1`, [clubId]);
+  const r = rows[0];
+  if (!r) return 0;
+  return referenceRevenue({ reputation: r.reputation, tier: r.tier, profile: 'conservative', capacity: null, market: 1 }) / 1000;
 }

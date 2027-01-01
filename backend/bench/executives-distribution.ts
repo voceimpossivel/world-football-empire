@@ -3,7 +3,12 @@
  * Uso: node bench/executives-distribution.ts [--out=arquivo.csv]
  */
 import { writeFileSync } from 'node:fs';
-import { EXEC, draftOf, qualityOf, salaryOf, willAccept, type Role } from '../src/modules/executives/rules.ts';
+import { EXEC, draftOf, qualityOf, salaryFrom, type Evaluations, willAccept, type Role } from '../src/modules/executives/rules.ts';
+
+// Referência de receita só para medir: faixas de teste, não são produto.
+const REF_TEST = [76_000, 15_500, 3_000, 800];
+const salaryOf = (tier: number, ev: Evaluations): number => salaryFrom(REF_TEST[tier - 1] ?? 800, ev);
+
 
 const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6);
 const rows: string[] = ['universo,faixa,cargo,nome,finanças,negociação,base,torcida,média,salário_mil,aceita_clube_da_faixa'];
