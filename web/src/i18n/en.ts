@@ -3173,6 +3173,7 @@ export const en: Messages = {
   'time.turning': 'The day is turning.',
   'time.operator': 'This world does not move on its own.',
   'time.alone': 'No one can fast-forward here.',
+  'time.enter': 'Enter',
   'time.toSolo': 'Go to my solo game',
   'time.newSolo': 'Play solo and control the time',
   'time.people': '{on} of {all} online.',

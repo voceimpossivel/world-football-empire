@@ -51,8 +51,6 @@ function Clock({ club, world }: { club: MyClub; world: World | undefined }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const now = useNow(), pace = useQuery('getClub', { params: { clubId: club.id } }, WORLD_REFRESH).data?.pace;
-  const { clubs } = useMe(), worlds = useWorlds().data?.worlds ?? [];
-  const solo = clubs.find((c) => worlds.some((w) => w.universeId === c.universeId && w.mode === 'solo' && w.dayMinutes === null));
   if (pace === undefined) return null;
   const next = pace && !pace.paused && !pace.byHand ? pace.nextCloseAt : null;
   const say = !pace || pace.byHand ? t('time.operator') : pace.paused ? t('pace.paused')
@@ -60,8 +58,7 @@ function Clock({ club, world }: { club: MyClub; world: World | undefined }) {
   return (
     <section className="time-clock" aria-label={t('time.clock', { club: club.name })}>
       <p className="world-now"><WorldKind kind={world ? (world.mode === 'solo' ? 'solo' : 'friends') : 'online'} {...(world && { people: world.members.length })} /><strong>{i18n.day(club.currentDay)}</strong></p>
-      <p className="world-say">{say} {t('time.alone')}</p>
-      {!world && (solo ? <Link className="btn primary" to={href.club(solo.id)}>{t('time.toSolo')}</Link> : <Link className="btn primary" to={href.newWorld('solo')}>{t('time.newSolo')}</Link>)}
+      {world ? <p className="world-say">{say} {t('time.alone')}</p> : <Link className="btn primary time-enter" to={href.worlds()}>{t('time.enter')}</Link>}
     </section>
   );
 }
