@@ -132,10 +132,14 @@ const moraleOf = async (d: Desk, p: MarketPlayer): Promise<number> => (await mor
 
 /** A vontade de ficar, somando as propostas de fora que ele ainda estuda. */
 interface Will { will: Stance['will']; reason: NonNullable<Stance['reason']> | 'outside_offer' | null; /** O maior salário que lhe ofereceram. */ rival: number; /** A disputa do último ano. */ dispute?: LastYear | undefined }
+/** A promessa de reforço foi quebrada e ele ainda está em disputa do último ano. */
+const promiseBroken = (m: Pick<Will, 'dispute'>): boolean => !!m.dispute && m.dispute.state !== 'calm' && m.dispute.gripes.includes('promise');
+
 function willOf(d: Pick<Desk, 'seed' | 'day' | 'club' | 'clubs' | 'squad'>, p: MarketPlayer, morale: number, approaches: readonly Approach[], out: boolean, dispute?: LastYear): Will {
   const year = yearOf(d.day), own: Stance = out ? { will: 'refuses', reason: 'unhappy' } : stance(d.seed, year, p, d.club, morale);
   const mine = ((): Stance => {
     if (own.will === 'refuses' || !dispute || dispute.state === 'calm') return own;
+    if (dispute.gripes.includes('promise')) return { will: 'refuses', reason: 'unhappy' };
     const reason = dispute.gripes.includes('unhappy') || dispute.gripes.includes('bench') ? 'unhappy' as const : 'ambition' as const;
     return { will: dispute.state === 'leaves' ? 'refuses' : 'hesitant', reason };
   })();
@@ -156,6 +160,8 @@ const VETERAN = { age: 32, keeper: 35, seasons: 1 } as const;
 function renewalAnswer(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: MarketPlayer, deal: { until: string }, mood: Will, morale: number, usual: number, wage: number, seasons: number): DealAnswer {
   // Proposta de fora se cobre com dinheiro; o resto da recusa, não.
   if (mood.will === 'refuses' && !(mood.reason === 'outside_offer' && wage >= toKeep(mood.rival))) return { ok: false, reason: mood.reason!, asks: null };
+  // Promessa quebrada não se renova pelo mesmo salário: só com aumento claro (20% ou mais).
+  if (promiseBroken(mood) && wage < p.wage * 1.2) return { ok: false, reason: 'unhappy', asks: null };
   // Veterano em queda pede contrato curto e não pede aumento: só uma proposta de fora sobe o preço dele.
   const veteran = p.seasonAge >= (p.position === 'GK' ? VETERAN.keeper : VETERAN.age), fair = Math.max(usual, (usual + p.wage) / 2);
   const base = Math.max((veteran ? Math.min(fair, p.wage) : fair) * (1 - DEALS.morale * morale) * (mood.dispute?.state === 'demands' ? LAST_YEAR.raise : 1), mood.rival);
