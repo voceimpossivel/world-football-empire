@@ -42,7 +42,7 @@ Cinco níveis (`INVESTMENT`, em `src/modules/academy/program.ts`). O 2 é o usua
 | 4 | 1,3 | +6% | +1,3 | 2,7 |
 | 5 | 1,5 | +8% | +1,8 | 2,3 |
 
-Os níveis 3, 4 e 5 também acrescentam teto a quem treina nas equipes de base: 0,6, 1,2 e 1,8 ponto por ano, até 8 (`academy.ceiling_gain`, migração 0184). O custo foi baixado para o investimento se pagar em oito anos na medida de `bench/return-lab.ts`; depois do oitavo ano o custo acumulado volta a passar o valor dos formados.
+Os níveis 3, 4 e 5 também acrescentam teto a quem treina nas equipes de base: 0,6, 1,2 e 1,8 ponto por ano, até 8 (`academy.ceiling_gain`, migração 0250). O custo foi baixado para o investimento se pagar em oito anos na medida de `bench/return-lab.ts`; depois do oitavo ano o custo acumulado volta a passar o valor dos formados.
 
 A nova geração usa a média dos doze meses do ano: investir só em dezembro quase não rende. Os números são **supostos**. Medido em `bench/academy-lab.ts`, com 1.500 atletas de nível 40 aos 15 anos: a média aos 21 vai de 53,3 (nível 1) a 53,8 (2) e 54,6 (5); os que chegam a 60 vão de 4% a 6% e 9%, e a 12% com coordenador.
 
