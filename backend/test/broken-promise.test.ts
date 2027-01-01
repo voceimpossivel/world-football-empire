@@ -18,3 +18,16 @@ test('promessa de reforço quebrada continua valendo como motivo', () => {
   assert.ok(r.gripes.includes('promise'));
   assert.notEqual(r.state, 'calm');
 });
+
+import { placeVerdict } from '../src/modules/squad/place.ts';
+
+test('vaga prometida: quebra no fim do prazo, ou antes quando já não dá para chegar à metade', () => {
+  // No meio do prazo, com jogos de sobra para chegar à metade: continua em curso.
+  assert.equal(placeVerdict({ games: 2, starts: 0, remaining: 5, ended: false }), 'waiting');
+  // Dois jogos sem titularidade e só um restante: metade de 3 jogos é 1,5 e ele não tem como chegar lá.
+  assert.equal(placeVerdict({ games: 2, starts: 0, remaining: 1, ended: false }), 'broken');
+  // No fim: cumpriu se foi titular em pelo menos metade dos jogos.
+  assert.equal(placeVerdict({ games: 4, starts: 2, remaining: 0, ended: true }), 'kept');
+  assert.equal(placeVerdict({ games: 4, starts: 1, remaining: 0, ended: true }), 'broken');
+  assert.equal(placeVerdict({ games: 0, starts: 0, remaining: 0, ended: true }), 'broken');
+});

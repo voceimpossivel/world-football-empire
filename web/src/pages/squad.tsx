@@ -1,6 +1,7 @@
 import type { Routes } from '../api/v1.gen.ts';
 import { useEffect, useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
+import { placeLine } from '../app/place.ts';
 import { levelOf } from '../app/academy.ts';
 import { useAction, useQuery } from '../app/data.ts';
 import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
@@ -143,11 +144,10 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   // Só no celular: lá os onze atributos ficam recolhidos, e cada atleta abre os seus.
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
-  const placesPanel = lifePlaces.length > 0 ? (<Panel title={t('place.openTitle')}><ul className="plain">{lifePlaces.map((p) => {
-      const pl = p.role.place!, need = Math.ceil(pl.games / 2), missing = Math.max(0, need - pl.starts);
-      const key = pl.state === 'broken' ? 'place.broken' : pl.games === 0 ? 'place.none' : pl.rate < 0.5 && pl.games >= 4 ? 'place.atRisk' : 'place.waiting';
-      return <li key={p.playerId}><strong>{p.name}</strong>: {t(key, { starts: pl.starts, games: pl.games, need, missing, until: i18n.day(pl.until) })}</li>;
-    })}</ul></Panel>) : null;
+  const placesPanel = lifePlaces.length > 0 ? (<Panel title={t('place.openTitle')}><ul className="places">{lifePlaces.map((p) => {
+    const line = placeLine(i18n, p.role.place!);
+    return <li key={p.playerId} className={`place place-${line.tone}`}><Link to={href.player(p.playerId)}><strong>{p.name}</strong></Link>: {line.text}</li>;
+  })}</ul></Panel>) : null;
   return (
     <>
     {placesPanel}
