@@ -6,7 +6,7 @@
 import type { TestContext } from 'node:test';
 import { BOARD, judge, type Goal, type Verdict } from '../src/modules/board/contract.ts';
 import { defaultUniverse } from '../src/app/universe/generate.ts';
-import { standingOf, tooEarly } from '../src/app/world/board.ts';
+import { onTarget, standingOf, tooEarly } from '../src/app/world/board.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { connect, inTx, migrate } from '../src/platform/db.ts';
@@ -31,7 +31,7 @@ for (let year = 0; year < seasons;) {
     for (const c of clubs) {
       const now = await standingOf(tx, c.id, closedDay);
       if (!now) continue;
-      const next = judge(c.verdict, now.confidence, tooEarly(now.played, now.teams));
+      const next = judge(c.verdict, now.confidence, tooEarly(now.played, now.teams) || onTarget(now));
       c.goal = now.goal; c.reviews++; if (now.confidence < BOARD.angry) c.low++;
       if (next === 'warning' && c.verdict === 'ok') c.warned++;
       if (next === 'dismissed') c.sacked++;

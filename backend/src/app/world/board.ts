@@ -1,5 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
-import { BOARD, confidenceOf, endSpell, goalFor, judge, makeOffer, offersOf, openSpell, openSpells, recordReview, reviewsOf, type Goal, type Money, type Spell } from '../../modules/board/contract.ts';
+import { BOARD, confidenceOf, partsOf, endSpell, goalFor, judge, makeOffer, offersOf, openSpell, openSpells, recordReview, reviewsOf, type Goal, type Money, type Spell } from '../../modules/board/contract.ts';
 import { stagedProgress, standings } from '../../modules/competitions/contract.ts';
 import { lockClubRoles, ownersIn } from '../../modules/permissions/contract.ts';
 import { recordNews } from '../../modules/press/contract.ts';
@@ -14,6 +14,8 @@ export interface Standing {
   competition: string; season: string; goal: Goal; target: number; teams: number;
   /** Nulo antes do primeiro jogo da liga. */
   position: number | null; played: number; confidence: number;
+  /** Pontos de cada parte da confiança: a tela explica por que está onde está. */
+  parts: { table: number; form: number; money: number };
 }
 
 /** Como o clube está hoje diante da meta. Nulo para quem não disputa liga na temporada. */
@@ -38,9 +40,12 @@ export async function standingOf(tx: Tx, clubId: string, day: string): Promise<S
   const form = (await benches(tx, [league.teamId], plus(day, 1))).get(league.teamId)!.public;
   const health = (await financialHealth(tx, [clubId])).get(clubId);
   const money: Money = health?.recovery ? 'recovery' : health && health.payablesCents > 0n ? 'late' : 'ok';
-  return { competition: league.name, season: league.season, goal, target, teams: field.length, position, played,
-    confidence: confidenceOf({ target, teams: field.length, position, played, points: form.points, games: form.games, money }) };
+  const facts = { target, teams: field.length, position, played, points: form.points, games: form.games, money };
+  return { competition: league.name, season: league.season, goal, target, teams: field.length, position, played, confidence: confidenceOf(facts), parts: partsOf(facts) };
 }
+
+/** Quem está na meta ou acima dela não é cobrado: a cobrança é por estar abaixo do que a diretoria pediu. */
+export const onTarget = (s: { position: number | null; target: number }): boolean => s.position !== null && s.position <= s.target;
 
 /** Antes de um turno inteiro, ou de dez jogos nas divisões grandes, ninguém é cobrado. */
 export const tooEarly = (played: number, teams: number): boolean => played < Math.min(BOARD.reviewFrom, teams - 1);
@@ -74,7 +79,7 @@ export async function boardDay(tx: Tx, u: { id: string; day: string }): Promise<
     const now = await standingOf(tx, s.clubId, u.day);
     if (!now) continue;
     const before = last.get(s.id), age = daysBetween(s.fromDay, u.day);
-    const verdict = judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams));
+    const verdict = judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams) || onTarget(now));
     await recordReview(tx, { spellId: s.id, day: u.day, goal: now.goal, target: now.target, teams: now.teams, position: now.position, confidence: now.confidence, verdict });
     const offer = async (clubs: string[], reason: 'dismissed' | 'performance') => {
       for (const clubId of clubs) await makeOffer(tx, { universeId: u.id, userId: s.userId, clubId, reason, madeOn: u.day, expiresOn: plus(u.day, 45) });

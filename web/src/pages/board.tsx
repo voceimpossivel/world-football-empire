@@ -12,6 +12,8 @@ type Offer = Routes['getMyCareer']['response']['offers'][number];
 /** A mesma régua do servidor, em palavras. */
 const mood = (confidence: number): 'happy' | 'ok' | 'worried' | 'angry' => (confidence >= 75 ? 'happy' : confidence >= 45 ? 'ok' : confidence >= 30 ? 'worried' : 'angry');
 
+const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
+
 /** A meta da temporada, quanto a diretoria confia e o que ela disse nas últimas reuniões. */
 export function BoardPanel({ clubId }: { clubId: string }) {
   const { i18n } = useUi();
@@ -21,10 +23,11 @@ export function BoardPanel({ clubId }: { clubId: string }) {
   const s = d.standing;
   return (
     <Panel title={t('board.title')}>
-      {d.verdict !== 'ok' && d.verdict !== 'dismissed' && <Notice kind={d.verdict === 'ultimatum' ? 'error' : 'info'}><p>{t(`board.verdict.${d.verdict}`)}</p></Notice>}
+      {d.verdict !== 'ok' && d.verdict !== 'dismissed' && <Notice kind={d.verdict === 'ultimatum' ? 'error' : 'info'}><p>{t(`board.verdict.${d.verdict}`)}</p>{d.reviews[0] && <p className="hint">{t('board.lastMeeting', { day: i18n.day(d.reviews[0].day), confidence: d.reviews[0].confidence })}</p>}</Notice>}
       <p><strong>{t(`board.goal.${s.goal}`)}</strong> <span className="hint">{t('board.target', { n: s.target, competition: s.competition })}</span></p>
       <p>{s.position === null ? t('board.notStarted') : t('board.position', { n: s.position, total: s.teams })}</p>
       <p><label>{t('board.confidence')} <meter min={0} max={100} low={30} high={74} optimum={100} value={s.confidence} /></label> {s.confidence}% <span className="hint">{t(`board.mood.${mood(s.confidence)}`)}</span></p>
+      {s.parts && <p className="hint">{t('board.why', { table: signed(s.parts.table), form: signed(s.parts.form), money: signed(s.parts.money) })}</p>}
       <p className="hint">{t('board.rule')}</p>
       {d.reviews.length > 0 && <details><summary>{t('board.reviews')}</summary><ul className="campaigns">{d.reviews.map((r) => (
         <li key={r.day}><strong>{i18n.day(r.day)}</strong> <span className="hint">{r.confidence}%. {t(`board.said.${r.verdict}`)}</span></li>

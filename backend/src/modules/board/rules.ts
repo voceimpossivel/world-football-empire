@@ -4,7 +4,7 @@ export const BOARD = {
   /** Onde a confiança começa, sem nada a favor nem contra. */
   start: 60,
   /** Faixas: abaixo de `angry` a reunião cobra; de `calm` para cima a cobrança acaba. */
-  angry: 30, calm: 40, happy: 75,
+  angry: 30, fired: 25, calm: 40, happy: 75,
   /** A tabela: pontos por lugar de distância da meta, em frações da divisão, e o teto. Só pesa inteiro depois de `settled` jogos. */
   table: 80, tableMost: 30, settled: 10,
   /** Os últimos jogos: aproveitamento comum e o peso de cada ponto por jogo acima ou abaixo. */
@@ -27,7 +27,7 @@ export function goalFor(rank: number, teams: number, tier: number): { goal: Goal
   if (tier === 1 && rank <= 2) return { goal: 'title', target: Math.min(teams, 2) };
   if (tier === 1 && rank <= cut(.3)) return { goal: 'top', target: cut(.3) };
   if (tier > 1 && rank <= cut(.25)) return { goal: 'promotion', target: cut(.25) };
-  if (rank <= cut(.65)) return { goal: 'upper_half', target: Math.max(half, Math.min(teams, rank + cut(.1))) };
+  if (rank <= cut(.65)) return { goal: 'upper_half', target: Math.max(half, Math.min(teams, rank + cut(.15))) };
   return { goal: 'survive', target: Math.max(1, survive) };
 }
 
@@ -44,11 +44,17 @@ export interface Facts {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-export function confidenceOf(f: Facts): number {
+/** Cada parte da confiança, em pontos: tabela (meta contra posição), últimos jogos e finanças. */
+export function partsOf(f: Facts): { table: number; form: number; money: number } {
   const table = f.position === null || f.teams < 2 ? 0
     : clamp((f.target - f.position) / f.teams * BOARD.table, -BOARD.tableMost, BOARD.tableMost) * Math.min(1, f.played / BOARD.settled);
   const form = f.games ? (f.points / f.games - BOARD.usualPoints) * BOARD.form * (f.games / 5) : 0;
   const money = f.money === 'recovery' ? BOARD.recovery : f.money === 'late' ? BOARD.late : 0;
+  return { table: Math.round(table), form: Math.round(form), money };
+}
+
+export function confidenceOf(f: Facts): number {
+  const { table, form, money } = partsOf(f);
   return Math.round(clamp(BOARD.start + table + form + money, 0, 100));
 }
 
@@ -60,6 +66,7 @@ export function judge(before: Verdict, confidence: number, protectedNow: boolean
   if (protectedNow || confidence >= BOARD.calm) return 'ok';
   if (confidence >= BOARD.angry) return before === 'dismissed' ? 'ok' : before;
   if (before === 'warning') return 'ultimatum';
-  if (before === 'ultimatum') return 'dismissed';
+  // Com o ultimato dado, a demissão só vem abaixo de `fired`: entre `fired` e `angry` a cobrança segue, sem demitir.
+  if (before === 'ultimatum') return confidence < BOARD.fired ? 'dismissed' : 'ultimatum';
   return 'warning';
 }
