@@ -225,6 +225,121 @@
           }
         ]
       },
+      "formation": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "clubId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "fromAge": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "toAge": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "fromSource": {
+              "type": "boolean"
+            },
+            "current": {
+              "type": "boolean"
+            },
+            "abroadPct": {
+              "type": "number"
+            },
+            "homePct": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "clubId",
+            "name",
+            "fromAge",
+            "toAge",
+            "fromSource",
+            "current",
+            "abroadPct",
+            "homePct"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "pass": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "clubId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,17}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "pct": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "others": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "pct": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "profitOverCents": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name",
+                    "pct",
+                    "profitOverCents"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "clubId",
+              "name",
+              "pct",
+              "others"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "career": {
         "anyOf": [
           {
@@ -807,6 +922,8 @@
       "team",
       "season",
       "careerEstimate",
+      "formation",
+      "pass",
       "career",
       "attributeHistory",
       "marketValueCents",

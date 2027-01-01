@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createRegulation, createStagedEdition, datesOf, linkAward, stageSizes, regulations, type Opening } from '../../modules/competitions/contract.ts';
+import { createRegulation, createStagedEdition, datesOf, linkAward, roundsOf, stageSizes, regulations, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
 import { CONMEBOL_DATES } from './continental-dates.ts';
 import { europeanDates } from './europe-dates.ts';
@@ -83,6 +83,17 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
+  // As de três e quatro turnos, e a segunda de cada uma, uma rodada por semana.
+  'Segunda Divisão do Catar': () => ({ liga: weekly('2027-01-31', 22) }),
+  'Copa do Emir do Catar': () => ({ preliminar: ['2027-03-10'], oitavas: ['2027-04-07'], quartas: ['2027-05-05'], semifinal: ['2027-06-02'], final: ['2027-06-30'] }),
+  'Copa do Emir do Kuwait': () => ({ preliminar: ['2027-03-10'], oitavas: ['2027-04-07'], quartas: ['2027-05-05'], semifinal: ['2027-06-02'], final: ['2027-06-30'] }),
+  'FA Cup de Hong Kong': () => ({ preliminar: ['2027-03-10'], quartas: ['2027-04-07'], semifinal: ['2027-05-05'], final: ['2027-06-02'] }),
+  ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().filter((r) => r.stages.length > 1).map((r) => [r.name, () => {
+    // A fase dividida começa na semana seguinte à última rodada; grupos lado a lado jogam nos mesmos dias.
+    const liga = weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)), next = iso(time(liga.at(-1)!) + 7 * DAY);
+    return Object.fromEntries(r.stages.map((s) => [s.key, s.key === 'liga' || s.kind !== 'groups' ? liga : weekly(next, roundsOf(s, 6))]));
+  }])),
+  ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().filter((r) => r.stages.length === 1).map((r) => [r.name, () => ({ liga: weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)) })])),
   'Ligue 1 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 30) }),
   'Ligue 2 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 26) }),
   ...Object.fromEntries(Object.entries(regulations.NATION_DATES).map(([k, d]) => [k, () => Object.fromEntries(Object.entries(d).map(([s, days]) => [s, [...days]]))])),
@@ -236,6 +247,16 @@ export async function openNextCups(tx: Tx, n: { universeId: string; countryId: s
        WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY s.position LIMIT 2`, [n.universeId, n.countryId, n.season])).rows.map((r) => r.t);
     const rival = copa?.champion && copa.champion !== league[0] ? copa.champion : league[1]!;
     if (await open(SUPERCOPA.name, SUPERCOPA, { campeoes: [league[0]!, rival] })) made++;
+  }
+  const national = regulations.NATIONAL_CUPS[n.code];
+  if (national && has.some((c) => c.name === national.name)) {
+    // Copa com lista publicada repete quem jogou; as outras levam a primeira divisão da temporada nova.
+    const listed = !!regulations.NATIONAL_CUP_ENTRANTS[n.code];
+    const top = (await tx.query<{ id: string }>(
+      `SELECT x.team_id id FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND e.season = $3 AND ${listed ? 'c.name = $4' : 'c.tier = 1 AND $4::text IS NOT NULL'} ORDER BY k.reputation DESC, k.name`, [n.universeId, n.countryId, listed ? n.season : n.nextSeason, national.name])).rows.map((r) => r.id);
+    const direct = national.pools['principais']!;
+    if (await open(national.name, national, { principais: top.slice(0, direct), preliminar: top.slice(direct) })) made++;
   }
   return made + await openNextStates(tx, n);
 }

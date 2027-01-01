@@ -63,3 +63,6 @@ export const chance = (may: { low: number; high: number }, first: number): 'abov
 
 /** A segurança que a comissão declara, em palavras: a porcentagem não é chance de acerto. */
 export const known = (confidence: number): 'little' | 'some' | 'well' => (confidence < .45 ? 'little' : confidence < .65 ? 'some' : 'well');
+
+/** Antes disto o vínculo é de formação, com bolsa: não é contrato profissional (Lei 14.597/2023, art. 99). É a mesma idade mínima do servidor para o principal. */
+export const SENIOR_AGE = 16;

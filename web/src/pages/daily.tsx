@@ -42,8 +42,8 @@ export function DrillProgress({ drill }: { drill: NonNullable<Man['drill']> }) {
   const gain = drill.now - drill.before;
   return (
     <p className="drill-progress" data-gain={gain > 0 ? 'up' : gain < 0 ? 'down' : 'same'}>
-      <strong>{i18n.t(`attribute.${drill.name}`)} {drill.before} → {drill.now}</strong>
-      <span>{i18n.t('drill.since', { day: i18n.day(drill.since) })}</span>
+      <strong>{i18n.t(`attribute.${drill.name}`)} {gain ? `${drill.before} → ${drill.now}` : drill.now}</strong>
+      <span>{i18n.t(gain ? 'drill.since' : 'drill.unchanged', { day: i18n.day(drill.since) })}</span>
     </p>
   );
 }

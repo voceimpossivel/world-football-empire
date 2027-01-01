@@ -219,3 +219,28 @@ O papel da proposta é cumprido: no clube que recebe, quem foi para ser titular 
 
 Vale a pena emprestar? Medido com `bench/loan-growth-lab.ts` (mundo padrão de um país, três sementes, os mesmos 12 atletas emprestados ou não, até 30/11, motor de teste): a evolução segue os minutos. Antes da vez garantida ao titular, 6 jogavam bem menos fora e a média era igual (0,90 fora, 0,88 em casa). Depois, a média fora é de 2040 minutos e +1,04, contra 1778 e +0,86 em casa; quem já era titular no sub-20 ainda joga um pouco menos fora.
 
+
+## Proposta à família (comprar entre bases)
+
+Pedido da dona do projeto (31/12): "Comprar jogadores entre bases, so pode subir com mais de 16 anos, propostas para familia emprego e etc para trazer jogadores da base pesquise historias reais e aplique".
+
+**O que existe hoje é só o servidor.** A pessoa ainda não consegue fazer a proposta pela tela: `GET /v1/clubs/{clubId}/family-targets` e `POST /v1/clubs/{clubId}/players/{playerId}/family-offer` esperam a tela da frente "Criar as telas de gestão da base e do elenco".
+
+### Caso real em que o pacote se baseia
+Conferido com a página aberta. Nenhum atleta do jogo usa dado real: os garotos são todos inventados.
+
+- Emprego a um responsável e mudança da família: a Wikipédia em português diz que Endrick foi para a base do Palmeiras com dez anos, mudou-se para a capital paulista com os pais, e o clube deu ao pai um emprego de auxiliar de limpeza ([Endrick, revisão 73950149](https://pt.wikipedia.org/w/index.php?title=Endrick&oldid=73950149)).
+
+Moradia, escola e plano de saúde como parte da proposta são escolha nossa.
+
+### Regras de idade e de indenização
+São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99) e no art. 19 do regulamento de transferências da FIFA. **Os textos oficiais não foram abertos** (a rede deste ambiente não os alcança): antes de apresentar estas regras como as reais, alguém precisa conferi-las na fonte.
+
+- Proposta à família só para 14 e 15 anos; com 16 e 17 vale a transferência comum.
+- Ninguém com menos de 16 anos entra no elenco profissional.
+- Menor não muda de país.
+- O clube que formou recebe indenização: 20 vezes o salário mensal por ano de formação, com teto de 200 vezes.
+
+### Outros valores do jogo (supostos)
+- Valor anual de cada item (emprego R$ 24 mil, moradia R$ 18 mil, escola R$ 8 mil, saúde R$ 5 mil), pago de uma vez até os 18.
+- Como a família decide, os 14 dias para o dono responder e uma busca por ano de cada clube do computador.

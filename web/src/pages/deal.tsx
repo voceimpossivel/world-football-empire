@@ -5,15 +5,16 @@ import { useUi } from '../app/context.tsx';
 import { useAction } from '../app/data.ts';
 import { centsOf } from '../app/game.ts';
 import { Button, Dialog, Failure, Notice, Select } from '../ui/kit.tsx';
-import { MoneyField, PayrollWarning, SEASONS, whole } from './transfers.tsx';
+import { MoneyField, SEASONS, whole } from './transfers.tsx';
+import { PayrollAfter } from '../ui/payroll-after.tsx';
 
 type Full = Routes['renewContract']['response'];
 /** O que as propostas a um atleta têm em comum: renovação, contratação de livre e pré-contrato. */
-export type Answer = Pick<Full, 'outcome' | 'reason' | 'asks' | 'offersLeft' | 'contractEndsOn'>;
+export type Answer = Pick<Full, 'outcome' | 'asks' | 'offersLeft' | 'contractEndsOn'> & { reason: Full['reason'] | 'synthetic_pitch' };
 export interface Terms { wageCentsMonth: string; seasons: number }
 
 /** Proposta direta ao atleta, sem outro clube no meio. Ele responde na hora, e uma recusa diz o que assinaria hoje. */
-export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, submitLabel, payroll, send, extra, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; submitLabel?: string; payroll?: { clubId: string; replaces?: string }; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
+export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, submitLabel, payroll, send, extra, opening, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; submitLabel?: string; payroll?: { clubId: string; replaces?: string }; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; /** Frase sobre o que ele pede hoje: sai depois de uma recusa, que passa a dizer o que vale. */ opening?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [wage, setWage] = useState(whole(first));
@@ -41,7 +42,8 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHin
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
         <Select label={t('transfers.seasons')} hint={seasonsHint ?? t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         {extra}
-        {payroll && <PayrollWarning {...payroll} wage={wageCentsMonth} />}
+        {!answer && opening}
+        {payroll && <PayrollAfter clubId={payroll.clubId} oldWage={payroll.replaces ?? '0'} newWage={wageCentsMonth} />}
         {left !== null && <p className="hint">{t('deal.left', { n: left })}</p>}
         <Failure error={error} />
         <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!wageCentsMonth || left === 0}>{submitLabel ?? t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>

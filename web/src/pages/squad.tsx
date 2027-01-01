@@ -7,7 +7,7 @@ import { ATTRIBUTES, POSITIONS, type SquadPlayer } from '../app/game.ts';
 import { WORLD_REFRESH, useMe } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { CalledUp, useCallUps } from './nations.tsx';
-import { Jersey } from '../ui/athlete.tsx';
+import { Face } from '../ui/athlete.tsx';
 import { Position, useClubLook } from '../ui/club.tsx';
 import { Morale } from '../ui/morale.tsx';
 import { TeamStats } from './stats.tsx';
@@ -175,7 +175,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
               const flags = [p.injury && 'injury', p.cards.some((c) => c.suspended.length) && 'suspended', booked && 'yellows', p.unregistered.length > 0 && 'unregistered', offered.has(p.id) && 'offer', p.contract?.endsOn.startsWith(currentDay.slice(0, 4)) && 'ending'].filter((x) => !!x) as ('injury' | 'suspended' | 'yellows' | 'unregistered' | 'offer' | 'ending')[];
               return (
               <tr key={p.id} role="row" data-open={open.has(p.id)} onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, dialog')) toggle(p.id); }}>
-                <th scope="row" role="rowheader"><span className="with-shirt"><Jersey id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} /><Link to={href.player(p.id)}>{p.name}</Link></span><button type="button" className="more-row" aria-expanded={open.has(p.id)} aria-label={t('squad.attributesOf', { name: p.name })} onClick={() => toggle(p.id)} />{p.injury && <span className="hint out">{t(p.injury.expectedTo < currentDay ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
+                <th scope="row" role="rowheader"><span className="with-shirt"><Face id={p.id} name={p.name} club={club} keeper={p.position === 'GK'} birthDate={p.birthDate} age={p.age} /><Link to={href.player(p.id)}>{p.name}</Link></span><button type="button" className="more-row" aria-expanded={open.has(p.id)} aria-label={t('squad.attributesOf', { name: p.name })} onClick={() => toggle(p.id)} />{p.injury && <span className="hint out">{t(p.injury.expectedTo < currentDay ? 'injury.late' : 'injury.out', { type: i18n.code('injury.type', p.injury.type), from: i18n.day(p.injury.expectedFrom), to: i18n.day(p.injury.expectedTo) })}</span>}{p.cards.map((c) => <span key={c.competition.id} className="hint out">{c.suspended.length ? t('cards.suspended', { competition: c.competition.name, n: c.suspended.length }) : t('cards.yellows', { competition: c.competition.name, n: c.yellows, limit: c.limit })}</span>)}{p.unregistered.map((c) => <span key={c.competition.id} className="hint out">{t(`unregistered.${c.reason}`, { competition: c.competition.name })}</span>)}</th>
                 <td role="cell" className="day at brief"><Position code={p.position} />{p.secondaryPositions.length > 0 && <span className="hint"> {p.secondaryPositions.map((x) => i18n.code('position.short', x)).join(', ')}</span>}</td>
                 <td role="cell" className="num brief" data-label={t('squad.age')}>{p.age}</td>
                 <td role="cell" className="num key level brief" data-label={t('squad.level')}>{p.attributes ? Math.round(levelOf(p)!) : '–'}</td>
@@ -195,6 +195,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
               );
             })}</tbody>
           </table></TableWrap>}
+          {view !== 'stats' && <p className="hint face-credit">{t('squad.faceCredit')}</p>}
           <Compare players={players} />
         </>
       );
