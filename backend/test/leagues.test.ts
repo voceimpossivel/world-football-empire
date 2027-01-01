@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, FIRST_DIVISIONS, parseLeagues } from '../src/app/universe/leagues.ts';
+import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, FIRST_DIVISIONS, SECOND_DIVISIONS, parseLeagues } from '../src/app/universe/leagues.ts';
 import { realUniverse } from '../src/app/universe/real.ts';
 
 const base = realUniverse(7), all = realUniverse(7, 'all');
@@ -25,7 +25,9 @@ test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum c
 test('países um a um: cada um liga a sua primeira divisão com os clubes anunciados', () => {
   for (const [code, name] of Object.entries(FIRST_DIVISIONS)) {
     const p = realUniverse(7, [code]), league = p.leagues.filter((l) => p.countries[l.country]!.code === code), o = EXTRA_OPTIONS.find((x) => x.code === code)!;
-    assert.deepEqual([league.length, league[0]!.name.startsWith(name), p.clubs.length - base.clubs.length, o.adds, league[0]!.clubs.length], [1, true, o.clubs, ['first'], o.clubs], code);
+    const second = SECOND_DIVISIONS[code], sizes = league.reduce((n, l) => n + l.clubs.length, 0);
+    assert.deepEqual([league.length, league[0]!.name.startsWith(name), p.clubs.length - base.clubs.length, o.adds, sizes], [second ? 2 : 1, true, o.clubs, second ? ['first', 'second'] : ['first'], o.clubs], code);
+    assert.deepEqual(league.map((l) => l.slots), second ? [second[1], second[1]] : [0], code);
   }
 });
 

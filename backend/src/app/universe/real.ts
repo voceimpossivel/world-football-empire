@@ -25,7 +25,7 @@ import { strengthOf } from './real-strength.ts';
 import { experience } from './real-career.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
-import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, listedOne, wants, type ExtraLeagues } from './leagues.ts';
+import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, listedOne, SECOND_DIVISIONS, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -663,8 +663,13 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   // As primeiras divisões a mais, quando pedidas: quem já entrou por uma copa não é contado de novo.
   if (leagues !== 'catalog') for (const [code, competition] of Object.entries(FIRST_DIVISIONS)) {
     if (!listedOne(leagues, code)) continue;
-    const latest = divisionsOf(code).filter((e) => e.competition === competition).sort((a, b) => b.season - a.season)[0];
-    for (const list of Object.values(latest?.entries ?? {})) open(code, country(code), competition, list);
+    const newest = (name: string) => Object.values(divisionsOf(code).filter((e) => e.competition === name).sort((a, b) => b.season - a.season)[0]?.entries ?? {});
+    const at = country(code), second = SECOND_DIVISIONS[code];
+    for (const list of newest(competition)) open(code, at, competition, list);
+    if (!second) continue;
+    for (const list of newest(second[0])) open(code, at, second[0], list);
+    // Entre as duas, sobem e caem tantos quantos a fonte diz.
+    for (const l of plan.leagues.filter((x) => x.country === at && x.category === 'men_first')) l.slots = second[1];
   }
   if (leagues === 'catalog') for (const code of catalogCountries()) {
     // A lista mais nova de cada divisão, de cima para baixo.

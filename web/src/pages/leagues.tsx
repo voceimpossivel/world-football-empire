@@ -39,7 +39,7 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
           <details key={g} className="continent" open={query ? true : undefined}>
             <summary>{name}{marked ? <span> · {t('ops.picked', { n: marked })}</span> : null}</summary>
             {together.length ? <Button kind="quiet" aria-label={`${t(on ? 'ops.pickNone' : 'ops.pickAll')}: ${name}`} onClick={() => set(together, !on)}>{t(on ? 'ops.pickNone' : 'ops.pickAll')}</Button> : null}
-            {list(shown, (o) => [o.adds.map((a) => i18n.code('ops.adds', a)).join(', ')])}
+            {list(shown, (o) => [o.adds.includes('first') && o.adds.includes('second') ? t('ops.twoDivisions') : o.adds.map((a) => i18n.code('ops.adds', a)).join(', ')])}
           </details>
         );
       })}

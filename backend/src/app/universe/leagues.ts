@@ -1,4 +1,5 @@
 import firstDivisions from './first-divisions.json' with { type: 'json' };
+import secondDivisions from './second-divisions.json' with { type: 'json' };
 
 /**
  * O que o mundo real pode ter além do padrão. Cada liga a mais custa tempo em todo dia com jogo, por isso quem cria o mundo escolhe.
@@ -12,6 +13,8 @@ const CUPS = 'BEL TUR SCO AUT SUI GRE DEN CZE POL CRO HUN UKR ROU SRB KSA EGY AL
  * Sem queda (simplificado). Ficam fora de 'all', que já passa de 20 s por dia de jogo.
  */
 export const FIRST_DIVISIONS: Readonly<Record<string, string>> = firstDivisions;
+/** Os desses países que trazem também a segunda divisão: nome dela e quantos sobem e caem, pela fonte. Os outros ainda não têm rebaixamento. */
+export const SECOND_DIVISIONS = secondDivisions as unknown as Readonly<Record<string, readonly [name: string, relegated: number]>>;
 /** A Copa dos Campeões da Concacaf, com os clubes de países sem liga no jogo que a disputam. */
 export const CONCACAF = 'CONCACAF';
 /** As duas Ligas dos Campeões da AFC, as da Ásia, também com quem só joga por ela. */
@@ -22,14 +25,14 @@ export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND
 
 /** Clubes do mundo padrão e quantos cada escolha soma sozinha, conferidos em test/leagues.test.ts. Escolhas juntas podem repetir clube: a soma é um teto. */
 export const DEFAULT_CLUBS = 1959;
-const CLUBS = 'AFC:229 ALG:124 ANG:16 AUT:16 BDI:16 BEL:43 BEN:18 BFA:16 BLR:16 BUL:18 CAF:225 CAM:11 CAN:8 CHN:16 CIV:16 CONCACAF:56 CPV:12 CRO:16 CYP:0 CZE:0 DEN:0 EGY:0 EST:20 ETH:18 FIN:10 FRO:20 GAB:14 GAM:16 GEO:10 GRE:0 GUI:14 HUN:80 IDN:18 IND:23 IRL:20 IRN:18 ISL:24 ISR:16 JPN:20 KAZ:0 KSA:18 LBN:12 LBR:18 LVA:0 MAC:10 MEX:16 MLI:14 MWI:16 NIG:16 OMA:14 POL:108 ROU:22 RUS:35 SCO:71 SEN:16 SLE:16 SRB:16 SSD:14 SUI:28 SVK:16 SVN:30 SWZ:16 TAN:16 THA:34 TOG:14 TUN:28 TUR:20 UKR:16';
+const CLUBS = 'AFC:229 ALG:124 ANG:38 AUT:16 BDI:23 BEL:43 BEN:36 BFA:27 BLR:16 BUL:18 CAF:225 CAM:11 CAN:8 CHN:16 CIV:16 CONCACAF:56 CPV:12 CRO:16 CYP:0 CZE:0 DEN:0 EGY:0 EST:20 ETH:18 FIN:10 FRO:20 GAB:20 GAM:32 GEO:10 GRE:0 GUI:28 HUN:80 IDN:18 IND:23 IRL:20 IRN:18 ISL:24 ISR:16 JPN:20 KAZ:0 KSA:18 LBN:22 LBR:30 LVA:0 MAC:20 MEX:16 MLI:14 MWI:28 NIG:36 OMA:23 POL:108 ROU:22 RUS:35 SCO:71 SEN:32 SLE:16 SRB:16 SSD:14 SUI:28 SVK:16 SVN:30 SWZ:30 TAN:32 THA:34 TOG:29 TUN:28 TUR:20 UKR:16';
 /** Países que só entram inteiros e trazem também a copa. */
 const WHOLE_WITH_CUP = 'RUS BUL SVK SVN ISR CYP'.split(' ');
 const TOURNAMENTS = [CONCACAF, AFC, CAF];
 export interface ExtraOption { code: string; clubs: number; adds: ('league' | 'first' | 'second' | 'third' | 'cup' | 'continental')[] }
 export const EXTRA_OPTIONS: readonly ExtraOption[] = CLUBS.split(' ').map((x) => {
   const [code, n] = x.split(':') as [string, string];
-  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(code in FIRST_DIVISIONS ? ['first' as const] : []), ...(SECOND.includes(code) ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP].includes(code) ? ['cup' as const] : [])] };
+  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(code in FIRST_DIVISIONS ? ['first' as const] : []), ...(SECOND.includes(code) || code in SECOND_DIVISIONS ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP].includes(code) ? ['cup' as const] : [])] };
 });
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
