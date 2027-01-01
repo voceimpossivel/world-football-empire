@@ -611,6 +611,8 @@ export const Negotiation = z.strictObject({
     round: z.int(), agentPct: z.number(),
     /** O que o atleta ganhava quando a conversa começou; só quem compra vê. */
     currentWageCentsMonth: cents.nullable(),
+    /** Outros clubes que o procuraram: encarecem salário e luvas. Só quem compra vê. */
+    rivals: z.int(),
     ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
     signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
   }).nullable(),

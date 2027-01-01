@@ -69,9 +69,15 @@ Números: escolha de Claude, sem revisão da dona do projeto.
 
 ## Multa rescisória
 
-Atleta de clube do computador tem multa: quatro anos de salário, e nunca menos que três vezes a régua do próprio clube. Quem paga à vista, sem parte de revenda, leva sem negociação de preço, mesmo com a porta fechada. O limite de elenco do vendedor continua valendo, e o atleta ainda acerta salário, luvas e comissão. Atleta de clube de pessoa não tem multa: ninguém o leva sem o sim dela.
+Atleta de clube do computador tem multa: quatro anos de salário, e nunca menos que três vezes a régua do próprio clube. Quem paga à vista, sem parte de revenda, leva sem negociação de preço. A porta fechada continua valendo: quem ofendeu o clube não é ouvido nem para pagar a multa. O limite de elenco do vendedor continua valendo, e o atleta ainda acerta salário, luvas e comissão. Atleta de clube de pessoa não tem multa: ninguém o leva sem o sim dela.
 
 Números: escolha de Claude, sem revisão da dona do projeto.
+
+## Disputa pelo atleta e compras do computador
+
+Cada outro clube que procurou o atleta nos últimos 60 dias sobe o salário pedido em 5% (até 15%) e as luvas em um mês de salário (até 3). O clube grande também paga mais, e a conversa diz quando há disputa.
+
+Quando o computador compra de um clube de pessoa, oferece em três parcelas se o preço passa de 40% do caixa dele, e promete 10% de bônus aos 20 jogos por atleta com menos de 22 anos. Parcelado, o valor nominal sobe para valer o mesmo que à vista.
 
 ## Atleta livre fora da janela
 

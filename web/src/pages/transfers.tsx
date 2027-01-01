@@ -97,6 +97,7 @@ function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Ne
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (wageCentsMonth && wageCentsMonth !== '0' && signingCents) send({ version: n.version, action: 'terms', wageCentsMonth, seasons: Number(seasons), signingCents }); }}>
         <p>{t('transfers.talk.asks', { wage: i18n.price(ask.wageCentsMonth), n: ask.seasons, signing: i18n.price(ask.signingCents) })} {t('transfers.talk.round', { n: n.talk!.round })}</p>
         {/* O que se olha antes de oferecer: quanto ele ganha hoje e o que ainda cabe na folha. */}
+        {!!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
         <dl className="money-now">{now && <div><dt>{t('transfers.talk.now')}</dt><dd>{t('market.perMonth', { value: i18n.price(now) })}</dd></div>}{ready && <div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div>}</dl>
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
         {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.talk.over')}</p></Notice>}
@@ -574,7 +575,7 @@ function ProposeKnown({ clubId, target, onClose }: { clubId: string; target: Tar
   const { data, error } = useQuery('getTransferTargets', { params: { clubId }, query: { name: target.name.slice(0, 60), limit: '50' } });
   if (!data && !error) return null;
   const p = data?.players.find((x) => x.id === target.id);
-  if (p?.blockedUntil && !p.releaseClauseCents) return <Blocked club={p.club.name} day={p.blockedUntil} onClose={onClose} />;
+  if (p?.blockedUntil) return <Blocked club={p.club.name} day={p.blockedUntil} onClose={onClose} />;
   return <Propose clubId={clubId} target={p ? { ...target, position: p.position, level: p.level, guide: p.guideFeeCents, clause: p.releaseClauseCents, ...stance(p) } : target} onClose={onClose} onDone={onClose} />;
 }
 

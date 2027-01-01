@@ -9,7 +9,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, doorsOf, leviesOf, movesOf, closeStakeOffer, openStakeOffer, recordStakeOffer, stakeOffersOf, type StakeOffer, negotiation, sellOnsOf, preContractsFor, propose, scheduleReply, spokeFor, talkedOn, type Negotiation, type OpenWindow, type Terms, nextRound, talksOf, savePlan, plansOf, pendingOfClub, CASH_PLAN, type Plan, type Talk } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { dealStake, stakeOptions, stakeValue, type Option as StakeOption, type StakeAction } from './world/stakes.ts';
-import { askPerson, clauseOf, paysClause, firstPayment, planOf, priceToday, todayWorth, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
+import { askPerson, firstPayment, planOf, priceToday, todayWorth, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { cashFor, feeRange, releaseClause, guideFee, agentAnswer, agentFee, TALKS, sellOnWorth, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
@@ -94,6 +94,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
 const talkView = (t: Talk | undefined, buying: boolean) => t ? {
   round: t.round, agentPct: TALKS.agentPct,
   currentWageCentsMonth: buying ? t.currentWageCents : null,
+  rivals: buying ? t.rivals : 0,
   ask: buying ? { wageCentsMonth: t.askWageCents, seasons: t.askSeasons, signingCents: t.askSigningCents } : null,
   signed: buying && t.signingCents !== null ? { signingCents: t.signingCents, agentCents: t.agentCents! } : null,
 } : null;
@@ -205,9 +206,7 @@ export const proposeTransfer = (db: Db, userId: string, clubId: string, p: NewPr
   if (!target) throw new AppError('player_not_transferable', ['no_contract']);
   if (target.clubId === clubId) throw new AppError('player_not_transferable', ['own_player']);
   const reopens = (await doorsOf(tx, clubId, m.day)).get(`${clubId}/${target.clubId}`);
-  const offered = { playerId: p.playerId, buyerClubId: clubId, feeCents: BigInt(p.feeCents), sellOnPct: p.sellOnPct ?? 0 };
-  // Pagar a multa passa por cima da porta fechada.
-  if (reopens && !paysClause(m, offered, { installments: p.installments ?? 1, bonusCents: '0', bonusGames: 0 })) throw new AppError('offers_blocked', [`until:${reopens}`]);
+  if (reopens) throw new AppError('offers_blocked', [`until:${reopens}`]);
   if (await talkedOn(tx, p.playerId, clubId, m.day)) throw new AppError('talked_today');
   const deal = { playerId: p.playerId, sellerClubId: target.clubId, buyerClubId: clubId, toCategory: p.category, feeCents: BigInt(p.feeCents), wageCentsMonth: BigInt(p.wageCentsMonth), sellOnPct: p.sellOnPct ?? 0, sellOnProfit: !!p.sellOnProfit };
   const plan: Plan = { installments: p.installments ?? 1, bonusCents: p.bonusGames ? p.bonusCents ?? '0' : '0', bonusGames: p.bonusCents ? p.bonusGames ?? 0 : 0 };

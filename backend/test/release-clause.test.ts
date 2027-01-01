@@ -1,3 +1,5 @@
+import { aiPlan } from '../src/app/world/market.ts';
+import { CASH_PLAN } from '../src/modules/transfers/contract.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -26,4 +28,10 @@ test('multa rescisória: paga à vista, o clube do computador não recusa', asyn
   assert.equal(n.feeCents, String(clause));
   const done = await seal(db, user, mine, n.id);
   assert.equal(done.state, 'completed', done.closeReason ?? '');
+});
+
+test('o computador parcela compra grande para o caixa e promete bônus por jovem', () => {
+  assert.deepEqual(aiPlan(100_000_000, 1_000_000_000, 27), CASH_PLAN);
+  assert.deepEqual(aiPlan(500_000_000, 1_000_000_000, 27), { installments: 3, bonusCents: '0', bonusGames: 0 });
+  assert.deepEqual(aiPlan(100_000_000, 1_000_000_000, 19), { installments: 1, bonusCents: '10000000', bonusGames: 20 });
 });

@@ -1294,6 +1294,7 @@ export const es: Messages = {
   'transfers.blockedByYou': 'No recibes ofertas nuevas de {club} hasta el {day}.',
   'transfers.shut': 'No recibir ofertas de {club} durante 30 días (nunca menos de 24 horas)',
   'transfers.talk.wanted': 'Quería {value} al mes.',
+  'transfers.talk.rivals': 'Otros clubes detrás de él: {n}. Por eso subió lo que pide de salario y prima.',
   'transfers.talk.from': 'Representante de {player}',
   'transfers.talk.now': 'Gana hoy',
   'transfers.talk.over': 'Este sueldo supera lo que el club aún puede sostener en la nómina.',
