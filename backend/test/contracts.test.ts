@@ -377,3 +377,20 @@ test('reforço prometido: só a quem cobra time melhor, um por atleta, dois no c
   assert.equal((await came(100)).get(a), 'done', day);
   assert.equal((await came(0)).get(a), 'waiting', 'abaixo do nível dos titulares não conta');
 });
+
+test('promessa de vaga quebrada: na virada a renovação pelo mesmo salário é recusada; a promessa em curso não', async (t) => {
+  const x = await setup(t), { db, mine, u } = x;
+  const [broken, running] = (await x.deals()).filter((d) => d.category === 'men_first' && d.player.age >= 20 && d.player.age <= 28);
+  assert.ok(broken && running);
+  // Contratos que acabam em 2028; a promessa feita em 2 de janeiro vence em abril. Sem partidas, o titular prometido não cumpriu nada.
+  for (const d of [broken, running]) await db.query(`UPDATE contracts.contract SET period = daterange(lower(period), '2028-01-01') WHERE id = $1`, [d.contractId]);
+  await db.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,'2027-01-02','regular','regular')`, [u, mine, broken.player.id]);
+  await db.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,'2027-06-20','regular','regular')`, [u, mine, running.player.id]);
+  await walkTo(db, u, '2027-07-05');
+  const now = await x.deals(), same = (id: string) => now.find((d) => d.player.id === id)!;
+  const ask = (id: string) => x.call('POST', `/v1/clubs/${mine}/players/${id}/renewal`, { token: x.owner.token, body: { contractId: same(id).contractId, wageCentsMonth: same(id).wageCentsMonth, seasons: 4 } });
+  const r = await ask(broken.player.id);
+  assert.deepEqual([r.body['outcome'], r.body['reason']], ['refused', 'unhappy'], 'quebrou a promessa: não renova pelo mesmo salário');
+  const k = await ask(running.player.id);
+  assert.notEqual(k.body['reason'], 'unhappy', 'promessa ainda em curso não pesa');
+});
