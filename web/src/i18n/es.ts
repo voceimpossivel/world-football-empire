@@ -1225,7 +1225,7 @@ export const es: Messages = {
   'transfers.blocked': '{club} no escucha tus ofertas hasta el {day}.',
   'transfers.blockedByYou': 'No recibes ofertas nuevas de {club} hasta el {day}.',
   'transfers.shut': 'No recibir ofertas de {club} durante 30 días (nunca menos de 24 horas)',
-  'transfers.waiting': 'Propuesta enviada',
+  'transfers.sentTitle': 'Propuesta enviada',
   'transfers.replyBy': 'El {club} responde antes de las {when}.',
   'transfers.replyWait': 'Puedes cerrar: la respuesta aparece en Propuestas.',
   'transfers.round': 'Contraoferta {n} de 3 del club.',

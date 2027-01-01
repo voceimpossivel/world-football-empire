@@ -1225,7 +1225,7 @@ export const en: Messages = {
   'transfers.blocked': '{club} will not listen to your offers until {day}.',
   'transfers.blockedByYou': 'You receive no new offers from {club} until {day}.',
   'transfers.shut': 'No offers from {club} for 30 days (never less than 24 hours)',
-  'transfers.waiting': 'Offer sent',
+  'transfers.sentTitle': 'Offer sent',
   'transfers.replyBy': '{club} answers by {when}.',
   'transfers.replyWait': 'You can close this: the answer shows up in Offers.',
   'transfers.round': 'Club counter-offer {n} of 3.',

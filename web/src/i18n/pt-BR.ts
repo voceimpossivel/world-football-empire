@@ -1224,7 +1224,7 @@ export const ptBR = {
   'transfers.blocked': '{club} não ouve propostas suas até {day}.',
   'transfers.blockedByYou': 'Você não recebe propostas novas de {club} até {day}.',
   'transfers.shut': 'Não receber propostas de {club} por 30 dias (nunca menos de 24 horas)',
-  'transfers.waiting': 'Proposta enviada',
+  'transfers.sentTitle': 'Proposta enviada',
   'transfers.replyBy': 'O {club} responde até {when}.',
   'transfers.replyWait': 'Pode fechar: a resposta aparece em Propostas.',
   'transfers.round': 'Contraproposta {n} de 3 do clube.',

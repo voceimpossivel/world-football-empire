@@ -136,7 +136,7 @@ function Reply({ clubId, first, onDone }: { clubId: string; first: Negotiation; 
   if (countering) return <Counter clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => setCountering(false)} />;
   const open = n.state === 'open' && mine(n);
   return (
-    <Dialog title={t(n.replyBy ? 'transfers.waiting' : 'transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
+    <Dialog title={t(n.replyBy ? 'transfers.sentTitle' : 'transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
       <div className="stack">
         <p role="status">{n.replyBy ? t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) }) : outcome(n) ?? t('transfers.answered')}</p>
         {n.replyBy && <p className="hint">{t('transfers.replyWait')}</p>}
