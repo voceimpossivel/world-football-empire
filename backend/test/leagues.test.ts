@@ -4,7 +4,8 @@ import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, parseLeagues } from '../sr
 import { realUniverse } from '../src/app/universe/real.ts';
 
 const base = realUniverse(7), all = realUniverse(7, 'all');
-const namesOf = (p: typeof base): string[] => [...p.leagues.map((x) => ({ ...x, category: x.category as string })), ...(p.cups ?? []).map((x) => ({ ...x, category: 'copa' }))].map((x) => `${p.countries[x.country]!.code} ${x.name} ${x.category}`);
+/** Sem as divisões que entram do catálogo só para quem joga copa ter liga (sem regulamento escrito). */
+const namesOf = (p: typeof base): string[] => [...p.leagues.filter((x) => x.category !== 'men_first' || x.regulation).map((x) => ({ ...x, category: x.category as string })), ...(p.cups ?? []).map((x) => ({ ...x, category: 'copa' }))].map((x) => `${p.countries[x.country]!.code} ${x.name} ${x.category}`);
 
 test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro que diz as que existem', () => {
   assert.deepEqual([parseLeagues('padrao'), parseLeagues('todas'), parseLeagues('jpn, BEL,jpn')], [[], 'all', ['JPN', 'BEL']]);
@@ -13,7 +14,7 @@ test('a escolha de ligas na linha de comando: padrão, todas ou siglas, e erro q
 });
 
 test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum clube do padrão sai', () => {
-  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1367, 72, 2285, 122]);
+  assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1959, 110, 3374, 204]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
   assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));
@@ -33,10 +34,10 @@ test('cada sigla sozinha traz o país dela e mais nada, com os clubes anunciados
   }
 });
 
-test('a copa da Concacaf traz só os clubes que faltam, sem liga nova, e com o Canadá escolhido não repete os canadenses', () => {
+test('a copa da Concacaf traz os clubes que faltam, cada um com a liga do país, e com o Canadá escolhido não repete os canadenses', () => {
   const codes = (p: typeof base): string[] => p.clubs.map((c) => p.countries[c.country]!.code), extra = ['CAN', 'CRC', 'HAI', 'HON', 'JAM'];
   assert.equal(base.concacaf, undefined);
-  for (const [leagues, clubs, canadians] of [[['CONCACAF'], 1379, 3], [['CONCACAF', 'CAN'], 1384, 8]] as const) {
+  for (const [leagues, clubs, canadians] of [[['CONCACAF'], 2015, 8], [['CONCACAF', 'CAN'], 2015, 8]] as const) {
     const p = realUniverse(7, leagues), teams = [...p.concacaf!.fase1, ...p.concacaf!.oitavas];
     assert.deepEqual([p.clubs.length, codes(p).filter((c) => c === 'CAN').length, new Set(teams).size], [clubs, canadians, 27]);
     assert.deepEqual(teams.map((i) => codes(p)[i]!).reduce<Record<string, number>>((o, c) => ({ ...o, [c]: (o[c] ?? 0) + 1 }), {}), { USA: 6, CRC: 3, HON: 3, MEX: 9, CAN: 3, JAM: 2, HAI: 1 });
@@ -46,23 +47,23 @@ test('a copa da Concacaf traz só os clubes que faltam, sem liga nova, e com o C
   }
 });
 
-test('os dois torneios da Ásia trazem só os clubes que faltam, e com o Irã escolhido não repete os iranianos', () => {
+test('os dois torneios da Ásia trazem os clubes que faltam, com as ligas deles, e com o Irã escolhido não repete os iranianos', () => {
   const codes = (p: typeof base): string[] => p.clubs.map((c) => p.countries[c.country]!.code);
   assert.equal(base.afc, undefined);
-  for (const [leagues, more] of [[['AFC'], 35], [['AFC', 'IRN'], 50], [['AFC', 'CONCACAF'], 47]] as const) {
+  for (const [leagues, more] of [[['AFC'], 229], [['AFC', 'IRN'], 229], [['AFC', 'CONCACAF'], 285]] as const) {
     const p = realUniverse(7, leagues), teams = [p.afc!.elite, p.afc!.dois].flatMap((x) => [...x.oeste, ...x.leste]);
     assert.deepEqual([p.clubs.length - base.clubs.length, new Set(teams).size], [more, 64], leagues.join());
-    assert.deepEqual(['IRQ', 'MAS', 'UZB', 'VIE'].map((c) => codes(p).filter((x) => x === c).length), [2, 2, 3, 2]);
+    assert.deepEqual(['IRQ', 'MAS', 'UZB', 'VIE'].map((c) => codes(p).filter((x) => x === c).length), [20, 12, 16, 14]);
     const names = p.clubs.map((c, i) => `${codes(p)[i]} ${c.name}`);
     assert.equal(new Set(names).size, names.length);
   }
 });
 
-test('os dois torneios da África trazem só os dezessete clubes de países sem liga no jogo', () => {
+test('os dois torneios da África trazem os clubes de países sem liga no jogo, cada um com a divisão inteira', () => {
   const p = realUniverse(7, ['CAF']), codes = p.clubs.map((c) => p.countries[c.country]!.code);
   assert.equal(base.caf, undefined);
   const { campeoes, confederacao } = p.caf!;
-  assert.deepEqual([p.clubs.length - base.clubs.length, new Set([...campeoes, ...confederacao]).size], [17, 32]);
+  assert.deepEqual([p.clubs.length - base.clubs.length, new Set([...campeoes, ...confederacao]).size], [225, 32]);
   assert.deepEqual(campeoes.map((i) => codes[i]!), 'TUN ANG ANG MTN EGY ALG TUN TAN MAR RSA TAN CMR EGY MAR SDN GUI'.split(' '));
   assert.deepEqual(confederacao.map((i) => codes[i]!), 'EGY ANG MAR TOG LBY MAR TAN RSA ALG TAN ZAM COD TUN ALG MOZ MLI'.split(' '));
 });

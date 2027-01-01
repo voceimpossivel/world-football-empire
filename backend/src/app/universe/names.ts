@@ -105,7 +105,9 @@ export function namePool(r: Rng, k: Culture, given: number, family: number): Nam
 export function personName(r: Rng, p: NamePool, used: Set<string>): string {
   const common = (l: string[]): string => { const u = r.unit(); return l[Math.floor(l.length * u * (.4 + .6 * u))]!; };
   for (let n = 0; ; n++) {
-    const full = `${common(p.given)} ${common(p.family)}${n > 20 || r.chance(.12) ? ` ${common(p.family)}` : ''}`;
+    // País com milhares de atletas esgota as combinações de um nome e dois sobrenomes: entra o nome composto.
+    const first = n > 60 ? `${common(p.given)}-${common(p.given)}` : common(p.given);
+    const full = `${first} ${common(p.family)}${n > 20 || r.chance(.12) ? ` ${common(p.family)}` : ''}`;
     const [, a, b] = full.split(' ');
     if (a === b || used.has(plain(full))) continue;
     used.add(plain(full));
