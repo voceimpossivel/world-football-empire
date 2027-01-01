@@ -17,6 +17,8 @@ export const MARKET = {
   quietDays: 3,
   /** Propostas da IA esperando resposta: por comprador e por clube humano. */
   openPerBuyer: 2, openPerHumanSeller: 3,
+  /** Oferta abaixo desta parte do valor de referência, e do que o vendedor pede, ofende: o clube da IA não ouve mais o comprador por doorDays. */
+  insult: .5, doorDays: 30,
   /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
   maxSeasons: 5, maxSeasonsMinor: 3,
   /** Preço que uma pessoa paga, sobre a avaliação do mercado: a outra pessoa e, só o máximo, à IA, que pede no máximo perto disso por um titular. */
@@ -417,16 +419,42 @@ export function askingPrice(s: Seller, p: MarketPlayer): number {
   const star = p.level > clubLevel(club.reputation, club.profile) + 8 ? 1.25 : 1;
   const pressure = club.recovering || money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
   const mood = new Rng(`${s.seed}/ask/${s.year}/${club.name}/${p.key}`).range(.9, 1.1);
-  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
+  // Quem não quer ficar sai mais barato, além do desconto do contrato curto.
+  const goes = leaving(s.seed, s.year, p, club) ? .9 : 1;
+  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood * goes);
 }
 export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } | { kind: 'reject'; reason: Reason };
-/** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
-export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
+/** O valor de referência que a busca do mercado mostra a este clube, em centavos. rate: a régua de salários da posição do atleta. */
+export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number): number {
+  const { low, high } = observe(seed, club, p, year), worth = value(rate, (low + high) / 2, p.seasonAge, p.position);
+  // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
+  return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
+}
+/** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
+export const PATIENCE = [1, .94, .9] as const;
+/** Parte do último pedido abaixo da qual a paciência acaba, depois de 1, 2 e 3 contrapropostas do vendedor. */
+const WALK = [0, .7, .8, .98] as const;
+/** O que a próxima oferta precisa alcançar para o clube não encerrar a conversa: a tela diz antes. Sobe em passos de mil, sem passar do pedido. */
+export function leastBid(countered: number, asked: number, previous: number): number {
+  const least = Math.ceil(asked * WALK[Math.min(countered, 3)]! / 1e5) * 1e5;
+  // Até a última palavra também é preciso subir o que já se ofereceu.
+  return Math.min(asked, countered < 3 ? Math.max(least, previous + 1e5) : least);
+}
+/**
+ * countered: quantas contrapropostas o vendedor já fez nesta conversa; asked: o valor da última; raised: o comprador subiu desde a oferta anterior.
+ * A primeira pede o preço; cada uma das duas seguintes cede menos que a anterior, até a última palavra. A paciência acaba antes com quem não sobe a
+ * oferta ou fica longe demais do que foi pedido.
+ */
+export function answerOffer(s: Seller, p: MarketPlayer, fee: number, countered = 0, asked = 0, raised = true): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
   // Ficar sem cobertura na posição só por uma oferta fora do comum, para pagar um acordo de dívida, ou por quem sairia de graça no fim do ano.
   if (p.category === 'men_first' && !s.club.recovering && !leaving(s.seed, s.year, p, s.club) && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
-  if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
-  return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
+  const no = { kind: 'reject', reason: 'fee_too_low' } as const;
+  if (!countered) return fee >= ask ? { kind: 'accept' } : fee < .5 * ask ? no : { kind: 'counter', fee: ask };
+  const floor = PATIENCE[countered];
+  if (floor === undefined) return fee >= WALK[3] * asked ? { kind: 'accept' } : no;
+  if (fee >= floor * ask) return { kind: 'accept' };
+  return !raised || fee < WALK[countered]! * asked ? no : { kind: 'counter', fee: Math.min(asked, round(Math.max(floor * ask, (asked + fee) / 2))) };
 }
 
 // ===== atleta =====

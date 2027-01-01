@@ -24,6 +24,22 @@ Transferências da IA, da abertura do mundo a 25 de janeiro de 2027, uma execuç
 - Vila Nova, Flamengo e Ajax continuam atraindo quase todos: o jogo não olha adaptação, idioma, família nem limite de estrangeiros nessa decisão.
 - Os pesos são escolha nossa, sem fonte de fora.
 
+## Negociação entre clubes
+
+Regra em `reply` (`backend/src/app/world/market.ts`) e `answerOffer` (`market-rules.ts`). Os números são escolha nossa.
+
+- **Resposta na hora.** O clube do computador responde a uma proposta ou contraproposta de pessoa no mesmo ato. Entre pessoas, cada uma responde quando quiser.
+- **Contrapropostas.** O vendedor faz até três. A primeira pede o preço dele; a segunda cede até 6%; a terceira, a última palavra, até mais 4%. A paciência acaba antes se a pessoa não sobe a oferta ou fica longe do pedido (menos de 70% dele na primeira insistência, 80% na segunda).
+- **Preço pedido.** Titular e destaque custam mais, reserva menos; contrato longo encarece e último ano barateia; quem não quer renovar sai mais 10% barato; clube em acordo de dívida vende por menos.
+- **Porta fechada.** Oferta abaixo da metade do valor de referência, e da metade do que o vendedor pede, é recusada e o clube não ouve o comprador por 30 dias, por nenhum atleta.
+- **Prazo de verdade entre pessoas.** Proposta, contraproposta, pedido de empréstimo e porta fechada não vencem antes de 24 horas de relógio (vale o que for mais tarde entre isso e o prazo do mundo). O fim da janela continua encerrando a conversa para todos. O número está em `PERSON_HOLD`.
+- **A porta vale para qualquer pedido.** Proposta, empréstimo (pedir, pegar, pedido pendente) e pré-contrato do clube barrado.
+- **Antes de acabar, a tela avisa.** Na conversa com o clube do computador, o cartão e a contraproposta dizem o valor abaixo do qual ele pode encerrar.
+- **Compra na hora pede confirmação.** Toda proposta e contraproposta de compra passa por "Confirmar compra por X", com o salário.
+- **Oferta do computador.** Se ele oferece menos da metade do valor de referência por atleta de uma pessoa e ela recusa, a porta se fecha do mesmo jeito.
+- **Entre pessoas.** Quem recusa escolhe se também deixa de receber propostas daquele clube por 30 dias.
+- Uma conversa encerrada por um atleta só pode ser reaberta no dia seguinte.
+
 ## Atleta livre fora da janela
 
 Quem já estava sem contrato quando a última janela do país fechou pode assinar depois dela. A regra real é o art. 6.3.b do regulamento de transferências da Fifa (contrato encerrado antes do fim do período de inscrição), e a CBF aplica o mesmo: [ESPN, 2024](https://www.espn.com.br/futebol/mercado-da-bola/artigo/_/id/14123197/clubes-podem-contratar-mesmo-apos-fim-da-janela-entenda-regra-cbf-negocios-de-ultima-hora), [FIFA RSTP, julho de 2025](https://jusmundi.com/en/document/rule/en-fifa-federation-internationale-de-football-association-regulations-on-the-status-and-transfer-of-players-2025-fifa-rstp-2025-tuesday-1st-july-2025).

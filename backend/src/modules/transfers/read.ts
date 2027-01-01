@@ -38,7 +38,7 @@ function windowOn(rows: readonly Span[], day: string): OpenWindow | null {
 }
 
 const COLUMNS = `id, universe_id "universeId", player_id "playerId", seller_club_id "sellerClubId", buyer_club_id "buyerClubId", window_code "windowCode", opened_on::text "openedOn",
-  expires_on::text "expiresOn", to_category "toCategory", fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil",
+  expires_on::text "expiresOn", person_at "personAt", to_category "toCategory", fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil",
   state, awaiting, version, closed_on::text "closedOn", close_reason "closeReason"`;
 type Row = Omit<Negotiation, 'feeCents' | 'wageCentsMonth'> & { feeCents: string; wageCentsMonth: string };
 const parse = (r: Row): Negotiation => ({ ...r, feeCents: BigInt(r.feeCents), wageCentsMonth: BigInt(r.wageCentsMonth) });
@@ -70,6 +70,10 @@ export async function movesOf(db: Db | Tx, ids: readonly string[]): Promise<Move
 /** A pessoa já falou pelo outro lado desta negociação? */
 export async function spokeFor(db: Db | Tx, negotiationId: string, userId: string, side: 'buyer' | 'seller'): Promise<boolean> {
   return (await db.query('SELECT 1 FROM transfers.move WHERE negotiation_id = $1 AND actor_user_id = $2 AND side = $3 LIMIT 1', [negotiationId, userId, side])).rowCount === 1;
+}
+/** Este clube já abriu e encerrou uma conversa por este atleta hoje? Uma por dia. */
+export async function talkedOn(db: Db | Tx, playerId: string, buyerClubId: string, day: string): Promise<boolean> {
+  return (await db.query(`SELECT 1 FROM transfers.negotiation WHERE player_id = $1 AND buyer_club_id = $2 AND opened_on = $3 AND state <> 'open'`, [playerId, buyerClubId, day])).rowCount === 1;
 }
 /** Negócios fechados entre os dois clubes nesta janela, em qualquer sentido. */
 export async function dealsBetween(db: Db | Tx, a: string, b: string, season: number, windowCode: string): Promise<number> {

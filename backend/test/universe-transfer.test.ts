@@ -130,6 +130,7 @@ async function rich(t: TestContext, db: Db) {
   });
 
   // Um pedido de empréstimo recusado: no mundo inventado pequeno, nenhum clube menor teria lugar para os garotos dela.
+  await db.query(`INSERT INTO transfers.closed_door (universe_id, seller_club_id, buyer_club_id, negotiation_id, closed_on, reopens_on) SELECT universe_id, seller_club_id, buyer_club_id, id, '2027-01-10', '2027-02-09' FROM transfers.negotiation WHERE universe_id = $1 ORDER BY id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until, declined_on)
     SELECT c.universe_id, min(c.player_id), c.club_id, $2, '2027-01-13', '2027-01-19', '2027-01-14' FROM contracts.contract c WHERE c.club_id = $1 GROUP BY 1, 3`, [game.club, clubIds[2]]);
   // Uma renovação aceita e uma dispensa, pela pessoa.

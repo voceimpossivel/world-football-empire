@@ -577,6 +577,10 @@ export const Negotiation = z.strictObject({
   state: z.enum(['open', 'completed', 'rejected', 'withdrawn', 'expired', 'cancelled']), awaiting: z.enum(['buyer', 'seller']).nullable(),
   feeCents: cents, wageCentsMonth: cents.nullable(), contractEndsOn: day.nullable(), category: z.string(),
   openedOn: day, expiresOn: day, closedOn: day.nullable(), closeReason: reason.nullable(),
+  /** O vendedor não ouve propostas novas do comprador até este dia. */
+  blockedUntil: day.nullable(),
+  keepTalkingFeeCents: cents.nullable(),
+  holdUntil: z.string().nullable(),
   // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O salário que o convence só o comprador vê.
   athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
   // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
@@ -594,7 +598,8 @@ const seasons = z.int().min(1).max(MARKET.maxSeasons);
 export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, seasons, category: z.enum(CATEGORIES).default('men_first') });
 /** version: a última lida. O vendedor contrapropõe só o preço; retirar a proposta é só do comprador. */
 export const TransferAnswer = z.discriminatedUnion('action', [
-  z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']) }),
+  // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
+  z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']), block: z.boolean().optional() }),
   z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional() }),
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
@@ -620,6 +625,8 @@ export const Targets = z.strictObject({
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), fitsPayroll: z.boolean(),
     /** offer: está em fim de contrato e dá para propor pré-contrato agora; waiting: já pensa em uma proposta deste clube. */
     preContract: z.enum(['offer', 'waiting']).nullable(),
+    /** O clube dele não ouve propostas suas até este dia. */
+    blockedUntil: day.nullable(),
     ...profile,
   })),
   nextCursor: z.string().nullable(),
@@ -975,7 +982,7 @@ export const LoanMarket = z.strictObject({
   athletes: z.array(offered),
   // De clubes de outras pessoas: pedir é askLoan, e nada muda até o dono aceitar. asked: os seus pedidos à espera, os recusados e os vencidos (answerUntil antes de currentDay).
   askable: z.array(offered),
-  asked: z.array(z.strictObject({ requestId: id, player: person, owner: namedClub, askedOn: day, answerUntil: day, declined: z.boolean() })),
+  asked: z.array(z.strictObject({ requestId: id, player: person, owner: namedClub, askedOn: day, answerUntil: day, holdUntil: z.string().nullable(), declined: z.boolean() })),
 });
 export const Borrow = z.strictObject({ ownerClubId: id, theyPayCents: cents });
 export const AskLoan = z.strictObject({ ownerClubId: id });
@@ -1019,7 +1026,7 @@ export const ClubLoans = z.strictObject({
   arrivals: z.array(z.strictObject({ loanId: id, player: z.strictObject({ id, name: z.string() }), owner: namedClub, startsOn: day, endsOn: day })),
   // Pedidos de outros clubes, da IA ou de pessoas, que dá para aceitar hoje: aceitar é lendPlayer com contractId, host.id e subsidyCents daqui. answerUntil: último dia.
   requests: z.array(z.strictObject({
-    requestId: id, contractId: id, player: person, category: z.enum(CATEGORIES), host: namedClub, reputation: z.int(), askedOn: day, answerUntil: day,
+    requestId: id, contractId: id, player: person, category: z.enum(CATEGORIES), host: namedClub, reputation: z.int(), askedOn: day, answerUntil: day, holdUntil: z.string().nullable(),
     role: loanRole, startsOn: day, endsOn: day, hostPaysCentsMonth: cents, subsidyCents: cents,
   })),
   loans: z.array(z.strictObject({
