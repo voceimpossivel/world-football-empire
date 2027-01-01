@@ -138,4 +138,4 @@ O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disput
 
 ### Atleta e gramado sintético
 
-Jogador de destaque (nível 70 ou mais) com 30 anos ou mais vê a ida de um clube de grama para um de sintético como 10 pontos de reputação a menos. Vale para compra, pré-contrato e recusa por clube menor; salário de uma vez e meia o mínimo ainda convence. Não muda a renovação no próprio clube nem quem já joga no sintético. Os 10 pontos e a idade são estimativas, e o efeito não foi medido em temporada simulada (só atinge clubes com casa sintética).
+Jogador de destaque (nível 70 ou mais) com 30 anos ou mais vê a ida de um clube de grama para um de sintético como 10 pontos de reputação a menos. Vale para compra, pré-contrato e recusa por clube menor; salário de uma vez e meia o mínimo ainda convence. Não muda a renovação no próprio clube nem quem já joga no sintético. Quando o piso é o que decide, a busca, a proposta e o pré-contrato dizem "prefere não jogar em gramado sintético", e a troca de gramado avisa antes da obra. Os 10 pontos e a idade são estimativas, e o efeito não foi medido em temporada simulada (só atinge clubes com casa sintética).

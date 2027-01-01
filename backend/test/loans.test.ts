@@ -241,7 +241,7 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
 });
 
 test('sintético: só o veterano de destaque conta a mudança de grama como descida', () => {
-  const p = (seasonAge: number, level: number) => ({ country: '1', seasonAge, level }) as Parameters<typeof descent>[0];
+  const p = (age: number, level: number) => ({ country: '1', age, level }) as Parameters<typeof descent>[0];
   const grass = { reputation: 60, country: '1', confederation: '1' } as Parameters<typeof descent>[1], plastic = { ...grass, synthetic: true };
   assert.equal(descent(p(33, 80), grass, plastic), MARKET.synthetic);
   assert.equal(descent(p(24, 80), grass, plastic), 0);

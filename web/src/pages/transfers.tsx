@@ -258,6 +258,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
   };
   const athleteSays = (a: NonNullable<Negotiation['athlete']>) => {
     if (a.interest === 'no') return t(`transfers.athlete.${a.why === 'money' ? 'money' : 'ambition'}`);
+    if (a.why === 'synthetic_pitch' && a.wageCentsMonth) return t('transfers.athlete.plastic', { value: i18n.price(a.wageCentsMonth) });
     return a.wageCentsMonth ? t('transfers.athlete.asks', { value: i18n.price(a.wageCentsMonth) }) : t(a.interest === 'likely' ? 'transfers.athlete.would' : 'transfers.athlete.hardly');
   };
   const lastChance = useLastChance();
@@ -295,6 +296,7 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
   const { t } = i18n;
   return (p) => {
     if (p.interest === 'no') return p.why === 'money' ? { good: false, text: t('transfers.reply.no') } : { good: false, text: t('why.ambition'), more: t('why.ambition.more') };
+    if (p.why === 'synthetic_pitch') return { good: false, text: t('why.synthetic_pitch'), more: t('why.synthetic_pitch.more') };
     const value = i18n.price(p.guideWageCentsMonth), key = p.interest !== 'likely' ? 'unlikely' : p.preContract === 'offer' ? 'ahead' : 'likely';
     // Uma linha com a resposta; quanto isso é da folha abre ao tocar.
     const more = [payroll && payroll !== '0' && t('transfers.ofPayroll', { share: i18n.percent(Number(p.guideWageCentsMonth) / Number(payroll)) }), !p.fitsPayroll && t('transfers.reply.noRoom')].filter(Boolean).join(' ');

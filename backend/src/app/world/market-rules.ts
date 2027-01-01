@@ -326,7 +326,7 @@ const drop = (level: number, age: number, to: MarketClub): number =>
 /** O tamanho da descida aos olhos do atleta: a diferença entre os clubes, a mudança se ele deixa o país em que joga por outro que não é o seu, e o sintético para o veterano de destaque. */
 export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): number =>
   from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas) +
-  (to.synthetic && !from.synthetic && p.seasonAge >= MARKET.syntheticAge && p.level >= STAR[0] ? MARKET.synthetic : 0);
+  (to.synthetic && !from.synthetic && p.age >= MARKET.syntheticAge && p.level >= STAR[0] ? MARKET.synthetic : 0);
 
 /**
  * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo share do salário mediano do nível dele. Sem último clube, ainda
@@ -497,7 +497,8 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
   if (!spare && snubs(p, seller, buyer)) return { ok: false, reason: 'ambition', minimum: Math.ceil(1.5 * minimum) };
   const limit = drop(p.level, p.seasonAge, buyer) + (spare || p.seasonAge > 31 ? MARKET.descentSlack : 0);
-  if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: 'club_level', minimum: Math.ceil(1.5 * minimum) };
+  // Se na grama ele iria, o motivo é o piso, e quem propôs precisa saber.
+  if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: descent(p, seller, { ...buyer, synthetic: false }) > limit ? 'club_level' : 'synthetic_pitch', minimum: Math.ceil(1.5 * minimum) };
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
 }
 
@@ -505,9 +506,9 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
  * O que o atleta diria a uma sondagem do comprador, pelas contas de answerPlayer. ask: o salário pedido, arredondado para cima em dois algarismos, para que
  * oferecer isso baste. likely: viria por ele; unlikely: acha o clube pequeno demais e só viria por esse salário fora do comum; no: não desceria por salário nenhum, ou pede mais do que `most`, o teto do mundo.
  */
-export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no'; why: 'ambition' | 'club_level' | 'money' | null } {
+export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no'; why: 'ambition' | 'club_level' | 'synthetic_pitch' | 'money' | null } {
   const a = answerPlayer(seed, year, p, seller, sellerSquad, buyer, 0), least = a.ok ? 0 : a.minimum, step = 10 ** Math.max(0, String(least).length - 2), ask = Math.ceil(least / step) * step;
-  const why = !a.ok && a.reason === 'ambition' ? 'ambition' as const : least > most ? 'money' as const : !a.ok && a.reason === 'club_level' ? 'club_level' as const : null;
+  const why = !a.ok && a.reason === 'ambition' ? 'ambition' as const : least > most ? 'money' as const : !a.ok && (a.reason === 'club_level' || a.reason === 'synthetic_pitch') ? a.reason as 'club_level' | 'synthetic_pitch' : null;
   return { ask, why, interest: why === 'ambition' || why === 'money' ? 'no' : why ? 'unlikely' : 'likely' };
 }
 
