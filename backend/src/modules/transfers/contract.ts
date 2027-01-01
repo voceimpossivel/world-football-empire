@@ -9,3 +9,4 @@ export { approachesOf, preContractsFor, recordApproach, recordPreContract, type 
 export { listedOf, recordListing } from './listing.ts';
 export { closeDoor, closedDoors, doorsOf } from './door.ts';
 export { holdOf, PERSON_HOLD } from './hold.ts';
+export { formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';
