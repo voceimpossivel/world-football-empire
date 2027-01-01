@@ -10,7 +10,7 @@ import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, door
 import type { Category, Position } from './universe/generate.ts';
 import { dealStake, stakeOptions, stakeValue, type Option as StakeOption, type StakeAction } from './world/stakes.ts';
 import { askPerson, firstPayment, planOf, priceToday, todayWorth, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
-import { cashFor, feeRange, releaseClause, guideFee, agentAnswer, agentFee, agentWage, TALKS, sellOnWorth, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
+import { cashFor, feeRange, releaseClause, guideFee, agentAnswer, agentFee, agentWage, askMargin, TALKS, sellOnWorth, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
 import { mustSee, snapshot } from './reads.ts';
@@ -32,7 +32,7 @@ async function viewer(tx: Tx, userId: string, clubId: string): Promise<{ univers
  * Só conversa aberta entre clubes de pessoas, com o atleta ainda no vendedor: a IA responde sozinha quando o dia fecha.
  */
 async function athletes(tx: Tx, day: string, list: readonly Negotiation[]) {
-  const found = new Map<string, ReturnType<typeof sound>>(), open = list.filter((n) => n.state === 'open');
+  const found = new Map<string, ReturnType<typeof sound> & { margin: number }>(), open = list.filter((n) => n.state === 'open');
   if (!open.length) return found;
   const universeId = (await clubHeads(tx, [open[0]!.buyerClubId]))[0]!.universeId;
   const clubs = await marketClubs(tx, universeId, false), both = open.filter((n) => clubs.get(n.buyerClubId)?.control === 'human' && clubs.get(n.sellerClubId)?.control === 'human');
@@ -42,7 +42,7 @@ async function athletes(tx: Tx, day: string, list: readonly Negotiation[]) {
   const most = Number(await wageCeiling(tx, universeId, day)), year = Number(day.slice(0, 4));
   for (const n of both) {
     const p = all.find((x) => x.id === n.playerId && x.clubId === n.sellerClubId);
-    if (p) found.set(n.id, sound(seed, year, p, clubs.get(p.clubId)!, all.filter((x) => x.clubId === p.clubId && x.position === p.position), clubs.get(n.buyerClubId)!, most));
+    if (p) found.set(n.id, { ...sound(seed, year, p, clubs.get(p.clubId)!, all.filter((x) => x.clubId === p.clubId && x.position === p.position), clubs.get(n.buyerClubId)!, most), margin: askMargin(seed, year, p.key) });
   }
   return found;
 }
@@ -77,7 +77,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       /** Abaixo disto o clube do computador pode encerrar a conversa. */
       keepTalkingFeeCents: least(n),
       // O salário que o convence é assunto de quem compra; se ele vai ou não, os dois sabem.
-      athlete: answers.has(n.id) ? { interest: answers.get(n.id)!.interest, why: answers.get(n.id)!.why, wageCentsMonth: buying ? String(agentWage(answers.get(n.id)!.ask)) : null } : null,
+      athlete: answers.has(n.id) ? { interest: answers.get(n.id)!.interest, why: answers.get(n.id)!.why, wageCentsMonth: buying ? String(agentWage(answers.get(n.id)!.ask, answers.get(n.id)!.margin)) : null } : null,
       /** Hora real até a qual o clube do computador responde. */
       answeredLater: !!n.answeredLater,
       /** Clubes acertados: a conversa agora é com o atleta e o empresário. O pedido só quem compra vê. */
@@ -419,7 +419,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     if (p.clubId === clubId || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || (f.country && p.country !== f.country) || (f.club && p.clubId !== f.club) || (wanted && !plain(p.name).includes(wanted)) || unfit(p, clubs.get(p.clubId)!.country, club.country)) return [];
     const { low, high } = sighted(seed, club, p, year), sum = low + high;
     if (sum < 2 * (f.minLevel ?? 0)) return [];
-    const stance = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), { interest, why } = stance, ask = agentWage(stance.ask), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
+    const stance = sound(seed, year, p, clubs.get(p.clubId)!, squads.get(`${p.clubId}:${p.position}`)!, club, most), { interest, why } = stance, ask = agentWage(stance.ask, askMargin(seed, year, p.key)), fits = ask <= room, rank = interest === 'likely' && fits ? 0 : 1;
     if (ask > (f.maxWageCentsMonth ?? Infinity)) return [];
     if (f.cursor && (rank < f.cursor.rank || (rank === f.cursor.rank && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id)))))) return [];
     // Só uma régua de mercado, tirada da mesma estimativa: o clube dono pede o que quiser.

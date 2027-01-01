@@ -16,7 +16,7 @@ import { financialHealth } from './finance.ts';
 import { dues, payDues } from './rights.ts';
 import { aiStakes } from './stakes.ts';
 import {
-  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, DEFER, presentFactor, SELL_ON, sellOnWorth, releaseClause, AI_PLAN, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
+  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, askMargin, DEFER, presentFactor, SELL_ON, sellOnWorth, releaseClause, AI_PLAN, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
 import { compareText, contractYears, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
@@ -280,7 +280,7 @@ async function talk(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
   const minimum = a.ok ? Number(n.wageCentsMonth) : a.minimum;
   const rivals = await rivalsFor(tx, p.id, n.buyerClubId, shift(m.day, -RIVALS_DAYS));
   const first = agentAsk(minimum, p.seasonAge, p.until <= contractEnd(m.year, 1), contractYears(n.toCategory as Category, p.seasonAge),
-    agentMargin(m.clubs.get(n.buyerClubId)!.reputation, rivals), rivals);
+    agentMargin(m.clubs.get(n.buyerClubId)!.reputation, rivals, askMargin(m.seed, m.year, p.key)), rivals);
   // Quem já propôs mais do que ele pediria não o vê pedir menos.
   const ask = { ...first, wageCents: Math.max(first.wageCents, Number(n.wageCentsMonth)) };
   await openTalk(tx, m.universeId, n.id, ask, minimum, p.wage, rivals);

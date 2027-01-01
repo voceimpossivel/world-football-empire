@@ -563,10 +563,12 @@ const twoDigits = (value: number): number => { const cents = Math.round(value), 
 const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
 export interface Contract { wageCents: number; seasons: number; signingCents: number }
 /** O salário que o empresário começa pedindo num clube comum. É o que a busca e as telas mostram: o mínimo do atleta não sai do servidor. */
-export const agentWage = (minimum: number): number => twoDigits(minimum * TALKS.margin);
+/** Folga escondida do empresário para um atleta neste ano: de 5% a 40% acima do piso, sorteada pela semente do mundo. Quem compra não a conhece, então não dá para descobrir o piso dividindo o pedido. */
+export const askMargin = (seed: string, year: number, key: string): number => clamp(1.22 + .1 * new Rng(`${seed}/ask-margin/${year}/${key}`).gauss(), 1.05, 1.4);
+export const agentWage = (minimum: number, margin: number = TALKS.margin): number => twoDigits(minimum * margin);
 /** Quanto acima do que o convence o empresário começa pedindo: clube maior paga mais, e atleta disputado pede mais. */
-export const agentMargin = (buyerReputation: number, rivals: number): number =>
-  TALKS.margin + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);
+export const agentMargin = (buyerReputation: number, rivals: number, hidden: number = TALKS.margin): number =>
+  hidden + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);
 /** minimum: o salário que convence o atleta. leaving: contrato no último ano. allowed: prazos possíveis para a idade. */
 export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number], margin: number = TALKS.margin, rivals = 0): Contract {
   const wageCents = twoDigits(minimum * margin), months = (leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3) + Math.min(TALKS.rival.signingMonths, rivals); // disputado, pede também mais luvas
