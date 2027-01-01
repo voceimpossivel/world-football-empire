@@ -1,0 +1,72 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/offers",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "offers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "executive": {
+              "type": "string"
+            },
+            "amountThousands": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "offeredOn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "executive",
+            "amountThousands",
+            "offeredOn"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "clubId",
+      "offers"
+    ],
+    "additionalProperties": false
+  }
+}

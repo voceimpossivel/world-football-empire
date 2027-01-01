@@ -175,3 +175,21 @@ export function integrityHintOf(honesty: number, name: string): 'boa' | 'duvidos
   const noise = (unitOf(`${name}|integrity`) - 0.5) * 50;
   return honesty + noise < 30 ? 'duvidosa' : 'boa';
 }
+
+/** Propina de fora (empresário oferece comissão por fora numa contratação). Números são escolha de Claude, a ajustar. */
+export const BRIBE = {
+  /** Candidato cujo empresário pode oferecer: honestidade abaixo disso (traço escondido). Raro: cerca de 10% com corte 10. */
+  honestyBelow: 10,
+  /** Comissão por fora, em fração do salário anual do dirigente. */
+  share: 0.1,
+  /** Prazo para decidir antes que a proposta expire, em meses. */
+  expireMonths: 3,
+  /** Meses depois de aceitar até a checagem de exposição. */
+  exposureMonths: 6,
+  /** Fração das propostas aceitas que são expostas na checagem (decidido por semente, não por sorte do dia). */
+  exposureShare: 0.5,
+  /** Multa quando exposta, em vezes a comissão. */
+  fineTimes: 2,
+  /** Sem contratar dirigentes depois da sanção, em meses. */
+  banMonths: 6,
+} as const;

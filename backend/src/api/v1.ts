@@ -457,6 +457,11 @@ export const ScandalCase = z.strictObject({
 export const ScandalView = z.strictObject({ clubId: id, case: ScandalCase.nullable() });
 export const AuditResult = z.strictObject({ clubId: id, audited: z.boolean() });
 export const FireResult = z.strictObject({ clubId: id, fired: z.boolean() });
+/** Proposta de comissão por fora feita pelo empresário de um dirigente contratado. */
+export const OfferItem = z.strictObject({ id: id, executive: z.string(), amountThousands: z.int().min(0), offeredOn: z.string() });
+export const OfferList = z.strictObject({ clubId: id, offers: z.array(OfferItem) });
+export const OfferParams = z.strictObject({ clubId: id, offerId: id });
+export const DecideResult = z.strictObject({ clubId: id, decided: z.enum(['accept', 'refuse', 'report']) });
 export const ClubBoard = z.strictObject({
   clubId: id, currentDay: day, /** O da última reunião. */ verdict: boardVerdict,
   /** Nulo para quem não disputa liga na temporada. */ standing: z.strictObject({ competition: z.string(), season: z.string(), played: z.int().min(0), ...boardFacts, parts: z.strictObject({ table: z.int(), form: z.int(), money: z.int() }) }).nullable(),
@@ -1304,6 +1309,10 @@ export const routes = {
   getClubScandal: route('GET', '/v1/clubs/{clubId}/scandal', 200, ClubParams, null, ScandalView),
   auditClubScandal: route('POST', '/v1/clubs/{clubId}/scandal/audit', 200, ClubParams, null, AuditResult),
   fireClubScandal: route('POST', '/v1/clubs/{clubId}/scandal/fire', 200, ClubParams, null, FireResult),
+  getClubOffers: route('GET', '/v1/clubs/{clubId}/offers', 200, ClubParams, null, OfferList),
+  acceptOffer: route('POST', '/v1/clubs/{clubId}/offers/{offerId}/accept', 200, OfferParams, null, DecideResult),
+  refuseOffer: route('POST', '/v1/clubs/{clubId}/offers/{offerId}/refuse', 200, OfferParams, null, DecideResult),
+  reportOffer: route('POST', '/v1/clubs/{clubId}/offers/{offerId}/report', 200, OfferParams, null, DecideResult),
   getMyInvites: route('GET', '/v1/me/invites', 200, none, null, MyInvites),
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
   declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),
