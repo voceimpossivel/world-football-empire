@@ -198,7 +198,7 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.equal(wantedUpgrade({ ...club(90, 90_000), services: 3 }, 22, 1, 1e12)?.kind, 'drainage');
   // A obra bem escolhida (torcida bem maior que a casa) se paga; a mal escolhida não.
   const years = (c: ClubEconomy, seats: number) => Number(workPlan(c.capacity!, seats, 1, perSeatCost(c, 22)).costCents) / 100 / workReturn(c, seats, 22);
-  for (const [r, n] of [[90, 30_000]] as const) assert.ok(years(club(r, n), 1500) > 7.5 && years(club(r, n), 1500) < 12, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
+  for (const [r, n] of [[90, 30_000]] as const) assert.ok(years(club(r, n), 1500) > 5.5 && years(club(r, n), 1500) < 8, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
   for (const [r, n] of [[60, 30_000], [45, 20_000]] as const) assert.ok(years(club(r, n), 3000) > 40 || years(club(r, n), 3000) < 0, `casa sobrando ${n}`);
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');

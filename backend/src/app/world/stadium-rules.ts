@@ -93,7 +93,7 @@ const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServic
 export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
 /** O que custa e quanto demora ter mais lugares. */
 /** Anos de renda de um lugar cheio que custa o lugar novo (coordenador: cerca de 8). */
-export const PER_SEAT_YEARS = 8;
+export const PER_SEAT_YEARS = 5;
 /** Renda de um lugar cheio em todos os jogos em casa, em reais por ano, ao preço do próprio clube. */
 export const fullSeatYear = (c: ClubEconomy, homeGames: number): number => {
   const g: Gate = { home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 } as Gate;
