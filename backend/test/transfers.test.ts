@@ -472,6 +472,7 @@ test('fatia entre duas pessoas: um propõe, o outro aceita ou recusa, e o dinhei
   const waiting = async (user: string, club: string) => (await listNegotiations(db, user, club, { limit: 5 })).rights.offers;
   const [received] = await waiting(friend, friends);
   assert.ok(received && received.received && received.pct === 20);
+  assert.ok(received.age! >= 19 && received.level!.low < received.level!.high && received.worthCents === offer.priceCents, JSON.stringify(received));
   assert.deepEqual((await waiting(me, mine)).map((o) => [o.id, o.received]), [[received.id, false]]);
   await assert.rejects(answerStakeOffer(db, me, mine, received.id, 'accept'), code('negotiation_not_found'), 'quem propôs não aceita a própria');
   await answerStakeOffer(db, friend, friends, received.id, 'reject');
