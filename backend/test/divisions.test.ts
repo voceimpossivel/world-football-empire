@@ -250,3 +250,16 @@ for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um 
   if (listed) assert.deepEqual([cups.length, cups[0]!.teams.length, cups[1]!.teams], [2, listed.length, cups[0]!.teams]);
   else assert.deepEqual(cups.map((c) => c.teams), regulations.NATIONAL_CUPS[code] ? [was[0], now[0]] : []);
 });
+
+test('Conmebol: copas de 2028 abertas antes das primeiras divisões de 2028: o lugar das equipes ainda não se sabe, sem erro', { timeout: 600000 }, async (t) => {
+  const db = await freshDb(t), u = (await foundUniverse(db, 'real', 1, { name: 'Conmebol sem 2028' })).universeId;
+  assert.equal(await inTx(db, (tx) => openNextContinental(tx, { universeId: u, season: '2027', nextSeason: '2028', seed: '1' })), 2);
+  const team = (await db.query<{ id: string }>(`SELECT t.id::text id FROM clubs.team t JOIN world.country k ON k.id = t.country_id WHERE t.universe_id = $1 AND t.category = 'men_first' AND k.code = 'BRA' LIMIT 1`, [u])).rows[0]!.id;
+  assert.equal(await inTx(db, (tx) => conmebolPlacesOf(tx, u, '2028', team, 'BRA')), null);
+  // As duas copas de 2028 existem, com os classificados de 2027; e quem chama de novo não abre outra vez.
+  const cups = (await db.query<{ name: string; entries: number }>(`SELECT c.name, (SELECT count(*)::int FROM competitions.entry n WHERE n.edition_id = e.id) entries FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+    WHERE c.universe_id = $1 AND c.country_id IS NULL AND e.season = '2028' AND c.name IN ('Copa Libertadores', 'Copa Sul-Americana') ORDER BY c.name`, [u])).rows;
+  assert.equal(cups.length, 2);
+  assert.ok(cups.every((c) => c.entries > 0), JSON.stringify(cups));
+  assert.equal(await inTx(db, (tx) => openNextContinental(tx, { universeId: u, season: '2027', nextSeason: '2028', seed: '1' })), 0);
+});
