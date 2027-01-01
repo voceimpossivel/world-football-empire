@@ -48,6 +48,9 @@ test('percentual da próxima venda no celular: a proposta leva a parte, quem ven
   await shot(page, '3-comprador-recebe-a-contraproposta');
   await page.getByRole('button', { name: /^Aceitar/ }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
+  await visible(page, /Os clubes acertaram/);
+  await page.getByRole('button', { name: /^Negociar contrato de / }).click();
+  await page.getByRole('button', { name: 'Oferecer contrato' }).click();
   await visible(page, /Negócio fechado/);
   await visible(page, /recebe quando você vender/);
   await page.getByText(/recebe quando você vender/).first().scrollIntoViewIfNeeded();

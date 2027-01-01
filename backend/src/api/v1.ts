@@ -614,11 +614,17 @@ export const Negotiation = z.strictObject({
   blockedUntil: day.nullable(),
   keepTalkingFeeCents: cents.nullable(),
   replyBy: z.string().nullable(),
+  /** Clubes acertados, falta o contrato com o atleta: rodada de 1 a 3. ask (o que ele pede agora) e signed (o que foi pago) só para quem compra. */
+  talk: z.strictObject({
+    round: z.int(), agentPct: z.number(),
+    ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
+    signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
+  }).nullable(),
   /** O clube do computador respondeu depois, e não na hora: vale avisar quem volta. */
   answeredLater: z.boolean(),
-  // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O salário que o convence só o comprador vê.
+  // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O que o empresário deve pedir só o comprador vê.
   athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
-  // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
+  // Na recusa do empresário, wageCentsMonth é o último pedido dele.
   history: z.array(z.strictObject({
     day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),
     feeCents: cents, sellOnPct: z.int(), sellOnProfit: z.boolean(), wageCentsMonth: cents.nullable(), reason: reason.nullable(),
@@ -649,6 +655,8 @@ export const TransferAnswer = z.discriminatedUnion('action', [
   // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
   z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']), block: z.boolean().optional() }),
   z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional(), sellOnPct: sellOnPct.optional(), sellOnProfit: z.boolean().optional() }),
+  // Com os clubes acertados: a oferta de contrato ao atleta e ao empresário.
+  z.strictObject({ version: z.int().positive(), action: z.literal('terms'), wageCentsMonth: price, seasons, signingCents: z.string().regex(/^(0|[1-9][0-9]{0,15})$/) }),
 ]);
 const stakeAction = z.enum(['sell', 'buy_back', 'buy', 'sell_back']);
 export const Stakes = z.strictObject({
@@ -674,7 +682,7 @@ export const TargetsQuery = z.strictObject({
   cursor: z.string().regex(/^([01]_[1-9][0-9]{0,2}|s_[0-9]{1,17})_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono.
- * guideWageCentsMonth: salário que basta oferecer hoje para o atleta aceitar, arredondado para cima. interest: likely viria; unlikely acha o clube pequeno e só vem
+ * guideWageCentsMonth: perto de quanto o empresário deve começar pedindo. O mínimo que o atleta aceita não é informado. interest: likely viria; unlikely acha o clube pequeno e só vem
  * por esse salário bem acima do comum; no pede mais do que se pode oferecer neste mundo. fitsPayroll: esse salário cabe na folha do clube.
  * Ordem: primeiro quem viria e cabe na folha; em cada parte, do melhor ao pior. */
 /** Público, como em getPlayer. year: jogos por clube no ano do calendário até hoje, em todas as competições. */

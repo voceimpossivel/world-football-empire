@@ -305,6 +305,89 @@
           "null"
         ]
       },
+      "talk": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "round": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agentPct": {
+                "type": "number"
+              },
+              "ask": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "wageCentsMonth": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "seasons": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "signingCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    },
+                    "required": [
+                      "wageCentsMonth",
+                      "seasons",
+                      "signingCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signed": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "signingCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "agentCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    },
+                    "required": [
+                      "signingCents",
+                      "agentCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "round",
+              "agentPct",
+              "ask",
+              "signed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "answeredLater": {
         "type": "boolean"
       },
@@ -484,6 +567,7 @@
       "blockedUntil",
       "keepTalkingFeeCents",
       "replyBy",
+      "talk",
       "answeredLater",
       "athlete",
       "history"

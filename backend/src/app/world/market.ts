@@ -9,7 +9,7 @@ import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince,
+  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince, openTalk, signTalk, talksOf,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
@@ -17,10 +17,10 @@ import { financialHealth } from './finance.ts';
 import { dues, payDues } from './rights.ts';
 import { aiStakes } from './stakes.ts';
 import {
-  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
+  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
-import { compareText, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
+import { compareText, contractYears, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
 
 /** O mercado no dia corrente, em memória. O que se conclui aqui vale nos elencos e contratos a partir de amanhã. */
 export interface Market {
@@ -189,11 +189,13 @@ const CLOSES: Record<Obstacle, Reason> = {
  * Os clubes se acertaram: o atleta responde e, se aceita, tudo muda de lado nesta transação: dinheiro hoje, contrato e elenco amanhã.
  * O que não puder ser cumprido cancela a negociação, com o motivo, sem mexer em mais nada.
  */
-export async function settle(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
+export async function settle(tx: Tx, m: Market, n: Negotiation, agreed?: { signingCents: bigint; agentCents: bigint; contractUntil: string }): Promise<Negotiation> {
+  // Uma pessoa ainda senta com o atleta e o empresário: os clubes acertarem o valor não assina o contrato.
+  if (!agreed && m.clubs.get(n.buyerClubId)!.control === 'human' && !(await talksOf(tx, [n.id])).has(n.id)) return talk(tx, m, n);
   const blocked = await obstacle(tx, m, n);
   if (blocked) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES[blocked] });
   const p = m.players.get(n.playerId)!, seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
-  const answer = answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, buyer, Number(n.wageCentsMonth));
+  const answer = agreed ? { ok: true } as const : answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, buyer, Number(n.wageCentsMonth));
   let wage = n.wageCentsMonth;
   if (!answer.ok && answer.reason === 'wage' && buyer.control === 'ai' && answer.minimum <= MARKET.wageStretch * Number(wage)) {
     // O clube da IA melhora o salário na mesma conversa, se a folha dele aguenta; já uma pessoa vê quanto o atleta queria e decide.
@@ -213,10 +215,16 @@ export async function settle(tx: Tx, m: Market, n: Negotiation): Promise<Negotia
   if (sale!.replayed || purchase!.replayed) throw new Error(`transfer ${idempotencyKey} was already paid`);
   // Com o contrato ainda no vendedor: é o que diz se a cláusula dele segue valendo.
   const owed = await dues(tx, { playerId: p.id, day: m.day, feeCents: fee, sellerClubId: seller.id, buyerClubId: buyer.id });
-  const old = await replaceContract(tx, { universeId: m.universeId, playerId: p.id, from: seller.id, to: buyer.id, on: m.tomorrow, until: n.contractUntil, wageCentsMonth: String(wage) });
+  const old = await replaceContract(tx, { universeId: m.universeId, playerId: p.id, from: seller.id, to: buyer.id, on: m.tomorrow, until: agreed?.contractUntil ?? n.contractUntil, wageCentsMonth: String(wage) });
   if (!old) throw new Error(`player ${p.id} has no contract to replace`);
   await movePlayer(tx, { universeId: m.universeId, playerId: p.id, teamId: buyer.teams.get(n.toCategory as Category)!, on: m.tomorrow });
-  const done = await advance(tx, n, m.day, { kind: 'accept', side: 'player', wageCentsMonth: wage });
+  const done = await advance(tx, n, m.day, { kind: 'accept', side: 'player', wageCentsMonth: wage, ...(agreed && { contractUntil: agreed.contractUntil }) });
+  if (agreed) {
+    const extra = agreed.signingCents + agreed.agentCents;
+    const [signing] = extra ? await postMany(tx, [{ clubId: buyer.id, worldDay: m.day, description: `Luvas e comissão de ${p.name}`, idempotencyKey: `signing:${m.day}:${p.key}`, entries: [{ account: 'player_purchases', cents: extra }, { account: 'cash', cents: -extra }] }]) : [null];
+    await signTalk(tx, n.id, agreed.signingCents, agreed.agentCents, signing?.id ?? null);
+    const money = m.money.get(buyer.id); if (money) money.cash -= Number(extra);
+  }
   // Antes de registrar a venda: depois dela, a cláusula que o vendedor devia já conta como cumprida.
   const paid = await payDues(tx, { universeId: m.universeId, day: m.day, negotiationId: n.id, player: p, feeCents: fee, sellerClubId: seller.id, buyerClubId: buyer.id }, owed);
   await recordTransfer(tx, done, m.day, { fromCategory: p.category, ...old, saleTransactionId: sale!.id, purchaseTransactionId: purchase!.id });
@@ -226,8 +234,24 @@ export async function settle(tx: Tx, m: Market, n: Negotiation): Promise<Negotia
   m.squads.set(seller.id, m.squads.get(seller.id)!.filter((x) => x !== p));
   m.squads.get(buyer.id)!.push(p);
   for (const [id, sign, change] of [[seller.id, 1, -p.wage], [buyer.id, -1, Number(wage)]] as const) { const x = m.money.get(id); if (x) { x.cash += sign * Number(fee); x.payroll += change; } }
-  Object.assign(p, { clubId: buyer.id, category: n.toCategory, wage: Number(wage), until: n.contractUntil, potential: null, moved: true });
+  Object.assign(p, { clubId: buyer.id, category: n.toCategory, wage: Number(wage), until: done.contractUntil, potential: null, moved: true });
   return done;
+}
+
+/** Abre a conversa com o atleta. Quem não viria por salário nenhum diz não aqui. */
+async function talk(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
+  const blocked = await obstacle(tx, m, n);
+  if (blocked) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES[blocked] });
+  const p = m.players.get(n.playerId)!, seller = m.clubs.get(n.sellerClubId)!, a = answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, m.clubs.get(n.buyerClubId)!, 0);
+  if (!a.ok && a.reason === 'ambition') return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: a.reason, wageCentsMonth: n.wageCentsMonth });
+  const minimum = a.ok ? Number(n.wageCentsMonth) : a.minimum;
+  const first = agentAsk(minimum, p.seasonAge, p.until <= contractEnd(m.year, 1), contractYears(n.toCategory as Category, p.seasonAge));
+  // Quem já propôs mais do que ele pediria não o vê pedir menos.
+  const ask = { ...first, wageCents: Math.max(first.wageCents, Number(n.wageCentsMonth)) };
+  await openTalk(tx, m.universeId, n.id, ask, minimum);
+  const next = await advance(tx, n, m.day, { kind: 'counter', side: 'player', terms: { ...n, wageCentsMonth: BigInt(ask.wageCents), contractUntil: contractEnd(m.year, ask.seasons) } });
+  await askPerson(tx, m, next);
+  return next;
 }
 
 /** Todo contrato acaba na virada de um ano: seasons conta o ano corrente. */
