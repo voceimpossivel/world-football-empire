@@ -81,9 +81,12 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
   await buyer.getByRole('button', { name: `Aceitar a proposta por ${targets[0].name}` }).click();
   await buyer.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
+  await toast(buyer).getByText(/Os clubes acertaram/).waitFor();
+  await buyer.getByRole('button', { name: `Negociar contrato de ${targets[0].name}` }).click();
+  await buyer.getByRole('button', { name: 'Oferecer contrato' }).click();
   await toast(buyer).getByText(/Negócio fechado: .* é seu a partir de amanhã\./).waitFor();
-  const paid = BigInt(fee + 10_000) * 100n;
-  assert.deepEqual([BigInt(await cash(mine)), BigInt(await cash(theirs))], [before[0] - paid, before[1] + paid]);
+  const paid = BigInt(fee + 10_000) * 100n, extra = BigInt(await s.one('SELECT (signing_cents + agent_cents)::text v FROM transfers.talk WHERE paid_transaction_id IS NOT NULL'));
+  assert.deepEqual([BigInt(await cash(mine)), BigInt(await cash(theirs))], [before[0] - paid - extra, before[1] + paid]);
   assert.equal(await s.one(`SELECT club_id v FROM contracts.contract WHERE player_id = $1 AND period @> '2027-01-12'::date`, [targets[0].id]), mine);
 
   // Salário baixo: o clube aceita, o atleta não, e só o comprador vê quanto ele queria.
@@ -91,7 +94,12 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await seller.reload();
   await seller.getByRole('button', { name: `Aceitar a proposta por ${targets[1].name}` }).click();
   await seller.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
-  await toast(seller).getByText(/Recusada: o atleta quer salário maior/).waitFor();
+  await toast(seller).getByText('Resposta enviada.').waitFor();
+  await buyer.goto(`${s.origin}/club/${mine}/transfers`);
+  await buyer.getByRole('button', { name: `Negociar contrato de ${targets[1].name}` }).click();
+  await buyer.getByLabel('Salário por mês').fill('1000');
+  await buyer.getByRole('button', { name: 'Oferecer contrato' }).click();
+  await toast(buyer).getByText(/Recusada: o atleta quer salário maior/).waitFor();
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
   await buyer.getByRole('button', { name: /^Propostas/ }).click();
   const refused = buyer.locator('.offers > li', { hasText: targets[1].name });
