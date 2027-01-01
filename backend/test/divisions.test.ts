@@ -209,7 +209,7 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   for (const r of rows) if (r.region) assert.ok(r.late <= (r.name.startsWith('Copa') ? '2027-12-05' : r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
 });
 
-for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe'], ['MDA', [8, 11], 2, 'primeira divisão de três turnos'], ['HKG', [11, 14], Number(/"HKG": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa nacional']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
+for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe'], ['MDA', [8, 11], 2, 'primeira divisão de três turnos'], ['NIR', [12, 16], 1, 'tabela dividida em metade de cima e de baixo'], ['HKG', [11, 14], Number(/"HKG": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa nacional']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: code, leagues: [code] });
   const divisions = async (season: string): Promise<string[][]> => (await db.query<{ teams: string[] }>(
     `SELECT (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
@@ -218,7 +218,10 @@ for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um 
     const { rows } = await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
       `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
        JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL ORDER BY f.world_day, f.id`, [u.universeId, code]);
-    for (const [i, g] of rows.entries()) await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 });
+    // A fase final em grupos só existe quando a regular acaba: os jogos que o resultado abre entram na fila.
+    const queue: Omit<GameResult, 'homeScore' | 'awayScore'>[] = [...rows];
+    for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
+      queue.push(...o.games.map((x) => ({ ...x, editionId: o.editionId })));
     // O relógio só anda um dia por vez; para a virada sozinha, pula-se o ano.
     await tx.query('SET LOCAL session_replication_role = replica');
     await tx.query(`UPDATE world.universe SET current_day = '2027-12-31' WHERE id = $1`, [u.universeId]);

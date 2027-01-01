@@ -35,7 +35,12 @@ test('países um a um: cada um liga a sua primeira divisão com os clubes anunci
     if (NATIONAL_CUPS[code]) assert.deepEqual(p.cups!.filter((c) => p.countries[c.country]!.code === code).map((c) => Object.values(c.pools).flat().sort()), [[...league[0]!.clubs].sort()], code);
     assert.deepEqual(league.map((l) => l.slots), NATIONAL_PAIRS[code] ? [0, 0] : second ? [second[1], second[1]] : [0], code);
     // Com regulamento, é ele que diz quem sobe e quem cai: os mesmos nomes e o mesmo número da lista.
-    if (NATIONAL_PAIRS[code]) assert.deepEqual([NATIONAL_PAIRS[code]![0].name.startsWith(name), NATIONAL_PAIRS[code]![1].name.startsWith(second![0]), NATIONAL_PAIRS[code]![0].awards!['relegated']![0]], [true, true, { stage: 'liga', from: NATIONAL_PAIRS[code]![0].pools['clubes']! - second![1] + 1, to: NATIONAL_PAIRS[code]![0].pools['clubes'] }], code);
+    if (NATIONAL_PAIRS[code]) {
+      // Caem tantos quantos a lista diz, e são os últimos: da fase regular ou, onde a tabela se divide, do grupo de baixo.
+      const [top, under] = NATIONAL_PAIRS[code]!, down = top.awards!['relegated']![0] as { stage: string; from: number; to: number };
+      const size = down.stage === 'liga' ? top.pools['clubes']! : top.pools['clubes']! / 2;
+      assert.deepEqual([top.name.startsWith(name), under.name.startsWith(second![0]), down.to - down.from + 1, down.to], [true, true, second![1], size], code);
+    }
     assert.deepEqual(league.map((l) => l.regulation?.name), NATIONAL_PAIRS[code]?.map((r) => r.name) ?? league.map(() => undefined), code);
   }
 });

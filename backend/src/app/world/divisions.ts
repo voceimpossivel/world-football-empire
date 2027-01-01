@@ -85,7 +85,12 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
   // As de três e quatro turnos, e a segunda de cada uma, uma rodada por semana.
   'FA Cup de Hong Kong': () => ({ preliminar: ['2027-03-10'], quartas: ['2027-04-07'], semifinal: ['2027-05-05'], final: ['2027-06-02'] }),
-  ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().map((r) => [r.name, () => ({ liga: weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)) })])),
+  ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().filter((r) => r.stages.length > 1).map((r) => [r.name, () => {
+    // A fase dividida começa na semana seguinte à última rodada; grupos lado a lado jogam nos mesmos dias.
+    const liga = weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)), next = iso(time(liga.at(-1)!) + 7 * DAY);
+    return Object.fromEntries(r.stages.map((s) => [s.key, s.key === 'liga' || s.kind !== 'groups' ? liga : weekly(next, roundsOf(s, 6))]));
+  }])),
+  ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().filter((r) => r.stages.length === 1).map((r) => [r.name, () => ({ liga: weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)) })])),
   'Ligue 1 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 30) }),
   'Ligue 2 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 26) }),
   ...Object.fromEntries(Object.entries(regulations.NATION_DATES).map(([k, d]) => [k, () => Object.fromEntries(Object.entries(d).map(([s, days]) => [s, [...days]]))])),
