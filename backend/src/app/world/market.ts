@@ -180,7 +180,7 @@ const relegated = async (tx: Tx, clubId: string): Promise<boolean> => (await tx.
 
 const CLOSES: Record<Obstacle, Reason> = {
   no_cash: 'no_cash', recovering: 'no_cash', payroll: 'payroll_limit', wage: 'payroll_limit', pair: 'window_closed', price: 'fee_too_high', player_gone: 'player_gone', moved_this_window: 'player_gone', under_16: 'player_gone', foreign_minor: 'player_gone',
-  'seller.minimum': 'squad_minimum', 'seller.goalkeepers': 'squad_minimum', 'buyer.maximum': 'squad_full', 'buyer.over_age': 'squad_full',
+  'seller.minimum': 'squad_minimum', 'seller.goalkeepers': 'squad_minimum', 'buyer.maximum': 'squad_full', 'buyer.over_age': 'squad_full', 'buyer.under_age': 'squad_full',
 };
 
 /**
