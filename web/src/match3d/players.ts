@@ -175,8 +175,10 @@ if (part == 6 || part == 4) {
     float front = step(0.2, vRestN.z) * step(1.2, vRest.y) * (1.0 - smoothstep(1.44, 1.46, vRest.y));
     float vee = 0.02 + (1.44 - vRest.y) * 0.12, ax = abs(vRest.x);
     float panel = front * (1.0 - smoothstep(vee, vee + 0.006, ax)), tie = front * (1.0 - smoothstep(0.012, 0.016, ax)) * step(vRest.y, 1.41);
-    float lapel = front * smoothstep(vee + 0.012, vee + 0.02, ax) * (1.0 - smoothstep(0.095, 0.105, ax));
-    tone = mix(tone, uTrim * mix(1.0, shade, 0.5), panel); tone = mix(tone, uInk * mix(0.9, 1.1, shade), tie); tone *= 1.0 - 0.28 * lapel;
+    float lapel = front * smoothstep(vee + 0.004, vee + 0.008, ax) * (1.0 - smoothstep(0.11, 0.118, ax));
+    float edgeLine = lapel * (1.0 - smoothstep(0.0, 0.004, abs(ax - vee - 0.006)));
+    tone = mix(tone, uShirt * 0.55, lapel); tone = mix(tone, vec3(0.62, 0.64, 0.68), 0.35 * edgeLine);
+    tone = mix(tone, uTrim * mix(1.0, shade, 0.5), panel); tone = mix(tone, uInk * mix(0.9, 1.1, shade), tie);
   }
   // Nome e número nas costas.
   vec2 at = vec2(0.5 - vRest.x / 0.36, (vRest.y - 1.08) / 0.33);

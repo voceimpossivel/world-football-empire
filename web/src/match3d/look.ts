@@ -61,12 +61,13 @@ export function lookOf(playerId: string): Look {
 
 /** Cabelo e barba de quem passou dos 40: grisalho, às vezes escuro ainda. */
 /** Grisalho de escuro a branco: quanto mais velho, mais claro, com alguns ainda escuros. */
-const greyOf = (t: number): string => { const v = Math.round(44 + t * 190).toString(16).padStart(2, '0'); return `#${v}${v}${v}`; };
+const greyOf = (t: number): string => { const v = Math.round(44 + t * 150).toString(16).padStart(2, '0'); return `#${v}${v}${v}`; };
 /** Dirigente (presidente, diretor): rosto inventado de 40 a 70 anos, sempre igual para o mesmo código. Nunca usa a foto de ninguém. */
 export function executiveOf(id: string): Look {
   const roll = drawer(`dirigente|${id}`), base = lookOf(`dirigente|${id}`);
-  const hair = greyOf(roll());
-  const cut = roll() < 0.3 ? CUTS[roll() < 0.5 ? 'bald' : 'shaved'] : roll() < 0.6 ? CUTS.receding : CUTS.crop;
+  const hair = greyOf(0.05 + roll() * 0.55);
+  // Corte social: curto e penteado para o lado, sem fios espetados.
+  const cut = roll() < 0.3 ? CUTS[roll() < 0.5 ? 'bald' : 'shaved'] : { ...(roll() < 0.6 ? CUTS.receding : CUTS.crop), curl: 0, lift: 0 };
   // Rosto em repouso: olhar firme e boca fechada, sem as medidas que abrem os olhos ou sorriem.
   const shape = Object.fromEntries(Object.entries(base.shape).map(([k, v]) => [k, k === 'eyeOpen' || k === 'mouthCorners' || k === 'eyeSlant' ? 0 : v * 0.5]));
   return { ...base, shape, hair, brows: greyOf(roll() * 0.45), cut, beard: roll() < 0.35 ? BEARDS.trim : BEARDS.none, brow: 0.35 + roll() * 0.3, age: 0.8 + roll() * 0.2 };
