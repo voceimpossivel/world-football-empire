@@ -461,6 +461,10 @@ export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'nam
   // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
   return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
 }
+/** Multa rescisória: quatro anos de salário, e nunca menos que três vezes a régua que o dono faz do atleta. Em passos de 100 mil, para cima. */
+/** Como o computador paga uma pessoa: em três vezes quando o preço passa desta parte do caixa; jovem leva bônus. */
+export const AI_PLAN = { cashShare: .4, youngUnder: 22, bonusShare: .1, bonusGames: 20 } as const;
+export const releaseClause = (wageCentsMonth: number, guideCents: number): number => Math.ceil(Math.max(48 * wageCentsMonth, 3 * guideCents) / 1e7) * 1e7;
 /** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
 export const PATIENCE = [1, .94, .9] as const;
 /** Parte do último pedido abaixo da qual a paciência acaba, depois de 1, 2 e 3 contrapropostas do vendedor. */
@@ -560,19 +564,21 @@ export function severance(wageCentsMonth: bigint, days: number, injured: boolean
 /** Dinheiro que vem depois vale menos para quem vende: 8% ao ano, e o bônus pela metade, porque pode não vir. */
 export const DEFER = { yearly: .08, bonus: .5 } as const;
 export const presentFactor = (installments: number): number => Array.from({ length: installments }, (_, i) => (1 + DEFER.yearly) ** -i).reduce((a, b) => a + b, 0) / installments;
-export const TALKS = { margin: 1.1, size: { usual: 65, per: 200, least: -.05, most: .15 }, rival: { each: .05, most: .15 }, agentPct: 5, rounds: 3, walk: .7, least: .9, shorter: .1 } as const;
+export const TALKS = { margin: 1.1, size: { usual: 65, per: 200, least: -.05, most: .15 }, rival: { each: .05, most: .15, signingMonths: 3 }, agentPct: 5, rounds: 3, walk: .7, least: .9, shorter: .1 } as const;
 const twoDigits = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 2); return Math.ceil(cents / step) * step; };
 /** Para baixo: arredondada para cima, uma diferença pequena nunca andaria. */
 const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
 export interface Contract { wageCents: number; seasons: number; signingCents: number }
 /** O salário que o empresário começa pedindo num clube comum. É o que a busca e as telas mostram: o mínimo do atleta não sai do servidor. */
-export const agentWage = (minimum: number): number => twoDigits(minimum * TALKS.margin);
+/** Folga escondida do empresário para um atleta neste ano: de 5% a 40% acima do piso, sorteada pela semente do mundo. Quem compra não a conhece, então não dá para descobrir o piso dividindo o pedido. */
+export const askMargin = (seed: string, year: number, key: string): number => clamp(1.22 + .1 * new Rng(`${seed}/ask-margin/${year}/${key}`).gauss(), 1.05, 1.4);
+export const agentWage = (minimum: number, margin: number = TALKS.margin): number => twoDigits(minimum * margin);
 /** Quanto acima do que o convence o empresário começa pedindo: clube maior paga mais, e atleta disputado pede mais. */
-export const agentMargin = (buyerReputation: number, rivals: number): number =>
-  TALKS.margin + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);
+export const agentMargin = (buyerReputation: number, rivals: number, hidden: number = TALKS.margin): number =>
+  hidden + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);
 /** minimum: o salário que convence o atleta. leaving: contrato no último ano. allowed: prazos possíveis para a idade. */
-export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number], margin: number = TALKS.margin): Contract {
-  const wageCents = twoDigits(minimum * margin), months = leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3;
+export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number], margin: number = TALKS.margin, rivals = 0): Contract {
+  const wageCents = twoDigits(minimum * margin), months = (leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3) + Math.min(TALKS.rival.signingMonths, rivals); // disputado, pede também mais luvas
   return { wageCents, seasons: clamp(seasonAge < 24 ? 4 : seasonAge > 30 ? 2 : 3, allowed[0], allowed[1]), signingCents: twoDigits(wageCents * months) };
 }
 /**

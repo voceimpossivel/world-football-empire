@@ -310,7 +310,8 @@ const sectorPercents = z.strictObject({ popular: ticketPercent, standard: ticket
 export const TicketPrices = z.strictObject({ sectors: sectorPercents.optional(), prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
 export const RentProposal = z.strictObject({ percent: z.int().min(15).max(50) });
 export const RentAnswer = z.strictObject({ accept: z.boolean() });
-export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number() });
+/** minimum: na recusa do computador, o aluguel (em por cento) que ele aceitaria; nulo nos outros casos. */
+export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number(), minimum: z.number().nullable(), ownerName: z.string().nullable() });
 /** asked: espera a resposta deste clube; waiting: a dele espera o outro. day: prazo, ou quando foi respondida. other nulo: dono sem clube. */
 export const RentNews = z.strictObject({ news: z.array(z.strictObject({ tenantId: id, other: z.string().nullable(), state: z.enum(['asked', 'waiting', 'agreed', 'refused', 'expired']), percent: z.number(), day })) });
 export const TenancyEnded = z.strictObject({ endsOn: day, movesTo: z.string(), replayed: z.boolean() });
@@ -630,6 +631,8 @@ export const Negotiation = z.strictObject({
     round: z.int(), agentPct: z.number(),
     /** O que o atleta ganhava quando a conversa começou; só quem compra vê. */
     currentWageCentsMonth: cents.nullable(),
+    /** Outros clubes que o procuraram: encarecem salário e luvas. Só quem compra vê. */
+    rivals: z.int(),
     ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
     signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
   }).nullable(),
@@ -710,6 +713,8 @@ export const Targets = z.strictObject({
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), fitsPayroll: z.boolean(),
+    // Multa rescisória: pagando à vista, o clube do computador não pode recusar. Nula em clube de pessoa.
+    releaseClauseCents: cents.nullable(),
     /** offer: está em fim de contrato e dá para propor pré-contrato agora; waiting: já pensa em uma proposta deste clube. */
     preContract: z.enum(['offer', 'waiting']).nullable(),
     /** O clube dele não ouve propostas suas até este dia. */
