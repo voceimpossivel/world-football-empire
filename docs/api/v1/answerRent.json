@@ -55,11 +55,18 @@
       },
       "percent": {
         "type": "number"
+      },
+      "minimum": {
+        "type": [
+          "number",
+          "null"
+        ]
       }
     },
     "required": [
       "status",
-      "percent"
+      "percent",
+      "minimum"
     ],
     "additionalProperties": false
   }

@@ -2110,6 +2110,8 @@ export const ptBR = {
   'stadium.rent.propose': 'Propor',
   'stadium.rent.agreed': 'Combinado: {n}% da bilheteria, a partir do próximo jogo.',
   'stadium.rent.refused': 'Recusado. Fica o aluguel de hoje.',
+  'stadium.rent.refusedMin': 'Dono do clube do computador não aceita menos de {n}%. Pode tentar de novo agora com {n}% ou mais.',
+  'stadium.rent.refusedMax': 'Inquilino do computador não aceita mais de {n}%. Pode tentar de novo agora com {n}% ou menos.',
   'stadium.rent.pending': 'Proposta de {n}% enviada.',
   'stadium.rent.tenant.more': 'Você paga cerca de {value} a mais por jogo.',
   'stadium.rent.tenant.less': 'Você paga cerca de {value} a menos por jogo.',

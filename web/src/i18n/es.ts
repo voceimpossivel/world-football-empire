@@ -2111,6 +2111,8 @@ export const es: Messages = {
   'stadium.rent.propose': 'Proponer',
   'stadium.rent.agreed': 'Acordado: {n}% de la taquilla, desde el próximo partido.',
   'stadium.rent.refused': 'Rechazado. Queda el alquiler de hoy.',
+  'stadium.rent.refusedMin': 'El dueño del club de la computadora no acepta menos del {n}%. Puedes volver a intentarlo ahora con el {n}% o más.',
+  'stadium.rent.refusedMax': 'El inquilino del club de la computadora no acepta más del {n}%. Puedes volver a intentarlo ahora con el {n}% o menos.',
   'stadium.rent.pending': 'Propuesta de {n}% enviada.',
   'stadium.rent.tenant.more': 'Pagas cerca de {value} más por partido.',
   'stadium.rent.tenant.less': 'Pagas cerca de {value} menos por partido.',

@@ -418,11 +418,12 @@ function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: strin
   const [want, setWant] = useState(talk.percent);
   const { busy, error, run } = useAction(), errorText = useErrorText();
   const act = async (work: Parameters<typeof run>[0]) => { await run(async (call) => { try { await work(call); } finally { await reload(); } }); };
-  const told = (r: { status: 'agreed' | 'refused' | 'pending'; percent: number }) => say(t(`stadium.rent.${r.status}`, { n: r.percent }));
+  const mine = clubId === tenantId;
+  const told = (r: { status: 'agreed' | 'refused' | 'pending'; percent: number; minimum: number | null }) => say(r.status === 'refused' && r.minimum !== null ? t(mine ? 'stadium.rent.refusedMin' : 'stadium.rent.refusedMax', { n: r.minimum }) : t(`stadium.rent.${r.status}`, { n: r.percent }));
   const offer = talk.offer;
   // O que a mudança rende ou custa por jogo, antes de propor ou aceitar.
   const change = (percent: number) => {
-    const cents = BigInt(talk.gateCents) * BigInt(Math.round((percent - talk.percent) * 10)) / 1000n, side = clubId === tenantId ? 'tenant' : 'owner';
+    const cents = BigInt(talk.gateCents) * BigInt(Math.round((percent - talk.percent) * 10)) / 1000n, side = mine ? 'tenant' : 'owner';
     return cents === 0n ? null : <p className="hint">{t(`stadium.rent.${side}.${cents > 0n ? 'more' : 'less'}`, { value: money(String(cents > 0n ? cents : -cents)) })}</p>;
   };
   return (

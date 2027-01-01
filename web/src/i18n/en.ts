@@ -2111,6 +2111,8 @@ export const en: Messages = {
   'stadium.rent.propose': 'Offer',
   'stadium.rent.agreed': 'Agreed: {n}% of the gate, from the next match.',
   'stadium.rent.refused': 'Declined. The current rent stays.',
+  'stadium.rent.refusedMin': "The computer club owner won't take less than {n}%. You can try again now at {n}% or more.",
+  'stadium.rent.refusedMax': "The computer club tenant won't pay more than {n}%. You can try again now at {n}% or less.",
   'stadium.rent.pending': 'Offer of {n}% sent.',
   'stadium.rent.tenant.more': 'You pay about {value} more per match.',
   'stadium.rent.tenant.less': 'You pay about {value} less per match.',
