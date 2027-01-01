@@ -37,6 +37,12 @@ export function Scout({ playerId, universeId, watch, reload }: { playerId: strin
         <p className="num">{t('scout.range', { low: watch.low, high: watch.high, initialLow: watch.initialLow ?? watch.low, initialHigh: watch.initialHigh ?? watch.high })}</p>
       )}
       {watch.narrowsBy !== null && watch.narrowsBy > 0 && <p className="hint">{t('scout.narrows', { n: watch.narrowsBy })}</p>}
+      {watch.lastReportOn && <p className="hint">{t('scout.lastReport', { day: i18n.day(watch.lastReportOn) })}</p>}
+      {watch.attributes && (
+        <dl className="scout-attrs" aria-label={t('scout.attributes')}>
+          {watch.attributes.map((x) => <div key={x.attribute}><dt>{t(`attribute.${x.attribute}`)}</dt><dd className="num">{x.low} a {x.high}</dd></div>)}
+        </dl>
+      )}
     </Panel>
   );
 }

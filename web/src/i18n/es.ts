@@ -3694,4 +3694,6 @@ export const es: Messages = {
   'scout.blocked.money': "No hay dinero en caja para observar.",
   'scout.blocked.permission': "No tienes permiso para observar a este jugador.",
   'scout.blocked.narrowest': "El rango ya está en el mínimo: no hay nada que estrechar.",
+  'scout.lastReport': "Último informe el {day}.",
+  'scout.attributes': "Atributos, como rangos",
 };

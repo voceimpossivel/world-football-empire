@@ -3694,4 +3694,6 @@ export const en: Messages = {
   'scout.blocked.money': "Not enough cash to scout.",
   'scout.blocked.permission': "You are not allowed to scout this player.",
   'scout.blocked.narrowest': "The range is already at its minimum: nothing to narrow.",
+  'scout.lastReport': "Last report on {day}.",
+  'scout.attributes': "Attributes, as ranges",
 };
