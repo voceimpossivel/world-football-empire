@@ -1,7 +1,7 @@
 import type { Db, Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
-import { addWatch, outlookOf, spotOf, WATCH, watchBand, watchCost, watchesOf, widthAfter, type Watched } from '../modules/academy/contract.ts';
+import { addWatch, outlookOf, periodCost, spotOf, WATCH, watchBand, watchCost, watchesOf, widthAfter, type Watched } from '../modules/academy/contract.ts';
 import { balance, lockAccounts, openAccounts, postTransaction, recoveries } from '../modules/finance/contract.ts';
 import { manage, shift } from './academy.ts';
 
@@ -29,11 +29,11 @@ export async function watchView(tx: Tx, kid: Kid, clubId: string, mayScout: bool
   const now = seen ? await bandOf(outlook, kid, club.name, seen) : null, reach = now ? outlook.reach() : null, cost = watchCost(kid.clubId === clubId, outlook.level, kid.age);
   // A faixa inicial é a gravada na primeira compra: não muda com o teto depois.
   const first = list[0] && list[0].firstLow !== null ? { low: list[0].firstLow, high: list[0].firstHigh! } : null;
-  const blocked = seen >= WATCH.periods ? 'narrowest' as const : !mayScout ? 'permission' as const : (await balance(tx, clubId, 'cash')) < cost ? 'money' as const : null;
+  const blocked = seen >= WATCH.periods ? 'narrowest' as const : !mayScout ? 'permission' as const : (await balance(tx, clubId, 'cash')) < periodCost(cost) ? 'money' as const : null;
   return {
     clubId, low: now?.low ?? null, high: now?.high ?? null, initialLow: first?.low ?? null, initialHigh: first?.high ?? null,
     daysWatched: list.reduce((n, w) => n + days(w.startedOn, w.endsOn < kid.day ? w.endsOn : kid.day), 0), periodDays: WATCH.periodDays,
-    costCents: String(cost), narrowsBy: now && seen < WATCH.periods ? widthAfter(seen) - widthAfter(seen + 1) : now ? 0 : null,
+    costCents: String(periodCost(cost)), narrowsBy: now && seen < WATCH.periods ? Math.round(widthAfter(seen)) - Math.round(widthAfter(seen + 1)) : now ? 0 : null,
     periodsToNarrowest: Math.max(0, WATCH.periods - seen), watchingUntil: until, blocked,
     onPace: now && reach! < now.low ? Math.floor(reach!) : null, legacy: outlook.legacy,
     // Atributos como faixa: cada relatório estreita a largura, igual ao potencial. Nulos antes do primeiro relatório.
@@ -63,16 +63,35 @@ export const watchPotential = (db: Db, userId: string, clubId: string, playerId:
   if (!outlook) throw new AppError('player_not_found');
   const seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [universeId])).rows[0]!.seed;
   const firstBand = list[0]?.firstLow != null ? { low: list[0].firstLow!, high: list[0].firstHigh! } : await bandOf(outlook, { seed, name: kid.name, birthDate: kid.birthDate }, clubName, 0);
-  const cost = watchCost(kid.clubId === clubId, outlook.level, kid.age);
+  const cost = periodCost(watchCost(kid.clubId === clubId, outlook.level, kid.age));
   if (BigInt(o.costCents) !== cost) throw new AppError('version_conflict', [`cost:${cost}`]);
   if ((await recoveries(tx, [clubId], { open: true })).length) throw new AppError('insufficient_funds', ['debt_agreement']);
   await openAccounts(tx, [clubId]);
   await lockAccounts(tx, [clubId]);
   if ((await balance(tx, clubId, 'cash')) < cost) throw new AppError('insufficient_funds');
-  const ends = shift(day, WATCH.periodDays);
+  const ends = shift(day, list.length === 0 ? WATCH.firstDays : WATCH.periodDays);
   const paid = await postTransaction(tx, { clubId, worldDay: day, description: `Observação de ${kid.name}`, idempotencyKey: `watch:${day}:${kid.name}|${kid.birthDate}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
   if (paid.replayed) throw new Error(`watch of ${kid.name} was already paid`);
   await addWatch(tx, universeId, clubId, playerId, day, ends, cost, firstBand);
   await audit(tx, userId, 'academy.watch', `player:${playerId}`, { clubId, until: ends });
   return { watchingUntil: ends, paidCents: String(cost), replayed: false };
+});
+
+/** Observações de potencial em andamento ou recém-terminadas, para o aviso no Início: quando sai o próximo relatório e quando chegou o último. */
+export const potentialWatches = (db: Db, userId: string, clubId: string) => manage(db, userId, clubId, 'academy.scout', async ({ tx, day }) => {
+  const rows = (await tx.query<{ playerId: string; name: string; startedOn: string; endsOn: string }>(
+    `SELECT w.player_id "playerId", p.full_name name, w.started_on::text "startedOn", w.ends_on::text "endsOn"
+     FROM academy.potential_watch w JOIN players.player p ON p.id = w.player_id
+     WHERE w.club_id = $1 AND w.ends_on > $2::date - 60 ORDER BY w.player_id, w.started_on`, [clubId, day])).rows;
+  const byPlayer = new Map<string, { playerId: string; name: string; reports: string[]; watchingUntil: string | null }>();
+  for (const r of rows) {
+    const e = byPlayer.get(r.playerId) ?? { playerId: r.playerId, name: r.name, reports: [], watchingUntil: null };
+    if (r.endsOn <= day) e.reports.push(r.endsOn);
+    if (r.endsOn > day) e.watchingUntil = r.endsOn;
+    byPlayer.set(r.playerId, e);
+  }
+  return { watches: [...byPlayer.values()].map((e) => ({
+    playerId: e.playerId, name: e.name, reportsDone: e.reports.length, lastReportOn: e.reports.at(-1) ?? null,
+    watchingUntil: e.watchingUntil, nextReportOn: e.watchingUntil,
+  })) };
 });

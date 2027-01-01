@@ -1106,6 +1106,8 @@ export const FamilyTargets = z.strictObject({
 });
 export const NewWatch = z.strictObject({ costCents: cents });
 export const Watching = z.strictObject({ watchingUntil: day, paidCents: cents, replayed: z.boolean() });
+/** Observações de potencial do clube: próximo relatório e último, para o aviso no Início. */
+export const PotentialWatches = z.strictObject({ watches: z.array(z.strictObject({ playerId: id, name: text, reportsDone: z.int().min(0), lastReportOn: day.nullable(), watchingUntil: day.nullable(), nextReportOn: day.nullable() })) });
 export const NewFamilyOffer = z.strictObject({ items: z.array(familyItem).min(1), costCents: cents });
 export const FamilyAnswer = z.strictObject({ outcome: familyOutcome, reason: familyReason, decideOn: day, paidCents: cents, replayed: z.boolean(), /** Outros clubes que já propuseram a este garoto nesta temporada. */ rivals: count });
 export const CandidateSigned = z.strictObject({ playerId: id, startsOn: day, contractEndsOn: day, wageCentsMonth: cents, replayed: z.boolean() });
@@ -1259,6 +1261,7 @@ export const routes = {
   getFamilyTargets: route('GET', '/v1/clubs/{clubId}/family-targets', 200, ClubParams, null, FamilyTargets),
   offerFamily: route('POST', '/v1/clubs/{clubId}/players/{playerId}/family-offer', 200, ClubPlayerParams, NewFamilyOffer, FamilyAnswer),
   watchPotential: route('POST', '/v1/clubs/{clubId}/players/{playerId}/watch', 200, ClubPlayerParams, NewWatch, Watching),
+  potentialWatches: route('GET', '/v1/clubs/{clubId}/potential-watches', 200, ClubParams, null, PotentialWatches),
   openAcademy: route('POST', '/v1/clubs/{clubId}/academy/open', 200, ClubParams, NewAcademy, AcademyChanged),
   closeAcademy: route('POST', '/v1/clubs/{clubId}/academy/close', 200, ClubParams, null, AcademyChanged),
   signCandidate: route('POST', '/v1/clubs/{clubId}/tryouts/{tryoutId}/candidates/{number}/sign', 200, z.strictObject({ clubId: id, tryoutId: id, number: z.string().regex(/^[1-9][0-9]?$/) }), null, CandidateSigned),
