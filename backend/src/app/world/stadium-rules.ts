@@ -1,5 +1,5 @@
 // Regras de estádio: shows, aluguel e público fora de casa. Funções puras; só contas exatas em qualquer máquina (raiz quadrada é uma delas).
-import { attendance, fanBase, gateMoney, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, SYNTHETIC_PITCH, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
+import { attendance, fanBase, gateMoney, gatePrice, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, SYNTHETIC_PITCH, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
 import type { Sectors, ShowKind, WorkKind } from '../../modules/infrastructure/contract.ts';
 
 /** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
@@ -37,6 +37,10 @@ export const STADIUM = {
   /** Lugares fechados durante a obra, sobre os novos, e o máximo da casa. */
   closedPerSeat: .5, maxClosed: .15,
   /** Clube da IA: chance por mês de pensar em obra, parte da casa que amplia, anos em que o gasto precisa voltar, parte da receita anual que fica em caixa e empréstimos, sobre a receita, com que ainda se constrói. */
+  /** Obra de lugares custa isto em anos do que o lugar rende no próprio clube (preço e ocupação do clube). */
+  expandYears: 10,
+  /** Jogos em casa numa temporada de liga, para o que um lugar rende. */
+  homeSeason: 19,
   workChance: 1 / 12, aiWork: .25, payback: 11, workReserve: .2, workLoans: .5,
   /** A drenagem não rende: a IA só a faz com tantas vezes o preço dela em dinheiro livre. */
   drainageSpare: 10,
@@ -92,9 +96,15 @@ export const seatCost = (capacity: number): number => Math.round(STADIUM.smallSe
 const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity) * Math.sqrt(bigness(capacity)));
 export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
 /** O que custa e quanto demora ter mais lugares. */
-export const workPlan = (capacity: number, seats: number, market: number): WorkPlan => ({
+/** Quanto um lugar a mais rende por ano no próprio clube: preço do dia e a fração da casa que o clube vende. Em reais. */
+export const seatYear = (c: ClubEconomy, homeGames: number = STADIUM.homeSeason): number => {
+  const g: Gate = { home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 } as Gate;
+  const sold = attendance(g) / Math.max(1, c.capacity ?? 1);
+  return gatePrice(g) * homeGames * sold;
+};
+export const workPlan = (capacity: number, seats: number, market: number, perSeat: number = 0): WorkPlan => ({
   seats, closedSeats: Math.floor(Math.min(seats * STADIUM.closedPerSeat, capacity * STADIUM.maxClosed)), days: STADIUM.workDays + Math.ceil(seats / STADIUM.seatsPerDay),
-  costCents: BigInt(Math.max(1, Math.round(seats * seatCost(capacity) * market / 1000))) * 100_000n,
+  costCents: BigInt(Math.max(1, Math.round(seats * perSeat * STADIUM.expandYears))) * 100n,
 });
 /** Maior obra que o estádio aceita, em centenas de lugares, sem passar do que a torcida do clube pede; 0 quando nem a menor cabe. */
 export const biggestWork = (capacity: number, reputation: number): number => {
@@ -107,12 +117,12 @@ export function yearChange(c: ClubEconomy, change: Partial<ClubEconomy>, homeGam
   return year({ ...c, ...change }) - year(c);
 }
 /** Quanto rendem por ano mais estes lugares. */
-export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): number => yearChange(c, { capacity: (c.capacity ?? 0) + seats, added: (c.added ?? 0) + seats }, homeGames);
+export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): number => seats * seatYear(c, homeGames);
 /** Obra que a direção da IA quer, em centenas de lugares: até onde a torcida enche, um quarto da casa por vez. 0: nenhuma compensa. */
 export function wantedWork(c: ClubEconomy, homeGames: number): number {
   const room = Math.floor(Math.min(Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0, c.reputation)) / 100) * 100;
   if (room < STADIUM.minWork) return 0;
-  return Number(workPlan(c.capacity!, room, c.market).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
+  return Number(workPlan(c.capacity!, room, c.market, seatYear(c, homeGames)).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
 }
 /**
  * Melhoria que a direção da IA faz quando não há o que ampliar: serviços que se pagam no prazo, ou, sobrando muito, um campo que escoa melhor.
@@ -125,8 +135,8 @@ export function wantedUpgrade(c: ClubEconomy, homeGames: number, drainage: numbe
   return field && Number(field.costCents) * STADIUM.drainageSpare <= spare ? field : null;
 }
 /** A parte da obra que o dinheiro livre paga, em centenas de lugares; 0 quando nem a menor cabe. spare em centavos. */
-export function affordableWork(capacity: number, seats: number, market: number, spare: number): number {
-  const most = Math.min(seats, Math.floor(seats * spare / Number(workPlan(capacity, seats, market).costCents) / 100) * 100);
+export function affordableWork(capacity: number, seats: number, market: number, spare: number, perSeat: number): number {
+  const most = Math.min(seats, Math.floor(seats * spare / Number(workPlan(capacity, seats, market, perSeat).costCents) / 100) * 100);
   return most >= STADIUM.minWork ? most : 0;
 }
 
@@ -134,7 +144,7 @@ export function affordableWork(capacity: number, seats: number, market: number, 
 export interface Evolution extends WorkPlan { kind: WorkKind; closed: boolean; sectors: Sectors | null; surface: 'grass' | 'synthetic' | null; level: number | null }
 const PLAIN = { seats: 0, closedSeats: 0, closed: false, sectors: null, surface: null, level: null };
 const price = (reais: number): bigint => BigInt(Math.max(1, Math.round(reais / 1000))) * 100_000n;
-export const expansion = (capacity: number, seats: number, market: number): Evolution => ({ ...PLAIN, ...workPlan(capacity, seats, market), kind: 'expand' });
+export const expansion = (capacity: number, seats: number, market: number, perSeat: number): Evolution => ({ ...PLAIN, ...workPlan(capacity, seats, market, perSeat), kind: 'expand' });
 
 /** Lugares de cada setor. As cadeiras comuns ficam com a sobra do arredondamento. */
 export function seatsBySector(capacity: number, s: Sectors): Record<Sector, number> {
@@ -168,7 +178,8 @@ export function worksLoss(c: ClubEconomy, e: Evolution, homeGames: number): numb
 /** Quanto a obra pronta rende por ano, em reais. A drenagem não rende: evita campo alagado. */
 export function evolutionReturn(c: ClubEconomy, e: Evolution, homeGames: number): number {
   if (e.kind === 'drainage') return 0;
+  if (e.kind === 'expand') return e.seats! * seatYear(c, homeGames);
   if (e.kind === 'services') return yearChange(c, { services: e.level! }, homeGames);
   if (e.kind === 'pitch') return yearChange(c, { synthetic: e.surface === 'synthetic' }, homeGames) + (c.shows ?? 0) * ((e.surface === 'synthetic' ? STADIUM.syntheticShows : 1 / STADIUM.syntheticShows) - 1);
-  return yearChange(c, { capacity: (c.capacity ?? 0) + e.seats, added: (c.added ?? 0) + (e.kind === 'expand' ? e.seats : 0), sectors: e.sectors ?? c.sectors ?? null }, homeGames);
+  return yearChange(c, { capacity: (c.capacity ?? 0) + e.seats, added: c.added ?? 0, sectors: e.sectors ?? c.sectors ?? null }, homeGames);
 }

@@ -12,7 +12,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { appealOf, attendance, crowdBySector, sectorPriceOf, sectorTakings, gateMoney, gatePrice, type Occasion, ticketPrice, USUAL_SECTORS, type ClubEconomy, type Gate } from './world/economy.ts';
 import { economy } from './world/finance.ts';
-import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, worksLoss, expansion, moreServices, newPitch, refit, seatsBySector, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
+import { attendanceAway, betterDrainage, biggestWork, distance, evolutionReturn, worksLoss, expansion, moreServices, newPitch, refit, seatsBySector, seatYear, sectorsAllowed, STADIUM, type Evolution } from './world/stadium-rules.ts';
 import { homeGamesOf, payAndStart } from './world/works.ts';
 import { floodRisk } from './world/weather.ts';
 import { blocked, closedGrounds, confirmed, groundOf, rentFor, shift, substitutes, takes, type Grounds } from './world/stadiums.ts';
@@ -70,7 +70,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   const yearGames = (await homeGamesOf(tx, [me]))(clubId), money = await purse(tx, clubId), digging = await closedGrounds(tx, c.universeId), shut = (id: string, day: string): boolean => (digging.get(id) ?? '') >= day;
   const mine = home.tenure === 'owner' && !open, show = <T extends Evolution | null>(p: T) => (p && mine ? { ...offerOf(p, me, yearGames, c.currentDay, money), surface: p.surface, level: p.level } : null);
   const works = !mine ? [] : sizesOf(stadium.capacity, me.reputation).map((n) => {
-    const { closed: _, ...o } = offerOf(expansion(stadium.capacity, n, me.market), me, yearGames, c.currentDay, money);
+    const { closed: _, ...o } = offerOf(expansion(stadium.capacity, n, me.market, seatYear(me)), me, yearGames, c.currentDay, money);
     return { seats: n, ...o };
   });
   return {
@@ -278,12 +278,12 @@ export type WorkOrder = { costCents: string } & ({ kind: 'expand'; seats: number
 export interface Percents { popular: number; premium: number; box: number }
 const toSectors = (p: Percents): Sectors => ({ popular: p.popular * 10, premium: p.premium * 10, box: p.box * 10 });
 
-function planOf(stadium: Stadium, market: number, reputation: number, r: WorkOrder): Evolution {
+function planOf(stadium: Stadium, market: number, reputation: number, r: WorkOrder, perSeat: number): Evolution {
   const n = stadium.capacity, refuse = (why: string): never => { throw new AppError('work_unavailable', [why]); };
   switch (r.kind) {
     case 'expand':
       if (r.seats % 100 || r.seats < STADIUM.minWork) throw new AppError('invalid_request', ['seats']);
-      return r.seats > biggestWork(n, reputation) ? refuse('too_big') : expansion(n, r.seats, market);
+      return r.seats > biggestWork(n, reputation) ? refuse('too_big') : expansion(n, r.seats, market, perSeat);
     case 'sectors': {
       const to = toSectors(r);
       if (!sectorsAllowed(to)) throw new AppError('invalid_request', ['sectors']);
@@ -327,11 +327,11 @@ export const orderWork = (db: Db, userId: string, clubId: string, r: WorkOrder) 
   const stadium = g.stadiums.get(home.stadiumId)!, me = clubs.get(clubId)!, open = (await worksOf(tx, universeId, stadium.id)).find((w) => !w.finishedOn);
   if (open) {
     // A casa já está com os lugares da obra fechados: o mesmo pedido se reconhece na casa de antes dela.
-    const again = open.clubId === clubId && open.startedOn === day && open.costCents === r.costCents && same(open, planOf({ ...stadium, capacity: stadium.capacity + open.closedSeats }, me.market, me.reputation, r));
+    const again = open.clubId === clubId && open.startedOn === day && open.costCents === r.costCents && same(open, planOf({ ...stadium, capacity: stadium.capacity + open.closedSeats }, me.market, me.reputation, r, seatYear(me)));
     if (again) return { kind: open.kind, seats: open.seats, readyOn: open.readyOn, costCents: open.costCents, replayed: true };
     throw new AppError('work_unavailable', ['under_way']);
   }
-  const plan = planOf(stadium, me.market, me.reputation, r), readyOn = shift(day, plan.days);
+  const plan = planOf(stadium, me.market, me.reputation, r, seatYear(me)), readyOn = shift(day, plan.days);
   if (plan.costCents !== BigInt(r.costCents)) throw new AppError('version_conflict', [`cost:${plan.costCents}`]);
   // Show assinado não se desfaz: o campo só fecha depois dele.
   if (plan.closed && (await confirmed(tx, universeId, day, readyOn)).some((s) => s.stadiumId === stadium.id)) throw new AppError('work_unavailable', ['show']);

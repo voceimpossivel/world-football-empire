@@ -3,6 +3,7 @@
  * Uso: WFE_TEST_DATABASE_URL=... (ou PostgreSQL no caminho) node bench/works-return.ts [--clubs=Brusque,Flamengo]
  */
 import type { TestContext } from 'node:test';
+import { seatYear } from '../src/app/world/stadium-rules.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { economy } from '../src/app/world/finance.ts';
 import { biggestWork, evolutionReturn, betterDrainage, expansion, moreServices, newPitch, refit, STADIUM, type Evolution } from '../src/app/world/stadium-rules.ts';
@@ -27,7 +28,7 @@ await inTx(db, async (tx) => {
   const rows = owned.map(({ h, c }) => {
     const n = c.capacity!, wanted = Math.round(Math.min(Math.max(STADIUM.minWork, n * .25), biggestWork(n, c.reputation)) / 100) * 100;
     const years = (e: Evolution | null) => { if (!e) return null; const r = evolutionReturn(c, e, games(c.id)); return r > 0 ? Number(e.costCents) / 100 / r : Infinity; };
-    const exp = wanted >= STADIUM.minWork ? expansion(n, wanted, c.market) : null;
+    const exp = wanted >= STADIUM.minWork ? expansion(n, wanted, c.market, seatYear(c, 19)) : null;
     return { name: c.name, tier: c.tier, rep: c.reputation, capacity: n, fans: Math.round(fanBase(c.reputation)), games: games(c.id), owner: h.tenure === 'owner',
       seats: exp?.seats ?? 0, costMi: exp ? Number(exp.costCents) / 1e8 : null, gainMi: exp ? evolutionReturn(c, exp, games(c.id)) / 1e6 : null,
       expand: years(exp), services: years(moreServices(n, c.services ?? 0, c.market)), boxes: years(refit(n, null, { popular: 200, premium: 120, box: 30 }, c.market)),
