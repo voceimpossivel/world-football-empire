@@ -3685,7 +3685,7 @@ export const ptBR = {
   'path.gamesMain': 'Pelo principal, na carreira: {n} jogos',
   'scout.title': "Observação",
   'scout.hint': "Um relatório da comissão mostra a faixa de potencial e, com o tempo, os atributos. Cada relatório estreita a faixa.",
-  'scout.cost': "Custo: {value}. Relatório em {days} dias.",
+  'scout.cost': "Custo: {value} por mês.",
   'scout.ask': "Mandar observar",
   'scout.watching': "Em observação. Relatório em {day}.",
   'scout.range': "Faixa agora: {low} a {high} (começou em {initialLow} a {initialHigh}).",

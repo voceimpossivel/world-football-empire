@@ -3686,7 +3686,7 @@ export const es: Messages = {
   'path.gamesMain': 'Con el primer equipo, en la carrera: {n} partidos',
   'scout.title': "Observación",
   'scout.hint': "Un informe del cuerpo técnico muestra el rango de potencial y, con el tiempo, los atributos. Cada informe estrecha el rango.",
-  'scout.cost': "Costo: {value}. Informe en {days} días.",
+  'scout.cost': "Costo: {value} por mes.",
   'scout.ask': "Enviar a observar",
   'scout.watching': "En observación. Informe el {day}.",
   'scout.range': "Rango ahora: {low} a {high} (empezó en {initialLow} a {initialHigh}).",

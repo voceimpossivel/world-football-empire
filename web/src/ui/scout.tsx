@@ -10,11 +10,8 @@ import { Button, Notice, Panel, useErrorText } from './kit.tsx';
 type Watch = NonNullable<Routes['getPlayer']['response']['watch']>;
 
 /** Observação de um atleta de base de outro clube: pede o relatório, mostra a faixa e quando chega. */
-type Kept = { universeId: string; playerId: string; name: string };
-const KEPT = 'wfe.scouting', SEEN = 'wfe.scoutSeen';
+const SEEN = 'wfe.scoutSeen';
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') ?? d; } catch { return d; } };
-/** Lista deste aparelho de quem está em observação (o servidor não lista as observações ainda). */
-function keep(entry: Kept) { const all = read<Kept[]>(KEPT, []).filter((x) => x.playerId !== entry.playerId); localStorage.setItem(KEPT, JSON.stringify([...all, entry])); }
 /** Marca o último relatório como visto, para o aviso do Início não repetir. */
 export function markReportSeen(playerId: string, on: string) { const seen = read<Record<string, string>>(SEEN, {}); localStorage.setItem(SEEN, JSON.stringify({ ...seen, [playerId]: on })); }
 
@@ -30,7 +27,7 @@ export function Scout({ playerId, name, universeId, watch, reload }: { playerId:
   const ask = async () => {
     if (!mine) return;
     const ok = await act.run((call) => call('watchPotential', { params: { clubId: mine.id, playerId }, body: { costCents: watch.costCents } }));
-    if (ok) { keep({ universeId, playerId, name }); await reload(); }
+    if (ok) await reload();
   };
   return (
     <Panel title={t('scout.title')}>
@@ -39,7 +36,7 @@ export function Scout({ playerId, name, universeId, watch, reload }: { playerId:
         <p><strong>{t('scout.watching', { day: i18n.day(watch.watchingUntil!) })}</strong></p>
       ) : (
         <>
-          <p className="hint">{t('scout.cost', { value: i18n.money(watch.costCents), days: watch.periodDays })}</p>
+          <p className="hint">{t('scout.cost', { value: i18n.money(watch.costCents) })}</p>
           {blocked && <p className="hint">{t(`scout.blocked.${blocked}`)}</p>}
           <Button kind="primary" disabled={!mine || blocked !== null || act.busy} onClick={() => void ask()}>{t('scout.ask')}</Button>
         </>
@@ -59,22 +56,27 @@ export function Scout({ playerId, name, universeId, watch, reload }: { playerId:
   );
 }
 
-/** Aviso no Início: um atleta observado por você teve relatório novo, que ainda não foi visto na ficha. */
+/** Aviso no Início: atletas em observação deste clube (lista do servidor, vale em qualquer aparelho) com relatório novo. */
 export function ScoutNotices() {
-  const list = read<Kept[]>(KEPT, []);
-  return <>{list.map((k) => <ScoutNotice key={k.playerId} k={k} />)}</>;
+  const clubs = useMe().clubs;
+  return <>{clubs.map((c) => <ClubScouts key={c.id} clubId={c.id} />)}</>;
 }
 
-function ScoutNotice({ k }: { k: Kept }) {
+function ClubScouts({ clubId }: { clubId: string }) {
+  const q = useQuery('potentialWatches', { params: { clubId } }, WORLD_REFRESH);
+  return <>{(q.data?.watches ?? []).map((w) => <ScoutNotice key={w.playerId} w={w} />)}</>;
+}
+
+type Item = { playerId: string; name: string; reportsDone: number; lastReportOn: string | null };
+
+function ScoutNotice({ w }: { w: Item }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const q = useQuery('getPlayer', { params: { playerId: k.playerId } }, WORLD_REFRESH);
-  const on = q.data?.watch?.lastReportOn ?? null;
-  const seen = read<Record<string, string>>(SEEN, {})[k.playerId] ?? null;
-  if (!on || on === seen) return null;
+  const seen = read<Record<string, string>>(SEEN, {})[w.playerId] ?? null;
+  if (!w.lastReportOn || w.lastReportOn === seen) return null;
   return (
     <Notice kind="info">
-      <p>{t('scout.news', { name: k.name, day: i18n.day(on) })} <Link to={href.player(k.playerId)}>{t('scout.see')}</Link></p>
+      <p>{t('scout.news', { name: w.name, day: i18n.day(w.lastReportOn) })} <Link to={href.player(w.playerId)}>{t('scout.see')}</Link></p>
     </Notice>
   );
 }
