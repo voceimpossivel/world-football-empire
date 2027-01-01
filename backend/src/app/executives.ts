@@ -1,7 +1,6 @@
 import type { Db, Tx } from '../platform/db.ts';
 import { clubReferenceThousands } from './club-reference.ts';
 import { scandalMonth } from './scandal.ts';
-import { assertNotBanned, offerAfterHire, offersMonth } from './offers.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { inShortTx, inTx } from '../platform/db.ts';
@@ -80,7 +79,6 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   const e = found;
   const held = await tx.query(`SELECT 1 FROM executives.executive WHERE club_id = $1 AND role = $2 AND state = 'active'`, [clubId, e.role]);
   if (held.rowCount) throw new AppError('role_already_held');
-  await assertNotBanned(tx, clubId, day);
   const tier = (await tx.query<{ tier: number | null }>(`SELECT (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry en ON en.team_id = t.id AND en.league_season IS NOT NULL
       JOIN competitions.edition d ON d.id = en.edition_id JOIN competitions.competition k ON k.id = d.competition_id WHERE t.club_id = c.id AND t.category = 'men_first') tier
     FROM clubs.club c WHERE c.id = $1`, [clubId])).rows[0]?.tier ?? 4;
@@ -95,7 +93,6 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   await tx.query(
     `INSERT INTO executives.move (universe_id, club_id, executive_id, kind, day, fee) VALUES ($1, $2, $3, 'hired', $4, $5)`,
     [c.universeId, clubId, executiveId, day, fee]);
-  await offerAfterHire(tx, c.universeId, clubId, executiveId, day, salary);
   if (fee > 0) await postMany(tx, [{ clubId, worldDay: day, description: `Bônus de assinatura: ${e.name}`, idempotencyKey: `executive:hired:${executiveId}`,
     entries: [{ account: 'operations', cents: cents(fee) }, { account: 'cash', cents: -cents(fee) }] }]);
   await audit(tx, userId, 'executives.hire', `club:${clubId}`, { executiveId, role: e.role, fee });
@@ -233,7 +230,6 @@ export async function payMonthlyFor(tx: Tx, universeId: string, day: string): Pr
   });
   if (postings.length) await postMany(tx, postings);
   await scandalMonth(tx, universeId, day);
-  await offersMonth(tx, universeId, day);
 }
 
 /**
