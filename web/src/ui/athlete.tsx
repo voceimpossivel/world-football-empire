@@ -7,11 +7,14 @@ export interface Athlete { id: string; name: string; club: ClubLook; keeper: boo
 /** O modelo pesa alguns megabytes: quem pediu economia de dados fica com o desenho. */
 export const frugal = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-interface Shot { name: string; birth: string; file: string; author: string; license: string }
+interface Shot { name: string; birth: string; file: string; author: string; license: string; /** Largura da foto, esquerda e topo do recorte, em lados do recorte. */ box: [number, number, number] }
 let shots: Promise<Map<string, Shot>> | null = null;
-const shotsBy = () => shots ??= import('../app/photos.json').then((m) => new Map((m.default as Shot[]).map((p) => [`${p.name}|${p.birth}`, p])));
+const shotsBy = () => shots ??= Promise.all([import('../app/photos.json'), import('../app/face-boxes.json')]).then(([photos, boxes]) => {
+  const at = boxes.default as unknown as Record<string, Shot['box']>;
+  return new Map((photos.default as Omit<Shot, 'box'>[]).flatMap((p) => { const box = at[p.file]; return box ? [[`${p.name}|${p.birth}`, { ...p, box }] as const] : []; }));
+});
 
-/** Rosto na lista: a foto de licença livre de um adulto. Sem foto, sem o arquivo ou antes dos 18 anos fica a camisa; autor e licença estão na ficha. */
+/** Rosto na lista: recorte da foto de licença livre de um adulto. Sem foto com rosto claro, sem o arquivo ou antes dos 18 anos fica a camisa; autor e licença estão na ficha. */
 export function Face({ birthDate, age, ...who }: Athlete & { birthDate: string; age: number }) {
   const [shot, setShot] = useState<Shot | null>(null), [ready, setReady] = useState(false), grown = age >= 18;
   useEffect(() => {
@@ -20,8 +23,9 @@ export function Face({ birthDate, age, ...who }: Athlete & { birthDate: string; 
     if (grown && !frugal()) void shotsBy().then((all) => { if (on) setShot(all.get(`${who.name}|${birthDate}`) ?? null); }, () => { /* sem a lista fica a camisa */ });
     return () => { on = false; };
   }, [who.name, birthDate, grown]);
+  const [wide, left, top] = shot?.box ?? [1, 0, 0];
   return <>
-    {shot && <span className="jersey face" data-ready={ready || undefined} title={`${shot.author} · ${shot.license}`}><img src={`/photos/${shot.file}`} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setShot(null)} /></span>}
+    {shot && <span className="jersey face" data-ready={ready || undefined} title={`${shot.author} · ${shot.license}`}><img src={`/photos/${shot.file}`} alt="" loading="lazy" style={{ width: `${wide * 100}%`, left: `${-left * 100}%`, top: `${-top * 100}%` }} onLoad={() => setReady(true)} onError={() => setShot(null)} /></span>}
     {!ready && <Jersey {...who} />}
   </>;
 }

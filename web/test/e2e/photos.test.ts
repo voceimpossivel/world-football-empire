@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { audit, world } from './stack.ts';
 import photos from '../../src/app/photos.json' with { type: 'json' };
+import boxes from '../../src/app/face-boxes.json' with { type: 'json' };
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -28,7 +29,7 @@ test('foto do atleta: aparece com autor, licença e origem; sem o arquivo, a pá
 });
 
 test('elenco: o adulto com foto livre aparece com o rosto; quem é menor no jogo fica de camisa', async (t) => {
-  const s = await world(t, '2027-01-10'), [grown, minor] = photos;
+  const s = await world(t, '2027-01-10'), [grown, minor] = photos.filter((p) => p.file in boxes);
   const ids = (await s.db.query<{ id: string }>(`SELECT p.id::text AS id FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_first' ORDER BY p.id LIMIT 2`, [s.u.clubIds[0]])).rows;
   await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [s.u.clubIds[0]]);
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], s.u.clubIds[0]]);
