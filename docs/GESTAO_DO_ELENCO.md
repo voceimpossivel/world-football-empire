@@ -148,3 +148,13 @@ Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro 
 
 Um atleta posto em descanso não treina, e quem não treina nem joga vai perdendo físico. O descanso termina sozinho quando a condição chega a 95% ou depois de 7 dias (`REST` em `condition.ts`), e o boletim "Desde ontem no elenco" diz quem voltou. O foco individual escolhido continua.
 
+## Treino individual por atributo
+
+- PUT /v1/teams/{teamId}/players/{playerId}/training aceita `drill` (um atributo, `freeKick`, `penalty` ou nulo; sem o campo, fica). getSquadLife
+  traz `drill` (nome, desde quando, quanto valia e quanto vale) e `drillOptions`. Goleiro não treina falta nem pênalti; vale para a base também.
+- Atributo: sobe ~0,22 ponto por semana com treino máximo e os outros cedem a mesma soma; o nível geral e o teto não mudam. Rende menos com a idade
+  e para quando fica 15 pontos acima do resto.
+- Falta e pênalti: não são atributos da ficha. Saem de passe, finalização e frieza mais um bônus treinado (até 15), que custa um pouco de cada
+  atributo. O motor ainda não lê o bônus: depende da frente do motor.
+- Clube do computador: o treinador escolhe o ponto fraco do que a posição pede.
+

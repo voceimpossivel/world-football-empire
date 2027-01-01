@@ -144,6 +144,8 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.equal((await getProfile(db, user)).id, user);
 
   // Boletim: compara com o retrato de ontem à noite e não mostra nada a quem não treina o clube.
+  // Um atleta cansado desde ontem garante o que contar, sem depender de sorte no treino da semana.
+  await db.query('UPDATE academy.condition SET fatigue = 5000 WHERE player_id = $1', [star.playerId]);
   const report = DayReport.parse(await dayReport(db, user, team));
   assert.deepEqual([report.compared, report.since], [true, '2027-06-14']);
   assert.ok(report.players.length > 0 && report.players.every((p) => p.condition || p.morale || p.injury || p.match || p.gained.length), JSON.stringify(report.players[0]));
@@ -173,6 +175,23 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   for (const table of ['squad.role_promise', 'squad.captain', 'squad.talk', 'squad.meeting', 'academy.athlete_plan'])
     assert.deepEqual((await db.query<{ n: number }>(`SELECT count(*)::int n FROM ${table} WHERE universe_id = ANY($1) GROUP BY universe_id`, [[universe, copy]])).rows.map((r) => r.n).length, 2, table);
   assert.ok(club);
+});
+
+test('treino individual: escolher, ver o antes e o hoje, parar; goleiro não treina pênalti', async (t) => {
+  const { db, user, universe, team } = await manager(t);
+  const life = async () => SquadLife.parse(await squadLife(db, user, team));
+  const squad = (await life()).players, keeper = squad.find((p) => p.drillOptions.includes('goalkeeping'))!, other = squad.find((p) => p.drillOptions.includes('freeKick'))!;
+  await assert.rejects(putAthleteTraining(db, user, team, keeper.playerId, { load: 'auto', focus: null, drill: 'penalty' }), code('invalid_request'));
+  await putAthleteTraining(db, user, team, other.playerId, { load: 'auto', focus: null, drill: 'freeKick' });
+  await putAthleteTraining(db, user, team, keeper.playerId, { load: 'auto', focus: null, drill: 'composure' });
+  await runTo(db, universe, '2027-08-30');
+  const now = (await life()).players.find((p) => p.playerId === other.playerId)!;
+  assert.ok(now.drill?.name === 'freeKick' && now.drill.now >= now.drill.before + 1, JSON.stringify(now.drill));
+  // Sem o campo, continua; com nulo, para.
+  await putAthleteTraining(db, user, team, other.playerId, { load: 'light', focus: null });
+  assert.equal((await life()).players.find((p) => p.playerId === other.playerId)!.drill?.since, now.drill!.since);
+  await putAthleteTraining(db, user, team, other.playerId, { load: 'auto', focus: null, drill: null });
+  assert.equal((await life()).players.find((p) => p.playerId === other.playerId)!.drill, null);
 });
 
 test('descanso acaba sozinho: com o atleta recuperado ou no sétimo dia, e o boletim avisa quem voltou', async (t) => {
