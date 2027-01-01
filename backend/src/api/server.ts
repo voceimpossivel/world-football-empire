@@ -27,6 +27,7 @@ import * as contracts from '../app/contracts.ts';
 import * as preContracts from '../app/pre-contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as board from '../app/board.ts';
+import * as sponsors from '../app/sponsorship.ts';
 import * as crew from '../app/crew.ts';
 import * as academy from '../app/academy.ts';
 import * as loans from '../app/loans.ts';
@@ -40,7 +41,7 @@ import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 /** O que muda de resultado conforme chegue antes ou depois do fechamento do dia. Escalação e ordens da partida não entram. */
 const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
-  'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate',
+  'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'putSponsorship', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate',
   'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
   'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld', 'answerJobOffer']);
 
@@ -230,6 +231,8 @@ export function createApi(deps: Deps): Server {
     askLoan: ({ auth, params, body }) => loans.ask(db, auth.userId, params.clubId, params.playerId, body),
     borrowPlayer: ({ auth, params, body }) => loans.borrow(db, auth.userId, params.clubId, params.playerId, body),
     recallPlayer: ({ auth, params, body }) => loans.recall(db, auth.userId, params.clubId, params.playerId, body),
+    getSponsorship: ({ auth, params }) => sponsors.sponsorOffers(db, auth.userId, params.clubId),
+    putSponsorship: ({ auth, params, body }) => sponsors.chooseSponsor(db, auth.userId, params.clubId, body.plan),
     getClubBoard: ({ auth, params }) => board.clubBoard(db, auth.userId, params.clubId),
     getMyCareer: ({ auth }) => board.career(db, auth.userId),
     answerJobOffer: ({ auth, params, body }) => board.answerJob(db, auth.userId, params.offerId, body.accept),

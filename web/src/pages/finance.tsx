@@ -6,6 +6,7 @@ import { addDays, cashHistory, monthlyCash, natural, sum } from '../app/game.ts'
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
 import { HealthPanel } from './health.tsx';
+import { SponsorPanel } from './sponsor.tsx';
 import { Bar, Empty, Loaded, More, Panel, TableWrap } from '../ui/kit.tsx';
 
 type Finance = Routes['getClubFinance']['response'];
@@ -132,6 +133,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
           {cash && <Month cash={cash.balanceCents} list={list.pages.flatMap((p) => p.transactions)} today={today} health={health} />}
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
+          <SponsorPanel clubId={clubId} />
           <Decide clubId={clubId} health={health} losing={losing(list.pages.flatMap((p) => p.transactions), today)} />
           <HealthPanel health={health} />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.money(p.cents!)} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}

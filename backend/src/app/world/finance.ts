@@ -15,6 +15,7 @@ import { aiCrewLevel,
   unseenLeague, academyCost, attendance, cents, closeBooks, creditLimit, crewWage, cupPrize, draw, form, appealOf, decisive, DEMAND, aiPercent, aiSectorPrices, crowdBySector, gateMoney, gatePrice, type Occasion, leagueContext, marketSize, operatingCost, postWage, prize, projectedRevenue, referenceRevenue, revenueBase, RULES, scheduled,
   academyChoice, sponsorship, stadiumUpkeep, suggestedPayroll, ticketPrice, tvShare, type Books, type ClubEconomy, type Gate, type LeagueContext, type Prize,
 } from './economy.ts';
+import { settleSponsorDeal, sponsorDeals, SPONSOR_PLANS } from '../../modules/finance/contract.ts';
 import { earnings, leagueShare, PRIZE_TABLES } from './prize-money.ts';
 
 /** Um sub-20 sozinho custa um quarto da base de três equipes. */
@@ -186,12 +187,13 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   // Três funções, pelo mesmo preço que a pessoa paga.
   for (const [id, level] of await aiCrewOf(tx, universeId, year)) crew.set(id, (crew.get(id) ?? 0n) + cents(crewWage(level, clubs.get(id)!) * JOBS.length));
   const deals = new Map((await recoveries(tx, ids, { open: true })).map((r) => [r.clubId, r])), ends: MonthEnd[] = [];
+  const sponsors = await sponsorMonth(tx, ids, Number(lastDay.slice(0, 4)));
   const postings = ids.flatMap((id): Posting[] => {
     const c = clubs.get(id)!, unseen = unseenLeague(clubs.get(id)!), b = books.get(id)!, league = c.editionId ? leagues.get(c.editionId)! : null;
     const deal = deals.get(id), base = revenueBase(b.revenueCents, fullYear(b.firstDay, lastDay), projected(c, leagues));
     const drafts = closeBooks(booksOf(b, deal), {
       label, wages: wages.get(id) ?? 0n, posts: posts.get(id) ?? 0n, crew: crew.get(id) ?? 0n, prizes: prizes.get(id) ?? [],
-      tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, unseen: { tv: cents(unseen.tv / 12), tickets: cents(unseen.tickets / 12) }, sponsorship: cents(sponsorship(c) / 12),
+      tv: league ? cents(tvShare(league.context, place.get(id)!) / 12) : 0n, unseen: { tv: cents(unseen.tv / 12), tickets: cents(unseen.tickets / 12) }, sponsorship: cents(sponsorship(c) * (sponsors.share.get(id) ?? 1) / 12) + (sponsors.bonus.get(id) ?? 0n),
       stadium: cents(stadiumUpkeep(c) / 12), operations: cents(operatingCost(c) / 12), academy: cents(academyCost(c) / 12),
       creditLimit: deal ? 0n : creditLimit(base), ...(deal ? { installment: b.settlementCents - scheduled(deal, monthsBetween(deal.since, lastDay)) } : {}),
     });
@@ -204,9 +206,34 @@ export async function closeMonth(tx: Tx, universeId: string, lastDay: string): P
   return { closed: true, postings: postings.length };
 }
 
+/** Patrocínio escolhido: a parte fixa do ano e, quando a liga do contrato acaba, o bônus de quem chegou onde prometeu. */
+async function sponsorMonth(tx: Tx, clubIds: string[], year: number): Promise<{ share: Map<string, number>; bonus: Map<string, bigint> }> {
+  const share = new Map((await sponsorDeals(tx, clubIds, { year })).map((d) => [d.clubId, SPONSOR_PLANS[d.plan].fixed as number])), bonus = new Map<string, bigint>();
+  const open = await sponsorDeals(tx, clubIds, { open: true });
+  if (!open.length) return { share, bonus };
+  const done = (await tx.query<{ clubId: string; year: number; position: number }>(
+    `SELECT t.club_id "clubId", e.league_season::int AS year, s.position FROM clubs.team t
+     JOIN competitions.entry e ON e.team_id = t.id AND e.league_season IS NOT NULL JOIN competitions.edition d ON d.id = e.edition_id AND d.state = 'finished'
+     JOIN competitions.final_standing s ON s.edition_id = d.id AND s.team_id = t.id
+     WHERE t.club_id = ANY($1::bigint[]) AND t.category = 'men_first'`, [open.map((d) => d.clubId)])).rows;
+  for (const d of open) {
+    const end = done.find((x) => x.clubId === d.clubId && x.year === d.year);
+    if (!end) continue;
+    const won = end.position <= d.need;
+    await settleSponsorDeal(tx, d.clubId, d.year, won);
+    if (won) bonus.set(d.clubId, (bonus.get(d.clubId) ?? 0n) + d.bonusCents);
+  }
+  return { share, bonus };
+}
+
 /** Tamanho do mercado de cada país do universo. */
 export const marketSizes = async (tx: Tx, universeId: string, day: string): Promise<Map<string, number>> =>
   new Map([...(await economy(tx, universeId, day, false)).clubs.values()].map((c) => [c.countryId, c.market]));
+
+/** Quanto o patrocínio deste clube rende num ano inteiro, no contrato fixo, em centavos. */
+export async function sponsorshipYear(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint> {
+  return cents(sponsorship((await economy(tx, universeId, day, false)).clubs.get(clubId)!));
+}
 
 /** O salário que cada cargo pede hoje neste clube, em centavos por mês. */
 export async function postWages(tx: Tx, universeId: string, clubId: string, day: string): Promise<Record<Post, bigint>> {

@@ -35,3 +35,15 @@ MEDIDA_PENDENTE
 ## Ligações com outras frentes
 
 A diretoria não mexe em moral nem em promessas a atletas. Essas regras são das frentes do elenco e da ambição.
+
+## Patrocínio
+
+Até o 3º jogo da liga, quem cuida das finanças escolhe um contrato para a temporada (`GET`/`PUT /v1/clubs/{clubId}/sponsorship`, migração 0231). Os valores são frações da receita de patrocínio do clube:
+
+| Contrato | Fixo | Bônus | Paga o bônus se |
+| --- | --- | --- | --- |
+| Seguro (e todo clube da IA) | 100% | — | — |
+| Por meta | 85% | 35% | terminar na meta da diretoria |
+| De campeão | 70% | 100% | ganhar a liga |
+
+O bônus entra no fechamento do mês em que a liga acaba.

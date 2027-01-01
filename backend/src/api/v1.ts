@@ -428,6 +428,14 @@ export const SeasonSummaryQuery = z.strictObject({ season: z.string().regex(/^[0
 /** A temporada da equipe principal: campanha, destaques, premiação, meta e o ano seguinte. */
 const boardGoal = z.enum(['title', 'top', 'promotion', 'upper_half', 'survive']), boardVerdict = z.enum(['ok', 'warning', 'ultimatum', 'dismissed']);
 const boardFacts = { goal: boardGoal, target: z.int().min(1), teams: z.int().min(2), /** Nulo antes do primeiro jogo da liga. */ position: z.int().min(1).nullable(), confidence: z.int().min(0).max(100) };
+const sponsorPlan = z.enum(['safe', 'goal', 'title']);
+export const Sponsorship = z.strictObject({
+  clubId: id, year: z.int(), canChoose: z.boolean(), /** Ainda dentro do prazo, para quem só pode olhar. */ open: z.boolean(),
+  options: z.array(z.strictObject({ plan: sponsorPlan, monthlyCents: cents, bonusCents: cents, need: z.int().nullable() })),
+  chosen: z.strictObject({ plan: sponsorPlan, need: z.int().nullable(), bonusCents: cents }).nullable(),
+  last: z.strictObject({ year: z.int(), won: z.boolean(), bonusCents: cents }).nullable(),
+});
+export const SponsorChoice = z.strictObject({ plan: sponsorPlan });
 export const ClubBoard = z.strictObject({
   clubId: id, currentDay: day, /** O da última reunião. */ verdict: boardVerdict,
   /** Nulo para quem não disputa liga na temporada. */ standing: z.strictObject({ competition: z.string(), season: z.string(), played: z.int().min(0), ...boardFacts }).nullable(),
@@ -1238,6 +1246,8 @@ export const routes = {
   cancelInvite: route('DELETE', '/v1/clubs/{clubId}/invites/{inviteId}', 204, z.strictObject({ clubId: id, inviteId: id }), null, null),
   getMyCareer: route('GET', '/v1/me/career', 200, none, null, Career),
   answerJobOffer: route('POST', '/v1/career/offers/{offerId}', 200, z.strictObject({ offerId: id }), JobAnswer, JobResult),
+  getSponsorship: route('GET', '/v1/clubs/{clubId}/sponsorship', 200, ClubParams, null, Sponsorship),
+  putSponsorship: route('PUT', '/v1/clubs/{clubId}/sponsorship', 200, ClubParams, SponsorChoice, Sponsorship),
   getClubBoard: route('GET', '/v1/clubs/{clubId}/board', 200, ClubParams, null, ClubBoard),
   getMyInvites: route('GET', '/v1/me/invites', 200, none, null, MyInvites),
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
