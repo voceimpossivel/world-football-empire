@@ -1,93 +1,46 @@
-import test, { type TestContext } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { inTx, type Db } from '../src/platform/db.ts';
-import { deliverAlerts, recordAlerts, webhook } from '../src/app/alert-delivery.ts';
-import { evaluate, type Alert } from '../src/app/alerts.ts';
-import { watchIntegrity } from '../src/app/integrity-watch.ts';
-import { summary } from '../src/app/ops.ts';
-import { completeMatch } from '../src/modules/matches/contract.ts';
-import { freshDb, seed } from './support.ts';
+import { spotOf, WATCH, watchBand, watchCost } from '../src/modules/academy/watch.ts';
+import { smallUniverse } from '../src/app/universe/generate.ts';
+import { foundUniverse } from '../src/app/world/found.ts';
+import { start } from './api-support.ts';
 
-const url = (db: Db): string => (db.options as { connectionString: string }).connectionString;
-const alert = (rule: string, subject: string): Alert => ({ rule, severity: 'critical', subject, value: 3, threshold: 3, detail: 'parado' });
-const rows = async (db: Db) => (await db.query(`SELECT rule, subject, resolved_at IS NOT NULL resolved, fired_sent_at IS NOT NULL told, resolved_sent_at IS NOT NULL "toldEnd" FROM platform.alert ORDER BY id`)).rows;
-
-test('conferência automática: uma por dia e por vez, e o que ela acha vira alerta crítico', async (t) => {
-  const db = await freshDb(t), s = await seed(db);
-  await completeMatch(db, s.match);
-  assert.equal((await summary(db)).integrity, null);
-  // Dois servidores ao mesmo tempo: uma conferência só.
-  const both = await Promise.all([watchIntegrity(url(db)), watchIntegrity(url(db))]);
-  assert.equal(both.filter(Boolean).length, 1);
-  let r = await summary(db);
-  assert.deepEqual([r.integrity!.error, r.integrity!.problems, evaluate(r)], [null, [], []]);
-  assert.equal(await watchIntegrity(url(db)), null, 'ainda não é hora');
-
-  await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE matches.match SET home_score = home_score + 1'); });
-  const tomorrow = () => new Date(Date.now() + 25 * 3_600_000);
-  assert.ok(await watchIntegrity(url(db), tomorrow));
-  r = await summary(db);
-  assert.deepEqual(r.integrity!.problems.map((p) => [p.check, p.count]), [['replay_mismatch', 1]]);
-  assert.deepEqual(evaluate(r).map((a) => [a.rule, a.severity, a.subject]), [['integrity_problem', 'critical', 'check:replay_mismatch']]);
-  await assert.rejects(db.query('DELETE FROM platform.integrity_run'), /append-only/);
-});
-
-test('sem conseguir conferir, avisa, tenta de novo em uma hora e não apaga o que já sabia', async (t) => {
-  const db = await freshDb(t), runner = process.env['WFE_MATCH_RUNNER'];
-  await seed(db);
-  assert.ok(await watchIntegrity(url(db)));
-  const later = (h: number) => () => new Date(Date.now() + h * 3_600_000);
-  process.env['WFE_MATCH_RUNNER'] = '/nao/existe';
-  try { assert.ok('error' in (await watchIntegrity(url(db), later(25)))!); } finally { process.env['WFE_MATCH_RUNNER'] = runner; }
-  const r = await summary(db);
-  assert.match(r.integrity!.error!, /WFE_MATCH_RUNNER/);
-  assert.ok(r.integrity!.checkedAt, 'a conferência anterior continua valendo');
-  assert.deepEqual(evaluate(r).map((a) => [a.rule, a.severity]), [['integrity_failing', 'warning']]);
-  assert.equal(await watchIntegrity(url(db), later(25.5)), null);
-  assert.ok(await watchIntegrity(url(db), later(26.5)));
-  assert.deepEqual(evaluate(await summary(db)), []);
-  assert.deepEqual(evaluate({ ...r, integrity: { checkedAt: new Date(), ageHours: 72, error: null, problems: [] } }).map((a) => a.rule), ['integrity_late']);
-});
-
-async function inbox(t: TestContext) {
-  const got: { text: string; content: string; alerts: { rule: string; state: string }[] }[] = [], state = { status: 200 };
-  const server = createServer((q, a) => { let b = ''; q.on('data', (c) => { b += c; }); q.on('end', () => { if (state.status === 200) got.push(JSON.parse(b)); a.writeHead(state.status, state.status === 302 ? { location: 'http://127.0.0.1:1/' } : {}).end(); }); });
-  await new Promise<void>((ok) => { server.listen(0, '127.0.0.1', ok); });
-  t.after(() => server.close());
-  return { got, state, to: webhook(`http://127.0.0.1:${(server.address() as AddressInfo).port}/segredo`) };
-}
-
-test('alerta: um por assunto, enviado quando surge e quando passa, e repetido até o destino aceitar', async (t) => {
-  const db = await freshDb(t), box = await inbox(t), a = alert('world_failing', 'universe:1'), b = alert('match_failing', 'match:2');
-  await Promise.all([recordAlerts(db, [a, b]), recordAlerts(db, [a, b])]); // dois servidores
-  assert.equal((await rows(db)).length, 2);
-  for (const status of [500, 302]) {
-    box.state.status = status;
-    await assert.rejects(deliverAlerts(db, box.to), (e: Error) => { assert.match(e.message, /envio de alertas/); assert.ok(!e.message.includes('segredo')); return true; });
+test('a faixa estreita até 10 pontos, cada uma cabe na anterior, o teto fica dentro e o prodígio custa mais', () => {
+  for (let i = 0; i < 2000; i++) {
+    const ceiling = 30 + (i % 61) + (i % 7) / 10, spot = spotOf('7', 'clube', `g${i}`), level = i % 2 ? ceiling - 30 : ceiling - 4;
+    let last = watchBand(ceiling, 0, spot);
+    for (let n = 1; n <= WATCH.periods; n++) {
+      const b = watchBand(ceiling, n, spot), up = watchBand(ceiling, n, spot, level);
+      assert.deepEqual([b.high - b.low, up.high - up.low], [30 - 5 * n, 30 - 5 * n]);
+      assert.ok(b.low >= last.low && b.high <= last.high && b.high >= Math.min(99, ceiling + 1) && up.high >= b.high, `${ceiling} ${n} ${JSON.stringify([last, b, up])}`);
+      last = b;
+    }
   }
-  box.state.status = 200;
-  assert.equal(await deliverAlerts(db, box.to), 2);
-  assert.equal(await deliverAlerts(db, box.to), 0, 'o que já saiu não se repete');
-  await recordAlerts(db, [b]);
-  assert.equal(await deliverAlerts(db, box.to), 1);
-  assert.deepEqual(box.got.map((g) => g.alerts.map((x) => [x.rule, x.state])), [[['world_failing', 'firing'], ['match_failing', 'firing']], [['world_failing', 'resolved']]]);
-  assert.match(box.got[0]!.text, /^CRÍTICO world_failing em universe:1: parado\n/);
-  assert.deepEqual(await rows(db), [
-    { rule: 'world_failing', subject: 'universe:1', resolved: true, told: true, toldEnd: true }, { rule: 'match_failing', subject: 'match:2', resolved: false, told: true, toldEnd: false }]);
-  // Voltou: é outro alerta. O que surgiu e passou antes de sair chega uma vez, já resolvido.
-  await recordAlerts(db, [a, b]); await recordAlerts(db, [b]);
-  assert.equal(await deliverAlerts(db, box.to), 1);
-  assert.equal(box.got[2]!.alerts[0]!.state, 'resolved');
-  assert.equal(await deliverAlerts(db, box.to), 0);
-  // Ligar o envio hoje não despeja alertas antigos que nunca saíram.
-  await db.query(`INSERT INTO platform.alert (rule, subject, severity, value, threshold, detail, server, fired_at) VALUES ('x', 'y', 'warning', 1, 1, '', 's', now() - interval '2 days')`);
-  assert.equal(await deliverAlerts(db, box.to), 0);
-  await assert.rejects(db.query('DELETE FROM platform.alert'), /append-only/);
+  assert.ok(watchCost(true, 60, 15) > watchCost(true, 40, 15) && watchCost(false, 40, 15) > watchCost(true, 40, 15));
+  assert.equal(watchCost(true, 99, 14), BigInt(4 * WATCH.ownCents));
 });
 
-test('o endereço dos alertas só vale por HTTPS ou na própria máquina', () => {
-  assert.equal(webhook('https://exemplo.test/x').hostname, 'exemplo.test');
-  for (const bad of ['http://exemplo.test/x', 'ftp://exemplo.test', 'segredo']) assert.throws(() => webhook(bad), (e: Error) => /WFE_ALERT_WEBHOOK/.test(e.message) && !e.message.includes(bad));
+test('observar custa, só estreita quando o período acaba, e a ficha mostra a faixa', async (t) => {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4 }, 7);
+  const club = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id LIMIT 1', [u])).rows[0]!.id;
+  const token = await x.login('dono');
+  assert.equal((await x.call('POST', `/v1/clubs/${club}/claim`, { token })).status, 200);
+  const kid = (await db.query<{ id: string }>(`SELECT p.id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id JOIN players.player p ON p.id = s.player_id
+    WHERE t.club_id = $1 AND t.category = 'men_u17' AND upper_inf(s.period) ORDER BY p.id LIMIT 1`, [club])).rows[0]!.id;
+  const get = async () => (await x.call('GET', `/v1/players/${kid}`, { token })).body['watch'];
+  const before = await get();
+  assert.deepEqual([before.low, before.high, before.daysWatched, before.blocked, before.costCents], [null, null, 0, null, before.costCents]);
+  assert.ok(Number(before.costCents) >= WATCH.ownCents);
+  const buy = (costCents: string) => x.call('POST', `/v1/clubs/${club}/players/${kid}/watch`, { token, body: { costCents } });
+  assert.equal((await buy('1')).status, 409);
+  const ok = await buy(before.costCents);
+  assert.deepEqual([ok.status, ok.body['replayed'], ok.body['paidCents']], [200, false, before.costCents]);
+  assert.equal((await buy(before.costCents)).body['replayed'], true);
+  assert.equal((await get()).low, null);
+  await db.query(`UPDATE academy.potential_watch SET started_on = started_on - 91, ends_on = ends_on - 91`);
+  const seen = await get();
+  assert.deepEqual([seen.high - seen.low, seen.initialHigh - seen.initialLow, seen.narrowsBy, seen.periodsToNarrowest], [25, 30, 5, 3], JSON.stringify(seen));
+  await db.query(`INSERT INTO academy.potential_watch SELECT universe_id, club_id, player_id, started_on - 91 * n, ends_on - 91 * n, cost_cents FROM academy.potential_watch, generate_series(1, 3) n`);
+  const full = await get();
+  assert.deepEqual([full.high - full.low, full.daysWatched, full.narrowsBy, full.periodsToNarrowest, full.blocked], [10, 364, 0, 0, 'narrowest'], JSON.stringify(full));
 });

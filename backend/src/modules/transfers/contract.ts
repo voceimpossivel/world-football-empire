@@ -13,3 +13,4 @@ export { CASH_PLAN, dueOwed, markPaid, overdue, pendingOfClub, plansOf, recordOw
 export { dueReplies, scheduleReply } from './reply.ts';
 export { nextRound, openTalk, rivalsFor, talkingWages, signTalk, talksOf, type Talk } from './talk.ts';
 export { closeStakeOffer, openStakeOffer, recordStakeOffer, stakeOffersOf, type StakeOffer, formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, closeSellOn, recordStake, stakedSince, sellOnsFor, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';
+export { addWatch, changesOf, offeredByOthers, recordChange, removeWatch, saveSeen, watchedBy, watchedIn, type Seen, type Watched, type WatchChange } from './watch.ts';

@@ -244,3 +244,25 @@ São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99)
 ### Outros valores do jogo (supostos)
 - Valor anual de cada item (emprego R$ 24 mil, moradia R$ 18 mil, escola R$ 8 mil, saúde R$ 5 mil), pago de uma vez até os 18.
 - Como a família decide, os 14 dias para o dono responder e uma busca por ano de cada clube do computador.
+
+## Faixa de potencial com observação paga
+
+- A faixa observada tem 30 pontos na primeira compra e estreita 5 a cada período de 91 dias, até 10 pontos após quatro períodos. O topo fica 1,5 acima do teto escondido; o piso fica na faixa que o uso normal alcança. A faixa inicial é gravada na primeira compra e não muda depois.
+- Preço: R$ 3 mil por período em base própria e R$ 6 mil em outra base, multiplicado de 1 a 4 conforme o nível do garoto acima do esperado para a idade (degraus de R$ 500).
+- Mundos criados antes desta regra (teto com `rule = 0`) mantêm o teto antigo. A faixa deles é a que esse teto cumpre, mesmo mais larga que 10 no primeiro ano.
+- Escolha do jogo, sem pesquisa real: tudo acima. Para a prática real, as páginas abertas foram a Wikipédia em inglês sobre o programa de formação da Inglaterra (EPPP, indenização fixa por idade abaixo de 18 anos) e sobre o "scout" (observação contínua e concorrência forte por jovens). Os valores de indenização do jogo não saem daí.
+
+### Testes afrouxados (escolha de 01/01/2027, aprovada pelo coordenador)
+
+- `growth.test.ts`, teto: a diferença entre o uso comum e o melhor cuidado passou de 3 para 2 pontos, porque o teto do garoto agora fica no máximo 4 acima do uso normal (para a faixa observada de 10 pontos se cumprir).
+- `growth.test.ts`, adulto que só treina: a folga contra o garoto que só treina saiu (de 0,05 para 0), pelo mesmo motivo: com o teto mais perto, quem não joga sente mais a falta.
+- Valores fixos da curva de carreira (`GOLDEN`) atualizados para a regra nova.
+
+### Prêmio do garoto que se destaca (escolha do jogo)
+- A indenização segue a regra de 20 vezes o salário por ano, com teto de 200 vezes. Sobre ela soma-se 10% por ponto de nível visto acima de 70, e a observação usada é a mesma que a pessoa lê. Os números são supostos.
+- Concorrência (escolha do jogo): um garoto de nível visto 72 ou mais pode receber propostas de dois clubes da IA no ano; 78 ou mais, de três. A lista da pessoa mostra `rivals`, quantos outros clubes já propuseram.
+- Ajudas à família que mexem na moral do garoto: **não feitas** nesta entrega.
+- Ajuda da família soma à moral do garoto (escolha do jogo): 3 pontos de moral por item em uso (emprego, moradia, escola, saúde), teto de 12. Só vale enquanto o clube que cuida da família é o mesmo, e aparece no total da moral sem mudar o contrato da API.
+- Escolha pelo pacote (escolha do jogo): quando mais de um clube da IA propõe ao mesmo garoto no mesmo dia, a família decide primeiro pela proposta de maior pacote (item de necessidade vale o dobro; clube de reputação maior desempata), e o garoto só sai uma vez.
+- Proposta da pessoa a um clube da IA fica aberta por 14 dias. Clubes da IA podem cobrir na mesma janela; na data, a família compara os pacotes pela mesma régua e fica com o que aceitar primeiro (do melhor para o pior). Quem perde recebe o motivo `rival`; a proposta vencedora é a de mesmo garoto e data com resultado aceito.
+- Enquanto a proposta está aberta, a pessoa vê quantos rivais disputam o garoto (`rivals`) e pode juntar itens ao pacote (`raise`, sem cobrança até a família aceitar). Itens não saem.

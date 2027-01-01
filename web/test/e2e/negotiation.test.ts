@@ -358,3 +358,43 @@ test('estimativa e pedido no mesmo atleta: o número antes da proposta bate com 
   const row = (await s.db.query('SELECT t.*, n.wage_cents_month::text AS offered FROM transfers.talk t JOIN transfers.negotiation n ON n.id = t.negotiation_id')).rows;
   writeFileSync('/tmp/estimativa.json', JSON.stringify({ player: target.name, estimate, talk, row }, (k, v) => typeof v === 'bigint' ? v.toString() : v, 1));
 });
+
+test('pedido anterior no celular: a conversa diz o que o empresário trocou de uma rodada para a outra', async (t) => {
+  const s = await world(t, '2027-01-11', CONFIG), [mine, other] = s.u.clubIds as [string, string];
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [mine]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], mine]);
+  // Um atleta que o clube vende pelo preço dele e que aceita vir.
+  const target = await inTx(s.db, async (tx) => {
+    const c = await lockUniverse(tx, s.u.universeId), m = await openMarket(tx, c, (await currentWindow(tx, c.id, c.day))!);
+    await study(tx, m, [other]);
+    const seller = { club: m.clubs.get(other)!, squad: m.squads.get(other)!, money: m.money.get(other)!, rate: m.rate, seed: m.seed, year: m.year, day: m.day };
+    const found: { id: string; fee: number; wage: number }[] = [];
+    for (const p of m.squads.get(other)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && y.age >= 20)) {
+      const fee = Math.ceil(askingPrice(seller, p) * 1.05 / 100_000) * 100_000;
+      if (answerOffer(seller, p, fee).kind === 'accept') found.push({ id: p.id, fee, wage: p.wage * 2 });
+    }
+    assert.ok(found.length > 1, 'dois à venda');
+    return { ...found[0]!, second: found[1]! };
+  });
+  const page = await s.signedIn('coach0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${s.origin}/player/${target.id}`);
+  await page.getByRole('button', { name: 'Fazer proposta' }).click();
+  await page.getByLabel('Valor pago ao clube').fill(String(target.fee / 100));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(target.wage / 100)));
+  await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
+  await visible(page, /Os clubes acertaram/);
+  await shot(page, '15-clubes-acertaram');
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await shot(page, '16-o-que-o-empresario-pede');
+  // Primeiro pedido, depois uma oferta abaixo: ele volta com outro número, e a tela diz o que mudou.
+  const first = Number((await page.getByLabel('Salário por mês').inputValue()).replace(/\D/g, ''));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(first * .93)));
+  await page.getByRole('button', { name: 'Oferecer contrato' }).click();
+  await visible(page, /O empresário de .+ respondeu/);
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await visible(page, /O empresário (desceu|subiu) de /);
+  await shot(page, 'pedido-anterior-desceu');
+  assert.deepEqual(s.problems, []);
+});

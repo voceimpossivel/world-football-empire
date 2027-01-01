@@ -8,6 +8,7 @@ import { clubCards, clubDetail, clubHeads, clubProfile, clubsNamed, clubsPerCoun
 import { candidates } from './world/lineup.ts';
 import { registrationIssues } from './world/registration.ts';
 import { moraleOn } from './world/morale.ts';
+import { watchView } from './watch.ts';
 import { conditionsOf, estimatesBy, playedBetween, rating, seenPotential, squadOn, teamOn } from '../modules/academy/contract.ts';
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
@@ -250,6 +251,16 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
   };
 });
 
+/** A observação do clube de quem pergunta: o que tem o atleta, se for um deles, ou o primeiro desse mundo. */
+async function watchOf(tx: Tx, card: { universeId: string; currentDay: string; name: string; birthDate: string; age: number }, mine: readonly { clubId: string; permissions: readonly string[] }[], clubId: string | null, playerId: string) {
+  const heads = mine.length ? await clubHeads(tx, mine.map((a) => a.clubId)) : [], here = heads.filter((h) => h.universeId === card.universeId).map((h) => h.id);
+  const watcher = clubId !== null && here.includes(clubId) ? clubId : here[0];
+  if (!watcher) return null;
+  const seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [card.universeId])).rows[0]!.seed;
+  return watchView(tx, { seed, universeId: card.universeId, playerId, name: card.name, birthDate: card.birthDate, age: card.age, clubId, day: card.currentDay }, watcher,
+    mine.find((a) => a.clubId === watcher)!.permissions.includes('academy.scout'));
+}
+
 /** Perfil público, mais o que o clube de quem pergunta sabe: atributos e lesões só do próprio atleta, estimativas só as próprias. */
 export const player = (db: Db, userId: string, playerId: string) => snapshot(db, async (tx) => {
   const card = await playerCard(tx, playerId);
@@ -258,7 +269,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const { real, ...open } = card, { currentDay } = card, current = await teamOn(tx, playerId, currentDay);
   const clubId = (await employersOn(tx, [playerId], currentDay)).get(playerId) ?? current?.clubId;
   const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
-  const viewer = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')).map((a) => a.clubId);
+  const mine = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')), viewer = mine.map((a) => a.clubId);
   // Emprestado, o atleta continua sendo do dono, que acompanha a evolução dele.
   const owner = await lentBy(tx, playerId, currentDay), ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner));
   const history = ours ? await attributeHistory(tx, playerId, currentDay, 200) : null, estimates = await estimatesBy(tx, playerId, viewer, currentDay, 24);
@@ -285,6 +296,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     marketValueCents: ours && clubId !== undefined ? await marketValueOf(tx, card.universeId, currentDay, owner !== null && viewer.includes(owner) ? owner : clubId, playerId, card.position as Position) : null,
     injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
     potentialEstimates: estimates.map((e) => ({ ...e, ...seenPotential(e, levelOn(e.estimatedOn)) })),
+    watch: await watchOf(tx, card, mine, clubId ?? null, playerId),
   };
 });
 

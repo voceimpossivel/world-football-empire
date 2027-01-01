@@ -10,7 +10,9 @@ import { tally } from './season.ts';
 import { rngOf, rookieLevel, seedOf } from './season-plan.ts';
 
 /** Com menos do que isto, o clube chama gente das outras categorias. Onze é o mínimo para existir partida. */
-const WANTED = 14, MINIMUM: number = SLOTS.length;
+const MINIMUM: number = SLOTS.length;
+/** Livres que bastam para não chamar garoto: os onze e cinco reservas. Só se chama o que falta para chegar aqui, e o jogo nunca fica sem onze. */
+const ENOUGH = MINIMUM + 5;
 /** Para completar o banco, só cede gente a equipe que hoje não joga ou que fica com o seu time e sete reservas. */
 const LENDER = MINIMUM + 7;
 const best = (c: Candidate): number => Math.max(...(c.position === 'GK' ? ['GK'] : SLOTS.slice(1)).map((s) => rating(c, s)));
@@ -24,8 +26,8 @@ const best = (c: Candidate): number => Math.max(...(c.position === 'GK' ? ['GK']
  */
 export async function reinforce(tx: Tx, u: UniverseClock, teamId: string, own: Candidate[], bench: number, busy: ReadonlySet<string>, playing: (teamId: string) => Candidate[] | null): Promise<Candidate[]> {
   const keeper = (c: Candidate): boolean => c.position === 'GK';
-  const full = MINIMUM + bench, keepers = (n: number) => (): boolean => squad.filter(keeper).length >= n;
-  if (own.length >= Math.max(WANTED, full) && own.filter(keeper).length > 1) return own;
+  const keepers = (n: number) => (): boolean => squad.filter(keeper).length >= n;
+  if (own.length >= ENOUGH && own.filter(keeper).length > 1) return own;
   const squad = [...own], has = (id: string): boolean => squad.some((c) => c.playerId === id);
   const pool = (await candidates(tx, [teamId], u.day, 'club')).get(teamId)!.filter((c) => !busy.has(c.playerId)).sort((a, b) => best(b) - best(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
   // Quem está em mais de uma equipe só pode ser cedido se nenhuma delas ficar desfalcada.
@@ -37,9 +39,9 @@ export async function reinforce(tx: Tx, u: UniverseClock, teamId: string, own: C
     for (const c of pool) { if (enough()) return; if (wanted(c) && !has(c.playerId) && spared(c, left)) squad.push(c); }
   };
   call(keeper, keepers(1));
-  call((c) => !keeper(c), () => squad.length >= WANTED);
+  call((c) => !keeper(c), () => squad.length >= ENOUGH);
   if (bench > 0) call(keeper, keepers(2), LENDER); // o goleiro reserva
-  call((c) => !keeper(c), () => squad.length >= full, LENDER);
+  call((c) => !keeper(c), () => squad.length >= ENOUGH, LENDER);
   if (squad.length < MINIMUM) squad.push(...await recruit(tx, u, teamId, squad));
   return squad;
 }
