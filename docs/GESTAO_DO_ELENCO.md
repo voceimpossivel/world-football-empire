@@ -158,5 +158,8 @@ por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe
 - Desliga e marca quem nunca sai em Escalação, "Comissão na partida" (`PUT /v1/teams/{teamId}/match-helper`, `{auto, keep}`).
 - As ordens ficam sem autor e marcadas com `helper` (migração 0190); o banco só aceita assim o tipo 4 em clube de pessoa.
 - Quem assiste e dá qualquer ordem ao vivo assume o banco: as trocas da comissão que ainda não aconteceram são canceladas e não gastam limite. Só assistindo, elas saem normalmente.
-- Não faz: trocar por cartão amarelo nem reagir ao placar (o treinador da IA também não troca por isso). Machucado sai pelo motor, como antes.
+- Aos 75, conforme o placar (IA e comissão): perdendo, o melhor reserva de ataque entra pelo atacante mais cansado; vencendo, o de defesa
+  pelo defensor mais cansado. Pode usar o reserva da terceira troca de cansaço. Depende de haver reserva do setor no banco.
+  Medido (dois mundos pequenos, 534 jogos): gols 2,73 para 2,78, empates 22,7% para 22,1%, trocas 2,50 para 2,53.
+- Ainda não faz: trocar por cartão amarelo (condição do motor no PR 449). Machucado sai pelo motor, como antes.
 - Medido com o motor real, 120 dias, mesmo mundo: clube de pessoa de 0,43 para 2,86 trocas por jogo (IA: 2,89).
