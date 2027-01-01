@@ -1230,6 +1230,8 @@ const TeamPlayerParams = z.strictObject({ teamId: id, playerId: id });
 const TeamFixtureParams = z.strictObject({ teamId: id, fixtureId: id });
 const ClubParams = z.strictObject({ clubId: id });
 const ClubPlayerParams = z.strictObject({ clubId: id, playerId: id });
+/** Promessa de aumento: em 30, 60 ou 90 dias, sobre o pedido aberto. */
+const NewRaisePromise = z.strictObject({ days: z.union([z.literal(30), z.literal(60), z.literal(90)]) });
 const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null, Q extends z.ZodType = typeof none>(
   method: M, path: string, status: number, params: P, body: B, response: R, auth = true, query: Q = none as z.ZodType as Q, stream: z.ZodType | null = null) => ({ method, path, status, params, query, body, response, auth, stream });
 
@@ -1301,6 +1303,7 @@ export const routes = {
   getDressingRoom: route('GET', '/v1/clubs/{clubId}/dressing-room', 200, ClubParams, null, DressingRoom),
   promiseExit: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/exit-promise', 200, ClubPlayerParams, null, DressingRoom),
   promiseGames: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/play-promise', 200, ClubPlayerParams, null, DressingRoom),
+  promiseRaise: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/raise-promise', 200, ClubPlayerParams, NewRaisePromise, DressingRoom),
   fineOutburst: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/outburst-fine', 200, ClubPlayerParams, NewOutburstFine, DressingRoom),
   setSidelined: route('PUT', '/v1/clubs/{clubId}/players/{playerId}/sidelined', 200, ClubPlayerParams, NewSideline, DressingRoom),
   answerQuarrel: route('PUT', '/v1/clubs/{clubId}/quarrels/{quarrelId}', 200, z.strictObject({ clubId: id, quarrelId: id }), NewRuling, DressingRoom),

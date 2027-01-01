@@ -1,5 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
-import { DISCIPLINE, exitPromisesOf, grow, outburstFinesOf, playPromisesOf, openRaise, OUTBURST, outburstsOf, LOYAL, LEADER, satisfied, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf, UNREST } from '../../modules/squad/contract.ts';
+import { raisePromisesOf, raisePromiseBroken, type RaisePromise, DISCIPLINE, exitPromisesOf, grow, outburstFinesOf, playPromisesOf, openRaise, OUTBURST, outburstsOf, LOYAL, LEADER, satisfied, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf, UNREST } from '../../modules/squad/contract.ts';
 import { talksOf } from '../../modules/squad/contract.ts';
 import { placeProgressOf } from '../../modules/squad/place.ts';
 import { Rng } from '../universe/rng.ts';
@@ -24,7 +24,7 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
   const ids = clubs.map((c) => c.id), teams = clubs.map((c) => c.teams.get('men_first')!), year = Number(u.day.slice(0, 4));
   const squads = await candidates(tx, teams, u.day), morale = await moraleOn(tx, squads, u.day), players = await marketPlayers(tx, u.id, u.day, null, ids);
   const at = (l: readonly { clubId: string; playerId: string }[]) => new Map(l.map((x) => [`${x.clubId}/${x.playerId}`, x])) as Map<string, never>;
-  const before: Map<string, Awaited<ReturnType<typeof unrestOf>>[number]> = at(await unrestOf(tx, ids, u.day)), exits: Map<string, Awaited<ReturnType<typeof exitPromisesOf>>[number]> = at(await exitPromisesOf(tx, ids, u.day));
+  const before: Map<string, Awaited<ReturnType<typeof unrestOf>>[number]> = at(await unrestOf(tx, ids, u.day)), raises: Map<string, RaisePromise> = at(await raisePromisesOf(tx, ids, u.day)), exits: Map<string, Awaited<ReturnType<typeof exitPromisesOf>>[number]> = at(await exitPromisesOf(tx, ids, u.day));
   const aside: Map<string, Awaited<ReturnType<typeof sidelinedOn>>[number]> = at(await sidelinedOn(tx, ids, u.day)), promises = new Map((await promisesOf(tx, teams, u.day)).map((p) => [`${p.teamId}/${p.playerId}`, p])), place = await placeProgressOf(tx, (await promisesOf(tx, teams, u.day)).filter((p) => ['key', 'regular'].includes(p.role)).map((p) => ({ teamId: p.teamId, playerId: p.playerId, madeOn: p.madeOn })), u.day);
   // Proposta de clube maior que uma pessoa recusou; a mais nova de cada atleta.
   const refused = new Map((await tx.query<{ key: string; days: number }>(
@@ -56,7 +56,7 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
         // Reforço prometido e não trazido conta como promessa quebrada.
         play: signings.get(p.id) === 'broken' ? 'broken' : !pledge ? null : pledge.until >= u.day ? 'waiting' : pledge.played < pledge.need && Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'broken' : null,
         finedDays: fined && !fined.worked ? fined.days : null,
-        promiseBreach: place.get(`${team}:${p.id}`)?.breach ?? 0, star: stars.has(p.id), gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
+        promiseBreach: place.get(`${team}:${p.id}`)?.breach ?? 0, star: stars.has(p.id), raiseBroken: !!raises.get(key) && raisePromiseBroken(raises.get(key)!, p.wage, u.day), gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
         paid, raiseDays: denied && !denied.accepted ? Math.max(0, denied.days - (denied.answeredOn ? 0 : RAISE.answer)) : null, ambition: stance(u.seed, year, p, c).reason === 'ambition', sidelined: aside.has(key),
         exit: exit ? (exit.until > u.day ? 'waiting' : 'broken') : null, calm: patience(u.seed, year, p.key), led,
       });

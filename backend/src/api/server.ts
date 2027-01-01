@@ -46,7 +46,7 @@ import { orderName, routes, toEngine, type Routes } from './v1.ts';
 const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
   'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'putSponsorship', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate', 'offerFamily', 'watchPotential',
   'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
-  'signFreeAgent', 'listPlayer', 'watchPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld', 'answerJobOffer', 'promiseSigning']);
+  'signFreeAgent', 'listPlayer', 'watchPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld', 'answerJobOffer', 'promiseSigning', 'promiseRaise']);
 
 export interface Deps {
   db: Db;
@@ -227,6 +227,7 @@ export function createApi(deps: Deps): Server {
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
     getDressingRoom: ({ auth, params }) => room.dressingRoom(db, auth.userId, params.clubId),
     promiseGames: ({ auth, params }) => room.promiseGames(db, auth.userId, params.clubId, params.playerId),
+    promiseRaise: ({ auth, params, body }) => room.promiseRaiseFor(db, auth.userId, params.clubId, params.playerId, body.days),
     fineOutburst: ({ auth, params, body }) => room.fineOutburst(db, auth.userId, params.clubId, params.playerId, body.happenedOn, body.fineCents),
     promiseExit: ({ auth, params }) => room.letGo(db, auth.userId, params.clubId, params.playerId),
     setSidelined: ({ auth, params, body }) => room.setSidelined(db, auth.userId, params.clubId, params.playerId, body.sidelined),

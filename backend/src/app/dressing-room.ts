@@ -6,7 +6,7 @@ import { contractsOn, dealOn, offersOf, recordOffer, replaceContract } from '../
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, openRaise, OUTBURST, outburstsOf, promiseExit, LOYAL, LEADER, satisfied, type Stage, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
+import { COUNTER, counterTerms, type Counter, answerRaiseRow, exitPromisesOf, promiseRaise, openRaise, OUTBURST, outburstsOf, promiseExit, LOYAL, LEADER, satisfied, type Stage, RAISE, raisesOf, QUARREL, quarrelsOf, reinstate, ruleQuarrel, SIDELINE, sidelinedOn, sidelinePlayer, UNREST, unrestOf, type Quarrel, DISCIPLINE, playPromisesOf, promisePlay, outburstFinesOf, fineRow } from '../modules/squad/contract.ts';
 import { act, affordable, manages, own, type Desk } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { patience } from './world/ambition.ts';
@@ -115,6 +115,20 @@ const member = (d: Desk, playerId: string) => {
 };
 
 /** O clube se compromete a vendê-lo em até quatro meses: a queixa para de crescer. Se ele ainda estiver aqui depois, volta pior. Repetir não muda nada. */
+/** Promete o aumento pedido em 30, 60 ou 90 dias: uma por atleta por temporada, só com pedido de aumento aberto e quando ele reclama ou quer sair. */
+export const promiseRaiseFor = (db: Db, userId: string, clubId: string, playerId: string, days: number) => act(db, userId, clubId, playerId, manages, async (d) => {
+  member(d, playerId);
+  if (![30, 60, 90].includes(days)) throw new AppError('invalid_request', ['days']);
+  const stage = (await unrestOf(d.tx, [clubId], d.day)).find((x) => x.playerId === playerId)?.stage;
+  if (stage !== 'complains' && stage !== 'wants_out') throw new AppError('invalid_request', ['stage']);
+  const open = (await raisesOf(d.tx, [clubId], d.day, RAISE.answer)).find((r) => r.playerId === playerId && openRaise(r));
+  if (!open) throw new AppError('invalid_request', ['raise']);
+  const season = (await d.tx.query<{ n: number }>(`SELECT count(*)::int n FROM squad.raise_promise WHERE club_id = $1 AND player_id = $2 AND made_on >= make_date(extract(year FROM $3::date)::int, 1, 1)`, [clubId, playerId, d.day])).rows[0]!.n;
+  if (season > 0) return fresh(d);
+  await promiseRaise(d.tx, { universeId: d.universeId, clubId, playerId, madeOn: d.day, until: shift(d.day, days), wage: Number(open.wageCentsMonth) });
+  await audit(d.tx, userId, 'squad.raise_promise', `player:${playerId}`, { clubId, days });
+  return fresh(d);
+});
 export const letGo = (db: Db, userId: string, clubId: string, playerId: string) => act(db, userId, clubId, playerId, manages, async (d) => {
   member(d, playerId);
   if ((await exitPromisesOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId)) return fresh(d);
