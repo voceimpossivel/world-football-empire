@@ -266,13 +266,33 @@ test('qualquer pessoa cria o próprio mundo, dentro dos limites, sem virar mundo
   assert.deepEqual(failure(await ask()), [409, 'world_limit', ['week']]);
 });
 
+test('pedidos de espera não passam de duas vezes o prazo contado do primeiro pronto; entrar não recomeça', async (t) => {
+  const { db, as, u, world, clubs } = await setup(t, 'shared', 3);
+  const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
+  for (const [i, who] of ['coach0', 'ana'].entries()) { if (i) await as(who, 'POST', `/v1/world-invites/${code}/join`); await as(who, 'POST', `/v1/clubs/${clubs[i]}/claim`); }
+  const tick = async () => { const p = new Pacer(db); await p.poll(); await p.stop(); };
+  const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
+  const age = (minutes: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(mins => $1), wait_asked_at = wait_asked_at - make_interval(mins => $1)', [minutes]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(mins => $1)', [minutes]));
+  const first = await today(db, u);
+  await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });
+  // Ana pede espera duas vezes, de 29 em 29 minutos: o teto é 60 minutos a partir do primeiro pronto.
+  await age(29); await as('ana', 'PUT', `${world}/ready`, { to: null });
+  await age(29); await as('ana', 'PUT', `${world}/ready`, { to: null });
+  const cap = (await db.query<{ cap: Date }>(`SELECT (min(answered_at) FILTER (WHERE ready_until > $2::date) + interval '60 minutes') cap FROM permissions.world_member WHERE universe_id = $1`, [u, first])).rows[0]!.cap;
+  assert.ok(Math.abs(Date.parse((await mine()).movesAt) - new Date(cap).getTime()) < 2000, `teto: ${(await mine()).movesAt} contra ${new Date(cap).toISOString()}`);
+  await tick();
+  assert.equal(await today(db, u), first, 'ainda não chegou ao teto');
+  await age(2); await tick();
+  assert.ok((await today(db, u)) > first, 'ao chegar ao teto, o dia anda mesmo com quem pediu espera');
+});
+
 test('amigo que some segura o mundo só até o prazo; quem responde ganha o prazo inteiro', async (t) => {
   const { db, as, u, world, clubs, s } = await setup(t, 'shared', 3);
   const code = (await as('coach0', 'POST', `${world}/invite`)).body['invite'].code;
   for (const [i, who] of ['coach0', 'ana'].entries()) { if (i) await as(who, 'POST', `/v1/world-invites/${code}/join`); await as(who, 'POST', `/v1/clubs/${clubs[i]}/claim`); }
   const tick = async () => { const p = new Pacer(db); await p.poll(); await p.stop(); };
   const mine = async () => (await as('coach0', 'GET', '/v1/worlds')).body['worlds'][0];
-  const age = (minutes: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(mins => $1)', [minutes]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(mins => $1)', [minutes]));
+  const age = (minutes: number) => db.query('UPDATE permissions.world_member SET answered_at = answered_at - make_interval(mins => $1), wait_asked_at = wait_asked_at - make_interval(mins => $1)', [minutes]).then(() => db.query('UPDATE permissions.private_world SET moves_at = moves_at - make_interval(mins => $1)', [minutes]));
   assert.deepEqual([(await mine()).waitMinutes, (await mine()).movesAt], [30, null], 'ninguém pronto, ninguém esperando');
   const first = await today(db, u);
   await as('coach0', 'PUT', `${world}/ready`, { to: 'day' });

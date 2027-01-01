@@ -102,7 +102,7 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]) + (ROOM[x.kind] ?? ''));
   // Proposta e contraproposta vencem sozinhas: o prazo vai na própria linha, no alto da tela.
   const talks = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH).data?.negotiations;
-  const due = (x: Item) => (x.kind === 'offer' || x.kind === 'counter') && talks?.filter((n) => n.player.id === x.player?.id).map((n) => n.expiresOn).sort()[0];
+  const due = (x: Item) => x.kind === 'loan' ? x.expiresOn : (x.kind === 'offer' || x.kind === 'counter') && talks?.filter((n) => n.player.id === x.player?.id).map((n) => n.expiresOn).sort()[0];
   const say = (x: Item) => x.match ? <><strong>{t(`worlds.arrived.${x.match.outcome}`)}</strong> {x.match.home} {x.match.homeScore} × {x.match.awayScore} {x.match.away} <small>{x.match.competition ?? t('worlds.arrived.friendly')}</small></>
     : x.kind === 'sold' ? t('worlds.arrived.sold', { player: x.player?.name ?? '', value: money(x.feeCents ?? '0') })
     : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' });
@@ -127,13 +127,13 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
           <h3>{t(group === 'happened' && !news.away ? 'worlds.arrived.meanwhile' : `worlds.arrived.${group}`)}</h3>
           {tally}
           {group === 'waiting' ? <ul>{items.map(row)}</ul> : <>
-            <ul>{items.filter((x) => x.kind === 'result').map(row)}</ul>
+            {items.some((x) => x.kind === 'result') ? <ul>{items.filter((x) => x.kind === 'result').map(row)}</ul> : away && <p className="hint">{t('worlds.arrived.noGames')}</p>}
             {away?.position && <p>{away.position.before === null || away.position.before === away.position.now
               ? t(away.position.before === null ? 'worlds.arrived.position' : 'worlds.arrived.positionSame', { now: away.position.now, competition: away.position.competition })
               : t('worlds.arrived.positionMoved', { before: away.position.before, now: away.position.now, competition: away.position.competition })}</p>}
             {injured || <ul>{items.filter((x) => x.kind === 'injury').map(row)}</ul>}
             {!!away?.returned.length && <p>{t('worlds.arrived.returned', { names: away.returned.map((x) => x.name).join(', ') })}</p>}
-            {away?.cash && <p>{t(away.cash.netCents.startsWith('-') ? 'worlds.arrived.cashDown' : 'worlds.arrived.cashUp', { value: money(away.cash.netCents.replace('-', '')) })}{away.cash.top && ` ${t('worlds.arrived.cashTop', { what: t(`worlds.arrived.out.${away.cash.top.account}`), value: money(away.cash.top.cents) })}`}</p>}
+            {away?.cash && <p>{t(away.cash.netCents.startsWith('-') ? 'worlds.arrived.cashDown' : 'worlds.arrived.cashUp', { value: money(away.cash.netCents.replace('-', '')) })}{away.cash.top && ` ${t('worlds.arrived.cashTop', { what: t(`worlds.arrived.out.${away.cash.top.account}`), value: money(away.cash.top.cents) })}`}{away.cash.inTop && ` ${t('worlds.arrived.cashInTop', { what: t(`worlds.arrived.in.${away.cash.inTop.account}`), value: money(away.cash.inTop.cents) })}`}</p>}
             <ul>{rest.map(row)}</ul>
           </>}
         </div>;
@@ -237,7 +237,9 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   const shared = w.mode === 'shared' && waited.length > 1;
   const count = shared ? t('worlds.readyCount', { r: waited.filter((m) => m.readyUntil).length, n: waited.length }) : null;
   // Antes de alguém ficar pronto não há relógio correndo: diz-se de quanto ele é.
-  const limit = shared && !going && !w.movesAt ? t('worlds.limit', { time: waitLabel(t, w.waitMinutes) }) : null;
+  const askers = waited.filter((m) => m.askedWait).map((m) => m.handle);
+  const limit = shared && !going && !w.movesAt ? t('worlds.limit', { time: waitLabel(t, w.waitMinutes) })
+    : shared && !going && askers.length ? t('worlds.askedWait', { names: askers.join(', ') }) : null;
   const ask = asking && me.club && <Confirm title={t('worlds.openTalks')} action={t('worlds.goAnyway')} busy={busy} error={error} onClose={() => setAsking(null)}
         onConfirm={() => { localStorage.setItem(`wfe.asked.${w.universeId}`, JSON.stringify(asking.keys)); setAsking(null); asking.go(); }}>
         <p>{t(asking.n === 1 ? 'worlds.openTalksOne' : 'worlds.openTalksMany', { n: asking.n, day: i18n.day(asking.day) })}</p>
