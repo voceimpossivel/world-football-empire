@@ -1,4 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
+import { moodCrowd, moodsOf } from './mood.ts';
 import { AppError } from '../../platform/errors.ts';
 import { cupRounds, roundsOf, stagedProgress, stageSizes, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
 import { GROUND, INVESTMENT, investmentAt, investmentsOn, orderPitch, pitchesOn, setInvestment, USUAL_LEVEL, usualPitches, worksOn } from '../../modules/academy/contract.ts';
@@ -94,7 +95,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
      ${side('f.home_team_id', 'h')} ${side('f.away_team_id', 'a')}
      WHERE f.universe_id = $1 AND f.world_day = $2 AND NOT EXISTS (SELECT 1 FROM matches.attendance x WHERE x.match_id = m.id) ORDER BY m.id`, [universeId, day]);
   if (!games.length) return none;
-  const seed = await seedOf(tx, universeId), { clubs, grounds } = await economy(tx, universeId, day, true), venues = await venuesOf(tx, games.map((g) => g.fixtureId)), ambassadors = await clubsWithPost(tx, universeId, 'ambassador', day, day), prices = await ticketPricesOf(tx, games.map((g) => g.home));
+  const seed = await seedOf(tx, universeId), { clubs, grounds } = await economy(tx, universeId, day, true), venues = await venuesOf(tx, games.map((g) => g.fixtureId)), ambassadors = await clubsWithPost(tx, universeId, 'ambassador', day, day), prices = await ticketPricesOf(tx, games.map((g) => g.home)), moods = await moodsOf(tx, games.map((g) => g.home), day);
   const crowds: Crowd[] = [], reports: GateReport[] = [], postings: Posting[] = [];
   for (const g of games) {
     const home = clubs.get(g.home)!, away = clubs.get(g.away)!;
@@ -109,7 +110,7 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
       awayForm: form({ points: g.aPoints, played: g.aPlayed }, { points: g.aRecent, played: g.aLast }),
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
       luck: draw(`${seed}:publico:${day}:${home.name}`),
-      crowd: ambassadors.has(home.id) ? POST_EFFECT.ambassador : 1,
+      crowd: (ambassadors.has(home.id) ? POST_EFFECT.ambassador : 1) * moodCrowd(moods.get(home.id)!),
       ...(what ? { appeal: appealOf(what) } : {}), ...(venue ? { weather: DEMAND.rain[venue.weather.rain] } : {}), ...(charged && charged !== 100 ? { price: charged / 100 } : {}),
     };
     const spectators = moved ? attendanceAway(gateOf, moved.capacity, distance(grounds.stadiums.get(own!.stadiumId)!, moved)) : attendance(gateOf);

@@ -504,6 +504,20 @@ function Money({ inside, today }: { inside: Inside; today: string }) {
   );
 }
 
+/** Humor da torcida: o número e só o que mexeu nele. */
+function Mood({ mood }: { mood: { total: number; results: number; price: number; idols: number; works: number } }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const moved = (['results', 'price', 'idols', 'works'] as const).filter((k) => mood[k] !== 0);
+  return (
+    <Panel title={t('stadium.mood')}>
+      <p><strong className="num">{t('stadium.mood.total', { total: mood.total })}</strong></p>
+      {moved.length ? <ul className="tenants">{moved.map((k) => <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{mood[k] > 0 ? '+' : ''}{mood[k]}</strong></li>)}</ul> : <p>{t('stadium.mood.none')}</p>}
+      <p className="hint">{t('stadium.mood.hint')}</p>
+    </Panel>
+  );
+}
+
 export function StadiumSection({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi();
   const text = useShowText();
@@ -517,6 +531,7 @@ export function StadiumSection({ clubId }: { clubId: string }) {
         {inside && home.tenure !== 'tenant' && inside.guests.length > 0 && <Guests guests={inside.guests} />}
         {inside?.rent && <Panel title={t('stadium.rent.title')}><RentTalk clubId={clubId} tenantId={clubId} talk={inside.rent} canManage={canManage} reload={reload} /></Panel>}
         {inside && inside.tenants.length > 0 && <Tenants clubId={clubId} tenants={inside.tenants} notice={inside.noticeDays} canManage={canManage} reload={reload} />}
+        {inside && <Mood mood={inside.mood} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>
