@@ -329,12 +329,12 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
     <li>
       <Jersey id={n.player.id} name={n.player.name} club={buying ? n.counterpart : club} keeper={n.player.position === 'GK'} />
       <p className="offer-who"><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong> <Position code={n.player.position} full /> {t('transfers.years', { n: n.player.age })}</p>
-      <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{share(n.sellOnPct, n.sellOnProfit)}{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
+      <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.offeredBy', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{share(n.sellOnPct, n.sellOnProfit)}{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
       {/* Na contraproposta, o valor da linha de cima já é o do outro lado: sem dizer o seu, os dois se confundem. */}
       {buying && mine(n) && offered && offered !== n.feeCents && <p className="hint">{t('transfers.youOffered', { value: i18n.price(offered) })}</p>}
       {n.replyBy && <p className="hint">{t('transfers.replyBy', { club: n.counterpart.name, when: i18n.day(n.replyBy.slice(0, 10)) })}</p>}
-      {n.state === 'open' && <Steps done={n.talk || (mine(n) && buying) ? 2 : 1} />}
+      {n.state === 'open' && <Steps incoming={!buying} done={n.talk || (mine(n) && buying) ? 2 : 1} />}
       {talking(n) && <p>{t(String(n.talk!.ask!.wageCentsMonth) === String(n.wageCentsMonth) ? 'transfers.talk.accepts' : 'transfers.talk.asks', { wage: i18n.price(n.talk!.ask!.wageCentsMonth), n: n.talk!.ask!.seasons, signing: i18n.price(n.talk!.ask!.signingCents) })}</p>}
       {talking(n) && !!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
       {talking(n) && n.talk!.round > 1 && <p className="hint">{t('transfers.talk.refusedOffer', { offer: i18n.price(n.wageCentsMonth ?? "0"), wage: i18n.price(n.talk!.ask!.wageCentsMonth) })}</p>}

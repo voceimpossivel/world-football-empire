@@ -102,7 +102,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await visible(page, /Proposta enviada/);
   await other.goto(`${s.origin}/club/${friend}/transfers`);
   await other.getByRole('button', { name: /^Propostas/ }).click();
-  await visible(other, /Venda ao /);
+  await visible(other, /Oferta do /);
   const theirCard = async (name: string) => { await other.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(other, name); };
   await theirCard('8-quem-recebe');
   await other.getByRole('button', { name: /^Recusar/ }).first().click();
