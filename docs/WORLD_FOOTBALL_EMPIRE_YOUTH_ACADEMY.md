@@ -263,3 +263,4 @@ São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99)
 - Concorrência (escolha do jogo): um garoto de nível visto 72 ou mais pode receber propostas de dois clubes da IA no ano; 78 ou mais, de três. A lista da pessoa mostra `rivals`, quantos outros clubes já propuseram.
 - Ajudas à família que mexem na moral do garoto: **não feitas** nesta entrega.
 - Ajuda da família soma à moral do garoto (escolha do jogo): 3 pontos de moral por item em uso (emprego, moradia, escola, saúde), teto de 12. Só vale enquanto o clube que cuida da família é o mesmo, e aparece no total da moral sem mudar o contrato da API.
+- Escolha pelo pacote (escolha do jogo): quando mais de um clube da IA propõe ao mesmo garoto no mesmo dia, a família decide primeiro pela proposta de maior pacote (item de necessidade vale o dobro; clube de reputação maior desempata), e o garoto só sai uma vez.

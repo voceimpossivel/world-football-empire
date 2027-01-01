@@ -46,7 +46,9 @@ export interface FamilyCase {
   /** Número em torno de zero, próprio deste ano, garoto e clube. */
   mood: number;
 }
-const value = (items: readonly FamilyItem[], need: FamilyItem): number => items.reduce((n, i) => n + FAMILY.pull[i] * (i === need ? 2 : 1), 0);
+/** Quanto puxa para o clube novo o pacote oferecido; o item de mais necessidade vale o dobro. */
+export const packageValue = (items: readonly FamilyItem[], need: FamilyItem): number => items.reduce((n, i) => n + FAMILY.pull[i] * (i === need ? 2 : 1), 0);
+const value = packageValue;
 /** Aceita se o que puxa para o clube novo vence o que prende em casa; a recusa diz o que mais pesou. */
 export function familyDecides(c: FamilyCase): { accepts: true } | { accepts: false; reason: FamilyReason } {
   const club = c.reputationGap / 10 + .3 * (c.investmentThere - c.investmentHere), playing = Math.max(-1.5, Math.min(.8, c.edge / 8)), care = value(c.kept, c.need), home = 2;

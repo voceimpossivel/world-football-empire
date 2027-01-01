@@ -18,6 +18,6 @@ export { DRILLS, drillsFor, drillsOn, drillValues, setDrill, type Drill } from '
 export { DEFAULT_PLAN, outlookOf } from './service.ts';
 export { WATCH, watchBand, watchCost, widthAfter, spotOf, watchesOf, addWatch, type Band, type Watched } from './watch.ts';
 export {
-  FAMILY, FAMILY_ITEMS, FAMILY_MORALE, familyMorale, familyCost, familyDecides, formationDue, premiumOf, addFamilyOffer, closeFamilyOffer, dueFamilyOffers, familyOffersOf, familyCare, formationYears,
+  FAMILY, FAMILY_ITEMS, FAMILY_MORALE, familyMorale, packageValue, familyCost, familyDecides, formationDue, premiumOf, addFamilyOffer, closeFamilyOffer, dueFamilyOffers, familyOffersOf, familyCare, formationYears,
   type FamilyCase, type FamilyItem, type FamilyOffer, type FamilyOutcome, type FamilyReason,
 } from './family.ts';

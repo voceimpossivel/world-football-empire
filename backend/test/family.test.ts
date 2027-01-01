@@ -8,7 +8,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { start } from './api-support.ts';
 import { fakeEngine } from './world-support.ts';
-import { FAMILY, FAMILY_MORALE, familyMorale, familyCost, familyDecides, formationDue, type FamilyCase } from '../src/modules/academy/contract.ts';
+import { FAMILY, FAMILY_MORALE, familyMorale, packageValue, familyCost, familyDecides, formationDue, type FamilyCase } from '../src/modules/academy/contract.ts';
 import { limit, type MarketPlayer } from '../src/app/world/market-rules.ts';
 
 const plain: FamilyCase = { reputationGap: 0, offered: [], kept: [], need: 'job', edge: 0, investmentHere: 2, investmentThere: 2, mood: 0 };
@@ -94,4 +94,9 @@ test('ajuda da família soma à moral, até o teto', () => {
   assert.equal(familyMorale(['job']), FAMILY_MORALE.perItem);
   assert.equal(familyMorale(['job', 'housing', 'school', 'health']), FAMILY_MORALE.cap);
   assert.equal(familyMorale(['job', 'job']), FAMILY_MORALE.perItem);
+});
+
+test('a família compara pacotes: o item de mais necessidade vale o dobro', () => {
+  assert.ok(packageValue(['job', 'school'], 'job') > packageValue(['job', 'school'], 'health'));
+  assert.ok(packageValue(['job', 'housing', 'school', 'health'], 'job') > packageValue(['job'], 'job'));
 });

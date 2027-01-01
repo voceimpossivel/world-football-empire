@@ -1,7 +1,7 @@
 import type { Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
 import {
-  addFamilyOffer, closeFamilyOffer, dueFamilyOffers, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyDecides, familyOffersOf, formationDue, formationYears, premiumOf,
+  addFamilyOffer, closeFamilyOffer, packageValue, dueFamilyOffers, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyDecides, familyOffersOf, formationDue, formationYears, premiumOf,
   investmentsOn, movePlayer, USUAL_LEVEL, type FamilyItem, type FamilyReason,
 } from '../../modules/academy/contract.ts';
 import { replaceContract } from '../../modules/contracts/contract.ts';
@@ -100,6 +100,8 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
   }
 
   const year = yearOf(u.day), approached = new Map<string, number>();
+  /** Propostas de clubes da IA que ainda não foram decididas, por garoto: a família compara os pacotes. */
+  const waiting = new Map<string, { p: MarketPlayer; from: MarketClub; to: MarketClub; items: FamilyItem[]; offer: { playerId: string; clubId: string; fromClubId: string; madeOn: string; season: number; items: FamilyItem[] }; score: number }[]>();
   for (const to of mine) {
     const squad = squads.get(to.id)!;
     // Só quem melhora a equipe, de um clube menor do mesmo país. O olheiro vê o nível de hoje, com a mesma margem para todos.
@@ -124,7 +126,15 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     const offer = { playerId: p.id, clubId: to.id, fromClubId: from.id, madeOn: u.day, season: year, items };
     // A pessoa tem duas semanas para cuidar da família antes de perder o garoto.
     if (from.control === 'human') await addFamilyOffer(tx, u.id, { ...offer, decideOn: shift(u.day, FAMILY.answerDays), outcome: 'pending', reason: null, compensationCents: '0', benefitsCents: '0' });
-    else await addFamilyOffer(tx, u.id, { ...offer, decideOn: u.day, ...await settle(p, from, to, items) });
+    else {
+      const score = packageValue(items, needOf(u.seed, p)) + (to.reputation - from.reputation) / 10;
+      waiting.set(p.id, [...waiting.get(p.id) ?? [], { p, from, to, items, offer, score }]);
+    }
+  }
+  // Com mais de um clube da IA na disputa, a família olha o pacote de cada um e decide primeiro pela melhor proposta.
+  for (const list of waiting.values()) {
+    list.sort((a, b) => b.score - a.score || compareText(a.to.id, b.to.id));
+    for (const w of list) await addFamilyOffer(tx, u.id, { ...w.offer, decideOn: u.day, ...await settle(w.p, w.from, w.to, w.items) });
   }
   return moved;
 }
