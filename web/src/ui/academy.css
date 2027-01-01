@@ -252,3 +252,11 @@ ul.expiring li .btn { flex: none; white-space: nowrap; }
 .scout-attrs > div { display: contents; }
 .scout-attrs dt { margin: 0; }
 .scout-attrs dd { margin: 0; text-align: right; }
+
+/* Observação: grupos de atributos com barra de faixa (1 a 100). */
+.scout-attrs { display: block; margin: 0.6rem 0 0; }
+.scout-group h4 { margin: 0.8rem 0 0.3rem; font-size: 0.85rem; opacity: 0.8; }
+.scout-row { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; align-items: center; margin-bottom: 0.35rem; }
+.scout-row .scout-track { grid-column: 1 / -1; position: relative; height: 0.35rem; border-radius: 0.2rem; background: rgba(255, 255, 255, 0.12); }
+.scout-row .scout-track > span { position: absolute; top: 0; bottom: 0; border-radius: 0.2rem; background: #7fd0a5; }
+.scout-row .num { text-align: right; }

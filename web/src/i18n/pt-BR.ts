@@ -3687,7 +3687,6 @@ export const ptBR = {
   'scout.hint': "Um relatório da comissão mostra a faixa de potencial e, com o tempo, os atributos. Cada relatório estreita a faixa.",
   'scout.cost': "Custo: {value} por mês.",
   'scout.ask': "Mandar observar",
-  'scout.watching': "Em observação. Relatório em {day}.",
   'scout.range': "Faixa agora: {low} a {high} (começou em {initialLow} a {initialHigh}).",
   'scout.blocked.money': "Falta dinheiro no caixa para observar.",
   'scout.blocked.permission': "Sem permissão para mandar observar este atleta.",
@@ -3697,7 +3696,13 @@ export const ptBR = {
   'scout.news': "Relatório de observação de {name}, em {day}.",
   'scout.see': "Ver o atleta",
   'scout.again': "Continuar observando",
-  'scout.narrows': "O último relatório estreitou a faixa ({n}).",
+  'scout.watching': "Em observação, {value} por mês. Próximo relatório em {day}.",
+  'scout.renew': "Para continuar, cada mês custa {value}.",
+  'scout.narrows': "O último relatório estreitou a faixa em {n} ponto{s}.",
+  'scout.group.physical': "Físico",
+  'scout.group.technical': "Técnico",
+  'scout.group.mental': "Mental",
+  'scout.group.keeper': "Goleiro",
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

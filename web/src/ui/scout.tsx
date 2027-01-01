@@ -1,4 +1,5 @@
 import type { Routes } from '../api/v1.gen.ts';
+import type { Attribute } from '../app/game.ts';
 import { useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
@@ -15,7 +16,7 @@ const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.
 /** Marca o último relatório como visto, para o aviso do Início não repetir. */
 export function markReportSeen(playerId: string, on: string) { const seen = read<Record<string, string>>(SEEN, {}); localStorage.setItem(SEEN, JSON.stringify({ ...seen, [playerId]: on })); }
 
-export function Scout({ playerId, name, universeId, watch, reload }: { playerId: string; name: string; universeId: string; watch: Watch; reload: () => Promise<void> }) {
+export function Scout({ playerId, name, universeId, keeper, watch, reload }: { playerId: string; name: string; universeId: string; keeper: boolean; watch: Watch; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const errorText = useErrorText();
@@ -33,26 +34,59 @@ export function Scout({ playerId, name, universeId, watch, reload }: { playerId:
     <Panel title={t('scout.title')}>
       <p className="hint">{t('scout.hint')}</p>
       {watching ? (
-        <p><strong>{t('scout.watching', { day: i18n.day(watch.watchingUntil!) })}</strong></p>
+        <p className="scout-state"><strong>{t('scout.watching', { value: i18n.money(watch.costCents), day: i18n.day(watch.watchingUntil!) })}</strong></p>
       ) : (
         <>
-          <p className="hint">{t('scout.cost', { value: i18n.money(watch.costCents) })}</p>
+          {watch.lastReportOn
+            ? <p className="hint">{t('scout.renew', { value: i18n.money(watch.costCents) })}</p>
+            : <p className="hint">{t('scout.cost', { value: i18n.money(watch.costCents) })}</p>}
           {blocked && <p className="hint">{t(`scout.blocked.${blocked}`)}</p>}
-          <Button kind="primary" disabled={!mine || blocked !== null || act.busy} onClick={() => void ask()}>{t(watch.lastReportOn ? 'scout.again' : 'scout.ask')}</Button>
+          <Button kind={watch.lastReportOn ? 'plain' : 'primary'} disabled={!mine || blocked !== null || act.busy} onClick={() => void ask()}>{t(watch.lastReportOn ? 'scout.again' : 'scout.ask')}</Button>
         </>
       )}
       {act.error !== null && act.error !== undefined && <Notice kind="error">{errorText(act.error)}</Notice>}
       {watch.low !== null && watch.high !== null && (
         <p className="num">{t('scout.range', { low: watch.low, high: watch.high, initialLow: watch.initialLow ?? watch.low, initialHigh: watch.initialHigh ?? watch.high })}</p>
       )}
-      {watch.narrowsBy !== null && watch.narrowsBy > 0 && <p className="hint">{t('scout.narrows', { n: watch.narrowsBy })}</p>}
+      {watch.narrowsBy !== null && watch.narrowsBy > 0 && <p className="hint">{t('scout.narrows', { n: watch.narrowsBy, s: watch.narrowsBy === 1 ? '' : 's' })}</p>}
       {watch.lastReportOn && <p className="hint">{t('scout.lastReport', { day: i18n.day(watch.lastReportOn) })}</p>}
-      {watch.attributes && (
-        <dl className="scout-attrs" aria-label={t('scout.attributes')}>
-          {watch.attributes.map((x) => <div key={x.attribute}><dt>{t(`attribute.${x.attribute}`)}</dt><dd className="num">{x.low} a {x.high}</dd></div>)}
-        </dl>
-      )}
+      {watch.attributes && <Attributes list={watch.attributes} keeper={keeper} />}
     </Panel>
+  );
+}
+
+type GroupKey = 'scout.group.physical' | 'scout.group.technical' | 'scout.group.mental' | 'scout.group.keeper';
+const GROUPS: [GroupKey, Attribute[], boolean][] = [
+  ['scout.group.physical', ['pace', 'acceleration', 'stamina', 'strength'], true],
+  ['scout.group.technical', ['passing', 'dribbling', 'finishing', 'tackling'], false],
+  ['scout.group.mental', ['positioning', 'composure'], false],
+  ['scout.group.keeper', ['goalkeeping'], true],
+];
+
+/** Atributos em faixa, por grupo, com uma barra que mostra de onde a faixa vai. Goleiro vê o grupo de goleiro; atleta de linha não. */
+function Attributes({ list, keeper }: { list: NonNullable<Watch['attributes']>; keeper: boolean }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const by = new Map(list.map((x) => [x.attribute, x]));
+  return (
+    <div className="scout-attrs">
+      {GROUPS.map(([title, attrs]) => {
+        const rows = attrs.filter((a) => (a === 'goalkeeping') === keeper).map((a) => by.get(a)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+        if (!rows.length) return null;
+        return (
+          <section key={title} className="scout-group">
+            <h4>{t(title)}</h4>
+            {rows.map((x) => (
+              <div key={x.attribute} className="scout-row">
+                <span>{t(`attribute.${x.attribute}`)}</span>
+                <span className="num">{x.low} a {x.high}</span>
+                <span className="scout-track" aria-hidden="true"><span style={{ left: `${x.low}%`, width: `${Math.max(1, x.high - x.low)}%` }} /></span>
+              </div>
+            ))}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
