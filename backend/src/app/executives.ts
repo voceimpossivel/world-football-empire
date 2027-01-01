@@ -146,18 +146,20 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
         JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
         WHERE t.club_id = c.id AND t.category = 'men_first') tier
      FROM clubs.club c WHERE c.universe_id = $1 ORDER BY c.id`, [universeId])).rows;
+  // Cada pessoa nova recebe o próximo número da universo: sexo e nome são de quem chega, não do clube.
+  let seq = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM executives.executive WHERE universe_id = $1`, [universeId])).rows[0]!.n;
   for (const club of clubs) {
     const have = new Set((await tx.query<{ role: Role }>(`SELECT role FROM executives.executive WHERE club_id = $1 AND state = 'active'`, [club.id])).rows.map((r) => r.role));
     for (const role of ['president', 'director'] as const) {
       if (have.has(role)) continue;
-      const tier = club.tier ?? 4, { sex, name } = personOf(u.name, `club|${club.id}|${role}`);
+      const tier = club.tier ?? 4, { sex, name } = personOf(u.name, `person|${seq++}`);
       const { traits, ev } = draftOf(u.name, role, name, EXEC.medianByTier[tier - 1] ?? 50), salary = salaryOf(tier, ev);
       await insertExecutive(tx, { universeId, clubId: club.id, role, name, sex, age: ageOf(u.name, name), salary, until, traits, ev, day: u.day });
     }
   }
   const free = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM executives.executive WHERE universe_id = $1 AND state = 'free'`, [universeId])).rows[0]!.n;
   for (let i = free; i < EXEC.marketSize; i++) {
-    const role: Role = i % 2 ? 'director' : 'president', { sex, name } = personOf(u.name, `market|${i}`);
+    const role: Role = i % 2 ? 'director' : 'president', { sex, name } = personOf(u.name, `person|${seq++}`);
     const { traits, ev } = draftOf(u.name, role, name, EXEC.marketMedian);
     await insertExecutive(tx, { universeId, clubId: null, role, name, sex, age: ageOf(u.name, name), salary: salaryOf(2, ev), until: null, traits, ev, day: u.day });
   }
