@@ -20,7 +20,7 @@ const FIRST = `('men_first', 'women_first')`;
  * Sem rivalidade no banco, não há clássico; aperto financeiro é segredo do clube, e não vira notícia.
  */
 export async function pressDay(tx: Tx, u: UniverseClock): Promise<number> {
-  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u), ...await seasonOver(tx, u)];
+  const games = await gamesOf(tx, u), list: NewNews[] = [...await transfers(tx, u), ...await signings(tx, u), ...await loans(tx, u), ...await endings(tx, u), ...await statements(tx, u), ...await showsToday(tx, u), ...await seasonOver(tx, u)];
   if (games.played) list.push(...await titles(tx, u));
   if (games.first.length) list.push(...games.first.flatMap(bigWin), ...await upsets(tx, u, games.first), ...await streaks(tx, u, games.first), ...await absences(tx, u, games.first), ...await debuts(tx, u, games.first), ...await moved(tx, games.first));
   if (u.day.endsWith('-12-31')) list.push(...await champions(tx, u), ...await scorers(tx, u), ...await retirements(tx, u));
@@ -203,6 +203,15 @@ async function transfers(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
      FROM transfers.transfer x JOIN players.player p ON p.id = x.player_id JOIN clubs.club b ON b.id = x.to_club_id JOIN clubs.club s ON s.id = x.from_club_id
      WHERE x.universe_id = $1 AND x.completed_on = $2 AND x.to_category IN ${FIRST} ORDER BY x.negotiation_id`, [u.id, u.day, u.day.slice(0, 4)]);
   return rows.map((r) => ({ code: 'transfer', importance: r.tier === 1 ? 2 : 1, category: r.category, clubId: r.to, otherClubId: r.from, playerId: r.playerId, negotiationId: r.id, params: { player: r.player, club: r.club, other: r.other } }));
+}
+
+/** Quem assinou hoje por proposta de uma pessoa: atleta que estava sem clube, ou renovação. Valores não saem daqui. */
+async function signings(tx: Tx, u: UniverseClock): Promise<NewNews[]> {
+  const { rows } = await tx.query<{ kind: 'free_agent' | 'renewal'; category: string; playerId: string; player: string; clubId: string; club: string }>(
+    `SELECT o.kind, o.category, p.id "playerId", p.full_name player, c.id "clubId", c.name club
+     FROM contracts.offer o JOIN players.player p ON p.id = o.player_id JOIN clubs.club c ON c.id = o.club_id
+     WHERE o.universe_id = $1 AND o.made_on = $2 AND o.outcome = 'accepted' ORDER BY o.club_id, o.player_id`, [u.id, u.day]);
+  return rows.map((r) => ({ code: r.kind === 'renewal' ? 'renewal' : 'signing', importance: 1, category: r.category, clubId: r.clubId, playerId: r.playerId, params: { player: r.player, club: r.club } }));
 }
 
 /**

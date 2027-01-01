@@ -200,11 +200,47 @@
             },
             "name": {
               "type": "string"
+            },
+            "days": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "condition": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "now": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "before",
+                "now"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
             "playerId",
-            "name"
+            "name",
+            "days",
+            "condition"
           ],
           "additionalProperties": false
         }

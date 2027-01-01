@@ -3,7 +3,8 @@ import { AppError } from '../../platform/errors.ts';
 import { publish } from '../../platform/events.ts';
 import { ATTRIBUTES, type AttributeValues } from '../../modules/players/contract.ts';
 import { createGrowthProfiles, intakeOf } from '../../modules/academy/contract.ts';
-import { openNextSeason } from '../../modules/calendar/contract.ts';
+import { openNextSeason, scheduleEdition } from '../../modules/calendar/contract.ts';
+import { createEdition } from '../../modules/competitions/contract.ts';
 import { CATEGORIES, type Category, type Position, type Profile } from '../universe/generate.ts';
 import { plain, type NamePool } from '../universe/names.ts';
 import { insert, reserve } from '../universe/save.ts';
@@ -256,6 +257,24 @@ async function verify(tx: Tx, universeId: string, next: string): Promise<void> {
 }
 
 /**
+ * Liga sem acesso nem queda (as divisões que vêm do catálogo) repete os mesmos clubes. Em país de divisões em fases ou de temporada
+ * que vira no meio do ano, ninguém mais a reabriria. Só vale para liga sem regulamento: as regulamentadas têm o próprio caminho.
+ */
+async function reopenPlainLeagues(tx: Tx, universeId: string, seed: string, nextSeason: string): Promise<number> {
+  const { rows } = await tx.query<{ competition: string; name: string; rule: string; table: string; teams: string[] }>(
+    `SELECT c.id competition, c.name, x.rule_set_id rule, x.table_rule_id "table", (SELECT array_agg(n.team_id::text ORDER BY n.seed) FROM competitions.entry n WHERE n.edition_id = x.id) teams
+     FROM competitions.competition c JOIN competitions.edition x ON x.competition_id = c.id JOIN competitions.table_rule r ON r.id = x.table_rule_id
+     WHERE c.universe_id = $1 AND c.category = 'men_first' AND c.tier IS NOT NULL AND x.regulation_id IS NULL AND r.promotion_slots = 0 AND r.relegation_slots = 0 AND x.state = 'finished' AND x.season < $2
+       AND x.season = (SELECT max(e.season) FROM competitions.edition e WHERE e.competition_id = c.id)
+     ORDER BY c.id`, [universeId, nextSeason]);
+  for (const l of rows) {
+    const { editionId } = await createEdition(tx, { competitionId: l.competition, season: nextSeason, ruleSetId: l.rule, tableRuleId: l.table, teamIds: l.teams, drawSeed: BigInt(seedOf(seed, 'competitions', `${l.name}:${l.competition}:${nextSeason}`)) });
+    await scheduleEdition(tx, editionId, { from: `${nextSeason}-${WINDOW.from}`, to: `${nextSeason}-${WINDOW.to}` });
+  }
+  return rows.length;
+}
+
+/**
  * Cria a edição seguinte de cada país e categoria com todas as ligas encerradas; as outras ficam registradas em season_hold.
  * Copa que não acabou não segura ninguém. País sem copa, de um universo anterior a ela, ganha a sua aqui.
  * A base acompanha a divisão do profissional: a liga sub-20 e a sub-17 de cada divisão são dos clubes que estarão nela no ano novo.
@@ -311,6 +330,7 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier, s.position`, [universeId, g.country, g.season])).rows.map((r) => r.t);
     if (await openCup(tx, { universeId, countryId: g.country, season: nextSeason, teamIds, drawSeed: BigInt(seedOf(seed, 'competitions', `${g.code}:cup:${nextSeason}`)) })) editions++;
   }
+  editions += await reopenPlainLeagues(tx, universeId, seed, nextSeason);
   editions += await openNextContinental(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   editions += await openNextConcacaf(tx, { universeId, season: String(nextYear - 1), nextSeason, seed });
   await insert(tx, 'competitions.season_hold', held.map((h) => ({

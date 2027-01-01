@@ -488,6 +488,7 @@
                             "enum": [
                               "offer",
                               "counter",
+                              "stake",
                               "loan",
                               "approach",
                               "raise",
@@ -1019,6 +1020,7 @@
                 "type": "string",
                 "enum": [
                   "league",
+                  "first",
                   "second",
                   "third",
                   "cup",

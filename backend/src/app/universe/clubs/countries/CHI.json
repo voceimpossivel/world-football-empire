@@ -2,12 +2,14 @@
   "country": "CHI",
   "readOn": "2026-12-30",
   "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1391191313",
     "https://en.wikipedia.org/w/index.php?oldid=1393742957",
     "https://en.wikipedia.org/w/index.php?oldid=1392146096",
     "https://en.wikipedia.org/w/index.php?oldid=1391308970",
     "https://es.wikipedia.org/wiki/Liga_de_Ascenso_de_Chile_2027"
   ],
   "competitions": [
+    {"competition": "Segunda División", "season": 2027, "tier": 3, "partial": true, "inferred": "Rebaixados em 2026: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["chi-rangers"]}},
     {"competition": "Liga de Primera", "season": 2027, "tier": 1, "entries": {"clubes": ["chi-colo-colo", "chi-deportes-la-serena", "chi-universidad-catolica", "chi-nublense", "chi-deportes-limache", "chi-universidad-de-chile", "chi-deportes-concepcion", "chi-coquimbo-unido", "chi-everton", "chi-audax-italiano", "chi-cobreloa", "chi-cobresal", "chi-huachipato", "chi-o-higgins", "chi-palestino", "chi-san-luis"]}},
     {"competition": "Liga de Ascenso", "season": 2027, "tier": 2, "entries": {"clubes": ["chi-san-marcos-de-arica", "chi-deportes-iquique", "chi-deportes-antofagasta", "chi-deportes-copiapo", "chi-union-la-calera", "chi-santiago-wanderers", "chi-union-san-felipe", "chi-trasandino", "chi-deportes-recoleta", "chi-union-espanola", "chi-magallanes", "chi-deportes-santa-cruz", "chi-curico-unido", "chi-universidad-de-concepcion", "chi-deportes-temuco", "chi-deportes-puerto-montt"]}},
     {"competition": "Liga de Ascenso", "season": 2026, "entries": {"clubes": ["chi-cobreloa", "chi-san-luis", "chi-santiago-wanderers", "chi-deportes-antofagasta", "chi-deportes-temuco", "chi-rangers", "chi-union-espanola", "chi-curico-unido", "chi-deportes-iquique", "chi-deportes-puerto-montt", "chi-san-marcos-de-arica", "chi-union-san-felipe", "chi-deportes-copiapo", "chi-deportes-santa-cruz", "chi-magallanes", "chi-deportes-recoleta"]}},

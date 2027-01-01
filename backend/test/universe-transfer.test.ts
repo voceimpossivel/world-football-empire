@@ -78,6 +78,8 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO staff.crew_term (universe_id, club_id, job, name, level, period, wage_cents_month) VALUES ($1,$2,'physio','Pessoa de Teste',3,'[2027-01-11,2027-03-01)',500000)`, [u, game.club]);
     const at = { universeId: u, teamId: game.team, clubId: game.club, playerId: best[0]!.playerId, day: '2027-01-10' };
     await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO academy.drill VALUES ($2,$1,$3,$4,'freeKick',60)`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query('INSERT INTO academy.set_piece (universe_id, player_id, free_kick) VALUES ($1,$2,500000)', [u, at.playerId]);
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.unrest (universe_id, club_id, player_id, week, heat, stage, causes) VALUES ($1,$2,$3,'2027-01-04',80,'wants_out','{offer,wage}')`, [u, at.clubId, at.playerId]);
     await tx.query(`INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,'2027-05-10')`, [u, at.clubId, at.playerId, at.day]);
@@ -137,6 +139,11 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO transfers.sell_on (universe_id, player_id, debtor_club_id, creditor_club_id, pct, negotiation_id, created_on) SELECT universe_id, player_id, to_club_id, from_club_id, 20, negotiation_id, completed_on FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.levy (universe_id, negotiation_id, kind, payer_club_id, receiver_club_id, amount_cents, made_on, payer_transaction_id, receiver_transaction_id)
     SELECT universe_id, negotiation_id, 'sell_on', from_club_id, to_club_id, 1, completed_on, sale_transaction_id, purchase_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.stake (universe_id, player_id, owner_club_id, holder_club_id, kind, pct, price_cents, season, made_on, owner_transaction_id, holder_transaction_id)
+    SELECT universe_id, player_id, to_club_id, from_club_id, 'returned', 20, 1, season, completed_on, purchase_transaction_id, sale_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.sell_on_closed (sell_on_id, universe_id, stake_id) SELECT s.id, s.universe_id, k.id FROM transfers.sell_on s JOIN transfers.stake k ON k.universe_id = s.universe_id WHERE s.universe_id = $1 ORDER BY s.id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.stake_offer (universe_id, player_id, from_club_id, to_club_id, action, pct, price_cents, made_on, expires_on)
+    SELECT universe_id, player_id, from_club_id, to_club_id, 'sell', 10, 1, completed_on, completed_on FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until, declined_on)
     SELECT c.universe_id, min(c.player_id), c.club_id, $2, '2027-01-13', '2027-01-19', '2027-01-14' FROM contracts.contract c WHERE c.club_id = $1 GROUP BY 1, 3`, [game.club, clubIds[2]]);
   // Uma renovação aceita e uma dispensa, pela pessoa.

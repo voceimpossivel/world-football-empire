@@ -17,7 +17,7 @@ export interface Sale { universeId: string; day: string; negotiationId: string; 
 export interface Due { kind: LevyKind; clubId: string; cents: bigint; pct: number }
 
 export async function dues(tx: Tx, s: Pick<Sale, 'day' | 'feeCents' | 'sellerClubId' | 'buyerClubId'> & { playerId: string }): Promise<Due[]> {
-  const out: Due[] = (await owedOnSale(tx, s.playerId, s.sellerClubId)).map((x) => ({ kind: 'sell_on', clubId: x.creditorClubId, cents: s.feeCents * BigInt(x.pct) / 100n, pct: x.pct }));
+  const out: Due[] = (await owedOnSale(tx, s.playerId, s.sellerClubId)).map((x) => ({ kind: 'sell_on', clubId: x.creditorClubId, cents: (x.baseCents === null ? s.feeCents : s.feeCents > BigInt(x.baseCents) ? s.feeCents - BigInt(x.baseCents) : 0n) * BigInt(x.pct) / 100n, pct: x.pct }));
   const countries = new Map((await tx.query<{ club: string; code: string }>('SELECT c.id club, k.code FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.id = ANY($1)', [[s.sellerClubId, s.buyerClubId]])).rows.map((r) => [r.club, r.code]));
   const from = countries.get(s.sellerClubId), to = countries.get(s.buyerClubId);
   const share = from !== to ? SOLIDARITY.abroad : from === 'BRA' ? SOLIDARITY.brazil : null;

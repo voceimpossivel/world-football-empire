@@ -49,7 +49,7 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
         </>);
       }}</Loaded>
       <More list={list} />
-      {target && <Deal title={t('free.signTitle', { player: target.name })} wage={target.askWageCentsMonth ?? target.guideWageCentsMonth} seasons={1} offersLeft={null} onClose={() => setTarget(null)}
+      {target && <Deal title={t('free.signTitle', { player: target.name })} wage={target.askWageCentsMonth ?? target.guideWageCentsMonth} seasons={1} offersLeft={null} submitLabel={t('free.sign')} payroll={{ clubId }} onClose={() => setTarget(null)}
         extra={<Select label={t('transfers.team')} value={category} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />}
         send={(call, terms) => { offered.current = terms.wageCentsMonth; return call('signFreeAgent', { params: { clubId }, body: { ...terms, playerId: target.id, category } }); }}
         onSigned={(a) => { say(t('free.signed', { player: target.name, day: i18n.day(a.contractEndsOn), wage: i18n.price(offered.current) })); setTarget(null); void list.first.reload(); }} />}
