@@ -6,8 +6,10 @@ export const EXEC = {
   signingShare: 0.5,
   /** Multa de rescisão, em fração dos salários dos meses que faltam. */
   releaseShare: 0.5,
-  /** Salário anual por faixa da divisão (1 é a primeira), em milhares, para um dirigente de qualidade média. */
-  salaryByTier: [400, 140, 35, 12] as readonly number[],
+  /** Receita de referência por faixa (1 é a primeira), em milhares por ano, medida no mundo de teste e no real; o clube real usa a própria receita. */
+  refRevenueByTier: [76_000, 15_500, 3_000, 800] as readonly number[],
+  /** Fatia da receita que um dirigente de qualidade média custa por ano (0,5%: presidente e diretor juntos dão 1%). */
+  revenueShare: 0.005,
   /** Mediana de avaliação que um dirigente inicial tem em cada faixa: o de divisão de cima é um pouco melhor. */
   medianByTier: [66, 60, 55, 50] as readonly number[],
   /** Mediana do mercado (candidatos avulsos). */
@@ -73,9 +75,18 @@ export const qualityOf = (ev: Evaluations): number => (ev.finance + ev.negotiati
  * ×1,7; média 25 vale ×0,5). Quem é bom custa bem mais do que quem é fraco.
  */
 export function salaryOf(tier: number, ev: Evaluations): number {
-  const base = EXEC.salaryByTier[clamp(tier - 1, 0, EXEC.salaryByTier.length - 1)] ?? 0;
+  return salaryFrom(EXEC.refRevenueByTier[clamp(tier - 1, 0, EXEC.refRevenueByTier.length - 1)] ?? 0, ev);
+}
+
+/** Salário anual em milhares a partir da receita anual do clube (em milhares): a fatia da receita vezes o fator de qualidade. */
+export function salaryFrom(revenueThousands: number, ev: Evaluations): number {
   const q = qualityOf(ev) / 100;
-  return Math.round(base * (0.4 + 1.6 * q * q));
+  return Math.round(revenueThousands * EXEC.revenueShare * (0.4 + 1.6 * q * q));
+}
+
+/** Rosto na tela: semente de 31 bits, do universo e do nome (estável entre instalações). */
+export function faceSeedOf(universe: string, name: string): number {
+  return Math.floor(unitOf(`${universe}|face|${name}`) * 2147483647);
 }
 
 /** O candidato aceita o clube? Melhor dirigente recusa clube pequeno. */

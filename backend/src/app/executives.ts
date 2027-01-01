@@ -6,7 +6,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { ageOf, draftOf, effectsOf, EXEC, personOf, qualityOf, releaseFee, salaryOf, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
+import { ageOf, draftOf, effectsOf, EXEC, faceSeedOf, personOf, qualityOf, releaseFee, salaryFrom, salaryOf, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -14,12 +14,12 @@ const cents = (thousands: number): bigint => BigInt(thousands) * 100_000n;
 
 /** Uma linha de dirigente com a última avaliação do mês. Traços escondidos nunca entram aqui. */
 interface Row {
-  id: string; role: Role; name: string; sex: 'f' | 'm'; age: number; salary: number; contractUntil: string | null; fineThousands: number;
+  id: string; role: Role; name: string; sex: 'f' | 'm'; age: number; universe: string; salary: number; contractUntil: string | null; fineThousands: number;
   finance: number; negotiation: number; youth: number; fans: number;
 }
 
 /** A multa de demissão hoje (mesma conta de releaseFee, em meses inteiros do dia atual do universo). */
-const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, e.salary, e.contract_until::text "contractUntil",
+const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, u.name "universe", e.salary, e.contract_until::text "contractUntil",
     COALESCE(ROUND(e.salary / 12.0 * 0.5 * GREATEST(0, (EXTRACT(YEAR FROM e.contract_until) * 12 + EXTRACT(MONTH FROM e.contract_until))
       - (EXTRACT(YEAR FROM u.current_day) * 12 + EXTRACT(MONTH FROM u.current_day))))::int, 0) "fineThousands",
     COALESCE(v.finance, 50)::int finance, COALESCE(v.negotiation, 50)::int negotiation,
@@ -28,6 +28,11 @@ const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, e.salary, e.
   JOIN world.universe u ON u.id = e.universe_id
   LEFT JOIN LATERAL (SELECT * FROM executives.evaluation x WHERE x.executive_id = e.id ORDER BY x.day DESC LIMIT 1) v ON true`;
 
+/** Da linha ao que a API mostra: sem o nome do universo, com a semente do rosto. */
+function presentRow({ universe, ...r }: Row): Omit<Row, 'universe'> & { faceSeed: number } {
+  return { ...r, faceSeed: faceSeedOf(universe, r.name) };
+}
+
 /** Presidente e diretor do clube, com avaliações. */
 export const clubExecutives = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
   const c = (await clubHeads(tx, [clubId]))[0];
@@ -35,7 +40,7 @@ export const clubExecutives = (db: Db, userId: string, clubId: string) => snapsh
   await mustSee(tx, userId, c.universeId, 'club_not_found');
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
   const { rows } = await tx.query<Row>(`${SELECT} WHERE e.club_id = $1 AND e.state = 'active' ORDER BY e.role`, [clubId]);
-  return { clubId, executives: rows };
+  return { clubId, executives: rows.map(presentRow) };
 });
 
 /** Dirigentes livres no universo do clube, com avaliações e salário pedido. */
@@ -45,7 +50,7 @@ export const executiveMarket = (db: Db, userId: string, clubId: string) => snaps
   await mustSee(tx, userId, c.universeId, 'club_not_found');
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
   const { rows } = await tx.query<Row>(`${SELECT} WHERE e.universe_id = $1 AND e.state = 'free' ORDER BY e.id LIMIT ${EXEC.marketSize}`, [c.universeId]);
-  return { clubId, executives: rows };
+  return { clubId, executives: rows.map(presentRow) };
 });
 
 /** Contrata um dirigente livre para o cargo. Bônus de assinatura registrado no histórico. */
@@ -91,6 +96,8 @@ export const dismissExecutive = (db: Db, userId: string, clubId: string, executi
   const row = (await tx.query<{ salary: number; role: Role; until: string | null }>(
     `SELECT salary, role, contract_until::text until FROM executives.executive WHERE id = $1 AND club_id = $2 AND state = 'active' FOR UPDATE`, [executiveId, clubId])).rows[0];
   if (!row) throw new AppError('invalid_request');
+  // Presidente só sai por fim de mandato ou eleição (ainda não existe): a gestão não o demite.
+  if (row.role === 'president') throw new AppError('forbidden');
   const e = { salary: row.salary, role: row.role, monthsLeft: monthsBetween(day, row.until) };
   const fee = releaseFee(e.salary, e.monthsLeft);
   await tx.query(`UPDATE executives.executive SET club_id = NULL, state = 'dismissed' WHERE id = $1`, [executiveId]);
@@ -153,7 +160,8 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
     for (const role of ['president', 'director'] as const) {
       if (have.has(role)) continue;
       const tier = club.tier ?? 4, { sex, name } = personOf(u.name, `person|${seq++}`);
-      const { traits, ev } = draftOf(u.name, role, name, EXEC.medianByTier[tier - 1] ?? 50), salary = salaryOf(tier, ev);
+      const { traits, ev } = draftOf(u.name, role, name, EXEC.medianByTier[tier - 1] ?? 50);
+      const revenue = await clubRevenueThousands(tx, club.id, u.day), salary = revenue > 0 ? salaryFrom(revenue, ev) : salaryOf(tier, ev);
       await insertExecutive(tx, { universeId, clubId: club.id, role, name, sex, age: ageOf(u.name, name), salary, until, traits, ev, day: u.day });
     }
   }
@@ -218,4 +226,14 @@ export async function effectOfClub(tx: Tx, clubId: string, role: Role, key: keyo
      JOIN LATERAL (SELECT * FROM executives.evaluation x WHERE x.executive_id = e.id ORDER BY x.day DESC LIMIT 1) v ON true
      WHERE e.club_id = $1 AND e.role = $2 AND e.state = 'active' LIMIT 1`, [clubId, role])).rows[0];
   return ev ? effectsOf(ev)[key] : 1;
+}
+
+/** Receita do clube no último ano (em milhares), pelas contas de receita. Zero se ainda não há receita. */
+async function clubRevenueThousands(tx: Tx, clubId: string, day: string): Promise<number> {
+  const { rows } = await tx.query<{ cents: string | null }>(
+    `SELECT (-sum(e.amount_cents))::text cents FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.club_id = e.club_id
+     JOIN finance.transaction t ON t.id = e.transaction_id AND t.club_id = e.club_id
+     WHERE e.club_id = $1 AND a.code IN ('tickets','broadcasting','sponsorship','prizes','player_sales','debt_relief','events','stadium_rental')
+       AND t.world_day > ($2::date - interval '1 year')`, [clubId, day]);
+  return rows[0]?.cents ? Number(rows[0].cents) / 100_000 : 0;
 }
