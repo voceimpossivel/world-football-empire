@@ -11,7 +11,8 @@ import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingTod
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerStakeOffer, answerTransfer, dealPlayerStake, listNegotiations, playerStakes, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
-import { advance, currentWindow, negotiation, owedOnSale, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
+import { answerDue } from '../src/app/replies.ts';
+import { AI_REPLY, advance, currentWindow, negotiation, owedOnSale, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeValues } from '../src/modules/players/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { lockUniverse, nextDay } from '../src/modules/world/contract.ts';
@@ -20,6 +21,7 @@ import { AppError } from '../src/platform/errors.ts';
 import { decisions } from '../src/app/world/aside.ts';
 import { start } from './api-support.ts';
 import { turn } from './season-support.ts';
+import { happenings } from '../src/app/happenings.ts';
 import { freshDb, walkTo } from './support.ts';
 
 const CONFIG = { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
@@ -472,6 +474,7 @@ test('fatia entre duas pessoas: um propõe, o outro aceita ou recusa, e o dinhei
   const waiting = async (user: string, club: string) => (await listNegotiations(db, user, club, { limit: 5 })).rights.offers;
   const [received] = await waiting(friend, friends);
   assert.ok(received && received.received && received.pct === 20);
+  assert.ok(received.age! >= 19 && received.level!.low < received.level!.high && received.worthCents === offer.priceCents, JSON.stringify(received));
   assert.deepEqual((await waiting(me, mine)).map((o) => [o.id, o.received]), [[received.id, false]]);
   await assert.rejects(answerStakeOffer(db, me, mine, received.id, 'accept'), code('negotiation_not_found'), 'quem propôs não aceita a própria');
   await answerStakeOffer(db, friend, friends, received.id, 'reject');
@@ -681,6 +684,10 @@ test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', asy
   const [mine, others] = [await clubsOf(true), await clubsOf(false)];
   assert.deepEqual([(await currentWindow(db, u, '2027-02-15', mine[0]))!.open, (await currentWindow(db, u, '2027-02-15', others[0]))!.open], [true, false]);
   assert.deepEqual(await currentWindow(db, u, '2027-03-03', mine[0]), { code: 'midseason', opensOn: '2027-07-19', closesOn: '2027-09-10', open: false });
+  // O aviso de janela fechando segue o país do clube, como o mercado.
+  const warned = async (club: string) => (await happenings(db, u, [club], '2027-01-29')).filter((h) => h.kind === 'window').map((h) => h.day);
+  await liveTo(db, u, '2027-01-29');
+  assert.deepEqual([await warned(mine[0]!), await warned(others[0]!)], [[], ['2027-01-31']]);
   await liveTo(db, u, '2027-02-25');
   // Fevereiro: só o país com a janela aberta procura atleta.
   const february = (await db.query<{ buyer: string }>(`SELECT buyer_club_id buyer FROM transfers.negotiation WHERE opened_on >= '2027-02-01'`)).rows;
@@ -750,4 +757,39 @@ test('dia travado: a resposta que falha é tentada no dia seguinte, e no último
   const late = await send(1), day = await today();
   await assert.rejects(failing(), /falha na resposta/, 'o dia espera em vez de a proposta vencer');
   assert.deepEqual([await state(late.id), await today()], [['open', 'seller'], day]);
+});
+
+test('resposta em minutos: com prazo configurado, o clube do computador responde depois, e só uma vez', async (t) => {
+  AI_REPLY.seconds = 300;
+  t.after(() => { AI_REPLY.seconds = 0; });
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7), token = await x.login('dono');
+  const first = await photo(db, u), order = [...first.clubs.values()].sort((a, b) => b.reputation - a.reputation), mine = order[1]!.id;
+  const user = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  await give(db, mine, '2027-01-10', 50_000_000_000n, 'aporte');
+  const squad = (id: string) => first.squads.get(id)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 18);
+  const target = squad(order.find((c) => c.id !== mine && squad(c.id).length > 20)!.id)[0]!;
+  const sent = await proposeTransfer(db, user, mine, { playerId: target.id, feeCents: '100000000', wageCentsMonth: String(target.wage * 3), seasons: 3, category: 'men_first' });
+  assert.deepEqual([sent.state, sent.awaiting], ['open', 'seller']);
+  const wait = Date.parse(sent.replyBy!) - Date.now();
+  assert.ok(wait > 50_000 && wait <= 300_000, String(wait));
+  assert.equal(await answerDue(db), 0, 'antes da hora nada sai');
+  await db.query('UPDATE transfers.pending_reply SET reply_at = now() WHERE negotiation_id = $1', [sent.id]);
+  assert.equal(await answerDue(db), 1);
+  const after = (await inTx(db, (tx) => negotiation(tx, sent.id)))!;
+  assert.ok(after.state !== 'open' || after.awaiting === 'buyer');
+  assert.equal(await answerDue(db), 0);
+  // A pessoa volta depois: a resposta está na lista, marcada para avisar.
+  assert.equal((await listNegotiations(db, user, mine, { limit: 10 })).negotiations.find((n) => n.id === sent.id)!.answeredLater, true);
+
+  // O dia vira antes da hora marcada: o fechamento do dia responde, e a hora que chega depois não faz nada.
+  const other = squad(order.find((c) => c.id !== mine && c.id !== target.clubId && squad(c.id).length > 20)?.id ?? target.clubId).find((p) => p.id !== target.id)!;
+  const second = await proposeTransfer(db, user, mine, { playerId: other.id, feeCents: '100000000', wageCentsMonth: String(other.wage * 3), seasons: 3, category: 'men_first' });
+  assert.ok(second.replyBy);
+  await live(db, u);
+  const closed = (await inTx(db, (tx) => negotiation(tx, second.id)))!;
+  assert.ok(closed.state !== 'open' || closed.awaiting === 'buyer', 'respondida no fechamento');
+  await db.query('UPDATE transfers.pending_reply SET reply_at = now()');
+  assert.equal(await answerDue(db), 0);
+  assert.equal((await inTx(db, (tx) => negotiation(tx, second.id)))!.version, closed.version);
 });

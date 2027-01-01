@@ -59,7 +59,7 @@ function Results({ clubId, today }: { clubId: string; today: string }) {
   const last = teamId ? (d?.fixtures.filter((f) => formOf(f)) ?? []).slice(-RESULTS).reverse() : [];
   return last.length ? (
     <Panel title={t('club.recent')}>
-      <ul className="scores">{last.map((f) => { const is = formOf(f); return (
+      <ul className="scores by-team">{last.map((f) => { const is = formOf(f); return (
         <li key={f.id} data-is={is ?? undefined}><span className="hint">{i18n.day(f.day)}</span><Link to={href.club(f.opponent.clubId)}>{f.opponent.name} ({t(`fixtures.${f.venue}`)})</Link><strong><Score match={f.match} /></strong>{is && <span className="outcome" data-is={is}>{t(`fixtures.${is}`)}</span>}</li>
       ); })}</ul>
     </Panel>

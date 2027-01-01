@@ -29,6 +29,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await page.getByLabel('Nome do mundo').fill('Minha carreira');
   assert.equal(await page.getByLabel('Quantas pessoas cabem').count(), 0);
   await page.getByText('Somar mais ligas (opcional)').click();
+  await page.getByLabel('Buscar país').fill('croa');
   await page.getByLabel('Croácia', { exact: true }).check();
   await visible(page, 'Total: até 1.975 clubes.');
   await page.getByText('Somar mais ligas (opcional)').click();

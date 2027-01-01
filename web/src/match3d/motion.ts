@@ -23,6 +23,9 @@ export interface Step {
   game: number;
   vx: number; vy: number;
   /** Direção até a bola. */ bx: number; by: number;
+  /** De 0 a 1: braço erguido, o sinal de quem vai bater o escanteio. */ raise?: number;
+  /** Rotina de quem vai bater falta ou pênalti, de 0 a 1: agachar para ajeitar a bola e depois respirar, olhando do gol para a bola. */
+  stoop?: number; breathe?: number; gaze?: number;
   keeper: boolean; action: Action | null;
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
   /** Passo a mais para alcançar a bola: mexe as pernas, não o rumo. */ sx?: number; sy?: number;
@@ -135,7 +138,9 @@ export class Motion {
     this.#front += (Math.cos(off) - this.#front) * ease;
     this.#side += (Math.sin(off) - this.#side) * ease;
     this.#weigh(s, ease);
-    this.#move(s); this.#tire(s); this.#gait(s); this.#alert(s); this.#shield(s); this.#fresh = false;
+    this.#move(s); this.#tire(s);
+    this.#ritual(s);
+    if (s.raise) this.#arm('R', [0.3, 0.95, 0.12], [0.02, 1, 0.08], s.raise); this.#gait(s); this.#alert(s); this.#shield(s); this.#fresh = false;
     if (this.#drive > 0.05) this.#over('sprint', this.#phase, this.#drive * 0.7, true);
     this.#plant(s); this.#hop(s);
     // Giro parado: cintura e peito vão à frente das pernas.
@@ -385,6 +390,22 @@ export class Motion {
     else { for (const n of ['spine', 'chest']) this.#lift(this.#at(n), (-0.02 + breath * 0.022) * r); for (const n of ['L', 'R'] as const) this.#arm(n, [0.74, -0.66, -0.16], [-0.8, -0.5, 0.32], r); }
   }
   #rest = 0;
+  #ritual(s: Step): void {
+    const down = s.stoop ?? 0, calm = s.breathe ?? 0;
+    if (down > 0.01) {
+      for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.27 * down);
+      this.#lift(this.#neck, 0.2 * down);
+      for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -1.15 * down); this.#bend(this.#at(`shin${n}`), 1.75 * down); this.#bend(this.#at(`foot${n}`), -0.55 * down); this.#arm(n, [0.12, -0.8, 0.58], [-0.12, -0.78, 0.6], down); }
+      this.hips[1]! -= this.lowest() * down;
+    }
+    if (calm > 0.01) {
+      const air = Math.sin(this.#idle * 4.2) * 0.04;
+      for (const n of ['spine', 'chest']) this.#lift(this.#at(n), air * calm);
+      for (const n of ['L', 'R'] as const) this.#arm(n, [0.74, -0.66, -0.16], [-0.8, -0.5, 0.32], calm);
+      // Olha o gol, depois a bola.
+      this.#lift(this.#head, (0.3 * (s.gaze ?? 0) - 0.22 * (1 - (s.gaze ?? 0))) * calm);
+    }
+  }
   /** Goleiro com a bola perto: joelhos dobrados, tronco à frente e luvas abertas, também enquanto se ajeita com passos curtos. */
   #watch = 0;
   #alert(s: Step): void {
@@ -404,6 +425,8 @@ export class Motion {
     const still = k * (1 - smooth(0.3, 1, this.#speed)); if (still < 0.02) return;
     const feet = this.ankles(), beat = Math.sin(this.#idle * 8 + this.#own * 6), busy = smooth(0.2, 0.7, Math.sin(this.#idle * 1.7 + this.#own * 9));
     for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [out * 0.25, feet[n][1] + Math.max(0, beat * out) * 0.05 * busy, feet[n][2]], still, undefined, [out * 0.15, 0, 1]); }
+    // Abrir a base pode esticar a perna além do que ela alcança e erguer os dois pés: o quadril desce até o de apoio tocar o gramado.
+    this.hips[1]! -= this.lowest() * still;
   }
   /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */
   #cover = 0;

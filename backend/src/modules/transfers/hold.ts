@@ -1,11 +1,9 @@
-/** Quantas horas de relógio de verdade um prazo entre duas pessoas dura no mínimo. Os testes que correm dias em segundos zeram. */
+/** Quantas horas de relógio de verdade a porta fechada entre duas pessoas dura no mínimo. Os testes que correm dias em segundos zeram. */
 export const PERSON_HOLD = { hours: 24 };
-/** Condição SQL: o passo de pessoa ainda está dentro do prazo mínimo. */
+/** Condição SQL: a porta fechada entre pessoas ainda está dentro do prazo mínimo. */
 export const held = (column = 'person_at'): string => `(${column} IS NOT NULL AND ${column} > now() - make_interval(mins => ${Math.round(PERSON_HOLD.hours * 60)}))`;
-/** A hora em que o prazo mínimo acaba, em ISO, ou nulo. */
-export const holdEnd = (column = 'person_at'): string => `CASE WHEN ${held(column)} THEN to_char((${column} + make_interval(mins => ${Math.round(PERSON_HOLD.hours * 60)})) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') END`;
-/** O mesmo, para quem já tem a linha em mãos: a hora em que o prazo mínimo acaba, ou nulo se já passou ou não há pessoa dos dois lados. */
-export function holdOf(personAt: Date | string | null): string | null {
-  const end = personAt === null ? 0 : new Date(personAt).getTime() + PERSON_HOLD.hours * 3_600_000;
-  return end > Date.now() ? new Date(end).toISOString() : null;
-}
+/** Em quantos segundos, no máximo, o clube do computador responde a uma pessoa. Zero: na mesma hora. O servidor lê WFE_REPLY_SECONDS ao subir. */
+export const AI_REPLY = { seconds: 0 };
+/** Segundos até a resposta: varia entre um quinto e o prazo inteiro, sempre igual para o mesmo passo. */
+export const replyDelay = (negotiationId: string, version: number): number =>
+  Math.round(AI_REPLY.seconds * (.2 + .8 * ((Number(negotiationId) * 7919 + version * 104729) % 1000) / 999));

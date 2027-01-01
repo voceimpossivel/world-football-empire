@@ -157,6 +157,12 @@ export class Track {
     return since;
   }
 
+  /** Quem vai cobrar a bola parada em `tick`. Nulo se a bola rola. */
+  taker(tick: number): number | null {
+    const f = this.#frames[this.#find(tick + 1) - 1];
+    return f && f.byteLength >= BASE + 10 && f.getUint8(BASE + 2) === PHASE.restart && f.getUint8(BASE + 7) < PLAYERS ? f.getUint8(BASE + 7) : null;
+  }
+
   #look(from: number, to: number, last: Touch | null): Touch[] {
     const out: Touch[] = [];
     for (let i = from; i < to; i++) {

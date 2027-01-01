@@ -163,7 +163,7 @@ export const loanMarket = (db: Db, userId: string, clubId: string) => snapshot(d
   return {
     currentDay: day, canManage: can.includes('contracts.manage'), startsOn: shift(day, 1), endsOn: shift(back, -1), blocked: no && { code: no.code, fields: no.fields ?? [] },
     athletes: found.map(athlete), askable: toAsk.map(athlete),
-    asked: waiting.map((r) => { const p = players.get(r.playerId)!; return { requestId: r.id, player: { id: p.id, name: p.name, position: p.position as Position, age: p.age }, owner: named.get(r.ownerClubId)!, askedOn: r.askedOn, answerUntil: r.validUntil, holdUntil: r.holdUntil, declined: r.declined }; }),
+    asked: waiting.map((r) => { const p = players.get(r.playerId)!; return { requestId: r.id, player: { id: p.id, name: p.name, position: p.position as Position, age: p.age }, owner: named.get(r.ownerClubId)!, askedOn: r.askedOn, answerUntil: r.validUntil, declined: r.declined }; }),
   };
 });
 
@@ -203,7 +203,8 @@ export const ask = (db: Db, userId: string, clubId: string, playerId: string, r:
   const found = (await askable(d.tx, d.universeId, d.day, d.club, d.clubs, owner.id)).find((x) => x.player.id === playerId);
   if (!found) throw new AppError('loan_refused', ['not_offered']);
   await affordable(d, 0n, found.view.hostPaysCentsMonth);
-  const answerUntil = shift(d.day, LENDING.answer), requestId = await askLoan(d.tx, { universeId: d.universeId, playerId, ownerClubId: owner.id, hostClubId: clubId, askedOn: d.day, validUntil: answerUntil, byPerson: true });
+  // Fica pendente até a pessoa responder ou a janela fechar.
+  const answerUntil = (await currentWindow(d.tx, d.universeId, d.day, d.club.id))!.closesOn, requestId = await askLoan(d.tx, { universeId: d.universeId, playerId, ownerClubId: owner.id, hostClubId: clubId, askedOn: d.day, validUntil: answerUntil, byPerson: true });
   await audit(d.tx, userId, 'transfers.ask_loan', `player:${playerId}`, { clubId, ownerClubId: owner.id, requestId });
   return { requestId, answerUntil, replayed: false };
 });
@@ -269,7 +270,7 @@ async function requests(tx: Tx, universeId: string, clubId: string, day: string)
     const v = me && judge(daysBetween(tomorrow, back), club, p, me, host, await marketPlayers(tx, universeId, day, null, host.id), fit.get(at)!, person);
     if (!v || typeof v === 'string') continue;
     out.push({
-      requestId: r.id, contractId: deal.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: p.category, host: named.get(host.id)!, reputation: host.reputation, askedOn: r.askedOn, answerUntil: r.validUntil, holdUntil: r.holdUntil,
+      requestId: r.id, contractId: deal.id, player: { id: p.id, name: p.name, position: p.position, age: p.age }, category: p.category, host: named.get(host.id)!, reputation: host.reputation, askedOn: r.askedOn, answerUntil: r.validUntil,
       role: v.role, startsOn: tomorrow, endsOn: shift(back, -1), hostPaysCentsMonth: String(v.hostPaysCentsMonth), subsidyCents: String(v.subsidyCents),
     });
   }

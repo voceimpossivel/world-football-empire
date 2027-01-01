@@ -29,7 +29,11 @@ export async function happenings(db: Db | Tx, universeId: string, clubIds: strin
          WHERE k.universe_id = $1 AND k.period @> u.today AND upper(k.period) - u.today <= ${CONTRACT_DAYS}
            AND NOT EXISTS (SELECT 1 FROM contracts.contract n WHERE n.player_id = k.player_id AND lower(n.period) >= upper(k.period))
        UNION ALL SELECT 'window:' || w.code || ':' || extract(year FROM u.today) || ':' || c.club_id, 'window', w.day, c.club_id, NULL FROM c, u,
-         LATERAL (SELECT code, make_date(extract(year FROM u.today)::int, left(closes, 2)::int, right(closes, 2)::int) "day" FROM transfers.season_window WHERE universe_id = $1) w WHERE w.day - u.today BETWEEN 0 AND ${WINDOW_DAYS}
+         -- A janela do país do clube, se ele tem a sua; senão, a do universo. Como currentWindow.
+         LATERAL (SELECT code, make_date(extract(year FROM u.today)::int, left(closes, 2)::int, right(closes, 2)::int) "day" FROM (
+           SELECT cw.code, cw.closes FROM transfers.country_window cw JOIN clubs.club cl ON cl.country_id = cw.country_id WHERE cw.universe_id = $1 AND cl.id = c.club_id
+           UNION ALL SELECT s.code, s.closes FROM transfers.season_window s WHERE s.universe_id = $1
+             AND NOT EXISTS (SELECT 1 FROM transfers.country_window cw JOIN clubs.club cl ON cl.country_id = cw.country_id WHERE cw.universe_id = $1 AND cl.id = c.club_id)) x) w WHERE w.day - u.today BETWEEN 0 AND ${WINDOW_DAYS}
      ) x ORDER BY day, key`, [universeId, clubIds, from, halting])).rows;
 }
 
