@@ -99,6 +99,12 @@ test('seleção com jogo e poucos atletas no país: completa a convocação com 
     await tx.query(`DELETE FROM players.player WHERE universe_id = $1 AND country_id = $2 AND id NOT IN (SELECT id FROM players.player WHERE universe_id = $1 AND country_id = $2 ORDER BY id LIMIT 5)`, [u, short]);
     await tx.query('SET LOCAL session_replication_role = origin');
   });
+  // Tem jogo na data FIFA de março: sem jogo oficial, a seleção nem é convocada.
+  await inTx(db, async (tx) => {
+    const other = (await tx.query<{ id: string }>(`SELECT id::text id FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' AND club_id IS NULL AND country_id <> $2 ORDER BY id LIMIT 1`, [u, short])).rows[0]!.id;
+    const mine = (await tx.query<{ id: string }>(`SELECT id::text id FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' AND club_id IS NULL AND country_id = $2 ORDER BY id LIMIT 1`, [u, short])).rows[0]!.id;
+    await tx.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1, $2, $3, '2027-03-26')`, [u, mine, other]);
+  });
   await runTo(db, u, '2027-03-16');
   const called = (await db.query<{ n: number }>(`SELECT count(*)::int n FROM academy.call_up c JOIN clubs.team t ON t.id = c.team_id WHERE t.country_id = $1`, [short])).rows[0]!.n;
   assert.equal(called, 26);
