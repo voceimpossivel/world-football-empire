@@ -3683,6 +3683,16 @@ export const ptBR = {
   'academy.filterHint': 'Toque para filtrar a lista. Subir, renovar e dispensar ficam na ficha de cada atleta.',
   'move.pending': 'Sobe para o {team} em {day}. Até lá segue na equipe atual.',
   'path.gamesMain': 'Pelo principal, na carreira: {n} jogos',
+  'scout.title': "Observação",
+  'scout.hint': "Um relatório da comissão mostra a faixa de potencial e, com o tempo, os atributos. Cada relatório estreita a faixa.",
+  'scout.cost': "Custo: {value}. Relatório em {days} dias.",
+  'scout.ask': "Mandar observar",
+  'scout.watching': "Em observação. Relatório em {day}.",
+  'scout.range': "Faixa agora: {low} a {high} (começou em {initialLow} a {initialHigh}).",
+  'scout.narrows': "O último relatório estreitou a faixa em {n} pontos.",
+  'scout.blocked.money': "Falta dinheiro no caixa para observar.",
+  'scout.blocked.permission': "Sem permissão para mandar observar este atleta.",
+  'scout.blocked.narrowest': "A faixa já está no mínimo: não há o que estreitar.",
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
