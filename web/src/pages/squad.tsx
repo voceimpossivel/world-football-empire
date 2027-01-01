@@ -123,6 +123,8 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   // Primeiro dos primeiros passos do Início: ver o elenco.
   useEffect(() => localStorage.setItem(`wfe.guide.squad.${clubId}`, '1'), [clubId]);
   const squad = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH), club = useClubLook(), away = useCallUps(clubId);
+  // Promessas de vaga abertas deste elenco, numa lista só: ninguém abre ficha por ficha.
+  const lifePlaces = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH).data?.players.filter((p) => p.role.place && p.role.place.state !== 'kept') ?? [];
   // Jogos e gols vêm das estatísticas; sem elas a coluna fica com traço e o resto da tela segue.
   const played = new Map(useQuery('getTeamStats', { params: { teamId } }, WORLD_REFRESH).data?.players.map((p) => [p.playerId, p]));
   const [view, setView] = useState<View>('attributes');
@@ -141,7 +143,14 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
   // Só no celular: lá os onze atributos ficam recolhidos, e cada atleta abre os seus.
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
+  const placesPanel = lifePlaces.length > 0 ? (<Panel title={t('place.openTitle')}><ul className="plain">{lifePlaces.map((p) => {
+      const pl = p.role.place!, need = Math.ceil(pl.games / 2), missing = Math.max(0, need - pl.starts);
+      const key = pl.state === 'broken' ? 'place.broken' : pl.games === 0 ? 'place.none' : pl.rate < 0.5 && pl.games >= 4 ? 'place.atRisk' : 'place.waiting';
+      return <li key={p.playerId}><strong>{p.name}</strong>: {t(key, { starts: pl.starts, games: pl.games, need, missing, until: i18n.day(pl.until) })}</li>;
+    })}</ul></Panel>) : null;
   return (
+    <>
+    {placesPanel}
     <Loaded query={squad}>{({ players, currentDay }) => {
       if (!players.length) return <Empty title={t('squad.empty')}><p>{t('squad.emptyHint')}</p></Empty>;
       const list = sorted(players.filter((p) => plain(p.name).includes(plain(search.trim())) && (!position || p.position === position || p.secondaryPositions.includes(position))), sort, i18n.locale);
@@ -200,5 +209,6 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
         </>
       );
     }}</Loaded>
+    </>
   );
 }
