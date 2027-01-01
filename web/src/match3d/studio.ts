@@ -140,7 +140,7 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
 }
 
 const executives = new Map<string, string>();
-/** Dirigente em 3D, do joelho para cima, como imagem. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
+/** Dirigente em 3D, só cabeça e pescoço, como imagem com fundo transparente. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
 export function executive(id: string, wanted: () => boolean, size = SIZE): Promise<string | null> {
   const key = `${id}|${size}`, ready = executives.get(key);
   if (ready) return Promise.resolve(ready);
