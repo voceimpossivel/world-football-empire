@@ -550,6 +550,8 @@ export const Player = z.strictObject({
   formation: z.array(z.strictObject({ clubId: id, name: z.string(), fromAge: z.int(), toAge: z.int(), fromSource: z.boolean(),
     /** É o clube atual: não paga a si mesmo. */ current: z.boolean(),
     /** Parte que leva numa venda entre países, em %. */ abroadPct: z.number(), /** Numa venda entre clubes do Brasil; nulo se o atleta não joga no Brasil. */ homePct: z.number().nullable() })),
+  /** De quem é o passe: o dono do contrato e a parte dele; others são os clubes com parte da próxima venda. profitOverCents: só a parte sobre o que passar desse valor. */
+  pass: z.strictObject({ clubId: id, name: z.string(), pct: z.int(), others: z.array(z.strictObject({ clubId: id, name: z.string(), pct: z.int(), profitOverCents: z.string().nullable() })) }).nullable(),
   career: z.strictObject({
     readOn: day, source: z.url().nullable(),
     clubs: z.array(z.strictObject({ name: z.string(), country: z.string().nullable(), clubId: id.nullable(), loan: z.boolean(), ...spell })),

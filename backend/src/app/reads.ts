@@ -13,6 +13,7 @@ import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { careerOf } from './universe/real-career.ts';
 import { formationSpells } from './world/rights.ts';
+import { owedOnSale } from '../modules/transfers/rights.ts';
 import { estimatedFields, estimatedMatches } from './universe/real.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
@@ -266,9 +267,16 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const ids = past ? await clubsNamed(tx, card.universeId, past.clubs.filter((x) => x.listed).map((x) => ({ name: x.name, country: x.country! }))) : new Map<string, string>();
   const spells = await formationSpells(tx, playerId, currentDay, clubId);
   const formers = new Map((await clubHeads(tx, [...new Set(spells.map((x) => x.clubId))])).map((x) => [x.id, x.name]));
+  // O passe é do dono do contrato (emprestado, quem emprestou); outros clubes podem ter parte da próxima venda.
+  const holder = owner ?? clubId, owed = holder ? await owedOnSale(tx, playerId, holder) : [];
+  const heads = new Map(holder ? (await clubHeads(tx, [...new Set([holder, ...owed.map((x) => x.creditorClubId)])])).map((x) => [x.id, x.name]) : []);
+  const pass = holder ? {
+    clubId: holder, name: heads.get(holder)!, pct: 100 - owed.reduce((n, x) => n + (x.baseCents === null ? x.pct : 0), 0),
+    others: owed.map((x) => ({ clubId: x.creditorClubId, name: heads.get(x.creditorClubId)!, pct: x.pct, profitOverCents: x.baseCents })),
+  } : null;
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
   return {
-    ...open, realPlayer: real, career, formation: spells.map((x) => ({ ...x, name: formers.get(x.clubId)! })), estimated: real ? estimatedFields(card.name, card.birthDate) : [],
+    ...open, realPlayer: real, career, formation: spells.map((x) => ({ ...x, name: formers.get(x.clubId)! })), pass, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
     careerEstimate: real && card.age >= 18 && !past?.clubs.some((x) => x.matches !== null) ? estimatedMatches(card.name, card.birthDate, card.position) : null,
     club: c && { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,

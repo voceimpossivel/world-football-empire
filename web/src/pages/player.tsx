@@ -88,6 +88,13 @@ export function PlayerPage({ playerId }: { playerId: string }) {
             {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
           {!p.retired && <div className="actions"><CompareWith playerId={p.id} name={p.name} universeId={p.universeId} /></div>}
+          {p.pass && !p.retired && <Panel title={t('pass.title')}>
+            <ul className="formation">
+              <li><p><Link to={href.club(p.pass.clubId)}>{p.pass.name}</Link> <strong className="num">{t('pass.share', { pct: p.pass.pct })}</strong></p></li>
+              {p.pass.others.map((o, i) => <li key={`${o.clubId}-${i}`}><p><Link to={href.club(o.clubId)}>{o.name}</Link> <strong className="num">{o.profitOverCents === null ? t('pass.share', { pct: o.pct }) : t('pass.profit', { pct: o.pct, over: i18n.money(o.profitOverCents) })}</strong></p></li>)}
+            </ul>
+            <p className="hint">{t('pass.hint')}</p>
+          </Panel>}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
           <Stats playerId={p.id} keeper={p.position === 'GK'} />

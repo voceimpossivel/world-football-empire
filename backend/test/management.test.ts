@@ -240,6 +240,7 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
     club: { id: s.clubs[0], name: 'Atlético Farol', shortName: 'T0', colours: DEFAULT_COLOURS }, team: { id: s.teams[0], category: 'men_first' }, season: { year: 2027, matches: 1, minutes: 70 },
     // A formação é pública: o clube onde o mundo o registrou, e o atual não paga a si mesmo.
     formation: [{ clubId: s.clubs[0], name: 'Atlético Farol', fromAge: 18, toAge: 18, fromSource: false, current: true, abroadPct: .5, homePct: null }],
+    pass: { clubId: s.clubs[0], name: 'Atlético Farol', pct: 100, others: [] },
   });
   assert.deepEqual(injuries, []);
   assert.deepEqual(attributeHistory.map((a: any) => [a.effectiveOn, a.pace]), [['2027-01-04', 41], ['2026-12-01', 40]]);
