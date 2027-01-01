@@ -8,7 +8,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { ageOf, draftOf, effectsOf, EXEC, faceSeedOf, personOf, qualityOf, releaseFee, salaryFrom, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
+import { integrityHintOf, ageOf, draftOf, effectsOf, EXEC, faceSeedOf, personOf, qualityOf, releaseFee, salaryFrom, sexOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -17,11 +17,11 @@ const cents = (thousands: number): bigint => BigInt(thousands) * 100_000n;
 /** Uma linha de dirigente com a última avaliação do mês. Traços escondidos nunca entram aqui. */
 interface Row {
   id: string; role: Role; name: string; sex: 'f' | 'm'; age: number; universe: string; salary: number; contractUntil: string | null; fineThousands: number;
-  finance: number; negotiation: number; youth: number; fans: number;
+  finance: number; negotiation: number; youth: number; fans: number; honesty: number;
 }
 
 /** A multa de demissão hoje (mesma conta de releaseFee, em meses inteiros do dia atual do universo). */
-const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, u.name "universe", e.salary, e.contract_until::text "contractUntil",
+const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, e.honesty, u.name "universe", e.salary, e.contract_until::text "contractUntil",
     COALESCE(ROUND(e.salary / 12.0 * 0.5 * GREATEST(0, (EXTRACT(YEAR FROM e.contract_until) * 12 + EXTRACT(MONTH FROM e.contract_until))
       - (EXTRACT(YEAR FROM u.current_day) * 12 + EXTRACT(MONTH FROM u.current_day))))::int, 0) "fineThousands",
     COALESCE(v.finance, 50)::int finance, COALESCE(v.negotiation, 50)::int negotiation,
@@ -31,7 +31,7 @@ const SELECT = `SELECT e.id::text id, e.role, e.name, e.sex, e.age, u.name "univ
   LEFT JOIN LATERAL (SELECT * FROM executives.evaluation x WHERE x.executive_id = e.id ORDER BY x.day DESC LIMIT 1) v ON true`;
 
 /** Da linha ao que a API mostra: sem o nome do universo, com a semente do rosto. */
-function presentRow({ universe, ...r }: Row): Omit<Row, 'universe'> & { faceSeed: number } {
+function presentRow({ universe, honesty, ...r }: Row): Omit<Row, 'universe' | 'honesty'> & { faceSeed: number } {
   return { ...r, faceSeed: faceSeedOf(universe, r.name) };
 }
 
@@ -59,7 +59,7 @@ export const executiveMarket = (db: Db, userId: string, clubId: string) => snaps
   const byId = new Map(latest.rows.map((r) => [r.executive_id, r]));
   const executives = rows.map((r) => {
     const ev = byId.get(r.id);
-    return presentRow(ev ? { ...r, salary: salaryFrom(reference, ev) } : r);
+    return { ...presentRow(ev ? { ...r, salary: salaryFrom(reference, ev) } : r), integrityHint: integrityHintOf(r.honesty, r.name) };
   });
   return { clubId, executives };
 });

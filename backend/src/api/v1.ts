@@ -443,18 +443,20 @@ export const Executive = z.strictObject({
   /** Salário anual, em milhares. */ salary: z.int(), contractUntil: day.nullable(), /** Multa para demitir hoje, em milhares. */ fineThousands: z.int(),
   finance: ranked, negotiation: ranked, youth: ranked, fans: ranked,
   /** Semente do rosto na tela: a mesma pessoa tem sempre o mesmo rosto. */ faceSeed: z.int().min(0),
+  integrityHint: z.enum(['boa', 'duvidosa']).optional(),
 });
 export const ExecutiveList = z.strictObject({ clubId: id, executives: z.array(Executive) });
 export const ExecutiveParams = z.strictObject({ clubId: id, executiveId: id });
 export const HireResult = z.strictObject({ clubId: id, hired: id, feeThousands: z.int() });
 export const DismissResult = z.strictObject({ clubId: id, dismissed: id, feeThousands: z.int() });
-/** Sinal de escândalo: só aparece quando há sinal, auditoria ou revelação. Sem caso, case é nulo. */
+/** Pista de escândalo desde a primeira; o diretor e o total só aparecem no boato e no sinal. Sem pista, case é nulo. */
 export const ScandalCase = z.strictObject({
-  id: id, state: z.enum(['signal', 'audit', 'revealed']), signalOn: z.string().nullable(), auditOn: z.string().nullable(), revealedOn: z.string().nullable(),
-  director: z.string().nullable(), divertedThousands: z.int().min(0), auditCostThousands: z.int().min(0), fansEffect: z.int().nullable(),
+  id: id, state: z.enum(['clue', 'rumor', 'signal', 'audit', 'revealed']), signalOn: z.string().nullable(), auditOn: z.string().nullable(), revealedOn: z.string().nullable(),
+  director: z.string().nullable(), divertedThousands: z.int().min(0).nullable(), auditCostThousands: z.int().min(0), fansEffect: z.int().nullable(),
 });
 export const ScandalView = z.strictObject({ clubId: id, case: ScandalCase.nullable() });
 export const AuditResult = z.strictObject({ clubId: id, audited: z.boolean() });
+export const FireResult = z.strictObject({ clubId: id, fired: z.boolean() });
 export const ClubBoard = z.strictObject({
   clubId: id, currentDay: day, /** O da última reunião. */ verdict: boardVerdict,
   /** Nulo para quem não disputa liga na temporada. */ standing: z.strictObject({ competition: z.string(), season: z.string(), played: z.int().min(0), ...boardFacts, parts: z.strictObject({ table: z.int(), form: z.int(), money: z.int() }) }).nullable(),
@@ -1301,6 +1303,7 @@ export const routes = {
   dismissExecutive: route('POST', '/v1/clubs/{clubId}/executives/{executiveId}/dismiss', 200, ExecutiveParams, null, DismissResult),
   getClubScandal: route('GET', '/v1/clubs/{clubId}/scandal', 200, ClubParams, null, ScandalView),
   auditClubScandal: route('POST', '/v1/clubs/{clubId}/scandal/audit', 200, ClubParams, null, AuditResult),
+  fireClubScandal: route('POST', '/v1/clubs/{clubId}/scandal/fire', 200, ClubParams, null, FireResult),
   getMyInvites: route('GET', '/v1/me/invites', 200, none, null, MyInvites),
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
   declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),

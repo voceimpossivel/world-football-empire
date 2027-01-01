@@ -245,6 +245,7 @@ export function createApi(deps: Deps): Server {
     dismissExecutive: ({ auth, params }) => executives.dismissExecutive(db, auth.userId, params.clubId, params.executiveId),
     getClubScandal: ({ auth, params }) => scandal.scandalOf(db, auth.userId, params.clubId),
     auditClubScandal: ({ auth, params }) => scandal.auditScandal(db, auth.userId, params.clubId),
+    fireClubScandal: ({ auth, params }) => scandal.fireScandal(db, auth.userId, params.clubId),
     getMyCareer: ({ auth }) => board.career(db, auth.userId),
     answerJobOffer: ({ auth, params, body }) => board.answerJob(db, auth.userId, params.offerId, body.accept),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),

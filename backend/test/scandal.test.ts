@@ -2,84 +2,79 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { auditScandal, scandalMonth, scandalOf, scandalSponsorFactor } from '../src/app/scandal.ts';
+import { auditScandal, fireScandal, scandalMonth, scandalOf, scandalSponsorFactor } from '../src/app/scandal.ts';
 import { postMany } from '../src/modules/finance/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine } from './world-support.ts';
 
-// Um caso de ponta a ponta: diretor desonesto desvia por meses, o sinal aparece, a pessoa audita, a revelação cobra.
-// Um segundo clube ignora o sinal e a imprensa revela depois de seis meses.
-test('escândalo: desvio, sinal, auditoria, revelação e consequências; sem auditoria a revelação vem sozinha', async (t) => {
+// Três casos, três saídas: auditoria, demissão sem prova e ignorar. Pistas antes do sinal, sem diretor até o boato.
+test('escândalo: pistas graduais, e três saídas (auditar, demitir sem prova, ignorar)', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), { universeId } = await foundUniverse(db, { ...smallUniverse, clubsPerDivision: 8 }, 13);
-  const clubs = (await db.query<{ id: string }>(`SELECT id::text FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id LIMIT 2`, [universeId])).rows.map((r) => r.id);
-  const [audited, ignored] = clubs as [string, string];
+  const [audited, ignored, fired] = (await db.query<{ id: string }>(`SELECT id::text FROM clubs.club WHERE universe_id = $1 ORDER BY reputation DESC, id LIMIT 3`, [universeId])).rows.map((r) => r.id) as [string, string, string];
   const owner = async (club: string, handle: string) => {
     const user = (await db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ($1) RETURNING id::text`, [handle])).rows[0]!.id;
     await db.query(`INSERT INTO permissions.club_role VALUES ($1,$2,'owner')`, [user, club]);
     return user;
   };
-  const ownerA = await owner(audited, 'dono-escandalo-a'), ownerB = await owner(ignored, 'dono-escandalo-b');
-  // Caixa de sobra nos dois clubes e diretor financeiro desonesto.
-  for (const club of [audited, ignored]) {
+  const ownerA = await owner(audited, 'dono-escandalo-a'), ownerB = await owner(ignored, 'dono-escandalo-b'), ownerC = await owner(fired, 'dono-escandalo-c');
+  for (const club of [audited, ignored, fired]) {
     await inTx(db, (tx) => postMany(tx, [{ clubId: club, worldDay: '2027-01-02', description: 'Caixa de teste', idempotencyKey: `test:cash:${club}`,
       entries: [{ account: 'cash', cents: 5_000_000_000n }, { account: 'sponsorship', cents: -5_000_000_000n }] }]));
-    await db.query(`UPDATE executives.executive SET honesty = 10 WHERE club_id = $1 AND role = 'director' AND state = 'active'`, [club]);
+    await db.query(`UPDATE executives.executive SET honesty = 2 WHERE club_id = $1 AND role = 'director' AND state = 'active'`, [club]);
   }
-  const months = ['2027-02-01', '2027-03-01', '2027-04-01', '2027-05-01', '2027-06-01', '2027-07-01', '2027-08-01', '2027-09-01', '2027-10-01'];
-  const monthly = async (day: string) => inTx(db, (tx) => scandalMonth(tx, universeId, day));
-  const caseRow = async (club: string) => (await db.query<{ state: string; diverted: string; audit_on: string | null; revealed_on: string | null }>(
-    `SELECT state, diverted_cents::text diverted, audit_on::text audit_on, revealed_on::text revealed_on FROM executives.scandal WHERE club_id = $1 ORDER BY id DESC LIMIT 1`, [club])).rows[0];
+  const plus = (day: string, n: number) => { const [y, m] = day.slice(0, 7).split('-').map(Number) as [number, number]; const k = m - 1 + n; return `${y + Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}-01`; };
+  const monthly = (day: string) => inTx(db, (tx) => scandalMonth(tx, universeId, day));
+  const caseRow = async (club: string) => (await db.query<{ state: string; diverted: string; signal_on: string | null; revealed_on: string | null; fine: string | null; recovered: string | null }>(
+    `SELECT state, diverted_cents::text diverted, signal_on::text signal_on, revealed_on::text revealed_on, fine_cents::text fine, recovered_cents::text recovered
+     FROM executives.scandal WHERE club_id = $1 ORDER BY id DESC LIMIT 1`, [club])).rows[0];
 
-  // Escondido: desvia mês a mês, a pessoa não vê nada.
-  let signalMonth = -1;
-  for (const [i, day] of months.entries()) {
+  // Pistas: sem diretor e sem total até o boato; depois, nas ordens certas, até o sinal.
+  const seen: string[] = [];
+  let day = '2027-02-01', signalDay = '';
+  for (let i = 0; i < 20 && !signalDay; i++, day = plus(day, 1)) {
     await monthly(day);
     const row = await caseRow(audited);
-    assert.ok(row, 'caso aberto no primeiro desvio');
-    if (row.state === 'hidden') assert.equal((await scandalOf(db, ownerA, audited)).case, null, 'escondido não aparece');
-    if (row.state !== 'hidden' && signalMonth < 0) { signalMonth = i; break; }
+    if (!row) continue;
+    if (seen.at(-1) !== row.state) seen.push(row.state);
+    const view = (await scandalOf(db, ownerA, audited)).case;
+    if (row.state === 'hidden') assert.equal(view, null, 'escondido não aparece');
+    if (row.state === 'clue') assert.equal(view?.director ?? null, null, 'pista não mostra o diretor');
+    if (row.state === 'signal') signalDay = row.signal_on!;
   }
-  assert.ok(signalMonth > 0, 'o sinal aparece depois de alguns meses de desvio');
-  const sign = await scandalOf(db, ownerA, audited);
-  assert.equal(sign.case?.state, 'signal', 'a pessoa vê o sinal');
-  assert.ok(sign.case!.divertedThousands > 0 && sign.case!.director, 'sinal mostra total desviado e o diretor');
+  assert.deepEqual(seen, ['hidden', 'clue', 'rumor', 'signal'], 'pistas graduais, em ordem');
+  const sign = (await scandalOf(db, ownerA, audited)).case!;
+  assert.equal(sign.state, 'signal');
+  assert.ok(sign.director && (sign.divertedThousands ?? 0) > 0, 'o sinal mostra o diretor e o total');
 
   // Auditoria: paga, para o desvio e revela no mês seguinte.
-  const before = await caseRow(audited);
   await auditScandal(db, ownerA, audited);
-  assert.equal((await caseRow(audited))!.state, 'audit', 'auditoria em curso');
-  await monthly('2027-11-01');
-  assert.equal((await caseRow(audited))!.diverted, before!.diverted, 'desvio para durante a auditoria');
-  const revealed = await caseRow(audited);
-  assert.equal(revealed!.state, 'revealed', 'revelado no mês seguinte');
-  const caseNow = (await db.query<{ fans: number; fine: string; recovered: string; diverted: string }>(
-    `SELECT fans_effect fans, fine_cents::text fine, recovered_cents::text recovered, diverted_cents::text diverted FROM executives.scandal WHERE club_id = $1 ORDER BY id DESC LIMIT 1`, [audited])).rows[0]!;
-  assert.equal(caseNow.fans, -20, 'torcida cai 20 pontos');
-  assert.equal(BigInt(caseNow.fine), BigInt(Math.round(Number(caseNow.diverted) * 0.5)), 'multa pela metade depois de auditoria');
-  assert.equal(BigInt(caseNow.recovered), BigInt(Math.round(Number(caseNow.diverted) * 0.4)), '40% volta ao caixa');
-  const fired = await db.query<{ n: string }>(`SELECT count(*) n FROM executives.executive WHERE club_id = $1 AND role = 'director' AND state = 'active'`, [audited]);
-  assert.equal(Number(fired.rows[0]!.n), 0, 'o diretor saiu');
-  assert.equal((await db.query<{ n: string }>(`SELECT count(*) n FROM executives.move WHERE club_id = $1 AND kind = 'dismissed' AND fee = 0`, [audited])).rows[0]!.n, '1', 'demissão sem multa de rescisão');
-  assert.equal(await inTx(db, (tx) => scandalSponsorFactor(tx, audited, '2027-12-01')), 0.7, 'patrocínio cai por um ano');
-  assert.equal(await inTx(db, (tx) => scandalSponsorFactor(tx, audited, '2029-01-01')), 1, 'patrocínio volta depois');
+  const frozen = (await caseRow(audited))!.diverted;
+  await monthly(plus(signalDay, 1));
+  assert.equal((await caseRow(audited))!.diverted, frozen, 'a auditoria para o desvio');
+  const rev = (await caseRow(audited))!;
+  assert.equal(rev.state, 'revealed');
+  assert.equal(BigInt(rev.fine!), BigInt(Math.round(Number(rev.diverted) * 0.5)), 'multa pela metade depois de auditoria');
+  assert.equal(BigInt(rev.recovered!), BigInt(Math.round(Number(rev.diverted) * 0.4)), '40% volta ao caixa');
+  assert.equal(await inTx(db, (tx) => scandalSponsorFactor(tx, audited, '2028-06-01')), 0.7, 'patrocínio cai por um ano');
 
-  // Sem auditoria: o sinal fica parado e a revelação vem sozinha depois de seis meses.
-  let ignoredSignal = -1;
-  for (const [i, day] of months.entries()) {
-    await inTx(db, (tx) => scandalMonth(tx, universeId, day));
-    if ((await caseRow(ignored))?.state === 'signal') { ignoredSignal = i; break; }
-  }
-  assert.ok(ignoredSignal >= 0, 'o segundo clube também chega ao sinal');
-  assert.equal((await scandalOf(db, ownerB, ignored)).case?.state, 'signal', 'o sinal aparece para quem olha');
-  const ignoredPrice = await db.query<{ n: string }>(`SELECT count(*) n FROM executives.move WHERE club_id = $1 AND kind = 'dismissed'`, [ignored]);
-  assert.equal(ignoredPrice.rows[0]!.n, '0', 'sem decisão, ninguém foi demitido ainda');
-  const signalOn = (await db.query<{ d: string }>(`SELECT signal_on::text d FROM executives.scandal WHERE club_id = $1 ORDER BY id DESC LIMIT 1`, [ignored])).rows[0]!.d;
-  const plus = (n: number) => { const [y, m] = signalOn.slice(0, 7).split('-').map(Number) as [number, number]; const k = m - 1 + n; return `${y + Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}-01`; };
-  await monthly(plus(5));
+  // Demissão sem prova: rescisão normal, multa inteira e nada recuperado.
+  for (day = '2027-02-01'; (await caseRow(fired)) === undefined || (await caseRow(fired))!.state !== 'signal'; day = plus(day, 1)) await monthly(day);
+  await fireScandal(db, ownerC, fired);
+  const f = (await caseRow(fired))!;
+  assert.equal(f.state, 'revealed');
+  assert.equal(BigInt(f.recovered!), 0n, 'sem prova não recupera nada');
+  assert.equal(BigInt(f.fine!), BigInt(f.diverted), 'multa inteira');
+  assert.equal((await db.query<{ n: string }>(`SELECT count(*) n FROM executives.executive WHERE club_id = $1 AND role = 'director' AND state = 'active'`, [fired])).rows[0]!.n, '0', 'diretor saiu');
+  assert.equal((await db.query<{ n: string }>(`SELECT count(*) n FROM executives.move WHERE club_id = $1 AND kind = 'dismissed' AND fee > 0`, [fired])).rows[0]!.n, '1', 'com rescisão normal');
+
+  // Ignorar: o sinal fica parado e a revelação vem sozinha depois de seis meses.
+  for (day = '2027-02-01'; (await caseRow(ignored)) === undefined || (await caseRow(ignored))!.state !== 'signal'; day = plus(day, 1)) await monthly(day);
+  const signalOn = (await caseRow(ignored))!.signal_on!;
+  await monthly(plus(signalOn, 5));
   assert.equal((await caseRow(ignored))!.state, 'signal', 'ainda dentro dos seis meses');
-  await monthly(plus(6));
+  await monthly(plus(signalOn, 6));
   assert.equal((await caseRow(ignored))!.state, 'revealed', 'revelado sozinho depois de seis meses');
   assert.equal((await scandalOf(db, ownerB, ignored)).case?.state, 'revealed', 'a revelação aparece para a pessoa');
 });

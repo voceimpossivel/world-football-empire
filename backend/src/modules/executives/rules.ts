@@ -147,11 +147,13 @@ export function ageOf(universe: string, name: string): number {
 
 /** Escândalo do clube. Frações do ano ou do mês de referência do próprio clube; números são escolha de Claude, a ajustar. */
 export const SCANDAL = {
-  /** Diretor financeiro com honestidade abaixo disso pode desviar (traço escondido). */
-  honestyBelow: 35,
+  /** Diretor financeiro com honestidade abaixo disso pode desviar (traço escondido). Honestidade sai uniforme de 0 a 100: corte 6 dá cerca de 6% dos diretores. */
+  honestyBelow: 6,
   /** Desvio por mês, em fração do mês de referência do clube, enquanto o caso está escondido. */
-  monthlyShare: 0.08,
-  /** Total desviado que faz o sinal aparecer na tela de finanças, em fração do ano de referência. */
+  monthlyShare: 0.03,
+  /** Pistas graduais na tela de finanças, em fração do ano de referência desviado: linha de funcionamento, boato e sinal. */
+  clueShare: 0.01,
+  rumorShare: 0.02,
   signShare: 0.03,
   /** Custo da auditoria independente, em fração do ano de referência. Interrompe o desvio. */
   auditShare: 0.02,
@@ -159,7 +161,7 @@ export const SCANDAL = {
   autoRevealMonths: 6,
   /** Parte do desviado que volta ao caixa na revelação. */
   recoverShare: 0.4,
-  /** Multa da federação, em vezes o desviado; depois de auditoria, metade. */
+  /** Multa da federação, em vezes o desviado; depois de auditoria, metade; demissão sem prova paga a multa inteira e não recupera nada. */
   fineTimes: 1,
   /** Efeito na torcida (pontos), aplicado na revelação. */
   fansEffect: -20,
@@ -167,3 +169,9 @@ export const SCANDAL = {
   sponsorFactor: 0.7,
   sponsorMonths: 12,
 } as const;
+
+/** Pista imperfeita de integridade para o candidato do mercado: não é a honestidade, e erra de propósito. */
+export function integrityHintOf(honesty: number, name: string): 'boa' | 'duvidosa' {
+  const noise = (unitOf(`${name}|integrity`) - 0.5) * 50;
+  return honesty + noise < 30 ? 'duvidosa' : 'boa';
+}
