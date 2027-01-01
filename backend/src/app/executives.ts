@@ -176,4 +176,28 @@ async function insertExecutive(tx: Tx, d: { universeId: string; clubId: string |
 }
 
 /** Chamado ao abrir o dia: cobre mundo antigo e mundo novo. */
-export const backfillExecutives = (db: Db, universeId: string) => inTx(db, (tx) => ensureExecutives(tx, universeId));
+export const backfillExecutives = (db: Db, universeId: string) => inTx(db, async (tx) => {
+  await ensureExecutives(tx, universeId);
+  const day = (await tx.query<{ d: string }>(`SELECT current_day::text AS d FROM world.universe WHERE id = $1`, [universeId])).rows[0]?.d;
+  if (day) await payMonthlyFor(tx, universeId, day);
+});
+
+/**
+ * Salário mensal dos dirigentes pelo financeiro: no dia 1, paga o mês anterior (um doze avos do salário anual) de cada cargo ativo.
+ * Chave idempotente por dirigente e mês: rodar de novo no mesmo dia não cobra duas vezes.
+ */
+export async function payMonthlyFor(tx: Tx, universeId: string, day: string): Promise<void> {
+  if (day.slice(8) !== '01') return;
+  const [y, m] = day.slice(0, 7).split('-').map(Number) as [number, number];
+  const previous = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  const rows = (await tx.query<{ id: string; clubId: string; name: string; salary: number }>(
+    `SELECT id::text id, club_id::text "clubId", name, salary FROM executives.executive WHERE universe_id = $1 AND state = 'active'`, [universeId])).rows;
+  const postings = rows.map((r) => {
+    const cents = BigInt(Math.round((r.salary * 100_000) / 12));
+    return {
+      clubId: r.clubId, worldDay: day, description: `Salário do mês: ${r.name}`, idempotencyKey: `executive:wages:${previous}:${r.id}`,
+      entries: [{ account: 'wages', cents }, { account: 'cash', cents: -cents }],
+    };
+  });
+  if (postings.length) await postMany(tx, postings);
+}

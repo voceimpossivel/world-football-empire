@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
+import { payMonthlyFor } from '../src/app/executives.ts';
+import { inTx } from '../src/platform/db.ts';
 import { freshDb } from './support.ts';
 import { fakeEngine } from './world-support.ts';
 
@@ -33,4 +35,11 @@ test('mundo que já existe ganha presidente e diretor em todos os clubes e um me
   await advanceDay(db, universeId);
   const again = Number((await db.query<{ n: string }>(`SELECT count(*) n FROM executives.executive WHERE universe_id = $1`, [universeId])).rows[0]!.n);
   assert.equal(again, clubs * 2 + 12, 'idempotente');
+
+  // Salário mensal: no dia 1 paga o mês anterior, uma vez por dirigente ativo.
+  await inTx(db, (tx) => payMonthlyFor(tx, universeId, '2027-02-01'));
+  await inTx(db, (tx) => payMonthlyFor(tx, universeId, '2027-02-01'));
+  const wages = Number((await db.query<{ n: string }>(`SELECT count(*) n FROM finance.transaction WHERE idempotency_key LIKE 'executive:wages:2027-01:%'`)).rows[0]!.n);
+  const active = Number((await db.query<{ n: string }>(`SELECT count(*) n FROM executives.executive WHERE universe_id = $1 AND state = 'active'`, [universeId])).rows[0]!.n);
+  assert.equal(wages, active, 'um lançamento de salário por dirigente ativo, sem repetir no mesmo dia');
 });
