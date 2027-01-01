@@ -92,9 +92,18 @@ export const seatCost = (capacity: number): number => Math.round(STADIUM.smallSe
 const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity) * Math.sqrt(bigness(capacity)));
 export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
 /** O que custa e quanto demora ter mais lugares. */
-export const workPlan = (capacity: number, seats: number, market: number): WorkPlan => ({
+/** Anos de renda de um lugar cheio que custa o lugar novo (coordenador: cerca de 8). */
+export const PER_SEAT_YEARS = 8;
+/** Renda de um lugar cheio em todos os jogos em casa, em reais por ano, ao preço do próprio clube. */
+export const fullSeatYear = (c: ClubEconomy, homeGames: number): number => {
+  const g: Gate = { home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 } as Gate;
+  return gatePrice(g) * homeGames;
+};
+/** Custo por lugar em reais: PER_SEAT_YEARS vezes a renda de um lugar cheio. Sem ele, o custo segue o porte do estádio. */
+export const perSeatCost = (c: ClubEconomy, homeGames: number): number => PER_SEAT_YEARS * fullSeatYear(c, homeGames);
+export const workPlan = (capacity: number, seats: number, market: number, perSeat = 0): WorkPlan => ({
   seats, closedSeats: Math.floor(Math.min(seats * STADIUM.closedPerSeat, capacity * STADIUM.maxClosed)), days: STADIUM.workDays + Math.ceil(seats / STADIUM.seatsPerDay),
-  costCents: BigInt(Math.max(1, Math.round(seats * seatCost(capacity) * market / 1000))) * 100_000n,
+  costCents: perSeat ? BigInt(Math.max(1, Math.round(seats * perSeat * 100))) : BigInt(Math.max(1, Math.round(seats * seatCost(capacity) * market / 1000))) * 100_000n,
 });
 /** Maior obra que o estádio aceita, em centenas de lugares, sem passar do que a torcida do clube pede; 0 quando nem a menor cabe. */
 export const biggestWork = (capacity: number, reputation: number): number => {
@@ -123,7 +132,7 @@ export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): nu
 export function wantedWork(c: ClubEconomy, homeGames: number): number {
   const room = Math.floor(Math.min(Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0, c.reputation)) / 100) * 100;
   if (room < STADIUM.minWork) return 0;
-  return Number(workPlan(c.capacity!, room, c.market).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
+  return Number(workPlan(c.capacity!, room, c.market, perSeatCost(c, homeGames)).costCents) / 100 <= workReturn(c, room, homeGames) * STADIUM.payback ? room : 0;
 }
 /**
  * Melhoria que a direção da IA faz quando não há o que ampliar: serviços que se pagam no prazo, ou, sobrando muito, um campo que escoa melhor.
@@ -136,8 +145,8 @@ export function wantedUpgrade(c: ClubEconomy, homeGames: number, drainage: numbe
   return field && Number(field.costCents) * STADIUM.drainageSpare <= spare ? field : null;
 }
 /** A parte da obra que o dinheiro livre paga, em centenas de lugares; 0 quando nem a menor cabe. spare em centavos. */
-export function affordableWork(capacity: number, seats: number, market: number, spare: number): number {
-  const most = Math.min(seats, Math.floor(seats * spare / Number(workPlan(capacity, seats, market).costCents) / 100) * 100);
+export function affordableWork(capacity: number, seats: number, market: number, spare: number, perSeat = 0): number {
+  const most = Math.min(seats, Math.floor(seats * spare / Number(workPlan(capacity, seats, market, perSeat).costCents) / 100) * 100);
   return most >= STADIUM.minWork ? most : 0;
 }
 
@@ -145,7 +154,7 @@ export function affordableWork(capacity: number, seats: number, market: number, 
 export interface Evolution extends WorkPlan { kind: WorkKind; closed: boolean; sectors: Sectors | null; surface: 'grass' | 'synthetic' | null; level: number | null }
 const PLAIN = { seats: 0, closedSeats: 0, closed: false, sectors: null, surface: null, level: null };
 const price = (reais: number): bigint => BigInt(Math.max(1, Math.round(reais / 1000))) * 100_000n;
-export const expansion = (capacity: number, seats: number, market: number): Evolution => ({ ...PLAIN, ...workPlan(capacity, seats, market), kind: 'expand' });
+export const expansion = (capacity: number, seats: number, market: number, perSeat = 0): Evolution => ({ ...PLAIN, ...workPlan(capacity, seats, market, perSeat), kind: 'expand' });
 
 /** Lugares de cada setor. As cadeiras comuns ficam com a sobra do arredondamento. */
 export function seatsBySector(capacity: number, s: Sectors): Record<Sector, number> {
