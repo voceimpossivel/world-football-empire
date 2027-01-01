@@ -39,3 +39,13 @@ Regra em `reply` (`backend/src/app/world/market.ts`) e `answerOffer` (`market-ru
 - **Oferta do computador.** Se ele oferece menos da metade do valor de referência por atleta de uma pessoa e ela recusa, a porta se fecha do mesmo jeito.
 - **Entre pessoas.** Quem recusa escolhe se também deixa de receber propostas daquele clube por 30 dias.
 - Uma conversa encerrada por um atleta só pode ser reaberta no dia seguinte.
+
+## Atleta livre fora da janela
+
+Quem já estava sem contrato quando a última janela do país fechou pode assinar depois dela. A regra real é o art. 6.3.b do regulamento de transferências da Fifa (contrato encerrado antes do fim do período de inscrição), e a CBF aplica o mesmo: [ESPN, 2024](https://www.espn.com.br/futebol/mercado-da-bola/artigo/_/id/14123197/clubes-podem-contratar-mesmo-apos-fim-da-janela-entenda-regra-cbf-negocios-de-ultima-hora), [FIFA RSTP, julho de 2025](https://jusmundi.com/en/document/rule/en-fifa-federation-internationale-de-football-association-regulations-on-the-status-and-transfer-of-players-2025-fifa-rstp-2025-tuesday-1st-july-2025).
+
+- Vale para quem joga e para a IA. A IA só usa a exceção quando o profissional está abaixo de 20 atletas.
+- Quem perde o contrato depois do fechamento espera a janela seguinte. Dispensado na temporada continua esperando a virada, como antes.
+- O prazo de inscrição de cada campeonato continua valendo: quem chega tarde treina e joga o que ainda aceita inscrição.
+- Empréstimo e compra continuam só com a janela aberta. Pré-contrato e subida da base não mudaram.
+- Não tratado: rescisão por justa causa e reposição por licença de atleta (arts. 6.3.a, c e d).
