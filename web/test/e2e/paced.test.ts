@@ -48,7 +48,7 @@ test('mundo com ritmo: prazo da escalação, hora do jogo, partida ao vivo e res
   assert.equal(await page.getByRole('button', { name: 'Mudar formação' }).count(), 0, 'nem ordens');
   looks.push(...await audit(page, 'antes do apito'));
   await page.goto(`${s.origin}/club/${club}/fixtures`);
-  await page.locator(`a.score[href="/match/${match}"]`).getByText(/^às \d/).waitFor();
+  await page.locator(`.games a.score[href="/match/${match}"]`).getByText(/^às \d/).waitFor();
 
   // Sozinha, sem recarregar, a tela passa do horário marcado ao jogo.
   await page.getByRole('link', { name: 'Ir para a partida' }).click();

@@ -4,14 +4,15 @@ import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate
 import { REAL_STADIUMS, homeOf } from '../src/app/universe/stadiums.ts';
 import { catalog } from '../src/app/universe/clubs/index.ts';
 import { centresOf, TRAINING_CENTRES } from '../src/app/universe/training-centres.ts';
-import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, orderWork } from '../src/app/stadium.ts';
+import { hardPitchMatches, WORN_DAYS } from '../src/modules/infrastructure/contract.ts';
+import { answerShowOffer, chooseTicketPrices, chooseVenue, clubStadium, endTenancy, orderWork } from '../src/app/stadium.ts';
 import { aiWorks } from '../src/app/world/works.ts';
 import { match } from '../src/app/reads.ts';
 import { finishWorks, floodedMatches, type Sectors } from '../src/modules/infrastructure/contract.ts';
 import { floodRisk, weatherOf, wetness } from '../src/app/world/weather.ts';
-import { aiPercent, appealOf, decisive, DEMAND, attendance, gateMoney, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
+import { aiPercent, appealOf, decisive, crowdBySector, sectorPriceOf, sectorTakings, DEMAND, attendance, gateMoney, type Gate, referenceRevenue, gatePrice, stadiumUpkeep, ticketPrice, USUAL_SECTORS, type ClubEconomy } from '../src/app/world/economy.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
+import { expansion, worksLoss, affordableWork, attendanceAway, betterDrainage, biggestWork, cityNights, evolutionReturn, expectedShows, moreServices, newPitch, seatCost, nightFee, nightsPerYear, refit, seatsBySector, sectorsAllowed, STADIUM, wantedUpgrade, wantedWork, workPlan, workReturn } from '../src/app/world/stadium-rules.ts';
 import { groundsOf, placeMatches, seekShows, shift, substitutes, takes } from '../src/app/world/stadiums.ts';
 import { marketSizes, occasionOf } from '../src/app/world/finance.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
@@ -99,6 +100,7 @@ test('pessoa: responde a show, o jogo muda de estádio, o aluguel sai da bilhete
   const id = await propose(db, mine, game.day), wire = await x.call('GET', `/v1/clubs/${mine}/stadium`, { token });
   assert.equal(wire.status, 200);
   assert.deepEqual((await clubStadium(db, me, mine)).inside!.offers.map((o) => [o.id, o.games[0]?.fixtureId]), [[id, game.fixtureId]]);
+  assert.ok(BigInt((await clubStadium(db, me, mine)).inside!.offers[0]!.lostCents) > 0n, 'a proposta diz o que custa levar o jogo para outro lugar');
 
   // Quem é de fora vê o estádio, mas não o dinheiro nem as propostas, e não responde por ele.
   const other = await x.login('outra'), stranger = (await x.call('GET', '/v1/me', { token: other })).body['id'] as string;
@@ -181,8 +183,8 @@ test('mundo real: casas do cadastro, Maracanã dividido, shows só onde há cida
 
 test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a torcida enche', () => {
   const club = (reputation: number, capacity: number): ClubEconomy => ({ reputation, profile: 'conservative', tier: 1, capacity, market: 1 });
-  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 2_812_500_000n });
-  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [3000, 5625, 10_000, 10_000], 'arquibancada de estádio pequeno é mais barata');
+  assert.deepEqual(workPlan(20_000, 5000, 1), { seats: 5000, closedSeats: 2500, days: 250, costCents: 1_500_000_000n });
+  assert.deepEqual([seatCost(6000), seatCost(20_000), seatCost(40_000), seatCost(90_000)], [1200, 3000, 6000, 6000], 'arquibancada de estádio pequeno é mais barata');
   assert.equal(workPlan(20_000, 10_000, 1).closedSeats, 3000, 'nunca mais de 15% da casa');
   assert.deepEqual([biggestWork(600, 30), biggestWork(20_000, 90), biggestWork(119_800, 100), biggestWork(9000, 30), biggestWork(40_000, 30)], [500, 10_000, 0, 3000, 0]);
   assert.ok(workReturn(club(90, 30_000), 5000, 22) > 0, 'casa cheia rende mais com mais lugares');
@@ -195,7 +197,7 @@ test('regras: obra custa por lugar, fecha parte da casa e só compensa onde a to
   assert.equal(wantedUpgrade({ ...club(90, 90_000), services: 3 }, 22, 1, 1e12)?.kind, 'drainage');
   // A obra bem escolhida (torcida bem maior que a casa) se paga; a mal escolhida não.
   const years = (c: ClubEconomy, seats: number) => Number(workPlan(c.capacity!, seats, 1).costCents) / 100 / workReturn(c, seats, 22);
-  for (const [r, n] of [[90, 30_000], [60, 12_000], [45, 6000]] as const) assert.ok(years(club(r, n), 1500) > 3 && years(club(r, n), 1500) < 15, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
+  for (const [r, n] of [[90, 30_000], [60, 12_000], [45, 6000]] as const) assert.ok(years(club(r, n), 1500) > 1.5 && years(club(r, n), 1500) < 9, `casa cheia ${n}: ${years(club(r, n), 1500)}`);
   for (const [r, n] of [[60, 30_000], [45, 20_000]] as const) assert.ok(years(club(r, n), 3000) > 40 || years(club(r, n), 3000) < 0, `casa sobrando ${n}`);
   const cost = Number(workPlan(30_000, 7500, 1).costCents);
   assert.deepEqual([affordableWork(30_000, 7500, 1, cost * 2), affordableWork(30_000, 7500, 1, cost / 2), affordableWork(30_000, 7500, 1, cost / 100), affordableWork(30_000, 7500, 1, -1)], [7500, 3700, 0, 0], 'faz a parte que o dinheiro paga');
@@ -210,6 +212,56 @@ test('piso: a partida é jogada no piso do estádio em que acontece, e a tela mo
   const { rows } = await db.query<{ stadium: string; match: string; mine: boolean }>(`SELECT s.surface stadium, m.surface match, m.fixture_id = $2 mine FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1`, [u, game.fixtureId]);
   assert.ok(rows.some((r) => r.mine && r.match === 'synthetic') && rows.some((r) => r.match === 'dry_grass'));
   assert.ok(rows.every((r) => (r.stadium === 'synthetic') === (r.match === 'synthetic')));
+  // Grama gasta por um show: o jogo nela também machuca mais, até passarem os dias de recuperação.
+  const grass = (await db.query<{ id: string; stadium: string }>(`SELECT m.id, v.stadium_id stadium FROM infrastructure.venue v JOIN infrastructure.stadium s ON s.id = v.stadium_id JOIN matches.match m ON m.fixture_id = v.fixture_id JOIN calendar.fixture f ON f.id = v.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND s.surface = 'grass' LIMIT 1`, [u, game.day])).rows[0]!;
+  const show = async (daysBefore: number) => {
+    await db.query(`INSERT INTO infrastructure.show (universe_id, stadium_id, kind, starts_on, nights, offered_on, answer_by, fee_cents, answer, answered_on) VALUES ($1, $2, 'national', $3::date - $4::int, 1, '2027-01-01', '2027-01-05', 100, 'accepted', '2027-01-02')`, [u, grass.stadium, game.day, daysBefore]);
+    return (await hardPitchMatches(db, u, game.day)).includes(grass.id);
+  };
+  // Show não se apaga (é registro): primeiro o antigo demais, depois o do último dia que ainda conta.
+  assert.equal(await show(WORN_DAYS + 1), false);
+  assert.equal(await show(WORN_DAYS), true);
+});
+
+test('setores: cada um tem a própria procura e o próprio preço; no jogo comum ao preço de costume nada muda', () => {
+  const c = club(70, 40_000, { sectors: USUAL_SECTORS }), plain = gate(club(70, 40_000)), usual = gate(c), big: Gate = { ...usual, appeal: 1.33, homeForm: .7 };
+  assert.equal(gateMoney(usual), attendance(plain) * ticketPrice(plain.home));
+  const rate = (g: Gate, k: 'popular' | 'standard' | 'premium') => { const s = crowdBySector(g, attendance(g))[k]; return s.sold / s.seats; };
+  assert.ok(rate(big, 'popular') > rate(usual, 'popular') && rate(big, 'premium') / rate(usual, 'premium') > rate(big, 'standard') / rate(usual, 'standard'));
+  // Preço: o popular espanta mais que o camarote.
+  const sold = (k: 'popular' | 'box', percent: number) => { const g = gate({ ...c, sectorPrices: { popular: 100, standard: 100, premium: 100, box: 100, [k]: percent } }); return crowdBySector(g, attendance(g))[k].sold; };
+  assert.ok(sold('popular', 150) / sold('popular', 100) < sold('box', 150) / sold('box', 100));
+  // Cada setor rende a sua fatia: somadas, a bilheteria do jogo.
+  assert.ok(Math.abs((['popular', 'standard', 'premium', 'box'] as const).reduce((n, k) => n + sectorTakings(big, k), 0) - gateMoney(big)) <= 2);
+  assert.ok(sectorPriceOf(usual, 'popular') < sectorPriceOf(usual, 'standard') && sectorPriceOf(usual, 'standard') < sectorPriceOf(usual, 'box'));
+  assert.ok(attendance(gate({ ...c, city: 12_000_000 })) >= attendance(gate({ ...c, city: 100_000 })));
+});
+
+test('obra: o que se perde enquanto ela dura depende do que fecha', () => {
+  const c = club(60, 20_000), e = expansion(20_000, 2000, 1);
+  assert.ok(worksLoss(c, e, 22) >= 0);
+  const pitch = newPitch(20_000, 'synthetic', 1);
+  assert.ok(worksLoss(c, pitch, 22) > 0 && worksLoss(c, { ...pitch, days: pitch.days * 2 }, 22) > worksLoss(c, pitch, 22));
+  assert.ok(worksLoss(c, { ...e, closedSeats: 10_000 }, 22) > worksLoss(c, e, 22));
+});
+
+test('borderô: quem cuida do mandante vê renda, público por setor e o que o preço fez; o visitante não', async (t) => {
+  const { db, u, me, mine } = await setup(t), game = (await clubStadium(db, me, mine)).inside!.games.find((g) => !g.neutral)!;
+  await chooseTicketPrices(db, me, mine, { regional: 200, league: 200, cup: 200, continental: 200, decisive: 200 });
+  await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
+  const id = (await db.query<{ id: string }>('SELECT id FROM matches.match WHERE fixture_id = $1', [game.fixtureId])).rows[0]!.id;
+  const m = await match(db, me, id), g = m.gate!;
+  const sectors = Object.values(g.sectors!);
+  assert.equal(sectors.reduce((n, x) => n + x.sold, 0), m.attendance);
+  assert.equal(sectors.reduce((n, x) => n + x.seats, 0), g.capacity);
+  assert.ok(sectors.every((x) => x.sold <= x.seats));
+  assert.ok(g.pricePercent === 200 && g.usualSpectators > m.attendance!, `preço dobrado afasta: ${m.attendance} de ${g.usualSpectators}`);
+  const booked = (await db.query<{ c: string }>(`SELECT e.amount_cents::text c FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id WHERE x.idempotency_key = $1 AND a.code = 'cash'`, [`gate:${id}`])).rows[0]!.c;
+  assert.equal(g.revenueCents, booked);
+  const recent = (await clubStadium(db, me, mine)).inside!.recent!;
+  assert.ok(recent.games >= 1 && recent.games <= 3 && (['popular', 'standard', 'premium', 'box'] as const).every((k) => recent.sold[k] <= recent.seats[k]));
+  const other = (await db.query<{ id: string }>(`SELECT m.id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team a ON a.id = f.away_team_id WHERE a.club_id = $1 AND m.status = 'completed' LIMIT 1`, [mine])).rows[0];
+  if (other) assert.equal((await match(db, me, other.id)).gate, null);
 });
 
 test('pessoa: contrata a obra, paga à vista, joga com lugares fechados e recebe a casa maior', async (t) => {
@@ -284,6 +336,10 @@ test('regras: a divisão de costume não muda nada; premium e camarote rendem at
   assert.ok(attendance(gate(club(40, 20_000, { sectors: { popular: 600, premium: 80, box: 20 } }))) > attendance(gate(club(40, 20_000))));
   assert.equal(gateMoney(gate(club(60, 20_000, { services: 2 }))), Math.round(gateMoney(gate(club(60, 20_000))) * 1.2));
   assert.ok(stadiumUpkeep(club(60, 20_000, { synthetic: true })) < stadiumUpkeep(club(60, 20_000)));
+  // Clube pequeno com casa grande: a reserva do tapete para em 3% da receita.
+  const small = club(10, 20_000, { synthetic: true });
+  const care = stadiumUpkeep(club(10, 20_000)) * .85;
+  assert.ok(Math.abs(stadiumUpkeep(small) - care - referenceRevenue(small) * .03) < 1e-6);
 });
 
 test('regras: nova divisão ocupa o mesmo espaço, custa pelo que entra e fecha o que sai', () => {
@@ -292,7 +348,7 @@ test('regras: nova divisão ocupa o mesmo espaço, custa pelo que entra e fecha 
   assert.equal(Object.values(seats).reduce((a, b) => a + b, 0), 48_000 + p.seats);
   assert.equal(Number(p.costCents), Math.round(((seats.premium - was.premium) * STADIUM.sectorCost.premium + (seats.box - was.box) * STADIUM.sectorCost.box) / 1000) * 100_000);
   const years = Number(p.costCents) / 100 / evolutionReturn(club(85, 48_000), p, 28);
-  assert.ok(years > 5 && years < 18, `paga-se em ${years} anos`);
+  assert.ok(years > 4 && years < 7, `paga-se em ${years} anos`);
   assert.equal(refit(48_000, null, USUAL_SECTORS, 1), null, 'nada muda');
   assert.equal(refit(48_000, { popular: 0, premium: 0, box: 0 }, { popular: 600, premium: 0, box: 0 }, 1), null, 'é demais de uma vez');
   assert.ok(!sectorsAllowed({ popular: 700, premium: 0, box: 0 }) && sectorsAllowed(to));
@@ -406,5 +462,25 @@ test('pessoa: define o preço do ingresso, vê o efeito antes, e o jogo cobra o 
   await runTo(db, u, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
   const r = (await db.query<{ cents: string; n: number }>(`SELECT e.amount_cents::text cents, a.spectators n FROM matches.match m JOIN matches.attendance a ON a.match_id = m.id JOIN finance.transaction t ON t.club_id = $1 AND t.idempotency_key = 'gate:' || m.id
     JOIN finance.entry e ON e.transaction_id = t.id JOIN finance.account c ON c.id = e.account_id AND c.code = 'cash' WHERE m.fixture_id = $2`, [mine, game.fixtureId])).rows[0]!;
-  assert.equal(BigInt(r.cents) / BigInt(r.n), BigInt(dear!.priceCents), 'cobra o preço escolhido');
+  assert.equal((await db.query<{ p: string }>('SELECT g.price_cents::text p FROM matches.gate_report g JOIN matches.match m ON m.id = g.match_id WHERE m.fixture_id = $1', [game.fixtureId])).rows[0]!.p, dear!.priceCents, 'cobra o preço escolhido');
+  // A média fica acima da cadeira: com o dobro do preço, o popular some primeiro.
+  assert.ok(Number(r.cents) / r.n >= Number(dear!.priceCents));
+});
+
+test('inquilino: quem manda no estádio encerra o contrato com aviso, e no dia o clube muda de casa', async (t) => {
+  const x = await setup(t), { db, u, me, mine } = x, stranger = (await x.call('GET', '/v1/me', { token: await x.login('outra') })).body['id'] as string;
+  const other = (await db.query<{ club: string; stadium: string }>(`SELECT h.club_id club, m.stadium_id stadium FROM infrastructure.home m JOIN infrastructure.home h ON h.club_id <> m.club_id JOIN clubs.club c ON c.id = h.club_id JOIN clubs.club mc ON mc.id = m.club_id AND mc.country_id = c.country_id WHERE m.club_id = $1 AND c.control = 'ai' ORDER BY c.reputation, c.id LIMIT 1`, [mine])).rows[0]!;
+  await db.query(`UPDATE infrastructure.home SET stadium_id = $2, tenure = 'tenant' WHERE club_id = $1`, [other.club, other.stadium]);
+  const tenant = (await clubStadium(db, me, mine)).inside!.tenants.find((x) => x.clubId === other.club)!;
+  assert.ok(BigInt(tenant.rentCents) > 0n && tenant.endsOn === null && tenant.blocked === null);
+  await assert.rejects(endTenancy(db, stranger, mine, other.club), code('forbidden'));
+  await assert.rejects(endTenancy(db, me, mine, mine), code('tenancy_unavailable', 'not_tenant'));
+  const done = await endTenancy(db, me, mine, other.club);
+  assert.deepEqual([done.movesTo, (await endTenancy(db, me, mine, other.club)).replayed], [tenant.movesTo, true]);
+  const home = async () => (await db.query<{ stadium: string; name: string }>('SELECT h.stadium_id stadium, c.stadium_name name FROM infrastructure.home h JOIN clubs.club c ON c.id = h.club_id WHERE h.club_id = $1', [other.club])).rows[0]!;
+  assert.equal((await home()).stadium, other.stadium, 'durante o aviso continua aqui');
+  await runTo(db, u, new Date(Date.parse(done.endsOn) + 86_400_000).toISOString().slice(0, 10));
+  const after = await home();
+  assert.ok(after.stadium !== other.stadium && after.name === done.movesTo);
+  assert.ok(!(await clubStadium(db, me, mine)).inside!.tenants.some((x) => x.clubId === other.club));
 });

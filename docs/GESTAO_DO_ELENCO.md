@@ -106,6 +106,7 @@ Pedido dos testes: cansaço demais por jogo, elenco quebrado por lesão e vesti�
 - Lesões: taxa depois do jogo de 12 para 7 por mil horas, treino de 3,2 para 2,2, só 60% das quedas em campo viram ausência, prazos mais curtos e menos efeito acumulado.
 - O ano do Brusque do teste (calendário e minutos dele, refeito 300 vezes): de 66 para 38 lesões, de 16 para 11 dias fora, pico de 8 para 4 ou 5. O teste contou 89 com as regras antigas; na mesma proporção seriam cerca de 51.
 - Ânimo: o peso da fase do time caiu de 1,75 para 1,1, e sem jogo ela é esquecida (inteira até 15 dias, nada depois de 35).
+- A fase ganha peso aos poucos: inteira só a partir de 5 jogos em um ano. Antes disso, um tropeço na estreia deixava o vestiário todo em baixa (13 a 14% de chance já no 2º jogo); com a rampa, 0%. Em campo a moral baixa custa pouco (elenco inteiro em -0,40: 1,31 ponto por jogo contra 1,35) e passa em 1 ou 2 jogos na mediana. O quadro do dia diz isso, e diz que o cansaço de um jogo passa em 3 dias.
 
 ## Resultado do treino (31/12/2026)
 
@@ -147,3 +148,15 @@ Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro 
 
 Um atleta posto em descanso não treina, e quem não treina nem joga vai perdendo físico. O descanso termina sozinho quando a condição chega a 95% ou depois de 7 dias (`REST` em `condition.ts`), e o boletim "Desde ontem no elenco" diz quem voltou. O foco individual escolhido continua.
 
+
+## A comissão nas partidas (31/12/2026)
+
+Antes, o clube de pessoa só trocava se ela mexesse ao vivo. Agora, por padrão, a comissão marca antes do apito as mesmas trocas do treinador
+da IA equilibrado (minutos 60, 70 e 78; sai quem tem menos fôlego, se houver reserva que renda ao menos 85%), inclusive com a escalação salva
+por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe na formação nem nas instruções.
+
+- Desliga e marca quem nunca sai em Escalação, "Comissão na partida" (`PUT /v1/teams/{teamId}/match-helper`, `{auto, keep}`).
+- As ordens ficam sem autor e marcadas com `helper` (migração 0190); o banco só aceita assim o tipo 4 em clube de pessoa.
+- Quem assiste e dá qualquer ordem ao vivo assume o banco: as trocas da comissão que ainda não aconteceram são canceladas e não gastam limite. Só assistindo, elas saem normalmente.
+- Não faz: trocar por cartão amarelo nem reagir ao placar (o treinador da IA também não troca por isso). Machucado sai pelo motor, como antes.
+- Medido com o motor real, 120 dias, mesmo mundo: clube de pessoa de 0,43 para 2,86 trocas por jogo (IA: 2,89).

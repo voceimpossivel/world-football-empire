@@ -45,7 +45,7 @@ test('meus clubes e página do clube', async (t) => {
   assert.deepEqual((await get('/v1/me/clubs', 'nobody')).body, { clubs: [] });
 
   const { teams, ...club } = (await get(`/v1/clubs/${s.clubs[1]}`, 'nobody')).body;
-  assert.deepEqual(club, { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', colours: DEFAULT_COLOURS, universeId: s.universe, currentDay: '2027-01-10', control: 'ai', country: { id: s.country, code: 'AUR', name: 'Aurora' }, pace: null, coach: null, claimFrom: null });
+  assert.deepEqual(club, { id: s.clubs[1], name: 'Porto Bravo', shortName: 'T1', colours: DEFAULT_COLOURS, universeId: s.universe, currentDay: '2027-01-10', control: 'ai', manager: 'coach1', country: { id: s.country, code: 'AUR', name: 'Aurora' }, pace: null, coach: null, claimFrom: null });
   assert.deepEqual(teams.map((x: { category: string }) => x.category), ['men_first', 'men_u20', 'men_u17']);
   for (const p of ['', '/fixtures', '/finance', '/presence']) await denied(`/v1/clubs/999999${p}`, 'owner', 404, 'club_not_found');
   const seen = await get(`/v1/clubs/${s.clubs[1]}/presence`, 'rival');
@@ -160,6 +160,7 @@ test('finanças: saldos e extrato só para quem pode, sem lançamento de outro c
 test('partida: escalações para os dois lados, ordens táticas só do próprio', async (t) => {
   const { db, s, get, denied } = await setup(t);
   const order = (side: 0 | 1, a: number) => submitCommand(db, { matchId: s.match, userId: s.users[side]!, side, clientKey: randomUUID(), type: 1, a }, 100);
+  await submitCommand(db, { matchId: s.match, userId: s.users[0]!, side: 0, clientKey: randomUUID(), type: 3, a: 70 }, 0); // antes do apito
   await order(0, 60); await order(1, 70); await order(1, 900); // a última é recusada pelo motor
   const path = `/v1/matches/${s.match}`;
   const live = await get(path);
@@ -168,7 +169,7 @@ test('partida: escalações para os dois lados, ordens táticas só do próprio'
   const kinds = async (who: string) => (await get(path, who)).body['events'].map((e: { type: string; side: string | null }) => [e.type, e.side]);
   const common = [['match_started', null], ['half_time', null], ['full_time', null]], play = ([k]: string[]) => !['match_started', 'half_time', 'full_time'].includes(k!) && !k!.startsWith('command_');
   const mine = await kinds('coach'), theirs = await kinds('rival');
-  assert.deepEqual(mine.filter(([k]: string[]) => k!.startsWith('command_')), [['command_applied', 'home']]);
+  assert.deepEqual(mine.filter(([k]: string[]) => k!.startsWith('command_')), [['command_applied', 'home'], ['command_applied', 'home']]);
   assert.deepEqual(theirs.filter(([k]: string[]) => k!.startsWith('command_')), [['command_applied', 'away'], ['command_rejected', 'away']]);
   for (const l of [mine, theirs]) assert.deepEqual(l.filter((e: string[]) => !e[0]!.startsWith('command_') && !play(e)), common);
   assert.deepEqual(mine.filter(play), theirs.filter(play), 'os lances são os mesmos para os dois');
@@ -179,6 +180,12 @@ test('partida: escalações para os dois lados, ordens táticas só do próprio'
   assert.deepEqual([m['status'], m['score'], m['home'].clubId, m['away'].name, m['finalTick']], ['completed', { home: goals('home'), away: goals('away') }, s.clubs[0], 'Porto Bravo', 6000 + added]);
   assert.deepEqual(m['home'].lineup.map((p: { playerId: string }) => p.playerId), s.squads[0]);
   assert.deepEqual(m['away'].lineup[3], { rosterIndex: 3, playerId: s.squads[1]![3], name: 'Jogador 1-3', heightCm: 178, rating: null }); // partida curta demais para dar nota
+  // As ordens do começo aparecem só para o próprio lado; a dada durante o jogo (o 60 e o 70 aos 100 tiques) não conta.
+  const own = (await get(path, 'coach')).body;
+  assert.deepEqual([own['home'].orders, own['away'].orders], [{ formation: null, line: null, width: null, intensity: 70 }, null]);
+  assert.deepEqual([m['home'].orders, m['away'].orders], [null, null], 'o outro lado não vê, e quem não deu ordem antes do apito tem o padrão');
+  const lines = (t: { changes: { tick: number; line: number | null }[] }) => t.changes.map((c) => [c.tick > 0, c.line]);
+  assert.deepEqual([lines(own['home']), lines(own['away']), lines(m['home']), lines(m['away'])], [[[true, 60]], [], [], [[true, 70]]], 'a recusada não entra');
   await denied(path, 'nobody', 403, 'forbidden');
   await denied('/v1/matches/999999', 'owner', 404, 'match_not_found');
 });

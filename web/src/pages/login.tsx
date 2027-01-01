@@ -1,24 +1,37 @@
+import type { Routes } from '../api/v1.gen.ts';
 import { setTitle } from '../app/title.ts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EmailReturn, LoginProvider } from '../api/login.ts';
 import { useAction } from '../app/data.ts';
 import { inviteIn } from '../app/invite.ts';
+import { keepSignUp, takeSignUp } from '../app/signup.ts';
 import { useSession, useUi } from '../app/context.tsx';
 import { LOCALES, localeCodes } from '../i18n/index.ts';
 import { Button, Check, Failure, Field, Flag, Notice, Select } from '../ui/kit.tsx';
 
 type Mode = 'signIn' | 'create' | 'reset' | 'newPassword';
 
+/** Quem chamou e para qual mundo. Sem resposta do servidor, fica o aviso genérico. */
+function Invited({ code }: { code: string }) {
+  const { i18n: { t } } = useUi();
+  const [card, setCard] = useState<Routes['getWorldInviteCard']['response'] | null>(null);
+  useEffect(() => {
+    void fetch(`/v1/world-invite-cards/${encodeURIComponent(code)}`).then(async (r) => { if (r.ok) setCard(await r.json() as Routes['getWorldInviteCard']['response']); }).catch(() => {});
+  }, [code]);
+  return <Notice kind="info"><p>{card ? t('login.invitedBy', card) : t('login.invited')}</p></Notice>;
+}
+
 export function Login({ provider, arrival, onDone }: { provider: LoginProvider; arrival: EmailReturn | null; onDone: () => void }) {
   const { i18n: { t, locale }, setLocale } = useUi();
   const session = useSession();
-  const [mode, setMode] = useState<Mode>(arrival?.kind === 'reset' ? 'newPassword' : 'signIn');
+  // Quem chega por um convite quase sempre ainda não tem conta.
+  const [mode, setMode] = useState<Mode>(arrival?.kind === 'reset' ? 'newPassword' : !arrival && !session.notice && inviteIn(location.pathname) ? 'create' : 'signIn');
   const [resetToken] = useState(arrival?.kind === 'reset' ? arrival.token : '');
   const [info, setInfo] = useState(arrival?.kind === 'confirmed' ? t('login.confirmed') : '');
   const [warn, setWarn] = useState(arrival?.kind === 'expired' ? t('login.linkExpired') : session.notice ? t(`login.${session.notice}`) : '');
   // O aviso pode chegar depois da tela: sair responde na hora e confirma com o servidor em seguida.
   useEffect(() => { if (session.notice) setWarn(t(`login.${session.notice}`)); }, [session.notice, t]);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(arrival?.kind === 'confirmed' ? arrival.email ?? '' : '');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(false);
@@ -28,19 +41,31 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
 
   const heading = useRef<HTMLHeadingElement>(null);
   const go = (m: Mode) => { setMode(m); setInfo(''); setWarn(''); setPassword(''); clear(); heading.current?.focus(); if (m === 'signIn') onDone(); };
-  const enter = async (loginToken: string) => {
-    await session.signIn(loginToken, remember);
+  const enter = async (loginToken: string, keep = remember) => {
+    await session.signIn(loginToken, keep);
     void provider.discard(loginToken);
   };
+  // Link de confirmação aberto no mesmo navegador do cadastro: entra sem pedir a senha de novo.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (tried.current || arrival?.kind !== 'confirmed') return;
+    tried.current = true;
+    const mine = takeSignUp(arrival.email);
+    if (mine) void run(() => enter(arrival.token, mine.remember));
+  });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setInfo(''); setWarn('');
     void run(async () => {
       if (mode === 'signIn') return enter(await provider.signIn(email, password));
       if (mode === 'create') {
-        const token = await provider.signUp(email, password);
+        const code = inviteIn(location.pathname);
+        // Quem abre o link do e-mail em outro navegador volta para o convite, não só para a tela de entrar.
+        const token = await provider.signUp(email, password, code ? `/join/${code}` : '/');
         if (token) return enter(token);
-        go('signIn'); setInfo(t('login.checkEmail', { email }));
+        keepSignUp(email, remember);
+        // A senha fica: depois de abrir o link do e-mail, é só tocar em Entrar.
+        go('signIn'); setPassword(password); setInfo(t('login.checkEmail', { email }));
       } else if (mode === 'reset') {
         await provider.requestReset(email);
         go('signIn'); setInfo(t('login.resetSent', { email }));
@@ -61,7 +86,7 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
         <div className="login-box">
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
           {mode === 'signIn' && <p className="lede">{t('login.intro')}</p>}
-          {inviteIn(location.pathname) && <Notice kind="info"><p>{t('login.invited')}</p></Notice>}
+          {inviteIn(location.pathname) && <Invited code={inviteIn(location.pathname)!} />}
           {info && <Notice kind="info"><p>{info}</p></Notice>}
           {warn && <Notice kind="error"><p>{warn}</p></Notice>}
           <Failure error={error} />

@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { RULES } from './rules.ts';
 const text = readFileSync(0, 'utf8');
 const m = /^MATCH (\S+) \S+ \S+ (\d+)(.*)/m.exec(text);
-const h = createHash('sha256').update(text).digest();
+// O pé do atleta (16º campo de PLAYER) fica fora do sorteio: este motor não joga bola, e o placar de um mundo de teste não deve mudar porque a ficha ganhou um dado.
+const h = createHash('sha256').update(text.replace(/^(PLAYER(?: \S+){15}) -?1$/gm, '$1')).digest();
 const ticks = Number(m[2]) * 100, score = [h[0] % 4, h[1] % 3];
 // MATCH … superfície torcida var prorrogação pênaltis ida_mandante ida_visitante: empate na soma vai à disputa, sem gols na prorrogação.
 const [, , , , extra, kicks, first = 0, second = 0] = m[3].trim().split(' ').map(Number);

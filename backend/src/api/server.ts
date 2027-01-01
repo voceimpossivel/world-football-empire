@@ -10,7 +10,7 @@ import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../pla
 import { Gate } from '../platform/gate.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
-import { invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
+import { cleanCode, invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
 import * as championships from '../app/championships.ts';
@@ -33,6 +33,12 @@ import { investigate, auditLog, overview } from '../app/investigate.ts';
 import * as worlds from '../app/worlds.ts';
 import { requestWorld, worldRequests } from '../app/universe/requests.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
+
+/** O que muda de resultado conforme chegue antes ou depois do fechamento do dia. Escalação e ordens da partida não entram. */
+const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
+  'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate',
+  'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
+  'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld']);
 
 export interface Deps {
   db: Db;
@@ -78,7 +84,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'removeWorldMember', 'closeWorld', 'reopenWorld', 'putWorldMemberAway', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -132,6 +138,8 @@ export function createApi(deps: Deps): Server {
   const userLimit = deps.userLimit ?? new RateLimiter(120, 10);
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
+  // O convite aberto sem conta é limitado por endereço e por código.
+  const cardLimit = new RateLimiter(30, 30 / 60), cardCodeLimit = new RateLimiter(30, 30 / 60);
   const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
 
   const heavy = deps.heavy ?? new Gate();
@@ -165,6 +173,7 @@ export function createApi(deps: Deps): Server {
     getSuggestedLineup: ({ auth, params }) => management.suggestedLineup(db, auth.userId, params.teamId),
     getLineup: ({ auth, params }) => management.getLineup(db, auth.userId, params.teamId),
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
+    putMatchHelper: ({ auth, params, body }) => management.putMatchHelper(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
     getTrainingResults: ({ auth, params }) => trainingResults(db, auth.userId, params.teamId),
@@ -175,6 +184,7 @@ export function createApi(deps: Deps): Server {
     holdSquadMeeting: ({ auth, params, body }) => life.holdMeeting(db, auth.userId, params.teamId, body.tone),
     talkToPlayer: ({ auth, params, body }) => life.talkTo(db, auth.userId, params.teamId, params.playerId, body.topic),
     putMentor: ({ auth, params, body }) => life.putMentor(db, auth.userId, params.teamId, params.playerId, body.mentorId),
+    putAssistant: ({ auth, params, body }) => life.putAssistant(db, auth.userId, params.teamId, body),
     putCaptain: ({ auth, params, body }) => life.putCaptain(db, auth.userId, params.teamId, body.playerId),
     getClubCompetitions: ({ auth, params, query }) => reads.clubCompetitions(db, auth.userId, params.clubId, query.season),
     getClubAbout: ({ auth, params }) => reads.clubAbout(db, auth.userId, params.clubId),
@@ -187,7 +197,8 @@ export function createApi(deps: Deps): Server {
     getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
     answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
     chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
-    putTicketPrices: ({ auth, params, body }) => stadium.chooseTicketPrices(db, auth.userId, params.clubId, body.prices),
+    endTenancy: ({ auth, params }) => stadium.endTenancy(db, auth.userId, params.clubId, params.tenantId),
+    putTicketPrices: ({ auth, params, body }) => stadium.chooseTicketPrices(db, auth.userId, params.clubId, body.prices, body.sectors),
     quoteSectors: ({ auth, params, query }) => stadium.quoteSectors(db, auth.userId, params.clubId, query),
     startWork: ({ auth, params, body }) => stadium.orderWork(db, auth.userId, params.clubId, body),
     getAcademy: ({ auth, params }) => academy.academyOf(db, auth.userId, params.clubId),
@@ -282,12 +293,15 @@ export function createApi(deps: Deps): Server {
     updateWorld: async ({ auth, params, body }) => wire(await worlds.updateWorld(db, auth.userId, params.universeId, body)) as World,
     closeWorld: ({ auth, params }) => worlds.closeWorld(db, auth.userId, params.universeId),
     openWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.changeInvite(db, auth.userId, params.universeId, true)) as World; },
+    reopenWorld: async ({ auth, params }) => wire(await worlds.reopenWorld(db, auth.userId, params.universeId)) as World,
     closeWorldInvite: async ({ auth, params }) => wire(await worlds.changeInvite(db, auth.userId, params.universeId, false)) as World,
     putWorldSeen: async ({ auth, params, body }) => wire(await worlds.seen(db, auth.userId, params.universeId, body.dismiss)) as World,
     putWorldReady: async ({ auth, params, body }) => wire(await worlds.ready(db, auth.userId, params.universeId, body.to, body.live)) as World,
     removeWorldMember: ({ auth, params }) => worlds.removeMember(db, auth.userId, params.universeId, params.userId),
+    putWorldMemberAway: async ({ auth, params, body }) => wire(await worlds.away(db, auth.userId, params.universeId, params.userId, body.away)) as World,
     // Sem o limite, daria para procurar códigos por tentativa.
     getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },
+    getWorldInviteCard: async ({ params }) => { limit(cardCodeLimit, cleanCode(params.code)); return worlds.inviteCard(db, params.code); },
     joinWorld: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.joinWorld(db, auth.userId, params.code)) as World; },
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
@@ -375,13 +389,16 @@ export function createApi(deps: Deps): Server {
           if (known.size > 20_000) known.delete(known.keys().next().value!);
           limit(userLimit, s.userId);
         }
-      } else limit(loginLimit, clientIp(req));
+      } else limit(name === 'getWorldInviteCard' ? cardLimit : loginLimit, clientIp(req));
       const params = parse(r.params, { ...m.groups });
       const query = parse(r.query, readQuery(req.url ?? ''));
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
       if (name === 'watchMatch') { await stream(req, res, (params as { matchId: string }).matchId, auth, /^Bearer (\S+)$/.exec(req.headers.authorization!)![1]!, requestId); return null; }
+      // Parar o avanço pode: só um novo avanço espera o dia virar.
+      const waits = WAITS_DAY.has(name) && !(name === 'putWorldReady' && (body as { to: unknown }).to === null);
       // Os tipos de cada rota são conferidos em Handlers; aqui o nome é dinâmico.
-      const answer = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const run = (): Promise<unknown> => (handlers[name] as (c: unknown) => Promise<unknown>)({ params, query, body, auth });
+      const answer = waits ? (): Promise<unknown> => worlds.unlessClosing(db, auth.userId, params as object, run) : run;
       const out = await (HEAVY.has(name) ? heavy.run(auth.userId, answer) : answer());
       return { status: r.status, body: r.response ? r.response.parse(out) : undefined };
     }

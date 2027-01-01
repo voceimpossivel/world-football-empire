@@ -8,6 +8,8 @@ export interface LineupPlayer {
   skills: { strength: number; passing: number; dribbling: number; finishing: number; tackling: number; positioning: number; goalkeeping: number; composure: number; height: number };
   /** Moral de -1 a 1 e fôlego de 0 a 1. Sem eles, o motor usa o normal: 0 e 1. */
   morale?: number; condition?: number;
+  /** Pé bom: -1 esquerdo, 1 direito; sem ele, os dois. */
+  foot?: -1 | 1;
 }
 export interface NewMatch {
   fixtureId: string; seed: string; halfSeconds: number; maxSubstitutions: number; pitchLength: number; pitchWidth: number;
@@ -25,7 +27,7 @@ export interface NewMatch {
   orders: [Orders | null, Orders | null];
 }
 /** userId nulo: o treinador da IA. */
-export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number; /** Condição da ordem, como em matches.command.only_when. */ when?: number }[] }
+export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number; /** Condição da ordem, como em matches.command.only_when. */ when?: number; /** Ordem da comissão junto das da pessoa: fica sem autor. */ coach?: boolean }[] }
 
 /** Cria as partidas prontas para jogar, em lote. Quem chama garante que os jogos ainda não têm partida; o banco também recusa. Devolve a partida de cada jogo. */
 export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<string, string>> {
@@ -39,16 +41,16 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<st
       matches.map((m) => m.extraTime ?? false), matches.map((m) => m.shootout ?? false), matches.map((m) => m.aggregate?.[0] ?? 0), matches.map((m) => m.aggregate?.[1] ?? 0), matches.map((m) => m.surface ?? 'dry_grass')]);
   const id = new Map(rows.map((r) => [r.fixture_id, r.id]));
   const line = matches.flatMap((m) => m.lineups.flatMap((l, side) => l.map((p, i) => ({
-    match_id: id.get(m.fixtureId)!, side, roster_index: i, player_id: p.playerId, max_speed: p.maxSpeed, accel: p.accel, stamina: p.stamina, morale: p.morale ?? null, condition: p.condition ?? null,
+    match_id: id.get(m.fixtureId)!, side, roster_index: i, player_id: p.playerId, max_speed: p.maxSpeed, accel: p.accel, stamina: p.stamina, morale: p.morale ?? null, condition: p.condition ?? null, foot: p.foot ?? null,
     ...Object.fromEntries(Object.entries(p.skills).map(([k, v]) => [k === 'height' ? 'height_m' : k, v])),
   }))));
   const cols = Object.keys(line[0]!).join(', '); // nomes vêm deste arquivo
   await tx.query(`INSERT INTO matches.lineup (${cols}) SELECT ${cols} FROM json_populate_recordset(NULL::matches.lineup, $1::json)`, [JSON.stringify(line)]);
-  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, when, ...c }, i) => ({
-    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: o.userId, client_key: randomUUID(), received_tick: tick ?? 0, only_when: when ?? 0, ...c })) : [])));
+  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, when, coach, ...c }, i) => ({
+    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: coach ? null : o.userId, helper: coach ?? false, client_key: randomUUID(), received_tick: tick ?? 0, only_when: when ?? 0, ...c })) : [])));
   if (orders.length) await tx.query(
-    `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when)
-     SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
+    `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when, helper)
+     SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when, helper FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
   return id;
 }
 

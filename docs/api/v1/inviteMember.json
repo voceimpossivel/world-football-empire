@@ -33,7 +33,7 @@
       },
       "handle": {
         "type": "string",
-        "pattern": "^[\\p{L}\\p{N}_-]{3,24}$"
+        "pattern": "^(?!.*  )[\\p{L}\\p{N}_-][\\p{L}\\p{N}_ -]{1,22}[\\p{L}\\p{N}_-]$"
       },
       "role": {
         "type": "string",

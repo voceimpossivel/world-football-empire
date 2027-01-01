@@ -41,6 +41,33 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   await row.getByText(i18n.money(now.wage)).waitFor();
   assert.equal(await row.getByRole('button', { name: /Renovar/ }).count(), 0, 'o contrato novo só começa amanhã');
 
+  // No Elenco, na visão de contratos, a venda se pede na linha.
+  await page.goto(`${s.origin}/club/${club}/squad`);
+  await page.getByLabel('Mostrar').selectOption('contracts');
+  const sell = page.getByRole('button', { name: /^Pôr à venda:/ }).first();
+  await sell.waitFor();
+  const who = (await sell.getAttribute('aria-label'))!.slice('Pôr à venda: '.length);
+  await sell.click();
+  await page.getByText(/Nenhuma proposta aberta\./).waitFor();
+  if (process.env['WFE_SHOTS']) {
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: `Detalhes de ${who}`, exact: true }).click();
+    await page.getByText(/Nenhuma proposta aberta\./).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/elenco-a-venda.png` });
+    await page.setViewportSize(before);
+  }
+  await page.getByRole('button', { name: `Tirar da venda: ${who}`, exact: true }).click();
+  await page.getByRole('button', { name: `Pôr à venda: ${who}`, exact: true }).waitFor();
+  if (process.env['WFE_SHOTS']) {
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sell.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/elenco-vender.png` });
+    await page.setViewportSize(before);
+  }
+  await page.goto(`${s.origin}/club/${club}/contracts`);
+
   // A multa que a tela mostra é a que sai do caixa.
   const cash = () => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]);
   const gone = (await people('men_first', 'c.wage_cents_month, p.id')).find((p) => p.id !== first.id)!, before = BigInt(await cash());
@@ -84,6 +111,15 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   await reader.goto(`${s.origin}/club/${club}/contracts`);
   await visible(reader, 'Contratos do clube');
   assert.equal(await reader.getByRole('button', { name: /^(Renovar|Dispensar|Mudar de equipe)/ }).count(), 0);
+
+  // Sem rebaixamento, nenhum aviso. A regra do teto é testada no servidor; aqui a resposta verdadeira ganha só o campo que ela manda na queda.
+  assert.equal(await reader.getByText(/O rebaixamento baixou o teto/).count(), 0);
+  await reader.route(/\/v1\/clubs\/\d+\/contracts$/, async (route) => {
+    const res = await route.fetch(), body = await res.json() as { wagesLimitCentsMonth: string };
+    await route.fulfill({ response: res, json: { ...body, wagesLimitBeforeRelegationCentsMonth: String(BigInt(body.wagesLimitCentsMonth) * 2n) } });
+  });
+  await reader.reload();
+  await visible(reader, /O rebaixamento baixou o teto da folha nesta temporada/);
   assert.deepEqual(s.problems, []);
 });
 

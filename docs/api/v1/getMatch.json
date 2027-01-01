@@ -231,6 +231,148 @@
               ],
               "additionalProperties": false
             }
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "formation": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "4-4-2",
+                          "4-3-3",
+                          "3-5-2"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "line": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "formation",
+                  "line",
+                  "width",
+                  "intensity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "formation": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "4-4-2",
+                        "4-3-3",
+                        "3-5-2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "line": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intensity": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "tick",
+                "formation",
+                "line",
+                "width",
+                "intensity"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -240,7 +382,9 @@
           "name",
           "shortName",
           "colours",
-          "lineup"
+          "lineup",
+          "orders",
+          "changes"
         ],
         "additionalProperties": false
       },
@@ -320,6 +464,148 @@
               ],
               "additionalProperties": false
             }
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "formation": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "4-4-2",
+                          "4-3-3",
+                          "3-5-2"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "line": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "formation",
+                  "line",
+                  "width",
+                  "intensity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "formation": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "4-4-2",
+                        "4-3-3",
+                        "3-5-2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "line": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intensity": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "tick",
+                "formation",
+                "line",
+                "width",
+                "intensity"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -329,7 +615,9 @@
           "name",
           "shortName",
           "colours",
-          "lineup"
+          "lineup",
+          "orders",
+          "changes"
         ],
         "additionalProperties": false
       },
@@ -685,6 +973,159 @@
           }
         ]
       },
+      "gate": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pricePercent": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "priceCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "revenueCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "rentCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "usualSpectators": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "usualRevenueCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "sectors": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "popular": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "standard": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "premium": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "box": {
+                        "type": "object",
+                        "properties": {
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seats",
+                          "sold"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "popular",
+                      "standard",
+                      "premium",
+                      "box"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "capacity",
+              "pricePercent",
+              "priceCents",
+              "revenueCents",
+              "rentCents",
+              "usualSpectators",
+              "usualRevenueCents",
+              "sectors"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "events": {
         "type": "array",
         "items": {
@@ -755,6 +1196,7 @@
       "away",
       "venue",
       "attendance",
+      "gate",
       "events"
     ],
     "additionalProperties": false
