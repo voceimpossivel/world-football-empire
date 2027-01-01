@@ -148,3 +148,9 @@ Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro 
 
 Um atleta posto em descanso não treina, e quem não treina nem joga vai perdendo físico. O descanso termina sozinho quando a condição chega a 95% ou depois de 7 dias (`REST` em `condition.ts`), e o boletim "Desde ontem no elenco" diz quem voltou. O foco individual escolhido continua.
 
+## Leitura por partida e quem voltou do descanso
+
+- GET /v1/teams/{teamId}/match-report/{fixtureId}: por relacionado, minutos, condição e ânimo no dia do jogo e no seguinte, lesão daquele jogo com
+  previsão e `daysToFit` (dias até a condição voltar a 90%; estimativa com treino padrão quando o dia ainda não chegou). Jogo de mais de um mês vem
+  sem antes e depois.
+- getDayReport.rested traz também `days` (dias parado) e a condição no começo do descanso e agora.
