@@ -15,6 +15,7 @@ import { balanceDrift, postTransaction } from '../src/modules/finance/contract.t
 import { lockUniverse, nextDay } from '../src/modules/world/contract.ts';
 import { inTx, type Db, type Tx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
+import { decisions } from '../src/app/world/aside.ts';
 import { start } from './api-support.ts';
 import { turn } from './season-support.ts';
 import { freshDb, walkTo } from './support.ts';
@@ -504,4 +505,34 @@ test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', asy
   // Fim da janela de cada um: nada aberto atravessa.
   await liveTo(db, u, '2027-03-04');
   assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), 0);
+});
+
+test('dia travado: a resposta que falha é tentada no dia seguinte, e no último dia da janela a conversa de pessoa não se perde', async (t) => {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7), token = await x.login('dono');
+  const first = await photo(db, u), order = [...first.clubs.values()].sort((a, b) => b.reputation - a.reputation), mine = order[1]!.id;
+  const user = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  await give(db, mine, '2027-01-10', 50_000_000_000n, 'aporte');
+  const squad = (id: string) => first.squads.get(id)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 18);
+  const players = squad(order.find((c) => c.id !== mine && squad(c.id).length > 20)!.id);
+  const send = (i: number) => proposeTransfer(db, user, mine, { playerId: players[i]!.id, feeCents: '100000000', wageCentsMonth: String(players[i]!.wage * 3), seasons: 3, category: 'men_first' });
+  /** O dia do mercado com as respostas falhando, já depois das três tentativas. */
+  const failing = () => inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u);
+    await marketDay(tx, c, decisions(tx, c, { aside: true, inject: (d) => { if (d === 'market_reply') throw new Error('falha na resposta'); } }));
+    await nextDay(tx, u, c.day);
+  });
+  const state = async (id: string) => { const n = (await inTx(db, (tx) => negotiation(tx, id)))!; return [n.state, n.awaiting]; };
+  const today = () => one(db, 'SELECT current_day::text FROM world.universe WHERE id = $1', [u]);
+
+  const early = await send(0);
+  await failing();
+  assert.deepEqual(await state(early.id), ['open', 'seller'], 'continua em análise');
+  await live(db, u);
+  assert.notDeepEqual(await state(early.id), ['open', 'seller'], 'no dia seguinte é respondida');
+
+  await liveTo(db, u, '2027-01-31'); // o último dia da janela
+  const late = await send(1), day = await today();
+  await assert.rejects(failing(), /falha na resposta/, 'o dia espera em vez de a proposta vencer');
+  assert.deepEqual([await state(late.id), await today()], [['open', 'seller'], day]);
 });

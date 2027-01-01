@@ -1,3 +1,4 @@
+import { unguarded, type Decide } from './aside.ts';
 import { overEverything, type Tx } from '../../platform/db.ts';
 import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
@@ -304,7 +305,7 @@ export interface MarketDay { open: boolean; answered: number; offers: number; tr
  * O dia do mercado, na transação que fecha o dia do mundo. Primeiro as respostas, depois as conversas novas e por fim os prazos.
  * Fora das janelas custa uma consulta. Nada aqui depende de id: a ordem vem da chave natural e da semente do universo.
  */
-export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }): Promise<MarketDay> {
+export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }, decide: Decide = unguarded): Promise<MarketDay> {
   const out: MarketDay = { open: false, answered: 0, offers: 0, transfers: 0, expired: 0, signed: 0 };
   const common = await currentWindow(tx, u.id, u.day);
   if (!common) return out;
@@ -315,7 +316,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
   const buying = (c: MarketClub): boolean => { const w = own.get(c.country) ?? common; return w.open && u.day <= shift(w.closesOn, -MARKET.quietDays); };
   const looking = [...clubs.values()].filter((c) => buying(c) && lookingToday(u.seed, c, u.day));
   if (!started.length && !looking.length) return out;
-  const m = await openMarket(tx, u, common, clubs), order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
+  let m = await openMarket(tx, u, common, clubs); const order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
   const nameOf = (id: string): string => clubs.get(id)!.name;
 
   // Várias ofertas pelo mesmo atleta: o vendedor começa pela maior.
@@ -324,26 +325,35 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
     .sort((a, b) => a.first - b.first || (a.n.feeCents === b.n.feeCents ? compareText(a.key, b.key) : a.n.feeCents > b.n.feeCents ? -1 : 1));
   await study(tx, m, [...started.map((n) => (n.awaiting === 'seller' ? n.sellerClubId : n.buyerClubId)), ...looking.map((c) => c.id)]);
   const now: Negotiation[] = [];
+  // Desfeita uma decisão, a fotografia do mercado em memória não vale mais.
+  const reread = async (ids: readonly string[]) => { m = await openMarket(tx, u, common, clubs); await study(tx, m, ids); };
+  const sides = started.flatMap((n) => [n.sellerClubId, n.buyerClubId]);
   for (const { n } of queue) {
-    const after = await reply(tx, m, n);
+    // Conversa de pessoa no último dia não é desfeita: venceria por uma falha que não é dela. O dia espera.
+    const theirs = [n.sellerClubId, n.buyerClubId].some((id) => clubs.get(id)!.control === 'human'), last = n.expiresOn <= u.day || m.windowOf(n.buyerClubId).closesOn <= u.day;
+    let after = n;
+    if (!await decide('market_reply', async () => { after = await reply(tx, m, n); }, { skippable: !(theirs && last) })) { after = n; await reread(sides); }
     if (after !== n) out.answered++;
     if (after.state === 'completed') out.transfers++;
     now.push(after);
   }
 
   if (looking.length) {
-    const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelves = shelve(m.players.values()), asked = new Map<string, number>();
-    // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
-    const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
-    const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
-    for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
-    for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
-      // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
-      if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
-      const n = await shop(tx, m, c, now, shelves, tried, asked);
-      if (n) { now.push(n); out.offers++; }
-    }
-    out.offers += await salesDay(tx, m, u, now, buying, tried);
+    const open = now.length, { offers, transfers, signed } = out;
+    if (!await decide('market', async () => {
+      const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelves = shelve(m.players.values()), asked = new Map<string, number>();
+      // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
+      const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
+      const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
+      for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
+      for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
+        // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
+        if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
+        const n = await shop(tx, m, c, now, shelves, tried, asked);
+        if (n) { now.push(n); out.offers++; }
+      }
+      out.offers += await salesDay(tx, m, u, now, buying, tried);
+    })) { now.length = open; Object.assign(out, { offers, transfers, signed }); await reread(sides); }
   }
   for (const n of now) if (n.state === 'open') {
     const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);
