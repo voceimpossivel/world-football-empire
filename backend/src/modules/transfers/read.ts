@@ -38,7 +38,7 @@ function windowOn(rows: readonly Span[], day: string): OpenWindow | null {
 }
 
 const COLUMNS = `id, universe_id "universeId", player_id "playerId", seller_club_id "sellerClubId", buyer_club_id "buyerClubId", window_code "windowCode", opened_on::text "openedOn",
-  expires_on::text "expiresOn", person_at "personAt", to_category "toCategory", fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", sell_on_pct "sellOnPct",
+  expires_on::text "expiresOn", person_at "personAt", to_category "toCategory", fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", sell_on_pct "sellOnPct", sell_on_profit "sellOnProfit",
   state, awaiting, version, closed_on::text "closedOn", close_reason "closeReason"`;
 type Row = Omit<Negotiation, 'feeCents' | 'wageCentsMonth'> & { feeCents: string; wageCentsMonth: string };
 const parse = (r: Row): Negotiation => ({ ...r, feeCents: BigInt(r.feeCents), wageCentsMonth: BigInt(r.wageCentsMonth) });
@@ -60,10 +60,10 @@ export async function clubNegotiations(db: Db | Tx, clubId: string, p: { open?: 
     [clubId, p.open ?? null, p.before ?? null, p.limit])).rows.map(parse);
 }
 
-export interface MoveRow { negotiationId: string; seq: number; madeOn: string; side: 'buyer' | 'seller' | 'player' | 'system'; kind: string; feeCents: string; wageCentsMonth: string; contractUntil: string; reason: string | null; sellOnPct: number }
+export interface MoveRow { negotiationId: string; seq: number; madeOn: string; side: 'buyer' | 'seller' | 'player' | 'system'; kind: string; feeCents: string; wageCentsMonth: string; contractUntil: string; reason: string | null; sellOnPct: number; sellOnProfit: boolean }
 export async function movesOf(db: Db | Tx, ids: readonly string[]): Promise<MoveRow[]> {
   return (await db.query<MoveRow>(
-    `SELECT negotiation_id "negotiationId", seq, made_on::text "madeOn", side, kind, fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", reason, sell_on_pct "sellOnPct"
+    `SELECT negotiation_id "negotiationId", seq, made_on::text "madeOn", side, kind, fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", reason, sell_on_pct "sellOnPct", sell_on_profit "sellOnProfit"
      FROM transfers.move WHERE negotiation_id = ANY($1) ORDER BY negotiation_id, seq`, [ids])).rows;
 }
 

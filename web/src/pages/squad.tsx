@@ -15,7 +15,8 @@ import { Depth } from '../ui/depth.tsx';
 import { Fresh, freshBand } from '../ui/fresh.tsx';
 import { ForSale } from '../ui/for-sale.tsx';
 import { CompareWith } from '../ui/compare.tsx';
-import { Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap, Failure } from '../ui/kit.tsx';
+import { Renew } from './contracts.tsx';
+import { Button, Notice, Bar, Empty, Field, Filters, Loaded, Panel, Select, SortHead, TableWrap, Failure } from '../ui/kit.tsx';
 
 type View = 'attributes' | 'contracts' | 'stats';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -89,6 +90,33 @@ function Proposals({ clubId, onData }: { clubId: string; onData: (d: Deals) => v
   return null;
 }
 
+/** Contratos do elenco que acabam neste ano, no alto, com a renovação a um toque. Sem permissão de ver contratos, nada. */
+function Expiring({ clubId, players }: { clubId: string; players: readonly SquadPlayer[] }) {
+  const { i18n: { t, day } } = useUi();
+  const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH), [renewing, setRenewing] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const d = query.data;
+  if (!d) return null;
+  const here = new Set(players.map((p) => p.id)), renewed = new Set(d.contracts.filter((c) => c.startsOn > d.currentDay).map((c) => c.player.id));
+  const ending = d.contracts.filter((c) => c.endsThisSeason && !c.loanedFrom && !c.nextClub && c.will !== 'gone' && c.startsOn <= d.currentDay && here.has(c.player.id) && !renewed.has(c.player.id))
+    .sort((a, b) => Number(b.wageCentsMonth) - Number(a.wageCentsMonth));
+  if (!ending.length) return null;
+  const at = ending.find((c) => c.contractId === renewing);
+  return (
+    <Notice kind="info">
+      <p><strong>{t('squad.expiring', { n: ending.length })}</strong></p>
+      <ul className="expiring">{(all ? ending : ending.slice(0, 3)).map((c) => (
+        <li key={c.contractId}>
+          <span><Link to={href.player(c.player.id)}>{c.player.name}</Link> <span className="hint">{t('squad.expiresOn', { day: day(c.endsOn) })}</span></span>
+          {d.canManage && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => setRenewing(c.contractId)}>{t('squad.renew')}</Button>}
+        </li>
+      ))}</ul>
+      {ending.length > 3 && <Button kind="quiet" onClick={() => setAll(!all)}>{t(all ? 'squad.expiringLess' : 'squad.expiringAll')}</Button>}
+      {at && <Renew clubId={clubId} c={at} today={d.currentDay} reload={query.reload} onClose={() => setRenewing(null)} />}
+    </Notice>
+  );
+}
+
 export function SquadSection({ clubId, teamId }: { clubId: string; teamId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -130,6 +158,7 @@ export function SquadSection({ clubId, teamId }: { clubId: string; teamId: strin
             {view !== 'stats' && <div className="narrow"><Select label={t('squad.sort')} value={sort.by} onChange={(by) => setSort({ by, down: !['name', 'position', 'ends'].includes(by) })}
               options={[['position', t('squad.position')], ['name', t('squad.name')], ['age', t('squad.age')], ['level', t('squad.level')], ['condition', t('squad.condition')], ['morale', t('squad.morale')], ...(view === 'attributes' ? ATTRIBUTES.map((a) => [a, t(`attribute.${a}`)] as const) : [['ends', t('squad.contractEnds')] as const, ['wage', t('squad.wage')] as const])]} /></div>}
           </Filters>
+          <Expiring clubId={clubId} players={players} />
           <CalledUp list={away.filter((c) => players.some((p) => p.id === c.playerId))} />
           <p className="hint" role="status">{t('squad.count', { n: list.length, total: players.length })}</p>
           {sees && view === 'contracts' && <Sales clubId={clubId} onData={setContracts} />}

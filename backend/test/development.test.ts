@@ -1,3 +1,4 @@
+import { coachDrill } from '../src/modules/academy/drill.ts';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -62,12 +63,13 @@ test('semana: igual ao modelo puro, aplicada uma vez mesmo repetida ou em corrid
   assert.equal((await week(db, w.universe, MONDAY)).replayed, true);
   assert.deepEqual(compare(once, await state(db)), []);
 
-  const { rows } = await db.query<{ player_id: string; age: number } & AttributeValues>(`SELECT r.*, '2027-01-10'::date - birth_date age FROM academy.progress r JOIN players.player p ON p.id = r.player_id ORDER BY r.player_id`);
+  const { rows } = await db.query<{ player_id: string; age: number; position: string } & AttributeValues>(`SELECT r.*, p.position, '2027-01-10'::date - birth_date age FROM academy.progress r JOIN players.player p ON p.id = r.player_id ORDER BY r.player_id`);
   let changed = 0;
   for (const r of rows) {
     const i = w.all.indexOf(r.player_id), first = i < 16, who = { ...drawTraits(1000 + i), seed: 1000 + i, goalkeeper: i % 16 === 0 };
     const expected = advanceWeek({ ...who, ceiling: drawCeiling(who, 50, r.age) },
-      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, senior: true, environment: 1, motivation: 1 }, constant(50), constant(0));
+      { ageDays: r.age, week: 2974, focus: first ? 'technical' : 'balanced', intensity: first ? 80 : 50, minutes: i === 3 ? 90 : 0, senior: true, environment: 1, motivation: 1,
+        drill: first ? null : coachDrill(r.position, constant(50)) }, constant(50), constant(0)); // no clube do computador o treinador escolhe o treino individual
     assert.deepEqual(Object.fromEntries(ATTRIBUTES.map((a) => [a, r[a]])), expected.carry);
     if (expected.changed) changed++;
   }
@@ -251,7 +253,7 @@ test('fatores ocultos não saem do módulo', () => {
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const hidden = /growth_profile|growth_ceiling|\.ceiling\b|GrowthTraits|drawTraits|drawCeiling|maturation|longevity|Athlete\b(?<!NewAthlete)/;
   for (const f of ['modules/academy/contract.ts', 'modules/academy/read.ts', 'app/reads.ts', 'app/management.ts', 'app/transfers.ts', 'app/contracts.ts', 'app/academy.ts', 'api/v1.ts', 'api/server.ts']) assert.doesNotMatch(read(f), hidden, f);
-  assert.deepEqual(Object.keys(academy).sort(), ['CEILING_GAIN', 'GROUND', 'INVESTMENT', 'LOADS', 'PREPARATION', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'assistantPlansFrom', 'athletePlansOn', 'ceilingGainAt', 'conditionCost', 'conditionsOf', 'createGrowthProfiles', 'estimatesBy', 'exactOn', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentHistory', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'openClock', 'orderPitch', 'pitchesOn', 'planDays', 'plansOn', 'plansWithOwner', 'playedBetween', 'preparation', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'restsEnded', 'roomLeft', 'scoutedOf', 'seenPotential', 'setAssistantPlan', 'setAthletePlan', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
+  assert.deepEqual(Object.keys(academy).sort(), ['CEILING_GAIN', 'DEFAULT_PLAN', 'DRILLS', 'GROUND', 'INVESTMENT', 'LOADS', 'PREPARATION', 'TRYOUT_FOCUS', 'TRYOUT_REACH', 'USUAL_LEVEL', 'assistantPlansFrom', 'athletePlansOn', 'ceilingGainAt', 'conditionCost', 'conditionOf', 'conditionsOf', 'createGrowthProfiles', 'drillValues', 'drillsFor', 'drillsOn', 'estimatesBy', 'exactOn', 'groundGrowth', 'groundOf', 'intakeOf', 'investmentAt', 'investmentHistory', 'investmentOf', 'investmentsOn', 'leaveSquads', 'lendPlayer', 'loadsOn', 'markSigned', 'movePlayer', 'nextFatigue', 'openClock', 'orderPitch', 'pitchesOn', 'planDays', 'plansOn', 'plansWithOwner', 'playedBetween', 'preparation', 'processDay', 'processWeek', 'rating', 'recentLoad', 'recordMinutes', 'recordTryout', 'recoveryOf', 'restsEnded', 'roomLeft', 'scoutedOf', 'seenPotential', 'setAssistantPlan', 'setAthletePlan', 'setDrill', 'setInvestment', 'setTrainingPlan', 'squadOn', 'squadsOn', 'teamOn', 'tryoutNames', 'tryoutsOf', 'updateEstimates', 'usualPitches', 'worksOn']);
 });
 
 test('sem clube: o garoto treina por conta e não regride, mas rende menos do que quem está em um', async (t) => {

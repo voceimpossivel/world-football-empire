@@ -89,7 +89,7 @@ export class LiveMatches {
           if (await live.syncSpeed() || live.paused) { t0 = performance.now(); from = live.head; step = TICK_MS / live.speed / (this.#o.speed ?? 1); }
           if (live.paused) await live.hold();
         }
-        if (performance.now() >= nextCheck) { nextCheck = performance.now() + 1000; if (await live.checkAttendance()) { this.#failures.delete(live.matchId); return; } }
+        if (performance.now() >= nextCheck) { nextCheck = performance.now() + (live.beforeKickoff ? 200 : 1000); if (await live.checkAttendance()) { this.#failures.delete(live.matchId); return; } }
       }
       await live.finish();
       this.#failures.delete(live.matchId);

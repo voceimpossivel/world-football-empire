@@ -87,6 +87,8 @@
     "https://bolaamarelafc.com/ac/clubes/"
   ],
   "competitions": [
+    {"competition": "Campeonato Paraibano, Segunda Divisão", "season": 2027, "level": 2, "region": "PB", "partial": true, "entries": {"clubes": ["bra-confianca-pb", "bra-pombal"]}},
+    {"competition": "Campeonato Maranhense, Série B", "season": 2027, "level": 2, "region": "MA", "partial": true, "entries": {"clubes": ["bra-tuntum", "bra-itz-sport"]}},
     {"competition": "Série A", "season": 2027, "entries": {"clubes": ["bra-flamengo", "bra-palmeiras", "bra-corinthians", "bra-atletico-mineiro", "bra-vasco-da-gama", "bra-fluminense", "bra-cruzeiro", "bra-bahia", "bra-athletico-paranaense", "bra-sao-paulo", "bra-gremio", "bra-santos", "bra-red-bull-bragantino", "bra-fortaleza", "bra-vitoria", "bra-juventude", "bra-mirassol", "bra-coritiba", "bra-novorizontino", "bra-vila-nova"]}},
     {"competition": "Série B", "season": 2027, "entries": {"clubes": ["bra-botafogo", "bra-internacional", "bra-atletico-goianiense", "bra-ceara", "bra-goias", "bra-crb", "bra-chapecoense", "bra-remo", "bra-sport", "bra-cuiaba", "bra-criciuma", "bra-operario-ferroviario", "bra-athletic", "bra-botafogo-sp", "bra-nautico", "bra-sao-bernardo", "bra-maringa", "bra-ferroviaria", "bra-santa-cruz", "bra-inter-de-limeira"]}},
     {"competition": "Série C", "season": 2027, "entries": {"clubes": ["bra-america-mineiro", "bra-paysandu", "bra-avai", "bra-ponte-preta", "bra-londrina", "bra-amazonas", "bra-volta-redonda", "bra-brusque", "bra-ituano", "bra-guarani", "bra-ypiranga-de-erechim", "bra-botafogo-pb", "bra-figueirense", "bra-abc", "bra-caxias", "bra-barra-sc", "bra-floresta", "bra-anapolis", "bra-maranhao", "bra-asa", "bra-uberlandia", "bra-nacional", "bra-gama", "bra-goiatuba"]}},

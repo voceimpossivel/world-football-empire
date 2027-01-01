@@ -92,11 +92,11 @@ export async function pacedUniverses(db: Db): Promise<string[]> {
 }
 
 /** Na transação que cria as partidas do dia: fecha as escalações e devolve os horários. Quem perdeu a vez recebe conflict. */
-export async function markOpened(tx: Tx, u: UniverseClock): Promise<{ kickoffs: Date[]; speed: number }> {
+export async function markOpened(tx: Tx, u: UniverseClock, /** Segundos até o primeiro apito num mundo por comando. */ lead = HAND_KICKOFF): Promise<{ kickoffs: Date[]; speed: number }> {
   const s = (await tx.query('SELECT 1 FROM world.pace WHERE universe_id = $1 FOR UPDATE', [u.id])).rowCount ? await paceState(tx, u.id) : null;
   if (!s || s.opened || s.paused || !s.openDue || s.missed) throw new AppError('conflict');
   return (await tx.query<{ kickoffs: Date[]; speed: number }>(
-    `UPDATE world.pace p SET opened_day = $2 WHERE universe_id = $1 RETURNING speed, ARRAY(SELECT CASE WHEN p.by_hand THEN clock_timestamp() + (${HAND_KICKOFF} + k - p.kickoff_seconds[1]) * interval '1 s' ELSE ${at('k')} END FROM unnest(p.kickoff_seconds) k ORDER BY k) kickoffs`, [u.id, u.day])).rows[0]!;
+    `UPDATE world.pace p SET opened_day = $2 WHERE universe_id = $1 RETURNING speed, ARRAY(SELECT CASE WHEN p.by_hand THEN clock_timestamp() + ($3::int + k - p.kickoff_seconds[1]) * interval '1 s' ELSE ${at('k')} END FROM unnest(p.kickoff_seconds) k ORDER BY k) kickoffs`, [u.id, u.day, lead])).rows[0]!;
 }
 
 /**

@@ -71,11 +71,29 @@ function swapOptions(xi: readonly Candidate[], slots: readonly string[], keep: R
   return options;
 }
 
+const ATTACK = new Set(['ST', 'LW', 'RW']), DEFENCE = new Set(['CB', 'LB', 'RB']);
+/**
+ * Duas trocas que só saem conforme o placar aos 75: perdendo, entra o melhor reserva de ataque no lugar do atacante mais cansado;
+ * vencendo, o melhor reserva de defesa no lugar do defensor mais cansado. Só uma das duas pode valer. Podem usar quem a terceira troca de
+ * cansaço (aos 78) usaria: aí a do placar vale e o motor recusa a outra. As duas primeiras ficam intocadas.
+ */
+function scoreSwaps(xi: readonly Candidate[], slots: readonly string[], options: readonly Swap[], planned: readonly { [k: string]: unknown }[], tick: number): CoachedSide['commands'] {
+  const first = planned.slice(0, 2), out = new Set(first.map((s) => s['out'])), used = new Set(first.map((s) => s['in']));
+  return ([[ATTACK, WHEN.losing], [DEFENCE, WHEN.winning]] as const).flatMap(([group, when]) => {
+    const fit = options.filter((o) => !out.has(o.out) && !used.has(o.in) && group.has(slots[o.out]!) && group.has(xi[o.in]!.position) && o.inRating * 100 >= o.outRating * PLAN_RULES.worth)
+      .sort((a, b) => a.stamina - b.stamina || a.out - b.out || b.inRating - a.inRating || a.in - b.in);
+    return fit.length ? [{ type: 4, a: fit[0]!.out, b: fit[0]!.in, tick, when }] : [];
+  });
+}
+
 /** As trocas que a comissão marca para o clube de pessoa: as mesmas do treinador da IA equilibrado, sem mexer na tática e sem tirar quem a pessoa marcou. */
 export function helperSwaps(xi: readonly Candidate[], formation: Formation, rules: { halfSeconds: number; maxSubstitutions: number }, keep: ReadonlySet<string>): CoachedSide['commands'] {
   const at = tickAt(rules.halfSeconds);
-  return planSwaps('balanced', swapOptions(xi, FORMATION_SLOTS[formation], keep), rules.maxSubstitutions)
-    .map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])), coach: true }));
+  const slots = FORMATION_SLOTS[formation], options = swapOptions(xi, slots, keep), swaps = planSwaps('balanced', options, rules.maxSubstitutions);
+  return [
+    ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])) })),
+    ...scoreSwaps(xi, slots, options, swaps, at(75)),
+  ].map((c) => ({ ...c, coach: true }));
 }
 
 /** Escalação, instruções e trocas do treinador da IA, do elenco que ele tem hoje. Nulo se não há onze atletas. easy: jogo em que se pode poupar. */
@@ -91,12 +109,13 @@ export function coachSide(coach: Coach, all: Candidate[], benchSize: number, own
   const usual = picks['4-4-2'].slice(0, 11), condition = Math.round(100 * usual.reduce((n, c) => n + c.condition, 0) / usual.length);
   const plan = planMatch(coach.style, { ...own, fit, condition }, rival), xi = picks[plan.formation], slots = FORMATION_SLOTS[plan.formation];
   const reactions = planReactions(plan), at = tickAt(rules.halfSeconds);
-  const swaps = planSwaps(coach.style, swapOptions(xi, slots), rules.maxSubstitutions);
+  const taken = swapOptions(xi, slots), swaps = planSwaps(coach.style, taken, rules.maxSubstitutions);
   return {
     xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...(spared.length ? [{ code: 'rest' as const, count: spared.length, own: own.reputation, rival: rival.reputation }] : []), ...reactions, ...swaps] },
     commands: [
       ...openingOrders(plan),
       ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])) })),
+      ...scoreSwaps(xi, slots, taken, swaps, at(75)),
       ...reactions.flatMap((r) => ([[1, r.line], [3, r.intensity]] as const).flatMap(([type, a]) => (a === undefined ? [] : [{ type, a, b: 0, tick: at(r.minute), when: WHEN[r.when] }]))),
     ],
   };

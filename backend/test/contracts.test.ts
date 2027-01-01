@@ -16,6 +16,8 @@ import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
 import { turn } from './season-support.ts';
 import { walkTo } from './support.ts';
+import { pressDay } from '../src/app/world/press.ts';
+import { lockUniverse } from '../src/modules/world/contract.ts';
 
 const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
 const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
@@ -98,6 +100,9 @@ test('renovar: recusa com o que ele aceitaria, aceite, repetição, limites e pa
   for (const path of ['contracts', 'season-preview']) for (const [p, status] of [[boss, 200], [finance, 200], [base, 403], [coach, 403], [x.rival, 403]] as const)
     assert.equal((await x.call('GET', `/v1/clubs/${mine}/${path}`, { token: p.token })).status, status);
   assert.equal((await clubContracts(db, finance.id, mine)).canManage, false);
+  // A renovação vira notícia do clube quando o dia fecha, sem o salário.
+  await inTx(db, async (tx) => pressDay(tx, await lockUniverse(tx, x.u)));
+  assert.deepEqual((await db.query(`SELECT code, params FROM press.news WHERE club_id = $1 AND code = 'renewal' AND player_id = $2`, [mine, a!.player.id])).rows, [{ code: 'renewal', params: { player: a!.player.name, club: await one(db, 'SELECT name FROM clubs.club WHERE id = $1', [mine]) } }]);
 
   await t.test('em acordo de dívida, só cabe salário que as contas sustentam, e ninguém é contratado', async () => {
     await inTx(db, async (tx) => {
