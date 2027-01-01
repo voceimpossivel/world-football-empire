@@ -2,6 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { clubContracts, renewContract, seasonPreview } from '../src/app/contracts.ts';
+import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { offerPreContract, preContracts, preContractTargets } from '../src/app/pre-contracts.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { AMBITION, merit, pull, snubs, stance } from '../src/app/world/ambition.ts';
@@ -100,6 +101,13 @@ test('pré-contrato: procura, prazo para o dono, assinatura, e a virada o encont
     const first = await renewContract(db, poor.id, small, second.id, { contractId: mine.contractId, seasons: 3, wageCentsMonth: '100000' });
     assert.equal((await renewContract(db, poor.id, small, second.id, { contractId: mine.contractId, seasons: first.asks!.seasons, wageCentsMonth: first.asks!.wageCentsMonth })).outcome, 'accepted');
   }
+
+  // Porta fechada ao recusar uma venda também impede acertar de graça com outro atleta do mesmo clube.
+  const third = theirs[2]!.id, offer = (feeCents: string) => proposeTransfer(db, rich.id, big, { playerId: third, feeCents, wageCentsMonth: '100000', seasons: 2, category: 'men_first' });
+  const floor = await offer('1').then(() => '', (e: { fields: string[] }) => e.fields.find((f) => f.startsWith('minimum:'))!.slice(8));
+  const sale = await offer(floor);
+  await answerTransfer(db, poor.id, small, sale.id, { version: sale.version, action: 'reject', block: true });
+  await assert.rejects(offerPreContract(db, rich.id, big, { playerId: third, seasons: 2, wageCentsMonth: wage }), code('offers_blocked', 'until:2027-07-31'));
 
   const done = await x.week('2027-07-19');
   assert.ok(done.signed >= 1, JSON.stringify(done));
@@ -225,6 +233,6 @@ test('clube da IA: renova cedo com o titular que aceita ficar, e põe à venda q
   const star: MarketPlayer = { id: '9', key: 'craque|2001', name: 'craque', age: 25, seasonAge: 26, position: 'CM', country: '1', confederation: '1', level: 84, potential: null, clubId: '1', category: 'men_first', wage: 100_000_000, until: '2028-01-01', moved: false };
   assert.deepEqual([leaving(seed, 2027, star, club), leaving(seed, 2027, { ...star, until: '2029-01-01' }, club), leaving(seed, 2027, { ...star, level: 50 }, club)], [true, false, false]);
   const s = { club, squad: [star], money: { cash: 1e12, loans: 0, payables: 0, payroll: 1e8, suggested: 2e8 }, rate: 1e6, seed, year: 2027, day: '2027-07-05' }, long = { ...star, until: '2029-01-01' };
-  assert.equal(answerOffer(s, star, askingPrice(s, star), false).kind, 'accept', 'único da posição, mas sairia de graça');
-  const sLong = { ...s, squad: [long, { ...long, id: '10', key: 'b|2001', level: 60 }] }; assert.deepEqual(answerOffer(sLong, long, askingPrice(sLong, long), false), { kind: 'reject', reason: 'key_player' });
+  assert.equal(answerOffer(s, star, askingPrice(s, star)).kind, 'accept', 'único da posição, mas sairia de graça');
+  const sLong = { ...s, squad: [long, { ...long, id: '10', key: 'b|2001', level: 60 }] }; assert.deepEqual(answerOffer(sLong, long, askingPrice(sLong, long)), { kind: 'reject', reason: 'key_player' });
 });

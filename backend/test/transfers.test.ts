@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto';
 import { Rng } from '../src/app/universe/rng.ts';
 import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
-import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
+import { freePlayers, marketDay, openMarket, settle, study, type Market } from '../src/app/world/market.ts';
+import { SOLIDARITY } from '../src/app/world/rights.ts';
 import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
-import { currentWindow, negotiation, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
+import { advance, currentWindow, negotiation, owedOnSale, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeValues } from '../src/modules/players/contract.ts';
 import { balanceDrift, postTransaction } from '../src/modules/finance/contract.ts';
 import { lockUniverse, nextDay } from '../src/modules/world/contract.ts';
@@ -87,6 +88,20 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     feeCents: 5_000_000_00n, wageCentsMonth: BigInt(p.wage * 3), contractUntil: '2030-01-01', ...over,
   }));
 
+  /** Um atleta do vendedor da IA e uma oferta que ele responde com o próprio preço. */
+  async function countering(list: MarketPlayer[]): Promise<{ player: MarketPlayer; fee: string; ask: number }> {
+    return inTx(db, async (tx) => {
+      const c = await lockUniverse(tx, u), now = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!);
+      await study(tx, now, list.map((p) => p.clubId));
+      for (const player of list) {
+        const seller = { club: now.clubs.get(player.clubId)!, squad: now.squads.get(player.clubId)!, money: now.money.get(player.clubId)!, rate: now.rate, seed: now.seed, year: now.year, day: now.day };
+        const ask = askingPrice(seller, now.players.get(player.id)!), fee = Math.round(.85 * ask / 100_000) * 100_000;
+        if (answerOffer(seller, now.players.get(player.id)!, fee).kind === 'counter') return { player, fee: String(fee), ask };
+      }
+      throw new Error('ninguém contrapropõe');
+    });
+  }
+
   await t.test('proposta pela API, recusas com código e nenhuma mudança quando falha', async () => {
     const [target] = of(ai), post = (body: unknown, who: keyof typeof tokens = 'owner') => x.call('POST', `/v1/clubs/${mine}/transfers`, { token: tokens[who], body });
     for (const who of ['rival', 'stranger'] as const) assert.equal((await post(offer(target!), who)).body['code'], 'forbidden');
@@ -97,18 +112,21 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     for (const bad of [{ feeCents: '0' }, { feeCents: '-5' }, { feeCents: '1.5' }, { seasons: 6 }, { seasons: 0 }, { category: 'women_first' }, { extra: 1 }]) assert.equal((await post(offer(target!, bad))).status, 400, JSON.stringify(bad));
     assert.equal(await one(db, 'SELECT count(*)::int FROM transfers.negotiation'), 0);
 
-    const ok = await post(offer(target!));
+    // Pouco menos do que o vendedor pede: ele responde na hora com o preço dele.
+    const t0 = await countering(of(ai));
+    const ok = await post(offer(t0.player, { feeCents: t0.fee }));
     assert.equal(ok.status, 201);
-    assert.deepEqual([ok.body['role'], ok.body['state'], ok.body['awaiting'], ok.body['version'], ok.body['expiresOn'], ok.body['contractEndsOn']], ['buyer', 'open', 'seller', 1, '2027-01-17', '2029-12-31']);
-    assert.equal((await post(offer(target!))).body['code'], 'already_negotiating');
+    assert.deepEqual([ok.body['role'], ok.body['state'], ok.body['awaiting'], ok.body['version'], ok.body['expiresOn'], ok.body['contractEndsOn'], ok.body['blockedUntil']], ['buyer', 'open', 'buyer', 2, '2027-01-17', '2029-12-31', null]);
     assert.equal(ok.body['athlete'], null, 'clube da IA responde sozinho');
+    assert.equal((await post(offer(t0.player, { feeCents: t0.fee }))).body['code'], 'already_negotiating');
     const answer = `/v1/clubs/${mine}/transfers/${ok.body['id']}/answer`, say = (body: unknown, who: keyof typeof tokens = 'owner', path = answer) => x.call('POST', path, { token: tokens[who], body });
-    assert.equal((await say({ version: 1, action: 'accept' })).body['code'], 'not_your_turn');
-    assert.equal((await say({ version: 1, action: 'accept' }, 'rival', `/v1/clubs/${theirs}/transfers/${ok.body['id']}/answer`)).body['code'], 'negotiation_not_found', 'quem não é parte nem sabe que ela existe');
-    assert.equal((await say({ version: 2, action: 'withdraw' })).body['code'], 'version_conflict');
-    const out = await say({ version: 1, action: 'withdraw' });
-    assert.deepEqual([out.body['state'], out.body['history'].length], ['withdrawn', 2]);
-    assert.equal((await say({ version: 2, action: 'withdraw' })).body['code'], 'negotiation_closed');
+    assert.equal((await say({ version: 2, action: 'accept' }, 'rival', `/v1/clubs/${theirs}/transfers/${ok.body['id']}/answer`)).body['code'], 'negotiation_not_found', 'quem não é parte nem sabe que ela existe');
+    assert.equal((await say({ version: 1, action: 'withdraw' })).body['code'], 'version_conflict');
+    assert.equal((await say({ version: 2, action: 'reject', block: true })).body['code'], 'invalid_request', 'só quem vende fecha a porta');
+    const out = await say({ version: 2, action: 'withdraw' });
+    assert.deepEqual([out.body['state'], out.body['history'].length], ['withdrawn', 3]);
+    assert.equal((await say({ version: 3, action: 'withdraw' })).body['code'], 'negotiation_closed');
+    assert.equal((await post(offer(t0.player, { feeCents: t0.fee }))).body['code'], 'talked_today');
     assert.equal(await one(db, `SELECT count(*)::int FROM platform.audit WHERE action LIKE 'transfers.%'`), 2);
     assert.deepEqual(x.logged, []);
   });
@@ -125,6 +143,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.deepEqual(seen.athlete, { interest: asked.interest, why: asked.why, wageCentsMonth: null });
     await assert.rejects(answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: '1', wageCentsMonth: '5' }), code('invalid_request', 'wageCentsMonth'));
     await assert.rejects(answerTransfer(db, other, theirs, n.id, { version: 1, action: 'withdraw' }), code('invalid_request', 'action'));
+    await assert.rejects(answerTransfer(db, user, mine, n.id, { version: 1, action: 'accept' }), code('not_your_turn'));
     assert.equal((await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: String(agreed) })).version, 2);
     assert.equal(await one(db, `SELECT count(*)::int FROM platform.event WHERE type = 'transfers.answer_needed' AND data->>'negotiationId' = $1`, [n.id]), 2);
     const tries = await Promise.allSettled(Array.from({ length: 4 }, () => answerTransfer(db, user, mine, n.id, { version: 2, action: 'accept' })));
@@ -195,7 +214,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     await assert.rejects(ask(child), code('player_not_transferable', 'under_16'));
     await assert.rejects(ask(abroad), code('player_not_transferable', 'foreign_minor'));
     await assert.rejects(ask(home, 4), code('invalid_request', 'seasons'));
-    assert.equal((await ask(home)).state, 'open');
+    assert.equal((await ask(home)).history[0]!.kind, 'offer');
     // Mesmo que o código erre, o banco não deixa.
     await assert.rejects(fromAi(child, mine), /under 16/);
     await assert.rejects(fromAi(abroad, mine), /only domestic/);
@@ -224,7 +243,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     // Atleta barato não pode aparecer valendo zero: a proposta nasce com a régua no campo de valor, e zero não se envia.
     assert.ok(full['players'].every((y: { guideFeeCents: string }) => Number(y.guideFeeCents) > 0));
     const p = full['players'][0], real = now.players.get(p.id)!, seen = sighted(now.seed, now.clubs.get(mine)!, real, 2027);
-    assert.deepEqual(Object.keys(p).sort(), ['age', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preContract', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
+    assert.deepEqual(Object.keys(p).sort(), ['age', 'blockedUntil', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preContract', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
     // Pé, altura, posições e jogos do ano são os da página do atleta.
     for (const y of full['players'].slice(0, 3)) {
       const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
@@ -288,6 +307,44 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     await live(db, u);
   });
 
+  await t.test('clube da IA: preço dele, última palavra e porta fechada para quem ofende', async () => {
+    await claimClub(db, user, mine);
+    const day = await one(db, 'SELECT current_day::text FROM world.universe WHERE id = $1', [u]);
+    const sellers = [...(await photo(db, u)).clubs.values()].filter((c) => c.control === 'ai').map((c) => c.id);
+    const now = await photo(db, u), from = (club: string) => now.squads.get(club)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 20 && !p.moved);
+    const first = await countering(sellers.flatMap(from));
+    let n = await proposeTransfer(db, user, mine, offer(first.player, { feeCents: first.fee }));
+    assert.deepEqual([n.state, n.awaiting, n.feeCents], ['open', 'buyer', String(first.ask)], 'pede o preço dele');
+    // Insistir um pouco abaixo, subindo: ele cede cada vez menos, três vezes, e acabou.
+    const bid = (share: number) => String(Math.round(share * first.ask / 100_000) * 100_000), asked = [first.ask];
+    for (const share of [.86, .87]) {
+      assert.ok(Number(bid(share)) >= Number(n.keepTalkingFeeCents), 'o que a tela pede para a conversa seguir basta');
+      n = await answerTransfer(db, user, mine, n.id, { version: n.version, action: 'counter', feeCents: bid(share) });
+      assert.equal(n.state, 'open');
+      asked.push(Number(n.feeCents));
+    }
+    const [one_, two, three] = asked as [number, number, number];
+    assert.ok(two < one_ && three < two && one_ - two > two - three && three >= .9 * one_ - 100_000, asked.join(' '));
+    assert.ok(Number(bid(.88)) < Number(n.keepTalkingFeeCents), 'e a tela já dizia que isto não bastava');
+    n = await answerTransfer(db, user, mine, n.id, { version: n.version, action: 'counter', feeCents: bid(.88) });
+    assert.deepEqual([n.state, n.closeReason, n.blockedUntil], ['rejected', 'fee_too_low', null], 'recusa comum não fecha a porta');
+    // Um centavo ofende: não há proposta nova por nenhum atleta daquele clube até a porta reabrir.
+    const rude = sellers.find((c) => c !== first.player.clubId && from(c).length > 3)!, [p, q] = from(rude);
+    const no = await proposeTransfer(db, user, mine, offer(p!, { feeCents: '1' }));
+    const until = new Date(Date.parse(`${day}T00:00:00Z`) + MARKET.doorDays * 86_400_000).toISOString().slice(0, 10);
+    assert.deepEqual([no.state, no.closeReason, no.blockedUntil], ['rejected', 'insulting_offer', until]);
+    await assert.rejects(proposeTransfer(db, user, mine, offer(q!)), code('offers_blocked', `until:${until}`));
+    assert.equal((await transferTargets(db, user, mine, { club: rude, limit: 5 })).players[0]!.blockedUntil, until);
+    // Entre pessoas, quem vende decide se fecha a porta.
+    const mineNow = (await photo(db, u)).squads.get(theirs)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && y.age >= 20 && !y.moved);
+    const price = String(feeRange(now.rate, now.seed, mineNow[0]!, now.year, 'human').min);
+    const friend = await proposeTransfer(db, user, mine, offer(mineNow[0]!, { feeCents: price }));
+    const shut = await answerTransfer(db, other, theirs, friend.id, { version: 1, action: 'reject', block: true });
+    assert.equal(shut.blockedUntil, until);
+    await assert.rejects(proposeTransfer(db, user, mine, offer(mineNow[1]!, { feeCents: price })), code('offers_blocked', `until:${until}`));
+    await releaseClub(db, user, mine);
+  });
+
   await t.test('fora da janela ninguém propõe nem responde, nem direto no banco', async () => {
     await liveTo(db, u, '2027-02-01');
     await assert.rejects(proposeTransfer(db, other, theirs, offer(of(ai)[3]!)), code('window_closed'));
@@ -298,6 +355,47 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.deepEqual((await currentWindow(db, u, '2027-08-01'))!.opensOn, '2028-01-05');
     assert.deepEqual(await balanceDrift(db), []);
   });
+});
+
+test('percentual da próxima venda e solidariedade: quem guardou parte recebe na revenda, e o formador recebe a dele', async (t) => {
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, CONFIG, 21);
+  const ids = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY id', [u])).rows.map((r) => r.id);
+  // Três clubes do mesmo país, tratado como Brasil para a solidariedade nacional.
+  await db.query(`UPDATE world.country SET code = 'BRA' WHERE id = (SELECT country_id FROM clubs.club WHERE id = $1)`, [ids[0]]);
+  const [a, b, c] = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE country_id = (SELECT country_id FROM clubs.club WHERE id = $1) ORDER BY id', [ids[0]])).rows.map((r) => r.id) as [string, string, string];
+  for (const club of [a, b, c]) await give(db, club, '2027-01-05', 100_000_000_000n, `aporte-${club}`);
+  await liveTo(db, u, '2027-01-05');
+  const player = await one(db, `SELECT p.id FROM players.player p JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = $1 AND upper_inf(x.period) IS FALSE JOIN academy.squad_member s ON s.player_id = p.id JOIN clubs.team y ON y.id = s.team_id AND y.category = 'men_first'
+    WHERE p.position <> 'GK' AND p.birth_date BETWEEN '2007-01-01' AND '2007-12-31' ORDER BY p.id LIMIT 1`, [a]);
+  const sell = (from: string, to: string, fee: bigint, sellOnPct: number) => inTx(db, async (tx) => {
+    const day = await lockUniverse(tx, u), m = await openMarket(tx, day, (await currentWindow(tx, u, day.day))!), p = m.players.get(player)!;
+    const n = await propose(tx, { universeId: u, playerId: player, sellerClubId: from, buyerClubId: to, windowCode: m.windowOf(to).code, openedOn: day.day, expiresOn: day.day, toCategory: 'men_first', control: 'ai', feeCents: fee, wageCentsMonth: BigInt(p.wage * 5), contractUntil: '2030-01-01', sellOnPct });
+    const done = await settle(tx, m, await advance(tx, n, day.day, { kind: 'accept', side: 'seller', control: 'ai' }));
+    return done;
+  });
+  assert.equal((await sell(a, b, 1_000_000_00n, 20)).state, 'completed');
+  assert.deepEqual((await db.query('SELECT debtor_club_id d, creditor_club_id c, pct FROM transfers.sell_on')).rows, [{ d: b, c: a, pct: 20 }]);
+  assert.equal(await one(db, 'SELECT count(*)::int FROM transfers.levy'), 0);
+  // O atleta é revendido: A leva os 20% combinados.
+  // Na janela do meio do ano.
+  await liveTo(db, u, '2027-07-05');
+  const before = await Promise.all([a, b].map((x) => cash(db, x)));
+  assert.equal((await sell(b, c, 3_000_000_00n, 0)).state, 'completed');
+  const paid = (await db.query<{ kind: string; payer_club_id: string; receiver_club_id: string; amount_cents: string }>('SELECT kind, payer_club_id, receiver_club_id, amount_cents FROM transfers.levy ORDER BY id')).rows;
+  assert.deepEqual(paid.filter((x) => x.kind === 'sell_on'), [{ kind: 'sell_on', payer_club_id: b, receiver_club_id: a, amount_cents: '60000000' }]);
+  assert.ok(paid.every((x) => x.payer_club_id === b), JSON.stringify(paid));
+  const out = paid.reduce((n, x) => n + BigInt(x.amount_cents), 0n), toA = paid.filter((x) => x.receiver_club_id === a).reduce((n, x) => n + BigInt(x.amount_cents), 0n);
+  assert.equal(BigInt(await cash(db, b)), BigInt(before[1]!) + 3_000_000_00n - out);
+  assert.equal(BigInt(await cash(db, a)), BigInt(before[0]!) + toA);
+  assert.deepEqual(await balanceDrift(db), []);
+  // Cumprida, a cláusula não cobra de novo.
+  assert.deepEqual(await inTx(db, (tx) => owedOnSale(tx, player, b)), []);
+});
+
+test('solidariedade: dentro do Brasil pela lei, entre países pela FIFA, e o vendedor e o comprador não pagam a si', async (t) => {
+  assert.deepEqual([12, 14, 18, 20].map(SOLIDARITY.brazil), [50, 100, 50, 0]);
+  assert.equal([12, 13, 14, 15, 16, 17, 18, 19].reduce((n, a) => n + SOLIDARITY.brazil(a), 0), 600);
+  assert.equal(Array.from({ length: 12 }, (_, i) => SOLIDARITY.abroad(12 + i)).reduce((n, x) => n + x, 0), 500);
 });
 
 test('o banco recusa transferência pela metade', async (t) => {
@@ -411,7 +509,8 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
   // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
   // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce, o teto por atleta em 0,4 da folha do ano e a recusa por ambição. Sem a recusa (snubs), volta a dar e19419e948550b628626a022d29b58fa.
-  assert.equal(sum.digest('hex'), 'd64f3064317a277cfaea4bad8b791cc2');
+  // Refeito com a curva do craque veterano (o mesmo sem os atalhos). Sem ela (STAR acima de qualquer nível), volta a dar d64f3064317a277cfaea4bad8b791cc2.
+  assert.equal(sum.digest('hex'), '389ae78d65e0db3df8a3bba216fb23f7');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
@@ -441,7 +540,7 @@ test('diante da mesma situação, cada perfil de clube decide de um jeito', () =
   assert.ok(price(star, { ...money, payables: 1 }) < .7 * price(star));
   assert.ok(price(squad[23]!) < price(star));
   const ask = price(star), seller = { ...s, squad };
-  assert.deepEqual([answerOffer(seller, star, ask, false).kind, answerOffer(seller, star, Math.round(.7 * ask), false).kind, answerOffer(seller, star, Math.round(.3 * ask), false).kind, answerOffer(seller, star, Math.round(.7 * ask), true).kind], ['accept', 'counter', 'reject', 'reject']);
+  assert.deepEqual([answerOffer(seller, star, ask).kind, answerOffer(seller, star, Math.round(.7 * ask)).kind, answerOffer(seller, star, Math.round(.3 * ask)).kind, answerOffer(seller, star, Math.round(.7 * ask), 2, ask).kind], ['accept', 'counter', 'reject', 'reject']);
   // Quem deve não compra; quem não tem espaço na folha também não.
   for (const m of [{ ...money, payables: 1 }, { ...money, suggested: .8 * money.payroll }, { ...money, cash: 0 }]) assert.equal(appraiser({ ...base, money: m, club: club('buyer') })(young, rival), null);
   // Empréstimo em dia só encolhe a compra: metade do caixa em dívida ainda deixa comprar, e dívida muito acima dele não.
@@ -512,6 +611,19 @@ test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', asy
   assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), 0);
 });
 
+test('craque veterano perde preço mais devagar; abaixo do nível de craque a idade pesa como antes', () => {
+  const at = (level: number, age: number) => value(100_000, level, age, 'ST');
+  const keeps = (level: number, age: number) => at(level, age) / at(level, 26);
+  for (const age of [32, 34, 36]) {
+    assert.equal(keeps(60, age).toFixed(9), keeps(70, age).toFixed(9), 'até o nível 70 a curva é a mesma');
+    assert.ok(keeps(78, age) > keeps(70, age) && keeps(74, age) > keeps(70, age) && keeps(74, age) < keeps(78, age), 'sobe aos poucos até o 78');
+  }
+  for (let level = 60; level <= 90; level++) for (let age = 24; age < 42; age++) {
+    assert.ok(at(level + 1, age) > at(level, age), `mais nível vale mais (${level}, ${age})`);
+    assert.ok(at(level, age + 1) <= at(level, age), `mais idade não vale mais (${level}, ${age})`);
+  }
+});
+
 test('dia travado: a resposta que falha é tentada no dia seguinte, e no último dia da janela a conversa de pessoa não se perde', async (t) => {
   const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7), token = await x.login('dono');
   const first = await photo(db, u), order = [...first.clubs.values()].sort((a, b) => b.reputation - a.reputation), mine = order[1]!.id;
@@ -520,7 +632,15 @@ test('dia travado: a resposta que falha é tentada no dia seguinte, e no último
   await give(db, mine, '2027-01-10', 50_000_000_000n, 'aporte');
   const squad = (id: string) => first.squads.get(id)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 18);
   const players = squad(order.find((c) => c.id !== mine && squad(c.id).length > 20)!.id);
-  const send = (i: number) => proposeTransfer(db, user, mine, { playerId: players[i]!.id, feeCents: '100000000', wageCentsMonth: String(players[i]!.wage * 3), seasons: 3, category: 'men_first' });
+  // A proposta de uma pessoa é respondida na hora: para haver uma esperando o dia, ela entra direto no registro.
+  const seller = players[0]!.clubId;
+  const send = (i: number) => inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u), w = (await currentWindow(tx, u, c.day))!;
+    return propose(tx, {
+      universeId: u, playerId: players[i]!.id, sellerClubId: seller, buyerClubId: mine, toCategory: 'men_first', windowCode: w.code, openedOn: c.day, expiresOn: w.closesOn, control: 'human', actor: user,
+      feeCents: 100_000_000n, wageCentsMonth: BigInt(players[i]!.wage * 3), contractUntil: '2030-01-01',
+    });
+  });
   /** O dia do mercado com as respostas falhando, já depois das três tentativas. */
   const failing = () => inTx(db, async (tx) => {
     const c = await lockUniverse(tx, u);

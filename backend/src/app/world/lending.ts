@@ -3,7 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { lendPlayer } from '../../modules/academy/contract.ts';
 import { lendContract } from '../../modules/contracts/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
-import { askLoan, countryWindows, currentWindow, loanRequestsOf, loansOn, recordLoan, type LoanRole } from '../../modules/transfers/contract.ts';
+import { closedDoors, askLoan, countryWindows, currentWindow, loanRequestsOf, loansOn, recordLoan, type LoanRole } from '../../modules/transfers/contract.ts';
 import { candidates, familiarity, pickLineup, rating, SLOTS, type Candidate } from './lineup.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { limit, usualWage, type MarketClub, type MarketPlayer } from './market-rules.ts';
@@ -194,12 +194,13 @@ export async function lendingDay(tx: Tx, u: { id: string; day: string }): Promis
     }
   }
   // Depois dos acordos do dia, e sem mexer neles: o que uma pessoa tem para emprestar não muda o que os outros clubes fazem hoje.
+  const shut = await closedDoors(tx, u.id, u.day);
   for (const owner of largest(open.filter((c) => c.control === 'human'))) {
     const recent = await loanRequestsOf(tx, owner.id, shift(u.day, -LENDING.again)), asked = new Set(recent.map((r) => r.playerId));
     if (recent.filter((r) => !r.byPerson && !r.declined && r.validUntil >= u.day).length >= LENDING.asks) continue; // pedido de amigo não tira a vez da IA
     for (const p of spare(owner)) {
       const me = asked.has(p.id) ? undefined : fitOf(owner, p), found = me && hosts(owner, p, me).next().value;
-      if (!found) continue;
+      if (!found || shut.has(`${found.host.id}/${owner.id}`)) continue;
       await askLoan(tx, { universeId: u.id, playerId: p.id, ownerClubId: owner.id, hostClubId: found.host.id, askedOn: u.day, validUntil: shift(u.day, LENDING.answer) });
       break;
     }
