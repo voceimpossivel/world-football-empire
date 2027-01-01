@@ -976,4 +976,4 @@ ul.expiring li { display: flex; justify-content: space-between; align-items: cen
 main > .notice { margin-bottom: 1.25rem; }
 .clubs a.on-stage .on-stage-line { display: block; color: var(--side-soft); }
 .clubs a.on-stage { padding: 1rem .75rem; gap: .75rem; }
-.clubs a.on-stage .on-stage-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; max-width: 100%; }
+.clubs a.on-stage .on-stage-line { font-size: .9rem; overflow-wrap: anywhere; }
