@@ -14,3 +14,4 @@ export {
   INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, TRYOUT_REACH, tryoutsOf, recordTryout, markSigned, tryoutNames,
   type Tryout, type TryoutDraft, type TryoutFocus, type TryoutReach, type Candidate as TryoutCandidate,
 } from './program.ts';
+export { DEFAULT_PLAN } from './service.ts';

@@ -148,3 +148,9 @@ Medido com o motor real, o mesmo jogo com a mesma semente, 1074 por linha (erro 
 
 Um atleta posto em descanso não treina, e quem não treina nem joga vai perdendo físico. O descanso termina sozinho quando a condição chega a 95% ou depois de 7 dias (`REST` em `condition.ts`), e o boletim "Desde ontem no elenco" diz quem voltou. O foco individual escolhido continua.
 
+## Balanço da temporada
+
+- GET /v1/teams/{teamId}/season-review?season=2027 (só quem treina a equipe): por formação e largura, jogos, V/E/D e gols; pontos por jogo com o
+  time descansado (condição média dos titulares 90% ou mais) e cansado; lesões de jogo e de treino com dias fora; intensidade média de treino;
+  trocas nossas e dos adversários por jogo. Descreve o que aconteceu, não separa o efeito de cada escolha.
+
