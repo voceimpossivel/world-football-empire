@@ -3564,6 +3564,8 @@ export const ptBR = {
   'payroll.can': 'Dá para assinar.',
   'payroll.cannot': 'Não dá para assinar.',
   'payroll.sustain': 'Receita do clube (é só aviso, não impede): a folha passa {value} por mês do que ela sustenta.',
+  'market.levelWord': 'Nível',
+  'squad.faceCredit': 'Fotos de licença livre. Autor e licença na ficha de cada atleta.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
