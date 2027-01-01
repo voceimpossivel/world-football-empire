@@ -3695,6 +3695,8 @@ export const ptBR = {
   'scout.blocked.narrowest': "A faixa já está no mínimo: não há o que estreitar.",
   'scout.lastReport': "Último relatório em {day}.",
   'scout.attributes': "Atributos, em faixa",
+  'scout.news': "Relatório de observação de {name}, em {day}.",
+  'scout.see': "Ver o atleta",
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

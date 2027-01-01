@@ -3696,4 +3696,6 @@ export const en: Messages = {
   'scout.blocked.narrowest': "The range is already at its minimum: nothing to narrow.",
   'scout.lastReport': "Last report on {day}.",
   'scout.attributes': "Attributes, as ranges",
+  'scout.news': "Scouting report on {name}, {day}.",
+  'scout.see': "See the player",
 };
