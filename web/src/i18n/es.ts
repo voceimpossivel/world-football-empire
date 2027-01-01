@@ -3534,4 +3534,11 @@ export const es: Messages = {
   'contracts.renewLess': 'Acepta menos de lo que gana hoy: el pedido parte de lo que su nivel suele rendir y baja cuando está contento en el club.',
   'wage.share': 'Su salario es el {share} de la nómina de {total} al mes.',
   'wage.shareSmall': 'Su salario es menos del 1% de la nómina de {total} al mes.',
+  'payroll.after': 'Nómina después del acuerdo: {after} al mes (hoy {now}).',
+  'payroll.fits': 'Tope salarial (regla del juego, impide firmar): {limit}. Sobran {room}.',
+  'payroll.blocked': 'Tope salarial (regla del juego, impide firmar): {limit}. Supera en {over}.',
+  'payroll.stillOver': 'La nómina sigue por encima del tope de {limit}, pero bajar un salario está permitido.',
+  'payroll.can': 'Se puede firmar.',
+  'payroll.cannot': 'No se puede firmar.',
+  'payroll.sustain': 'Ingresos del club (solo aviso, no impide): la nómina supera en {value} al mes lo que sostienen.',
 };

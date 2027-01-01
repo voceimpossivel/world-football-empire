@@ -5,7 +5,8 @@ import { useUi } from '../app/context.tsx';
 import { useAction } from '../app/data.ts';
 import { centsOf } from '../app/game.ts';
 import { Button, Dialog, Failure, Notice, Select } from '../ui/kit.tsx';
-import { MoneyField, PayrollWarning, SEASONS, whole } from './transfers.tsx';
+import { MoneyField, SEASONS, whole } from './transfers.tsx';
+import { PayrollAfter } from '../ui/payroll-after.tsx';
 
 type Full = Routes['renewContract']['response'];
 /** O que as propostas a um atleta têm em comum: renovação, contratação de livre e pré-contrato. */
@@ -41,7 +42,7 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHin
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
         <Select label={t('transfers.seasons')} hint={seasonsHint ?? t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         {extra}
-        {payroll && <PayrollWarning {...payroll} wage={wageCentsMonth} />}
+        {payroll && <PayrollAfter clubId={payroll.clubId} oldWage={payroll.replaces ?? '0'} newWage={wageCentsMonth} />}
         {left !== null && <p className="hint">{t('deal.left', { n: left })}</p>}
         <Failure error={error} />
         <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!wageCentsMonth || left === 0}>{submitLabel ?? t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>

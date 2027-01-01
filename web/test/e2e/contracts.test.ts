@@ -33,6 +33,18 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   assert.equal((await deal(first.id))!.until, first.until, 'recusa não muda nada');
   await visible(page, 'Propostas que ele ainda ouve neste mês: 2.');
   await page.getByRole('button', { name: 'Usar o que ele pede' }).click();
+  // Antes de enviar, a janela diz como a folha fica e se cabe.
+  await visible(page, /Folha depois do negócio: .+ por mês \(hoje .+\)\./);
+  await visible(page, /^(Dá|Não dá) para assinar\.$/);
+  await visible(page, /Teto da folha \(regra do jogo, impede assinar\)|A folha segue acima do teto/);
+  assert.equal(await page.getByText(/Com este salário, a folha passa/).count(), 0, 'um aviso só');
+  if (process.env['WFE_SHOTS']) {
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.payroll-after').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/folha-depois.png` });
+    await page.setViewportSize(before);
+  }
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
   await toast(page).getByText(`${first.name} renovou até`).waitFor();
   const now = (await deal(first.id))!;

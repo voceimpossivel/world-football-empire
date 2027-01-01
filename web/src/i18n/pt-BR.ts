@@ -3533,6 +3533,13 @@ export const ptBR = {
   'contracts.renewLess': 'Aceita menos do que ganha hoje: o pedido parte do que o nível dele costuma render e cai quando ele está satisfeito no clube.',
   'wage.share': 'O salário dele é {share} da folha de {total} por mês.',
   'wage.shareSmall': 'O salário dele é menos de 1% da folha de {total} por mês.',
+  'payroll.after': 'Folha depois do negócio: {after} por mês (hoje {now}).',
+  'payroll.fits': 'Teto da folha (regra do jogo, impede assinar): {limit}. Sobram {room}.',
+  'payroll.blocked': 'Teto da folha (regra do jogo, impede assinar): {limit}. Passa {over}.',
+  'payroll.stillOver': 'A folha segue acima do teto de {limit}, mas reduzir um salário é permitido.',
+  'payroll.can': 'Dá para assinar.',
+  'payroll.cannot': 'Não dá para assinar.',
+  'payroll.sustain': 'Receita do clube (é só aviso, não impede): a folha passa {value} por mês do que ela sustenta.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
