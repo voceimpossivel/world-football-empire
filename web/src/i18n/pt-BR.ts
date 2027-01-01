@@ -3198,7 +3198,6 @@ export const ptBR = {
   'training.results.worst': 'Quem mais caiu: {name} ({n}).',
   'training.results.nobodyDown': 'Ninguém está caindo.',
   'training.results.focusNow': 'Foco do treino no período: {focus}.',
-  'training.results.minutesEffect': 'Quem jogou ({played}): {a} em média. Quem não jogou ({bench}): {b}.',
   'training.results.still': 'Nenhuma mudança grande neste período.',
   'academy.minutesRule': 'Quem joga evolui mais. Sem minutos, o garoto quase só mantém o que tem.',
   'academy.friendlies': 'Amistosos do sub-20',
@@ -3306,6 +3305,14 @@ export const ptBR = {
   'finance.yearShort': 'Se o ritmo continuar, o caixa zera por volta de {day}. Para fechar o ano faltam {gap}, já contando a receita desse ritmo.',
   'finance.roomLosing': 'Não é hora de aumentar a folha: o mês está fechando no vermelho.',
   'finance.roomWhy': 'Pelo porte do clube caberiam mais {value} de folha por mês. Essa conta usa a receita esperada de um ano inteiro e parte do caixa guardado; o resultado do mês, no alto, é o que de fato entrou e saiu nos últimos dias.',
+  'day.recovered': '{name} (condição {before} → {now})',
+  'training.results.chosen': 'Treino: {focus}, intensidade {n}',
+  'training.results.up': 'Avançaram',
+  'training.results.down': 'Recuaram',
+  'training.results.played': 'Média de quem jogou ({n})',
+  'training.results.benched': 'Média de quem não jogou ({n})',
+  'training.results.advice': 'A maioria recuou. Treino mais forte desenvolve mais, mas cansa e lesiona mais; a quem não joga, dê minutos.',
+  'training.results.withMatches': 'A conta inclui o efeito dos jogos.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
