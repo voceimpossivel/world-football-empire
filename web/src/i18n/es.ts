@@ -3471,7 +3471,7 @@ export const es: Messages = {
   'training.results.withMatches': 'La cuenta incluye los partidos.',
   'drill.cost': 'Lo que sube sale un poco de los demás atributos. Rinde menos con la edad y con entrenamiento ligero.',
   'academy.tab.families': 'Familias',
-  'family.rule': 'A los 14 y 15 años el chico todavía no firma. Decide la familia, y el fútbol profesional solo desde los 16.',
+  'family.rule': 'A los 14 y 15 años tiene un vínculo de formación, con beca: contrato profesional y primer equipo solo desde los 16. Para traer a un chico de otra cantera, decide la familia.',
   'family.wants': '{club} quiere llevarse a {player}',
   'family.answerBy': 'La familia responde el {day}. Para retenerlo, apoye a su familia en la lista de abajo antes.',
   'family.own': 'Sus chicos de 14 y 15',
@@ -3516,4 +3516,9 @@ export const es: Messages = {
   'family.reason.little_playing': 'Allí jugaría poco.',
   'family.reason.current_club_care': 'Su club cuida bien de la familia.',
   'move.tooYoung': 'Sube al primer equipo solo desde los {age} años.',
+  'formation.until': 'Formación hasta',
+  'formation.grant': 'Beca por mes',
+  'formation.renew': 'Renovar la formación',
+  'formation.renewTitle': 'Renovar la formación de {player}',
+  'formation.ending': 'La formación termina este año: renueve para retenerlo.',
 };

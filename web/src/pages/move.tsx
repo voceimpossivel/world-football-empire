@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { useAction, useQuery } from '../app/data.ts';
-import { LADDER, nextStep, tooOld } from '../app/academy.ts';
+import { LADDER, SENIOR_AGE, nextStep, tooOld } from '../app/academy.ts';
 import type { MyClub } from '../app/me.tsx';
 import { Button, Confirm, Select } from '../ui/kit.tsx';
 
-/** Idade mínima para o elenco principal, a mesma do servidor. */
-const SENIOR_AGE = 16;
 export interface Mover { id: string; name: string; teamId: string; category: string; age: number; birthDate: string }
 export interface TeamRef { id: string; category: string }
 

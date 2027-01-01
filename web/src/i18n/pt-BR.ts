@@ -3470,7 +3470,7 @@ export const ptBR = {
   'training.results.withMatches': 'A conta inclui o efeito dos jogos.',
   'drill.cost': 'O que sobe sai um pouco dos outros atributos. Rende menos com a idade e com treino leve.',
   'academy.tab.families': 'Famílias',
-  'family.rule': 'Aos 14 e 15 anos o garoto ainda não assina. Quem decide é a família, e o profissional só a partir dos 16.',
+  'family.rule': 'Aos 14 e 15 anos o vínculo é de formação, com bolsa: contrato profissional e time principal só a partir dos 16. Para trazer de outra base, quem decide é a família.',
   'family.wants': '{club} quer levar {player}',
   'family.answerBy': 'A família responde em {day}. Para segurar, apoie a família dele na lista abaixo antes disso.',
   'family.own': 'Seus garotos de 14 e 15',
@@ -3515,6 +3515,11 @@ export const ptBR = {
   'family.reason.little_playing': 'Lá ele jogaria pouco.',
   'family.reason.current_club_care': 'O clube dele cuida bem da família.',
   'move.tooYoung': 'Sobe ao principal só a partir dos {age} anos.',
+  'formation.until': 'Formação até',
+  'formation.grant': 'Bolsa por mês',
+  'formation.renew': 'Renovar a formação',
+  'formation.renewTitle': 'Renovar a formação de {player}',
+  'formation.ending': 'A formação acaba este ano: renove para ele ficar.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

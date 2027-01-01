@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
+import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, SENIOR_AGE, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { ApiError } from '../api/client.ts';
 import { refreshAll, useAction, useQuery } from '../app/data.ts';
@@ -74,7 +74,7 @@ function Decide({ clubId, x, deals, reload }: { clubId: string; x: Prospect; dea
   if (!kind) return null;
   return (
     <>
-      <Button kind="primary" aria-label={t(`contracts.${kind}One`, { player: c.player.name })} onClick={() => ask(true)}>{t(`contracts.${kind}`)}</Button>
+      <Button kind="primary" aria-label={kind === 'renew' && c.player.age < SENIOR_AGE ? `${t('formation.renew')}: ${c.player.name}` : t(`contracts.${kind}One`, { player: c.player.name })} onClick={() => ask(true)}>{t(kind === 'renew' && c.player.age < SENIOR_AGE ? 'formation.renew' : `contracts.${kind}`)}</Button>
       {asking && kind === 'renew' && <Renew clubId={clubId} c={c} today={deals.data.currentDay} reload={after as () => Promise<void>} onClose={() => ask(false)} />}
       {asking && kind === 'lend' && <LendDialog clubId={clubId} who={{ id: c.player.id, name: c.player.name, contractId: c.contractId }} onDone={after} onClose={() => ask(false)} />}
       {asking && kind === 'release' && <Release clubId={clubId} c={c} reload={after as () => Promise<void>} onClose={() => ask(false)} />}

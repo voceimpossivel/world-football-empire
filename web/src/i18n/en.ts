@@ -3471,7 +3471,7 @@ export const en: Messages = {
   'training.results.withMatches': 'Matches count too.',
   'drill.cost': 'What goes up comes a little out of the other attributes. It yields less with age and light training.',
   'academy.tab.families': 'Families',
-  'family.rule': 'At 14 and 15 a boy cannot sign yet. The family decides, and professional football only starts at 16.',
+  'family.rule': 'At 14 and 15 he is on a youth bond with a grant: a professional contract and the first team only from 16. To bring a boy from another academy, his family decides.',
   'family.wants': '{club} wants to take {player}',
   'family.answerBy': 'The family answers on {day}. To keep him, support his family in the list below before then.',
   'family.own': 'Your 14 and 15 year olds',
@@ -3516,4 +3516,9 @@ export const en: Messages = {
   'family.reason.little_playing': 'He would play little there.',
   'family.reason.current_club_care': 'His club looks after the family well.',
   'move.tooYoung': 'Can join the first team only from age {age}.',
+  'formation.until': 'Youth bond until',
+  'formation.grant': 'Monthly grant',
+  'formation.renew': 'Renew youth bond',
+  'formation.renewTitle': 'Renew the youth bond of {player}',
+  'formation.ending': 'The youth bond ends this year: renew to keep him.',
 };

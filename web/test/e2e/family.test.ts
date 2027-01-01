@@ -41,6 +41,11 @@ test('famílias: o custo inteiro antes de propor, apoio ao garoto da casa e prop
   const kid = await s.one(`SELECT m.player_id::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_u15' AND upper_inf(m.period) AND p.birth_date > date '2012-01-01' LIMIT 1`, [club]);
   await page.goto(`${s.origin}/player/${kid}`);
   await visible(page, 'Sobe ao principal só a partir dos 16 anos.');
+  await visible(page, 'Bolsa por mês');
+  await visible(page, 'Formação até');
+  assert.equal(await page.getByText('Salário por mês').count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Renovar', exact: true }).count(), 0);
+  if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/ficha-alto.png` });
   if (process.env['WFE_SHOTS']) { await page.getByText('Sobe ao principal só a partir dos 16 anos.').evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: `${process.env['WFE_SHOTS']}/ficha-celular.png` }); }
   await page.goto(`${s.origin}/club/${club}/academy`);
   await page.getByRole('button', { name: 'Famílias' }).click();
