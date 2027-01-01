@@ -113,3 +113,24 @@ test('seleção com jogo e poucos atletas no país: completa a convocação com 
   const fake = (await db.query<{ n: number }>(`SELECT count(*)::int n FROM players.player p WHERE p.universe_id = $1 AND p.country_id = $2 AND p.outside AND p.birth_date > '2027-03-16'::date - interval '18 years'`, [u, short])).rows[0]!.n;
   assert.equal(fake, 0);
 });
+
+test('seleção com mais de 60 atletas e só dois goleiros: a convocação completa o goleiro que falta, e o dia não para', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 4, confederations: 1 }, 5);
+  assert.equal(await inTx(db, (tx) => createNationalTeams(tx, u)), 4);
+  const big = (await db.query<{ country: string }>(`SELECT country_id country FROM players.player WHERE universe_id = $1 GROUP BY country_id HAVING count(*) >= 61 ORDER BY country_id LIMIT 1`, [u])).rows[0];
+  assert.ok(big, 'o mundo de teste precisa de um país com mais de 60 atletas');
+  const country = big.country;
+  // Só dois goleiros: os outros viram defensores, e o elenco continua acima de 60.
+  await inTx(db, async (tx) => {
+    await tx.query('SET LOCAL session_replication_role = replica');
+    await tx.query(`UPDATE players.player SET position = 'CB' WHERE universe_id = $1 AND country_id = $2 AND position = 'GK' AND id NOT IN (SELECT id FROM players.player WHERE universe_id = $1 AND country_id = $2 AND position = 'GK' ORDER BY id LIMIT 2)`, [u, country]);
+    await tx.query('SET LOCAL session_replication_role = origin');
+  });
+  const team = (await db.query<{ id: string; other: string }>(`SELECT (SELECT id::text FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' AND club_id IS NULL AND country_id = $2 LIMIT 1) id, (SELECT id::text FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' AND club_id IS NULL AND country_id <> $2 LIMIT 1) other`, [u, country])).rows[0]!;
+  await inTx(db, (tx) => tx.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1, $2, $3, '2027-03-26')`, [u, team.id, team.other]));
+  await runTo(db, u, '2027-03-16');
+  const called = (await db.query<{ n: number; gk: number }>(`SELECT count(*)::int n, count(*) FILTER (WHERE p.position = 'GK')::int gk FROM academy.call_up c JOIN players.player p ON p.id = c.player_id JOIN clubs.team t ON t.id = c.team_id WHERE t.id = $1`, [team.id])).rows[0]!;
+  assert.equal(called.n, 26);
+  assert.equal(called.gk, 3);
+});
