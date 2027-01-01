@@ -124,6 +124,25 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
   const u = (await tx.query<{ name: string; day: string }>(`SELECT name, current_day::text AS day FROM world.universe WHERE id = $1`, [universeId])).rows[0];
   if (!u) return;
   const until = (await tx.query<{ d: string }>(`SELECT (($1::date) + interval '24 months')::date::text d`, [u.day])).rows[0]!.d;
+  // Dirigentes gerados pelo gerador antigo (as três notas iguais, sem avaliação nova): refaz com o gerador atual, sem mexer em quem já evoluiu.
+  const legacy = (await tx.query<{ id: string; role: Role; name: string; clubId: string | null; tier: number | null; day: string }>(
+    `SELECT e.id::text id, e.role, e.name, e.club_id::text "clubId", v.day::text AS day,
+       (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry en ON en.team_id = t.id AND en.league_season IS NOT NULL
+          JOIN competitions.edition d ON d.id = en.edition_id JOIN competitions.competition k ON k.id = d.competition_id
+          WHERE t.club_id = e.club_id AND t.category = 'men_first') tier
+     FROM executives.executive e
+     JOIN LATERAL (SELECT * FROM executives.evaluation x WHERE x.executive_id = e.id ORDER BY x.day DESC LIMIT 1) v ON true
+     WHERE e.universe_id = $1 AND v.finance = v.negotiation AND v.negotiation = v.youth
+       AND (SELECT count(*) FROM executives.evaluation x WHERE x.executive_id = e.id) = 1`, [universeId])).rows;
+  for (const g of legacy) {
+    const median = g.clubId ? EXEC.medianByTier[(g.tier ?? 4) - 1] ?? 50 : EXEC.marketMedian;
+    const { traits, ev } = draftOf(u.name, g.role, g.name, median);
+    const tier = g.clubId ? g.tier ?? 4 : 2;
+    await tx.query(`UPDATE executives.executive SET honesty = $2, competence = $3, ambition = $4, salary = $5 WHERE id = $1`,
+      [g.id, traits.honesty, traits.competence, traits.ambition, salaryOf(tier, ev)]);
+    await tx.query(`UPDATE executives.evaluation SET finance = $3, negotiation = $4, youth = $5, fans = $6 WHERE executive_id = $1 AND day = $2`,
+      [g.id, g.day, ev.finance, ev.negotiation, ev.youth, ev.fans]);
+  }
   const clubs = (await tx.query<{ id: string; tier: number | null }>(
     `SELECT c.id::text id, (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry e ON e.team_id = t.id AND e.league_season IS NOT NULL
         JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
