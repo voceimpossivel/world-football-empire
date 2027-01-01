@@ -251,6 +251,7 @@ th > .bar { display: block; margin-top: .25rem; }
 summary { cursor: pointer; }
 .entries { padding: .5rem 0 .25rem 1rem; font-weight: 400; max-width: 26rem; }
 .entries li { display: flex; justify-content: space-between; gap: 1rem; }
+.entries .num { white-space: nowrap; }
 tr.mine > * { background: var(--info-ground); }
 tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 .ties { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .875rem; }

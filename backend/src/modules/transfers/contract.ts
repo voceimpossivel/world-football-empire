@@ -2,8 +2,11 @@ export {
   advance, dropNegotiations, openWindows, propose, recordTransfer, TERMS_REASONS, type Control, type Move, type Negotiation, type NewNegotiation, type NewTransfer, type Reason, type Side, type Terms,
 } from './service.ts';
 export {
-  clubNegotiations, countryWindows, currentWindow, freeByClose, lastClose, dealsBetween, movedInWindow, movesOf, negotiation, openNegotiations, spokeFor, triedSince, type MoveRow, type OpenWindow,
+  clubNegotiations, countryWindows, currentWindow, freeByClose, lastClose, dealsBetween, movedInWindow, movesOf, negotiation, openNegotiations, spokeFor, talkedOn, triedSince, type MoveRow, type OpenWindow,
 } from './read.ts';
 export { arrivedAt, askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsBy, loanRequestsOf, loansOf, loansOn, recallLoan, recordLoan, type Loan, type LoanRequest, type LoanRole } from './loan.ts';
 export { approachesOf, preContractsFor, recordApproach, postponeDecision, recordPreContract, type Approach, type ApproachReason, type PreContract } from './ending.ts';
 export { listedOf, recordListing } from './listing.ts';
+export { closeDoor, closedDoors, doorsOf } from './door.ts';
+export { holdOf, PERSON_HOLD } from './hold.ts';
+export { formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';

@@ -61,6 +61,10 @@ export const ERRORS = {
   match_over: { status: 409, retry: false },
   window_closed: { status: 409, retry: false },
   already_negotiating: { status: 409, retry: false },
+  /** Outra conversa por este atleta já terminou hoje. */
+  talked_today: { status: 409, retry: false },
+  /** O vendedor não ouve este clube por um tempo. fields: until:<dia>. */
+  offers_blocked: { status: 409, retry: false },
   negotiation_closed: { status: 409, retry: false },
   not_your_turn: { status: 409, retry: false },
   /** A mesma pessoa já falou pelo outro clube nesta negociação. */

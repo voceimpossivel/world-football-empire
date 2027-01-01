@@ -193,6 +193,14 @@
       "status": 409,
       "retry": false
     },
+    "talked_today": {
+      "status": 409,
+      "retry": false
+    },
+    "offers_blocked": {
+      "status": 409,
+      "retry": false
+    },
     "negotiation_closed": {
       "status": 409,
       "retry": false
