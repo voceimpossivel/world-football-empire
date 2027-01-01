@@ -197,6 +197,8 @@ export function WorldsPage() {
   return (
     <>
       <PageTitle scene sub={<p className="lede">{t('worlds.intro')}</p>}>{t('worlds.title')}</PageTitle>
+      <p className="hint">{t('time.operator')} {t('time.alone')}</p>
+      <p><Link className="btn plain" to={href.newWorld('solo')}>{t('time.newSolo')}</Link></p>
       <Loaded query={query}>{(d) => (
         <>
           <Creating d={d} />
