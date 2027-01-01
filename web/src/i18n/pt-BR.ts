@@ -3173,6 +3173,7 @@ export const ptBR = {
   'time.operator': 'Este mundo não anda sozinho.',
   'time.alone': 'Aqui ninguém adianta o tempo.',
   'time.enter': 'Entrar',
+  'home.preseason': 'Pré-temporada',
   'time.toSolo': 'Ir para o meu jogo solo',
   'time.newSolo': 'Jogar solo e adiantar o tempo',
   'time.people': '{on} de {all} online.',

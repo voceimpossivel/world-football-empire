@@ -184,6 +184,8 @@ td.end { text-align: right; padding-right: 0; }
 .clubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1.25rem; }
 .clubs a { display: flex; align-items: center; gap: 1.25rem; padding: 1.5rem; background: var(--side); border-radius: var(--radius); border: max(1px, var(--border)) solid var(--side-line); border-left: 1rem solid var(--main); color: var(--side-ink); text-decoration: none; }
 .clubs a:hover { background: var(--side-hover); }
+.clubs a.on-stage > span:not(.on-stage-go) { flex: 1; min-width: 0; }
+.on-stage-go { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 1rem; border-radius: var(--radius); background: var(--cta); color: var(--on-cta); font-weight: 720; }
 .clubs a > span { display: grid; }
 .clubs strong { font-size: 1.625rem; font-stretch: 80%; font-weight: 820; line-height: 1.1; }
 .clubs a span span { color: var(--side-soft); }
@@ -968,3 +970,4 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 /* Contratos acabando, no alto do elenco. */
 ul.expiring { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 ul.expiring li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+main > .notice { margin-bottom: 1.25rem; }

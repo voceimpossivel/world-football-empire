@@ -57,7 +57,7 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
   // Nas abas do clube, no celular, o aviso cabe em uma linha.
   const route = matchPath(path), short = narrow && route.page === 'club' && route.section !== 'overview';
   return [...live, ...soon].filter((f) => path !== href.match(f.match!.id)).map((f) => (
-    <Notice key={f.id} kind="info"><p className={short ? 'oneline' : undefined}><span>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t(short ? 'live.nowShort' : 'live.now', sides(club, f))}</span> <Link to={href.match(f.match!.id)}>{t(short ? 'live.goShort' : 'live.go')}</Link>{!short && !soon.includes(f) && left(f) > 0 && `. ${t('live.openWithin', { n: left(f) })}`}</p></Notice>
+    <Notice key={f.id} kind="info"><p className={short ? 'oneline' : undefined}><span>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t(short ? 'live.nowShort' : 'live.now', sides(club, f))}</span> <Link className="btn primary live-go" to={href.match(f.match!.id)}>{t(short ? 'live.goShort' : 'live.go')}</Link>{!short && !soon.includes(f) && left(f) > 0 && `. ${t('live.openWithin', { n: left(f) })}`}</p></Notice>
   ));
 }
 
