@@ -51,6 +51,8 @@ export const MARKET = {
   proud: 8,
   /** Ir para um país que não é o dele pesa como descer mais: no mesmo continente e em outro. Voltar para casa não pesa. */
   abroad: 10, overseas: 20,
+  /** Veterano de destaque não quer ir jogar no sintético: conta como descer estes pontos a mais. Estimativa. */
+  synthetic: 10, syntheticAge: 30,
 } as const;
 
 /**
@@ -71,6 +73,8 @@ export interface MarketClub {
   recovering?: boolean;
   /** Caiu de divisão na última temporada encerrada. */
   relegated?: boolean;
+  /** A casa dele tem gramado sintético. */
+  synthetic?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -319,9 +323,10 @@ export function appraiser(b: Buyer): Appraiser {
 const drop = (level: number, age: number, to: MarketClub): number =>
   clamp(MARKET.descent - (age > 31 ? 1.5 : 3) * Math.max(0, level - clubLevel(to.reputation, to.profile) - 2), age > 31 ? 2 * MARKET.proud : MARKET.proud, MARKET.descent);
 
-/** O tamanho da descida aos olhos do atleta: a diferença entre os clubes e, se ele deixa o país em que joga por outro que não é o seu, a mudança. */
+/** O tamanho da descida aos olhos do atleta: a diferença entre os clubes, a mudança se ele deixa o país em que joga por outro que não é o seu, e o sintético para o veterano de destaque. */
 export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): number =>
-  from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas);
+  from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas) +
+  (to.synthetic && !from.synthetic && p.seasonAge >= MARKET.syntheticAge && p.level >= STAR[0] ? MARKET.synthetic : 0);
 
 /**
  * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo share do salário mediano do nível dele. Sem último clube, ainda

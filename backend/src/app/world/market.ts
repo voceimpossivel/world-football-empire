@@ -2,6 +2,7 @@ import { unguarded, type Decide } from './aside.ts';
 import { overEverything, type Tx } from '../../platform/db.ts';
 import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
+import { syntheticHomes } from '../../modules/infrastructure/contract.ts';
 import { ATTRIBUTES, playersOn } from '../../modules/players/contract.ts';
 import { offersOf, recordOffer, replaceContract, signContract, signedFreeSince } from '../../modules/contracts/contract.ts';
 import { movePlayer, rating } from '../../modules/academy/contract.ts';
@@ -43,7 +44,8 @@ export async function marketClubs(tx: Tx, universeId: string, lock: boolean): Pr
   const down = new Set((await tx.query<{ club: string }>(
     `SELECT t.club_id club FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN clubs.team t ON t.id = s.team_id JOIN world.universe u ON u.id = e.universe_id
      WHERE e.universe_id = $1 AND e.category = 'men_first' AND s.outcome = 'relegated' AND left(e.season, 4)::int >= extract(year FROM u.current_day)::int - 1`, [universeId])).rows.map((r) => r.club));
-  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id), relegated: down.has(c.id) }]));
+  const plastic = await syntheticHomes(tx, universeId);
+  return new Map([...rows].sort((a, b) => compareText(a.name, b.name)).map((c) => [c.id, { ...c, teams: byClub.get(c.id)!, recovering: recovering.has(c.id), relegated: down.has(c.id), synthetic: plastic.has(c.id) }]));
 }
 
 /** Atletas com contrato e elenco no mesmo clube amanhã, já contando as transferências de hoje. Quem tem outro contrato assinado para depois fica fora. clubId: só os deste clube, ou destes. */

@@ -135,3 +135,7 @@ O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disput
 - 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).
 - 30/12/2026: piso do estádio em 30 campos sintéticos (migração 0083). Antes, toda partida era em grama seca; agora ela é jogada no piso do lugar onde acontece. Medido com o motor real, duas vezes o turno e returno da Série A em cada piso (760 jogos): 2,73 gols na grama e 2,51 no sintético, mandante 41% e 43%. Repetir com `bench/league-lab.ts --rounds=2 --surface=synthetic`.
 - 30/12: evoluções do estádio, público e preço do ingresso (acima), ramo sobre o piso real. Falta medir duas temporadas.
+
+### Atleta e gramado sintético
+
+Jogador de destaque (nível 70 ou mais) com 30 anos ou mais vê a ida de um clube de grama para um de sintético como 10 pontos de reputação a menos. Vale para compra, pré-contrato e recusa por clube menor; salário de uma vez e meia o mínimo ainda convence. Não muda a renovação no próprio clube nem quem já joga no sintético. Os 10 pontos e a idade são estimativas, e o efeito não foi medido em temporada simulada (só atinge clubes com casa sintética).
