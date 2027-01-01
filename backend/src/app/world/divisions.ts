@@ -84,6 +84,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
   // As de três e quatro turnos, e a segunda de cada uma, uma rodada por semana.
+  'FA Cup de Hong Kong': () => ({ preliminar: ['2027-03-10'], quartas: ['2027-04-07'], semifinal: ['2027-05-05'], final: ['2027-06-02'] }),
   ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().map((r) => [r.name, () => ({ liga: weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)) })])),
   'Ligue 1 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 30) }),
   'Ligue 2 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 26) }),
@@ -238,6 +239,14 @@ export async function openNextCups(tx: Tx, n: { universeId: string; countryId: s
        WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY s.position LIMIT 2`, [n.universeId, n.countryId, n.season])).rows.map((r) => r.t);
     const rival = copa?.champion && copa.champion !== league[0] ? copa.champion : league[1]!;
     if (await open(SUPERCOPA.name, SUPERCOPA, { campeoes: [league[0]!, rival] })) made++;
+  }
+  const national = regulations.NATIONAL_CUPS[n.code];
+  if (national && has.some((c) => c.name === national.name)) {
+    const top = (await tx.query<{ id: string }>(
+      `SELECT x.team_id id FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY k.reputation DESC, k.name`, [n.universeId, n.countryId, n.nextSeason])).rows.map((r) => r.id);
+    const direct = national.pools['principais']!;
+    if (await open(national.name, national, { principais: top.slice(0, direct), preliminar: top.slice(direct) })) made++;
   }
   return made + await openNextStates(tx, n);
 }

@@ -43,3 +43,9 @@ Só consta o que as notas da fonte lida dizem. "Nada anotado" não quer dizer qu
 | AND, ARM, BIH, MDA, MKD, MNE, MNG, NIR | Nada anotado; conferir divisão final em grupos e repescagens |
 
 Lista de trabalho: fase final em grupos (a tabela se divide em metade de cima e metade de baixo), regra real em vários países. Falta confirmar em fonte em quais destes ela vale.
+
+## Copas nacionais
+
+Só liga a copa cujos participantes na vida real são clubes que o jogo tem. Ligada: Hong Kong (FA Cup, os 11 da primeira divisão, [fonte](https://en.wikipedia.org/w/index.php?oldid=1393114730)); quem folga na primeira fase, o mando e as datas são escolha do jogo.
+
+Ainda não: África do Sul (entram clubes da segunda e da terceira divisão), Iraque, Vietnã e Malásia (o jogo não tem as ligas deles como opção um a um).
