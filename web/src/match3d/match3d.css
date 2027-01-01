@@ -127,7 +127,7 @@
 .ratings tr[data-mark="top"] td, .ratings tr[data-mark="top"] th { background: color-mix(in srgb, #2fbf71 22%, transparent); }
 .ratings tr[data-mark="low"] td, .ratings tr[data-mark="low"] th { background: color-mix(in srgb, #e5484d 22%, transparent); }
 .ratings .tag { margin-inline-start: .5rem; font-size: .75rem; text-transform: uppercase; opacity: .85; }
-.ratings .tag.bad { color: #ff9a9d; }
+.ratings .tag.bad { color: var(--danger); }
 .out { margin-block: .25rem .75rem; padding-inline-start: 1.1rem; }
 .kickoff-wait { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .75rem; padding: .5rem .75rem; border-radius: var(--radius); background: var(--side); color: var(--side-ink); }
 .kickoff-wait p { margin: 0; } .kickoff-wait .soon { grid-column: 1 / -1; font-weight: 800; }
