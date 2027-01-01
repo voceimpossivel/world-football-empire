@@ -83,6 +83,8 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
+  'Ligue 1 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 30) }),
+  'Ligue 2 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 26) }),
   ...Object.fromEntries(Object.entries(regulations.NATION_DATES).map(([k, d]) => [k, () => Object.fromEntries(Object.entries(d).map(([s, days]) => [s, [...days]]))])),
 };
 
