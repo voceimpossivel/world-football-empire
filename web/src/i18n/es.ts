@@ -1288,6 +1288,7 @@ export const es: Messages = {
   'transfers.talk.wanted': 'Quería {value} al mes.',
   'transfers.talk.from': 'Representante de {player}',
   'transfers.talk.now': 'Gana hoy',
+  'transfers.talk.over': 'Este sueldo supera lo que el club aún puede sostener en la nómina.',
   'transfers.talk.title': 'Contrato con {player}',
   'transfers.talk.asks': 'El representante pide {wage} al mes, {n} temporadas y {signing} de prima de fichaje.',
   'transfers.talk.round': 'Conversación {n} de 3: si no hay acuerdo en la tercera, se termina.',

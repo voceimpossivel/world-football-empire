@@ -1287,6 +1287,7 @@ export const ptBR = {
   'transfers.talk.wanted': 'Ele queria {value} por mês.',
   'transfers.talk.from': 'Empresário de {player}',
   'transfers.talk.now': 'Ganha hoje',
+  'transfers.talk.over': 'Este salário passa do que o clube ainda sustenta na folha.',
   'transfers.talk.title': 'Contrato com {player}',
   'transfers.talk.asks': 'O empresário pede salário de {wage} por mês, {n} temporadas e {signing} de luvas.',
   'transfers.talk.round': 'Conversa {n} de 3: na terceira, se não fechar, ele encerra.',

@@ -317,6 +317,17 @@
               "agentPct": {
                 "type": "number"
               },
+              "currentWageCentsMonth": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "ask": {
                 "anyOf": [
                   {
@@ -377,6 +388,7 @@
             "required": [
               "round",
               "agentPct",
+              "currentWageCentsMonth",
               "ask",
               "signed"
             ],

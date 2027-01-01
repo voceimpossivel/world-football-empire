@@ -1288,6 +1288,7 @@ export const en: Messages = {
   'transfers.talk.wanted': 'The player wanted {value} a month.',
   'transfers.talk.from': 'Agent of {player}',
   'transfers.talk.now': 'Earns today',
+  'transfers.talk.over': 'This wage is more than your payroll can still carry.',
   'transfers.talk.title': 'Contract with {player}',
   'transfers.talk.asks': 'The agent asks for {wage} a month, {n} seasons and a {signing} signing-on fee.',
   'transfers.talk.round': 'Round {n} of 3: if there is no deal by the third, the talks end.',
