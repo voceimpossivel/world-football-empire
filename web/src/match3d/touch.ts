@@ -81,10 +81,12 @@ export function apart(track: Track, m: Moment, near: ReadonlyMap<number, Reach>,
   for (let pass = 0; pass < 3; pass++) for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) {
     const p = m.players[i]!, q = m.players[j]!, a = at[i]!, b = at[j]!, rx = b.x - a.x, ry = b.y - a.y;
     if (!p.on || !q.on || down.has(i) || down.has(j) || Math.abs(rx) >= BEHIND || Math.abs(ry) >= BEHIND) continue;
+    // Quem vem de frente é visto um instante antes: o desvio entra aos poucos e não chega atrasado.
+    const cx = q.vx - p.vx, cy = q.vy - p.vy, tau = Math.min(0.2, Math.max(0, -(rx * cx + ry * cy) / (cx * cx + cy * cy || 1))), fx = rx + cx * tau, fy = ry + cy * tau, soon = fx * rx + fy * ry > 0 ? Math.hypot(fx, fy) : Math.hypot(rx, ry);
     const vx = p.vx + q.vx, vy = p.vy + q.vy, v = Math.hypot(vx, vy), run = smooth(2, 4, v), d = Math.hypot(rx, ry);
     // Correndo juntos, o afastamento é para o lado; parados, é em linha reta.
     const ux = v > 0.1 ? vx / v : 1, uy = v > 0.1 ? vy / v : 0, along = rx * ux + ry * uy, side = ry * ux - rx * uy;
-    const wide = Math.max(0, SHOULDER * Math.sqrt(Math.max(0, 1 - (along / BEHIND) ** 2)) - Math.abs(side)) * run * (side >= 0 ? 1 : -1), out = Math.max(0, SHOULDER - d) * (1 - run);
+    const wide = Math.max(0, SHOULDER * Math.sqrt(Math.max(0, 1 - (along / BEHIND) ** 2)) - Math.abs(side)) * run * (side >= 0 ? 1 : -1), out = Math.max(0, SHOULDER - Math.min(d, soon)) * (1 - run);
     const dx = -uy * wide + (d > 0.02 ? rx / d : 1) * out, dy = ux * wide + (d > 0.02 ? ry / d : 0) * out;
     if (!dx && !dy) continue;
     const hi = held(i), hj = held(j), share = hi + hj > 0.01 ? (1 - hj) / (2 - hi - hj || 1) : 0.5;
@@ -102,7 +104,7 @@ export function runup(track: Track, m: Moment): { player: number; x: number; y: 
   if (m.phase !== PHASE.restart || m.restart === RESTART.kickOff || m.restart === RESTART.throwIn || m.owner === null || m.owner < 0 || !m.players[m.owner]!.on) return null;
   const from = track.settled(m.tick), none = { player: m.owner, x: 0, y: 0 };
   if (from === null) return none;
-  const end = track.resumes(m.tick), left = end === null ? Infinity : (end - m.tick) / TICKS, w = smooth(1.6, 3.8, (m.tick - from) / TICKS) * (1 - (1 - Math.min(1, Math.max(0, (left - 0.1) / (RUN - 0.1)))) ** 1.4), b = m.ball;
+  const end = track.resumes(m.tick), left = end === null ? Infinity : (end - m.tick) / TICKS, age = (m.tick - from) / TICKS, w = (end === null ? smooth(1.6, 3.8, age) : Math.min(smooth(0.2, 1.6, age), smooth(0, 1.1, (m.restart === RESTART.corner ? 3 : 2.25) - left))) * (1 - (1 - Math.min(1, Math.max(0, (left - 0.1) / (RUN - 0.1)))) ** 1.4), b = m.ball;
   // Para onde ataca: longe do próprio goleiro. No escanteio ele vem de fora, do lado da lateral, sem passar pela bandeira.
   const ahead = m.players[m.owner < 11 ? 0 : 11]!.x > 0 ? -1 : 1, a = m.restart === RESTART.corner ? Math.atan2(Math.sign(b.y) * 0.65, -Math.sign(b.x) * 0.75) : Math.atan2(b.y, b.x - ahead * 52.5) + 0.4;
   return { player: m.owner, x: Math.cos(a) * BACK * w, y: Math.sin(a) * BACK * w };

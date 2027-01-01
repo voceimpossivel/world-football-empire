@@ -325,6 +325,9 @@ async function openCompetitions(tx: Tx, universeId: string, seed: string, day: s
     editions += cups;
     // País de regulamentos reais não ganha a copa inventada.
     if (cups || staged !== null) continue;
+    // No mundo real (o que tem regulamentos escritos), país sem copa continua sem: só repete a copa quem já tinha uma.
+    if ((await tx.query(`SELECT 1 FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.universe_id = $1 AND e.regulation_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM competitions.competition k WHERE k.universe_id = $1 AND k.country_id = $2 AND k.category = 'men_first' AND k.format = 'cup') LIMIT 1`, [universeId, g.country])).rowCount) continue;
     // A mesma ordem de cabeças de chave que createNextSeason dá às copas: a classificação final do ano que acaba.
     const teamIds = (await tx.query<{ t: string }>(`SELECT s.team_id t FROM competitions.final_standing s JOIN competitions.edition e ON e.id = s.edition_id JOIN competitions.competition c ON c.id = e.competition_id
       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $3 ORDER BY c.tier, s.position`, [universeId, g.country, g.season])).rows.map((r) => r.t);

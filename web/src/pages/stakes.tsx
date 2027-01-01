@@ -100,6 +100,7 @@ export function StakeOffers({ clubId, offers, reload }: { clubId: string; offers
       <ul className="stake-options" id="propostas-de-fatia">{offers.map((o) => (
         <li key={o.id}>
           <p>{t(`stakes.${o.received ? 'received' : 'sent'}.${o.action}`, { club: o.club, player: o.player, pct: o.pct, value: i18n.price(o.priceCents) })}</p>
+          {o.level && o.worthCents && <p className="hint">{t('stakes.about', { age: o.age!, low: o.level.low, high: o.level.high, value: i18n.price(o.worthCents), pct: o.pct })}</p>}
           <div className="actions">
             {!o.received ? <Button busy={busy} onClick={() => answer(o, 'withdraw')}>{t('stakes.withdraw')}</Button>
               : accepting === o.id ? <><Button autoFocus kind="primary" busy={busy} onClick={() => answer(o, 'accept')}>{t('stakes.confirm', { value: i18n.price(o.priceCents) })}</Button><Button onClick={() => { clear(); setAccepting(null); }}>{t('transfers.back')}</Button></>

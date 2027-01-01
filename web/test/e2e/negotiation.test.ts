@@ -6,7 +6,8 @@ import type { Page } from 'playwright-core';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
 import { openMarket, study } from '../../../backend/src/app/world/market.ts';
 import { answerOffer, askingPrice } from '../../../backend/src/app/world/market-rules.ts';
-import { currentWindow } from '../../../backend/src/modules/transfers/contract.ts';
+import { AI_REPLY, currentWindow } from '../../../backend/src/modules/transfers/contract.ts';
+import { answerDue } from '../../../backend/src/app/replies.ts';
 import { lockUniverse } from '../../../backend/src/modules/world/contract.ts';
 import { inTx } from '../../../backend/src/platform/db.ts';
 import { audit, visible, world } from './stack.ts';
@@ -118,4 +119,37 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await visible(page, /não ouve propostas suas até/);
   await shot(page, '11-quem-foi-bloqueado');
   if (looks.length) throw new Error(looks.join('\n'));
+});
+
+test('resposta em minutos no celular: a tela diz até quando o clube responde e mostra a resposta quando ela sai', async (t) => {
+  AI_REPLY.seconds = 300;
+  t.after(() => { AI_REPLY.seconds = 0; });
+  const s = await world(t, '2027-01-11', CONFIG), [mine, other] = s.u.clubIds as [string, string];
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [mine]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], mine]);
+  const player = await s.one(`SELECT p.id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_first' AND p.position <> 'GK' AND p.birth_date < '2005-01-01' ORDER BY p.id LIMIT 1`, [other]);
+  const page = await s.signedIn('coach0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${s.origin}/player/${player}`);
+  await page.getByRole('button', { name: 'Fazer proposta' }).click();
+  await page.getByLabel('Valor pago ao clube').fill('1000000');
+  await page.getByLabel('Salário por mês').fill('50000');
+  await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await visible(page, / responde até /);
+  await shot(page, '13-esperando-a-resposta');
+  const looks = await audit(page, 'esperando a resposta');
+  // A pessoa fecha o jogo; a resposta sai sem ninguém olhando.
+  await page.close();
+  await s.db.query('UPDATE transfers.pending_reply SET reply_at = now()');
+  assert.equal(await answerDue(s.db), 1);
+  const back = await s.signedIn('coach0');
+  await back.setViewportSize({ width: 390, height: 844 });
+  await back.goto(`${s.origin}/`);
+  const notice = back.getByText(/a proposta por .+ foi recusada/);
+  await notice.waitFor();
+  await notice.scrollIntoViewIfNeeded();
+  await shot(back, '14-aviso-ao-voltar');
+  assert.deepEqual(looks, []);
+  assert.deepEqual(s.problems, []);
 });

@@ -11,7 +11,7 @@ import { completeMatch, createMatches, FORMATIONS, helpers, hurtInMatches, minut
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
-import { planDays, preparation, PREPARATION, groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
+import { planDays, preparation, PREPARATION, groundGrowth, investmentAt, ceilingGainAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
 import { clubsWithPost, POST_EFFECT, recordPlans, restCount, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups, type ChosenLineup } from '../management.ts';
@@ -138,7 +138,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day));
     await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
     await assistantDay(tx, u.id, u.day); // com o cansaço do fim do dia, decide a carga de amanhã
-    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
+    if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { ceilingByTeam: await youthCeiling(tx, u), daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
     if (shift(u.day, 1).endsWith('-01')) await updateEstimates(tx, u.id, u.day, seedOf(u.seed, 'estimates', 'observers')); // sem o dia: cada observador erra sempre para o mesmo lado, e a faixa não pula de um mês para o outro
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
@@ -170,6 +170,13 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
   if (!clubs.length) return new Map();
   const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
   return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth * (pitches.has(r.club) ? groundGrowth(pitches.get(r.club)!) : 1)]));
+}
+
+/** Pontos de teto por ano que cada equipe de base ganha com o investimento do clube. */
+async function youthCeiling(tx: Tx, u: UniverseClock): Promise<Map<string, number>> {
+  const invested = await investmentsOn(tx, u.id, shift(u.day, -6));
+  const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [[...invested.keys()]]);
+  return new Map(rows.map((r) => [r.id, ceilingGainAt(invested.get(r.club)!)]));
 }
 
 const formationOf = (mine?: ChosenLineup) => FORMATIONS[mine?.orders.find((o) => o.type === 0)?.a ?? 0]!;
