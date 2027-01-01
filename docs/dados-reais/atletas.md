@@ -219,5 +219,5 @@ Também de 31/12/2026: Kleiton Pego (Náutico, [fonte](https://en.wikipedia.org/
 
 ## Divisões de baixo de fora
 
-`real-filled-squads.json` traz o elenco atual de clubes das divisões de baixo: nome, posição e país pela Wikipédia em inglês (CC BY-SA, link da revisão em cada clube) e nascimento completo pela Wikidata (CC0), só maiores de 18. Em 01/01/2027: 48 clubes (League One e League Two da Inglaterra), 1121 atletas reais. Atleta sem artigo próprio ou sem data completa fica de fora e a vaga é de um inventado. Não há fato de força para eles, então o clube mantém o nível que teria com o elenco inventado.
+`real-filled-squads.json` traz o elenco atual de clubes das divisões de baixo: nome, posição e país pela Wikipédia em inglês (CC BY-SA, link da revisão em cada clube) e nascimento completo pela Wikidata (CC0), só maiores de 18. Em 01/01/2027: 106 clubes (League One e League Two da Inglaterra e Serie C da Itália), 1701 atletas reais. Na Serie C a cobertura é baixa: 33 dos 58 clubes têm menos de 11 reais. Atleta sem artigo próprio ou sem data completa fica de fora e a vaga é de um inventado. Não há fato de força para eles, então o clube mantém o nível que teria com o elenco inventado.
 
