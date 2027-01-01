@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { risky } from '../app/daily.ts';
 import { useNow, useQuery } from '../app/data.ts';
+import { RentAsks } from './stadium.tsx';
 import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds } from '../app/worlds.tsx';
@@ -70,6 +71,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
       <div className="asks">
         {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
+        {may('stadium.manage') && <RentAsks clubId={club.id} club={club.name} />}
         {may('transfers.view') && <DoneDeals clubId={club.id} club={club.name} universeId={club.universeId} />}
         {may('contracts.view') && <ContractAsks club={club} />}
         {may('squad.view') && <RoomAsks club={club} />}

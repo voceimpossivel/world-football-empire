@@ -220,6 +220,8 @@ const FinanceHealth = z.strictObject({
   sustainableWagesCentsMonth: cents,
   // Receita de um ano que ampara a folha acima (sem venda de atleta), e quanto dela ainda não entrou desde 1º de janeiro. Estimativa, não promessa.
   expectedRevenueCentsYear: cents, revenueStillDueCents: cents,
+  // Compras e vendas parceladas: o que falta pagar e receber, o que vence em 12 meses e até dezembro. Bônus por jogos fica fora.
+  installments: z.strictObject({ payableCents: cents, receivableCents: cents, dueYearCents: cents, dueByDecemberCents: cents }),
   distress: z.strictObject({ since: day, arrearsCents: cents, interestBp: z.int(), agreementFrom: day.nullable(), agreementAboveCents: cents }).nullable(),
   agreement: z.strictObject({
     startedOn: day, endsOn: day, loansCents: cents, arrearsCents: cents, discountCents: cents, totalCents: cents, graceMonths: z.int(), installments: z.int(), installmentCents: cents, interestBp: z.int(),
@@ -263,6 +265,8 @@ const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().posi
  * Estádio onde o clube joga. home nulo: nenhum estádio conhecido. tenure: owner, dele; concession, administra o de outro; tenant, paga rentPercent da bilheteria.
  * owner nulo: nenhuma fonte diz de quem é. inside: só para quem vê as finanças do clube. netCents: bilheteria de um jogo comum, já sem o aluguel; compara estádios, não prevê jogo.
  */
+/** Aluguel de um inquilino, em por cento da bilheteria, e a proposta que espera resposta. mine: foi quem olha que propôs. */
+const rentTalk = z.strictObject({ percent: z.number(), offer: z.strictObject({ percent: z.number(), mine: z.boolean(), answerBy: day }).nullable(), /** Bilheteria de um jogo comum do inquilino. */ gateCents: cents }).nullable();
 const sectorCounts = z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() });
 export const ClubStadium = z.strictObject({
   currentDay: day, canManage: z.boolean(),
@@ -287,7 +291,9 @@ export const ClubStadium = z.strictObject({
     // Jogos de quem joga aqui de aluguel, com a parte que cabe a este clube. wornDays: dias em que o gramado natural segue gasto depois de um show.
     guests: z.array(z.strictObject({ day, club: z.string(), opponent: z.string(), rentCents: cents })), wornDays: z.int(),
     // Quem joga aqui de aluguel. rentCents: o que cada jogo dele deixa para este clube. endsOn: saída já marcada. blocked: por que não dá para encerrar.
-    tenants: z.array(z.strictObject({ clubId: id, name: z.string(), rentCents: cents, endsOn: day.nullable(), movesTo: z.string().nullable(), blocked: z.enum(['human', 'shared', 'nowhere']).nullable() })), noticeDays: z.int(),
+    tenants: z.array(z.strictObject({ clubId: id, name: z.string(), rentCents: cents, endsOn: day.nullable(), movesTo: z.string().nullable(), blocked: z.enum(['human', 'shared', 'nowhere']).nullable(), talk: rentTalk })), noticeDays: z.int(),
+    // O aluguel deste clube, quando joga na casa de outro.
+    rent: rentTalk,
     // busy: estádios de options tomados por show naquele dia.
     games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
     // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.
@@ -302,6 +308,11 @@ export const ClubStadium = z.strictObject({
 const ticketPercent = z.int().min(50).max(200).multipleOf(10);
 const sectorPercents = z.strictObject({ popular: ticketPercent, standard: ticketPercent, premium: ticketPercent, box: ticketPercent });
 export const TicketPrices = z.strictObject({ sectors: sectorPercents.optional(), prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
+export const RentProposal = z.strictObject({ percent: z.int().min(15).max(50) });
+export const RentAnswer = z.strictObject({ accept: z.boolean() });
+export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number() });
+/** asked: espera a resposta deste clube; waiting: a dele espera o outro. day: prazo, ou quando foi respondida. other nulo: dono sem clube. */
+export const RentNews = z.strictObject({ news: z.array(z.strictObject({ tenantId: id, other: z.string().nullable(), state: z.enum(['asked', 'waiting', 'agreed', 'refused', 'expired']), percent: z.number(), day })) });
 export const TenancyEnded = z.strictObject({ endsOn: day, movesTo: z.string(), replayed: z.boolean() });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });
@@ -639,11 +650,21 @@ export const Negotiation = z.strictObject({
   blockedUntil: day.nullable(),
   keepTalkingFeeCents: cents.nullable(),
   replyBy: z.string().nullable(),
+  /** Clubes acertados, falta o contrato com o atleta: rodada de 1 a 3. ask (o que ele pede agora) e signed (o que foi pago) só para quem compra. */
+  talk: z.strictObject({
+    round: z.int(), agentPct: z.number(),
+    /** O que o atleta ganhava quando a conversa começou; só quem compra vê. */
+    currentWageCentsMonth: cents.nullable(),
+    ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
+    signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
+  }).nullable(),
+  /** Presente quando o preço é parcelado ou tem bônus por jogos. Quem propõe escolhe; a contraproposta muda só o valor. */
+  plan: z.strictObject({ installments: z.int(), bonusCents: z.string(), bonusGames: z.int() }).nullable(),
   /** O clube do computador respondeu depois, e não na hora: vale avisar quem volta. */
   answeredLater: z.boolean(),
-  // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O salário que o convence só o comprador vê.
+  // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O que o empresário deve pedir só o comprador vê.
   athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
-  // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
+  // Na recusa do empresário, wageCentsMonth é o último pedido dele.
   history: z.array(z.strictObject({
     day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),
     feeCents: cents, sellOnPct: z.int(), sellOnProfit: z.boolean(), wageCentsMonth: cents.nullable(), reason: reason.nullable(),
@@ -661,6 +682,8 @@ export const Transfers = z.strictObject({
       /** Para decidir: idade, faixa de nível dos observadores de quem pergunta e quanto a fatia vale. Nulos: atleta sem contrato. */
       age: z.int().nullable(), level: z.strictObject({ low: z.int(), high: z.int() }).nullable(), worthCents: cents.nullable() })),
     receivable: z.array(clause), payable: z.array(clause),
+    /** Parcelas (com o dia) e bônus (com os jogos que faltam) ainda não pagos. received: é o clube que recebe. */
+    owed: z.array(z.strictObject({ playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean(), dueOn: day.nullable(), games: z.int().nullable(), played: z.int() })),
     paid: z.array(z.strictObject({ day, kind: z.enum(['sell_on', 'solidarity']), playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean() })),
   }),
 });
@@ -668,12 +691,15 @@ const price = z.string().regex(/^[1-9][0-9]{0,14}$/);
 const seasons = z.int().min(1).max(MARKET.maxSeasons);
 /** seasons: anos civis de contrato, contando o atual; no máximo três para menor de 18. */
 const sellOnPct = z.int().min(0).max(50);
-export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, sellOnPct: sellOnPct.optional(), sellOnProfit: z.boolean().optional(), seasons, category: z.enum(CATEGORIES).default('men_first') });
+export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, sellOnPct: sellOnPct.optional(), sellOnProfit: z.boolean().optional(), seasons, category: z.enum(CATEGORIES).default('men_first'),
+  installments: z.int().min(1).max(3).optional(), bonusCents: price.optional(), bonusGames: z.int().min(1).max(100).optional() });
 /** version: a última lida. O vendedor contrapropõe só o preço; retirar a proposta é só do comprador. */
 export const TransferAnswer = z.discriminatedUnion('action', [
   // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
   z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']), block: z.boolean().optional() }),
   z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional(), sellOnPct: sellOnPct.optional(), sellOnProfit: z.boolean().optional() }),
+  // Com os clubes acertados: a oferta de contrato ao atleta e ao empresário.
+  z.strictObject({ version: z.int().positive(), action: z.literal('terms'), wageCentsMonth: price, seasons, signingCents: z.string().regex(/^(0|[1-9][0-9]{0,15})$/) }),
 ]);
 const stakeAction = z.enum(['sell', 'buy_back', 'buy', 'sell_back']);
 export const Stakes = z.strictObject({
@@ -699,7 +725,7 @@ export const TargetsQuery = z.strictObject({
   cursor: z.string().regex(/^([01]_[1-9][0-9]{0,2}|s_[0-9]{1,17})_[1-9][0-9]{0,17}$/).optional(),
 });
 /** level: faixa estimada pelos observadores do clube que pergunta, nunca o valor real. guideFeeCents: régua de mercado, não o pedido do dono.
- * guideWageCentsMonth: salário que basta oferecer hoje para o atleta aceitar, arredondado para cima. interest: likely viria; unlikely acha o clube pequeno e só vem
+ * guideWageCentsMonth: perto de quanto o empresário deve começar pedindo. O mínimo que o atleta aceita não é informado. interest: likely viria; unlikely acha o clube pequeno e só vem
  * por esse salário bem acima do comum; no pede mais do que se pode oferecer neste mundo. fitsPayroll: esse salário cabe na folha do clube.
  * Ordem: primeiro quem viria e cabe na folha; em cada parte, do melhor ao pior. */
 /** Público, como em getPlayer. year: jogos por clube no ano do calendário até hoje, em todas as competições. */
@@ -1213,6 +1239,9 @@ export const routes = {
   getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
+  getRentNews: route('GET', '/v1/clubs/{clubId}/rent', 200, z.strictObject({ clubId: id }), null, RentNews),
+  proposeRent: route('POST', '/v1/clubs/{clubId}/stadium/rent/{tenantId}', 200, z.strictObject({ clubId: id, tenantId: id }), RentProposal, RentTalked),
+  answerRent: route('POST', '/v1/clubs/{clubId}/stadium/rent/{tenantId}/answer', 200, z.strictObject({ clubId: id, tenantId: id }), RentAnswer, RentTalked),
   endTenancy: route('POST', '/v1/clubs/{clubId}/stadium/tenants/{tenantId}/end', 200, z.strictObject({ clubId: id, tenantId: id }), null, TenancyEnded),
   putTicketPrices: route('PUT', '/v1/clubs/{clubId}/stadium/tickets', 200, ClubParams, TicketPrices, TicketPrices),
   quoteSectors: route('GET', '/v1/clubs/{clubId}/stadium/sectors', 200, ClubParams, null, SectorQuote, true, SectorsQuery),

@@ -175,7 +175,7 @@ export function ClubPage({ clubId, section, teamId }: { clubId: string; section:
           {section === 'competitions' && <CompetitionsSection club={club} />}
           {section === 'news' && <NewsSection clubId={clubId} universeId={club.universeId} today={club.currentDay} />}
           {section === 'stadium' && <StadiumSection clubId={clubId} />}
-          {section === 'summary' && <SummarySection clubId={clubId} />}
+          {section === 'summary' && <SummarySection clubId={clubId} teamId={mine ? club.teams.find((x) => x.category === 'men_first')?.id : undefined} />}
           {section === 'history' && <HistorySection clubId={clubId} today={club.currentDay} staff={!!mine} />}
           {!canOpen(mine, section) ? <Empty title={t('club.closed')}><p>{t(mine ? 'club.closedRole' : 'club.none')}</p></Empty> : (
             <>

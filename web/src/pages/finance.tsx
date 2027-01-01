@@ -7,7 +7,7 @@ import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
 import { HealthPanel } from './health.tsx';
 import { SponsorPanel } from './sponsor.tsx';
-import { Bar, Empty, Loaded, More, Panel, TableWrap } from '../ui/kit.tsx';
+import { Bar, Empty, Loaded, More, Panel, TableWrap, Notice } from '../ui/kit.tsx';
 
 type Finance = Routes['getClubFinance']['response'];
 type Account = Finance['accounts'][number];
@@ -50,6 +50,13 @@ function Decide({ clubId, health: h, losing }: { clubId: string; health: Finance
   );
 }
 
+/** O aviso das parcelas aparece mesmo antes de haver um mês inteiro de contas. */
+function Due({ cash, due }: { cash: bigint; due: bigint }) {
+  const { i18n: { t, money } } = useUi();
+  if (due <= 0n) return null;
+  return <Notice kind={due > cash ? 'error' : 'info'}><p>{t(due > cash ? 'finance.dueOver' : 'finance.due', { value: money(String(due)) })}</p></Notice>;
+}
+
 function Transactions({ list }: { list: Finance['transactions'] }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -77,12 +84,15 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
   const total = (kind: 'revenue' | 'expense' | 'liability') => BigInt(sum(accounts.filter((a) => a.kind === kind).map((a) => natural(kind, a.balanceCents))));
   // Só o que o clube deve de fato, pelo nome.
   const owed = accounts.filter((a) => a.kind === 'liability' && BigInt(a.balanceCents) !== 0n).map((a) => i18n.code('account.code', a.code));
+  const { payableCents: payable, receivableCents: receivable } = h.installments;
+  if (payable !== '0') owed.push(t('finance.installments'));
   const result = total('revenue') - total('expense'), limit = BigInt(h.sustainableWagesCentsMonth), used = limit > 0n ? Number(BigInt(h.wagesCentsMonth) * 1000n / limit) / 1000 : null;
   return (
     <dl className="pulse sums">
       {cash && <div className="figure"><dt>{t('finance.cash')}</dt><dd><strong>{i18n.money(cash.balanceCents)}</strong></dd><dd className="hint" data-is={h.status}>{t(`dash.health.${h.status}`)}</dd></div>}
       <div><dt>{t('finance.result')}</dt><dd>{result > 0n && '+'}{i18n.money(String(result))}</dd><dd className="hint">{t('finance.resultHint')}</dd></div>
-      <div><dt>{t('finance.kind.liability')}</dt><dd>{i18n.money(String(total('liability')))}</dd><dd className="hint">{owed.length ? owed.join(', ') : t('finance.noDebt')}</dd></div>
+      <div><dt>{t('finance.kind.liability')}</dt><dd>{i18n.money(String(total('liability') + BigInt(payable)))}</dd><dd className="hint">{owed.length ? owed.join(', ') : t('finance.noDebt')}</dd></div>
+      {receivable !== '0' && <div><dt>{t('finance.receivable')}</dt><dd>{i18n.money(receivable)}</dd><dd className="hint">{t('finance.receivableHint')}</dd></div>}
       {used !== null && <div data-over={used > 1 || undefined}><dt>{t('finance.payroll')}</dt><dd>{i18n.percent(used)}<Bar value={Math.min(100, used * 100)} /></dd><dd className="hint">{t('finance.payrollHint')}</dd></div>}
     </dl>
   );
@@ -93,10 +103,12 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
   const { i18n: { t, money, day } } = useUi();
   const m = monthlyCash(list, today);
   if (!m) return <Panel title={t('finance.month')}><p className="hint">{t('finance.monthShort')}</p></Panel>;
-  const net = m.in - m.out, months = net < 0n ? BigInt(cash) / -net : null;
+  // O caixa que sobra depois das parcelas que vencem em um ano.
+  const due = BigInt(h.installments.dueYearCents), free = BigInt(cash) > due ? BigInt(cash) - due : 0n;
+  const net = m.in - m.out, months = net < 0n ? free / -net : null;
   // O fim do ano no ritmo atual, já com a receita que esse ritmo traz; a média é a mesma que dá os meses de fôlego.
   const end = `${today.slice(0, 4)}-12-31`, left = BigInt(Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000));
-  const at = BigInt(cash) + net * left / 30n;
+  const at = BigInt(cash) - BigInt(h.installments.dueByDecemberCents) + net * left / 30n;
   const short = left > 0n && at < 0n;
   // Um veredito só, que junta o mês com a regra de folha do servidor: senão a tela diz que sobra e, logo abaixo, que a folha não cabe.
   const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
@@ -131,6 +143,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
       return (
         <div className="stack">
           {cash && <Month cash={cash.balanceCents} list={list.pages.flatMap((p) => p.transactions)} today={today} health={health} />}
+          <Due cash={BigInt(cash?.balanceCents ?? 0)} due={BigInt(health.installments.dueYearCents)} />
           <Summary cash={cash} accounts={accounts} health={health} />
           <p className="hint">{t('finance.unit')}</p>
           <SponsorPanel clubId={clubId} />

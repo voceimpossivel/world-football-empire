@@ -34,10 +34,20 @@ const QATAR: Published = {
     'o mando é sorteado, e os amarelos e o banco não foram conferidos em fonte', 'o calendário é estimado'],
 };
 
-export const NATIONAL_CUPS: Readonly<Record<string, Published>> = { HKG: HONG_KONG, KUW: KUWAIT, QAT: QATAR };
+const ANDORRA: Published = {
+  name: 'Copa Constitució de Andorra', version: 2027, pools: { principais: 2, preliminar: 12 },
+  stages: [straight('preliminar', [{ pool: 'preliminar' }]), straight('quartas', [{ pool: 'principais' }, winners('preliminar')]), straight('semifinal', [winners('quartas')]), straight('final', [winners('semifinal')])],
+  champion: winners('final'), conduct: { yellows: 2, bench: 9 },
+  sources: ['https://en.wikipedia.org/wiki/2026_Copa_Constituci%C3%B3'],
+  simplified: ['participantes e folgas da edição de 2026, os mesmos todo ano', 'jogo único, deduzido de o quadro mostrar um placar por confronto', 'empate vai direto aos pênaltis, sem prorrogação',
+    'o mando é sorteado, e os amarelos e o banco não foram conferidos em fonte', 'o calendário é estimado'],
+};
+
+export const NATIONAL_CUPS: Readonly<Record<string, Published>> = { HKG: HONG_KONG, KUW: KUWAIT, QAT: QATAR, AND: ANDORRA };
 
 /** Copa com lista de participantes publicada (ids do catálogo). Sem lista, entra a primeira divisão inteira. */
 export const NATIONAL_CUP_ENTRANTS: Readonly<Record<string, readonly string[]>> = {
   QAT: ['qat-al-waab', 'qat-lusail', 'qat-al-kharaitiyat', 'qat-al-bidda', 'qat-al-markhiya', 'qat-al-mesaimeer', 'qat-al-sailiya', 'qat-muaither', 'qat-al-duhail', 'qat-al-wakrah', 'qat-al-shamal', 'qat-qatar-sc', 'qat-al-shahaniya', 'qat-al-arabi', 'qat-al-gharafa', 'qat-al-sadd', 'qat-al-rayyan', 'qat-al-khor', 'qat-al-ahli', 'qat-umm-salal'],
+  AND: ['and-fc-santa-coloma', 'and-sporting-club-d-escaldes', 'and-ue-santa-coloma', 'and-ce-principat', 'and-inter-club-d-escaldes', 'and-fs-la-massana', 'and-ce-carroi', 'and-ce-casa-de-portugal', 'and-penya-encarnada', 'and-fc-ranger-s', 'and-city-escaldes', 'and-ordino', 'and-atletic-club-d-escaldes', 'and-esperanca'],
   KUW: ['kuw-sporty', 'kuw-al-shamiya', 'kuw-al-jazeera', 'kuw-fahaheel', 'kuw-al-shabab', 'kuw-al-nasr', 'kuw-yarmouk', 'kuw-al-tadamon', 'kuw-al-jahra', 'kuw-kazma', 'kuw-khaitan', 'kuw-al-salmiya', 'kuw-sulaibikhat', 'kuw-qadsia', 'kuw-burgan', 'kuw-kuwait', 'kuw-al-arabi', 'kuw-al-sahel'],
 };

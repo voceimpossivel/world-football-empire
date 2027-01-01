@@ -323,6 +323,132 @@
                 "null"
               ]
             },
+            "talk": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "round": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "agentPct": {
+                      "type": "number"
+                    },
+                    "currentWageCentsMonth": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|-?[1-9][0-9]*)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ask": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "wageCentsMonth": {
+                              "type": "string",
+                              "pattern": "^(0|-?[1-9][0-9]*)$"
+                            },
+                            "seasons": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "signingCents": {
+                              "type": "string",
+                              "pattern": "^(0|-?[1-9][0-9]*)$"
+                            }
+                          },
+                          "required": [
+                            "wageCentsMonth",
+                            "seasons",
+                            "signingCents"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "signed": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "signingCents": {
+                              "type": "string",
+                              "pattern": "^(0|-?[1-9][0-9]*)$"
+                            },
+                            "agentCents": {
+                              "type": "string",
+                              "pattern": "^(0|-?[1-9][0-9]*)$"
+                            }
+                          },
+                          "required": [
+                            "signingCents",
+                            "agentCents"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "round",
+                    "agentPct",
+                    "currentWageCentsMonth",
+                    "ask",
+                    "signed"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plan": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "installments": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "bonusCents": {
+                      "type": "string"
+                    },
+                    "bonusGames": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "installments",
+                    "bonusCents",
+                    "bonusGames"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "answeredLater": {
               "type": "boolean"
             },
@@ -502,6 +628,8 @@
             "blockedUntil",
             "keepTalkingFeeCents",
             "replyBy",
+            "talk",
+            "plan",
             "answeredLater",
             "athlete",
             "history"
@@ -705,6 +833,71 @@
               "additionalProperties": false
             }
           },
+          "owed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "player": {
+                  "type": "string"
+                },
+                "club": {
+                  "type": "string"
+                },
+                "amountCents": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                "received": {
+                  "type": "boolean"
+                },
+                "dueOn": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "games": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "played": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "playerId",
+                "player",
+                "club",
+                "amountCents",
+                "received",
+                "dueOn",
+                "games",
+                "played"
+              ],
+              "additionalProperties": false
+            }
+          },
           "paid": {
             "type": "array",
             "items": {
@@ -757,6 +950,7 @@
           "offers",
           "receivable",
           "payable",
+          "owed",
           "paid"
         ],
         "additionalProperties": false

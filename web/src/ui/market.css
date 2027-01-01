@@ -4,7 +4,7 @@
 .chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .375rem; }
 .chips button { min-height: 2.75rem; padding: .25rem; border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 680; font-stretch: 88%; }
 .chips button:hover { background: var(--raised); } .chips [aria-pressed='true'], .chips [aria-pressed='true']:hover { background: var(--pitch); border-color: var(--pitch); color: var(--on-pitch); }
-.money-now { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; } .money-now div { display: flex; align-items: baseline; gap: .5rem; } .money-now dt { color: var(--soft); font-size: .875rem; } .money-now dd { margin: 0; font-weight: 680; }
+.money-now { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; } .money-now div { display: flex; align-items: baseline; gap: .5rem; } .money-now dt { color: var(--soft); font-size: .875rem; } .money-now dd { margin: 0; font-weight: 680; white-space: nowrap; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; margin: .25rem 0; padding: 0; list-style: none; font-size: .8125rem; color: var(--soft); }
 .steps li { padding-top: .375rem; border-top: .25rem solid var(--line); } .steps li[data-done] { border-color: var(--pitch); color: var(--ink); } .steps li[aria-current] { border-color: var(--control); color: var(--ink); font-weight: 680; }
 @container page (min-width: 40rem) { .chips { grid-template-columns: repeat(10, minmax(0, 1fr)); } }

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { seal } from './talk-support.ts';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
@@ -104,7 +105,8 @@ test('duas pessoas combinadas não passam dinheiro nem atletas de um clube ao ou
     await assert.rejects(proposeTransfer(db, me.id, mine, offer(of(order[3]!.id)[0]!, { wageCentsMonth: '9000000000000' })), is('payroll_limit', 'wageCentsMonth'), 'vale também contra a IA');
     // Duas propostas que cabem sozinhas e não juntas: a segunda não se conclui, mesmo no mesmo dia.
     const wage = String(room * 7n / 10n), a = await proposeTransfer(db, me.id, mine, offer(q!, { wageCentsMonth: wage })), b = await proposeTransfer(db, me.id, mine, offer(r!, { wageCentsMonth: wage }));
-    assert.equal((await answerTransfer(db, ally.id, theirs, a.id, { version: 1, action: 'accept' })).state, 'completed');
+    await answerTransfer(db, ally.id, theirs, a.id, { version: 1, action: 'accept' });
+    assert.equal((await seal(db, me.id, mine, a.id)).state, 'completed');
     const second = await answerTransfer(db, ally.id, theirs, b.id, { version: 1, action: 'accept' });
     assert.deepEqual([second.state, second.closeReason, second.wageCentsMonth], ['cancelled', 'payroll_limit', null]);
   });

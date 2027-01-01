@@ -16,6 +16,7 @@ import { clubsWithPost, POST_EFFECT, recordPlans, restCount, type SavedPlan } fr
 import { runConsumers } from '../consumers.ts';
 import { chosenLineups, type ChosenLineup } from '../management.ts';
 import { appointCoaches, benches, coachSide, helperSwaps, rested } from './coaches.ts';
+import { payDay } from './installments.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
 import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
@@ -148,6 +149,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await part(tx, 'money', o, async () => { await matchdayRevenue(tx, u.id, u.day); await showRevenue(tx, u.id, u.day); });
     await finishWorks(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await part(tx, 'money', o, () => closeMonth(tx, u.id, u.day)); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
+    await part(tx, 'money', o, () => payDay(tx, u.id, u.day)); // parcelas e bônus que venceram
     await marketDay(tx, u, decide); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     await decide('renewals', () => renewalDay(tx, u));
     await preContractDay(tx, u, decide); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
