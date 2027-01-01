@@ -404,6 +404,8 @@ export class Motion {
     const still = k * (1 - smooth(0.3, 1, this.#speed)); if (still < 0.02) return;
     const feet = this.ankles(), beat = Math.sin(this.#idle * 8 + this.#own * 6), busy = smooth(0.2, 0.7, Math.sin(this.#idle * 1.7 + this.#own * 9));
     for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [out * 0.25, feet[n][1] + Math.max(0, beat * out) * 0.05 * busy, feet[n][2]], still, undefined, [out * 0.15, 0, 1]); }
+    // Abrir a base pode esticar a perna além do que ela alcança e erguer os dois pés: o quadril desce até o de apoio tocar o gramado.
+    this.hips[1]! -= this.lowest() * still;
   }
   /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */
   #cover = 0;
