@@ -3657,4 +3657,6 @@ export const en: Messages = {
   'market.levelWord': 'Level',
   'squad.faceCredit': 'Freely licensed photos. Author and licence on each player page.',
   'academy.filterHint': 'Tap to filter the list. Promote, renew and release happen on each player’s card.',
+  'move.pending': 'Moves to {team} on {day}. Stays with the current team until then.',
+  'path.gamesMain': 'First-team matches, career: {n}',
 };

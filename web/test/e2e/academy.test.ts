@@ -44,6 +44,14 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await page.getByRole('dialog').getByRole('button', { name: 'Levar para o Principal' }).click();
   await toast(page).getByText(/muda de equipe amanhã/).waitFor();
   assert.equal(await teamOn(id), 'men_first');
+  await page.goto(`${s.origin}/player/${id}`);
+  await openCards(page);
+  const pendingLine = page.locator('.pending-move');
+  await pendingLine.first().waitFor({ timeout: 8000 });
+  assert.match((await pendingLine.first().innerText()), /Sobe para Principal em \d+ de fev\. de 2027/);
+  if (process.env['WFE_SHOTS'] && (await pendingLine.count())) await pendingLine.first().locator('xpath=ancestor::*[self::section or self::div][1]').screenshot({ path: `${process.env['WFE_SHOTS']}/sobe-amanha-390.png` }).catch(() => undefined);
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await visible(page, `${await youths('men_u20')} de ${all} atletas`).catch(() => undefined);
 
   // O que pede decisão vem no alto; o conselho de renovar vira botão na própria ficha.
   await page.locator('.decide').getByRole('button', { name: /Renovar/ }).click();

@@ -2911,7 +2911,7 @@ export const ptBR = {
   'stats.perMatch': 'Média por jogo',
   'stats.each': '{what} por jogo',
   'stats.partial': 'Nota, jogos sem sofrer gol e médias contam só os jogos medidos.',
-  'path.games': 'Jogos na carreira: {n}',
+  'path.games': 'Pela equipe, na carreira: {n} jogos',
   'path.next': 'Para subir ao {team}',
   'path.levels': 'Nível dele e do {team}',
   'path.short': 'Falta nível: {n} para igualar o meio do {team}.',
@@ -3656,6 +3656,8 @@ export const ptBR = {
   'market.levelWord': 'Nível',
   'squad.faceCredit': 'Fotos de licença livre. Autor e licença na ficha de cada atleta.',
   'academy.filterHint': 'Toque para filtrar a lista. Subir, renovar e dispensar ficam na ficha de cada atleta.',
+  'move.pending': 'Sobe para {team} em {day}. Até lá segue na equipe atual.',
+  'path.gamesMain': 'Pelo principal, na carreira: {n} jogos',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

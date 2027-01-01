@@ -1,3 +1,4 @@
+import { PendingMove } from '../ui/pending-move.tsx';
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { SENIOR_AGE } from '../app/academy.ts';
@@ -62,13 +63,14 @@ function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: strin
 function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }; team: NonNullable<Player['team']>; mine: MyClub; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const life = useQuery('getSquadLife', { params: { teamId: team.id } }, WORLD_REFRESH), teams = useQuery('getClub', { params: { clubId: club.id } }).data?.teams ?? [], [caring, care] = useState(false);
+  const life = useQuery('getSquadLife', { params: { teamId: team.id } }, WORLD_REFRESH), clubNow = useQuery('getClub', { params: { clubId: club.id } }).data, teams = clubNow?.teams ?? [], today = clubNow?.currentDay ?? '', [caring, care] = useState(false);
   const man = life.data?.players.find((x) => x.playerId === p.id), to = targets(mine, teams, team.category), done = async () => { await Promise.all([life.reload(), reload()]); };
   const look = man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>;
   // O servidor não muda de equipe quem está aqui emprestado: Terms esconde este botão.
   const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category, age: p.age, birthDate: p.birthDate }} to={to} onDone={done} rule />;
   return (
     <div id="manage"><Panel title={t('manage.title')}>
+      <PendingMove playerId={p.id} today={today} />
       {!man && <Failure error={life.error} retry={life.reload} />}
       {man && <>
         <Alerts p={man} />

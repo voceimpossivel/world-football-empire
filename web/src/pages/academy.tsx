@@ -20,6 +20,7 @@ import { InvestmentPanel } from './investment.tsx';
 import { Release, Renew } from './contracts.tsx';
 import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
+import { PendingMove } from '../ui/pending-move.tsx';
 import { TryoutsPanel } from './tryouts.tsx';
 import '../ui/academy.css';
 
@@ -119,6 +120,7 @@ function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | u
           <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
         </details>
         {deals && <Decide clubId={club.id} x={x} deals={deals} reload={reload} />}
+        <PendingMove playerId={p.id} today={club.currentDay} />
         {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category, age: p.age, birthDate: p.birthDate }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
       </div>
     </Fold>
