@@ -70,6 +70,15 @@ async function clubsWanting(tx: Tx, clubId: string, day: string, from: number, t
      ORDER BY c.country_id <> me.country_id, md5(c.name || $2) LIMIT $6`, [clubId, day, from, to, day.slice(0, 4), n])).rows.map((r) => r.id);
 }
 
+/**
+ * Demissão só se o clube não está na metade de cima da tabela, e se nenhum técnico dele foi demitido no ano. Sem o dado da tabela (antes do primeiro jogo), ninguém cai.
+ */
+export async function mayBeSacked(tx: Tx, clubId: string, day: string, now: Standing): Promise<boolean> {
+  if (now.position === null || now.position <= Math.ceil(now.teams / 2)) return false;
+  const again = await tx.query(`SELECT 1 FROM board.spell WHERE club_id = $1 AND ended = 'dismissed' AND to_day >= $2::date LIMIT 1`, [clubId, `${day.slice(0, 4)}-01-01`]);
+  return again.rowCount === 0;
+}
+
 /** Roda na transação que fecha o dia. A reunião é no último dia do mês, só para clube de pessoa. */
 export async function boardDay(tx: Tx, u: { id: string; day: string }): Promise<void> {
   const spells = await passages(tx, u.id, u.day);
@@ -81,7 +90,7 @@ export async function boardDay(tx: Tx, u: { id: string; day: string }): Promise<
     const before = last.get(s.id), age = daysBetween(s.fromDay, u.day);
     const decided = judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams) || onTarget(now));
     // Com a chave desligada, a demissão fica no ultimato: a diretoria cobra, mas ninguém perde o cargo.
-    const verdict = decided === 'dismissed' && !BOARD.dismissals ? 'ultimatum' : decided;
+    const verdict = decided === 'dismissed' && (!BOARD.dismissals || !(await mayBeSacked(tx, s.clubId, u.day, now))) ? 'ultimatum' : decided;
     await recordReview(tx, { spellId: s.id, day: u.day, goal: now.goal, target: now.target, teams: now.teams, position: now.position, confidence: now.confidence, verdict });
     const offer = async (clubs: string[], reason: 'dismissed' | 'performance') => {
       for (const clubId of clubs) await makeOffer(tx, { universeId: u.id, userId: s.userId, clubId, reason, madeOn: u.day, expiresOn: plus(u.day, 45) });

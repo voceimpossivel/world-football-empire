@@ -51,7 +51,8 @@ test('a diretoria demite, outro clube convida, e o currículo guarda as duas pas
     for (const c of clubs) { const s = await standingOf(tx, c.id, '2027-09-30'); if (s) out.push({ id: c.id, ...s }); }
     return out.sort((a, b) => a.confidence - b.confidence);
   });
-  const worst = moods[0]!;
+  // A trava: só quem está fora da metade de cima pode ser demitido.
+  const worst = moods.find((m) => m.position !== null && m.position > Math.ceil(m.teams / 2))!;
   assert.ok(worst.confidence < BOARD.angry, `ninguém mal o bastante: ${worst.confidence}`);
   const user = (await one<{ id: string }>(db, `INSERT INTO identity.app_user (handle) VALUES ('tecnico') RETURNING id`)).id;
   await claimClub(db, user, worst.id);

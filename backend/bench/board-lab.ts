@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 /**
  * Quantos clubes a diretoria cobraria e demitiria se todos fossem de pessoa: anda temporadas com o motor real e, em cada fim de mês,
  * julga cada clube com liga, como se quem o dirige tivesse chegado no primeiro dia. Mede a régua de src/modules/board/rules.ts.
@@ -22,7 +23,7 @@ await db.query('ALTER SYSTEM SET synchronous_commit = off');
 await db.query('SELECT pg_reload_conf()');
 const u = (await foundUniverse(db, { ...defaultUniverse, countries: 1, confederations: 1, clubsPerDivision: Number(opt('clubs', '20')) }, seed)).universeId;
 
-interface Club { id: string; verdict: Verdict; goal?: Goal; warned: number; sacked: number; low: number; reviews: number }
+interface Club { id: string; verdict: Verdict; goal?: Goal; warned: number; sacked: number; low: number; reviews: number; sackYear?: string; last?: Record<string, unknown> }
 const clubs: Club[] = (await db.query<{ id: string }>(`SELECT c.id FROM clubs.club c WHERE universe_id = $1 ORDER BY id`, [u])).rows.map((r) => ({ id: r.id, verdict: 'ok', warned: 0, sacked: 0, low: 0, reviews: 0 }));
 for (let year = 0; year < seasons;) {
   const { closedDay, day } = await advanceDay(db, u, { parallel: 4 });
@@ -31,10 +32,13 @@ for (let year = 0; year < seasons;) {
     for (const c of clubs) {
       const now = await standingOf(tx, c.id, closedDay);
       if (!now) continue;
-      const next = judge(c.verdict, now.confidence, tooEarly(now.played, now.teams) || onTarget(now));
+      let next = judge(c.verdict, now.confidence, tooEarly(now.played, now.teams) || onTarget(now));
+      // As travas da demissão: ninguém da metade de cima, e uma por clube por ano.
+      if (next === 'dismissed' && (now.position === null || now.position <= Math.ceil(now.teams / 2) || c.sackYear === closedDay.slice(0, 4))) next = 'ultimatum';
+      c.last = { day: closedDay, position: now.position, teams: now.teams, played: now.played, goal: now.goal, target: now.target, confidence: now.confidence, verdict: next };
       c.goal = now.goal; c.reviews++; if (now.confidence < BOARD.angry) c.low++;
       if (next === 'warning' && c.verdict === 'ok') c.warned++;
-      if (next === 'dismissed') c.sacked++;
+      if (next === 'dismissed') { c.sacked++; c.sackYear = closedDay.slice(0, 4); }
       // Quem cai começa de novo, como um sucessor no mesmo clube.
       c.verdict = next === 'dismissed' ? 'ok' : next;
     }
@@ -44,6 +48,7 @@ for (let year = 0; year < seasons;) {
 }
 const judged = clubs.filter((c) => c.reviews), by = (f: (c: Club) => number) => judged.reduce((n, c) => n + f(c), 0);
 const goals: Goal[] = ['title', 'top', 'promotion', 'upper_half', 'survive'];
+writeFileSync('/tmp/cases.json', JSON.stringify(clubs.map((c) => ({ id: c.id, sacked: c.sacked, last: c.last })), null, 1));
 console.log(JSON.stringify({
   seed, seasons, clubs: judged.length, warnedPerClubSeason: +(by((c) => c.warned) / judged.length / seasons).toFixed(3), sackedPerClubSeason: +(by((c) => c.sacked) / judged.length / seasons).toFixed(3),
   lowMonths: +(by((c) => c.low) / by((c) => c.reviews)).toFixed(3),
