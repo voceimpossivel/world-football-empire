@@ -224,3 +224,4 @@
 .family-total { font-weight: 800; font-size: 1.125rem; padding-top: .375rem; border-top: 1px solid var(--line); }
 .payroll-after { display: grid; gap: .375rem; margin: 0; padding: .5rem .625rem; border-left: 3px solid var(--pitch); font-size: .9375rem; }
 .payroll-after.out { border-left-color: currentColor; }
+.quick-why { margin: 0; font-weight: 600; }

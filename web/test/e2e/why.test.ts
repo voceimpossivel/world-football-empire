@@ -22,6 +22,12 @@ test('a estrela recusa: o motivo e o que dá para fazer aparecem antes de propor
   await visible(page, /Salário não resolve\./);
   const looks = await audit(page, 'recusa nos contratos 390');
   await shot('recusa-renovar', page.getByText(/Salário não resolve\./));
+  // A ficha do mesmo atleta diz por que ele quer sair.
+  await page.locator('.risk a').first().click();
+  await visible(page, /Não quer renovar: quer jogar em um clube maior\./);
+  await visible(page, /Venda antes do fim do contrato, ou ele sai de graça\./);
+  looks.push(...await audit(page, 'ficha de quem recusa 390'));
+  await shot('recusa-ficha', page.getByText(/Venda antes do fim/));
   await page.goto(`${s.origin}/club/${club}/transfers`);
   // Com uma conversa esperando resposta a tela abre nas propostas: vai para a busca.
   await page.getByRole('button', { name: /^Buscar/ }).first().click();

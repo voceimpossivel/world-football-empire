@@ -3410,7 +3410,7 @@ export const es: Messages = {
   'training.assistantWhere': 'Lo que hizo aparece en Inicio, en "Desde ayer en la plantilla".',
   'quick.wage': 'Sueldo al mes',
   'quick.injured': 'Lesionado: fuera hasta que vuelva.',
-  'quick.refuses': 'No quiere renovar: vende o convéncelo antes de que acabe el contrato.',
+  'quick.refuses': 'Vende antes de que acabe el contrato, o se irá gratis.',
   'quick.ending': 'El contrato acaba este año: renueva o vende.',
   'quick.tired': 'Cansado: dale descanso o resérvalo.',
   'quick.unhappy': 'Moral baja: habla con él en Gestión.',
