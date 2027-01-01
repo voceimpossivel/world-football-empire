@@ -77,23 +77,28 @@ export const LAST_YEAR = {
   /** Quanto pede a mais, sobre o usual, quem cobra para ficar. */
   raise: 1.3,
 } as const;
-export type Gripe = 'bigger' | 'bench' | 'results' | 'wage' | 'unhappy';
+export type Gripe = 'bigger' | 'bench' | 'results' | 'wage' | 'unhappy' | 'promise';
 /** Como vai a temporada do clube: brigando pelo título, na zona de queda ou perto dela, e se joga competição continental. */
 export interface Campaign { title: boolean; falling: boolean; continental: boolean }
 export interface LastYearFacts {
   seasonAge: number; level: number; reputation: number; /** Posição dele no elenco por nível, de 1. */ rank: number;
   /** Parte dos minutos jogada; null sem jogos que bastem. */ share: number | null; wageRatio: number; morale: number; calm: number; campaign: Campaign;
+  /** Reforço prometido a ele; e se o dono acabou de lhe prometer lugar no time. */
+  reinforcement?: 'waiting' | 'done' | 'broken' | null; placePromised?: boolean;
 }
-export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[] }
+export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[]; /** O que uma promessa faria baixar o tom dele: reforço, ou lugar no time. */ eases?: ('signing' | 'place')[] }
 export function lastYear(f: LastYearFacts, late: boolean): LastYear {
   const c = LAST_YEAR, gripes: Gripe[] = [];
   if (f.seasonAge < c.ages[0] || f.seasonAge > c.ages[1]) return { state: 'calm', gripes };
   const gap = merit(f.level) - f.reputation;
   let score = f.rank <= c.star ? 1 : 0;
-  if (f.rank <= c.core && gap >= c.size) { gripes.push('bigger'); score += gap >= c.big ? 2 : 1; }
-  if (f.share !== null && f.share < (f.rank <= c.starters ? c.bench : c.idle)) { gripes.push('bench'); score += 3; }
+  // A promessa segura a cobrança por time melhor; o lugar prometido, a do banco. O que foi prometido continua dito na tela.
+  const held = f.reinforcement === 'waiting' || f.reinforcement === 'done';
+  if (f.rank <= c.core && gap >= c.size) { gripes.push('bigger'); score += held ? 0 : gap >= c.big ? 2 : 1; }
+  if (f.share !== null && f.share < (f.rank <= c.starters ? c.bench : c.idle)) { gripes.push('bench'); score += f.placePromised ? 0 : 3; }
   const starter = f.rank <= c.starters;
-  if (starter && f.campaign.falling) { gripes.push('results'); score += f.rank <= c.star ? c.fallingStar : c.falling; }
+  if (starter && f.campaign.falling) { gripes.push('results'); score += held ? 0 : f.rank <= c.star ? c.fallingStar : c.falling; }
+  if (f.reinforcement === 'broken') { gripes.push('promise'); score += 3; }
   if (f.wageRatio < c.under) { gripes.push('wage'); score += 1; }
   if (f.morale <= c.sour) { gripes.push('unhappy'); score += f.morale <= c.sourer ? 2 : 1; }
   score += f.calm < .3 ? 1 : f.calm > .7 ? -1 : 0;

@@ -64,6 +64,11 @@ test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o
   assert.equal(lastYear({ ...base, rank: 1 }, true).state, 'calm');
   assert.equal(lastYear({ ...base, rank: 1, campaign: { ...base.campaign, falling: true } }, true).state, 'leaves');
   assert.equal(lastYear({ ...base, campaign: { ...base.campaign, falling: true } }, true).state, 'demands');
+  // Reforço prometido segura a cobrança por time melhor; não trazido, pesa mais do que antes. O lugar prometido segura a do banco.
+  const down = { ...base, rank: 1, campaign: { ...base.campaign, falling: true } };
+  for (const reinforcement of ['waiting', 'done'] as const) assert.equal(lastYear({ ...down, reinforcement }, true).state, 'calm');
+  assert.deepEqual(lastYear({ ...down, reinforcement: 'broken' }, true), { state: 'leaves', gripes: ['bigger', 'results', 'promise'] });
+  assert.equal(lastYear({ ...flat, placePromised: true }, true).state, 'calm');
   // Fora da idade, ou sem queixa nenhuma.
   assert.equal(lastYear({ ...sits, seasonAge: 19 }, true).state, 'calm');
   assert.equal(lastYear({ ...base, reputation: 99, rank: 1, calm: 0 }, true).state, 'calm');
