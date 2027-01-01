@@ -1,21 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spotOf, WATCH, watchBand } from '../src/modules/academy/watch.ts';
+import { spotOf, WATCH, watchBand, watchCost } from '../src/modules/academy/watch.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { start } from './api-support.ts';
 
-test('a faixa estreita a cada período até 10 pontos, cada uma cabe na anterior e o piso fica logo abaixo do que o uso normal alcança', () => {
+test('a faixa estreita até 10 pontos, cada uma cabe na anterior, o teto fica dentro e o prodígio custa mais', () => {
   for (let i = 0; i < 2000; i++) {
-    const target = 30 + (i % 61) + (i % 7) / 10, spot = spotOf('7', 'clube', `g${i}`);
-    let last = watchBand(target, 0, spot);
+    const ceiling = 30 + (i % 61) + (i % 7) / 10, spot = spotOf('7', 'clube', `g${i}`), level = i % 2 ? ceiling - 30 : ceiling - 4;
+    let last = watchBand(ceiling, 0, spot);
     for (let n = 1; n <= WATCH.periods; n++) {
-      const b = watchBand(target, n, spot);
-      assert.ok(b.low >= last.low && b.high <= last.high, `${target} ${n} ${JSON.stringify([last, b])}`);
+      const b = watchBand(ceiling, n, spot), up = watchBand(ceiling, n, spot, level);
+      assert.deepEqual([b.high - b.low, up.high - up.low], [30 - 5 * n, 30 - 5 * n]);
+      assert.ok(b.low >= last.low && b.high <= last.high && b.high >= Math.min(99, ceiling + 1) && up.high >= b.high, `${ceiling} ${n} ${JSON.stringify([last, b, up])}`);
       last = b;
     }
-    assert.ok(last.high - last.low <= WATCH.narrowest && last.low <= target - 2.5 && last.low >= target - 5.5 && last.high >= Math.min(99, target + 4), JSON.stringify([target, last]));
   }
+  assert.ok(watchCost(true, 60, 15) > watchCost(true, 40, 15) && watchCost(false, 40, 15) > watchCost(true, 40, 15));
+  assert.equal(watchCost(true, 99, 14), BigInt(4 * WATCH.ownCents));
 });
 
 test('observar custa, só estreita quando o período acaba, e a ficha mostra a faixa', async (t) => {
@@ -27,7 +29,8 @@ test('observar custa, só estreita quando o período acaba, e a ficha mostra a f
     WHERE t.club_id = $1 AND t.category = 'men_u17' AND upper_inf(s.period) ORDER BY p.id LIMIT 1`, [club])).rows[0]!.id;
   const get = async () => (await x.call('GET', `/v1/players/${kid}`, { token })).body['watch'];
   const before = await get();
-  assert.deepEqual([before.low, before.high, before.daysWatched, before.blocked, before.costCents], [null, null, 0, null, String(WATCH.ownCents)]);
+  assert.deepEqual([before.low, before.high, before.daysWatched, before.blocked, before.costCents], [null, null, 0, null, before.costCents]);
+  assert.ok(Number(before.costCents) >= WATCH.ownCents);
   const buy = (costCents: string) => x.call('POST', `/v1/clubs/${club}/players/${kid}/watch`, { token, body: { costCents } });
   assert.equal((await buy('1')).status, 409);
   const ok = await buy(before.costCents);
@@ -36,5 +39,8 @@ test('observar custa, só estreita quando o período acaba, e a ficha mostra a f
   assert.equal((await get()).low, null);
   await db.query(`UPDATE academy.potential_watch SET started_on = started_on - 91, ends_on = ends_on - 91`);
   const seen = await get();
-  assert.ok(seen.low !== null && seen.high - seen.low <= 25 && seen.low >= seen.initialLow && seen.high <= seen.initialHigh, JSON.stringify(seen));
+  assert.deepEqual([seen.high - seen.low, seen.initialHigh - seen.initialLow, seen.narrowsBy, seen.periodsToNarrowest], [25, 30, 5, 3], JSON.stringify(seen));
+  await db.query(`INSERT INTO academy.potential_watch SELECT universe_id, club_id, player_id, started_on - 91 * n, ends_on - 91 * n, cost_cents FROM academy.potential_watch, generate_series(1, 3) n`);
+  const full = await get();
+  assert.deepEqual([full.high - full.low, full.daysWatched, full.narrowsBy, full.periodsToNarrowest, full.blocked], [10, 364, 0, 0, 'narrowest'], JSON.stringify(full));
 });

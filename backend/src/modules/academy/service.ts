@@ -3,7 +3,7 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
 import { coachDrill, isSetPiece, type Drill } from './drill.ts';
-import { advanceWeek, setPieceGain, drawCeiling, drawTraits, MODIFIER, NORMAL_CARE, paceReach, rating, type Athlete, type Focus } from './growth.ts';
+import { advanceWeek, setPieceGain, drawCeiling, drawTraits, MODIFIER, paceReach, rating, type Athlete, type Focus } from './growth.ts';
 import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
 import { endRests, MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
 import { estimatePotential } from './estimate.ts';
@@ -360,7 +360,7 @@ export async function conditionsOf(tx: Tx, playerIds: readonly string[]): Promis
  * O teto de um garoto e aonde ele chega no ritmo das últimas oito semanas. Quem ainda não teve semana processada ganha o teto agora, e é o que vale dali
  * em diante. Null para quem não tem ficha de evolução.
  */
-export async function outlookOf(tx: Tx, universeId: string, playerId: string, day: string, keep = false): Promise<{ level: number; target: () => number; reach: () => number } | null> {
+export async function outlookOf(tx: Tx, universeId: string, playerId: string, day: string, keep = false): Promise<{ level: number; ceiling: number; reach: () => number } | null> {
   const r = (await tx.query<Record<string, number>>(
     `SELECT g.seed::float8 seed, g.goalkeeper, g.maturation_days "maturationDays", g.learning_days "learningDays", g.physical, g.technical, g.mental, g.longevity,
        $3::date - pl.birth_date "ageDays", top.ceiling::float8 ceiling, coalesce(up.points, 0)::float8 gained,
@@ -378,6 +378,5 @@ export async function outlookOf(tx: Tx, universeId: string, playerId: string, da
     if (keep) await tx.query('INSERT INTO academy.growth_ceiling (universe_id, player_id, ceiling) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [universeId, playerId, ceiling]);
   }
   const top = Math.min(100, ceiling + r['gained']!), care = { focus: 'balanced' as const, intensity: DEFAULT_PLAN.intensity, minutes: Math.min(90, Math.round(r['minutes']!)) };
-  const path = (c: Parameters<typeof paceReach>[2]): number => paceReach({ ...athlete, ceiling: top }, values, c, r['ageDays']!);
-  return { level, target: () => path(NORMAL_CARE), reach: () => path(care) };
+  return { level, ceiling: top, reach: () => paceReach({ ...athlete, ceiling: top }, values, care, r['ageDays']!) };
 }

@@ -6,7 +6,5 @@ CREATE TABLE academy.potential_watch (
   started_on date NOT NULL,
   ends_on date NOT NULL CHECK (ends_on > started_on),
   cost_cents bigint NOT NULL CHECK (cost_cents >= 0),
-  -- Aonde ele chegaria, na primeira compra, com treino e jogo normais: a faixa prometida não anda depois.
-  target numeric(5, 2) NOT NULL,
   PRIMARY KEY (club_id, player_id, started_on)
 );
