@@ -1302,6 +1302,8 @@ export const ptBR = {
   'finance.installments': 'parcelas de compras',
   'finance.receivable': 'A receber em parcelas',
   'finance.receivableHint': 'De vendas já feitas.',
+  'transfers.clause': 'Multa rescisória: {value}. Pagando esse valor à vista, o clube não pode recusar. O atleta ainda decide o contrato dele.',
+  'transfers.clause.use': 'Pagar a multa',
   'transfers.plan.title': 'Parcelas e bônus',
   'transfers.plan.times': 'Pagamento',
   'transfers.plan.timesHint': 'Parcelado, o vendedor calcula que vale um pouco menos que à vista.',

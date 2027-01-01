@@ -455,6 +455,8 @@ export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'nam
   // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
   return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
 }
+/** Multa rescisória: quatro anos de salário, e nunca menos que três vezes a régua que o dono faz do atleta. Em passos de 100 mil, para cima. */
+export const releaseClause = (wageCentsMonth: number, guideCents: number): number => Math.ceil(Math.max(48 * wageCentsMonth, 3 * guideCents) / 1e7) * 1e7;
 /** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
 export const PATIENCE = [1, .94, .9] as const;
 /** Parte do último pedido abaixo da qual a paciência acaba, depois de 1, 2 e 3 contrapropostas do vendedor. */

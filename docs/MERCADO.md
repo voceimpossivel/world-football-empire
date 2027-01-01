@@ -67,6 +67,12 @@ Fora do jogo é comum pagar a compra em parcelas e prometer um valor a mais se o
 
 Números: escolha de Claude, sem revisão da dona do projeto.
 
+## Multa rescisória
+
+Atleta de clube do computador tem multa: quatro anos de salário, e nunca menos que três vezes a régua do próprio clube. Quem paga à vista, sem parte de revenda, leva sem negociação de preço, mesmo com a porta fechada. O limite de elenco do vendedor continua valendo, e o atleta ainda acerta salário, luvas e comissão. Atleta de clube de pessoa não tem multa: ninguém o leva sem o sim dela.
+
+Números: escolha de Claude, sem revisão da dona do projeto.
+
 ## Atleta livre fora da janela
 
 Quem já estava sem contrato quando a última janela do país fechou pode assinar depois dela. A regra real é o art. 6.3.b do regulamento de transferências da Fifa (contrato encerrado antes do fim do período de inscrição), e a CBF aplica o mesmo: [ESPN, 2024](https://www.espn.com.br/futebol/mercado-da-bola/artigo/_/id/14123197/clubes-podem-contratar-mesmo-apos-fim-da-janela-entenda-regra-cbf-negocios-de-ultima-hora), [FIFA RSTP, julho de 2025](https://jusmundi.com/en/document/rule/en-fifa-federation-internationale-de-football-association-regulations-on-the-status-and-transfer-of-players-2025-fifa-rstp-2025-tuesday-1st-july-2025).

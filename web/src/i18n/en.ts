@@ -1303,6 +1303,8 @@ export const en: Messages = {
   'finance.installments': 'purchase instalments',
   'finance.receivable': 'Instalments to receive',
   'finance.receivableHint': 'From sales already made.',
+  'transfers.clause': 'Release clause: {value}. Pay it in full and the club cannot refuse. The player still decides on his own contract.',
+  'transfers.clause.use': 'Pay the clause',
   'transfers.plan.title': 'Instalments and bonuses',
   'transfers.plan.times': 'Payment',
   'transfers.plan.timesHint': 'Paid in instalments, the seller counts it as worth a little less than cash.',

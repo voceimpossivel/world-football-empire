@@ -691,6 +691,8 @@ export const Targets = z.strictObject({
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
     level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), fitsPayroll: z.boolean(),
+    // Multa rescisória: pagando à vista, o clube do computador não pode recusar. Nula em clube de pessoa.
+    releaseClauseCents: cents.nullable(),
     /** offer: está em fim de contrato e dá para propor pré-contrato agora; waiting: já pensa em uma proposta deste clube. */
     preContract: z.enum(['offer', 'waiting']).nullable(),
     /** O clube dele não ouve propostas suas até este dia. */

@@ -1303,6 +1303,8 @@ export const es: Messages = {
   'finance.installments': 'plazos de compras',
   'finance.receivable': 'Por cobrar en plazos',
   'finance.receivableHint': 'De ventas ya hechas.',
+  'transfers.clause': 'Cláusula de rescisión: {value}. Pagándola al contado, el club no puede negarse. El jugador todavía decide su contrato.',
+  'transfers.clause.use': 'Pagar la cláusula',
   'transfers.plan.title': 'Plazos y primas',
   'transfers.plan.times': 'Forma de pago',
   'transfers.plan.timesHint': 'A plazos, el vendedor calcula que vale un poco menos que al contado.',

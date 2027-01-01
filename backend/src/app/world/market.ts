@@ -16,7 +16,7 @@ import { financialHealth } from './finance.ts';
 import { dues, payDues } from './rights.ts';
 import { aiStakes } from './stakes.ts';
 import {
-  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, DEFER, presentFactor, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
+  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, DEFER, presentFactor, SELL_ON, sellOnWorth, releaseClause, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
 import { compareText, contractYears, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
@@ -134,6 +134,17 @@ export const firstPayment = (fee: bigint, installments: number): bigint => (inst
 /** O mesmo dia, anos depois; 29 de fevereiro vira 28. */
 const yearsLater = (day: string, years: number): string => `${Number(day.slice(0, 4)) + years}${day.slice(4) === '-02-29' ? '-02-28' : day.slice(4)}`;
 export const planOf = async (tx: Tx, negotiationId: string): Promise<Plan> => (await plansOf(tx, [negotiationId])).get(negotiationId) ?? CASH_PLAN;
+/** A multa deste atleta no clube dele. Só clube do computador: de uma pessoa ninguém leva atleta sem o sim dela. */
+export function clauseOf(m: Pick<Market, 'clubs' | 'players' | 'seed' | 'year'>, p: MarketPlayer): number | null {
+  const seller = m.clubs.get(p.clubId)!;
+  if (seller.control !== 'ai') return null;
+  return releaseClause(p.wage, guideFee(wageRate([...m.players.values()].filter((x) => x.position === p.position)), m.seed, seller, p, m.year));
+}
+/** A oferta paga a multa: uma pessoa comprando, à vista, o valor inteiro ou mais, sem parte de revenda. O vendedor não pode recusar nem pedir mais. */
+export function paysClause(m: Market, n: { playerId: string; buyerClubId: string; feeCents: bigint; sellOnPct?: number }, plan: Plan): boolean {
+  const p = m.players.get(n.playerId), clause = p ? clauseOf(m, p) : null;
+  return clause !== null && m.clubs.get(n.buyerClubId)!.control === 'human' && plan.installments === 1 && !n.sellOnPct && n.feeCents >= BigInt(clause);
+}
 export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint; sellOnPct?: number; sellOnProfit?: boolean; id?: string; plan?: Plan }): Promise<Obstacle | null> {
   const plan = n.plan ?? (n.id ? await planOf(tx, n.id) : CASH_PLAN);
   const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
@@ -149,7 +160,7 @@ export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerC
   const { min, max } = feeRange(m.rate, m.seed, p, m.year, seller.control);
   // O percentual da próxima venda conta como parte do preço: sem isso, um amigo levaria um craque por quase nada.
   const total = sellOnWorth(todayWorth(Number(n.feeCents), plan), n.sellOnPct ?? 0, p.seasonAge, n.sellOnProfit);
-  if (total < min || total > max) return 'price';
+  if (total < min || (total > max && !(paysClause(m, n, plan) && n.feeCents === BigInt(clauseOf(m, p)!)))) return 'price';
   // A folha é a de amanhã, com o que já se fechou hoje.
   const payroll = m.squads.get(buyer.id)!.reduce((sum, x) => sum + BigInt(x.wage), 0n);
   if (payroll + n.wageCentsMonth > (await payrollCeiling(tx, buyer.id))) return 'payroll';
@@ -305,6 +316,7 @@ export async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiat
     // Antes do preço: um clube no mínimo de atletas não vende ninguém.
     if (limit(p, m.squads.get(id)!, [], p.category)?.startsWith('seller')) return no('squad_minimum');
     const s = sellerOf(m, id), buyer = m.clubs.get(n.buyerClubId)!;
+    if (paysClause(m, n, plan)) return yes();
     // Só a pessoa leva a porta na cara: a IA oferece sempre perto do que avalia.
     if (buyer.control === 'human') {
       const rate = wageRate([...m.players.values()].filter((x) => x.position === p.position));
