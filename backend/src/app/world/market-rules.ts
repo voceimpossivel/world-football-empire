@@ -2,7 +2,7 @@ import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Cate
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
 import { patience, PRE_CONTRACT, pull, merit, snubs, stance, waits } from './ambition.ts';
-import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
+import { seedOf, compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
  * Decisões do mercado. Puro e só com + - * /: a mesma fotografia dá as mesmas decisões em qualquer máquina, sem olhar ids nem a ordem das linhas.
@@ -254,6 +254,31 @@ export function shelve(players: Iterable<MarketPlayer>): Shelves {
   }
   for (const s of by.values()) s.players.sort((a, b) => a.level - b.level);
   return [...by.values()];
+}
+
+/**
+ * Quem cada comprador observa. Em mundo grande (mais clubes que SCOUT.world), o clube de reputação abaixo de SCOUT.below olha o próprio país inteiro
+ * e, de fora, uma fatia de cerca de SCOUT.sample atletas, outra a cada dia: como um olheiro de clube pequeno, e sem avaliar centenas de milhares por dia.
+ * Nos outros mundos e nos clubes maiores, todos olham todos.
+ */
+export const SCOUT = { world: 4000, below: 70, sample: 6000 };
+export function scouting(clubs: ReadonlyMap<string, MarketClub>, players: ReadonlyMap<string, MarketPlayer>, seed: string, day: string, rule = SCOUT): (club: MarketClub) => Shelves {
+  const all = shelve(players.values());
+  if (clubs.size <= rule.world) return () => all;
+  const parts = Math.max(1, Math.round(players.size / rule.sample)), home = new Map<string, MarketPlayer[]>(), away: MarketPlayer[][] = Array.from({ length: parts }, () => []);
+  for (const p of players.values()) {
+    const country = clubs.get(p.clubId)?.country ?? '', list = home.get(country);
+    if (list) list.push(p); else home.set(country, [p]);
+    away[seedOf(seed, 'scout', p.key) % parts]!.push(p);
+  }
+  const shelved = <K>(cache: Map<K, Shelves>, key: K, from: () => MarketPlayer[]): Shelves => cache.get(key) ?? cache.set(key, shelve(from())).get(key)!;
+  const countries = new Map<string, Shelves>(), slices = new Map<number, Shelves>();
+  return (club) => {
+    if (club.reputation >= rule.below) return all;
+    const slice = seedOf(seed, `scout-${day}`, club.name) % parts;
+    // O atleta do próprio país que também cai na fatia aparece duas vezes, o que não muda a escolha.
+    return [...shelved(countries, club.country, () => home.get(club.country) ?? []), ...shelved(slices, slice, () => away[slice]!)];
+  };
 }
 
 /** O avaliador de um comprador. within percorre só quem ainda pode interessar: todos os que ele não devolve receberiam nulo. */

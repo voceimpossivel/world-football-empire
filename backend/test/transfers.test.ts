@@ -6,7 +6,7 @@ import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Pr
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, settle, study, type Market } from '../src/app/world/market.ts';
 import { SOLIDARITY } from '../src/app/world/rights.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, scouting, SCOUT, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
@@ -660,4 +660,18 @@ test('dia travado: a resposta que falha é tentada no dia seguinte, e no último
   const late = await send(1), day = await today();
   await assert.rejects(failing(), /falha na resposta/, 'o dia espera em vez de a proposta vencer');
   assert.deepEqual([await state(late.id), await today()], [['open', 'seller'], day]);
+});
+
+test('só em mundo grande o clube pequeno olha o próprio país e uma fatia de fora', () => {
+  const clubs = new Map([['a', { id: 'a', name: 'A', reputation: 50, country: 'BRA' }], ['b', { id: 'b', name: 'B', reputation: 80, country: 'ENG' }], ['c', { id: 'c', name: 'C', reputation: 50, country: 'ENG' }]] as never) as Parameters<typeof scouting>[0];
+  const players = new Map(Array.from({ length: 300 }, (_, i) => [`p${i}`, { key: `p${i}`, clubId: ['a', 'b', 'c'][i % 3], age: 25, seasonAge: 25, position: 'CM', level: 50, moved: false, category: 'men_first' }])) as unknown as Parameters<typeof scouting>[1];
+  const seen = (club: string, rule: typeof SCOUT, day = '2027-01-10') => new Set(scouting(clubs, players, 's', day, rule)(clubs.get(club)!).flatMap((s) => s.players.map((p) => p.key)));
+  assert.equal(seen('a', SCOUT).size, 300, 'mundo pequeno: todos olham todos');
+  const big = { world: 2, below: 70, sample: 60 };
+  assert.equal(seen('b', big).size, 300, 'clube grande continua vendo o mundo');
+  const small = seen('a', big);
+  assert.ok([...players.values()].filter((p) => p.clubId === 'a').every((p) => small.has(p.key)), 'o país inteiro');
+  assert.ok(small.size > 100 && small.size < 200, `o país e uma fatia: ${small.size}`);
+  assert.deepEqual(seen('a', big), small, 'mesmo dia, mesma fatia');
+  assert.ok([...Array(8).keys()].some((d) => String([...seen('a', big, `2027-01-${11 + d}`)].sort()) !== String([...small].sort())), 'a fatia muda com o dia');
 });

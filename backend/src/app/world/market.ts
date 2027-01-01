@@ -16,7 +16,7 @@ import { financialHealth } from './finance.ts';
 import { dues, payDues } from './rights.ts';
 import {
   answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
-  type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
+  type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, type Shelves, scouting,
 } from './market-rules.ts';
 import { compareText, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
 
@@ -393,7 +393,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
   if (looking.length) {
     const open = now.length, { offers, transfers, signed } = out;
     if (!await decide('market', async () => {
-      const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelves = shelve(m.players.values()), asked = new Map<string, number>(), shut = await closedDoors(tx, u.id, u.day);
+      const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelvesOf = scouting(m.clubs, m.players, u.seed, u.day), asked = new Map<string, number>(), shut = await closedDoors(tx, u.id, u.day);
       // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
       const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
       const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
@@ -401,7 +401,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
       for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
         // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
         if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
-        const n = await shop(tx, m, c, now, shelves, tried, asked, shut);
+        const n = await shop(tx, m, c, now, shelvesOf(c), tried, asked, shut);
         if (n) { now.push(n); out.offers++; }
       }
       out.offers += await salesDay(tx, m, u, now, buying, tried, shut);
