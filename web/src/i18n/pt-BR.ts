@@ -3514,6 +3514,7 @@ export const ptBR = {
   'family.reason.smaller_club': 'Não troca por um clube menor.',
   'family.reason.little_playing': 'Lá ele jogaria pouco.',
   'family.reason.current_club_care': 'O clube dele cuida bem da família.',
+  'move.tooYoung': 'Sobe ao principal só a partir dos {age} anos.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

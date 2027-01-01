@@ -37,6 +37,15 @@ test('famílias: o custo inteiro antes de propor, apoio ao garoto da casa e prop
   assert.equal(await s.one('SELECT count(*)::text v FROM academy.family_offer WHERE club_id = $1', [club]), '2');
   await visible(page, 'Propostas deste ano');
   await shot('familias-depois');
+  // A regra dos 16 aparece na ficha do garoto, onde ficaria o botão de subir.
+  const kid = await s.one(`SELECT m.player_id::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_u15' AND upper_inf(m.period) AND p.birth_date > date '2012-01-01' LIMIT 1`, [club]);
+  await page.goto(`${s.origin}/player/${kid}`);
+  await visible(page, 'Sobe ao principal só a partir dos 16 anos.');
+  if (process.env['WFE_SHOTS']) { await page.getByText('Sobe ao principal só a partir dos 16 anos.').evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: `${process.env['WFE_SHOTS']}/ficha-celular.png` }); }
+  await page.goto(`${s.origin}/club/${club}/academy`);
+  await page.getByRole('button', { name: 'Famílias' }).click();
+  await visible(page, 'Garotos de outras bases');
+  if (process.env['WFE_SHOTS']) { await page.screenshot({ path: `${process.env['WFE_SHOTS']}/aba-celular.png` }); await page.getByText('Seus garotos de 14 e 15').scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 300)); await page.screenshot({ path: `${process.env['WFE_SHOTS']}/aba-celular-2.png` }); }
 
   // Outra pessoa tenta levar um garoto do clube: quem recebe vê o aviso com o prazo.
   const rival = s.u.clubIds[1]!;

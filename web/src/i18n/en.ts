@@ -3515,4 +3515,5 @@ export const en: Messages = {
   'family.reason.smaller_club': 'He will not move to a smaller club.',
   'family.reason.little_playing': 'He would play little there.',
   'family.reason.current_club_care': 'His club looks after the family well.',
+  'move.tooYoung': 'Can join the first team only from age {age}.',
 };
