@@ -6,6 +6,8 @@ import type { Sectors, ShowKind, WorkKind } from '../../modules/infrastructure/c
 export const STADIUM = {
   /** Parte da bilheteria, em milésimos, que fica com quem cede o estádio: aluguel e operação do dia. */
   rentPermille: 350,
+  /** Faixa em que o aluguel pode ser combinado; clube do computador (e dono público) aceita receber de rentFloor para cima e pagar até rentCeiling. Estimativas. */
+  rentMin: 150, rentMax: 500, rentFloor: 320, rentCeiling: 380, rentAnswerDays: 14,
   /** Noites de show por ano numa cidade de um milhão de pessoas; cresce com a potência 3/4 da população. */
   cityNights: 7,
   /** Abaixo disto não há show de estádio. */

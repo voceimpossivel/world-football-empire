@@ -135,3 +135,7 @@ O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disput
 - 30/12/2026: primeira parte, com dono, aluguel entre clubes, shows e troca de estádio de um jogo, no servidor e na tela (migração 0080).
 - 30/12/2026: piso do estádio em 30 campos sintéticos (migração 0083). Antes, toda partida era em grama seca; agora ela é jogada no piso do lugar onde acontece. Medido com o motor real, duas vezes o turno e returno da Série A em cada piso (760 jogos): 2,73 gols na grama e 2,51 no sintético, mandante 41% e 43%. Repetir com `bench/league-lab.ts --rounds=2 --surface=synthetic`.
 - 30/12: evoluções do estádio, público e preço do ingresso (acima), ramo sobre o piso real. Falta medir duas temporadas.
+
+### Aluguel combinado
+
+O inquilino e o clube que manda no estádio podem combinar outro aluguel, de 15% a 50% da bilheteria (`rent_deal`, migração 0089). Clube do computador e dono público respondem na hora: aceitam receber de 32% para cima e pagar até 38%. Entre pessoas a proposta espera 14 dias. O combinado vale só na casa do inquilino; jogo levado a outro estádio continua pagando 35%. Os limites são estimativas do jogo. Quem recebe a proposta é avisado no Início (e no celular, se ligou os avisos), quem propôs vê o resultado por 7 dias, e a tela diz quanto a mudança vale por jogo.

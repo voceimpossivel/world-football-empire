@@ -192,6 +192,7 @@ async function rich(t: TestContext, db: Db) {
   // Um inquilino com a saída marcada.
   await db.query(`INSERT INTO infrastructure.tenancy_end (universe_id, club_id, stadium_id, to_stadium_id, ordered_on, ends_on)
     SELECT h.universe_id, h.club_id, h.stadium_id, (SELECT o.stadium_id FROM infrastructure.home o WHERE o.universe_id = h.universe_id AND o.stadium_id <> h.stadium_id ORDER BY o.stadium_id LIMIT 1), '2028-01-02', '2028-02-01' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
+  await db.query(`INSERT INTO infrastructure.rent_deal (universe_id, club_id, stadium_id, permille, offer_permille, offer_by, answer_by, accepted, answered_on) SELECT universe_id, club_id, stadium_id, 300, 250, club_id, '2028-02-01', false, '2028-01-03' FROM infrastructure.home WHERE club_id = $1`, [clubIds[1]]);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }
