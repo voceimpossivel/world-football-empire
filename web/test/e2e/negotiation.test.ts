@@ -396,5 +396,9 @@ test('pedido anterior no celular: a conversa diz o que o empresário trocou de u
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   await visible(page, /O empresário (desceu|subiu) de /);
   await shot(page, 'pedido-anterior-desceu');
+  // Um salário que a folha não comporta: a tela diz que a oferta não sai.
+  await page.getByLabel('Salário por mês').fill('99999999');
+  await visible(page, /Este salário passa do que o clube|já está no limite/);
+  await shot(page, 'folha-sem-espaco');
   assert.deepEqual(s.problems, []);
 });

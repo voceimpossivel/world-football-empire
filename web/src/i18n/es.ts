@@ -1323,6 +1323,7 @@ export const es: Messages = {
   'transfers.talk.from': 'Representante de {player}',
   'transfers.talk.now': 'Gana hoy',
   'transfers.talk.over': 'Este salario supera lo que el club todavía sostiene en la nómina. Si lo envías así, la oferta no sale: la conversación sigue abierta y hay que bajar el salario.',
+  'transfers.talk.noRoom': 'La nómina del club ya está en el límite: ningún salario nuevo cabe. Para abrir espacio, vende o presta a un jugador de salario alto, o espera a que la nómina baje al terminar contratos.',
   'market.due': 'Plazos en 12 meses',
   'finance.due': 'Plazos que vencen en 12 meses: {value}. El plazo de caja ya lo descuenta.',
   'finance.dueOver': 'Plazos que vencen en 12 meses: {value}, más de lo que hay en caja. Sin caja ese día, el club no compra hasta pagar.',

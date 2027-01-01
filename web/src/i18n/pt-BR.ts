@@ -1322,6 +1322,7 @@ export const ptBR = {
   'transfers.talk.from': 'Empresário de {player}',
   'transfers.talk.now': 'Ganha hoje',
   'transfers.talk.over': 'Este salário passa do que o clube ainda sustenta na folha. Se você enviar assim, a oferta não sai: a conversa continua, e é preciso baixar o salário.',
+  'transfers.talk.noRoom': 'A folha do clube já está no limite: nenhum salário novo cabe. Para abrir espaço, venda ou empreste um atleta de salário alto, ou espere a folha cair com o fim de contratos.',
   'market.due': 'Parcelas em 12 meses',
   'finance.due': 'Parcelas a vencer em 12 meses: {value}. O prazo do caixa já desconta esse valor.',
   'finance.dueOver': 'Parcelas a vencer em 12 meses: {value}, mais do que há em caixa. Sem caixa no dia, o clube não compra até pagar.',
