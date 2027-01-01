@@ -2,7 +2,7 @@ import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Cate
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
 import { patience, PRE_CONTRACT, pull, merit, snubs, stance, waits } from './ambition.ts';
-import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
+import { compareText, contractYears, MAX_AGE, PRO_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
  * Decisões do mercado. Puro e só com + - * /: a mesma fotografia dá as mesmas decisões em qualquer máquina, sem olhar ids nem a ordem das linhas.
@@ -193,13 +193,14 @@ export type Unfit = 'under_16' | 'foreign_minor' | 'moved_this_window';
 export const unfit = (p: MarketPlayer, sellerCountry: string, buyerCountry: string): Unfit | null =>
   p.age < 16 ? 'under_16' : p.age < 18 && sellerCountry !== buyerCountry ? 'foreign_minor' : p.moved ? 'moved_this_window' : null;
 
-export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age';
+export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age' | 'buyer.under_age';
 /** O que a transferência estragaria nos elencos; nulo se cabe. */
 export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buyerSquad: readonly MarketPlayer[], to: Category, room = SQUAD[to].max): Limit | null {
   const from = sellerSquad.filter((x) => x.category === p.category), rule = SQUAD[p.category];
   if (from.length <= rule.min) return 'seller.minimum';
   if (p.position === 'GK' && from.filter((x) => x.position === 'GK').length <= rule.keepers) return 'seller.goalkeepers';
   if (p.seasonAge > MAX_AGE[to]) return 'buyer.over_age';
+  if (to === 'men_first' && p.age < PRO_AGE) return 'buyer.under_age';
   return buyerSquad.filter((x) => x.category === to).length >= room ? 'buyer.maximum' : null;
 }
 
