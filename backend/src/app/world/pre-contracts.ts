@@ -1,7 +1,7 @@
 import { unguarded, type Decide } from './aside.ts';
 import type { Tx } from '../../platform/db.ts';
 import { clubDeals, signContract } from '../../modules/contracts/contract.ts';
-import { approachesOf, currentWindow, preContractsFor, postponeDecision, recordApproach, recordPreContract, type Approach } from '../../modules/transfers/contract.ts';
+import { closedDoors, approachesOf, currentWindow, preContractsFor, postponeDecision, recordApproach, recordPreContract, type Approach } from '../../modules/transfers/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { PRE_CONTRACT } from './ambition.ts';
 import { candidates } from './lineup.ts';
@@ -99,7 +99,9 @@ export async function preContractDay(tx: Tx, u: { id: string; day: string; seed:
     const picks = new Map(turn.map((c) => [c.id, courting(buyerIn(m, c.id))]));
     const full = (c: MarketClub): boolean => (came.get(c.id) ?? 0) + (asked.get(c.id) ?? 0) >= PRE_CONTRACT.arrivals;
     const gone = (p: MarketPlayer): boolean => (left.get(p.clubId) ?? 0) + (courted.get(p.clubId) ?? 0) >= PRE_CONTRACT.departures;
+    const shut = await closedDoors(tx, u.id, u.day);
     const approach = async (c: MarketClub, d: EndingDeal): Promise<void> => {
+      if (shut.has(`${c.id}/${d.player.clubId}`)) return;
       await recordApproach(tx, {
         universeId: u.id, playerId: d.player.id, fromClubId: d.player.clubId, toClubId: c.id, control: 'ai', madeOn: u.day, attempt: 1, wageCentsMonth: String(d.wage), contractUntil: `${d.until}-01-01`,
         outcome: 'listening', decidesOn: decisionDay(u.day), reason: null, askedWageCentsMonth: null, askedUntil: null,
