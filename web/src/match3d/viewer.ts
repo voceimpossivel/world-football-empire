@@ -544,6 +544,8 @@ export class Viewer {
     this.#gauge();
     const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
     const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), spread = near && asides(this.track, m, near), taker = near && runup(this.track, m);
+    // O goleiro que defende a cobrança: o do outro lado de quem cobra.
+    const keeper = taker ? (taker.player < 11 ? 11 : 0) : -1;
     const room = near && apart(this.track, m, near, spread!);
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
@@ -554,8 +556,9 @@ export class Viewer {
       const lean = man.lean;
       if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined, room!.get(i));
       const { x: dx, y: dy } = lean, step = near && !r;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, ...(taker?.player === i ? this.#routine() : null), foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
-      man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
+      const line = keeper === i ? this.#onLine() : null;
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, ...(taker?.player === i ? this.#routine() : null), foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: (step ? lean.vy : 0) + (line?.speed ?? 0), px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy + (line?.y ?? 0), clap: line?.clap ?? 0, ...acts[i]! });
+      man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy + (line?.y ?? 0));
     });
     if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
@@ -671,6 +674,17 @@ export class Viewer {
   }
 
   #closed = false; #angle = 0;
+  /** O goleiro antes de falta e pênalti: balança na linha e bate as luvas; para quando o cobrador parte. */
+  #onLine(): { y: number; speed: number; clap: number } | null {
+    const { phase, restart, tick } = this.#now;
+    if (phase !== PHASE.restart || (restart !== RESTART.direct && restart !== RESTART.penalty)) return null;
+    const back = this.track.resumes(tick), since = this.track.settled(tick);
+    if (since === null) return null;
+    const t = (tick - since) / TICKS, left = back === null ? 9 : (back - tick) / TICKS, ramp = (x: number) => Math.min(1, Math.max(0, x));
+    // Bate as luvas duas vezes a cada três segundos, e volta ao balanço.
+    const w = ramp(t / 0.5) * ramp((left - 0.4) / 0.5), beat = t % 3, clap = beat < 0.9 ? Math.abs(Math.sin((beat / 0.9) * 2 * Math.PI)) : 0;
+    return { y: Math.sin(t * 2.6) * 0.3 * w, speed: Math.cos(t * 2.6) * 0.78 * w, clap: clap * w };
+  }
   /** Antes de falta e pênalti: abaixa e ajeita a bola, recua (`runup`), respira e olha para o gol e para a bola. Só com a hora do chute já sabida. */
   #routine(): { stoop: number; breathe: number; gaze: number } | null {
     const { phase, restart, tick } = this.#now, back = phase === PHASE.restart && (restart === RESTART.direct || restart === RESTART.penalty) ? this.track.resumes(tick) : null;
