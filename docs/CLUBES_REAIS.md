@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11476 clubes em 203 países e 533 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11515 clubes em 203 países e 533 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Arábia Saudita (`KSA`) | 68 | 98 | 51 | 100 | 100 | 70 | Pro League (18); First Division League (18); Second Division League (32, 2026) |
 | Argélia (`ALG`) | 148 | 58 | 54 | 58 | 58 | 58 | Ligue 1 (16); Ligue 2 (32); Inter-Régions (96) |
 | Argentina (`ARG`) | 101 | 100 | 86 | 100 | 93 | 90 | Primera División (30); Primera Nacional (36); Torneo Federal A (37, 2026) |
-| Armênia (`ARM`) | 24 | 100 | 100 | 100 | 66 | 54 | Premier Liga (12); First League (13, 2026) |
+| Armênia (`ARM`) | 27 | 88 | 88 | 88 | 59 | 48 | Premier Liga (12); First League (13, 2026) |
 | Aruba (`ARU`) | 22 | 45 | 45 | 50 | 45 | 36 | Division di Honor (11); Division Uno (12, 2026) |
 | Austrália (`AUS`) | 42 | 100 | 100 | 100 | 100 | 90 | A-League Men (12); National Premier Leagues NSW (16, 2026); National Premier Leagues Victoria (14, 2026) |
 | Áustria (`AUT`) | 91 | 42 | 42 | 100 | 59 | 46 | Bundesliga (12); 2. Liga (16); Regionalliga Ost (16); Regionalliga West (16); Regionalliga Nord (15); Regionalliga Süd (16) |
@@ -27,7 +27,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Bahrein (`BHR`) | 21 | 61 | 57 | 76 | 66 | 66 | Premier League (12); Second Division (12, 2026) |
 | Bangladesh (`BAN`) | 20 | 85 | 85 | 90 | 95 | 85 | Football League (13); Championship League (10, 2026) |
 | Barbados (`BRB`) | 23 | 60 | 52 | 39 | 60 | 17 | Premier League (10, 2026); Division One (13, 2026) |
-| Belarus (`BLR`) | 31 | 80 | 74 | 100 | 80 | 80 | Premier Liga (16); Primeira Liga (18, 2025) |
+| Belarus (`BLR`) | 67 | 37 | 34 | 46 | 37 | 37 | Premier Liga (16); Primeira Liga (18, 2025) |
 | Bélgica (`BEL`) | 176 | 51 | 38 | 49 | 50 | 52 | Pro League (18); Challenger Pro League (15); Division 1 (28); Division 2 (50); Division 3 (65) |
 | Belize (`BLZ`) | 8 | 100 | 100 | 100 | 75 | 50 | Premier League (8, 2023) |
 | Benim (`BEN`) | 45 | 37 | 37 | 73 | 31 | 28 | Ligue 1 (18); Ligue 2 (18); Ligue Amateur (10, 2026) |
