@@ -3,12 +3,12 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11473 clubes em 203 países e 533 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11476 clubes em 203 países e 533 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
 | Afeganistão (`AFG`) | 10 | 10 | 10 | 100 | 40 | 10 | Champions League (10, 2026) |
-| África do Sul (`RSA`) | 230 | 20 | 15 | 14 | 16 | 14 | Premiership (16); First Division (16); SAFA Second Division, Mpumalanga (24); SAFA Second Division, Cabo Ocidental (24); SAFA Second Division, Cabo Oriental (20, 2026); SAFA Second Division, Estado Livre (18, 2026); SAFA Second Division, Gauteng (18, 2026); SAFA Second Division, KwaZulu-Natal (24, 2026); SAFA Second Division, Limpopo (24, 2026); SAFA Second Division, Cabo Setentrional (24, 2026); SAFA Second Division, Noroeste (22, 2026) |
+| África do Sul (`RSA`) | 233 | 19 | 15 | 14 | 15 | 14 | Premiership (16); First Division (16); SAFA Second Division, Mpumalanga (24); SAFA Second Division, Cabo Ocidental (24); SAFA Second Division, Cabo Oriental (20, 2026); SAFA Second Division, Estado Livre (18, 2026); SAFA Second Division, Gauteng (18, 2026); SAFA Second Division, KwaZulu-Natal (24, 2026); SAFA Second Division, Limpopo (24, 2026); SAFA Second Division, Cabo Setentrional (24, 2026); SAFA Second Division, Noroeste (22, 2026) |
 | Albânia (`ALB`) | 45 | 100 | 93 | 100 | 97 | 88 | Kategoria Superiore (10); Kategoria e Parë (12); Kategoria e Dytë (23) |
 | Alemanha (`GER`) | 384 | 69 | 65 | 72 | 77 | 72 | Bundesliga (18); 2. Bundesliga (18); 3. Liga (20); Regionalliga (91); Oberliga Baden-Württemberg (18); Bayernliga Nord (18); Bayernliga Süd (18); Oberliga Bremen (13); Oberliga Hamburg (18); Oberliga Hessen (18); Oberliga Mittelrhein (16); Oberliga Niederrhein (18); Oberliga Niedersachsen (16); Oberliga Nordost-Nord (16); Oberliga Nordost-Süd (16); Oberliga Rheinland-Pfalz/Saar (18); Oberliga Schleswig-Holstein (16); Oberliga Westfalen (18) |
 | Andorra (`AND`) | 20 | 70 | 30 | 80 | 70 | 80 | Primeira Divisão (10); Segona Divisió (7) |

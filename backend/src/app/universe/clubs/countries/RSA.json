@@ -1,12 +1,13 @@
 {
   "country": "RSA",
-  "readOn": "2026-12-29",
+  "readOn": "2027-01-01",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393686101",
     "https://en.wikipedia.org/w/index.php?oldid=1392561663",
     "https://en.wikipedia.org/w/index.php?oldid=1391307184",
     "https://en.wikipedia.org/w/index.php?oldid=1391310246",
-    "https://en.wikipedia.org/w/index.php?oldid=1391310245"
+    "https://en.wikipedia.org/w/index.php?oldid=1391310245",
+    "https://en.wikipedia.org/w/index.php?oldid=1393115164"
   ],
   "competitions": [
     {"competition": "Premiership", "season": 2027, "tier": 1, "entries": {"clubes": ["rsa-mamelodi-sundowns", "rsa-orlando-pirates", "rsa-stellenbosch", "rsa-amazulu", "rsa-sekhukhune-united", "rsa-marumo-gallants", "rsa-kaizer-chiefs", "rsa-polokwane-city", "rsa-golden-arrows", "rsa-ts-galaxy", "rsa-richards-bay", "rsa-durban-city", "rsa-chippa-united", "rsa-siwelele", "rsa-kruger-united", "rsa-milford"]}},
@@ -19,7 +20,10 @@
     {"competition": "SAFA Second Division, KwaZulu-Natal", "season": 2026, "tier": 3, "entries": {"grupo_a": ["rsa-asande", "rsa-durban-pioneers", "rsa-good-fellas", "rsa-hellenic", "rsa-njampela", "rsa-summerfield-dynamos", "rsa-tornado", "rsa-ulundi-united", "rsa-umlazi-young-lions", "rsa-umvoti", "rsa-umzinto-united", "rsa-university-of-kwazulu-natal"], "grupo_b": ["rsa-chess", "rsa-ditlou-kzn", "rsa-drakensberg", "rsa-ethekwini-coastal", "rsa-falcons", "rsa-kwamashu-durban-knights", "rsa-mkhambathi", "rsa-msinga-united", "rsa-umshwathi-united", "rsa-newcastle-all-stars", "rsa-newcastle-warriors", "rsa-umgungundlovu-united"]}},
     {"competition": "SAFA Second Division, Limpopo", "season": 2026, "tier": 3, "entries": {"grupo_a": ["rsa-baduzah-celtics", "rsa-lebash-football-academy", "rsa-mpheni-home-defenders", "rsa-mukondeni-young-chiefs", "rsa-musina-united", "rsa-nkowankowa-continental", "rsa-phalaborwa-united", "rsa-the-dolphins", "rsa-tshakhuma-tsha-madzivhandila", "rsa-tzaneen-united", "rsa-vondwe-xi-bullets", "rsa-white-vultures"], "grupo_b": ["rsa-city-motors", "rsa-ramatlaohle-mogalakwena-united", "rsa-makotopong-bahumi", "rsa-royal-pirates", "rsa-mighty", "rsa-mohlabile-united", "rsa-mokopane-pj-stars-united", "rsa-ditlou", "rsa-tubatse-united", "rsa-eleven-fast-tigers", "rsa-gosebe-united", "rsa-university-of-limpopo-academy"]}},
     {"competition": "SAFA Second Division, Cabo Setentrional", "season": 2026, "tier": 3, "entries": {"grupo_a": ["rsa-amalawus", "rsa-benfica", "rsa-kakamas-juventus", "rsa-kakamas-sundowns", "rsa-kakamas-united", "rsa-nc-professionals", "rsa-olympics", "rsa-postmasburg", "rsa-rasta-far-eagles", "rsa-tsantsabane-stars", "rsa-upington-tornado", "rsa-young-ones"], "grupo_b": ["rsa-destiny-united", "rsa-gaza-united", "rsa-g-stasie", "rsa-spu", "rsa-blues", "rsa-jacksa-spears", "rsa-kimberley-saints", "rsa-mighty-moovers", "rsa-mighty-reds", "rsa-ocean-swallows", "rsa-pearls-united", "rsa-united-rovers"]}},
-    {"competition": "SAFA Second Division, Noroeste", "season": 2026, "tier": 3, "entries": {"grupo_a": ["rsa-army-rockets", "rsa-kgositlile", "rsa-cheeky-boys", "rsa-platinum-city-rovers", "rsa-thaba-tshwane", "rsa-nw-signal", "rsa-spain", "rsa-nwu-tawana", "rsa-bokone-nw", "rsa-jack-all-stars", "rsa-lethabong-united"], "grupo_b": ["rsa-thames", "rsa-stilfontein-real-hearts", "rsa-gm5-united", "rsa-milan", "rsa-montshioa-swallows", "rsa-real-movers", "rsa-indomitable-lions", "rsa-nkamodira", "rsa-belligerators", "rsa-homeboys-united", "rsa-mahika-champions"]}}
+    {"competition": "SAFA Second Division, Noroeste", "season": 2026, "tier": 3, "entries": {"grupo_a": ["rsa-army-rockets", "rsa-kgositlile", "rsa-cheeky-boys", "rsa-platinum-city-rovers", "rsa-thaba-tshwane", "rsa-nw-signal", "rsa-spain", "rsa-nwu-tawana", "rsa-bokone-nw", "rsa-jack-all-stars", "rsa-lethabong-united"], "grupo_b": ["rsa-thames", "rsa-stilfontein-real-hearts", "rsa-gm5-united", "rsa-milan", "rsa-montshioa-swallows", "rsa-real-movers", "rsa-indomitable-lions", "rsa-nkamodira", "rsa-belligerators", "rsa-homeboys-united", "rsa-mahika-champions"]}},
+    {"competition": "SAFA Second Division, Cabo Ocidental", "season": 2027, "tier": 3, "partial": true, "entries": {"clubes": ["rsa-one-fc"]}},
+    {"competition": "SAFA Second Division, Limpopo", "season": 2027, "tier": 3, "partial": true, "entries": {"clubes": ["rsa-phinnet-city"]}},
+    {"competition": "SAFA Second Division, Noroeste", "season": 2027, "tier": 3, "partial": true, "entries": {"clubes": ["rsa-queen-kau-stars"]}}
   ],
   "clubs": [
     {"id": "rsa-mamelodi-sundowns", "name": "Mamelodi Sundowns", "short": "MAM", "region": "GP", "city": "Pretoria", "founded": 1970, "stadium": "Loftus Versfeld Stadium", "capacity": 51762, "colours": ["#FFFF00", "#0000FF"], "tier": 1, "ranking": null, "reputation": 72, "wikidata": "Q784965"},
@@ -251,6 +255,9 @@
     {"id": "rsa-nkamodira", "name": "Nkamodira", "short": "NKA", "region": "NW", "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "rsa-belligerators", "name": "Belligerators", "short": "BEL", "region": "NW", "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 31, "wikidata": null},
     {"id": "rsa-homeboys-united", "name": "Homeboys United", "short": "HOU", "region": "NW", "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 31, "wikidata": null},
-    {"id": "rsa-mahika-champions", "name": "Mahika Champions", "short": "MCH", "region": "NW", "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 31, "wikidata": null}
+    {"id": "rsa-mahika-champions", "name": "Mahika Champions", "short": "MCH", "region": "NW", "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 31, "wikidata": null},
+    {"id": "rsa-one-fc", "name": "ONE FC", "short": "ONX", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "rsa-phinnet-city", "name": "Phinnet City", "short": "PHI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null},
+    {"id": "rsa-queen-kau-stars", "name": "Queen Kau Stars", "short": "QUE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 27, "wikidata": null}
   ]
 }
