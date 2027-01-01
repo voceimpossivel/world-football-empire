@@ -12,6 +12,7 @@ import '../ui/stats.css';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { MarketCard } from './market-card.tsx';
+import { PayrollWarning } from './transfers.tsx';
 
 type Market = Routes['getLoanMarket']['response'];
 type Guest = Market['athletes'][number];
@@ -59,7 +60,7 @@ function Sent({ asked, today, untitled }: { asked: Asked[]; today: string; untit
             <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('transfers.years', { n: x.player.age })}</p></div>
           </div>
           <p className="loan-at"><ClubName club={x.owner} /></p>
-          <p className={x.declined || x.answerUntil < today ? 'hint out' : 'hint'}>{x.declined ? t('ask.declined') : x.answerUntil < today ? t('ask.expired', { day: i18n.day(x.answerUntil) }) : t('ask.waiting', { day: i18n.day(x.answerUntil) })}{!x.declined && x.holdUntil && ` ${t('transfers.hold', { when: i18n.dateTime(x.holdUntil) })}`}</p>
+          <p className={x.declined || x.answerUntil < today ? 'hint out' : 'hint'}>{x.declined ? t('ask.declined') : x.answerUntil < today ? t('ask.expired', { day: i18n.day(x.answerUntil) }) : t('ask.waiting', { day: i18n.day(x.answerUntil) })}</p>
         </li>
       ))}</ul>
     </section>
@@ -91,6 +92,7 @@ function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Gu
       <p>{t('borrow.dates', { from: i18n.day(d.startsOn), to: i18n.day(d.endsOn) })}</p>
       <p>{t('borrow.wage', { value: i18n.money(x.wageCentsMonth) })}{terms && ` ${terms}`}</p>
       <p>{t('borrow.recall')}</p>
+      <PayrollWarning clubId={clubId} wage={x.wePayCentsMonth} />
     </Confirm>
   );
 }
