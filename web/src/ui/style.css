@@ -184,6 +184,11 @@ td.end { text-align: right; padding-right: 0; }
 .clubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1.25rem; }
 .clubs a { display: flex; align-items: center; gap: 1.25rem; padding: 1.5rem; background: var(--side); border-radius: var(--radius); border: max(1px, var(--border)) solid var(--side-line); border-left: 1rem solid var(--main); color: var(--side-ink); text-decoration: none; }
 .clubs a:hover { background: var(--side-hover); }
+.clubs a.on-stage > span:not(.on-stage-go) { flex: 1; min-width: 0; }
+.clubs a.on-stage > span:not(.on-stage-go) > strong { font-size: clamp(1.25rem, 6.2vw, 2rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.clubs a.on-stage { border-left: 0; border-right: 0; border-radius: 0; }
+.clubs li + li > a.on-stage { border-top: 1px solid var(--side-line); }
+.on-stage-go { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 .75rem; border-radius: var(--radius); background: var(--cta); color: var(--on-cta); font-weight: 720; }
 .clubs a > span { display: grid; }
 .clubs strong { font-size: 1.625rem; font-stretch: 80%; font-weight: 820; line-height: 1.1; }
 .clubs a span span { color: var(--side-soft); }
@@ -873,6 +878,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .who .presence { white-space: nowrap; } .who li > :last-child { font-size: .8125rem; }
 .who li > .game { align-self: stretch; display: flex; flex-direction: column; gap: .375rem; }
 @media (max-width: 40rem) { .time-clock .btn, .world-bar .actions .btn { width: 100%; } }
+.time-clock .time-enter { width: auto; }
 .club-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0 1.5rem; }
 .club-roster li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .last-result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .625rem; margin-top: .5rem; padding: .625rem 1rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
@@ -967,3 +973,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 /* Contratos acabando, no alto do elenco. */
 ul.expiring { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 ul.expiring li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+main > .notice { margin-bottom: 1.25rem; }
+.clubs a.on-stage .on-stage-line { display: block; color: var(--side-soft); }
+.clubs a.on-stage { padding: 1rem .75rem; gap: .75rem; }
+.clubs a.on-stage .on-stage-line { font-size: .9rem; overflow-wrap: anywhere; }

@@ -218,8 +218,8 @@ function Frame() {
       </header>
       <main id="main" tabIndex={-1}>
         {lost && <Notice kind="error"><p>{t('app.offline')}</p></Notice>}
-        {open && route.page !== 'match' && route.page !== 'worlds' && <TimeBar key={open.universeId} open={open} home={route.page === 'home'} overview={route.page === 'club' && route.section === 'overview'} />}
         <LiveNow />
+        {open && route.page !== 'match' && route.page !== 'worlds' && <TimeBar key={open.universeId} open={open} home={route.page === 'home'} overview={route.page === 'club' && route.section === 'overview'} />}
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
         {route.page === 'championships' && <ChampionshipsPage />}

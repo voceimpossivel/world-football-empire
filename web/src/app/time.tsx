@@ -4,6 +4,7 @@ import { addDays, formOf } from './game.ts';
 import { Link, useUi } from './context.tsx';
 import { useMe, WORLD_REFRESH, type MyClub } from './me.tsx';
 import { href } from './paths.ts';
+import { Icon } from '../ui/kit.tsx';
 import { Missed, useWaitingWorlds, useNarrow, useWorlds, WorldControls, WorldKind, type World } from './worlds.tsx';
 
 /**
@@ -17,11 +18,13 @@ export function TimeBar({ open, home, overview }: { open: MyClub; home: boolean;
   if (home && waiting.length) return null;
   const byHand = (c: MyClub) => worlds.find((w) => w.universeId === c.universeId)?.dayMinutes === null;
   const shown = home ? [...new Map(clubs.map((c) => [c.universeId, c])).values()].sort((a, b) => Number(byHand(b)) - Number(byHand(a))) : [open];
-  return <>{(home || overview || byHand(open) ? shown : []).map((c) => <WorldTime key={c.universeId} club={c} full={home || overview} />)}</>;
+  return <>{(home || overview || byHand(open) ? shown : []).map((c) => <WorldTime key={c.universeId} club={c} full={home || overview} home={home} />)}</>;
 }
 
-function WorldTime({ club, full }: { club: MyClub; full: boolean }) {
+function WorldTime({ club, full, home }: { club: MyClub; full: boolean; home: boolean }) {
   const query = useWorlds(), w = query.data?.worlds.find((x) => x.universeId === club.universeId), narrow = useNarrow();
+  // Na tela inicial, o clube já aparece com campanha e data logo abaixo: a faixa do mundo online não repete.
+  if (home && !w) return null;
   return (
     <div className="time-block">
       {w && w.dayMinutes === null ? <WorldControls w={w} reload={query.reload} compact={narrow && !full} /> : <Clock club={club} world={w} />}
@@ -51,17 +54,14 @@ function Clock({ club, world }: { club: MyClub; world: World | undefined }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const now = useNow(), pace = useQuery('getClub', { params: { clubId: club.id } }, WORLD_REFRESH).data?.pace;
-  const { clubs } = useMe(), worlds = useWorlds().data?.worlds ?? [];
-  const solo = clubs.find((c) => worlds.some((w) => w.universeId === c.universeId && w.mode === 'solo' && w.dayMinutes === null));
   if (pace === undefined) return null;
   const next = pace && !pace.paused && !pace.byHand ? pace.nextCloseAt : null;
   const say = !pace || pace.byHand ? t('time.operator') : pace.paused ? t('pace.paused')
     : next && Date.parse(next) > now ? t('time.turns', { at: i18n.at(next, now), left: i18n.left(next, now) }) : t('time.turning');
   return (
     <section className="time-clock" aria-label={t('time.clock', { club: club.name })}>
-      <p className="world-now"><WorldKind kind={world ? (world.mode === 'solo' ? 'solo' : 'friends') : 'online'} {...(world && { people: world.members.length })} /><strong>{i18n.day(club.currentDay)}</strong></p>
-      <p className="world-say">{say} {t('time.alone')}</p>
-      {!world && (solo ? <Link className="btn primary" to={href.club(solo.id)}>{t('time.toSolo')}</Link> : <Link className="btn primary" to={href.newWorld('solo')}>{t('time.newSolo')}</Link>)}
+      <p className="world-now">{world ? <WorldKind kind={world.mode === 'solo' ? 'solo' : 'friends'} people={world.members.length} /> : <span className="world-kind" data-kind="online"><Icon name="world" />{t('time.online')}</span>}<strong>{i18n.day(club.currentDay)}</strong></p>
+      {world ? <p className="world-say">{say} {t('time.alone')}</p> : <Link className="btn primary time-enter" to={href.worlds()}>{t('time.enter')}</Link>}
     </section>
   );
 }
