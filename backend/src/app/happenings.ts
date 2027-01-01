@@ -81,18 +81,18 @@ export const OUTGOINGS = ['wages', 'maintenance', 'operations', 'academy', 'inte
 /** Entradas que o cartão explica: cota, patrocínio, bilheteria, premiação, venda de atleta, eventos e aluguel. Fora disso (alívio de dívida, saldo de abertura) não entra. */
 export const INFLOWS = ['tickets', 'broadcasting', 'sponsorship', 'prizes', 'player_sales', 'events', 'stadium_rental'] as const;
 export async function cashSince(db: Db | Tx, clubId: string, from: string): Promise<{ netCents: string; top: { account: (typeof OUTGOINGS)[number]; cents: string } | null; inTop: { account: (typeof INFLOWS)[number]; cents: string } | null }> {
-  const moved = `FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id WHERE e.club_id = $1 AND t.world_day >= $2::date`;
+  const moved = `FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id WHERE e.club_id = $1 AND t.world_day >= $2::date AND t.idempotency_key IS DISTINCT FROM 'opening-balance'`;
   const net = (await db.query<{ v: string }>(`SELECT coalesce(sum(e.amount_cents), 0)::text v ${moved}`, [clubId, from])).rows[0]!.v;
   const top = (await db.query<{ account: (typeof OUTGOINGS)[number]; cents: string }>(
     `SELECT b.code account, sum(least(o.amount_cents, -e.amount_cents))::text cents
      FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id
        JOIN finance.entry o ON o.transaction_id = t.id AND o.amount_cents > 0 JOIN finance.account b ON b.id = o.account_id AND b.code = ANY($3::text[])
-     WHERE e.club_id = $1 AND t.world_day >= $2::date AND e.amount_cents < 0 GROUP BY b.code ORDER BY sum(least(o.amount_cents, -e.amount_cents)) DESC, b.code LIMIT 1`, [clubId, from, OUTGOINGS])).rows[0];
+     WHERE e.club_id = $1 AND t.world_day >= $2::date AND t.idempotency_key IS DISTINCT FROM 'opening-balance' AND e.amount_cents < 0 GROUP BY b.code ORDER BY sum(least(o.amount_cents, -e.amount_cents)) DESC, b.code LIMIT 1`, [clubId, from, OUTGOINGS])).rows[0];
   const inTop = (await db.query<{ account: (typeof INFLOWS)[number]; cents: string }>(
-    `SELECT b.code account, sum(least(o.amount_cents, e.amount_cents))::text cents
+    `SELECT b.code account, sum(least(-o.amount_cents, e.amount_cents))::text cents
      FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id
        JOIN finance.entry o ON o.transaction_id = t.id AND o.amount_cents < 0 JOIN finance.account b ON b.id = o.account_id AND b.code = ANY($3::text[])
-     WHERE e.club_id = $1 AND t.world_day >= $2::date AND e.amount_cents > 0 GROUP BY b.code ORDER BY sum(least(-o.amount_cents, e.amount_cents)) DESC, b.code LIMIT 1`, [clubId, from, INFLOWS])).rows[0];
+     WHERE e.club_id = $1 AND t.world_day >= $2::date AND t.idempotency_key IS DISTINCT FROM 'opening-balance' AND e.amount_cents > 0 GROUP BY b.code ORDER BY sum(least(-o.amount_cents, e.amount_cents)) DESC, b.code LIMIT 1`, [clubId, from, INFLOWS])).rows[0];
   return { netCents: net, top: top ?? null, inTop: inTop ?? null };
 }
 
