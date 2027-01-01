@@ -1398,6 +1398,7 @@ export const en: Messages = {
   'review.injuries': 'Injuries',
   'review.injuryCount': 'In matches: {match}. In training: {training}.',
   'review.injuryDays': 'Days out: {match} from match injuries and {training} from training injuries.',
+  'review.period': 'From {from} to {to}.',
   'review.intensity': 'Average training intensity: {n}.',
   'review.subs': 'Substitutions per match',
   'review.subsOpponents': 'Opponents made {n}.',

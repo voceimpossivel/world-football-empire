@@ -1397,6 +1397,7 @@ export const ptBR = {
   'review.injuries': 'Lesões',
   'review.injuryCount': 'Em jogo: {match}. No treino: {training}.',
   'review.injuryDays': 'Dias fora: {match} pelas lesões em jogo e {training} pelas de treino.',
+  'review.period': 'De {from} a {to}.',
   'review.intensity': 'Intensidade média do treino: {n}.',
   'review.subs': 'Trocas por jogo',
   'review.subsOpponents': 'Os adversários fizeram {n}.',

@@ -30,7 +30,7 @@ export function SeasonReview({ teamId, season }: { teamId: string; season: strin
             : c.fresh.pointsPerMatch === null ? t('review.alwaysTired', { limit: i18n.percent(c.freshFrom), n: n(c.tired.pointsPerMatch) })
             : t('review.freshTired', { limit: i18n.percent(c.freshFrom), fresh: n(c.fresh.pointsPerMatch), freshGames: games(c.fresh.matches), tired: n(c.tired.pointsPerMatch), tiredGames: games(c.tired.matches) })}</span></dd></div>}
         <div><dt>{t('review.injuries')}</dt><dd>{t('review.injuryCount', { match: hurt.match.count, training: hurt.training.count })}
-          <span className="hint">{t('review.injuryDays', { match: hurt.match.daysOut, training: hurt.training.daysOut })}{r.trainingIntensity !== null && ` ${t('review.intensity', { n: r.trainingIntensity })}`}</span></dd></div>
+          <span className="hint">{r.from && r.to && `${t('review.period', { from: i18n.day(r.from), to: i18n.day(r.to) })} `}{t('review.injuryDays', { match: hurt.match.daysOut, training: hurt.training.daysOut })}{r.trainingIntensity !== null && ` ${t('review.intensity', { n: r.trainingIntensity })}`}</span></dd></div>
         {subs.ours !== null && subs.opponents !== null && <div><dt>{t('review.subs')}</dt><dd>{n(subs.ours)}<span className="hint">{t('review.subsOpponents', { n: n(subs.opponents) })}</span></dd></div>}
       </dl>
       <p className="hint">{t('review.note')}</p>

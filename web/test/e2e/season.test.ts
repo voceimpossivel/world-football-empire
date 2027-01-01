@@ -44,6 +44,7 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
     // Quem treina a equipe vê como ela jogou no ano.
     await page.getByLabel('Temporada', { exact: true }).selectOption('2027');
     await visible(page, /^Como o time jogou \(\d+ jogos\)$/);
+    await visible(page, /De .+ a .+\. Dias fora:/); // o período das lesões, junto delas
     if (process.env.SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.locator('.review').evaluate((e) => e.scrollIntoView()); await page.screenshot({ path: process.env.SHOT }); await page.setViewportSize({ width: 1280, height: 800 }); }
     await page.goto(`${s.origin}/edition/${old.id}`);
     await visible(page, `Campeão: ${old.champion}`);
