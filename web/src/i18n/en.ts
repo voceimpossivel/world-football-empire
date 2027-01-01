@@ -1160,7 +1160,7 @@ export const en: Messages = {
   'stakes.price': 'Price',
   'stakes.priceHint': 'Between {min} and {max}.',
   'stakes.send': 'Send offer',
-  'stakes.wait': 'The other club still has to accept.',
+  'stakes.wait': 'It stays open until the other club answers or the window closes.',
   'stakes.proposed': 'Offer sent.',
   'stakes.sell.propose': 'Offer {club}: sell {pct}%',
   'stakes.buy.propose': 'Offer {club}: buy {pct}%',

@@ -82,7 +82,7 @@ Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stak
 - Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 50% fora, um negócio por atleta por temporada.
 - Comprar custa mais do que vender rende, então ir e voltar não dá lucro.
 - Clube do computador apertado ou formador vende fatia sozinho de vez em quando.
-- Entre dois clubes de pessoas a fatia é uma proposta: um oferece ou pede por um preço entre metade e o dobro do que ela vale, o outro aceita ou recusa, e o dinheiro só anda no aceite. A proposta dura 7 dias do jogo (ao menos 24 horas de relógio) e acaba com a janela.
+- Entre dois clubes de pessoas a fatia é uma proposta: um oferece ou pede por um preço entre metade e o dobro do que ela vale, o outro aceita ou recusa, e o dinheiro só anda no aceite. A proposta fica pendente até ele responder ou a janela fechar.
 
 ### Medida (mundo real, semente 7, até 01/08/2027)
 | | antes | com fatias |

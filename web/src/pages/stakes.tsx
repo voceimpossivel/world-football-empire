@@ -97,7 +97,7 @@ export function StakeOffers({ clubId, offers, reload }: { clubId: string; offers
   return (
     <>
       <Failure error={error} />
-      <ul className="stake-options">{offers.map((o) => (
+      <ul className="stake-options" id="propostas-de-fatia">{offers.map((o) => (
         <li key={o.id}>
           <p>{t(`stakes.${o.received ? 'received' : 'sent'}.${o.action}`, { club: o.club, player: o.player, pct: o.pct, value: i18n.price(o.priceCents) })}</p>
           <div className="actions">

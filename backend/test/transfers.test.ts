@@ -478,6 +478,9 @@ test('fatia entre duas pessoas: um propõe, o outro aceita ou recusa, e o dinhei
   assert.deepEqual(await waiting(friend, friends), []);
   await propose(offer.priceCents);
   const [again] = await waiting(friend, friends);
+  // Pendente o mês inteiro, até a janela fechar.
+  await liveTo(db, u, '2027-01-31');
+  assert.equal((await waiting(friend, friends)).length, 1);
   await answerStakeOffer(db, friend, friends, again!.id, 'accept');
   assert.deepEqual([await cash(db, mine), await cash(db, friends)].map(BigInt), [BigInt(before[0]!) + BigInt(offer.priceCents), BigInt(before[1]!) - BigInt(offer.priceCents)]);
   assert.deepEqual((await inTx(db, (tx) => owedOnSale(tx, player, mine))).map((s) => [s.creditorClubId, s.pct]), [[friends, 20]]);

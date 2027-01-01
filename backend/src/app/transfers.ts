@@ -267,7 +267,10 @@ export const dealPlayerStake = (db: Db, userId: string, clubId: string, playerId
   const { propose: range } = chosen;
   if (range && (price < range.minCents || price > range.maxCents)) throw new AppError('price_out_of_range', ['priceCents', `minimum:${range.minCents}`, `maximum:${range.maxCents}`]);
   if (range) {
-    const expires = new Date(Date.parse(m.day) + 7 * 86_400_000).toISOString().slice(0, 10);
+    // Fica pendente até a resposta ou o fim da janela: a que fechar primeiro, das duas.
+    const closes = await Promise.all([clubId, chosen.clubId!].map(async (id) => (await currentWindow(tx, m.universeId, m.day, id))!));
+    if (closes.some((w) => !w.open)) throw new AppError('window_closed');
+    const expires = closes.map((w) => w.closesOn).sort()[0]!;
     await recordStakeOffer(tx, { universeId: m.universeId, playerId, fromClubId: clubId, toClubId: chosen.clubId!, action: s.action, pct: s.pct, priceCents: price, on: m.day, expiresOn: expires });
   } else await dealStake(tx, m, clubId, playerId, chosen);
   await audit(tx, userId, `transfers.stake_${range ? 'offer_' : ''}${s.action}`, `player:${playerId}`, { clubId, pct: s.pct, priceCents: s.priceCents });

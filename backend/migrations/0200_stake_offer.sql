@@ -4,8 +4,6 @@ CREATE TABLE transfers.stake_offer (
   universe_id bigint NOT NULL, player_id bigint NOT NULL, from_club_id bigint NOT NULL, to_club_id bigint NOT NULL,
   action text NOT NULL CHECK (action IN ('sell', 'buy_back', 'buy', 'sell_back')), pct smallint NOT NULL CHECK (pct BETWEEN 1 AND 50),
   price_cents bigint NOT NULL CHECK (price_cents > 0), made_on date NOT NULL, expires_on date NOT NULL,
-  -- Hora de verdade: entre pessoas a proposta dura ao menos um dia de relógio, mesmo com o mundo andando depressa.
-  person_at timestamptz NOT NULL DEFAULT now(),
   state text NOT NULL DEFAULT 'open' CHECK (state IN ('open', 'accepted', 'rejected', 'withdrawn')), closed_on date,
   CHECK (from_club_id <> to_club_id), CHECK ((state = 'open') = (closed_on IS NULL)),
   FOREIGN KEY (universe_id, player_id) REFERENCES players.player (universe_id, id),

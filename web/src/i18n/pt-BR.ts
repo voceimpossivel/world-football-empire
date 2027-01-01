@@ -1159,7 +1159,7 @@ export const ptBR = {
   'stakes.price': 'Preço',
   'stakes.priceHint': 'Entre {min} e {max}.',
   'stakes.send': 'Enviar proposta',
-  'stakes.wait': 'O outro clube ainda precisa aceitar.',
+  'stakes.wait': 'Fica pendente até o outro clube responder ou a janela fechar.',
   'stakes.proposed': 'Proposta enviada.',
   'stakes.sell.propose': 'Propor a {club}: vender {pct}%',
   'stakes.buy.propose': 'Propor a {club}: comprar {pct}%',
