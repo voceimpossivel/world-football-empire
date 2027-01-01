@@ -207,6 +207,8 @@ test('duas pessoas: o convite passa pelo login, cada uma pega um clube, e o dia 
   await host.goto(`${s.origin}/worlds`);
   await host.getByRole('button', { name: 'Voltar a esperar por coach1' }).click();
   await host.getByRole('button', { name: 'Marcar coach1 como ausente' }).waitFor();
+  // A amiga só vê o resumo de volta ao abrir o jogo de novo: recarrega antes de esperar o botão.
+  await friend.goto(`${s.origin}/`);
   const read = friend.locator('.world-bar').getByRole('button', { name: 'Já li' });
   await read.waitFor({ timeout: 20_000 });
   looks.push(...await audit(friend, 'resumo de volta'));
