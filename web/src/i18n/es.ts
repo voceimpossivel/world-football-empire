@@ -1713,6 +1713,7 @@ export const es: Messages = {
   'live.speed': 'El tiempo del partido corre {n} veces más rápido que el reloj.',
   'live.finish': 'Terminar ahora',
   'live.finishSure': 'Confirmar fin',
+  'live.finishHint': 'Termina el partido ahora y muestra el resultado final.',
   'live.close': 'Cerrar',
   'live.bar.timeOut': 'Tiempo ({n})',
   'live.timeOut.mine': 'Pediste tiempo: {seconds} s.',
