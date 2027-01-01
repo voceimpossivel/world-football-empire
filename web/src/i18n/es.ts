@@ -3656,4 +3656,5 @@ export const es: Messages = {
   'payroll.sustain': 'Ingresos del club (solo aviso, no impide): la nómina supera en {value} al mes lo que sostienen.',
   'market.levelWord': 'Nivel',
   'squad.faceCredit': 'Fotos de licencia libre. Autor y licencia en la ficha de cada jugador.',
+  'academy.filterHint': 'Toca para filtrar la lista. Subir, renovar y liberar se hacen en la ficha de cada jugador.',
 };

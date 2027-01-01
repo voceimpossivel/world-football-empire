@@ -18,6 +18,7 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   const all = await youths();
   await page.goto(`${s.origin}/club/${club}/academy`);
   await visible(page, `${all} de ${all} atletas`);
+  if (process.env['WFE_SHOTS']) await page.locator('.decide').first().screenshot({ path: `${process.env['WFE_SHOTS']}/lista-decidir-390.png` });
   // O número ao lado do conselho é o de quem aparece ao escolher.
   await page.getByRole('button', { name: /^Filtros/ }).click();
   const filter = page.getByLabel('Conselho'), choice = filter.locator('option').nth(1), [, n] = /\((\d+)\)$/.exec((await choice.textContent())!)!;

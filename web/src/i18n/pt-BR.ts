@@ -2404,7 +2404,7 @@ export const ptBR = {
   'academy.count': '{n} atletas',
   'academy.meanLevel': 'Nível médio {n}',
   'academy.today': 'hoje',
-  'academy.may': 'pode chegar',
+  'academy.may': 'Nível possível:',
   'academy.between': '{low} a {high}',
   'academy.firstMean': 'Média do principal na posição: {n}',
   'academy.noLevel': 'Sem medição ainda.',
@@ -2833,7 +2833,7 @@ export const ptBR = {
   'daily.week': '{n} min em 7 dias',
   'academy.more': 'Mais detalhes',
   'academy.filter': 'Conselho',
-  'academy.barKey': 'O risco na régua é a média do principal na posição.',
+  'academy.barKey': 'O risco é a média do principal na posição.',
   'academy.filter.all': 'Todos',
   'academy.filter.count': '{what} ({n})',
   'academy.filter.promote': 'Subir ao principal',
@@ -2911,7 +2911,7 @@ export const ptBR = {
   'stats.perMatch': 'Média por jogo',
   'stats.each': '{what} por jogo',
   'stats.partial': 'Nota, jogos sem sofrer gol e médias contam só os jogos medidos.',
-  'path.games': 'Jogos: {n}',
+  'path.games': 'Jogos na carreira: {n}',
   'path.next': 'Para subir ao {team}',
   'path.levels': 'Nível dele e do {team}',
   'path.short': 'Falta nível: {n} para igualar o meio do {team}.',
@@ -3655,6 +3655,7 @@ export const ptBR = {
   'payroll.sustain': 'Receita do clube (é só aviso, não impede): a folha passa {value} por mês do que ela sustenta.',
   'market.levelWord': 'Nível',
   'squad.faceCredit': 'Fotos de licença livre. Autor e licença na ficha de cada atleta.',
+  'academy.filterHint': 'Toque para filtrar a lista. Subir, renovar e dispensar ficam na ficha de cada atleta.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

@@ -139,6 +139,7 @@ function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals 
       {ADVICE.some((a) => a !== 'keep' && says(a) > 0) && (
         <div className="decide" role="group" aria-label={t('academy.decide')}>
           <p>{t('academy.decide')}</p>
+          <span className="hint">{t('academy.filterHint')}</span>
           {ADVICE.filter((a) => a !== 'keep' && says(a) > 0).map((a) => <button key={a} type="button" aria-pressed={advice === a} onClick={() => { setAdvice(advice === a ? '' : a); setMany(PAGE); }}><strong>{says(a)}</strong> {t(`academy.filter.${a}`)}</button>)}
         </div>
       )}
