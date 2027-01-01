@@ -25,6 +25,8 @@ export const UNREST = {
   offer: 12, offerDays: 56,
   /** Ganha menos do que esta parte do que o clube costuma pagar por alguém como ele. */
   wage: 14, underpaid: .6,
+  /** Salário abaixo de 80% do usual já pesa, em proporção: um pouco de queixa a cada semana, cheio abaixo de underpaid. */
+  underpaidSoft: .8,
   /** Sonho de clube maior: o pressure se repete toda semana, e com o que sobra de uma semana para outra chega a queixa só se for forte. */
   ambition: 15, ambitionRest: 3, sidelined: 10,
   /** Prometeram deixá-lo sair e não deixaram. */
@@ -73,7 +75,7 @@ export function grow(before: { heat: number; stage: Stage; causes: readonly Caus
   const broken = p.play === 'broken' ? UNREST.play.broken : 0, why: [Cause, number][] = [
     ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (p.promiseBreach ?? 0) * UNREST.promise],
     ['fined', p.finedDays == null ? 0 : UNREST.fined * Math.max(0, 1 - p.finedDays / UNREST.finedDays)],
-    ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
+    ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaidSoft ? UNREST.wage * Math.min(1, (UNREST.underpaidSoft - p.paid) / (UNREST.underpaidSoft - UNREST.underpaid)) : 0],
     ['ambition', p.ambition ? (p.star ? UNREST.ambition : UNREST.ambitionRest) : 0], ['exit', p.exit === 'broken' ? UNREST.exit : 0], ['sidelined', p.sidelined ? UNREST.sidelined : 0],
     ['raise', p.raiseDays == null ? 0 : UNREST.raise * Math.max(0, 1 - p.raiseDays / UNREST.raiseDays)],
   ];
