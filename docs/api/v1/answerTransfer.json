@@ -327,6 +327,9 @@
           "null"
         ]
       },
+      "answeredLater": {
+        "type": "boolean"
+      },
       "athlete": {
         "anyOf": [
           {
@@ -496,6 +499,7 @@
       "blockedUntil",
       "keepTalkingFeeCents",
       "replyBy",
+      "answeredLater",
       "athlete",
       "history"
     ],

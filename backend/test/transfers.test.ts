@@ -683,4 +683,17 @@ test('resposta em minutos: com prazo configurado, o clube do computador responde
   const after = (await inTx(db, (tx) => negotiation(tx, sent.id)))!;
   assert.ok(after.state !== 'open' || after.awaiting === 'buyer');
   assert.equal(await answerDue(db), 0);
+  // A pessoa volta depois: a resposta está na lista, marcada para avisar.
+  assert.equal((await listNegotiations(db, user, mine, { limit: 10 })).negotiations.find((n) => n.id === sent.id)!.answeredLater, true);
+
+  // O dia vira antes da hora marcada: o fechamento do dia responde, e a hora que chega depois não faz nada.
+  const other = squad(order.find((c) => c.id !== mine && c.id !== target.clubId && squad(c.id).length > 20)?.id ?? target.clubId).find((p) => p.id !== target.id)!;
+  const second = await proposeTransfer(db, user, mine, { playerId: other.id, feeCents: '100000000', wageCentsMonth: String(other.wage * 3), seasons: 3, category: 'men_first' });
+  assert.ok(second.replyBy);
+  await live(db, u);
+  const closed = (await inTx(db, (tx) => negotiation(tx, second.id)))!;
+  assert.ok(closed.state !== 'open' || closed.awaiting === 'buyer', 'respondida no fechamento');
+  await db.query('UPDATE transfers.pending_reply SET reply_at = now()');
+  assert.equal(await answerDue(db), 0);
+  assert.equal((await inTx(db, (tx) => negotiation(tx, second.id)))!.version, closed.version);
 });

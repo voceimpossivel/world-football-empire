@@ -13,6 +13,8 @@ export interface Negotiation extends Terms {
   /** Hora do último passo de uma pessoa, quando há uma de cada lado. */
   /** Quando o clube do computador responde, se ainda não respondeu. */
   replyAt?: Date | string | null;
+  /** A resposta do computador saiu depois, quando a pessoa já podia ter ido embora. */
+  answeredLater?: boolean;
   state: 'open' | 'completed' | 'rejected' | 'withdrawn' | 'expired' | 'cancelled';
   awaiting: 'buyer' | 'seller' | null; version: number; closedOn: string | null; closeReason: string | null;
 }

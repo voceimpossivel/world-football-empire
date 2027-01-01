@@ -75,6 +75,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       // O salário que o convence é assunto de quem compra; se ele vai ou não, os dois sabem.
       athlete: answers.has(n.id) ? { interest: answers.get(n.id)!.interest, why: answers.get(n.id)!.why, wageCentsMonth: buying ? String(answers.get(n.id)!.ask) : null } : null,
       /** Hora real até a qual o clube do computador responde. */
+      answeredLater: !!n.answeredLater,
       replyBy: n.state === 'open' && n.replyAt ? new Date(n.replyAt).toISOString() : null,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
       history: moves.filter((m) => m.negotiationId === n.id).map((m) => ({

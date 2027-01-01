@@ -11,6 +11,9 @@ export async function notifyAway(db: Db, send?: Post): Promise<number> {
     `WITH c AS (SELECT DISTINCT user_id, universe_id, club_id FROM permissions.club_role WHERE user_id = ANY($1::bigint[]) AND role = 'owner')
      SELECT c.user_id "user", 'offer:' || n.id || ':' || n.version key FROM c JOIN transfers.negotiation n ON n.universe_id = c.universe_id AND n.state = 'open'
        AND (n.awaiting = 'seller' AND n.seller_club_id = c.club_id OR n.awaiting = 'buyer' AND n.buyer_club_id = c.club_id)
+     -- Resposta do computador que saiu depois e encerrou a conversa; a contraproposta já entra acima.
+     UNION ALL SELECT c.user_id, 'answer:' || n.id || ':' || n.version FROM c JOIN transfers.negotiation n ON n.universe_id = c.universe_id AND n.buyer_club_id = c.club_id AND n.state IN ('completed', 'rejected', 'cancelled')
+       JOIN transfers.pending_reply p ON p.negotiation_id = n.id AND p.version < n.version JOIN world.universe u ON u.id = c.universe_id WHERE n.closed_on >= u.current_day - 1
      UNION ALL SELECT c.user_id, 'loan:' || r.id FROM c JOIN transfers.loan_request r ON r.universe_id = c.universe_id AND r.owner_club_id = c.club_id
        JOIN world.universe u ON u.id = c.universe_id WHERE r.declined_on IS NULL AND r.valid_until >= u.current_day AND r.asked_on >= u.current_day - 14
      -- Mundo à mão em que um amigo já pediu para andar e só falta a pessoa.

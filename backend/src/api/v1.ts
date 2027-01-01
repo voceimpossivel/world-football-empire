@@ -583,6 +583,8 @@ export const Negotiation = z.strictObject({
   blockedUntil: day.nullable(),
   keepTalkingFeeCents: cents.nullable(),
   replyBy: z.string().nullable(),
+  /** O clube do computador respondeu depois, e não na hora: vale avisar quem volta. */
+  answeredLater: z.boolean(),
   // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O salário que o convence só o comprador vê.
   athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
   // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.

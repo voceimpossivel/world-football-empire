@@ -415,13 +415,13 @@ function Rights({ rights: r }: { rights: Market['rights'] }) {
 /** Por quantos dias do mundo um negócio fechado é novidade. */
 const DONE_DAYS = 3;
 
-/** Negócio com um amigo que acabou de ter fim: fechado, recusado ou vencido. Quem fez a última oferta não viu a resposta: sem isto, ela some sem explicação. */
+/** Negócio que acabou de ter fim sem a pessoa ver: com um amigo, ou respondido pelo computador depois. Fechado, recusado ou vencido: sem isto, some sem explicação. */
 export function DoneDeals({ clubId, club, universeId }: { clubId: string; club: string; universeId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const d = useQuery('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH).data;
   const friends = new Set(useWorlds().data?.worlds.find((w) => w.universeId === universeId)?.members.flatMap((m) => (!m.you && m.club ? [m.club.id] : [])));
-  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && friends.has(n.counterpart.clubId) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
+  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && (friends.has(n.counterpart.clubId) || n.answeredLater) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
   return <>{done.map((n) => <Notice key={n.id} kind="info"><p>{t(n.state === 'completed' ? (n.role === 'seller' ? 'transfers.doneSell' : 'transfers.doneBuy') : `transfers.done.${n.state as 'rejected' | 'expired' | 'withdrawn'}`, { club, player: n.player.name, other: n.counterpart.name, value: i18n.money(n.feeCents) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>)}</>;
 }
 

@@ -38,7 +38,7 @@ function windowOn(rows: readonly Span[], day: string): OpenWindow | null {
 }
 
 const COLUMNS = `id, universe_id "universeId", player_id "playerId", seller_club_id "sellerClubId", buyer_club_id "buyerClubId", window_code "windowCode", opened_on::text "openedOn",
-  expires_on::text "expiresOn", (SELECT p.reply_at FROM transfers.pending_reply p WHERE p.negotiation_id = negotiation.id AND p.version = negotiation.version) "replyAt", to_category "toCategory", fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", sell_on_pct "sellOnPct",
+  expires_on::text "expiresOn", (SELECT p.reply_at FROM transfers.pending_reply p WHERE p.negotiation_id = negotiation.id AND p.version = negotiation.version) "replyAt", EXISTS (SELECT 1 FROM transfers.pending_reply p WHERE p.negotiation_id = negotiation.id AND p.version < negotiation.version) "answeredLater", to_category "toCategory", fee_cents::text "feeCents", wage_cents_month::text "wageCentsMonth", contract_until::text "contractUntil", sell_on_pct "sellOnPct",
   state, awaiting, version, closed_on::text "closedOn", close_reason "closeReason"`;
 type Row = Omit<Negotiation, 'feeCents' | 'wageCentsMonth'> & { feeCents: string; wageCentsMonth: string };
 const parse = (r: Row): Negotiation => ({ ...r, feeCents: BigInt(r.feeCents), wageCentsMonth: BigInt(r.wageCentsMonth) });

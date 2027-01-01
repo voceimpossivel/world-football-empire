@@ -139,10 +139,17 @@ test('resposta em minutos no celular: a tela diz até quando o clube responde e 
   await visible(page, / responde até /);
   await shot(page, '13-esperando-a-resposta');
   const looks = await audit(page, 'esperando a resposta');
+  // A pessoa fecha o jogo; a resposta sai sem ninguém olhando.
+  await page.close();
   await s.db.query('UPDATE transfers.pending_reply SET reply_at = now()');
   assert.equal(await answerDue(s.db), 1);
-  await page.getByText(/ responde até /).waitFor({ state: 'detached' });
-  await shot(page, '14-resposta-chegou');
+  const back = await s.signedIn('coach0');
+  await back.setViewportSize({ width: 390, height: 844 });
+  await back.goto(`${s.origin}/`);
+  const notice = back.getByText(/a proposta por .+ foi recusada/);
+  await notice.waitFor();
+  await notice.scrollIntoViewIfNeeded();
+  await shot(back, '14-aviso-ao-voltar');
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
