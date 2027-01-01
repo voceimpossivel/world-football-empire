@@ -19,10 +19,10 @@ export function countryName(code: string, locale: string): string {
 }
 
 const CONTINENT: Record<string, string> = {
-  europe: 'AUT BEL BLR BUL CRO CYP CZE DEN EST FIN FRO GEO GRE HUN IRL ISL ISR KAZ LUX LVA POL ROU RUS SCO SRB SUI SVK SVN TUR UKR',
+  europe: 'AND ARM AUT AZE BEL BIH BLR BUL CRO CYP CZE DEN EST FIN FRO GEO GRE HUN IRL ISL ISR KAZ KOS LUX LVA MDA MKD MNE NIR POL ROU RUS SCO SRB SUI SVK SVN TUR UKR',
   africa: 'ALG ANG BDI BEN BFA CIV CPV EGY ETH GAB GAM GUI KEN LBR MLI MWI NIG SEN SEY SLE SSD SWZ TAN TOG TUN UGA ZAM',
-  asia: 'BHR CAM CHN HKG IDN IND IRN JOR JPN KSA KUW LBN MAC OMA THA TJK TLS',
-  america: 'CAN MEX',
+  asia: 'BHR CAM CHN HKG IDN IND IRN JOR JPN KSA KUW LBN MAC MNG OMA THA TJK TLS',
+  america: 'CAN JAM MEX',
 };
 /** Continente do país, pela sigla da FIFA, para agrupar as listas; o que faltar aqui cai em "outros". */
 export const continentOf = (code: string): string => Object.keys(CONTINENT).find((k) => CONTINENT[k]!.split(' ').includes(code)) ?? 'other';

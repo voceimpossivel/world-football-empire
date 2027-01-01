@@ -1,7 +1,19 @@
 {
+ "AND": [
+  "Segona Divisió",
+  1
+ ],
  "ANG": [
   "Campeonato da Segunda Divisão",
   3
+ ],
+ "ARM": [
+  "First League",
+  1
+ ],
+ "AZE": [
+  "Primeira Divisão",
+  1
  ],
  "BDI": [
   "Ligue B",
@@ -17,6 +29,10 @@
  ],
  "BHR": [
   "Second Division",
+  2
+ ],
+ "BIH": [
+  "Primeira Liga da Federação",
   2
  ],
  "CIV": [
@@ -39,12 +55,20 @@
   "First Division League",
   1
  ],
+ "JAM": [
+  "Tier II",
+  2
+ ],
  "JOR": [
   "First Division League",
   2
  ],
  "KEN": [
   "National Super League",
+  2
+ ],
+ "KOS": [
+  "Liga e Parë",
   2
  ],
  "KUW": [
@@ -67,6 +91,22 @@
   "2ª Divisão",
   2
  ],
+ "MDA": [
+  "Liga 1",
+  2
+ ],
+ "MKD": [
+  "Segunda Liga",
+  2
+ ],
+ "MNE": [
+  "Segunda Liga",
+  1
+ ],
+ "MNG": [
+  "National First League",
+  1
+ ],
  "MWI": [
   "National Division League",
   3
@@ -74,6 +114,10 @@
  "NIG": [
   "Ligue Nationale",
   2
+ ],
+ "NIR": [
+  "NIFL Championship",
+  1
  ],
  "OMA": [
   "First Division",

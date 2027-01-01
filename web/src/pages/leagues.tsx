@@ -9,8 +9,9 @@ const CONTINENTS = ['europe', 'africa', 'asia', 'america', 'other'] as const;
 type Option = Choice['options'][number] & { label: string };
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-// Cabo Verde não tem queda nacional (os clubes vêm das ilhas), e o México não tem acesso nem rebaixamento.
-const movementOf = (o: Option) => o.code === 'CPV' ? 'ops.move.islands' : o.adds.includes('second') && o.code !== 'MEX' ? 'ops.move.yes' : 'ops.move.no';
+// Cabo Verde não tem queda nacional (os clubes vêm das ilhas), e o México e o Canadá não têm acesso nem rebaixamento.
+// Nos outros sem, a queda existe na vida real e só falta no jogo: "ainda sem".
+const movementOf = (o: Option) => o.code === 'CPV' ? 'ops.move.islands' : o.code === 'MEX' || o.code === 'CAN' ? 'ops.move.none' : o.adds.includes('second') ? 'ops.move.yes' : 'ops.move.no';
 
 /** As ligas que se somam ao mundo padrão: torneios à vista e os países recolhidos por continente, com busca. */
 export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: ReadonlySet<string>; onPick: (s: ReadonlySet<string>) => void }) {

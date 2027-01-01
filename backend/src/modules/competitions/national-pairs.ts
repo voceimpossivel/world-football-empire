@@ -3,8 +3,7 @@ import type { TableRule } from './standings.ts';
 import type { Conduct } from './tournament.ts';
 
 /**
- * Países ligados um a um cuja segunda divisão é em grupos: as duas divisões precisam de regulamento, porque a liga simples
- * não tem grupos. Os nomes levam o país: o regulamento é achado por nome e número de clubes.
+ * Países ligados um a um cujas divisões precisam de regulamento: segunda em grupos, ou primeira de três ou quatro turnos. Os nomes levam o país: o regulamento é achado por nome e número de clubes.
  */
 const TABLE: TableRule = { pointsWin: 3, pointsDraw: 1, tiebreakers: ['goal_difference', 'goals_for', 'head_to_head'] };
 const conduct: Conduct = { yellows: 3, bench: 9 };
@@ -24,4 +23,31 @@ const IVORY_2: Published = {
   sources: ['https://africasport.org/ligue-2-ivoirienne-les-28-clubs-fixes-sur-les-poules-de-la-saison-2026-2027/'],
   simplified: [...GAPS, 'os grupos são sorteados, e não os publicados', 'o campeão registrado é o primeiro colocado de melhor campanha, sem final', 'ninguém cai: a terceira divisão não é jogada'],
 };
-export const NATIONAL_PAIRS: Readonly<Record<string, readonly [Published, Published]>> = { CIV: [IVORY_1, IVORY_2] };
+
+/** Primeiras divisões de três ou quatro turnos: nome e clubes na primeira, turnos, nome e clubes na segunda, quantos caem e fonte.
+ * Os nomes e as quedas são os mesmos de app/universe/first-divisions.json e second-divisions.json, e um teste confere.
+ * A segunda conta só quem não está na primeira: onde a lista dela é da temporada anterior, quem subiu sai de lá. */
+const MANY_LEGS: Readonly<Record<string, readonly [first: string, clubs: number, legs: 3 | 4, second: string, below: number, relegated: number, source: string]>> = {
+  AND: ['Primeira Divisão', 10, 3, 'Segona Divisió', 8, 1, 'https://en.wikipedia.org/w/index.php?oldid=1393566760'],
+  ARM: ['Premier Liga', 12, 3, 'First League', 12, 1, 'https://en.wikipedia.org/w/index.php?oldid=1393758582'],
+  AZE: ['Premier Liga', 12, 3, 'Primeira Divisão', 9, 1, 'https://en.wikipedia.org/w/index.php?oldid=1393165062'],
+  BIH: ['Premijer Liga', 10, 4, 'Primeira Liga da Federação', 16, 2, 'https://en.wikipedia.org/w/index.php?oldid=1393752311'],
+  JAM: ['Premier League', 14, 3, 'Tier II', 16, 2, 'https://en.wikipedia.org/w/index.php?oldid=1393811220'],
+  KOS: ['Superliga', 10, 4, 'Liga e Parë', 7, 2, 'https://en.wikipedia.org/w/index.php?oldid=1393289362'],
+  MDA: ['Super Liga', 8, 3, 'Liga 1', 11, 2, 'https://en.wikipedia.org/w/index.php?oldid=1391309519'],
+  MKD: ['Primeira Liga', 10, 3, 'Segunda Liga', 14, 2, 'https://en.wikipedia.org/w/index.php?oldid=1393239079'],
+  MNE: ['Primeira Liga', 10, 4, 'Segunda Liga', 9, 1, 'https://en.wikipedia.org/w/index.php?oldid=1393785503'],
+  MNG: ['Premier League', 8, 3, 'National First League', 9, 1, 'https://en.wikipedia.org/w/index.php?oldid=1391307883'],
+  NIR: ['NIFL Premiership', 12, 3, 'NIFL Championship', 16, 1, 'https://en.wikipedia.org/w/index.php?oldid=1393659614'],
+};
+const byLegs = Object.fromEntries(Object.entries(MANY_LEGS).map(([code, [top, n, legs, under, below, down, source]]) => {
+  const base = { version: 2027, conduct, sources: [source] };
+  const league = (rounds: 2 | 3 | 4) => [{ key: 'liga', kind: 'groups' as const, from: [{ pool: 'clubes' }], groups: 1, legs: rounds, table: TABLE }];
+  const first: Published = { ...base, name: `${top} (${code})`, pools: { clubes: n }, stages: league(legs), champion: { stage: 'liga', from: 1, to: 1 },
+    awards: { relegated: [{ stage: 'liga', from: n - down + 1, to: n }] }, simplified: [...GAPS, 'divisão final em grupos, repescagem e mata-mata não são jogados'] };
+  const lower: Published = { ...base, name: `${under} (${code})`, pools: { clubes: below }, stages: league(2), champion: { stage: 'liga', from: 1, to: 1 },
+    awards: { promoted: [{ stage: 'liga', from: 1, to: down }] }, simplified: [...GAPS, 'os turnos da segunda divisão não foram conferidos; ninguém cai dela'] };
+  return [code, [first, lower] as const];
+}));
+
+export const NATIONAL_PAIRS: Readonly<Record<string, readonly [Published, Published]>> = { CIV: [IVORY_1, IVORY_2], ...byLegs };

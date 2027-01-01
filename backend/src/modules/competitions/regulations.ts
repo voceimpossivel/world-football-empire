@@ -14,6 +14,7 @@ import { NATIONS } from './nations.ts';
 import { EURO_FINALS } from './euro.ts';
 import { MLS_FULL, MLS_REGIONS, MLS_SPRINT, WORLD_CALENDAR } from './world.ts';
 import { NATIONAL_PAIRS } from './national-pairs.ts';
+export { NATIONAL_PAIRS };
 
 export { MLS_FULL, MLS_REGIONS, MLS_SPRINT, AUTUMN_SINGLE, EUROPE, EUROPE_CUPS, EUROPE_SINGLE, WORLD_AUTUMN, SOUTH_AMERICA, STATES, UEFA, WORLD_CALENDAR };
 export { CONCACAF_CHAMPIONS, CONCACAF_HEADS } from './concacaf.ts';
