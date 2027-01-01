@@ -11,6 +11,11 @@ export interface Approach {
 const APPROACH = `id, universe_id "universeId", player_id "playerId", from_club_id "fromClubId", to_club_id "toClubId", control, made_on::text "madeOn", attempt, wage_cents_month::text "wageCentsMonth",
   contract_until::text "contractUntil", outcome, decides_on::text "decidesOn", reason, asked_wage_cents_month::text "askedWageCentsMonth", asked_until::text "askedUntil"`;
 
+/** Quem ia decidir `day` sobre estas procuras decide em `until`: continuam em análise. */
+export async function postponeDecision(tx: Tx, universeId: string, playerId: string, day: string, until: string): Promise<void> {
+  await tx.query(`UPDATE transfers.approach SET decides_on = $4 WHERE universe_id = $1 AND player_id = $2 AND outcome = 'listening' AND decides_on = $3`, [universeId, playerId, day, until]);
+}
+
 export async function recordApproach(tx: Tx, a: Omit<Approach, 'id'>): Promise<Approach> {
   return (await tx.query<Approach>(
     `INSERT INTO transfers.approach (universe_id, player_id, from_club_id, to_club_id, control, made_on, month, attempt, wage_cents_month, contract_until, outcome, decides_on, reason, asked_wage_cents_month, asked_until)

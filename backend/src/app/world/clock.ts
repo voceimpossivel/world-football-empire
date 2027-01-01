@@ -4,17 +4,18 @@ import { noteDay } from './day-note.ts';
 import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
+import { decisions, part } from './aside.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, lockDayStart, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
-import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
+import { completeMatch, createMatches, FORMATIONS, helpers, hurtInMatches, minutesPlayed, type NewMatch, type Orders } from '../../modules/matches/contract.ts';
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
 import { processCards, suspendedIn } from '../../modules/discipline/contract.ts';
 import { daysOut, processInjuries } from '../../modules/medical/contract.ts';
 import { planDays, preparation, PREPARATION, groundGrowth, investmentAt, investmentsOn, pitchesOn, processDay, processWeek, recordMinutes, updateEstimates, USUAL_LEVEL } from '../../modules/academy/contract.ts';
-import { clubsWithPost, POST_EFFECT, recordPlans, type SavedPlan } from '../../modules/staff/contract.ts';
+import { clubsWithPost, POST_EFFECT, recordPlans, restCount, type SavedPlan } from '../../modules/staff/contract.ts';
 import { runConsumers } from '../consumers.ts';
-import { chosenLineups } from '../management.ts';
-import { appointCoaches, benches, coachSide } from './coaches.ts';
+import { chosenLineups, type ChosenLineup } from '../management.ts';
+import { appointCoaches, benches, coachSide, helperSwaps, rested } from './coaches.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
 import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
@@ -48,6 +49,10 @@ export interface ClockOptions {
   order?: (matches: string[]) => string[];
   /** Só para testes de queda: chamado entre as fases. */
   checkpoint?: (phase: 'created' | 'played' | 'consumed' | 'closing') => void | Promise<void>;
+  /** O dia já falhou várias vezes: a decisão da inteligência artificial que falhar é deixada de lado (aside.ts). */
+  aside?: boolean;
+  /** Só para testes de falha: chamado depois de cada decisão, dentro dela. */
+  inject?: (decision: string) => void;
 }
 
 const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
@@ -125,8 +130,9 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 
   return inTxAgain(db, async (tx) => {
     if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
+    const decide = decisions(tx, u, o);
     await noteDay(tx, u); // antes de tudo: o boletim de amanhã compara com este retrato
-    const { hurt, ...games } = await closeMatches(tx, u, stuck);
+    const { hurt, ...games } = await closeMatches(tx, u, stuck).catch((e: unknown) => part(tx, 'games', o, () => Promise.reject(e)) as never);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
     const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day));
@@ -137,18 +143,17 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
     await openEuro(tx, u);
-    await matchdayRevenue(tx, u.id, u.day);
-    await showRevenue(tx, u.id, u.day);
+    await part(tx, 'money', o, async () => { await matchdayRevenue(tx, u.id, u.day); await showRevenue(tx, u.id, u.day); });
     await finishWorks(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
-    await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
-    await renewalDay(tx, u);
-    await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
-    await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
-    await tryoutDay(tx, u); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
-    await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
+    if (shift(u.day, 1).endsWith('-01')) { await part(tx, 'money', o, () => closeMonth(tx, u.id, u.day)); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
+    await marketDay(tx, u, decide); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await decide('renewals', () => renewalDay(tx, u));
+    await preContractDay(tx, u, decide); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
+    await part(tx, 'unrest', o, () => unrestDay(tx, u)); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
+    await decide('tryouts', () => tryoutDay(tx, u)); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
+    await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
-    await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
+    await part(tx, 'news', o, () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     const day = await nextDay(tx, u.id, u.day);
     await startNextDay(tx, u.id); // só marca a hora do próximo, e só em universo com ritmo
@@ -166,6 +171,11 @@ async function youthEnvironment(tx: Tx, u: UniverseClock): Promise<Map<string, n
   const { rows } = await tx.query<{ id: string; club: string }>('SELECT t.id, t.club_id club FROM clubs.team t JOIN clubs.team_category k ON k.code = t.category WHERE t.club_id = ANY($1) AND k.max_age IS NOT NULL', [clubs]);
   return new Map(rows.map((r) => [r.id, (led.has(r.club) ? POST_EFFECT.youth_coordinator : 1) * investmentAt(invested.get(r.club) ?? USUAL_LEVEL).growth * (pitches.has(r.club) ? groundGrowth(pitches.get(r.club)!) : 1)]));
 }
+
+const formationOf = (mine?: ChosenLineup) => FORMATIONS[mine?.orders.find((o) => o.type === 0)?.a ?? 0]!;
+/** As ordens da pessoa, se houver, e depois as trocas da comissão. */
+const withHelp = (mine: ChosenLineup | undefined, swaps: Orders['commands']): Orders | null => (mine || swaps.length
+  ? { userId: mine?.userId ?? null, commands: [...(mine?.orders ?? []), ...swaps] } : null);
 
 /** Devolve as partidas criadas. Com `only`, cria só as desses clubes e as que dividem atleta com elas. */
 async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<string>): Promise<string[]> {
@@ -189,7 +199,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<strin
   const prep = new Map([...await planDays(tx, teams, shift(u.day, -PREPARATION.days), u.day)].map(([team, days]) => [team, preparation(days)] as const));
   const banned = await suspendedIn(tx, rows.flatMap((f) => f.edition ?? [])), editionOf = new Map(rows.flatMap((f) => [[f.home, f.edition], [f.away, f.edition]] as const));
   const late = await unregisteredIn(tx, teams.map((teamId) => ({ teamId, editionId: editionOf.get(teamId) ?? null })), u.day);
-  const aside = await benchedByClub(tx, squads, u.day), turns = await owedTurns(tx, teams, u.day);
+  const aside = await benchedByClub(tx, squads, u.day), turns = await owedTurns(tx, teams, u.day), helper = await helpers(tx, teams);
   const out = new Map(teams.map((t) => [t, new Set([...(banned.get(editionOf.get(t) ?? '') ?? []), ...late.get(t)!.keys(), ...(aside.get(t) ?? [])])]));
   const barred = (team: string): ReadonlySet<string> => out.get(team)!;
   const waiting = new Set(teams);
@@ -203,11 +213,14 @@ async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<strin
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
     const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules, easy) : null;
-    const usual = coached ? coached.xi : pickLineup(squad, conduct.bench, mine), owed = mine || cup ? undefined : turns.get(team);
+    // No clube de pessoa a comissão faz as trocas e, sem escalação salva, também poupa em jogo fácil. Nada disso mexe na tática nem em quem ela marcou.
+    const help = !coached && b && !b.ai && helper(team).auto ? helper(team) : null;
+    const spared = help && !mine && easy ? rested(squad, restCount({ reputation: b!.public.reputation }, bench.get(rival)!.public)).filter((c) => !help.keep.has(c.playerId)) : [];
+    const usual = coached ? coached.xi : pickLineup(spared.length ? squad.filter((c) => !spared.includes(c)) : squad, conduct.bench, mine), owed = mine || cup ? undefined : turns.get(team);
     const xi = usual && owed ? giveTurn(usual, squad, owed) : usual;
     if (!xi) throw new Error(`a equipe ${team} não tem onze atletas aptos em ${u.day}`);
     for (const c of xi) busy.add(c.playerId);
-    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready, prep.get(team))), coached, orders: coached ? { userId: null, commands: coached.commands } : mine ? { userId: mine.userId, commands: mine.orders } : null };
+    return { lineup: xi.map((c) => toEngine(c, morale.of(team, c.playerId), settling.get(`${team}:${c.playerId}`)?.ready, prep.get(team))), coached, orders: coached ? { userId: null, commands: coached.commands } : help ? withHelp(mine, helperSwaps(xi, formationOf(mine), rules, help.keep)) : mine ? { userId: mine.userId, commands: mine.orders } : null };
   };
   const surfaces = await surfacesOf(tx, rows.map((f) => f.id));
   const matches: NewMatch[] = [], plans: (Omit<SavedPlan, 'matchId'> & { fixtureId: string })[] = [];

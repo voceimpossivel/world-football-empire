@@ -191,8 +191,11 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   // Fechando o dia, o servidor recusa o que mudaria o dia: os botões saem, e só "Parar" fica.
   const locked = closing?.locked ?? false, stop = going || me.readyUntil !== null;
   const closingLast = locked && going && w.goingTo! <= addDays(w.currentDay, 1);
+  // Meu jogo acabou e o do amigo não: quem se espera vem antes do "avançando".
+  const still = w.members.find((m) => !m.you && m.match?.live);
+  const waiting = still && (still.match!.minutesLeft === null ? t('worlds.awaiting', { name: shown(still.handle) }) : t('worlds.awaitingFor', { name: shown(still.handle), n: still.match!.minutesLeft }));
   const text = closing && (locked || closing.mine) ? t('worlds.closing', { played: closing.played, total: closing.total })
-    : going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
+    : going ? (w.matchToday ? t('worlds.playing') : waiting ?? t('worlds.going', { day: i18n.day(w.goingTo!) }))
     : !mine ? t('worlds.ownersDecide')
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
@@ -228,6 +231,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
       <section className={`world-bar compact${going ? ' going' : ''}`} aria-label={t('worlds.bar', { name: w.name })}>
         <button type="button" className="world-line" aria-expanded="false" onClick={() => setOpenAt(path)}><strong>{i18n.day(w.currentDay)}</strong><span>{[count?.replace(/\.$/, ''), status || w.name, !going && w.movesAt && i18n.left(w.movesAt)].filter(Boolean).join(' · ')} ▾</span></button>
         {main}
+        {w.trouble && <p className="notice" role="alert">{w.trouble === 'stalled' ? t('worlds.stalled', { what: t(`worlds.part.${w.stalledOn ?? 'other'}`) }) : t('worlds.skipped')}</p>}
         {skip}
         <Failure error={error} />
       </section>
@@ -238,6 +242,7 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
       <p className="world-now"><WorldKind kind={w.mode === 'solo' ? 'solo' : 'friends'} people={w.members.length} /><Link to={href.worlds()}>{w.name}</Link><strong>{i18n.day(w.currentDay)}</strong></p>
       {closing?.mine && <DayScore mine={closing.mine} />}
       <p className="world-say" role="status">{count && <><strong>{count}</strong> </>}{text}{until && ` ${until}`}{limit && ` ${limit}`}</p>
+      {w.trouble && <p className="notice" role="alert">{w.trouble === 'stalled' ? t('worlds.stalled', { what: t(`worlds.part.${w.stalledOn ?? 'other'}`) }) : t('worlds.skipped')}</p>}
       {/* A regra dita antes do apito, onde se escolhe jogar ou não. */}
       {mine && !going && w.matchToday && w.mode === 'shared' && w.dayMinutes === null && <p className="hint">{t('worlds.openInTime')}</p>}
       {w.liveMatchId && <div className="actions"><Link className="btn primary" to={href.match(w.liveMatchId)}>{t('worlds.myMatch')}</Link></div>}

@@ -128,6 +128,9 @@ export class LiveMatch {
       };
     });
     for (const c of input.commands) live.#orders.set(`${c.team}.${c.seq}`, c);
+    // As trocas da comissão não vão ao motor de antemão: só na hora, porque uma ordem da pessoa as cancela.
+    const helpers = new Set((await db.query<{ k: string }>(`SELECT side || '.' || seq k FROM matches.command WHERE match_id = $1 AND helper`, [matchId])).rows.map((r) => r.k));
+    live.#later = input.commands.filter((c) => helpers.has(`${c.team}.${c.seq}`));
     try {
       // Toda partida tem lances desde o apito inicial. Checkpoint sem nenhum é de antes de eles serem guardados: refaz do início.
       for (const c of [...(past.length ? saved : []), undefined]) {
@@ -146,7 +149,8 @@ export class LiveMatch {
       const known = past.filter((e) => e.checkpoint_tick <= live.resumedFrom).map(({ checkpoint_tick: _, ...e }) => e);
       live.#air = new Broadcast(epoch, known, live.#orders);
       live.#told = known.length;
-      for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE) live.#session.send(c);
+      for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE && !helpers.has(`${c.team}.${c.seq}`)) live.#session.send(c);
+      live.#later = live.#later.filter((c) => Number(c.receivedTick) >= live.head - SAFE);
       live.#tell(await live.#session.advance(live.head)); // quadro atual, mesmo sem nada a refazer
       await live.advanceTo(live.#horizon);
       return live;
@@ -197,6 +201,7 @@ export class LiveMatch {
         // Nenhum tick passa por cima de uma ordem que ainda está sendo gravada.
         const block = [...this.#writes].filter(([, tick]) => tick < next).map(([p]) => p);
         if (block.length) { await Promise.allSettled(block); if (this.#failed) throw this.#failed; continue; }
+        this.#later = this.#later.filter((c) => { if (Number(c.receivedTick) >= next) return true; this.#session.send(c); return false; });
         this.head = next; // daqui em diante, novas ordens recebem tick depois deste trecho
         const a = await this.#session.advance(next, this.#air.size > 0);
         this.#tell(a);
@@ -254,6 +259,8 @@ export class LiveMatch {
     if (this.#sending >= 3) await new Promise<void>((ok) => this.#waiting.push(ok)); else this.#sending++;
     try { return await this.#write(c); } finally { const next = this.#waiting.shift(); if (next) next(); else this.#sending--; }
   }
+  /** Ordens da comissão que ainda não chegaram à hora. */
+  #later: EngineCommand[] = [];
   #sending = 0;
   readonly #waiting: (() => void)[] = [];
   async #write(c: CommandInput): Promise<{ seq: number; replayed: boolean }> {
@@ -265,6 +272,7 @@ export class LiveMatch {
     const tick = this.head + SAFE;
     const write: Promise<{ seq: number; replayed: boolean }> = submitCommand(this.db, c, tick, this.owner, this.totalTicks).then((ack) => {
       if (!ack.replayed) this.#orders.set(`${c.side}.${ack.seq}`, c);
+      if (!ack.replayed) this.#later = this.#later.filter((x) => x.team !== c.side || Number(x.receivedTick) < tick);
       if (!ack.replayed) this.#session.send({ receivedTick: String(tick), team: c.side, seq: ack.seq, type: c.type, a: c.a, b: c.b ?? 0 } satisfies EngineCommand);
       return ack;
     }).finally(() => this.#writes.delete(write));

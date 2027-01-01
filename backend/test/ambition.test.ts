@@ -9,6 +9,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { decisionDay, preContractDay, seekingOn } from '../src/app/world/pre-contracts.ts';
 import { renewalDay } from '../src/app/world/early-renewals.ts';
 import { answerOffer, askingPrice, leaving, type MarketPlayer } from '../src/app/world/market-rules.ts';
+import { decisions } from '../src/app/world/aside.ts';
 import { replaceContract } from '../src/modules/contracts/contract.ts';
 import { postTransaction } from '../src/modules/finance/contract.ts';
 import { inTx } from '../src/platform/db.ts';
@@ -155,6 +156,27 @@ test('sozinhos, os clubes da IA disputam quem acaba contrato, e o segundo semest
   assert.ok(a.sum.approaches > 0 && a.sum.signed === a.list.length, JSON.stringify(a.sum));
   await walkTo(a.x.db, a.x.u, '2027-12-31');
   await turn(a.x.db, a.x.u, '2027-12-31');
+});
+
+test('dia travado: a decisão de pré-contrato que falha fica em análise e sai no dia seguinte', async (t) => {
+  const x = await setup(t), { db, u, big, small, rich } = x;
+  await walkTo(db, u, '2027-07-01');
+  const listed = [];
+  for (const position of ['CB', 'CM', 'ST', 'RB', 'LB', 'AM', 'DM', 'RW', 'LW', 'GK'] as const) listed.push(...(await preContractTargets(db, rich.id, big, { position, limit: 100 })).players);
+  const star = listed.filter((p) => p.club.id === small && p.interest === 'likely').sort((a, b) => b.level.low + b.level.high - a.level.low - a.level.high)[0]!;
+  const send = (wage: string) => x.call('POST', `/v1/clubs/${big}/pre-contracts`, { token: rich.token, body: { playerId: star.id, wageCentsMonth: wage, seasons: 2 } });
+  const yes = await send(String(3n * BigInt((await send('1')).body['asks'].wageCentsMonth)));
+  assert.equal(yes.body['outcome'], 'listening');
+  const due = yes.body['decidesOn'] as string, next = new Date(Date.parse(due) + 864e5).toISOString().slice(0, 10);
+  const seed = (await db.query('SELECT seed::text s FROM world.universe WHERE id = $1', [u])).rows[0].s as string;
+  await walkTo(db, u, due);
+  await inTx(db, (tx) => preContractDay(tx, { id: u, day: due, seed }, decisions(tx, { id: u, day: due }, { aside: true, inject: (d) => { if (d === 'pre_contract_decision') throw new Error('falha na decisão'); } })));
+  const state = async () => (await preContracts(db, rich.id, big)).deals.filter((e) => e.player.id === star.id).map((e) => [e.state, e.day]);
+  await walkTo(db, u, next);
+  assert.deepEqual(await state(), [['deciding', next]], 'continua em análise, nunca recusada');
+  assert.equal((await inTx(db, (tx) => preContractDay(tx, { id: u, day: next, seed }))).signed, 1);
+  assert.deepEqual((await state()).map((s) => s[0]), ['signed']);
+  await assert.rejects(db.query(`UPDATE transfers.approach SET decides_on = decides_on - 1`), /append-only/);
 });
 
 test('clube da IA: quem chegou hoje não trava o dia ao ser olhado para renovação', async (t) => {

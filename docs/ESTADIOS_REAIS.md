@@ -37,10 +37,10 @@ O valor do show foi conferido com notícias lidas em 30/12/2026, não com balan�
 
 Só o clube dono da casa amplia o estádio, uma obra por vez, paga à vista. O gasto vira patrimônio (conta `stadium`), e não despesa. Regras em `stadium-rules.ts`, todas estimativas do jogo:
 
-- **Custo.** 10 mil por lugar novo vezes o tamanho do mercado do país. É bem menos que o real: o Anfield Road End custou cerca de £80 milhões por 7 mil lugares. O valor foi escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o presidente do Liverpool citou em 2016, já que a bilheteria do jogo também é menor que a real.
+- **Custo.** 6 mil por lugar novo (casa grande; 1,2 mil em casa pequena) vezes o tamanho do mercado do país. É bem menos que o real: o Anfield Road End custou cerca de £80 milhões por 7 mil lugares. Meta: onde a torcida é pelo menos 1,5 vez a casa, a mediana para se pagar é de cerca de 5 anos em ampliação e camarotes e 3 em bares (antes 10, 14 e 4). Onde a torcida não passa muito da casa, ampliar continua sem valer.
 - **Prazo.** 150 dias e mais um a cada 50 lugares. Até a entrega ficam fechados lugares em número igual à metade dos novos, no máximo 15% da casa.
 - **Tamanho.** Nenhuma obra leva a casa além de 1,3 vez o que o tamanho do clube pede. A bilheteria de quem já joga num estádio grande não muda: limitar o público tirava até 31% da receita de clubes como Santa Cruz e Kaizer Chiefs.
-- **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche e se o gasto volta em 18 anos. Faz a parte que o dinheiro livre paga: guarda em caixa 20% da receita de um ano. Quem tem conta em atraso, acordo de dívida ou empréstimo acima de metade da receita não constrói.
+- **Clube da IA.** Amplia um quarto da casa por vez, só se a torcida enche e se o gasto volta em 11 anos. Faz a parte que o dinheiro livre paga: guarda em caixa 20% da receita de um ano. Quem tem conta em atraso, acordo de dívida ou empréstimo acima de metade da receita não constrói.
 
 O desenho do estádio não muda com a obra. Obra não atrapalha show nem fecha a casa inteira.
 
@@ -105,7 +105,7 @@ Futebol com chuva, motor real, turno e returno da Série A duas vezes (760 jogos
 
 Quem jogou meia temporada com o Brusque viu uma obra de 1.500 lugares custar 14,4 milhões e render 60 mil por ano. O que mudou:
 
-- **Custo por lugar pelo tamanho da casa**: 3.000 até 8 mil lugares, subindo até 10.000 a partir de 40 mil (antes, 10.000 para todos). Serviços, de 200 a 600 por lugar; setores seguem a mesma escala. Estimativas do jogo: não achamos fonte de custo por lugar para clubes das Séries B a D.
+- **Custo por lugar pelo tamanho da casa**: 1.200 até 8 mil lugares, subindo até 6.000 a partir de 40 mil. Serviços, de 60 a 600 por lugar; setores seguem a mesma escala. Estimativas do jogo: não achamos fonte de custo por lugar para clubes das Séries B a D.
 - **Lugar novo enche conforme a procura** (`NEW_SEATS` em `economy.ts`): com torcida do dobro da casa, 1,8 vez a ocupação comum (no máximo 95%); com a casa do tamanho da torcida, um quarto dela. Pede 40% da manutenção de um lugar antigo.
 - **Serviços** rendem 10% da bilheteria por nível (antes 5%).
 - A tela diz em quantos anos a obra se paga, ou que não se paga em 40.

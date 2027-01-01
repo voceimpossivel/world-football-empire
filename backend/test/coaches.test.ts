@@ -93,7 +93,10 @@ test('a tática salva pela pessoa não muda o plano do rival; sem nada salvo, o 
     await openDay(db, u);
     const match = (await rows<{ id: string }>(db, 'SELECT id FROM matches.match WHERE fixture_id = $1', [g.id]))[0]!.id;
     assert.deepEqual((await rows<{ p: string }>(db, 'SELECT player_id p FROM matches.lineup WHERE match_id = $1 AND side = 0 ORDER BY roster_index', [match])).map((r) => r.p), usual);
-    assert.equal((await rows(db, 'SELECT 1 FROM matches.command WHERE match_id = $1 AND side = 0', [match])).length, orders ? 4 : 0);
+    assert.equal((await rows(db, 'SELECT 1 FROM matches.command WHERE match_id = $1 AND side = 0 AND NOT helper', [match])).length, orders ? 4 : 0);
+    // As trocas da comissão vêm à parte, sem autor, e não mudam com a tática salva nem contam como plano de treinador.
+    const helped = await rows<{ type: number; user: string | null }>(db, 'SELECT type, user_id "user" FROM matches.command WHERE match_id = $1 AND side = 0 AND helper', [match]);
+    assert.ok(helped.length > 0 && helped.every((c) => c.type === 4 && c.user === null), JSON.stringify(helped));
     const saved = await plansOfMatch(db, match);
     assert.deepEqual(saved.map((p) => p.side), [1], 'o treinador da IA não fala pelo clube da pessoa');
 
