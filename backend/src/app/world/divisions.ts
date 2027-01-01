@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
-import { createRegulation, createStagedEdition, datesOf, linkAward, stageSizes, regulations, type Opening } from '../../modules/competitions/contract.ts';
+import { createRegulation, createStagedEdition, datesOf, linkAward, roundsOf, stageSizes, regulations, type Opening } from '../../modules/competitions/contract.ts';
 import { scheduleEdition, type Window } from '../../modules/calendar/contract.ts';
 import { CONMEBOL_DATES } from './continental-dates.ts';
 import { europeanDates } from './europe-dates.ts';
@@ -83,6 +83,8 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   'Copa do Brasil': () => COPA_DATES,
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
+  // As de três e quatro turnos, e a segunda de cada uma, uma rodada por semana.
+  ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().map((r) => [r.name, () => ({ liga: weekly('2027-01-31', roundsOf(r.stages[0]!, r.pools['clubes']!)) })])),
   'Ligue 1 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 30) }),
   'Ligue 2 da Costa do Marfim': () => ({ liga: weekly('2027-02-07', 26) }),
   ...Object.fromEntries(Object.entries(regulations.NATION_DATES).map(([k, d]) => [k, () => Object.fromEntries(Object.entries(d).map(([s, days]) => [s, [...days]]))])),

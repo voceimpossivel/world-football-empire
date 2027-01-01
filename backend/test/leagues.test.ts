@@ -27,9 +27,12 @@ test('países um a um: cada um liga a sua primeira divisão com os clubes anunci
   for (const [code, name] of Object.entries(FIRST_DIVISIONS)) {
     const p = realUniverse(7, [code]), league = p.leagues.filter((l) => p.countries[l.country]!.code === code), o = EXTRA_OPTIONS.find((x) => x.code === code)!;
     const second = SECOND_DIVISIONS[code], sizes = league.reduce((n, l) => n + l.clubs.length, 0);
-    assert.deepEqual([league.length, league[0]!.name.startsWith(name), p.clubs.length - base.clubs.length, o.adds, sizes], [second ? 2 : 1, true, o.clubs, second ? ['first', 'second'] : ['first'], o.clubs], code);
+    // Quem já tem a primeira no mundo padrão, por causa de uma copa, só soma o resto.
+    const had = base.leagues.filter((l) => base.countries[l.country]!.code === code).reduce((n, l) => n + l.clubs.length, 0);
+    assert.deepEqual([league.length, league[0]!.name.startsWith(name), p.clubs.length - base.clubs.length, o.adds, sizes], [second ? 2 : 1, true, o.clubs, second ? ['first', 'second'] : ['first'], o.clubs + had], code);
     assert.deepEqual(league.map((l) => l.slots), NATIONAL_PAIRS[code] ? [0, 0] : second ? [second[1], second[1]] : [0], code);
-    // Segunda em grupos: o regulamento diz quem sobe e quem cai.
+    // Com regulamento, é ele que diz quem sobe e quem cai: os mesmos nomes e o mesmo número da lista.
+    if (NATIONAL_PAIRS[code]) assert.deepEqual([NATIONAL_PAIRS[code]![0].name.startsWith(name), NATIONAL_PAIRS[code]![1].name.startsWith(second![0]), NATIONAL_PAIRS[code]![0].awards!['relegated']![0]], [true, true, { stage: 'liga', from: NATIONAL_PAIRS[code]![0].pools['clubes']! - second![1] + 1, to: NATIONAL_PAIRS[code]![0].pools['clubes'] }], code);
     assert.deepEqual(league.map((l) => l.regulation?.name), NATIONAL_PAIRS[code]?.map((r) => r.name) ?? league.map(() => undefined), code);
   }
 });

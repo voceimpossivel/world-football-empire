@@ -9,6 +9,10 @@ const CONTINENTS = ['europe', 'africa', 'asia', 'america', 'other'] as const;
 type Option = Choice['options'][number] & { label: string };
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+// Cabo Verde não tem queda nacional (os clubes vêm das ilhas), e o México e o Canadá não têm acesso nem rebaixamento.
+// Nos outros sem, a queda existe na vida real e só falta no jogo: "ainda sem".
+const movementOf = (o: Option) => o.code === 'CPV' ? 'ops.move.islands' : o.code === 'MEX' || o.code === 'CAN' ? 'ops.move.none' : o.adds.includes('second') ? 'ops.move.yes' : 'ops.move.no';
+
 /** As ligas que se somam ao mundo padrão: torneios à vista e os países recolhidos por continente, com busca. */
 export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: ReadonlySet<string>; onPick: (s: ReadonlySet<string>) => void }) {
   const { i18n } = useUi();
@@ -20,6 +24,12 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
   const list = (shown: Option[], hint: (o: Option) => string[]) => <div className="choice-list">{shown.map((o) => (
     <Check key={o.code} label={o.label} checked={picked.has(o.code)} onChange={(on) => set([o.code], on)} hint={[...hint(o), ...(o.clubs ? [t('ops.moreClubs', { n: o.clubs })] : [])].join(' · ')} />
   ))}</div>;
+  // O que o país soma, sempre no mesmo formato; o acesso e a queda vêm logo depois.
+  const whatOf = (o: Option): string => {
+    const top = o.adds.includes('first') || o.adds.includes('league'), second = o.adds.includes('second');
+    const divisions = top && second ? t('ops.what.two') : top ? i18n.code('ops.adds', 'first') : second ? i18n.code('ops.adds', 'second') : null;
+    return [divisions, o.adds.includes('cup') ? i18n.code('ops.adds', 'cup') : null].filter(Boolean).join(', ');
+  };
   const countries = options.filter((o) => !o.adds.includes('continental'));
   return <>
     <fieldset className="choices">
@@ -39,9 +49,7 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
           <details key={g} className="continent" open={query ? true : undefined}>
             <summary>{name}{marked ? <span> · {t('ops.picked', { n: marked })}</span> : null}</summary>
             {together.length ? <Button kind="quiet" aria-label={`${t(on ? 'ops.pickNone' : 'ops.pickAll')}: ${name}`} onClick={() => set(together, !on)}>{t(on ? 'ops.pickNone' : 'ops.pickAll')}</Button> : null}
-            {list(shown, (o) => [o.adds.includes('first') && o.adds.includes('second') ? t('ops.twoDivisions')
-              // Cabo Verde não tem queda nacional: os clubes vêm dos campeonatos das ilhas.
-              : o.code === 'CPV' ? t('ops.islands') : o.adds.map((a) => i18n.code('ops.adds', a)).join(', ')])}
+            {list(shown, (o) => [whatOf(o), t(movementOf(o))])}
           </details>
         );
       })}

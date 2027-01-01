@@ -208,7 +208,7 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   for (const r of rows) if (r.region) assert.ok(r.late <= (r.name.startsWith('Copa') ? '2027-12-05' : r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
 });
 
-for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
+for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe'], ['MDA', [8, 11], 2, 'primeira divisão de três turnos']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: code, leagues: [code] });
   const divisions = async (season: string): Promise<string[][]> => (await db.query<{ teams: string[] }>(
     `SELECT (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
