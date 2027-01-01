@@ -1,3 +1,4 @@
+import { MOOD, moodCrowd, moodNew, moodOf } from '../src/app/world/mood.ts';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
@@ -515,4 +516,17 @@ test('aluguel: o computador aceita dentro da sua faixa, a pessoa responde, e o c
   assert.equal((await row()).talk!.percent, 45);
   assert.deepEqual((await clubRentNews(db, me, mine)).news.map((n) => n.state), ['agreed']);
   assert.deepEqual((await clubRentNews(db, rival, other.club)).news, [], 'quem respondeu não precisa de aviso');
+});
+
+test('humor da torcida: a forma e o resto entram no público, limitado a 10%; o total é do humor', () => {
+  const calm = { points: 14, played: 10, priceLost: 0, soldDaysAgo: [], workDaysAgo: null };
+  const even = moodOf(calm);
+  assert.equal(even.total, 50 + even.results);
+  assert.ok(moodCrowd(moodOf({ ...calm, points: 0 })) <= .85, 'forma ruim tira público, até o teto de 15%');
+  assert.ok(moodCrowd(moodOf({ ...calm, points: 30 })) >= 1.15, 'forma boa põe público, até o teto de 15%');
+  const sour = moodOf({ ...calm, points: 0, priceLost: .5, soldDaysAgo: [0, 10, 20] });
+  assert.equal(sour.price, -MOOD.priceMost);
+  assert.equal(moodNew(sour), -10);
+  assert.ok(moodCrowd(moodOf({ ...calm, workDaysAgo: 30 })) >= 1);
+  assert.equal(moodOf({ ...calm, soldDaysAgo: [MOOD.memory] }).idols, 0);
 });
