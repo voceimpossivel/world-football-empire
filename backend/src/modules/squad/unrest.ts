@@ -42,6 +42,8 @@ export const UNREST = {
 export interface Pressures {
   /** expected - share dos últimos jogos. */
   gap: number; games: number; promisedDays: number | null;
+  /** Quanto a promessa de vaga foi quebrada, de 0 a 1; zero enquanto espera ou se cumpriu. Sente-se só ele. */
+  promiseBreach?: number;
   /** Dias desde a última proposta de clube maior recusada; nulo: nenhuma. */
   offerDays: number | null;
   /** Salário sobre o usual para ele. */
@@ -62,7 +64,7 @@ export interface Pressures {
 export function grow(before: { heat: number; stage: Stage; causes: readonly Cause[] } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
   const short = p.games >= UNREST.games && p.gap > UNREST.slack, wait = p.play === 'waiting' ? UNREST.play.eased : 1;
   const broken = p.play === 'broken' ? UNREST.play.broken : 0, why: [Cause, number][] = [
-    ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? wait * UNREST.promise : 0)],
+    ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (p.promiseBreach ?? 0) * UNREST.promise],
     ['fined', p.finedDays == null ? 0 : UNREST.fined * Math.max(0, 1 - p.finedDays / UNREST.finedDays)],
     ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
     ['ambition', p.ambition ? UNREST.ambition : 0], ['exit', p.exit === 'broken' ? UNREST.exit : 0], ['sidelined', p.sidelined ? UNREST.sidelined : 0],
