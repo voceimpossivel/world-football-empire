@@ -3525,7 +3525,10 @@ export const en: Messages = {
   'wage.share': 'His wage is {share} of the {total} monthly wage bill.',
   'wage.shareSmall': 'His wage is under 1% of the {total} monthly wage bill.',
   'payroll.after': 'Wage bill after the deal: {after} a month ({now} today).',
-  'payroll.fits': 'You can sign: {room} left below the wage cap.',
-  'payroll.blocked': 'It does not fit: {over} over the {limit} limit.',
-  'payroll.stillOver': 'The wage bill stays above the {limit} limit, but lowering a wage is allowed.',
+  'payroll.fits': 'Wage cap (game rule, blocks signing): {limit}. {room} left.',
+  'payroll.blocked': 'Wage cap (game rule, blocks signing): {limit}. {over} over.',
+  'payroll.stillOver': 'The wage bill stays above the {limit} cap, but lowering a wage is allowed.',
+  'payroll.can': 'You can sign.',
+  'payroll.cannot': 'You cannot sign.',
+  'payroll.sustain': 'Club income (a warning only, does not block): the wage bill is {value} a month above what it sustains.',
 };
