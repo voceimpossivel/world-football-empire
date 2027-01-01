@@ -4,7 +4,7 @@ import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { seedOf } from '../platform/seed.ts';
 import type { TeamHead } from '../modules/clubs/contract.ts';
-import { athletePlansOn, conditionsOf, plansWithOwner, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
+import { drillsFor, drillsOn, drillValues, setDrill, type Drill, athletePlansOn, conditionsOf, plansWithOwner, recentLoad, setAthletePlan, squadOn, type AthletePlan } from '../modules/academy/contract.ts';
 import { contractsOn } from '../modules/contracts/contract.ts';
 import { injuriesOn, outlooks } from '../modules/medical/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
@@ -34,6 +34,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   const day = team.currentDay, ids = await squadOn(tx, team.id, day), week = monday(day);
   const people = await playersOn(tx, ids, day), condition = await conditionsOf(tx, ids), injuries = await injuriesOn(tx, ids, day), load = await recentLoad(tx, ids, day);
   const plans = await athletePlansOn(tx, team.id, day), tomorrow = await athletePlansOn(tx, team.id, shift(day, 1));
+  const drills = await drillsOn(tx, team.id, shift(day, 1)), skills = await drillValues(tx, await squadOn(tx, team.id, day), day);
   const morale = await moraleOn(tx, await candidates(tx, [team.id], day), day), settling = await settlingOn(tx, [team.id], day);
   const risk = await outlooks(tx, people.filter((p) => condition.has(p.id)).map((p) => ({ playerId: p.id, ageDays: (Date.parse(day) - Date.parse(p.birthDate)) / 86_400_000, fatigue: Math.round((1 - condition.get(p.id)!) * 10_000) })), day);
   const talks = await talksOf(tx, [team.id], day, 366), prefers = await favourites(tx, team, people);
@@ -57,6 +58,8 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
         load: load.get(p.id) ?? { minutes7: 0, minutes28: 0, matches14: 0 },
         risk: injuries.has(p.id) ? null : risk.get(p.id) ?? null,
         training: { today: plans.get(p.id) ?? AUTO, tomorrow: tomorrow.get(p.id) ?? AUTO },
+        drill: drills.has(p.id) ? { name: drills.get(p.id)!.drill, since: drills.get(p.id)!.since, before: drills.get(p.id)!.startValue, now: skills.get(p.id)![drills.get(p.id)!.drill] } : null,
+        drillOptions: [...drillsFor(p.position === 'GK')],
         role: {
           promised: promise?.role ?? null, since: promise?.madeOn ?? null, sees: mood?.ownRole ?? null, nextChangeOn: promise ? again(promise.madeOn, LIFE.roleDays) : null,
           expectedShare: mood && two(mood.expected), playedShare: mood && mood.games > 0 ? two(mood.share) : null, games: mood?.games ?? 0,
@@ -149,9 +152,17 @@ export const putAssistant = (db: Db, userId: string, teamId: string, p: { on: bo
   return fresh(tx, userId, team);
 });
 
-export const putAthleteTraining = (db: Db, userId: string, teamId: string, playerId: string, p: AthletePlan) => act(db, userId, teamId, playerId, 'training.edit', async (tx, team) => {
+export const putAthleteTraining = (db: Db, userId: string, teamId: string, playerId: string, p: AthletePlan & { drill?: Drill | null | undefined }) => act(db, userId, teamId, playerId, 'training.edit', async (tx, team) => {
   if (p.focus === 'goalkeeping' && (await playersOn(tx, [playerId], team.currentDay))[0]?.position !== 'GK') throw new AppError('invalid_request', ['focus']);
-  await setAthletePlan(tx, { ...p, universeId: team.universeId, teamId, playerId, on: shift(team.currentDay, 1) });
+  const on = shift(team.currentDay, 1);
+  await setAthletePlan(tx, { load: p.load, focus: p.focus, universeId: team.universeId, teamId, playerId, on });
+  // Sem o campo, o treino individual fica como está; repetir o mesmo não recomeça a conta.
+  if (p.drill !== undefined && (await drillsOn(tx, teamId, on)).get(playerId)?.drill !== (p.drill ?? undefined)) {
+    const goalkeeper = (await playersOn(tx, [playerId], team.currentDay))[0]?.position === 'GK';
+    if (p.drill !== null && !drillsFor(goalkeeper).includes(p.drill)) throw new AppError('invalid_request', ['drill']);
+    const startValue = p.drill === null ? null : (await drillValues(tx, [playerId], team.currentDay)).get(playerId)?.[p.drill] ?? null;
+    await setDrill(tx, { universeId: team.universeId, teamId, playerId, on, drill: p.drill, startValue });
+  }
   return fresh(tx, userId, team);
 });
 

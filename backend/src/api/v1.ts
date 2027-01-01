@@ -6,7 +6,7 @@ import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
 import { GAMES, REASONS, SHOWS, TENURES, WORKS } from '../modules/infrastructure/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
-import { TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
+import { DRILLS, TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
 import { SQUAD_ROLES, TONES, TOPICS } from '../modules/squad/contract.ts';
@@ -804,7 +804,10 @@ export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, a
 
 const share = z.number().min(0).max(1), mood = z.number().min(-1).max(1);
 /** load: auto deixa com a comissão, que alivia quem está cansado. focus nulo: o da equipe. */
-export const NewAthleteTraining = z.strictObject({ load: z.enum(['auto', 'rest', 'light', 'normal', 'extra']), focus: z.enum(['balanced', 'physical', 'technical', 'tactical', 'goalkeeping']).nullable() });
+const athleteTrainingShape = { load: z.enum(['auto', 'rest', 'light', 'normal', 'extra']), focus: z.enum(['balanced', 'physical', 'technical', 'tactical', 'goalkeeping']).nullable() };
+const athleteTraining = z.strictObject(athleteTrainingShape);
+/** drill: sem o campo, fica como está; nulo, para. */
+export const NewAthleteTraining = z.strictObject({ ...athleteTrainingShape, drill: z.enum(DRILLS).nullable().optional() });
 export const NewAssistant = z.strictObject({ on: z.boolean() });
 export const NewSquadRole = z.strictObject({ role: z.enum(SQUAD_ROLES) });
 export const NewTalk = z.strictObject({ topic: z.enum(TOPICS) });
@@ -892,7 +895,10 @@ export const SquadLife = z.strictObject({
     // Risco de se machucar se jogar, em relação a um atleta descansado. Nulo: já está fora.
     risk: z.strictObject({ level: z.enum(['low', 'normal', 'high', 'very_high']), reasons: z.array(z.enum(['tired', 'age', 'recent_return', 'history'])) }).nullable(),
     // O plano escolhido hoje só vale amanhã.
-    training: z.strictObject({ today: NewAthleteTraining, tomorrow: NewAthleteTraining }),
+    training: z.strictObject({ today: athleteTraining, tomorrow: athleteTraining }),
+    // O treino individual escolhido (vale a partir de amanhã): quanto valia quando começou e quanto vale hoje. drillOptions: os que servem para ele.
+    drill: z.strictObject({ name: z.enum(DRILLS), since: day, before: z.int(), now: z.int() }).nullable(),
+    drillOptions: z.array(z.enum(DRILLS)),
     // promised: o que o clube combinou neste ano. sees: como ele se vê pelo lugar no elenco. Partes dos minutos, de 0 a 1, nos últimos jogos em que podia jogar.
     role: z.strictObject({
       promised: z.enum(SQUAD_ROLES).nullable(), since: day.nullable(), sees: z.enum(SQUAD_ROLES).nullable(), nextChangeOn: day.nullable(),
