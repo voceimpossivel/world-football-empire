@@ -125,7 +125,13 @@ test('clube de pessoa em aperto: avisos, acordo, proibição de comprar, quebra,
   await db.query('UPDATE contracts.contract SET wage_cents_month = wage_cents_month * 6 WHERE club_id = $1', [club]);
   await db.query(`UPDATE contracts.contract SET period = daterange(lower(period), '2040-01-01') WHERE universe_id = $1`, [u]);
   const ends = monthEnds(0, 60);
+  const before_ = await health();
+  assert.ok(BigInt(before_.expectedRevenueCentsYear) > 0n);
+  assert.equal(before_.revenueStillDueCents, before_.expectedRevenueCentsYear, 'nada entrou ainda neste ano');
   let i = 0;
+  await close([ends[i++]!]);
+  const afterMonth = await health();
+  assert.ok(BigInt(afterMonth.revenueStillDueCents) < BigInt(afterMonth.expectedRevenueCentsYear), 'o que já entrou sai do que falta');
   while ((await health()).status === 'normal') await close([ends[i++]!]);
   const warning = (await health()).distress;
   assert.equal(warning.since, ends[i - 1]);

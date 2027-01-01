@@ -214,6 +214,8 @@ const FinanceHealth = z.strictObject({
   status: z.enum(['normal', 'distress', 'agreement']), wagesCentsMonth: cents,
   // Folha que o clube sustenta pagando o resto. Estimativa das regras, não limite nem promessa.
   sustainableWagesCentsMonth: cents,
+  // Receita de um ano que ampara a folha acima (sem venda de atleta), e quanto dela ainda não entrou desde 1º de janeiro. Estimativa, não promessa.
+  expectedRevenueCentsYear: cents, revenueStillDueCents: cents,
   distress: z.strictObject({ since: day, arrearsCents: cents, interestBp: z.int(), agreementFrom: day.nullable(), agreementAboveCents: cents }).nullable(),
   agreement: z.strictObject({
     startedOn: day, endsOn: day, loansCents: cents, arrearsCents: cents, discountCents: cents, totalCents: cents, graceMonths: z.int(), installments: z.int(), installmentCents: cents, interestBp: z.int(),
