@@ -437,7 +437,7 @@ export const Sponsorship = z.strictObject({
 });
 export const SponsorChoice = z.strictObject({ plan: sponsorPlan });
 export const ClubBoard = z.strictObject({
-  clubId: id, currentDay: day, /** O da última reunião. */ verdict: boardVerdict,
+  clubId: id, currentDay: day, /** Falso: a demissão está desligada, e a tela não ameaça. */ canLose: z.boolean(), /** O da última reunião. */ verdict: boardVerdict,
   /** Nulo para quem não disputa liga na temporada. */ standing: z.strictObject({ competition: z.string(), season: z.string(), played: z.int().min(0), ...boardFacts, parts: z.strictObject({ table: z.int(), form: z.int(), money: z.int() }) }).nullable(),
   /** As reuniões de fim de mês, da mais nova para a mais antiga. */ reviews: z.array(z.strictObject({ day, verdict: boardVerdict, ...boardFacts })),
 });

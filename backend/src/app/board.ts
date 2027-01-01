@@ -1,6 +1,7 @@
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
+import { BOARD } from '../modules/board/contract.ts';
 import { answerOffer, offersOf, reviewsOf, spellsOf, openSpells } from '../modules/board/contract.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockUser } from '../modules/identity/contract.ts';
@@ -19,7 +20,7 @@ export const clubBoard = (db: Db, userId: string, clubId: string) => snapshot(db
   if (!(await permissionsOf(tx, userId, clubId)).includes('squad.view')) throw new AppError('forbidden');
   const day = await today(tx, c.universeId), spell = (await openSpells(tx, c.universeId)).find((s) => s.clubId === clubId);
   const reviews = spell ? (await reviewsOf(tx, [spell.id])).map(({ spellId: _, ...r }) => r).reverse() : [];
-  return { clubId, currentDay: day, verdict: reviews[0]?.verdict ?? 'ok', standing: await standingOf(tx, clubId, day), reviews: reviews.slice(0, 12) };
+  return { clubId, currentDay: day, canLose: BOARD.dismissals, verdict: reviews[0]?.verdict ?? 'ok', standing: await standingOf(tx, clubId, day), reviews: reviews.slice(0, 12) };
 });
 
 /** O currículo e os convites da própria pessoa, em todos os mundos que ela ainda vê. */

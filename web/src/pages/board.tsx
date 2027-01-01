@@ -23,12 +23,12 @@ export function BoardPanel({ clubId }: { clubId: string }) {
   const s = d.standing;
   return (
     <Panel title={t('board.title')}>
-      {d.verdict !== 'ok' && d.verdict !== 'dismissed' && <Notice kind={d.verdict === 'ultimatum' ? 'error' : 'info'}><p>{t(`board.verdict.${d.verdict}`)}</p>{d.reviews[0] && <p className="hint">{t('board.lastMeeting', { day: i18n.day(d.reviews[0].day), confidence: d.reviews[0].confidence })}</p>}</Notice>}
+      {d.verdict !== 'ok' && d.verdict !== 'dismissed' && <Notice kind={d.verdict === 'ultimatum' && d.canLose ? 'error' : 'info'}><p>{t(d.canLose ? `board.verdict.${d.verdict}` : 'board.verdict.watch')}</p>{d.reviews[0] && <p className="hint">{t('board.lastMeeting', { day: i18n.day(d.reviews[0].day), confidence: d.reviews[0].confidence })}</p>}</Notice>}
       <p><strong>{t(`board.goal.${s.goal}`)}</strong> <span className="hint">{t('board.target', { n: s.target, competition: s.competition })}</span></p>
       <p>{s.position === null ? t('board.notStarted') : t('board.position', { n: s.position, total: s.teams })}</p>
       <p><label>{t('board.confidence')} <meter min={0} max={100} low={30} high={74} optimum={100} value={s.confidence} /></label> {s.confidence}% <span className="hint">{t(`board.mood.${mood(s.confidence)}`)}</span></p>
-      {s.parts && <p className="hint">{t('board.why', { table: signed(s.parts.table), form: signed(s.parts.form), money: signed(s.parts.money) })}</p>}
-      <p className="hint">{t('board.rule')}</p>
+      {s.played === 0 ? <p className="hint">{t('board.noGames')}</p> : <p className="hint">{t('board.why', { table: signed(s.parts.table), form: signed(s.parts.form), money: signed(s.parts.money) })}</p>}
+      <p className="hint">{t(d.canLose ? 'board.rule' : 'board.ruleWatch')}</p>
       {d.reviews.length > 0 && <details><summary>{t('board.reviews')}</summary><ul className="campaigns">{d.reviews.map((r) => (
         <li key={r.day}><strong>{i18n.day(r.day)}</strong> <span className="hint">{r.confidence}%. {t(`board.said.${r.verdict}`)}</span></li>
       ))}</ul></details>}

@@ -159,10 +159,30 @@ function Board({ title, heads, rows }: { title: string; heads: string[]; rows: {
     </table></TableWrap></Panel>
   );
 }
+/** Prêmios individuais da edição: saem quando ela acaba. */
+export function EditionAwards({ editionId }: { editionId: string }) {
+  const { i18n: { t } } = useUi();
+  const query = useQuery('getEditionAwards', { params: { editionId } }, WORLD_REFRESH);
+  const d = query.data;
+  if (!d) return null;
+  const kinds = ['best', 'scorer', 'assists', 'keeper', 'young'] as const;
+  return (
+    <Panel title={t('awards.title')}>
+      {!d.finished ? <p className="hint">{t('awards.none')}</p> : (
+        <ul className="campaigns">{kinds.flatMap((k) => d.awards.filter((a) => a.kind === k).map((a) => (
+          <li key={`${k}-${a.playerId}`}><strong>{t(`awards.${k}`)}</strong> <span>{a.name}</span> <span className="hint">{a.team.name}. {k === 'best' || k === 'keeper' || k === 'young' ? `${a.value.toFixed(2).replace('.', ',')} ${t('awards.unitRating')}` : `${a.value} ${t(k === 'scorer' ? 'awards.unitGoals' : 'awards.unitAssists')}`}</span></li>
+        )))}</ul>
+      )}
+    </Panel>
+  );
+}
 export function EditionLeaders({ editionId }: { editionId: string }) {
   const { i18n: { t } } = useUi();
   const query = useQuery('getEditionLeaders', { params: { editionId } }, WORLD_REFRESH);
   return (
+    <>
+    <EditionAwards editionId={editionId} />
+    <Fragment>
     <Loaded query={query}>{(d) => (!d.matches ? <Empty title={t('champs.noLeaders')}><p>{t('champs.noLeadersHint')}</p></Empty> : (
       <div className="stack">
         <p className="lede">{t('champs.total', { matches: d.matches, goals: d.goals })}</p>
@@ -174,5 +194,7 @@ export function EditionLeaders({ editionId }: { editionId: string }) {
         </div>
       </div>
     ))}</Loaded>
+    </Fragment>
+    </>
   );
 }
