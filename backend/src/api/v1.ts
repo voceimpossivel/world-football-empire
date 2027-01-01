@@ -6,7 +6,7 @@ import { IDOL_LINES, JOBS, POSTS, STYLES } from '../modules/staff/contract.ts';
 import { GAMES, REASONS, SHOWS, TENURES, WORKS } from '../modules/infrastructure/contract.ts';
 import { PROBLEMS, SLOTS } from '../app/management.ts';
 import { ADVICE, ADVICE_REASONS } from '../app/academy.ts';
-import { DRILLS, TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
+import { DRILLS, FAMILY_ITEMS, TRYOUT_FOCUS, TRYOUT_REACH } from '../modules/academy/contract.ts';
 import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
 import { SQUAD_ROLES, TONES, TOPICS } from '../modules/squad/contract.ts';
@@ -451,7 +451,9 @@ export const SeasonSummary = z.strictObject({
   /** Nulo enquanto a temporada corre. competitions vem vazio até a temporada seguinte ser montada; startsOn é o dia da virada antes disso e o do primeiro jogo depois. */
   next: z.strictObject({ season: z.string(), startsOn: day.nullable(), competitions: z.array(z.strictObject({ name: z.string(), tier: z.int().nullable(), firstGameOn: day.nullable() })) }).nullable(),
 });
-const tableRow = z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean() });
+const tableRow = z.strictObject({ ...table, team: teamLabel, won: count, drawn: count, lost: count, goalsFor: count, goalsAgainst: count, byLot: z.boolean(),
+  /** Só em fase que começa com metade dos pontos: quantos trouxe. Os jogos, vitórias e gols da linha são então só desta fase. */
+  brought: z.int().optional() });
 /** O que uma faixa de colocações dá, inclusive. Várias zonas podem cobrir a mesma colocação. */
 const zone = z.strictObject({
   from: z.int().positive(), to: z.int().positive(),
@@ -466,7 +468,9 @@ export const Standings = z.strictObject({
   edition, matchesWithoutScore: count,
   table: z.array(tableRow).nullable(), zones: z.array(zone).nullable(),
   /** Só em torneio com fases: as já abertas, em ordem. Os confrontos do mata-mata estão em bracket, a partir de firstRound. */
-  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)), zones: z.array(zone) })).nullable(),
+  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)), zones: z.array(zone),
+    /** Pontos que a fase traz de antes: todos, metade, ou metade só dos jogos entre quem está no grupo. Nulo: começa do zero. */
+    carried: z.enum(['all', 'half', 'half_among']).nullable() })).nullable(),
   /** Soma dos turnos, nas ligas que decidem por ela. */
   annual: z.strictObject({ table: z.array(tableRow), zones: z.array(zone) }).nullable(),
   /** Fase que espera clubes vindos de outro torneio. */
@@ -542,6 +546,12 @@ export const Player = z.strictObject({
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
   /** Jogos na carreira antes do jogo, estimados pela idade e divisão, só quando nenhuma fonte dá número. Nunca é dado real. */ careerEstimate: z.int().nullable(),
   // O que o atleta real fez antes do jogo, até readOn; nulo: inventado ou sem dado. Números nulos são "não se sabe", nunca zero, e podem estar atrasados.
+  /** Onde se formou, dos 12 aos 23 anos: é quem recebe a solidariedade numa venda. fromSource: veio do registro público de antes do mundo. */
+  formation: z.array(z.strictObject({ clubId: id, name: z.string(), fromAge: z.int(), toAge: z.int(), fromSource: z.boolean(),
+    /** É o clube atual: não paga a si mesmo. */ current: z.boolean(),
+    /** Parte que leva numa venda entre países, em %. */ abroadPct: z.number(), /** Numa venda entre clubes do Brasil; nulo se o atleta não joga no Brasil. */ homePct: z.number().nullable() })),
+  /** De quem é o passe: o dono do contrato e a parte dele; others são os clubes com parte da próxima venda. profitOverCents: só a parte sobre o que passar desse valor. */
+  pass: z.strictObject({ clubId: id, name: z.string(), pct: z.int(), others: z.array(z.strictObject({ clubId: id, name: z.string(), pct: z.int(), profitOverCents: z.string().nullable() })) }).nullable(),
   career: z.strictObject({
     readOn: day, source: z.url().nullable(),
     clubs: z.array(z.strictObject({ name: z.string(), country: z.string().nullable(), clubId: id.nullable(), loan: z.boolean(), ...spell })),
@@ -613,7 +623,7 @@ export const Negotiation = z.strictObject({
   /** O clube do computador respondeu depois, e não na hora: vale avisar quem volta. */
   answeredLater: z.boolean(),
   // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O que o empresário deve pedir só o comprador vê.
-  athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
+  athlete: z.strictObject({ interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), wageCentsMonth: cents.nullable() }).nullable(),
   // Na recusa do empresário, wageCentsMonth é o último pedido dele.
   history: z.array(z.strictObject({
     day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),
@@ -681,7 +691,7 @@ export const Targets = z.strictObject({
   currentDay: day, window: window.nullable(),
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, category: z.string(), club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }),
-    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), fitsPayroll: z.boolean(),
+    level: z.strictObject({ low: rating, high: rating }), guideFeeCents: cents, guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), fitsPayroll: z.boolean(),
     /** offer: está em fim de contrato e dá para propor pré-contrato agora; waiting: já pensa em uma proposta deste clube. */
     preContract: z.enum(['offer', 'waiting']).nullable(),
     /** O clube dele não ouve propostas suas até este dia. */
@@ -744,7 +754,7 @@ export const FreeAgentsQuery = TargetsQuery.omit({ country: true, maxFeeCents: t
 /** level: faixa estimada pelos observadores do clube, nunca o valor real. guideWageCentsMonth: quanto o clube costuma pagar no profissional por esse nível, não o pedido do atleta. */
 export const FreeAgents = z.strictObject({
   currentDay: day, window: window.nullable(), canSign: z.boolean(),
-  players: z.array(z.strictObject({ id, name: z.string(), age: z.int(), position: z.string(), countryId: id, level: z.strictObject({ low: rating, high: rating }), signableNow: z.boolean(), guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), askWageCentsMonth: cents.nullable(), ...profile })),
+  players: z.array(z.strictObject({ id, name: z.string(), age: z.int(), position: z.string(), countryId: id, level: z.strictObject({ low: rating, high: rating }), signableNow: z.boolean(), guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), askWageCentsMonth: cents.nullable(), ...profile })),
   nextCursor: z.string().nullable(),
 });
 
@@ -756,7 +766,7 @@ export const Listing = z.strictObject({ playerId: id, listed: z.boolean() });
 export const NewPreContract = z.strictObject({ playerId: id, wageCentsMonth: price, seasons });
 /** listening: gostou e decide em decidesOn; até lá o clube dele pode renovar. Recusa também é 200: asks é o que ele ouviria, nulo quando salário nenhum o convence. */
 export const PreContractAnswer = z.strictObject({
-  playerId: id, outcome: z.enum(['listening', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'ambition']).nullable(), decidesOn: day.nullable(), wageCentsMonth: cents, contractEndsOn: day,
+  playerId: id, outcome: z.enum(['listening', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'synthetic_pitch', 'ambition']).nullable(), decidesOn: day.nullable(), wageCentsMonth: cents, contractEndsOn: day,
   asks: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), contractEndsOn: day }).nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
 });
 export const PreContractTargetsQuery = TargetsQuery.omit({ country: true, maxFeeCents: true, name: true, club: true, sort: true, direction: true }).extend({
@@ -767,7 +777,7 @@ export const PreContractTargets = z.strictObject({
   currentDay: day, period: seeking, canSign: z.boolean(),
   players: z.array(z.strictObject({
     id, name: z.string(), age: z.int(), position: z.string(), countryId: id, club: z.strictObject({ id, name: z.string(), shortName: z.string(), colours }), level: z.strictObject({ low: rating, high: rating }),
-    guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'money']).nullable(), fitsPayroll: z.boolean(), ...profile,
+    guideWageCentsMonth: cents, interest: z.enum(['likely', 'unlikely', 'no']), why: z.enum(['ambition', 'club_level', 'synthetic_pitch', 'money']).nullable(), fitsPayroll: z.boolean(), ...profile,
   })),
   nextCursor: z.string().nullable(),
 });
@@ -1039,6 +1049,18 @@ export const Tryouts = z.strictObject({ currentDay: day, canScout: z.boolean(), 
 });
 export const NewTryout = z.strictObject({ focus: z.enum(TRYOUT_FOCUS), reach: z.enum(TRYOUT_REACH).optional(), costCents: cents });
 export const TryoutResult = z.strictObject({ tryout: TryoutView, replayed: z.boolean() });
+const familyItem = z.enum(FAMILY_ITEMS), familyReason = z.enum(['home', 'smaller_club', 'little_playing', 'current_club_care']).nullable();
+const familyOutcome = z.enum(['pending', 'accepted', 'refused', 'kept', 'lapsed']);
+const familyKid = { player: athlete, levelLow: z.int(), levelHigh: z.int(), yearsToPay: z.int() };
+/** packages: o que se pode dar à família e quanto custa por ano; o total é pago de uma vez até os 18, mais a indenização ao clube que formou. */
+export const FamilyTargets = z.strictObject({
+  currentDay: day, packages: z.array(z.strictObject({ item: familyItem, yearCostCents: cents })),
+  targets: z.array(z.strictObject({ ...familyKid, club: z.strictObject({ id, name: z.string() }), compensationCents: cents })),
+  own: z.array(z.strictObject({ ...familyKid, kept: z.array(familyItem) })),
+  offers: z.array(z.strictObject({ player: athlete, from: z.strictObject({ id, name: z.string() }), to: z.strictObject({ id, name: z.string() }), received: z.boolean(), madeOn: day, decideOn: day, outcome: familyOutcome, reason: familyReason })),
+});
+export const NewFamilyOffer = z.strictObject({ items: z.array(familyItem).min(1), costCents: cents });
+export const FamilyAnswer = z.strictObject({ outcome: familyOutcome, reason: familyReason, decideOn: day, paidCents: cents, replayed: z.boolean() });
 export const CandidateSigned = z.strictObject({ playerId: id, startsOn: day, contractEndsOn: day, wageCentsMonth: cents, replayed: z.boolean() });
 
 /** O atleta jogaria no profissional do outro clube até endsOn. blocked: por que hoje não dá, com o erro que o pedido daria. subsidyCents: a parte do dono no salário, paga de uma vez. */
@@ -1184,6 +1206,8 @@ export const routes = {
   buildPitch: route('POST', '/v1/clubs/{clubId}/academy/pitches', 200, ClubParams, NewPitch, PitchOrdered),
   getTryouts: route('GET', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, null, Tryouts),
   holdTryout: route('POST', '/v1/clubs/{clubId}/tryouts', 200, ClubParams, NewTryout, TryoutResult),
+  getFamilyTargets: route('GET', '/v1/clubs/{clubId}/family-targets', 200, ClubParams, null, FamilyTargets),
+  offerFamily: route('POST', '/v1/clubs/{clubId}/players/{playerId}/family-offer', 200, ClubPlayerParams, NewFamilyOffer, FamilyAnswer),
   openAcademy: route('POST', '/v1/clubs/{clubId}/academy/open', 200, ClubParams, NewAcademy, AcademyChanged),
   closeAcademy: route('POST', '/v1/clubs/{clubId}/academy/close', 200, ClubParams, null, AcademyChanged),
   signCandidate: route('POST', '/v1/clubs/{clubId}/tryouts/{tryoutId}/candidates/{number}/sign', 200, z.strictObject({ clubId: id, tryoutId: id, number: z.string().regex(/^[1-9][0-9]?$/) }), null, CandidateSigned),

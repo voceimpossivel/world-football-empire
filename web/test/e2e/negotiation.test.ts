@@ -64,7 +64,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
     await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   };
   const card = async (name: string) => { await page.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(page, name); };
-  await visible(page, /Contraproposta 2 de 3 do clube\. Para ele seguir conversando, ofereça pelo menos/);
+  await visible(page, /Contraproposta 2 de 3 do clube\. Para o clube seguir conversando, ofereça pelo menos/);
   await card('2-segunda-rodada');
   await again(.885);
   await visible(page, /Última palavra do clube: ofereça pelo menos/);

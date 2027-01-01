@@ -1,6 +1,8 @@
 import type { Tx } from '../../platform/db.ts';
 import { lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { formationOf, owedOnSale, recordLevy, type LevyKind } from '../../modules/transfers/contract.ts';
+import { clubsNamed } from '../../modules/clubs/contract.ts';
+import { CAREERS, careerOf } from '../universe/real-career.ts';
 import { compareText } from './season-plan.ts';
 
 /**
@@ -16,6 +18,46 @@ export const SOLIDARITY = {
 export interface Sale { universeId: string; day: string; negotiationId: string; player: { id: string; key: string; name: string }; feeCents: bigint; sellerClubId: string; buyerClubId: string }
 export interface Due { kind: LevyKind; clubId: string; cents: bigint; pct: number }
 
+/**
+ * Onde o atleta se formou, por idade: o que o mundo registrou e, para o atleta de verdade, o que veio antes dele na carreira gravada
+ * (Wikipédia e Wikidata), só com ano conhecido e clube que está no jogo. fromSource marca o que veio de lá.
+ */
+export async function formation(tx: Tx, playerId: string, day: string): Promise<{ age: number; clubId: string; fromSource: boolean }[]> {
+  const out = new Map((await formationOf(tx, playerId, day)).map((f) => [f.age, { ...f, fromSource: false }]));
+  const p = (await tx.query<{ universeId: string; name: string; born: string; real: boolean }>(
+    `SELECT universe_id "universeId", full_name name, birth_date::text born, content_origin = 'public' real FROM players.player WHERE id = $1`, [playerId])).rows[0];
+  const past = p?.real ? careerOf(p.name, p.born)?.clubs.filter((c) => c.listed && c.from !== null) : undefined;
+  if (past?.length) {
+    const ids = await clubsNamed(tx, p!.universeId, past.map((c) => ({ name: c.name, country: c.country! })));
+    const born = Number(p!.born.slice(0, 4)), read = Number(CAREERS.readOn.slice(0, 4));
+    for (let age = 12; age <= 23; age++) {
+      const year = born + age;
+      if (out.has(age) || year > read) continue;
+      // Emprestado, quem formou foi o clube onde ele estava.
+      const here = past.filter((c) => c.from! <= year && year <= (c.to ?? c.from!) && ids.has(`${c.country}|${c.name}`)).sort((a, b) => Number(b.loan) - Number(a.loan) || b.from! - a.from!)[0];
+      if (here) out.set(age, { age, clubId: ids.get(`${here.country}|${here.name}`)!, fromSource: true });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.age - b.age);
+}
+
+/**
+ * O que a ficha mostra: um trecho por clube formador, na ordem das idades, com a parte que ele leva de uma venda. abroadPct: venda entre países
+ * (FIFA: 0,25% por ano até os 15, 0,5% dos 16 aos 23). homePct: venda entre clubes do Brasil (6% repartidos dos 12 aos 19); nulo se o clube atual
+ * não é brasileiro. O clube atual não paga a si mesmo.
+ */
+export async function formationSpells(tx: Tx, playerId: string, day: string, currentClubId: string | undefined) {
+  const spells: { clubId: string; fromAge: number; toAge: number; fromSource: boolean; ages: number[] }[] = [];
+  for (const f of await formation(tx, playerId, day)) {
+    const last = spells.at(-1);
+    if (last && last.clubId === f.clubId && last.fromSource === f.fromSource && last.toAge === f.age - 1) { last.toAge = f.age; last.ages.push(f.age); }
+    else spells.push({ clubId: f.clubId, fromAge: f.age, toAge: f.age, fromSource: f.fromSource, ages: [f.age] });
+  }
+  const brazil = !!currentClubId && (await tx.query(`SELECT 1 FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.id = $1 AND k.code = 'BRA'`, [currentClubId])).rowCount === 1;
+  const pct = (ages: number[], share: (age: number) => number): number => ages.reduce((n, a) => n + share(a), 0) / 100;
+  return spells.map(({ ages, ...s }) => ({ ...s, current: s.clubId === currentClubId, abroadPct: pct(ages, SOLIDARITY.abroad), homePct: brazil ? pct(ages, SOLIDARITY.brazil) : null }));
+}
+
 export async function dues(tx: Tx, s: Pick<Sale, 'day' | 'feeCents' | 'sellerClubId' | 'buyerClubId'> & { playerId: string }): Promise<Due[]> {
   const out: Due[] = (await owedOnSale(tx, s.playerId, s.sellerClubId)).map((x) => ({ kind: 'sell_on', clubId: x.creditorClubId, cents: (x.baseCents === null ? s.feeCents : s.feeCents > BigInt(x.baseCents) ? s.feeCents - BigInt(x.baseCents) : 0n) * BigInt(x.pct) / 100n, pct: x.pct }));
   const countries = new Map((await tx.query<{ club: string; code: string }>('SELECT c.id club, k.code FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.id = ANY($1)', [[s.sellerClubId, s.buyerClubId]])).rows.map((r) => [r.club, r.code]));
@@ -23,7 +65,7 @@ export async function dues(tx: Tx, s: Pick<Sale, 'day' | 'feeCents' | 'sellerClu
   const share = from !== to ? SOLIDARITY.abroad : from === 'BRA' ? SOLIDARITY.brazil : null;
   if (share) {
     const points = new Map<string, number>();
-    for (const f of await formationOf(tx, s.playerId, s.day)) if (f.clubId !== s.sellerClubId && f.clubId !== s.buyerClubId && share(f.age)) points.set(f.clubId, (points.get(f.clubId) ?? 0) + share(f.age));
+    for (const f of await formation(tx, s.playerId, s.day)) if (f.clubId !== s.sellerClubId && f.clubId !== s.buyerClubId && share(f.age)) points.set(f.clubId, (points.get(f.clubId) ?? 0) + share(f.age));
     for (const [clubId, bp] of points) out.push({ kind: 'solidarity', clubId, cents: s.feeCents * BigInt(bp) / 10_000n, pct: bp / 100 });
   }
   return out.filter((d) => d.cents > 0n && d.clubId !== s.sellerClubId);

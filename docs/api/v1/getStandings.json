@@ -229,6 +229,11 @@
                 },
                 "byLot": {
                   "type": "boolean"
+                },
+                "brought": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -465,6 +470,11 @@
                         },
                         "byLot": {
                           "type": "boolean"
+                        },
+                        "brought": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -551,6 +561,21 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "carried": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "half",
+                        "half_among"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -560,7 +585,8 @@
                 "rounds",
                 "done",
                 "groups",
-                "zones"
+                "zones",
+                "carried"
               ],
               "additionalProperties": false
             }
@@ -681,6 +707,11 @@
                     },
                     "byLot": {
                       "type": "boolean"
+                    },
+                    "brought": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [

@@ -252,6 +252,7 @@
                   "enum": [
                     "ambition",
                     "club_level",
+                    "synthetic_pitch",
                     "money"
                   ]
                 },

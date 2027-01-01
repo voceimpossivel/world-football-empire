@@ -12,6 +12,8 @@ import { conditionsOf, estimatesBy, playedBetween, rating, seenPotential, squadO
 import { cardsOn } from '../modules/discipline/contract.ts';
 import { injuriesOn, injuryHistory } from '../modules/medical/contract.ts';
 import { careerOf } from './universe/real-career.ts';
+import { formationSpells } from './world/rights.ts';
+import { owedOnSale } from '../modules/transfers/rights.ts';
 import { estimatedFields, estimatedMatches } from './universe/real.ts';
 import { attributeHistory, playerCard, playersOn } from '../modules/players/contract.ts';
 import { contractsOn, employersOn } from '../modules/contracts/contract.ts';
@@ -206,6 +208,20 @@ export const seasonSummary = (db: Db, userId: string, clubId: string, season: st
   return { currentDay: c.currentDay, ...await seasonSummaryOf(tx, c.universeId, clubId, c.currentDay, season, seesMoney) };
 });
 
+/** Como nas tabelas de verdade: quem começa a fase com metade dos pontos vê os trazidos à parte e, no resto, só os jogos dela. */
+const phaseOnly = <T extends Omit<Standing, 'teamId' | 'position'>>({ before, ...r }: T, reg: Awaited<ReturnType<typeof stagedProgress>>['regulation'], key: string) => {
+  if (!before) return r;
+  const stage = reg.stages.find((x) => x.key === key)!, rule = stage.kind === 'groups' ? stage.table : undefined;
+  const won = r.won - before.won, drawn = r.drawn - before.drawn;
+  return { ...r, played: r.played - before.played, won, drawn, lost: r.lost - before.lost, goalsFor: r.goalsFor - before.goalsFor, goalsAgainst: r.goalsAgainst - before.goalsAgainst,
+    brought: r.points - (rule!.pointsWin * won + rule!.pointsDraw * drawn) };
+};
+
+const carriedBy = (reg: Awaited<ReturnType<typeof stagedProgress>>['regulation'], key: string): 'all' | 'half' | 'half_among' | null => {
+  const s = reg.stages.find((x) => x.key === key), carry = s?.kind === 'groups' ? s.carry : undefined;
+  return !carry ? null : !carry.half ? 'all' : carry.among ? 'half_among' : 'half';
+};
+
 export const editionStandings = (db: Db, userId: string, editionId: string) => snapshot(db, async (tx) => {
   const e = (await editionHeads(tx, [editionId]))[0];
   if (!e) throw new AppError('edition_not_found');
@@ -224,7 +240,7 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
   if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
   return {
     edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null, zones: league ? await tableZones(tx, editionId) : null,
-    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map(placed), zones: zones!.stages[x.key] ?? [] })),
+    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map((g) => placed(g).map((r) => phaseOnly(r, staged.regulation, x.key))), zones: zones!.stages[x.key] ?? [], carried: carriedBy(staged.regulation, x.key) })),
     annual: staged?.annual ? { table: placed(staged.annual), zones: zones!.annual } : null,
     waitingFor: staged?.waiting ?? null,
     rounds: cup?.rounds ?? null,
@@ -249,9 +265,18 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const levelOn = (day: string): number => { const a = history?.find((x) => x.effectiveOn <= day); return a ? rating(a, card.position === 'GK') : 0; };
   const past = real && card.age >= 18 ? careerOf(card.name, card.birthDate) : null;
   const ids = past ? await clubsNamed(tx, card.universeId, past.clubs.filter((x) => x.listed).map((x) => ({ name: x.name, country: x.country! }))) : new Map<string, string>();
+  const spells = await formationSpells(tx, playerId, currentDay, clubId);
+  const formers = new Map((await clubHeads(tx, [...new Set(spells.map((x) => x.clubId))])).map((x) => [x.id, x.name]));
+  // O passe é do dono do contrato (emprestado, quem emprestou); outros clubes podem ter parte da próxima venda.
+  const holder = owner ?? clubId, owed = holder ? await owedOnSale(tx, playerId, holder) : [];
+  const heads = new Map(holder ? (await clubHeads(tx, [...new Set([holder, ...owed.map((x) => x.creditorClubId)])])).map((x) => [x.id, x.name]) : []);
+  const pass = holder ? {
+    clubId: holder, name: heads.get(holder)!, pct: 100 - owed.reduce((n, x) => n + (x.baseCents === null ? x.pct : 0), 0),
+    others: owed.map((x) => ({ clubId: x.creditorClubId, name: heads.get(x.creditorClubId)!, pct: x.pct, profitOverCents: x.baseCents })),
+  } : null;
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
   return {
-    ...open, realPlayer: real, career, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
+    ...open, realPlayer: real, career, formation: spells.map((x) => ({ ...x, name: formers.get(x.clubId)! })), pass, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
     careerEstimate: real && card.age >= 18 && !past?.clubs.some((x) => x.matches !== null) ? estimatedMatches(card.name, card.birthDate, card.position) : null,
     club: c && { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours },
     team: current && current.clubId === clubId ? { id: current.teamId, category: current.category } : null,

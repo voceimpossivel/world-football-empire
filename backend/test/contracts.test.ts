@@ -313,6 +313,18 @@ test('veterano em queda pede uma temporada e não pede aumento', async (t) => {
   assert.ok(Number(old.renewal!.wageCentsMonth) <= Number(old.wageCentsMonth) * 1.08, `${old.wageCentsMonth} ${old.renewal!.wageCentsMonth}`);
 });
 
+test('garoto não aceita renovar ganhando menos do que recebe', async (t) => {
+  const x = await setup(t), { db, mine, me } = x;
+  const kids = (await x.deals()).filter((y) => y.renewal && y.player.age < 18);
+  assert.ok(kids.length > 0, 'sem garoto para conferir');
+  const id = kids[0]!.player.id;
+  await db.query('UPDATE contracts.contract SET wage_cents_month = wage_cents_month * 3 WHERE player_id = $1', [id]);
+  const d = (await x.deals()).find((y) => y.player.id === id)!;
+  assert.ok(Number(d.renewal!.wageCentsMonth) >= Number(d.wageCentsMonth), `${d.wageCentsMonth} ${d.renewal!.wageCentsMonth}`);
+  const low = await renewContract(db, me, mine, id, { contractId: d.contractId, seasons: d.renewal!.seasons, wageCentsMonth: String(Number(d.wageCentsMonth) - 1000) }).catch((e: { code?: string }) => e.code);
+  if (typeof low !== 'string') assert.equal(low?.outcome, 'refused');
+});
+
 test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-los é aceito', async (t) => {
   const x = await setup(t), { db, mine, me } = x, list = await x.deals();
   assert.equal(await one(db, 'SELECT count(*)::int FROM contracts.offer'), 0);

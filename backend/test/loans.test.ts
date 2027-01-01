@@ -12,7 +12,7 @@ import { checkIntegrity } from '../src/app/integrity.ts';
 import { balanceDrift } from '../src/modules/finance/contract.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { SLOTS, type Candidate } from '../src/app/world/lineup.ts';
-import type { MarketClub, MarketPlayer } from '../src/app/world/market-rules.ts';
+import { descent, MARKET, type MarketClub, type MarketPlayer } from '../src/app/world/market-rules.ts';
 import { fakeEngine, runTo } from './world-support.ts';
 import { CONFIG, code, setup, spells } from './loans-support.ts';
 
@@ -238,4 +238,13 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   assert.ok((await db.query('SELECT sum(minutes)::int n FROM academy.match_minutes WHERE player_id = $1', [a.player.id])).rows[0].n > 0, 'jogou no clube do amigo');
   assert.deepEqual(await balanceDrift(db), []);
   assert.deepEqual((await checkIntegrity(db, 0)).flatMap((c) => c.problems), []);
+});
+
+test('sintético: só o veterano de destaque conta a mudança de grama como descida', () => {
+  const p = (age: number, level: number) => ({ country: '1', age, level }) as Parameters<typeof descent>[0];
+  const grass = { reputation: 60, country: '1', confederation: '1' } as Parameters<typeof descent>[1], plastic = { ...grass, synthetic: true };
+  assert.equal(descent(p(33, 80), grass, plastic), MARKET.synthetic);
+  assert.equal(descent(p(24, 80), grass, plastic), 0);
+  assert.equal(descent(p(33, 60), grass, plastic), 0);
+  assert.equal(descent(p(33, 80), plastic, { ...plastic, reputation: 55 }), 5);
 });
