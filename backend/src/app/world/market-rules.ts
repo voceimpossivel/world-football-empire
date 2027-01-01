@@ -153,6 +153,18 @@ export function feeRange(rate: number, seed: string, p: MarketPlayer, year: numb
   return seller === 'human' ? { min: round(fair * MARKET.humanFee.min), max: round(fair * MARKET.humanFee.max) } : { min: 1, max: round(fair * MARKET.humanFee.maxToAi) };
 }
 
+/**
+ * Quanto vale hoje, em parte do preço, ficar com 100% da próxima venda: quanto mais novo o atleta, maior a chance de ele ser revendido por bom dinheiro.
+ * É escolha nossa, sem fonte de fora.
+ */
+export const resaleOdds = (age: number): number => (age <= 21 ? .8 : age <= 24 ? .55 : age <= 27 ? .3 : age <= 30 ? .12 : .04);
+/** Uma proposta com percentual da próxima venda, como se fosse toda à vista: é assim que o clube do computador compara. */
+export const sellOnWorth = (fee: number, pct: number, age: number): number => fee * (1 + resaleOdds(age) * pct / 100);
+/** O caminho de volta: o preço à vista que, somado ao percentual, vale `worth`. Sobe ao mil seguinte, para nunca faltar um centavo. */
+export const cashFor = (worth: number, pct: number, age: number): number => (pct ? Math.max(100_000, Math.ceil(worth / (1 + resaleOdds(age) * pct / 100) / 100_000) * 100_000) : worth);
+/** Idade até a qual o clube do computador pensa na revenda, e quem costuma guardar parte dela ao vender. */
+export const SELL_ON = { maxAge: 23, keeps: ['developer', 'seller', 'indebted', 'rebuilding'] as readonly Profile[], ask: 20, offers: [10, 20] as const, offerChance: .5 } as const;
+
 // ===== elenco =====
 const demand = new Map<number, Map<Position, number>>();
 function need(size: number, p: Position): number {
@@ -403,10 +415,13 @@ export const pullOf = (seed: string, year: number, p: MarketPlayer, from: Market
 
 export const compareInterest = (a: Interest, b: Interest): number => b.score - a.score || compareText(a.player.key, b.player.key);
 /** Primeira oferta, com margem para negociar, e a duração do contrato oferecido. */
-export function firstOffer(b: Buyer, i: Interest): { fee: number; seasons: number } {
+export function firstOffer(b: Buyer, i: Interest): { fee: number; seasons: number; sellOnPct: number } {
   const r = new Rng(`${b.seed}/offer/${b.year}/${b.club.name}/${i.player.key}`), age = i.player.seasonAge;
   const seasons = (age <= 22 ? r.int(3, 5) : age <= 28 ? r.int(3, 4) : age <= 31 ? r.int(2, 3) : age <= 33 ? r.int(1, 2) : 1) - (['conservative', 'indebted'].includes(b.club.profile) && age <= 31 ? 1 : 0);
-  return { fee: round(i.max * r.range(.8, 1)), seasons };
+  const fee = round(i.max * r.range(.8, 1));
+  // Por um jovem, parte do preço pode ir em percentual da próxima venda: sai menos dinheiro hoje e o vendedor ganha se ele estourar.
+  const sellOnPct = age <= SELL_ON.maxAge && r.chance(SELL_ON.offerChance) ? SELL_ON.offers[r.int(0, SELL_ON.offers.length - 1)]! : 0;
+  return { fee: cashFor(fee, sellOnPct, age), seasons, sellOnPct };
 }
 
 // ===== vendedor =====

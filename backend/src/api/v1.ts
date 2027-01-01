@@ -576,6 +576,8 @@ export const Negotiation = z.strictObject({
   id, version: z.int().positive(), role: z.enum(['buyer', 'seller']), player: z.strictObject({ id, name: z.string(), position: z.string(), age: z.int() }), counterpart: clubLabel,
   state: z.enum(['open', 'completed', 'rejected', 'withdrawn', 'expired', 'cancelled']), awaiting: z.enum(['buyer', 'seller']).nullable(),
   feeCents: cents, wageCentsMonth: cents.nullable(), contractEndsOn: day.nullable(), category: z.string(),
+  /** Parte da próxima venda do atleta que fica com o vendedor, em %. */
+  sellOnPct: z.int(),
   openedOn: day, expiresOn: day, closedOn: day.nullable(), closeReason: reason.nullable(),
   /** O vendedor não ouve propostas novas do comprador até este dia. */
   blockedUntil: day.nullable(),
@@ -586,21 +588,30 @@ export const Negotiation = z.strictObject({
   // Na recusa do atleta, wageCentsMonth é o que ele aceitaria.
   history: z.array(z.strictObject({
     day, side: z.enum(['buyer', 'seller', 'player', 'system']), kind: z.enum(['offer', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'cancel']),
-    feeCents: cents, wageCentsMonth: cents.nullable(), reason: reason.nullable(),
+    feeCents: cents, sellOnPct: z.int(), wageCentsMonth: cents.nullable(), reason: reason.nullable(),
   })),
 });
 export const TransfersQuery = z.strictObject({ state: z.enum(['open', 'closed']).optional(), cursor: id.optional(), limit });
 /** window: a janela em curso ou a próxima; nula se o universo não tem mercado. */
-export const Transfers = z.strictObject({ currentDay: day, window: window.nullable(), canNegotiate: z.boolean(), negotiations: z.array(Negotiation), nextCursor: z.string().nullable() });
+const clause = z.strictObject({ playerId: id, player: z.string(), /** O outro clube da cláusula. */ club: z.string(), pct: z.int(), since: day });
+export const Transfers = z.strictObject({
+  currentDay: day, window: window.nullable(), canNegotiate: z.boolean(), negotiations: z.array(Negotiation), nextCursor: z.string().nullable(),
+  /** Percentuais de revenda a receber e a pagar, e o que já passou por eles e pela solidariedade ao formador. */
+  rights: z.strictObject({
+    receivable: z.array(clause), payable: z.array(clause),
+    paid: z.array(z.strictObject({ day, kind: z.enum(['sell_on', 'solidarity']), playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean() })),
+  }),
+});
 const price = z.string().regex(/^[1-9][0-9]{0,14}$/);
 const seasons = z.int().min(1).max(MARKET.maxSeasons);
 /** seasons: anos civis de contrato, contando o atual; no máximo três para menor de 18. */
-export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, seasons, category: z.enum(CATEGORIES).default('men_first') });
+const sellOnPct = z.int().min(0).max(50);
+export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, sellOnPct: sellOnPct.optional(), seasons, category: z.enum(CATEGORIES).default('men_first') });
 /** version: a última lida. O vendedor contrapropõe só o preço; retirar a proposta é só do comprador. */
 export const TransferAnswer = z.discriminatedUnion('action', [
   // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
   z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']), block: z.boolean().optional() }),
-  z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional() }),
+  z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional(), sellOnPct: sellOnPct.optional() }),
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
 const ceiling = price.transform(Number);

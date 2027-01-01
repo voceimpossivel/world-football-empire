@@ -49,3 +49,23 @@ Quem já estava sem contrato quando a última janela do país fechou pode assina
 - O prazo de inscrição de cada campeonato continua valendo: quem chega tarde treina e joga o que ainda aceita inscrição.
 - Empréstimo e compra continuam só com a janela aberta. Pré-contrato e subida da base não mudaram.
 - Não tratado: rescisão por justa causa e reposição por licença de atleta (arts. 6.3.a, c e d).
+
+# Parte do passe, revenda e clube formador
+
+## Como é na vida real
+
+- **Percentual da próxima venda.** Quem vende pode ficar com uma parte (em geral de 10% a 25%) do valor que o comprador receber quando revender. É contrato entre os dois clubes, sem número fixado por regra. Há também a versão sobre o lucro da revenda, que o jogo não faz.
+- **Terceiros não podem.** A FIFA proíbe vender parte dos direitos econômicos a empresários ou fundos (art. 18ter do regulamento de transferências): só clubes dividem o passe.
+- **Solidariedade entre países (FIFA).** Até 5% do valor, aos clubes que registraram o atleta dos 12 aos 23 anos: 0,25% por ano até os 15 e 0,5% por ano depois.
+- **Solidariedade no Brasil (Lei Geral do Esporte, 14.597/2023, art. 102).** Até 6% de uma transferência nacional: 0,5% por ano aos 12 e 13, 1% dos 14 aos 17 e 0,5% aos 18 e 19.
+- **Fora do jogo.** Desde 1º/01/2027 a FIFA manda dar 5% ao próprio atleta em certas transferências internacionais; não está aqui.
+
+Fontes: textos de apoio sobre o [mecanismo de solidariedade](https://marcellobenevides.com/mecanismo-de-solidariedade-fifa), a [Lei Geral do Esporte](https://tjdpr.org.br/wp-content/uploads/2023/06/Lei-14.597-de-14-de-junho-de-2023-Lei-Geral-do-Esporte.pdf), a [cláusula de revenda](https://www.sportingchanceblog.com/2026/03/17/what-is-a-sell-on-clause-in-football/) e as [regras de 2027](https://www.guzeloglu.legal/en/news-insights/fifa-transfer-rules-2027-the-5-player-share-the-new-cost-of-breach-and-what-they-mean-for-turkiye-4626.html). Não foi possível abrir o regulamento da FIFA nem o site do Planalto.
+
+## No jogo
+
+- Comprador ou vendedor põe de 0% a 50% na proposta ou na contraproposta. A parte fica registrada e é paga sozinha na primeira venda que o comprador fizer. Sair de graça ou acabar o contrato a extingue. Empréstimo não conta.
+- O clube do computador compara a proposta como se fosse toda à vista: preço × (1 + chance de revenda pela idade × percentual). A chance: 0,8 até 21 anos, 0,55 até 24, 0,3 até 27, 0,12 até 30 e 0,04 depois.
+- Por atleta de até 23 anos, o clube do computador oferece 10% ou 20% em metade das propostas; os perfis formador, vendedor, endividado e em reconstrução pedem 20% na contraproposta.
+- A solidariedade sai do valor que o vendedor recebe e conta o clube em que o atleta estava em 1º de julho de cada idade, só do início do mundo em diante. Vendedor e comprador não pagam a si mesmos.
+- A chance de revenda e os percentuais do computador são escolha nossa, sem fonte de fora.
