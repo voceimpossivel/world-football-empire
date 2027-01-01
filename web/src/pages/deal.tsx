@@ -10,7 +10,7 @@ import { PayrollAfter } from '../ui/payroll-after.tsx';
 
 type Full = Routes['renewContract']['response'];
 /** O que as propostas a um atleta têm em comum: renovação, contratação de livre e pré-contrato. */
-export type Answer = Pick<Full, 'outcome' | 'reason' | 'asks' | 'offersLeft' | 'contractEndsOn'>;
+export type Answer = Pick<Full, 'outcome' | 'asks' | 'offersLeft' | 'contractEndsOn'> & { reason: Full['reason'] | 'synthetic_pitch' };
 export interface Terms { wageCentsMonth: string; seasons: number }
 
 /** Proposta direta ao atleta, sem outro clube no meio. Ele responde na hora, e uma recusa diz o que assinaria hoje. */
