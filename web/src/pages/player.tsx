@@ -107,7 +107,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           {p.potentialEstimates.length > 0 && (
             <Panel title={t('player.potential')}>
               <p className="hint">{t('player.potentialHint')}</p>
-              <TableWrap><table>
+              <TableWrap><table className="potential">
                 <thead><tr><th scope="col">{t('player.estimatedOn')}</th><th scope="col">{t('player.range')}</th><th scope="col" className="num">{t('player.confidence')}</th></tr></thead>
                 <tbody>{p.potentialEstimates.map((e) => <tr key={`${e.clubId}-${e.estimatedOn}`}><th scope="row">{i18n.day(e.estimatedOn)}</th><td className="with-bar"><span className="num">{t('player.between', { low: e.low, high: e.high })}</span><Bar value={e.high} low={e.low} /></td><td className="num">{t(`known.short.${known(e.confidence)}`)}</td></tr>)}</tbody>
               </table></TableWrap>
