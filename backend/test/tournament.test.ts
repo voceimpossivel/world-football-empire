@@ -149,6 +149,13 @@ test('a disputa provisória de pênaltis sempre tem vencedor e é justa para os 
 
 test('estaduais: quem enfrenta quem, mandos, quedas e fases paralelas seguem o regulamento', () => {
   for (const r of STATES) for (let s = 1n; s <= 15n; s++) {
+    // Copa só de mata-mata (Copa Rio): cada clube entra num confronto, e não há rebaixamento.
+    if (r.stages[0]!.kind === 'knockout') {
+      const e = enter(r), { p } = play(r, e, s), ties = stageOf(p, r.stages[0]!.key).ties;
+      assert.equal(new Set(ties.flatMap((t) => [t.homeTeamId, t.awayTeamId])).size, e.length);
+      assert.ok(e.some((x) => x.teamId === p.championTeamId) && !p.awards['relegated']!.length);
+      continue;
+    }
     const e = enter(r), { p } = play(r, e, s), first = r.stages[0] as GroupStage, games = p.games.filter((g) => g.stage === first.key), rounds = Math.max(...games.map((g) => g.round));
     const rivals = new Map(e.map((x) => [x.teamId, games.filter((g) => g.homeTeamId === x.teamId || g.awayTeamId === x.teamId).map((g) => (g.homeTeamId === x.teamId ? g.awayTeamId : g.homeTeamId))]));
     for (const [t, l] of rivals) {

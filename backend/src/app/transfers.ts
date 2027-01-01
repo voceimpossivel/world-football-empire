@@ -241,6 +241,15 @@ export const answerTransfer = (db: Db, userId: string, clubId: string, negotiati
 const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export interface TargetFilter { position?: Position | undefined; name?: string | undefined; club?: string | undefined; country?: string | undefined; minAge?: number | undefined; maxAge?: number | undefined; minLevel?: number | undefined; maxFeeCents?: number | undefined; maxWageCentsMonth?: number | undefined; cursor?: { rank: number; sum: number; id: string } | undefined; limit: number; sort?: 'level' | 'value' | 'wage' | 'age' | undefined; direction?: 'asc' | 'desc' | undefined; after?: string | undefined }
+/** Régua de mercado de um atleta vista por um clube: a mesma conta do guideFeeCents da busca. Nulo: sem contrato. */
+export async function marketValueOf(tx: Tx, universeId: string, day: string, clubId: string, playerId: string, position: Position): Promise<string | null> {
+  const all = await marketPlayers(tx, universeId, day, position), p = all.find((x) => x.id === playerId);
+  if (!p) return null;
+  const { seed } = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [universeId])).rows[0]!;
+  const club = (await marketClubs(tx, universeId, false)).get(clubId)!;
+  return String(guideFee(wageRate(all), seed, club, p, Number(day.slice(0, 4))));
+}
+
 /**
  * Atletas de outros clubes que podem ser procurados, por posição, por trecho do nome ou por clube (ao menos um dos três): primeiro quem viria e cabe na folha, e em cada parte do melhor ao pior aos olhos deste clube.
  * Nada aqui é o nível verdadeiro: é a faixa que os observadores do clube enxergam, a mesma que a IA usaria. O salário é o que o atleta pediria a este

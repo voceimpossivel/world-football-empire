@@ -9,6 +9,20 @@ export async function currentWindow(db: Db | Tx, universeId: string, day: string
     'SELECT w.code, w.opens, w.closes FROM transfers.country_window w JOIN clubs.club c ON c.country_id = w.country_id WHERE w.universe_id = $1 AND c.id = $2 ORDER BY w.opens, w.code', [universeId, clubId])).rows;
   return windowOn(own.length ? own : (await db.query<Span>('SELECT code, opens, closes FROM transfers.season_window WHERE universe_id = $1 ORDER BY opens, code', [universeId])).rows, day);
 }
+/**
+ * Último dia da última janela que já fechou para quem compra pelo clube. Quem já estava sem contrato nesse dia pode
+ * assinar fora da janela (Fifa, RSTP art. 6.3.b). Nulo: o universo não tem mercado.
+ */
+export async function lastClose(db: Db | Tx, universeId: string, day: string, clubId: string | null = null): Promise<string | null> {
+  const own = clubId === null ? [] : (await db.query<{ closes: string }>(
+    'SELECT w.closes FROM transfers.country_window w JOIN clubs.club c ON c.country_id = w.country_id WHERE w.universe_id = $1 AND c.id = $2', [universeId, clubId])).rows;
+  const rows = own.length ? own : (await db.query<{ closes: string }>('SELECT closes FROM transfers.season_window WHERE universe_id = $1', [universeId])).rows;
+  if (!rows.length) return null;
+  const year = Number(day.slice(0, 4)), md = day.slice(5);
+  return rows.map((w) => `${w.closes < md ? year : year - 1}-${w.closes}`).sort().at(-1)!;
+}
+/** O atleta livre pode assinar fora da janela? freeSince: primeiro dia sem contrato; nulo, nunca teve um. */
+export const freeByClose = (freeSince: string | null, closed: string): boolean => freeSince === null || Date.parse(freeSince) <= Date.parse(closed) + 86_400_000;
 /** A janela de cada país que tem a sua, em curso ou a próxima. */
 export async function countryWindows(db: Db | Tx, universeId: string, day: string): Promise<Map<string, OpenWindow>> {
   const spans = new Map<string, Span[]>();

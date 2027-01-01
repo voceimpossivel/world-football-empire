@@ -3,6 +3,7 @@ import { AppError } from '../../platform/errors.ts';
 import { concludeOverdue, scheduleKickOff } from '../../modules/matches/contract.ts';
 import { lockUniverse, markOpened, pacedUniverses, paceFailed, paceHealthy, paceState, skipMissed, type UniverseClock } from '../../modules/world/contract.ts';
 import { lockWorld, moveOn, overdueWorlds, resultOnlyClubs } from '../../modules/permissions/contract.ts';
+import { ASIDE_AFTER, partOf } from './aside.ts';
 import { haltOnNews, watchAdvance } from '../happenings.ts';
 import { closeDay, openDay, playDay, playResultsFirst } from './clock.ts';
 
@@ -57,7 +58,7 @@ async function step(db: Db, id: string, o: PacerOptions): Promise<Step> {
   const now = (await paceState(db, id))!;
   if (now.paused || !now.closeDue) return done;
   if (live.some((m) => !m.overdue)) return 'waiting';
-  await closeDay(db, u);
+  await closeDay(db, u, { aside: s.failures >= ASIDE_AFTER });
   await haltOnNews(db, u);
   return 'closed';
 }
@@ -112,7 +113,7 @@ export class Pacer {
   async #step(id: string): Promise<void> {
     try { if ((await stepUniverse(this.db, id, this.#o)) !== 'busy') await paceHealthy(this.db, id); } catch (e) {
       this.#o.onError?.(`world universo ${id}`, e);
-      await paceFailed(this.db, id, e instanceof Error ? e.message : String(e)).catch((x: unknown) => this.#o.onError?.(`world universo ${id}`, x));
+      await paceFailed(this.db, id, e instanceof Error ? e.message : String(e), partOf(e)).catch((x: unknown) => this.#o.onError?.(`world universo ${id}`, x));
     }
   }
   /** Espera o que está em andamento. Quem não puder esperar pode morrer: o próximo servidor continua de onde parou. */
