@@ -350,7 +350,9 @@ export function aiPlan(feeCents: number, cashCents: number, seasonAge: number): 
 /** Abre a conversa do comprador com quem mais lhe interessa, se houver alguém. */
 async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], shelves: Shelves, tried: Set<string>, asked: Map<string, number>, shut: ReadonlyMap<string, string>): Promise<Negotiation | null> {
   const mine = open.filter((n) => n.buyerClubId === club.id && n.state === 'open').length;
-  if (mine >= MARKET.openPerBuyer || m.squads.get(club.id)!.filter((p) => p.category === 'men_first').length + mine >= wantedSize(club) + 2) return null;
+  // Elenco cheio não encerra a busca: só o teto do elenco (SQUAD) encerra. O clube que já tem o tamanho que quer olha mercado para melhorar,
+  // e o piso de nível por posição (judge) segura as compras que não melhoram o time.
+  if (mine >= MARKET.openPerBuyer || m.squads.get(club.id)!.filter((p) => p.category === 'men_first').length + mine >= SQUAD.men_first.max) return null;
   const b = buyerOf(m, club.id), appraise = appraiser(b);
   let best: Interest | null = null;
   for (const p of appraise.within(shelves)) {
