@@ -9,7 +9,7 @@ import { href } from '../app/paths.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
 import { ForSale } from '../ui/for-sale.tsx';
-import { Button, Failure, Panel } from '../ui/kit.tsx';
+import { Button, Failure, Notice, Panel } from '../ui/kit.tsx';
 import { Release, Renew } from './contracts.tsx';
 import { Alerts, Care } from './daily.tsx';
 import { LOAN_AGE, LendButton } from './loans.tsx';
@@ -81,6 +81,12 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
           <div><dt>{t('daily.minutes7')}</dt><dd>{i18n.number(man.load.minutes7)}</dd></div>
           <div><dt>{t('daily.role')}</dt><dd>{man.role.promised ? t(`daily.role.${man.role.promised}`) : t('daily.roleNone')}</dd></div>
         </dl>
+        {man.role.place && (() => {
+          // A promessa de vaga à vista: quantos jogos como titular até agora, contra a metade exigida, e o prazo.
+          const pl = man.role.place, key = pl.state === 'kept' ? 'place.kept' : pl.state === 'broken' ? 'place.broken' : pl.games >= 4 && pl.rate < 0.5 ? 'place.atRisk' : 'place.waiting';
+          const text = t(key, { starts: pl.starts, games: pl.games, rate: i18n.percent(pl.rate), until: i18n.day(pl.until) });
+          return key === 'place.broken' || key === 'place.atRisk' ? <Notice kind="error"><p>{text}</p></Notice> : <p className="hint">{text}</p>;
+        })()}
       </>}
       {mine.permissions.includes('contracts.view') ? <Terms p={p} clubId={club.id} reload={reload} move={move}>{look}</Terms> : <div className="actions">{look}{move}</div>}
       {caring && man && <Care p={man} life={life.data!} reload={done} onClose={() => care(false)} />}
