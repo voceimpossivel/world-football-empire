@@ -725,14 +725,16 @@ export class Viewer {
     let wide: number; // metros que cabem na largura da imagem
     // Com a bola rolando perto de um dos gols a transmissão chega mais perto: é onde os gestos e a disputa se veem.
     const press = this.#now.phase === PHASE.play ? Math.min(1, Math.max(0, (Math.abs(b.x) - 10) / 18)) : 0;
+    // No último terço chega mais um pouco. Com a bola alta ou rápida (lançamento, chute longo) não, para ela não sair do quadro.
+    const deep = press * Math.min(1, Math.max(0, (Math.abs(b.x) - 22) / 10)) * (1 - Math.min(1, Math.max(0, (Math.hypot(b.vx, b.vy) - 14) / 8))) * (1 - Math.min(1, Math.max(0, (b.z - 1.5) / 2)));
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
-      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = (36 - 10 * tall) * (1 - 0.28 * press * (1 - 0.6 * tall));
+      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = (36 - 10 * tall) * (1 - 0.28 * press * (1 - 0.6 * tall)) * (1 - 0.13 * deep * (1 - tall));
         // Celular deitado: tela pequena, câmera um pouco mais perto. Só com a bola rolando e longe da lateral de baixo, para não cortar quem cobra.
         if (this.#levels === POCKET && this.#now.phase === PHASE.play) wide -= 13 * (1 - tall) * Math.max(0, 1 - Math.max(0, b.y) / (W * 0.6));
         break;
       case 'near': {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
-        eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press; break;
+        eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press - 1.6 * deep; break;
       }
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
