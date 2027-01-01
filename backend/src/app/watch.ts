@@ -19,6 +19,7 @@ const days = (from: string, to: string): number => Math.round((Date.parse(to) - 
 const done = (list: readonly Watched[], day: string): number => list.filter((w) => w.endsOn <= day).length;
 
 /** O que o clube vê do potencial de um garoto, e o que custa ver mais. Null para quem já passou da idade de observar. */
+const ATTRIBUTE_NAMES = ['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure'] as const;
 export async function watchView(tx: Tx, kid: Kid, clubId: string, mayScout: boolean) {
   if (kid.age > WATCH.oldest) return null;
   const club = (await tx.query<{ name: string }>('SELECT name FROM clubs.club WHERE id = $1', [clubId])).rows[0]!;
@@ -35,6 +36,13 @@ export async function watchView(tx: Tx, kid: Kid, clubId: string, mayScout: bool
     costCents: String(cost), narrowsBy: now && seen < WATCH.periods ? widthAfter(seen) - widthAfter(seen + 1) : now ? 0 : null,
     periodsToNarrowest: Math.max(0, WATCH.periods - seen), watchingUntil: until, blocked,
     onPace: now && reach! < now.low ? Math.floor(reach!) : null, legacy: outlook.legacy,
+    // Atributos como faixa: cada relatório estreita a largura, igual ao potencial. Nulos antes do primeiro relatório.
+    attributes: seen ? ATTRIBUTE_NAMES.map((attribute) => {
+      const width = widthAfter(seen), v = outlook.values[attribute] ?? 50, spot = spotOf(kid.seed, club.name, `${attribute}|${kid.playerId}`);
+      const low = Math.max(1, Math.min(100 - Math.round(width), Math.round(v - width * (.3 + .4 * spot))));
+      return { attribute, low, high: Math.min(100, low + Math.round(width)) };
+    }) : null,
+    lastReportOn: list.filter((w) => w.endsOn <= kid.day).map((w) => w.endsOn).sort().at(-1) ?? null,
   };
 }
 
