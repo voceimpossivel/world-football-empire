@@ -2008,7 +2008,7 @@ export const ptBR = {
   'stadium.mood.idols': 'Venda de destaque',
   'stadium.mood.works': 'Obra recém-entregue',
   'stadium.mood.none': 'Nada fora do comum mexeu com a torcida.',
-  'stadium.mood.hint': 'A barra parte de 50 e vai de 0 a 100. Resultados, preço, venda de destaque e obra entram no humor; a forma do time entra no público por aqui, e o público não a conta de novo. Limite: 10% para cima ou para baixo.',
+  'stadium.mood.hint': 'A barra parte de 50 e vai de 0 a 100. A forma do time pesa no público inteira, como antes; resultados, preço, venda de destaque e obra entram no humor, e só essa parte nova fica limitada a 10% para cima ou para baixo.',
   'stadium.mood.word.revolted': 'revoltada',
   'stadium.mood.word.unhappy': 'insatisfeita',
   'stadium.mood.word.neutral': 'neutra',
