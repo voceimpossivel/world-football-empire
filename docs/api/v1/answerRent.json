@@ -61,12 +61,19 @@
           "number",
           "null"
         ]
+      },
+      "ownerName": {
+        "type": [
+          "string",
+          "null"
+        ]
       }
     },
     "required": [
       "status",
       "percent",
-      "minimum"
+      "minimum",
+      "ownerName"
     ],
     "additionalProperties": false
   }

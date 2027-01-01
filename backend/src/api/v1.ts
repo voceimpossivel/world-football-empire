@@ -311,7 +311,7 @@ export const TicketPrices = z.strictObject({ sectors: sectorPercents.optional(),
 export const RentProposal = z.strictObject({ percent: z.int().min(15).max(50) });
 export const RentAnswer = z.strictObject({ accept: z.boolean() });
 /** minimum: na recusa do computador, o aluguel (em por cento) que ele aceitaria; nulo nos outros casos. */
-export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number(), minimum: z.number().nullable() });
+export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number(), minimum: z.number().nullable(), ownerName: z.string().nullable() });
 /** asked: espera a resposta deste clube; waiting: a dele espera o outro. day: prazo, ou quando foi respondida. other nulo: dono sem clube. */
 export const RentNews = z.strictObject({ news: z.array(z.strictObject({ tenantId: id, other: z.string().nullable(), state: z.enum(['asked', 'waiting', 'agreed', 'refused', 'expired']), percent: z.number(), day })) });
 export const TenancyEnded = z.strictObject({ endsOn: day, movesTo: z.string(), replayed: z.boolean() });

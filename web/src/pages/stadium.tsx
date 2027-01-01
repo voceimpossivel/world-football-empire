@@ -419,7 +419,9 @@ function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: strin
   const { busy, error, run } = useAction(), errorText = useErrorText();
   const act = async (work: Parameters<typeof run>[0]) => { await run(async (call) => { try { await work(call); } finally { await reload(); } }); };
   const mine = clubId === tenantId;
-  const told = (r: { status: 'agreed' | 'refused' | 'pending'; percent: number; minimum: number | null }) => say(r.status === 'refused' && r.minimum !== null ? t(mine ? 'stadium.rent.refusedMin' : 'stadium.rent.refusedMax', { n: r.minimum }) : t(`stadium.rent.${r.status}`, { n: r.percent }));
+  const told = (r: { status: 'agreed' | 'refused' | 'pending'; percent: number; minimum: number | null; ownerName: string | null }) => say(r.status === 'refused' && r.minimum !== null ? t(mine ? 'stadium.rent.refusedMin' : 'stadium.rent.refusedMax', { n: r.minimum, who: r.ownerName ?? t('stadium.rent.news.owner') }) : t(`stadium.rent.${r.status}`, { n: r.percent }));
+  // Contraproposta do computador: o mínimo (ou máximo) dele, com um botão para aceitar na hora.
+  const [counter, setCounter] = useState<{ percent: number; who: string } | null>(null);
   const offer = talk.offer;
   // O que a mudança rende ou custa por jogo, antes de propor ou aceitar.
   const change = (percent: number) => {
@@ -441,8 +443,14 @@ function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: strin
         <div>
           <Select label={t('stadium.rent.other')} value={String(want)} options={[...new Set([...RENTS, talk.percent])].sort((a, b) => a - b).map((n) => [String(n), `${n}%`] as const)} onChange={(v) => setWant(Number(v))} />
           {change(want)}
+          {counter && canManage && (
+            <div className="actions">
+              <p>{t(mine ? 'stadium.rent.counterTenant' : 'stadium.rent.counterOwner', { who: counter.who, n: counter.percent })}</p>
+              <Button kind="primary" busy={busy} onClick={() => void act(async (call) => { setCounter(null); told(await call('proposeRent', { params: { clubId, tenantId }, body: { percent: counter.percent } })); })}>{t('stadium.rent.acceptCounter', { n: counter.percent })}</Button>
+            </div>
+          )}
           <div className="actions">
-            <Button busy={busy} disabled={want === talk.percent} onClick={() => void act(async (call) => told(await call('proposeRent', { params: { clubId, tenantId }, body: { percent: want } })))}>{t('stadium.rent.propose')}</Button>
+            <Button busy={busy} disabled={want === talk.percent} onClick={() => void act(async (call) => { const r = await call('proposeRent', { params: { clubId, tenantId }, body: { percent: want } }); told(r); setCounter(r.status === 'refused' && r.minimum !== null ? { percent: r.minimum, who: r.ownerName ?? t('stadium.rent.news.owner') } : null); })}>{t('stadium.rent.propose')}</Button>
           </div>
         </div>
       )}
