@@ -59,6 +59,16 @@ export function lookOf(playerId: string): Look {
   };
 }
 
+/** Cabelo e barba de quem passou dos 40: grisalho, às vezes escuro ainda. */
+const GREY = ['#2d2a28', '#6a6865', '#8d8b88', '#a9a7a2', '#c7c5bf'];
+/** Dirigente (presidente, diretor): rosto inventado de 40 a 70 anos, sempre igual para o mesmo código. Nunca usa a foto de ninguém. */
+export function executiveOf(id: string): Look {
+  const roll = drawer(`dirigente|${id}`), base = lookOf(`dirigente|${id}`);
+  const hair = GREY[Math.floor(roll() * GREY.length)]!;
+  const cut = roll() < 0.3 ? CUTS[roll() < 0.5 ? 'bald' : 'shaved'] : roll() < 0.6 ? CUTS.receding : CUTS.crop;
+  return { ...base, hair, brows: hair, cut, beard: roll() < 0.35 ? BEARDS.trim : BEARDS.none, brow: 0.35 + roll() * 0.3, age: 0.8 + roll() * 0.2 };
+}
+
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */
 export interface Portrait {
   /** Clube na data da coleta: separa homônimos. */ club: string; /** Há homônimo em outro clube. */ only?: boolean; skin: string; hair: string; eyes?: string; brows?: string; tips?: string; /** Entradas na testa, em metros. */ recede?: number; cut: CutName; beard: BeardName; brow?: number; curl?: number; shape: Readonly<Record<string, number>>; /** `by` de `Mould`. */ mould?: readonly number[];

@@ -771,3 +771,10 @@ test('condução: entre dois toques a bola é desenhada mais perto; nos toques e
   assert.equal(seen(125, touch(150, 12)), 11.2, 'outro toca a seguir: é do servidor');
   assert.equal(seen(400, touch(700, 9)), 11.2);
 });
+
+test('dirigentes: sempre o mesmo para o mesmo código, com idade de 40 a 70 anos', async () => {
+  const { executiveOf } = await import('../src/match3d/look.ts');
+  const a = executiveOf('Presidente|Clube Alfa');
+  assert.deepEqual(a, executiveOf('Presidente|Clube Alfa'));
+  assert.ok(a.age >= 0.8 && a.age <= 1);
+});

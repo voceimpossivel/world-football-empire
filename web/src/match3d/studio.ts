@@ -1,16 +1,16 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
 import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
-import { kitOf } from './kit.ts';
+import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
-import { lookFor, portraitOf } from './look.ts';
+import { executiveOf, lookFor, portraitOf } from './look.ts';
 import { image, load, type Model } from './model.ts';
 import { Motion } from './motion.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
 
 export interface Sitter { id: string; name: string; club: ClubLook; keeper: boolean; heightCm?: number }
 /** `back`: as costas da camisa, com o nome. `body`: o atleta, do joelho para cima. */
-type Framing = 'back' | 'body';
+type Framing = 'back' | 'body' | 'bust';
 
 /** O céu ilumina o atleta também no retrato. */
 interface Posed extends Model { heaven: Texture }
@@ -46,18 +46,28 @@ class Studio {
     const kits = kitOf(p.club), sheet = nameSheet([{ name: shirtName(p.name), number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
     const who = { playerId: p.id, name: p.name, ...(p.heightCm ? { heightCm: p.heightCm } : {}) }, { portraits } = this.#model, look = lookFor(who, p.club.name, portraits);
-    this.#figure.dress(p.keeper ? kits.keeper : kits.home, look, sheet.texture, sheet.cell(0), p.keeper);
+    this.#figure.dress(p.keeper ? kits.keeper : kits.home, look, sheet.texture, sheet.cell(0), p.keeper); this.#figure.suit(false);
     this.#figure.detail('close'); if (garment) this.#figure.garment(); this.#tall = 1.8 * look.height;
     this.#motion.reset();
     return portraitOf(who, p.club.name, portraits) !== null;
+  }
+  /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
+  sitExecutive(id: string): void {
+    const sheet = nameSheet([{ name: '', number: null }]);
+    this.#sheet?.dispose(); this.#sheet = sheet.texture;
+    const look = executiveOf(id);
+    this.#figure.dress(suitOf(id), look, sheet.texture, sheet.cell(0)); this.#figure.suit(true);
+    this.#figure.detail('close'); this.#tall = 1.8 * look.height;
+    this.#motion.reset();
   }
   draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
     const r = this.renderer, c = this.#camera;
     r.setPixelRatio(ratio); r.setSize(w, h, false); c.aspect = w / h;
     // A cabeça acompanha o corpo: quem olha decide de que lado vê.
     this.#motion.step({ dt, game: dt, vx: 0, vy: 0, bx: Math.sin(turn) * 30, by: -Math.cos(turn) * 30, keeper: false, action: null, aim: null });
-    this.#motion.heading = turn; this.#lift(); this.#figure.pose(this.#motion, 0, 0);
-    if (framing === 'back') { const y = this.#tall * 0.662; c.position.set(-0.015, y + 0.22, 2.6); c.lookAt(-0.015, y, 0); c.fov = 16.8; }
+    this.#motion.heading = turn; if (framing !== 'bust') this.#lift(); this.#figure.pose(this.#motion, 0, 0);
+    if (framing === 'bust') { const at = this.#tall * 0.835; c.position.set(0, at + 0.02, 2.1); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.25) / 2.1) * 180 / Math.PI; }
+    else if (framing === 'back') { const y = this.#tall * 0.662; c.position.set(-0.015, y + 0.22, 2.6); c.lookAt(-0.015, y, 0); c.fov = 16.8; }
     else { // Do joelho para cima: o rosto e a camisa ficam grandes.
       const at = this.#tall * 0.655; c.position.set(0, at + 0.15, 7); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.39) / 7) * 180 / Math.PI; }
     c.updateProjectionMatrix(); r.render(this.#scene, c);
@@ -89,6 +99,14 @@ export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean
   return { known, turn: (by) => { turn += by; if (by && (!alive || weak)) draw(0); return Math.round(Math.atan2(Math.sin(turn), Math.cos(turn)) * 180 / Math.PI); }, dispose: () => { cancelAnimationFrame(request); watch.disconnect(); s.dispose(); } };
 }
 
+/** Terno escuro, camisa branca. O mesmo código sempre dá o mesmo terno. */
+const SUITS = ['#1b2029', '#22262e', '#262b36', '#1a1d24', '#2b2a33'];
+function suitOf(id: string): Kit {
+  let h = 0x811c9dc5;
+  for (const c of id) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0;
+  const suit = SUITS[h % SUITS.length]!;
+  return { shirt: suit, trim: '#f2f2ee', ink: '#0e1015', edge: suit, pattern: 0, shorts: suit, socks: suit };
+}
 const SIZE = 176, SLOW = 900, REST = 20_000;
 const done = new Map<string, string>();
 let studio: Studio | null = null, line: Promise<unknown> = Promise.resolve(), tired = false, rest = 0;
@@ -109,6 +127,28 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
     // O primeiro desenho inclui a montagem do estúdio.
     if (!first && size === SIZE && performance.now() - from > SLOW) tired = true;
     done.set(key, url);
+    rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);
+    await pause();
+    return url;
+  });
+  line = next.catch(() => null);
+  return next;
+}
+
+const executives = new Map<string, string>();
+/** Dirigente em 3D, do joelho para cima, como imagem. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
+export function executive(id: string, wanted: () => boolean, size = SIZE): Promise<string | null> {
+  const key = `${id}|${size}`, ready = executives.get(key);
+  if (ready) return Promise.resolve(ready);
+  const next = line.then(async () => {
+    if (executives.has(key)) return executives.get(key)!;
+    if (tired || !wanted()) return null;
+    const model = await posed();
+    clearTimeout(rest);
+    studio ??= new Studio(document.createElement('canvas'), model);
+    studio.sitExecutive(id); studio.draw('bust', size, size, 1, 0);
+    const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
+    executives.set(key, url);
     rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);
     await pause();
     return url;

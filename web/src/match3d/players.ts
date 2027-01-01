@@ -14,7 +14,7 @@ varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAt
 /** Camadas de fios, só de perto. */
 const LAYERS = 24;
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows, uTips; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong;
+uniform sampler2D uAtlas, uNames, uCloth, uFace, uFields, uLines; uniform vec4 uName; uniform vec3 uSkin, uGlove, uHair, uShirt, uTrim, uInk, uEdge, uShorts, uSocks, uBoots, uEye, uBrows, uTips; uniform vec4 uCut, uBeard; uniform int uPattern; uniform float uSuit; uniform float uSock, uKeeper, uDark, uBrow, uRows, uSeed, uAge, uLong;
 varying vec3 vRest; varying vec3 vRestN; varying float vRegion; varying vec2 vAtlas;
 float grain(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
@@ -168,6 +168,16 @@ if (part == 6 || part == 4) {
   // Nas costas, atrás do número, o pano é liso: sobre listra ou faixa ninguém o leria. A diagonal e as metades, que têm só uma divisa, seguem inteiras: basta o contorno da letra.
   float plain = (uPattern == 3 || uPattern == 4 ? 0.0 : 1.0) * step(vRestN.z, -0.15) * (1.0 - smoothstep(0.115, 0.12, abs(vRest.x))) * smoothstep(1.075, 1.08, vRest.y) * (1.0 - smoothstep(1.41, 1.415, vRest.y));
   tone = mix(mix(shirt(vRest), uShirt, plain), uTrim, edge(vRegion - 1.14)) * mix(1.0, shade, 0.7);
+  if (uSuit > 0.5) {
+    // Terno: camisa branca com gola em V, gravata escura e lapelas por cima do paletó.
+    // Punho e barra da manga: do paletó, não da camiseta.
+    tone = mix(tone, uShirt * mix(1.0, shade, 0.7), (1.0 - step(1.4, vRest.y)) * step(0.15, abs(vRest.x)) * edge(vRegion - 1.14));
+    float front = step(0.2, vRestN.z) * step(1.2, vRest.y) * (1.0 - smoothstep(1.44, 1.46, vRest.y));
+    float vee = 0.02 + (1.44 - vRest.y) * 0.12, ax = abs(vRest.x);
+    float panel = front * (1.0 - smoothstep(vee, vee + 0.006, ax)), tie = front * (1.0 - smoothstep(0.012, 0.016, ax)) * step(vRest.y, 1.41);
+    float lapel = front * smoothstep(vee + 0.012, vee + 0.02, ax) * (1.0 - smoothstep(0.095, 0.105, ax));
+    tone = mix(tone, uTrim * mix(1.0, shade, 0.5), panel); tone = mix(tone, uInk * mix(0.9, 1.1, shade), tie); tone *= 1.0 - 0.28 * lapel;
+  }
   // Nome e número nas costas.
   vec2 at = vec2(0.5 - vRest.x / 0.36, (vRest.y - 1.08) / 0.33);
   if (vRestN.z < -0.15 && at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) { vec4 n = texture2D(uNames, uName.xy + at * uName.zw); tone = mix(tone, mix(uEdge, uInk, n.r), n.a); }
@@ -349,7 +359,7 @@ export class Figure {
       if (up) this.#bones[b.parent]!.add(o);
     });
     const colour = () => ({ value: new Color() });
-    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uTips: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
+    this.#u = { ...Object.fromEntries(Object.entries(cast.maps).map(([k, value]) => [k, { value }])), uNames: { value: null }, uName: { value: new Vector4() }, uSuit: { value: 0 }, uSkin: colour(), uGlove: colour(), uKeeper: { value: 0 }, uHair: colour(), uTips: colour(), uShirt: colour(), uTrim: colour(), uInk: colour(), uEdge: colour(), uShorts: colour(), uSocks: colour(), uBoots: colour(), uPattern: { value: 0 }, uSock: { value: asset.sock }, uDark: { value: 0 }, uBrow: { value: 0.5 }, uRows: { value: 0 }, uSeed: { value: 0 }, uAge: { value: 0.3 }, uLong: { value: 0.01 }, uEye: colour(), uBrows: colour(), uCut: { value: new Vector4() }, uBeard: { value: new Vector4() } };
     const material = this.#material(roof, false);
     this.#mesh = new SkinnedMesh(this.#geometry.play, material);
     this.#mesh.boundingSphere = REACH;
@@ -393,6 +403,8 @@ export class Figure {
     }
     if (this.#fur) { this.#fur.visible = on; this.#fur.scale.copy(this.#mesh.scale); }
   }
+  /** Terno de dirigente: camisa branca, gravata e lapelas, no lugar do uniforme. */
+  suit(on: boolean): void { this.#u['uSuit']!.value = on ? 1 : 0; }
   /** Só a camisa, sem o corpo, como no cabide. */
   garment(): void {
     const { index, region } = this.#cast.asset, g = this.#geometry.close.clone(), cloth = (v: number) => Math.round(region[v]! / 40) === 1, list: number[] = [];
