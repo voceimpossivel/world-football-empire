@@ -5,7 +5,7 @@ import { clubHeads } from '../modules/clubs/contract.ts';
 import { permissionsOf, seesUniverse } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { addWatch, changesOf, listedOf, offeredByOthers, recordChange, removeWatch, saveSeen, watchedBy, watchedIn, type Seen } from '../modules/transfers/contract.ts';
-import { guideFee, wageRate, type MarketPlayer } from './world/market-rules.ts';
+import { guideFee, sighted, wageRate, type MarketPlayer } from './world/market-rules.ts';
 import { contractEnd, marketClubs, marketPlayers } from './world/market.ts';
 
 /** Quantos atletas um clube acompanha de uma vez. */
@@ -20,13 +20,15 @@ async function looker(tx: Tx, universeId: string, day: string, playerIds: readon
   const listed = await listedOf(tx, [...new Set(playerIds.flatMap((id) => players.get(id)?.clubId ?? []))]), offers = await offeredByOthers(tx, playerIds);
   return {
     players, clubs,
-    seen(clubId: string, playerId: string): Seen {
+    seen(clubId: string, playerId: string): Seen & { band: { level: number; low: number; high: number } | null } {
       const p = players.get(playerId);
       return {
         listed: !!p && !!listed.get(p.clubId)?.has(playerId),
         lastYear: !!p && p.until <= contractEnd(year, 1),
         offered: offers.some((o) => o.playerId === playerId && o.buyerClubId !== clubId),
         guideCents: p && clubs.has(clubId) ? String(guideFee(rate(p), seed, clubs.get(clubId)!, p, year)) : null,
+        // A faixa que este clube lê do atleta: o mesmo erro de observador de todo o ano.
+        band: p && clubs.has(clubId) ? sighted(seed, clubs.get(clubId)!, p, year) : null,
       };
     },
   };
@@ -55,7 +57,7 @@ async function view(tx: Tx, universeId: string, day: string, clubId: string) {
         player: { id: p.id, name: p.name, position: p.position, age: p.age, birthDate: p.birthDate }, addedOn: w.addedOn,
         // Sem clube: ficou livre ou parou.
         club: c ? { clubId: c.id, name: c.name, shortName: c.shortName, colours: c.colours } : null,
-        listed: seen.listed, contractUntil: at?.until ?? null, guideFeeCents: seen.guideCents,
+        listed: seen.listed, contractUntil: at?.until ?? null, guideFeeCents: seen.guideCents, levelLow: seen.band?.low ?? null, levelHigh: seen.band?.high ?? null,
         changes: changes.filter((x) => x.playerId === w.playerId).slice(0, 10).map(({ day: on, kind, fromCents, toCents }) => ({ day: on, kind, ...(fromCents !== null && { fromCents }), ...(toCents !== null && { toCents }) })),
       };
     }),

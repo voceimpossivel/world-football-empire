@@ -159,6 +159,30 @@
                 }
               ]
             },
+            "levelLow": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "levelHigh": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "changes": {
               "type": "array",
               "items": {
@@ -202,6 +226,8 @@
             "listed",
             "contractUntil",
             "guideFeeCents",
+            "levelLow",
+            "levelHigh",
             "changes"
           ],
           "additionalProperties": false

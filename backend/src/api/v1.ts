@@ -788,12 +788,14 @@ export const NewListing = z.strictObject({ playerId: id, listed: z.boolean() });
 /** listed: à venda; os clubes da IA passam a procurar o atleta. */
 export const Listing = z.strictObject({ playerId: id, listed: z.boolean() });
 export const NewWatch = z.strictObject({ playerId: id });
-/** Atletas que o clube acompanha. changes: do mais novo ao mais antigo, até 10. guideFeeCents: a régua do próprio clube. offer não diz quem nem quanto. */
+/** Atletas que o clube acompanha. levelLow/levelHigh: a faixa que o clube lê, com o erro do observador. changes: do mais novo ao mais antigo, até 10. guideFeeCents: a régua do próprio clube. offer não diz quem nem quanto. */
 export const Watchlist = z.strictObject({
   currentDay: day, most: z.int(),
   items: z.array(z.strictObject({
     player: z.strictObject({ id, name: z.string(), position: z.string(), age: z.int(), birthDate: day }), addedOn: day, club: clubLabel.nullable(),
     listed: z.boolean(), contractUntil: day.nullable(), guideFeeCents: cents.nullable(),
+    // Faixa de nível que este clube lê do atleta; nula sem clube de mercado.
+    levelLow: rating.nullable(), levelHigh: rating.nullable(),
     changes: z.array(z.strictObject({ day, kind: z.enum(['listed', 'last_year', 'offer', 'price']), fromCents: cents.optional(), toCents: cents.optional() })),
   })),
 });
