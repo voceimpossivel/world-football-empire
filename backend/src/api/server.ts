@@ -27,6 +27,7 @@ import * as contracts from '../app/contracts.ts';
 import * as preContracts from '../app/pre-contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as crew from '../app/crew.ts';
+import * as watches from '../app/watch.ts';
 import * as families from '../app/families.ts';
 import * as academy from '../app/academy.ts';
 import * as loans from '../app/loans.ts';
@@ -40,7 +41,7 @@ import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 /** O que muda de resultado conforme chegue antes ou depois do fechamento do dia. Escalação e ordens da partida não entram. */
 const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
-  'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate', 'offerFamily',
+  'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate', 'offerFamily', 'watchPotential',
   'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
   'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld']);
 
@@ -219,6 +220,7 @@ export function createApi(deps: Deps): Server {
     holdTryout: ({ auth, params, body }) => academy.holdTryout(db, auth.userId, params.clubId, body),
     getFamilyTargets: ({ auth, params }) => families.familyTargets(db, auth.userId, params.clubId),
     offerFamily: ({ auth, params, body }) => families.offerFamily(db, auth.userId, params.clubId, params.playerId, body),
+    watchPotential: ({ auth, params, body }) => watches.watchPotential(db, auth.userId, params.clubId, params.playerId, body),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
     getDressingRoom: ({ auth, params }) => room.dressingRoom(db, auth.userId, params.clubId),
     promiseGames: ({ auth, params }) => room.promiseGames(db, auth.userId, params.clubId, params.playerId),

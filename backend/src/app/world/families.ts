@@ -1,13 +1,13 @@
 import type { Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
 import {
-  addFamilyOffer, closeFamilyOffer, dueFamilyOffers, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyDecides, familyOffersOf, formationDue, formationYears,
-  investmentsOn, movePlayer, USUAL_LEVEL, type FamilyItem, type FamilyReason,
+  addFamilyOffer, closeFamilyOffer, packageValue, pendingDecisions, dueFamilyOffers, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyDecides, familyOffersOf, formationDue, formationYears, premiumOf,
+  investmentsOn, movePlayer, USUAL_LEVEL, type FamilyItem, type FamilyOffer, type FamilyReason,
 } from '../../modules/academy/contract.ts';
 import { replaceContract } from '../../modules/contracts/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { marketClubs, marketPlayers } from './market.ts';
-import type { MarketClub, MarketPlayer } from './market-rules.ts';
+import { sighted, type MarketClub, type MarketPlayer } from './market-rules.ts';
 import { compareText, rngOf, seedOf, SQUAD } from './season-plan.ts';
 import { homeOf } from './tryout.ts';
 
@@ -60,6 +60,8 @@ export async function bring(tx: Tx, universeId: string, day: string, p: MarketPl
 }
 
 /** Os clubes da IA olham a base dos outros uma vez por ano, numa segunda entre junho e agosto. */
+/** Quantos clubes da IA podem disputar o mesmo garoto numa janela: quanto mais ele se destaca, mais propostas chegam (escolha do jogo). */
+export const contestants = (p: Pick<MarketPlayer, 'level'>): number => 1 + (p.level >= 72 ? 1 : 0) + (p.level >= 78 ? 1 : 0);
 export const AI_FAMILY = { month: 6, weeks: 13, above: 2, cushion: 3n, weaker: 5, investing: 3 } as const;
 
 export async function familyDay(tx: Tx, u: { id: string; seed: string; day: string }): Promise<number> {
@@ -81,7 +83,8 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     if (gone.has(p.id) || barred(p, from, to, squads.get(from.id)!, squads.get(to.id)!)) return { outcome: 'lapsed', reason: null, ...none };
     const answer = await answerOf(tx, { universeId: u.id, seed: u.seed, day: u.day, p, from, to, buyerSquad: squads.get(to.id)!, items });
     if (!answer.accepts) return { outcome: 'refused', reason: answer.reason, ...none };
-    const compensation = formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1), benefits = familyCost(items, p.age);
+    const seen = sighted(u.seed, to, p, yearOf(u.day));
+    const compensation = formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1, premiumOf(seen.low, seen.high)), benefits = familyCost(items, p.age);
     if (!await bring(tx, u.id, u.day, p, from, to, compensation, benefits)) return { outcome: 'lapsed', reason: null, ...none };
     gone.add(p.id);
     squads.set(from.id, squads.get(from.id)!.filter((x) => x.id !== p.id));
@@ -90,13 +93,25 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     return { outcome: 'accepted', reason: null, compensationCents: String(compensation), benefitsCents: String(benefits) };
   };
 
-  for (const o of due) {
-    const from = clubs.get(o.fromClubId)!, to = clubs.get(o.clubId)!, p = squads.get(from.id)?.find((x) => x.id === o.playerId);
-    const r = p ? await settle(p, from, to, o.items) : { outcome: 'lapsed' as const, reason: null, compensationCents: '0', benefitsCents: '0' };
-    await closeFamilyOffer(tx, o.id, r.outcome, r.reason, r);
+  // Propostas abertas do mesmo garoto são decididas juntas, pela mesma régua: a família fica com o pacote melhor que aceitar, e os outros perdem para o rival.
+  const byPlayer = new Map<string, FamilyOffer[]>();
+  for (const o of due) byPlayer.set(o.playerId, [...byPlayer.get(o.playerId) ?? [], o]);
+  for (const list of byPlayer.values()) {
+    const ranked = list.map((o) => {
+      const from = clubs.get(o.fromClubId)!, to = clubs.get(o.clubId)!, p = squads.get(from.id)?.find((x) => x.id === o.playerId);
+      return { o, from, to, p, score: p ? packageValue(o.items, needOf(u.seed, p)) + (to.reputation - from.reputation) / 10 : -Infinity };
+    }).sort((a, b) => b.score - a.score || compareText(a.o.clubId, b.o.clubId));
+    for (const { o, from, to, p } of ranked) {
+      const first = p ? await settle(p, from, to, o.items) : { outcome: 'lapsed' as const, reason: null, compensationCents: '0', benefitsCents: '0' };
+      const r = first.outcome === 'lapsed' && p && gone.has(p.id) ? { outcome: 'refused' as const, reason: 'rival' as const, compensationCents: '0', benefitsCents: '0' } : first;
+      await closeFamilyOffer(tx, o.id, r.outcome, r.reason, r);
+    }
   }
+  const open = await pendingDecisions(tx, u.id);
 
-  const year = yearOf(u.day), approached = new Set<string>();
+  const year = yearOf(u.day), approached = new Map<string, number>();
+  /** Propostas de clubes da IA que ainda não foram decididas, por garoto: a família compara os pacotes. */
+  const waiting = new Map<string, { p: MarketPlayer; from: MarketClub; to: MarketClub; items: FamilyItem[]; offer: { playerId: string; clubId: string; fromClubId: string; madeOn: string; season: number; items: FamilyItem[] }; score: number }[]>();
   for (const to of mine) {
     const squad = squads.get(to.id)!;
     // Só quem melhora a equipe, de um clube menor do mesmo país. O olheiro vê o nível de hoje, com a mesma margem para todos.
@@ -105,22 +120,32 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     for (const from of clubs.values()) {
       if (from.country !== to.country || from.id === to.id || from.reputation > to.reputation - AI_FAMILY.weaker) continue;
       for (const p of squads.get(from.id)!) {
-        if (!forming(p) || approached.has(p.id) || p.level < bar(p) || barred(p, from, to, squads.get(from.id)!, squad)) continue;
+        if (!forming(p) || (approached.get(p.id) ?? 0) >= contestants(p) || p.level < bar(p) || barred(p, from, to, squads.get(from.id)!, squad)) continue;
         if (!best || p.level > best.p.level || (p.level === best.p.level && compareText(p.key, best.p.key) < 0)) best = { p, from };
       }
     }
     if (!best) continue;
     const { p, from } = best, invested = (await investmentsOn(tx, u.id, u.day)).get(to.id) ?? USUAL_LEVEL;
     const items: FamilyItem[] = invested >= AI_FAMILY.investing ? [...FAMILY_ITEMS] : [needOf(u.seed, p), 'school'].filter((x, i, l): x is FamilyItem => l.indexOf(x) === i);
-    const cost = familyCost(items, p.age) + formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1);
+    const seen = sighted(u.seed, to, p, year);
+    const cost = familyCost(items, p.age) + formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1, premiumOf(seen.low, seen.high));
     await openAccounts(tx, [to.id]);
     if ((await balance(tx, to.id, 'cash')) < cost * AI_FAMILY.cushion) continue;
     if ((await familyOffersOf(tx, to.id, year)).some((o) => o.playerId === p.id && o.clubId === to.id)) continue;
-    approached.add(p.id);
+    approached.set(p.id, (approached.get(p.id) ?? 0) + 1);
     const offer = { playerId: p.id, clubId: to.id, fromClubId: from.id, madeOn: u.day, season: year, items };
-    // A pessoa tem duas semanas para cuidar da família antes de perder o garoto.
-    if (from.control === 'human') await addFamilyOffer(tx, u.id, { ...offer, decideOn: shift(u.day, FAMILY.answerDays), outcome: 'pending', reason: null, compensationCents: '0', benefitsCents: '0' });
-    else await addFamilyOffer(tx, u.id, { ...offer, decideOn: u.day, ...await settle(p, from, to, items) });
+    // A pessoa tem duas semanas para cuidar da família antes de perder o garoto. Garoto com proposta aberta: o rival entra nela e espera a mesma data.
+    const waitFor = open.get(p.id);
+    if (from.control === 'human' || waitFor) await addFamilyOffer(tx, u.id, { ...offer, decideOn: waitFor ?? shift(u.day, FAMILY.answerDays), outcome: 'pending', reason: null, compensationCents: '0', benefitsCents: '0' });
+    else {
+      const score = packageValue(items, needOf(u.seed, p)) + (to.reputation - from.reputation) / 10;
+      waiting.set(p.id, [...waiting.get(p.id) ?? [], { p, from, to, items, offer, score }]);
+    }
+  }
+  // Sem proposta aberta, com mais de um clube da IA na disputa, a família olha o pacote de cada um e decide primeiro pela melhor proposta.
+  for (const list of waiting.values()) {
+    list.sort((a, b) => b.score - a.score || compareText(a.to.id, b.to.id));
+    for (const w of list) await addFamilyOffer(tx, u.id, { ...w.offer, decideOn: u.day, ...await settle(w.p, w.from, w.to, w.items) });
   }
   return moved;
 }

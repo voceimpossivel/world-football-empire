@@ -80,6 +80,7 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO academy.ceiling_gain (universe_id, player_id, points) SELECT universe_id, player_id, 1.5 FROM academy.growth_profile WHERE universe_id = $1 AND player_id = $2
       ON CONFLICT (player_id) DO NOTHING`, [u, at.playerId]);
+    await tx.query(`INSERT INTO academy.potential_watch VALUES ($1,$2,$3,$4,$4::date + 91,300000)`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO academy.drill VALUES ($2,$1,$3,$4,'freeKick',60)`, [u, at.teamId, at.playerId, at.day]);
     await tx.query('INSERT INTO academy.set_piece (universe_id, player_id, free_kick) VALUES ($1,$2,500000)', [u, at.playerId]);
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);

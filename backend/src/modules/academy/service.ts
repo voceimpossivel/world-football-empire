@@ -3,7 +3,7 @@ import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
 import { coachDrill, isSetPiece, type Drill } from './drill.ts';
-import { advanceWeek, setPieceGain, drawCeiling, drawTraits, MODIFIER, rating, type Athlete, type Focus } from './growth.ts';
+import { advanceWeek, setPieceGain, drawCeiling, drawTraits, MODIFIER, NORMAL_CARE, paceReach, rating, type Athlete, type Focus } from './growth.ts';
 import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
 import { endRests, MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
 import { estimatePotential } from './estimate.ts';
@@ -281,7 +281,7 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
       }
       if (out.changed) changes.push({ playerId: r.player_id, values: out.values });
     }
-    if (ceilings.length) await tx.query('INSERT INTO academy.growth_ceiling (universe_id, player_id, ceiling) SELECT $1, * FROM unnest($2::bigint[], $3::numeric[])', [universeId, ceilings.map((c) => c[0]), ceilings.map((c) => c[1])]);
+    if (ceilings.length) await tx.query('INSERT INTO academy.growth_ceiling (universe_id, player_id, ceiling, rule) SELECT $1, *, 1 FROM unnest($2::bigint[], $3::numeric[])', [universeId, ceilings.map((c) => c[0]), ceilings.map((c) => c[1])]);
     if (gains.length) await tx.query(`INSERT INTO academy.ceiling_gain (universe_id, player_id, points) SELECT $1, * FROM unnest($2::bigint[], $3::numeric[])
       ON CONFLICT (player_id) DO UPDATE SET points = excluded.points`, [universeId, gains.map((g) => g[0]), gains.map((g) => g[1])]);
     if (pieces.length) await tx.query(
@@ -354,4 +354,30 @@ export async function exactOn(tx: Tx, playerIds: readonly string[], day: string)
 export async function conditionsOf(tx: Tx, playerIds: readonly string[]): Promise<Map<string, number>> {
   const { rows } = await tx.query<{ player_id: string; fatigue: number }>('SELECT player_id, fatigue FROM academy.condition WHERE player_id = ANY($1::bigint[]) ORDER BY player_id', [playerIds]);
   return new Map(rows.map((r) => [r.player_id, conditionOf(r.fatigue)]));
+}
+
+/**
+ * O teto de um garoto e aonde ele chega no ritmo das últimas oito semanas. Quem ainda não teve semana processada ganha o teto agora, e é o que vale dali
+ * em diante. Null para quem não tem ficha de evolução.
+ */
+export async function outlookOf(tx: Tx, universeId: string, playerId: string, day: string, keep = false): Promise<{ level: number; ceiling: number; legacy: boolean; target: () => number; reach: () => number } | null> {
+  const r = (await tx.query<Record<string, number>>(
+    `SELECT g.seed::float8 seed, g.goalkeeper, g.maturation_days "maturationDays", g.learning_days "learningDays", g.physical, g.technical, g.mental, g.longevity,
+       $3::date - pl.birth_date "ageDays", top.ceiling::float8 ceiling, top.rule::int rule, coalesce(up.points, 0)::float8 gained,
+       (SELECT coalesce(sum(minutes), 0)::float8 / 8 FROM academy.match_minutes m WHERE m.player_id = g.player_id AND m.counts_on > $3::date - 56 AND m.counts_on <= $3::date) minutes,
+       ${ATTRIBUTES.map((a) => `h.${a} ${'v_' + a}`).join(', ')}
+     FROM academy.growth_profile g JOIN players.player pl ON pl.id = g.player_id
+     LEFT JOIN academy.growth_ceiling top ON top.player_id = g.player_id LEFT JOIN academy.ceiling_gain up ON up.player_id = g.player_id
+     CROSS JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = g.player_id AND h.effective_on <= $3::date + 1 ORDER BY h.effective_on DESC LIMIT 1) h
+     WHERE g.universe_id = $1 AND g.player_id = $2`, [universeId, playerId, day])).rows[0];
+  if (!r) return null;
+  const values = pick(r, 'v_'), athlete = r as unknown as Athlete, level = rating(values, athlete.goalkeeper);
+  let ceiling = r['ceiling'] as number | null;
+  if (ceiling === null) {
+    ceiling = drawCeiling(athlete, level, r['ageDays']!);
+    if (keep) await tx.query('INSERT INTO academy.growth_ceiling (universe_id, player_id, ceiling, rule) VALUES ($1,$2,$3,1) ON CONFLICT DO NOTHING', [universeId, playerId, ceiling]);
+  }
+  const top = Math.min(100, ceiling + r['gained']!), care = { focus: 'balanced' as const, intensity: DEFAULT_PLAN.intensity, minutes: Math.min(90, Math.round(r['minutes']!)) };
+  const path = (c: Parameters<typeof paceReach>[2]): number => paceReach({ ...athlete, ceiling: top }, values, c, r['ageDays']!);
+  return { level, ceiling: top, legacy: r['rule'] === 0, target: () => path(NORMAL_CARE), reach: () => path(care) };
 }

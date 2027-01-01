@@ -216,6 +216,11 @@ export function rating(v: AttributeValues, goalkeeper: boolean): number {
 }
 
 /** O melhor cuidado que um clube de verdade dá, semana após semana; o teto é medido com ele. */
+/** Treino e jogo normais: o que sustenta o piso da faixa observada. */
+export const NORMAL_CARE = { focus: 'balanced', intensity: 55, minutes: 45 } as const;
+const USUAL_PATH = { ...NORMAL_CARE, environment: 1, motivation: 1, plain: true } as const;
+/** Quanto o teto de quem tem menos de until anos pode passar do que ele alcança com uso normal. */
+const ABOVE_USUAL = { until: 21, points: 4 } as const;
 const GOOD_CARE = { focus: 'balanced', intensity: 75, minutes: 90, environment: 1.15, motivation: 1.05, plain: true } as const;
 const START = 12 * 365, WEEKS = 24 * 52, UNLIMITED = 1000;
 const forecasts = new Map<string, readonly number[]>();
@@ -250,7 +255,9 @@ export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays:
   const own = (a.maturationDays + 2 * a.learningDays) / 3;
   const forecast = 100 - (100 - level) * distanceLeft(a.goalkeeper, growth, GOOD_CARE, ageDays + own);
   const open = clamp((26 - ageDays / 365.25) / 12, 0, 1);
-  return Math.round(100 * Math.max(level, Math.min(HIGHEST, forecast + at(HEADROOM, ageDays / 365.25) + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
+  // O garoto não tem teto muito acima do que alcança com uso normal: é o que deixa a faixa observada, de 10 pontos, ser cumprida.
+  const usual = ageDays < ABOVE_USUAL.until * 365 ? 100 - (100 - level) * distanceLeft(a.goalkeeper, growth, USUAL_PATH, ageDays + own) + ABOVE_USUAL.points : HIGHEST;
+  return Math.round(100 * Math.max(level, Math.min(HIGHEST, usual, forecast + at(HEADROOM, ageDays / 365.25) + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
 }
 
 export type Room = 'wide' | 'some' | 'little';
@@ -261,3 +268,13 @@ export function roomLeft(level: number, ceiling: number, observer: number): Room
 }
 
 export const constant = (x: number): AttributeValues => Object.fromEntries(ATTRIBUTES.map((a) => [a, x])) as AttributeValues;
+
+/** Aonde ele chega se a semana dada se repetir até o auge, sem sorteio. */
+export function paceReach(a: Athlete, values: AttributeValues, care: Pick<Week, 'focus' | 'intensity' | 'minutes'>, ageDays: number): number {
+  let v = values, carry = constant(0), best = rating(values, a.goalkeeper);
+  for (let w = 0, age = ageDays; age < 28 * 365; w++, age += 7) {
+    const r = advanceWeek(a, { ...care, ageDays: age, week: w, environment: 1, motivation: 1, senior: age >= 18 * 365 }, v, carry, 0);
+    v = r.values; carry = r.carry; best = Math.max(best, rating(v, a.goalkeeper));
+  }
+  return best;
+}
