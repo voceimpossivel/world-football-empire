@@ -8,6 +8,11 @@ export const PLACE = { days: 90, starter: 45, share: .5 } as const;
 export type PlaceState = 'waiting' | 'kept' | 'broken';
 export interface PlaceProgress { madeOn: string; until: string; games: number; starts: number; rate: number; state: PlaceState; /** 0 a 1: o quanto a quebra pesa; zero enquanto espera ou cumpriu. */ breach: number }
 
+/** Quantas vagas o clube pode prometer ao mesmo tempo, e até que lugar no elenco do mesmo posto. Quem não disputa o posto de verdade não ganha promessa. */
+export const PLACE_LIMITS = { perClub: 3, rank: 3 } as const;
+/** Pode prometer vaga a quem é um dos melhores do seu posto, e o clube ainda tem vaga prometida sobrando. */
+export const mayPromisePlace = (rankAtPosition: number, open: number): boolean => rankAtPosition <= PLACE_LIMITS.rank && open < PLACE_LIMITS.perClub;
+
 /** Andamento de cada promessa de vaga vigente. Quem não tem promessa não aparece. */
 export async function placeProgressOf(tx: Tx, promises: readonly { teamId: string; playerId: string; madeOn: string }[], day: string): Promise<Map<string, PlaceProgress>> {
   const out = new Map<string, PlaceProgress>();
