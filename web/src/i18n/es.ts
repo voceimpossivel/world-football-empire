@@ -2009,7 +2009,7 @@ export const es: Messages = {
   'stadium.mood.idols': 'Venta de una figura',
   'stadium.mood.works': 'Obra recién entregada',
   'stadium.mood.none': 'Nada fuera de lo común movió a la afición.',
-  'stadium.mood.hint': 'La barra parte de 50 y va de 0 a 100. La forma del equipo pesa en el público por completo, como antes; los resultados, el precio, la venta de figuras y las obras entran en el ánimo, y solo esa parte nueva se limita al 10% arriba o abajo.',
+  'stadium.mood.hint': 'El ánimo parte de 50. Una mala racha baja el público sin límite; precio, venta de figuras y obras mueven como máximo un 10%.',
   'stadium.mood.word.revolted': 'indignada',
   'stadium.mood.word.unhappy': 'descontenta',
   'stadium.mood.word.neutral': 'neutral',
