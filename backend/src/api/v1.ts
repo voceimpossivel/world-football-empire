@@ -583,6 +583,12 @@ export const Negotiation = z.strictObject({
   blockedUntil: day.nullable(),
   keepTalkingFeeCents: cents.nullable(),
   replyBy: z.string().nullable(),
+  /** Clubes acertados, falta o contrato com o atleta: rodada de 1 a 3. ask (o que ele pede agora) e signed (o que foi pago) só para quem compra. */
+  talk: z.strictObject({
+    round: z.int(), agentPct: z.number(),
+    ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
+    signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
+  }).nullable(),
   /** O clube do computador respondeu depois, e não na hora: vale avisar quem volta. */
   answeredLater: z.boolean(),
   // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O salário que o convence só o comprador vê.
