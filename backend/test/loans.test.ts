@@ -1,5 +1,4 @@
 import test from 'node:test';
-import { PERSON_HOLD } from '../src/modules/transfers/contract.ts';
 import assert from 'node:assert/strict';
 import { answerTransfer, proposeTransfer } from '../src/app/transfers.ts';
 import { clubContracts, dismissPlayer, reassignPlayer, renewContract } from '../src/app/contracts.ts';
@@ -197,7 +196,7 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   const path = `/v1/clubs/${theirs}/players/${a.player.id}/ask-loan`, body = { ownerClubId: mine };
   assert.equal((await x.call('POST', path, { token, body })).status, 403);
   const asked = await x.call('POST', path, { token: friend, body });
-  assert.deepEqual([asked.status, asked.body['replayed'], asked.body['answerUntil']], [200, false, '2027-01-16'], JSON.stringify(asked.body));
+  assert.deepEqual([asked.status, asked.body['replayed'], asked.body['answerUntil'] > '2027-01-16'], [200, false, true], JSON.stringify(asked.body));
   assert.equal((await x.call('POST', path, { token: friend, body })).body['replayed'], true);
   const waiting = await market();
   assert.deepEqual(waiting['asked'].map((r: { player: { id: string }; declined: boolean }) => [r.player.id, r.declined]), [[a.player.id, false]]);
@@ -224,24 +223,17 @@ test('entre pessoas: um pede, só o dono decide, e sem o pedido ninguém empurra
   // Outra proposta entre os dois fica sem resposta, para vencer.
   const kept2 = (await market())['askable'][1].player.id, pend = (feeCents: string) => proposeTransfer(db, them, theirs, { playerId: kept2, feeCents, wageCentsMonth: '100000', seasons: 2, category: 'men_first' });
   const unanswered = await pend(await pend('1').then(() => '', (e: { fields: string[] }) => e.fields.find((f) => f.startsWith('minimum:'))!.slice(8)));
-  assert.ok(unanswered.holdUntil && Date.parse(unanswered.holdUntil) - Date.now() > 23 * 3_600_000);
+  assert.deepEqual([unanswered.replyBy, unanswered.expiresOn > '2027-01-16'], [null, true], 'entre pessoas espera até a janela fechar');
   const state = async () => (await db.query('SELECT state FROM transfers.negotiation WHERE id = $1', [unanswered.id])).rows[0].state as string;
   await answerTransfer(db, me, mine, sent.id, { version: sent.version, action: 'reject', block: true });
   const blocked = code('offers_blocked', 'until:2027-02-09');
   await assert.rejects(ask(db, them, theirs, (await market())['askable'][0].player.id, body), blocked);
   await assert.rejects(borrow(db, them, theirs, wanted, { ownerClubId: mine, theyPayCents: '0' }), blocked);
   assert.deepEqual((await page())['requests'], [], 'o pedido que esperava some da fila do dono');
-  // O mundo passou do prazo em segundos: entre pessoas nada vence antes de um dia de relógio.
-  await runTo(db, u, '2027-01-20');
-  const early = await market(), kept = early['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
-  assert.deepEqual([kept.declined, kept.answerUntil >= early['currentDay'], typeof kept.holdUntil, await state()], [false, true, 'string', 'open']);
-  // Passado o relógio, vale o dia do mundo.
-  PERSON_HOLD.hours = 0;
-  t.after(() => { PERSON_HOLD.hours = 24; });
+  // Os dias passam e ninguém responde no lugar de ninguém: proposta e pedido seguem pendentes até a janela fechar.
   await runTo(db, u, '2027-01-21');
-  assert.equal(await state(), 'expired');
-  const late = await market(), gone = late['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
-  assert.deepEqual([gone.requestId, gone.declined, gone.answerUntil < late['currentDay']], [sentC.requestId, false, true]);
+  const early = await market(), kept = early['asked'].find((r: { player: { id: string } }) => r.player.id === c.player.id);
+  assert.deepEqual([kept.requestId, kept.declined, kept.answerUntil >= early['currentDay'], await state()], [sentC.requestId, false, true, 'open']);
   await runTo(db, u, '2027-03-01');
   assert.ok((await db.query('SELECT sum(minutes)::int n FROM academy.match_minutes WHERE player_id = $1', [a.player.id])).rows[0].n > 0, 'jogou no clube do amigo');
   assert.deepEqual(await balanceDrift(db), []);

@@ -1,4 +1,3 @@
-import { held, holdEnd } from './hold.ts';
 import type { Db, Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
 
@@ -52,16 +51,17 @@ export async function recallLoan(tx: Tx, l: Loan, on: string): Promise<void> {
 }
 
 /** Pedido de um clube por um atleta do clube de uma pessoa. validUntil: último dia para responder. byPerson: quem pede é uma pessoa, e aceita quem chega. */
-export interface LoanRequest { id: string; playerId: string; ownerClubId: string; hostClubId: string; askedOn: string; validUntil: string; declined: boolean; byPerson: boolean; /** Entre pessoas: até que hora real ainda vale, se o prazo mínimo corre. */ holdUntil: string | null }
-// Enquanto o prazo de relógio corre, o pedido vale pelo menos até o dia de hoje do mundo.
-const REQUEST = () => `id, player_id "playerId", owner_club_id "ownerClubId", host_club_id "hostClubId", asked_on::text "askedOn", (CASE WHEN ${held()} THEN greatest(valid_until, (SELECT u.current_day FROM world.universe u WHERE u.id = universe_id)) ELSE valid_until END)::text "validUntil", ${holdEnd()} "holdUntil", declined_on IS NOT NULL declined, by_person "byPerson"`;
+export interface LoanRequest { id: string; playerId: string; ownerClubId: string; hostClubId: string; askedOn: string; validUntil: string; declined: boolean; byPerson: boolean }
+const REQUEST = `id, player_id "playerId", owner_club_id "ownerClubId", host_club_id "hostClubId", asked_on::text "askedOn", valid_until::text "validUntil", declined_on IS NOT NULL declined, by_person "byPerson"`;
+/** Pedido de pessoa sem resposta continua na lista enquanto vale, por mais antigo que seja. */
+const PENDING = `(by_person AND declined_on IS NULL AND valid_until >= (SELECT u.current_day FROM world.universe u WHERE u.id = universe_id))`;
 /** Pedidos feitos em `since` ou depois, do mais novo ao mais antigo. */
 export async function loanRequestsOf(db: Db | Tx, ownerClubId: string, since: string): Promise<LoanRequest[]> {
-  return (await db.query<LoanRequest>(`SELECT ${REQUEST()} FROM transfers.loan_request WHERE owner_club_id = $1 AND (asked_on >= $2::date OR ${held()}) ORDER BY asked_on DESC, id DESC`, [ownerClubId, since])).rows;
+  return (await db.query<LoanRequest>(`SELECT ${REQUEST} FROM transfers.loan_request WHERE owner_club_id = $1 AND (asked_on >= $2::date OR ${PENDING}) ORDER BY asked_on DESC, id DESC`, [ownerClubId, since])).rows;
 }
 /** Pedidos que este clube fez em `since` ou depois, do mais novo ao mais antigo. */
 export async function loanRequestsBy(db: Db | Tx, hostClubId: string, since: string): Promise<LoanRequest[]> {
-  return (await db.query<LoanRequest>(`SELECT ${REQUEST()} FROM transfers.loan_request WHERE host_club_id = $1 AND (asked_on >= $2::date OR ${held()}) ORDER BY asked_on DESC, id DESC`, [hostClubId, since])).rows;
+  return (await db.query<LoanRequest>(`SELECT ${REQUEST} FROM transfers.loan_request WHERE host_club_id = $1 AND (asked_on >= $2::date OR ${PENDING}) ORDER BY asked_on DESC, id DESC`, [hostClubId, since])).rows;
 }
 export async function askLoan(tx: Tx, r: { universeId: string; playerId: string; ownerClubId: string; hostClubId: string; askedOn: string; validUntil: string; byPerson?: boolean }): Promise<string> {
   return (await tx.query<{ id: string }>('INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until, by_person) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',

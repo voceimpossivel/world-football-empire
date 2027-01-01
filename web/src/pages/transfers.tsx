@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { levelOf } from '../app/academy.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { ApiError } from '../api/client.ts';
@@ -111,7 +111,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
     let after: Negotiation | null = null;
     if (!await run(async (call) => { after = await call('proposeTransfer', { params: { clubId }, body: { playerId: target.id, feeCents, wageCentsMonth, seasons: Number(seasons), category: category ?? 'men_first', sellOnPct: Number(pct), sellOnProfit: profit } }); }) || !after) return;
     // Clube do computador responde na hora: a resposta fica na tela até a pessoa fechar.
-    if (outcome(after)) return setReply(after);
+    if ((after as Negotiation).replyBy || outcome(after)) return setReply(after);
     say(t('transfers.sent', { club: target.club })); onDone();
   };
   if (reply) return <Reply clubId={clubId} first={reply} onDone={onDone} />;
@@ -148,6 +148,9 @@ function Reply({ clubId, first, onDone }: { clubId: string; first: Negotiation; 
   const [n, setN] = useState(first), [countering, setCountering] = useState(false), outcome = useOutcome();
   const { busy, error, run, clear } = useAction();
   const share = useShare();
+  // Enquanto o clube do computador pensa, a tela pergunta de tempos em tempos se a resposta saiu.
+  const later = useQuery('getTransfers', { params: { clubId }, query: { limit: '50' } }, n.replyBy ? 4000 : undefined).data?.negotiations.find((x) => x.id === n.id);
+  useEffect(() => { if (later && later.version > n.version) setN(later); }, [later, n.version]);
   const send = async (a: Answer) => {
     let after: Negotiation | null = null;
     if (!await run(async (call) => { after = await call('answerTransfer', { params: { clubId, negotiationId: n.id }, body: a }); }) || !after) return;
@@ -157,9 +160,10 @@ function Reply({ clubId, first, onDone }: { clubId: string; first: Negotiation; 
   if (countering) return <Counter clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => setCountering(false)} />;
   const open = n.state === 'open' && mine(n);
   return (
-    <Dialog title={t('transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
+    <Dialog title={t(n.replyBy ? 'transfers.sentTitle' : 'transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
       <div className="stack">
-        <p role="status">{outcome(n) ?? t('transfers.answered')}</p>
+        <p role="status">{n.replyBy ? t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) }) : outcome(n) ?? t('transfers.answered')}</p>
+        {n.replyBy && <p className="hint">{t('transfers.replyWait')}</p>}
         {open && n.keepTalkingFeeCents && <Notice kind="info"><p>{t('transfers.acceptBuying', { value: `${i18n.price(n.feeCents)}${share(n.sellOnPct, n.sellOnProfit)}`, club: n.counterpart.name })}</p></Notice>}
         <Failure error={error} />
         <div className="actions">
@@ -167,7 +171,7 @@ function Reply({ clubId, first, onDone }: { clubId: string; first: Negotiation; 
             <Button kind="primary" busy={busy} onClick={() => void send({ version: n.version, action: 'accept' })}>{t('transfers.acceptFor', { value: i18n.price(n.feeCents) })}</Button>
             <Button onClick={() => { clear(); setCountering(true); }}>{t('transfers.counter')}</Button>
             <Button onClick={onDone}>{t('transfers.reply.later')}</Button>
-          </> : <Button kind="primary" onClick={onDone}>{t('transfers.reply.ok')}</Button>}
+          </> : <Button kind="primary" onClick={onDone}>{t(n.replyBy ? 'app.close' : 'transfers.reply.ok')}</Button>}
         </div>
       </div>
     </Dialog>
@@ -264,9 +268,9 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p className="offer-who"><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong> <Position code={n.player.position} full /> {t('transfers.years', { n: n.player.age })}</p>
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{share(n.sellOnPct, n.sellOnProfit)}{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
-      {n.holdUntil && <p className="hint">{t('transfers.hold', { when: i18n.dateTime(n.holdUntil) })}</p>}
+      {n.replyBy && <p className="hint">{t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) })}</p>}
       {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} />}
-      {n.state === 'open' && !mine(n) && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
+      {n.state === 'open' && !mine(n) && !n.replyBy && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
       {n.athlete && <p className={n.athlete.interest === 'likely' ? 'hint' : 'hint out'}>{athleteSays(n.athlete)}</p>}
       {/* Em que rodada a conversa está e o que a próxima oferta precisa alcançar: dito antes, não depois da recusa. */}
       {n.keepTalkingFeeCents && <p className="hint out">{rounds(n) < 3 && `${t('transfers.round', { n: rounds(n) })} `}{lastChance(n)}</p>}
@@ -445,13 +449,13 @@ function Rights({ clubId, rights: r, reload }: { clubId: string; rights: Market[
 /** Por quantos dias do mundo um negócio fechado é novidade. */
 const DONE_DAYS = 3;
 
-/** Negócio com um amigo que acabou de ter fim: fechado, recusado ou vencido. Quem fez a última oferta não viu a resposta: sem isto, ela some sem explicação. */
+/** Negócio que acabou de ter fim sem a pessoa ver: com um amigo, ou respondido pelo computador depois. Fechado, recusado ou vencido: sem isto, some sem explicação. */
 export function DoneDeals({ clubId, club, universeId }: { clubId: string; club: string; universeId: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const d = useQuery('getTransfers', { params: { clubId }, query: { state: 'closed', limit: '20' } }, WORLD_REFRESH).data;
   const friends = new Set(useWorlds().data?.worlds.find((w) => w.universeId === universeId)?.members.flatMap((m) => (!m.you && m.club ? [m.club.id] : [])));
-  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && friends.has(n.counterpart.clubId) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
+  const done = d?.negotiations.filter((n) => (n.state === 'completed' || n.state === 'rejected' || n.state === 'expired' || (n.state === 'withdrawn' && n.role === 'seller')) && (friends.has(n.counterpart.clubId) || n.answeredLater) && n.closedOn !== null && Date.parse(d.currentDay) - Date.parse(n.closedOn) <= DONE_DAYS * 86_400_000) ?? [];
   return <>{done.map((n) => <Notice key={n.id} kind="info"><p>{t(n.state === 'completed' ? (n.role === 'seller' ? 'transfers.doneSell' : 'transfers.doneBuy') : `transfers.done.${n.state as 'rejected' | 'expired' | 'withdrawn'}`, { club, player: n.player.name, other: n.counterpart.name, value: i18n.money(n.feeCents) })} <Link to={href.club(clubId, 'transfers')}>{t('transfers.see')}</Link></p></Notice>)}</>;
 }
 

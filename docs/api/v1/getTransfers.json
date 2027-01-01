@@ -316,11 +316,14 @@
                 }
               ]
             },
-            "holdUntil": {
+            "replyBy": {
               "type": [
                 "string",
                 "null"
               ]
+            },
+            "answeredLater": {
+              "type": "boolean"
             },
             "athlete": {
               "anyOf": [
@@ -495,7 +498,8 @@
             "closeReason",
             "blockedUntil",
             "keepTalkingFeeCents",
-            "holdUntil",
+            "replyBy",
+            "answeredLater",
             "athlete",
             "history"
           ],
