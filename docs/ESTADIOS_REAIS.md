@@ -6,8 +6,8 @@ Cadastro em `backend/src/app/universe/stadiums.json`, lido por `stadiums.ts`. Va
 
 | Dado | Quantos | Fonte |
 |---|---|---|
-| Estádios | 830, 462 deles na Europa: as duas primeiras divisões de sete países, a primeira de outros dez, a Copa da França e os clubes das copas da Uefa | Wikidata e Wikipédia; `source` guarda o endereço. 83 estão sem fonte própria: valem os dados do catálogo de clubes |
-| Clubes com casa | 862 | 256 donos, 283 administram estádio de outro dono, 323 jogam de aluguel |
+| Estádios | 934, 462 deles na Europa: as duas primeiras divisões de sete países, a primeira de outros dez, a Copa da França e os clubes das copas da Uefa | Wikidata e Wikipédia; `source` guarda o endereço. 83 estão sem fonte própria: valem os dados do catálogo de clubes |
+| Clubes com casa | 966 | 272 donos, o resto administra estádio de outro dono ou joga de aluguel. Em 01/01/2027 entraram 104 clubes da League One, League Two, Serie C e 3. Liga, com nome e lotação do catálogo e dono pelo artigo da Wikipédia quando ele diz |
 | Dono conhecido | 665 | 355 públicos, 257 de clube, 53 particulares. Os outros 165 aparecem como "não confirmado" |
 | Formato (`plan`) | 169 | texto da Wikipédia e fotos livres do Commons, só consultadas: contorno, pista, anéis, cobertura e cantos. Campo que a fonte não diz fica nulo |
 | População da cidade | 791 | Wikidata; serve para estimar quantos shows a cidade recebe |
