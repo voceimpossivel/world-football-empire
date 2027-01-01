@@ -618,7 +618,15 @@ test('dia travado: a resposta que falha é tentada no dia seguinte, e no último
   await give(db, mine, '2027-01-10', 50_000_000_000n, 'aporte');
   const squad = (id: string) => first.squads.get(id)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 18);
   const players = squad(order.find((c) => c.id !== mine && squad(c.id).length > 20)!.id);
-  const send = (i: number) => proposeTransfer(db, user, mine, { playerId: players[i]!.id, feeCents: '100000000', wageCentsMonth: String(players[i]!.wage * 3), seasons: 3, category: 'men_first' });
+  // A proposta de uma pessoa é respondida na hora: para haver uma esperando o dia, ela entra direto no registro.
+  const seller = players[0]!.clubId;
+  const send = (i: number) => inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u), w = (await currentWindow(tx, u, c.day))!;
+    return propose(tx, {
+      universeId: u, playerId: players[i]!.id, sellerClubId: seller, buyerClubId: mine, toCategory: 'men_first', windowCode: w.code, openedOn: c.day, expiresOn: w.closesOn, control: 'human', actor: user,
+      feeCents: 100_000_000n, wageCentsMonth: BigInt(players[i]!.wage * 3), contractUntil: '2030-01-01',
+    });
+  });
   /** O dia do mercado com as respostas falhando, já depois das três tentativas. */
   const failing = () => inTx(db, async (tx) => {
     const c = await lockUniverse(tx, u);
