@@ -440,11 +440,45 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "inTop": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "account": {
+                                        "type": "string",
+                                        "enum": [
+                                          "tickets",
+                                          "broadcasting",
+                                          "sponsorship",
+                                          "prizes",
+                                          "player_sales",
+                                          "events",
+                                          "stadium_rental"
+                                        ]
+                                      },
+                                      "cents": {
+                                        "type": "string",
+                                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "account",
+                                      "cents"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
                               "netCents",
-                              "top"
+                              "top",
+                              "inTop"
                             ],
                             "additionalProperties": false
                           },

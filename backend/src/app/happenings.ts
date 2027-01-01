@@ -78,7 +78,9 @@ export async function returnedSince(db: Db | Tx, universeId: string, clubId: str
 
 export const OUTGOINGS = ['wages', 'maintenance', 'operations', 'academy', 'interest', 'player_purchases', 'rent', 'stadium', 'loans', 'payables', 'settlement'] as const;
 /** Quanto o caixa do clube mudou de `from` em diante e para onde foi a maior parte do que saiu. */
-export async function cashSince(db: Db | Tx, clubId: string, from: string): Promise<{ netCents: string; top: { account: (typeof OUTGOINGS)[number]; cents: string } | null }> {
+/** Entradas que o cartão explica: cota, patrocínio, bilheteria, premiação, venda de atleta, eventos e aluguel. Fora disso (alívio de dívida, saldo de abertura) não entra. */
+export const INFLOWS = ['tickets', 'broadcasting', 'sponsorship', 'prizes', 'player_sales', 'events', 'stadium_rental'] as const;
+export async function cashSince(db: Db | Tx, clubId: string, from: string): Promise<{ netCents: string; top: { account: (typeof OUTGOINGS)[number]; cents: string } | null; inTop: { account: (typeof INFLOWS)[number]; cents: string } | null }> {
   const moved = `FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id WHERE e.club_id = $1 AND t.world_day >= $2::date`;
   const net = (await db.query<{ v: string }>(`SELECT coalesce(sum(e.amount_cents), 0)::text v ${moved}`, [clubId, from])).rows[0]!.v;
   const top = (await db.query<{ account: (typeof OUTGOINGS)[number]; cents: string }>(
@@ -86,7 +88,12 @@ export async function cashSince(db: Db | Tx, clubId: string, from: string): Prom
      FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id
        JOIN finance.entry o ON o.transaction_id = t.id AND o.amount_cents > 0 JOIN finance.account b ON b.id = o.account_id AND b.code = ANY($3::text[])
      WHERE e.club_id = $1 AND t.world_day >= $2::date AND e.amount_cents < 0 GROUP BY b.code ORDER BY sum(least(o.amount_cents, -e.amount_cents)) DESC, b.code LIMIT 1`, [clubId, from, OUTGOINGS])).rows[0];
-  return { netCents: net, top: top ?? null };
+  const inTop = (await db.query<{ account: (typeof INFLOWS)[number]; cents: string }>(
+    `SELECT b.code account, sum(least(o.amount_cents, e.amount_cents))::text cents
+     FROM finance.entry e JOIN finance.account a ON a.id = e.account_id AND a.code = 'cash' JOIN finance.transaction t ON t.id = e.transaction_id
+       JOIN finance.entry o ON o.transaction_id = t.id AND o.amount_cents < 0 JOIN finance.account b ON b.id = o.account_id AND b.code = ANY($3::text[])
+     WHERE e.club_id = $1 AND t.world_day >= $2::date AND e.amount_cents > 0 GROUP BY b.code ORDER BY sum(least(-o.amount_cents, e.amount_cents)) DESC, b.code LIMIT 1`, [clubId, from, INFLOWS])).rows[0];
+  return { netCents: net, top: top ?? null, inTop: inTop ?? null };
 }
 
 /** O jogo da equipe principal que está no ar, ou o último acabado: é por ele que um membro do mundo vê o amigo jogar. */
