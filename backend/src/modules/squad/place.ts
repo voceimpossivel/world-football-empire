@@ -28,13 +28,29 @@ export async function placeProgressOf(tx: Tx, promises: readonly { teamId: strin
      GROUP BY p.team, p.player`,
     [promises.map((x) => x.teamId), promises.map((x) => x.playerId), promises.map((x) => x.madeOn), PLACE.starter, day, PLACE.days])).rows;
   const got = new Map(rows.map((r) => [`${r.team}:${r.player}`, r]));
+  // Jogos que ainda faltam no prazo: com eles, a quebra se sabe antes do fim quando já não dá para chegar à metade.
+  const left = (await tx.query<{ team: string; player: string; left: number }>(
+    `SELECT p.team, p.player, count(d.fixture_id)::int "left"
+     FROM unnest($1::bigint[], $2::bigint[], $3::date[]) p (team, player, made)
+     LEFT JOIN calendar.team_day d ON d.team_id = p.team AND d.world_day > $4::date AND d.world_day < p.made + $5::int
+     GROUP BY p.team, p.player`,
+    [promises.map((x) => x.teamId), promises.map((x) => x.playerId), promises.map((x) => x.madeOn), day, PLACE.days])).rows;
+  const remainingOf = new Map(left.map((r) => [`${r.team}:${r.player}`, r.left]));
   for (const p of promises) {
     const r = got.get(`${p.teamId}:${p.playerId}`), games = r?.games ?? 0, starts = r?.starts ?? 0, rate = games ? starts / games : 0;
     const until = new Date(Date.parse(p.madeOn) + PLACE.days * 86_400_000).toISOString().slice(0, 10);
-    const ended = day >= until, state: PlaceState = !ended ? 'waiting' : rate >= PLACE.share ? 'kept' : 'broken';
+    const remaining = remainingOf.get(`${p.teamId}:${p.playerId}`) ?? 0;
+    const ended = day >= until, state: PlaceState = placeVerdict({ games, starts, remaining, ended });
     // Quem não jogou nenhum jogo no prazo não tem como cumprir: a quebra pesa o máximo.
     const breach = state === 'broken' ? Math.min(1, Math.max(0, (PLACE.share - rate) / PLACE.share)) : 0;
     out.set(`${p.teamId}:${p.playerId}`, { madeOn: p.madeOn, until, games, starts, rate, state, breach });
   }
   return out;
+}
+
+/** O estado da promessa de vaga. Cumprida ou quebrada no fim do prazo; quebrada antes, se já não dá para chegar à metade com os jogos que restam. */
+export function placeVerdict(v: { games: number; starts: number; remaining: number; ended: boolean }): PlaceState {
+  const needed = PLACE.share * (v.games + v.remaining) - v.starts;
+  if (!v.ended) return needed > v.remaining ? 'broken' : 'waiting';
+  return v.games && v.starts / v.games >= PLACE.share ? 'kept' : 'broken';
 }

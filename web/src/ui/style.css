@@ -1056,3 +1056,5 @@ main > .notice { margin-bottom: 1.25rem; }
 
 /* Finanças no celular: os cartões de dívida e folha empilhados, cada um na largura inteira, sem célula vazia. */
 @media (max-width: 40rem) { .pulse.sums { grid-template-columns: 1fr; } .pulse.sums > [data-wide] { grid-column: auto; } }
+
+.places { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; } .places li { padding-left: .75rem; border-left: .25rem solid var(--line); } .places .place-ok { border-color: var(--pitch); } .places .place-risk { border-color: #b7791f; } .places .place-broken { border-color: var(--danger); color: var(--danger); }

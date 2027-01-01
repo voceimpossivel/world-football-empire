@@ -8,6 +8,7 @@ import { Link } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { WORLD_REFRESH, useMe, type MyClub } from '../app/me.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
+import { placeLine } from '../app/place.ts';
 import { ForSale } from '../ui/for-sale.tsx';
 import { Button, Failure, Notice, Panel } from '../ui/kit.tsx';
 import { Release, Renew } from './contracts.tsx';
@@ -82,11 +83,8 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
           <div><dt>{t('daily.role')}</dt><dd>{man.role.promised ? t(`daily.role.${man.role.promised}`) : t('daily.roleNone')}</dd></div>
         </dl>
         {man.role.place && (() => {
-          // A promessa de vaga à vista: quantos jogos como titular até agora, quantos ele precisa (metade dos jogos) e o prazo.
-          const pl = man.role.place, need = Math.ceil(pl.games / 2), missing = Math.max(0, need - pl.starts);
-          const key = pl.state === 'kept' ? 'place.kept' : pl.state === 'broken' ? 'place.broken' : pl.games === 0 ? 'place.none' : pl.rate < 0.5 && pl.games >= 4 ? 'place.atRisk' : 'place.waiting';
-          const text = t(key, { starts: pl.starts, games: pl.games, need, missing, until: i18n.day(pl.until) });
-          return key === 'place.broken' || key === 'place.atRisk' ? <Notice kind="error"><p>{text}</p></Notice> : <p className="hint">{text}</p>;
+          const line = placeLine(i18n, man.role.place), warn = line.tone !== 'ok';
+          return warn ? <Notice kind="error"><p>{line.text}</p></Notice> : <p className="hint">{line.text}</p>;
         })()}
       </>}
       {mine.permissions.includes('contracts.view') ? <Terms p={p} clubId={club.id} reload={reload} move={move}>{look}</Terms> : <div className="actions">{look}{move}</div>}
