@@ -1725,6 +1725,7 @@ export const ptBR = {
   'live.speed': 'O tempo da partida corre {n} vezes mais rápido que o relógio.',
   'live.finish': 'Terminar agora',
   'live.finishSure': 'Confirmar fim',
+  'live.finishHint': 'Encerra a partida agora e mostra o resultado final.',
   'live.close': 'Fechar',
   'live.bar.timeOut': 'Tempo ({n})',
   'live.timeOut.mine': 'Você pediu tempo: {seconds} s.',
