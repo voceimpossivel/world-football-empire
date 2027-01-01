@@ -2457,6 +2457,7 @@ export const ptBR = {
   'zones.playoffUp': 'Playoff por vaga de acesso',
   'fixtures.calendar': 'Calendário do mês',
   'finance.month': 'Por mês',
+  'finance.reinforce': 'Pode gastar em reforço, por mês (folha)',
   'finance.monthIn': 'Entra',
   'finance.monthOut': 'Sai',
   'finance.monthLeft': 'Sobra',

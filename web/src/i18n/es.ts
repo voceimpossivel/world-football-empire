@@ -2458,6 +2458,7 @@ export const es: Messages = {
   'zones.playoffUp': 'Playoff de ascenso',
   'fixtures.calendar': 'Calendario del mes',
   'finance.month': 'Por mes',
+  'finance.reinforce': 'Puede gastar en refuerzos, por mes (salarios)',
   'finance.monthIn': 'Entra',
   'finance.monthOut': 'Sale',
   'finance.monthLeft': 'Sobra',

@@ -112,6 +112,7 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
   const short = left > 0n && at < 0n;
   // Um veredito só, que junta o mês com a regra de folha do servidor: senão a tela diz que sobra e, logo abaixo, que a folha não cabe.
   const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
+  const room = BigInt(h.sustainableWagesCentsMonth) - BigInt(h.wagesCentsMonth);
   // A tendência: a sobra sem premiação nem negócios, por mês, agora contra o trecho de trinta dias antes.
   const before = monthlyCash(list, today, addDays(today, -30));
   const nowRate = regular, beforeRate = before ? before.in - before.out - before.once : null;
@@ -126,11 +127,17 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
     : t('finance.yearShort', { day: day(addDays(today, BigInt(cash) > 0n ? Number(BigInt(cash) * 30n / -net) : 0)), gap: money(String(-at)) });
   return (
     <Panel title={t('finance.month')}>
-      <dl className="month-sums">
-        <div><dt>{t('finance.monthIn')}</dt><dd>{money(String(m.in))}</dd></div>
-        <div><dt>{t('finance.monthOut')}</dt><dd>{money(String(m.out))}</dd></div>
-        <div data-over={net < 0n || undefined}><dt>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</dt><dd>{money(String(net < 0n ? -net : net))}</dd></div>
-      </dl>
+      {/* Entra e sai numa mesma escala, para que a diferença se veja antes de ler o número. */}
+      <div className="flow" role="img" aria-label={`${t('finance.monthIn')} ${money(String(m.in))} · ${t('finance.monthOut')} ${money(String(m.out))}`}>
+        {(() => { const top = m.in > m.out ? m.in : m.out, pct = (v: bigint) => (top > 0n ? Number((v * 1000n) / top) / 10 : 0); return (
+          <>
+            <div className="flow-row" data-kind="in"><span>{t('finance.monthIn')}</span><Bar value={pct(m.in)} /><strong>{money(String(m.in))}</strong></div>
+            <div className="flow-row" data-kind="out"><span>{t('finance.monthOut')}</span><Bar value={pct(m.out)} /><strong>{money(String(m.out))}</strong></div>
+          </>
+        ); })()}
+      </div>
+      <p className="month-net" data-over={net < 0n || undefined}><span>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</span> <strong>{money(String(net < 0n ? -net : net))}</strong></p>
+      <p className="reinforce"><span>{t('finance.reinforce')}</span> <strong>{money(String(room > 0n ? room : 0n))}</strong></p>
       <p className="strong">{verdict}</p>
       {year && <p data-short={short || undefined}>{year}</p>}
       <p className="hint">{t('finance.monthHint', { n: m.days })}</p>

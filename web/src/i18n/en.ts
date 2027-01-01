@@ -2458,6 +2458,7 @@ export const en: Messages = {
   'zones.playoffUp': 'Promotion play-off',
   'fixtures.calendar': 'Month calendar',
   'finance.month': 'Per month',
+  'finance.reinforce': 'Can spend on reinforcements, per month (wages)',
   'finance.monthIn': 'In',
   'finance.monthOut': 'Out',
   'finance.monthLeft': 'Left over',

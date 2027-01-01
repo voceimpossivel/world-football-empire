@@ -968,3 +968,15 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 /* Contratos acabando, no alto do elenco. */
 ul.expiring { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 ul.expiring li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+
+/* Finanças no celular: entra e sai numa escala só, saldo e orçamento de reforço em uma linha cada. */
+.flow { display: grid; gap: .5rem; margin: .25rem 0 .5rem; }
+.flow-row { display: grid; grid-template-columns: minmax(3.25rem, auto) minmax(0, 1fr) auto; align-items: center; gap: .5rem; font-size: .875rem; }
+.flow-row span { color: var(--soft); }
+.flow-row strong { font-variant-numeric: tabular-nums; }
+.flow-row .bar { height: .625rem; }
+.flow-row[data-kind='in'] .bar i { background: var(--pitch); }
+.flow-row[data-kind='out'] .bar i { background: var(--soft); }
+.month-net, .reinforce { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; margin: .25rem 0; }
+.month-net span, .reinforce span { color: var(--soft); }
+.month-net[data-over] strong { color: var(--danger); }
