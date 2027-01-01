@@ -1,5 +1,5 @@
 import { inShortTx, type Db, type Tx } from '../platform/db.ts';
-import { moodsOf } from './world/mood.ts';
+import { moodCrowd, moodsOf } from './world/mood.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
@@ -51,7 +51,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
     work: open ? { kind: open.kind, surface: open.surface, level: open.level, closed: open.closed, seats: open.seats, closedSeats: open.closedSeats, startedOn: open.startedOn, readyOn: open.readyOn } : null,
   };
   if (!may.includes('finance.view')) return { ...view, inside: null };
-  const mood = (await moodsOf(tx, [clubId], c.currentDay)).get(clubId)!;
+  const mood = (await moodsOf(tx, [clubId], c.currentDay)).get(clubId)!, crowdPercent = Math.round((moodCrowd(mood) - 1) * 100);
 
   const games = await homeGames(tx, clubId, c.currentDay, to), asked = await venueRequests(tx, games.map((x) => x.fixtureId));
   // Público de um jogo comum em casa, para comparar os estádios entre si; não é previsão de um jogo.
@@ -76,7 +76,7 @@ export const clubStadium = (db: Db, userId: string, clubId: string) => snapshot(
   return {
     ...view,
     inside: {
-      mood, works, cashCents: String(await balance(tx, clubId, 'cash')),
+      mood: { ...mood, crowdPercent }, works, cashCents: String(await balance(tx, clubId, 'cash')),
       evolve: {
         sectors: mine, services: show(moreServices(stadium.capacity, stadium.services, me.market)), drainage: show(betterDrainage(stadium.capacity, stadium.drainage, me.market)),
         pitch: show(newPitch(stadium.capacity, stadium.surface === 'grass' ? 'synthetic' : 'grass', me.market)),

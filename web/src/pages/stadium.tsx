@@ -505,14 +505,23 @@ function Money({ inside, today }: { inside: Inside; today: string }) {
 }
 
 /** Humor da torcida: o número e só o que mexeu nele. */
-function Mood({ mood }: { mood: { total: number; results: number; price: number; idols: number; works: number } }) {
+function Mood({ mood }: { mood: { total: number; results: number; price: number; idols: number; works: number; crowdPercent: number } }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const moved = (['results', 'price', 'idols', 'works'] as const).filter((k) => mood[k] !== 0);
+  // Uma palavra para o número, e a barra vai de 0 a 100 com 50 no meio.
+  const word = mood.total < 25 ? 'revolted' : mood.total < 43 ? 'unhappy' : mood.total <= 57 ? 'neutral' : mood.total <= 75 ? 'lively' : 'euphoric';
+  const signed = (v: number) => `${v > 0 ? '+' : ''}${v}`;
+  const effect = mood.crowdPercent === 0 ? t('stadium.mood.noEffect') : t(mood.crowdPercent < 0 ? 'stadium.mood.effectLess' : 'stadium.mood.effectMore', { percent: Math.abs(mood.crowdPercent) });
   return (
     <Panel title={t('stadium.mood')}>
-      <p><strong className="num">{t('stadium.mood.total', { total: mood.total })}</strong></p>
-      {moved.length ? <ul className="tenants">{moved.map((k) => <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{mood[k] > 0 ? '+' : ''}{mood[k]}</strong></li>)}</ul> : <p>{t('stadium.mood.none')}</p>}
+      <p><strong>{t(`stadium.mood.word.${word}`)}</strong> <span className="num">{t('stadium.mood.total', { total: mood.total })}</span></p>
+      <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={mood.total} aria-label={t('stadium.mood')} style={{ height: 8, background: 'var(--line, #334)', borderRadius: 4, overflow: 'hidden' }}>
+        <div style={{ width: `${mood.total}%`, height: '100%', background: 'var(--accent, #6c8)' }} />
+      </div>
+      <ul className="tenants">
+        {(['results', 'price', 'idols', 'works'] as const).map((k) => <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{signed(mood[k])}</strong></li>)}
+      </ul>
+      <p>{effect}</p>
       <p className="hint">{t('stadium.mood.hint')}</p>
     </Panel>
   );
