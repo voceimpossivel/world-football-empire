@@ -78,7 +78,8 @@
               "home",
               "smaller_club",
               "little_playing",
-              "current_club_care"
+              "current_club_care",
+              "rival"
             ]
           },
           {
@@ -97,6 +98,11 @@
       },
       "replayed": {
         "type": "boolean"
+      },
+      "rivals": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
       }
     },
     "required": [
@@ -104,7 +110,8 @@
       "reason",
       "decideOn",
       "paidCents",
-      "replayed"
+      "replayed",
+      "rivals"
     ],
     "additionalProperties": false
   }

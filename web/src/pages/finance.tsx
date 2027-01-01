@@ -112,10 +112,16 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
   const short = left > 0n && at < 0n;
   // Um veredito só, que junta o mês com a regra de folha do servidor: senão a tela diz que sobra e, logo abaixo, que a folha não cabe.
   const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
+  // A tendência: a sobra sem premiação nem negócios, por mês, agora contra o trecho de trinta dias antes.
+  const before = monthlyCash(list, today, addDays(today, -30));
+  const nowRate = regular, beforeRate = before ? before.in - before.out - before.once : null;
+  const falling = beforeRate !== null && beforeRate > 0n && nowRate >= 0n && nowRate * 2n < beforeRate;
+  const why = m.out - (before?.out ?? 0n) > m.in - (before?.in ?? 0n) ? t('finance.why.costs') : t('finance.why.income');
   const verdict = h.status !== 'normal' ? t('finance.verdict.debt')
     : months !== null ? `${t('finance.verdict.bad', { value: money(String(-net)) })} ${months < 1n ? t('finance.runwayNow') : short ? '' : t('finance.runway', { n: Number(months) })}`
       : over > 0n ? t(regular < 0n ? 'finance.verdict.wagesLucky' : 'finance.verdict.wages', { value: money(String(over)) })
-        : regular < 0n ? t('finance.verdict.lucky', { value: money(String(-regular)) }) : t('finance.verdict.ok');
+        : regular < 0n ? t('finance.verdict.lucky', { value: money(String(-regular)) })
+          : falling ? t('finance.verdict.falling', { from: money(String(beforeRate)), now: money(String(nowRate)), why }) : t('finance.verdict.ok');
   const year = left <= 0n ? null : at >= 0n ? t('finance.yearCovered', { left: money(String(at)) })
     : t('finance.yearShort', { day: day(addDays(today, BigInt(cash) > 0n ? Number(BigInt(cash) * 30n / -net) : 0)), gap: money(String(-at)) });
   return (

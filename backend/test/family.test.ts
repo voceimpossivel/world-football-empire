@@ -8,7 +8,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { start } from './api-support.ts';
 import { fakeEngine } from './world-support.ts';
-import { FAMILY, familyCost, familyDecides, formationDue, type FamilyCase } from '../src/modules/academy/contract.ts';
+import { FAMILY, FAMILY_MORALE, familyMorale, packageValue, familyCost, familyDecides, formationDue, type FamilyCase } from '../src/modules/academy/contract.ts';
 import { limit, type MarketPlayer } from '../src/app/world/market-rules.ts';
 
 const plain: FamilyCase = { reputationGap: 0, offered: [], kept: [], need: 'job', edge: 0, investmentHere: 2, investmentThere: 2, mood: 0 };
@@ -55,13 +55,27 @@ test('propostas à família: trazer de outro clube, segurar o da casa e o comput
     const r = await offer(k.player.id, total(k));
     if (r.status === 409 && moved) break; // a equipe encheu
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const came = r.body['outcome'] === 'accepted';
-    assert.equal(await clubOf(k.player.id) === mine, came);
-    assert.equal(r.body['paidCents'], came ? total(k) : '0');
+    // Clube da IA dono do garoto: a proposta fica aberta duas semanas, e clubes da IA podem cobrir até a família decidir.
+    assert.equal(r.body['outcome'], 'pending', JSON.stringify(r.body));
+    assert.equal(r.body['paidCents'], '0');
+    assert.equal(await clubOf(k.player.id) === mine, false);
     assert.equal((await offer(k.player.id, total(k))).body['replayed'], true);
-    if (came) moved++;
+    moved++;
   }
-  assert.ok(moved > 0, 'com o pacote completo e o clube de maior reputação, alguma família aceita');
+  assert.ok(moved > 0, 'com o pacote completo, as propostas ficam abertas para a família decidir');
+  // Proposta aberta pode ganhar itens antes da data; o que entra não é cobrado ainda.
+  const more = before.targets[8];
+  if (more) {
+    const job = before.packages.find((p) => p.item === 'job')!;
+    const first = await x.call('POST', `/v1/clubs/${mine}/players/${more.player.id}/family-offer`, { token, body: { items: ["job"], costCents: String(BigInt(more.compensationCents) + BigInt(job.yearCostCents) * BigInt(more.yearsToPay)) } });
+    assert.equal(first.body['outcome'], 'pending', JSON.stringify(first.body));
+    const all = String(before.packages.reduce((n, p) => n + BigInt(p.yearCostCents), 0n) * BigInt(more.yearsToPay));
+    const raised = await x.call('POST', `/v1/clubs/${mine}/players/${more.player.id}/family-offer`, { token, body: { items, costCents: all } });
+    assert.equal(raised.status, 200, JSON.stringify(raised.body));
+    assert.equal(raised.body['outcome'], 'pending');
+    assert.equal(raised.body['paidCents'], '0');
+    assert.ok(Number(raised.body['rivals']) >= 0);
+  }
   const kid = before.own[0]!, kept = await offer(kid.player.id, total(kid, '0'));
   assert.equal(kept.body['outcome'], 'kept', JSON.stringify(kept.body));
   assert.equal((await list()).own.find((k) => k.player.id === kid.player.id)!.kept.length, 4);
@@ -87,4 +101,16 @@ test('propostas à família: trazer de outro clube, segurar o da casa e o comput
   console.log('IA', JSON.stringify(ai), answered.outcome, answered.reason);
   assert.ok(ai.length > 0);
   assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);
+});
+
+test('ajuda da família soma à moral, até o teto', () => {
+  assert.equal(familyMorale([]), 0);
+  assert.equal(familyMorale(['job']), FAMILY_MORALE.perItem);
+  assert.equal(familyMorale(['job', 'housing', 'school', 'health']), FAMILY_MORALE.cap);
+  assert.equal(familyMorale(['job', 'job']), FAMILY_MORALE.perItem);
+});
+
+test('a família compara pacotes: o item de mais necessidade vale o dobro', () => {
+  assert.ok(packageValue(['job', 'school'], 'job') > packageValue(['job', 'school'], 'health'));
+  assert.ok(packageValue(['job', 'housing', 'school', 'health'], 'job') > packageValue(['job'], 'job'));
 });

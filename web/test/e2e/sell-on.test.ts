@@ -28,7 +28,7 @@ test('percentual da próxima venda no celular: a proposta leva a parte, quem ven
   await shot(page, '1-proposta-com-percentual');
   const looks = await audit(page, 'proposta com percentual');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /Proposta enviada/);
 
   // Quem vende pede uma parte maior.

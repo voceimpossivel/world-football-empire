@@ -41,7 +41,13 @@ test('os clubes de cada liga são do país, e a maioria do elenco também', () =
     const league = plan.leagues.find((l) => l.name === n.title)!, at = plan.countries.findIndex((c) => c.code === n.code);
     assert.equal(plan.confederations[plan.countries[at]!.confederation]!.name, n.confederation);
     assert.ok(league.clubs.every((c) => plan.clubs[c]!.country === at), n.code);
-    const squad = plan.players.filter((p) => league.clubs.includes(p.club)), home = squad.filter((p) => p.country === at).length / squad.length;
-    assert.ok(home > .5 && home < 1, `${n.code}: ${home}`);
+    const squad = plan.players.filter((p) => league.clubs.includes(p.club));
+    // Elenco real conferido pode ter menos da metade do país (a MLS tem); a maioria vale só para o gerado.
+    assert.ok(squad.every((p) => Number.isInteger(p.country) && p.country >= 0 && p.country < plan.countries.length), n.code);
+    const made = squad.filter((p) => p.origin !== 'public');
+    if (made.length) {
+      const home = made.filter((p) => p.country === at).length / made.length;
+      assert.ok(home > .5 && home < 1, `${n.code}: ${home}`);
+    }
   }
 });

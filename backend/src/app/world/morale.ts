@@ -1,5 +1,6 @@
 import type { Db, Tx } from '../../platform/db.ts';
 import type { Regulation } from '../../modules/competitions/contract.ts';
+import { familyCare, familyMorale } from '../../modules/academy/family.ts';
 import { armbandEffect, captainsOf, expectedShare, leadership, LIFE, mentorsOf, outburstEffect, OUTBURST, outburstsOf, ownRole, sidelinedOn, promisesOf, quarrelEffect, quarrelsOf, roleEffect, talkEffect, meetingEffect, meetingsOf, talksOf, unrestEffect, unrestOf, type OwnRole, type Place, type SquadRole } from '../../modules/squad/contract.ts';
 import { candidates, FORMATION_SLOTS, pickLineup, rating, type Candidate } from './lineup.ts';
 
@@ -73,6 +74,8 @@ export interface Mood {
   meeting: number;
   /** Queixa que dura semanas e briga recente. Só em clube de pessoa. */
   unrest: number; row: number;
+  /** Ajuda da família que o clube dá ao garoto: moradia, emprego, escola e saúde. */
+  family: number;
   /** Como ele se vê, o que foi combinado e a parte dos minutos que espera e que jogou nos últimos jogos em que podia jogar. */
   ownRole: OwnRole; promised: { role: SquadRole; madeOn: string; days: number } | null; expected: number; share: number; games: number;
 }
@@ -143,6 +146,7 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
     [[...squads].flatMap(([t, l]) => l.map(() => t)), [...squads.values()].flatMap((l) => l.map((c) => c.playerId)), day])).rows.map((r) => [`${r.team}:${r.player}`, r]));
   // Vestiário: só o profissional tem, e fica gravado por clube.
   const clubOf = new Map((await db.query<{ id: string; club: string }>(`SELECT id, club_id club FROM clubs.team WHERE id = ANY($1::bigint[]) AND category = 'men_first' AND club_id IS NOT NULL`, [teamIds])).rows.map((r) => [r.id, r.club])), clubIds = [...clubOf.values()];
+  const careOf = await familyCare(db, [...new Set([...squads.values()].flatMap((l) => l.map((c) => c.playerId)))]);
   const upset = new Map((await unrestOf(db, clubIds, day)).map((x) => [`${x.clubId}:${x.playerId}`, unrestEffect(x.heat)])), quarrels = await quarrelsOf(db, clubIds, day);
   const bursts = await outburstsOf(db, clubIds, day, OUTBURST.groupFades), apart = new Set((await sidelinedOn(db, clubIds, day)).map((x) => x.playerId));
   const group = new Map<string, { team: number; captain: number }>(), moods = new Map<string, Mood>(), leads = new Map<string, number>(), chiefs = new Map<string, { playerId: string; chosen: boolean; leadership: number }>();
@@ -172,7 +176,8 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
       const asked = Math.max(-LIFE.most, Math.min(LIFE.most, role + said + armband));
       const club = clubOf.get(team), unrest = (upset.get(`${club}:${c.playerId}`) ?? 0) + outburstEffect(bursts.filter((b) => b.clubId === club), c.playerId, apart);
       const row = Math.max(-.15, quarrels.filter((q) => q.clubId === club && (q.playerId === c.playerId || q.otherId === c.playerId)).reduce((n, q) => n + quarrelEffect(q, c.playerId), 0));
-      moods.set(at, { unrest, row, total: round(mood + held + meeting + minutes + asked + unrest + row), meeting, team: mood, captain: held, minutes, role, talks: said, armband,
+      const care = careOf.get(c.playerId), family = care && care.clubId === club ? familyMorale(care.items) : 0;
+      moods.set(at, { unrest, row, family, total: round(mood + held + meeting + minutes + asked + unrest + row + family), meeting, team: mood, captain: held, minutes, role, talks: said, armband,
         ownRole: own, promised: promise && { role: promise.role, madeOn: promise.madeOn, days: promise.days }, expected, share: p?.share ?? 0, games: p?.games ?? 0 });
     }
   }

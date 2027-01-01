@@ -43,7 +43,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await fill(target.id, target.fee, target.wage);
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
   await shot(page, '12-confirmar-compra');
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /pede /);
   await shot(page, '1-contraproposta-do-clube');
   const looks = await audit(page, 'resposta do clube');
@@ -51,7 +51,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
   await page.getByLabel('Valor pago ao clube').fill(String(Math.round(.87 * target.ask / 100_000) * 1_000));
   await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await page.getByRole('button', { name: /^Aceitar por/ }).waitFor();
   await page.getByRole('button', { name: 'Decidir depois' }).click();
 
@@ -61,7 +61,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
     await page.getByRole('button', { name: /^Contrapropor por/ }).click();
     await page.getByLabel('Valor pago ao clube').fill(String(Math.round(share * target.ask / 100_000) * 1_000));
     await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
-    await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+    await page.getByRole('button', { name: /^Confirmar/ }).click();
   };
   const card = async (name: string) => { await page.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(page, name); };
   await visible(page, /Contraproposta 2 de 3 do clube\. Para o clube seguir conversando, ofereça pelo menos/);
@@ -81,7 +81,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await visible(page, /Muito abaixo do valor de referência/);
   await shot(page, '5-aviso-antes-de-enviar');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /oferta muito abaixo do valor/);
   await shot(page, '6-porta-fechada');
   await page.getByRole('button', { name: 'Entendi' }).click();
@@ -98,11 +98,11 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await other.setViewportSize({ width: 390, height: 844 });
   await fill(theirs, 70_000_000, target.wage);
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /Proposta enviada/);
   await other.goto(`${s.origin}/club/${friend}/transfers`);
   await other.getByRole('button', { name: /^Propostas/ }).click();
-  await visible(other, /Venda ao /);
+  await visible(other, /Oferta do /);
   const theirCard = async (name: string) => { await other.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(other, name); };
   await theirCard('8-quem-recebe');
   await other.getByRole('button', { name: /^Recusar/ }).first().click();
@@ -135,7 +135,7 @@ test('resposta em minutos no celular: a tela diz até quando o clube responde e 
   await page.getByLabel('Valor pago ao clube').fill('1000000');
   await page.getByLabel('Salário por mês').fill('50000');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, / responde até /);
   await shot(page, '13-esperando-a-resposta');
   const looks = await audit(page, 'esperando a resposta');
@@ -178,7 +178,7 @@ test('contrato com o atleta no celular: os clubes acertam, o empresário pede, c
   await page.getByLabel('Valor pago ao clube').fill(String(target.fee / 100));
   await page.getByLabel('Salário por mês').fill(String(Math.round(target.wage / 100)));
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /Os clubes acertaram/);
   await shot(page, '15-clubes-acertaram');
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
@@ -205,7 +205,7 @@ test('contrato com o atleta no celular: os clubes acertam, o empresário pede, c
   await page.getByLabel('Valor pago ao clube').fill(String(target.second.fee / 100));
   await page.getByLabel('Salário por mês').fill(String(Math.round(target.second.wage / 100)));
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   await page.getByLabel('Salário por mês').fill('1000');
   await page.getByRole('button', { name: 'Oferecer contrato' }).click();
@@ -242,7 +242,9 @@ test('parcelas e bônus no celular: a proposta diz como paga, e o que fica deven
   await shot(page, '20-parcelas-e-bonus');
   const looks = await audit(page, 'parcelas');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByText(/sai hoje|Sai do caixa|Confirmar:/).first().waitFor().catch(() => undefined);
+  await shot(page, '19-confirmar-com-parcelas');
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   // O que a pessoa olha antes de oferecer.
   await page.getByRole('dialog').getByText(/^(Folha|Cabe na folha)/).first().waitFor();
@@ -355,4 +357,44 @@ test('estimativa e pedido no mesmo atleta: o número antes da proposta bate com 
   const talk = await page.getByRole('dialog').getByText(/O empresário (pede|aceita) salário/).first().innerText().catch(() => '');
   const row = (await s.db.query('SELECT t.*, n.wage_cents_month::text AS offered FROM transfers.talk t JOIN transfers.negotiation n ON n.id = t.negotiation_id')).rows;
   writeFileSync('/tmp/estimativa.json', JSON.stringify({ player: target.name, estimate, talk, row }, (k, v) => typeof v === 'bigint' ? v.toString() : v, 1));
+});
+
+test('pedido anterior no celular: a conversa diz o que o empresário trocou de uma rodada para a outra', async (t) => {
+  const s = await world(t, '2027-01-11', CONFIG), [mine, other] = s.u.clubIds as [string, string];
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [mine]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], mine]);
+  // Um atleta que o clube vende pelo preço dele e que aceita vir.
+  const target = await inTx(s.db, async (tx) => {
+    const c = await lockUniverse(tx, s.u.universeId), m = await openMarket(tx, c, (await currentWindow(tx, c.id, c.day))!);
+    await study(tx, m, [other]);
+    const seller = { club: m.clubs.get(other)!, squad: m.squads.get(other)!, money: m.money.get(other)!, rate: m.rate, seed: m.seed, year: m.year, day: m.day };
+    const found: { id: string; fee: number; wage: number }[] = [];
+    for (const p of m.squads.get(other)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && y.age >= 20)) {
+      const fee = Math.ceil(askingPrice(seller, p) * 1.05 / 100_000) * 100_000;
+      if (answerOffer(seller, p, fee).kind === 'accept') found.push({ id: p.id, fee, wage: p.wage * 2 });
+    }
+    assert.ok(found.length > 1, 'dois à venda');
+    return { ...found[0]!, second: found[1]! };
+  });
+  const page = await s.signedIn('coach0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${s.origin}/player/${target.id}`);
+  await page.getByRole('button', { name: 'Fazer proposta' }).click();
+  await page.getByLabel('Valor pago ao clube').fill(String(target.fee / 100));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(target.wage / 100)));
+  await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
+  await visible(page, /Os clubes acertaram/);
+  await shot(page, '15-clubes-acertaram');
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await shot(page, '16-o-que-o-empresario-pede');
+  // Primeiro pedido, depois uma oferta abaixo: ele volta com outro número, e a tela diz o que mudou.
+  const first = Number((await page.getByLabel('Salário por mês').inputValue()).replace(/\D/g, ''));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(first * .93)));
+  await page.getByRole('button', { name: 'Oferecer contrato' }).click();
+  await visible(page, /O empresário de .+ respondeu/);
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await visible(page, /O empresário (desceu|subiu) de /);
+  await shot(page, 'pedido-anterior-desceu');
+  assert.deepEqual(s.problems, []);
 });

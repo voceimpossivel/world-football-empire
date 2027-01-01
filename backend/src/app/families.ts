@@ -2,14 +2,14 @@ import type { Db } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import {
-  addFamilyOffer, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyOffersOf, formationDue, formationYears, type FamilyItem, type FamilyOffer,
+  addFamilyOffer, raiseFamilyOffer, rivalsOf, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyOffersOf, formationDue, formationYears, premiumOf, type FamilyItem, type FamilyOffer,
 } from '../modules/academy/contract.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { manage, shift, yearOf } from './academy.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { answerOf, barred, bring, forming } from './world/families.ts';
+import { barred, forming } from './world/families.ts';
 import { marketClubs, marketPlayers } from './world/market.ts';
 import { sighted, type MarketPlayer } from './world/market-rules.ts';
 import { compareText } from './world/season-plan.ts';
@@ -41,9 +41,13 @@ export const familyTargets = (db: Db, userId: string, clubId: string) => snapsho
   const known = await tx.query<{ id: string; name: string; position: MarketPlayer['position']; age: number }>(
     'SELECT id, full_name name, position, extract(year FROM age($2::date, birth_date))::int age FROM players.player WHERE id = ANY($1)', [offers.map((o) => o.playerId), u.day]);
   const person = new Map(known.rows.map((r) => [r.id, r])), named = (id: string) => ({ id, name: clubs.get(id)!.name });
+  // Quantos outros clubes já fizeram proposta por cada garoto da lista neste ano: a pessoa vê que há disputa.
+  const rivals = new Map((await tx.query<{ p: string; n: number }>(
+    'SELECT player_id p, count(DISTINCT club_id)::int n FROM academy.family_offer WHERE universe_id = $1 AND season = $2 AND club_id <> $3 AND player_id = ANY($4) GROUP BY player_id',
+    [head.universeId, year, clubId, found.map((x) => x.p.id)])).rows.map((r) => [r.p, r.n]));
   return {
     currentDay: u.day, packages: FAMILY_ITEMS.map((item) => ({ item, yearCostCents: String(FAMILY.yearCents[item]) })),
-    targets: found.map(({ p, low, high }) => ({ player: athlete(p), club: named(p.clubId), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, compensationCents: String(formationDue(BigInt(p.wage), years.get(p.id) ?? 1)) })),
+    targets: found.map(({ p, low, high }) => ({ player: athlete(p), club: named(p.clubId), levelLow: low, levelHigh: high, rivals: rivals.get(p.id) ?? 0, yearsToPay: FAMILY.adult - p.age, compensationCents: String(formationDue(BigInt(p.wage), years.get(p.id) ?? 1, premiumOf(low, high))) })),
     own: own.map(({ p, low, high }) => ({ player: athlete(p), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, kept: care.get(p.id)?.clubId === clubId ? care.get(p.id)!.items : [] })),
     offers: offers.filter((o) => o.outcome !== 'kept').map((o) => ({
       player: athlete(mine.get(o.playerId) ?? (person.get(o.playerId) as MarketPlayer)), from: named(o.fromClubId), to: named(o.clubId), received: o.fromClubId === clubId,
@@ -58,12 +62,14 @@ export const familyTargets = (db: Db, userId: string, clubId: string) => snapsho
  */
 export const offerFamily = (db: Db, userId: string, clubId: string, playerId: string, o: { items: FamilyItem[]; costCents: string }) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
   const year = yearOf(day), items = FAMILY_ITEMS.filter((i) => o.items.includes(i));
-  const view = (x: Pick<FamilyOffer, 'outcome' | 'reason' | 'decideOn' | 'compensationCents' | 'benefitsCents'>, replayed: boolean) =>
-    ({ outcome: x.outcome, reason: x.reason, decideOn: x.decideOn, paidCents: String(BigInt(x.compensationCents) + BigInt(x.benefitsCents)), replayed });
+  const view = (x: Pick<FamilyOffer, 'outcome' | 'reason' | 'decideOn' | 'compensationCents' | 'benefitsCents'>, replayed: boolean, rivals: number) =>
+    ({ outcome: x.outcome, reason: x.reason, decideOn: x.decideOn, paidCents: String(BigInt(x.compensationCents) + BigInt(x.benefitsCents)), replayed, rivals });
   const before = (await familyOffersOf(tx, clubId, year)).find((x) => x.clubId === clubId && x.playerId === playerId && x.season === year);
-  if (before) {
+  // Proposta ainda aberta pode ganhar itens antes da data: a família vê o pacote maior na hora da decisão.
+  const raises = !!before && before.outcome === 'pending' && before.items.length < items.length && before.items.every((i) => items.includes(i));
+  if (before && !raises) {
     if (before.items.join() !== items.join()) throw new AppError('player_not_transferable', ['already_offered']);
-    return view(before, true);
+    return view(before, true, await rivalsOf(tx, playerId, year, clubId));
   }
   const clubs = await marketClubs(tx, universeId, false), club = clubs.get(clubId)!;
   const own = await marketPlayers(tx, universeId, day, null, clubId);
@@ -73,11 +79,18 @@ export const offerFamily = (db: Db, userId: string, clubId: string, playerId: st
   const from = clubs.get(owner)!, theirs = p ? own : await marketPlayers(tx, universeId, day, null, owner);
   p ??= theirs.find((x) => x.id === playerId);
   if (!p) throw new AppError('player_not_found');
+  if (raises) {
+    // Pacote aberto não é cobrado até a família aceitar: o que entra agora conta na decisão e no que a pessoa paga depois.
+    if (BigInt(o.costCents) !== familyCost(items, p.age)) throw new AppError('version_conflict', [`cost:${familyCost(items, p.age)}`]);
+    await raiseFamilyOffer(tx, before!.id, items, before!.benefitsCents);
+    return view(before!, false, await rivalsOf(tx, playerId, year, clubId));
+  }
   if (club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   const home = owner === clubId;
   const no = home ? (forming(p) ? null : 'age' as const) : barred(p, from, club, theirs, own);
   if (no) throw new AppError('player_not_transferable', [no === 'age' ? 'not_forming' : no === 'seller_minimum' ? 'from.minimum' : no === 'squad_full' ? 'to.maximum' : no]);
-  const benefits = familyCost(items, p.age), compensation = home ? 0n : formationDue(BigInt(p.wage), (await formationYears(tx, owner, [p.id], day)).get(p.id) ?? 1);
+  const seen = sighted(seed, club, p, year);
+  const benefits = familyCost(items, p.age), compensation = home ? 0n : formationDue(BigInt(p.wage), (await formationYears(tx, owner, [p.id], day)).get(p.id) ?? 1, premiumOf(seen.low, seen.high));
   if (BigInt(o.costCents) !== benefits + compensation) throw new AppError('version_conflict', [`cost:${benefits + compensation}`]);
   await openAccounts(tx, [clubId]);
   await lockAccounts(tx, [clubId]);
@@ -88,17 +101,11 @@ export const offerFamily = (db: Db, userId: string, clubId: string, playerId: st
     const paid = await postTransaction(tx, { clubId, worldDay: day, description: `Apoio à família de ${p.name}`, idempotencyKey: `family:${day}:${p.key}`, entries: [{ account: 'academy', cents: benefits }, { account: 'cash', cents: -benefits }] });
     if (paid.replayed) throw new Error(`family support of ${p.name} was already paid`);
     Object.assign(record, { outcome: 'kept', benefitsCents: String(benefits) });
-  } else if (from.control === 'human') {
-    Object.assign(record, { outcome: 'pending', decideOn: shift(day, FAMILY.answerDays) });
   } else {
-    const answer = await answerOf(tx, { universeId, seed, day, p, from, to: club, buyerSquad: own, items });
-    if (!answer.accepts) record.reason = answer.reason;
-    else {
-      if (!await bring(tx, universeId, day, p, from, club, compensation, benefits)) throw new AppError('insufficient_funds');
-      Object.assign(record, { outcome: 'accepted', compensationCents: String(compensation), benefitsCents: String(benefits) });
-    }
+    // A proposta fica aberta por duas semanas: clubes da IA podem cobrir, e a família compara os pacotes na data.
+    Object.assign(record, { outcome: 'pending', decideOn: shift(day, FAMILY.answerDays) });
   }
   await addFamilyOffer(tx, universeId, { ...offer, ...record });
   await audit(tx, userId, 'academy.family_offer', `player:${playerId}`, { clubId, fromClubId: owner, items, outcome: record.outcome });
-  return view(record, false);
+  return view(record, false, await rivalsOf(tx, playerId, year, clubId));
 });

@@ -11,7 +11,7 @@ export function Reach({ level, seen, range, bar, brief }: { level: number | null
   return (
     <div className="reach">
       <p><strong>{seen ? t('academy.between', { low: seen.low, high: seen.high }) : Math.round(level!)}</strong> <span>{t('academy.today')}</span></p>
-      {range && <p className="reach-may">{may ? <><strong>{t('academy.between', { low: may.low, high: may.high })}</strong> <span>{t('academy.may')}</span></> : <span>{t('academy.reached')}</span>}</p>}
+      {range && <p className="reach-may">{may ? <><span>{t('academy.may')}</span> <strong>{t('academy.between', { low: may.low, high: may.high })}</strong></> : <span>{t('academy.reached')}</span>}</p>}
       <div className="reach-rule" aria-hidden="true">
         {may && <i className="reach-range" style={box(may)} />}
         <i className="reach-level" style={seen ? box(seen) : { width: `${level}%` }} />
