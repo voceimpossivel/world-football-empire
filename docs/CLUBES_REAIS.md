@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11426 clubes em 203 países e 532 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11473 clubes em 203 países e 533 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -106,7 +106,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Índia (`IND`) | 32 | 96 | 90 | 100 | 100 | 90 | Super League (13); Football League (10); I-League 2 (9) |
 | Indonésia (`IDN`) | 62 | 98 | 98 | 98 | 98 | 93 | Super League (18); Championship (20); Liga Nusantara (24) |
 | Inglaterra (`ENG`) | 428 | 100 | 100 | 100 | 99 | 92 | Premier League (20); EFL Championship (24); EFL League One (24); EFL League Two (24); National League (24); National League Norte e Sul (48); Northern Premier League, Premier Division (22); Southern League, Premier Division Central (22); Southern League, Premier Division South (22); Isthmian League, Premier Division (22); Northern Premier League, Division One East (22); Northern Premier League, Division One Midlands (22); Northern Premier League, Division One West (22); Southern League, Division One Central (22); Southern League, Division One South (22); Isthmian League, North Division (22); Isthmian League, South Central Division (22); Isthmian League, South East Division (22) |
-| Irã (`IRN`) | 34 | 100 | 100 | 100 | 91 | 91 | Pro League (18); Azadegan League (16) |
+| Irã (`IRN`) | 67 | 77 | 50 | 77 | 46 | 46 | Pro League (18); Azadegan League (16) |
 | Iraque (`IRQ`) | 40 | 75 | 72 | 60 | 100 | 97 | Stars League (20); Premier Division League (20) |
 | Irlanda (`IRL`) | 20 | 100 | 100 | 100 | 100 | 100 | Premier Division (10); First Division (10); First Division (10, 2026) |
 | Irlanda do Norte (`NIR`) | 28 | 100 | 100 | 100 | 100 | 96 | NIFL Premiership (12); NIFL Championship (16) |
@@ -115,7 +115,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Itália (`ITA`) | 261 | 78 | 77 | 77 | 77 | 76 | Serie A (20); Serie B (20); Serie C (60); Serie D (161) |
 | Jamaica (`JAM`) | 30 | 50 | 50 | 50 | 46 | 43 | Premier League (14); Tier II (18, 2026) |
 | Japão (`JPN`) | 76 | 100 | 100 | 100 | 100 | 98 | J1 League (20); J2 League (20); J3 League (20); Japan Football League (16) |
-| Jordânia (`JOR`) | 22 | 86 | 81 | 59 | 100 | 68 | Pro League (10); First Division League (12, 2026) |
+| Jordânia (`JOR`) | 36 | 91 | 50 | 75 | 100 | 41 | Pro League (10); First Division League (12, 2026); Second Division League (14, 2026) |
 | Kosovo (`KOS`) | 35 | 51 | 40 | 100 | 57 | 48 | Superliga (10); Liga e Parë (9, 2026); Liga e Dytë (18, 2026) |
 | Kuwait (`KUW`) | 19 | 78 | 73 | 63 | 100 | 84 | Premier League (12); Division One (7) |
 | Laos (`LAO`) | 11 | 100 | 100 | 100 | 81 | 81 | League 1 (11) |
