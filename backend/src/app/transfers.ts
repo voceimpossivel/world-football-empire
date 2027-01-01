@@ -69,7 +69,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
   return list.map((n) => {
     const buying = n.buyerClubId === clubId, c = clubs.get(other(n))!, p = people.get(n.playerId)!;
     return {
-      id: n.id, version: n.version, role: buying ? 'buyer' as const : 'seller' as const, player: { id: p.id, name: p.name, position: p.position, age: p.age },
+      id: n.id, version: n.version, role: buying ? 'buyer' as const : 'seller' as const, player: { id: p.id, name: p.name, position: p.position, age: p.age, birthDate: p.birthDate },
       counterpart: { clubId: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, state: n.state, awaiting: n.awaiting, feeCents: String(n.feeCents),
       sellOnPct: n.sellOnPct ?? 0, sellOnProfit: !!n.sellOnProfit, wageCentsMonth: buying ? String(n.wageCentsMonth) : null, contractEndsOn: buying ? shift(n.contractUntil, -1) : null, category: n.toCategory,
       /** O vendedor não ouve propostas novas do comprador até este dia. */
@@ -436,7 +436,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
     players: page.map(({ p, low, high, guide, ask, interest, why, fits }) => {
       const c = heads.get(p.clubId)!;
       return {
-        id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
+        id: p.id, name: p.name, birthDate: p.key.slice(p.key.lastIndexOf('|') + 1), age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
         guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits, preContract: before(p, why),
         blockedUntil: doors.get(`${clubId}/${p.clubId}`) ?? null,
         ...profiles.get(p.id)!,

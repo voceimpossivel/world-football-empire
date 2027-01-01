@@ -37,13 +37,14 @@ import * as clubRoles from '../app/club-roles.ts';
 import { investigate, auditLog, overview } from '../app/investigate.ts';
 import * as worlds from '../app/worlds.ts';
 import { requestWorld, worldRequests } from '../app/universe/requests.ts';
+import * as watch from '../app/watchlist.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 /** O que muda de resultado conforme chegue antes ou depois do fechamento do dia. Escalação e ordens da partida não entram. */
 const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
   'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate', 'offerFamily', 'watchPotential',
   'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
-  'signFreeAgent', 'listPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld']);
+  'signFreeAgent', 'listPlayer', 'watchPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld']);
 
 export interface Deps {
   db: Db;
@@ -255,6 +256,9 @@ export function createApi(deps: Deps): Server {
       return preContracts.preContractTargets(db, auth.userId, params.clubId, { ...q, cursor: rank && sum && id ? { rank: Number(rank), sum: Number(sum), id } : undefined });
     },
     listPlayer: ({ auth, params, body }) => contracts.listPlayer(db, auth.userId, params.clubId, body),
+    getWatchlist: ({ auth, params }) => watch.watchlist(db, auth.userId, params.clubId),
+    watchPlayer: ({ auth, params, body }) => watch.watchPlayer(db, auth.userId, params.clubId, body.playerId),
+    unwatchPlayer: ({ auth, params }) => watch.unwatchPlayer(db, auth.userId, params.clubId, params.playerId),
     offerPreContract: ({ auth, params, body }) => preContracts.offerPreContract(db, auth.userId, params.clubId, body),
     getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
     getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,

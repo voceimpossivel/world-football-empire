@@ -257,7 +257,7 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
   return {
     currentDay: day, window, canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, guide, why, asks }) => ({
-      id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
+      id: p.id, name: p.name, birthDate: p.key.slice(p.key.lastIndexOf('|') + 1), age: p.age, position: p.position, countryId: p.country, level: { low, high },
       signableNow: window !== null && (window.open || freeByClose(p.freeSince, closed!)),
       guideWageCentsMonth: String(guide), interest: why === 'ambition' ? 'no' as const : why ? 'unlikely' as const : 'likely' as const, why, askWageCentsMonth: asks === null ? null : String(asks), ...profiles.get(p.id)!,
     })),
