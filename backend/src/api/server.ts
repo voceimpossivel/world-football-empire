@@ -46,7 +46,7 @@ import { orderName, routes, toEngine, type Routes } from './v1.ts';
 const WAITS_DAY: ReadonlySet<keyof Routes> = new Set<keyof Routes>(['putTraining', 'putAthleteTraining', 'putSquadRole', 'holdSquadMeeting', 'talkToPlayer', 'putMentor', 'putCaptain',
   'appointIdol', 'endPost', 'hireCrewMember', 'endCrewMember', 'answerShow', 'putTicketPrices', 'putSponsorship', 'startWork', 'chooseVenue', 'putAcademyInvestment', 'buildPitch', 'holdTryout', 'openAcademy', 'closeAcademy', 'signCandidate', 'offerFamily', 'watchPotential',
   'promiseExit', 'promiseGames', 'fineOutburst', 'setSidelined', 'answerQuarrel', 'answerRaise', 'lendPlayer', 'declineLoan', 'askLoan', 'borrowPlayer', 'recallPlayer', 'renewContract', 'releasePlayer', 'movePlayer',
-  'signFreeAgent', 'listPlayer', 'watchPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld', 'answerJobOffer']);
+  'signFreeAgent', 'listPlayer', 'watchPlayer', 'offerPreContract', 'proposeTransfer', 'answerTransfer', 'dealPlayerStake', 'answerStakeOffer', 'claimClub', 'releaseClub', 'putWorldReady', 'closeWorld', 'answerJobOffer', 'promiseSigning']);
 
 export interface Deps {
   db: Db;
@@ -92,7 +92,7 @@ type Wire<T> = T extends Date ? string : T extends (infer U)[] ? Wire<U>[] : T e
 const wire = <T>(v: T): Wire<T> => JSON.parse(JSON.stringify(v)) as Wire<T>;
 
 /** Leem os atletas de um universo, ou esperam a trava dele. As outras rotas nunca ficam atrás destas. */
-const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getPlayerStakes', 'dealPlayerStake', 'answerStakeOffer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'answerJobOffer', 'removeWorldMember', 'closeWorld', 'reopenWorld', 'putWorldMemberAway', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer']);
+const HEAVY = new Set<keyof Routes>(['getLoanMarket', 'borrowPlayer', 'askLoan', 'proposeTransfer', 'answerTransfer', 'getPlayerStakes', 'dealPlayerStake', 'answerStakeOffer', 'getTransferTargets', 'getFreeAgents', 'signFreeAgent', 'getPreContractTargets', 'offerPreContract', 'renewContract', 'releasePlayer', 'movePlayer', 'getSeasonPreview', 'getClubContracts', 'putTraining', 'putAthleteTraining', 'putSquadRole', 'talkToPlayer', 'putCaptain', 'claimClub', 'releaseClub', 'answerJobOffer', 'removeWorldMember', 'closeWorld', 'reopenWorld', 'putWorldMemberAway', 'holdTryout', 'signCandidate', 'putAcademyInvestment', 'buildPitch', 'getLoanOptions', 'lendPlayer', 'recallPlayer', 'promiseSigning', 'getFamilyTargets', 'offerFamily']);
 
 const MAX_BODY = 16 * 1024;
 /** Quem não dá conta de receber é desligado e retoma do último id. Cerca de 25 s de partida. */
@@ -250,6 +250,7 @@ export function createApi(deps: Deps): Server {
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),
     getSeasonSummary: ({ auth, params, query }) => reads.seasonSummary(db, auth.userId, params.clubId, query.season ?? null),
     getClubContracts: ({ auth, params }) => contracts.clubContracts(db, auth.userId, params.clubId),
+    promiseSigning: ({ auth, params }) => contracts.promiseReinforcement(db, auth.userId, params.clubId, params.playerId),
     getSeasonPreview: async ({ auth, params }) => await contracts.seasonPreview(db, auth.userId, params.clubId) as Out<Routes['getSeasonPreview']['response']>,
     renewContract: async ({ auth, params, body }) => await contracts.renewContract(db, auth.userId, params.clubId, params.playerId, body) as Out<Routes['renewContract']['response']>,
     releasePlayer: ({ auth, params, body }) => contracts.dismissPlayer(db, auth.userId, params.clubId, params.playerId, body),

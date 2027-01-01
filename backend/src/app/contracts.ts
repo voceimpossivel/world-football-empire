@@ -10,7 +10,7 @@ import { preferredLineups } from '../modules/matches/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { unrestOf } from '../modules/squad/contract.ts';
+import { promisesOf, unrestOf } from '../modules/squad/contract.ts';
 import { approachesOf, currentWindow, freeByClose, lastClose, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
@@ -18,6 +18,7 @@ import { committedWages } from './club-health.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
 import { LAST_YEAR, PRE_CONTRACT, stance, type LastYear, type Stance } from './world/ambition.ts';
 import { lastYearOf } from './world/dispute.ts';
+import { promiseSigning, REINFORCEMENT, reinforcementBar, reinforcementsOf } from './world/reinforcement.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, answerFree, DEALS, freeFloor, wageScale, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, PRO_AGE, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
@@ -331,6 +332,28 @@ async function reader(tx: Tx, userId: string, clubId: string) {
   return { universeId: c.universeId, day: c.currentDay, tomorrow: shift(c.currentDay, 1), year: yearOf(c.currentDay), canManage: can.includes('contracts.manage') };
 }
 
+/**
+ * Quem pode ouvir a promessa de reforço: ela baixaria o tom dele (a recusa de quem é grande demais para o clube não cede a promessa nenhuma),
+ * não ouviu outra, e o clube não está com promessas demais em aberto.
+ */
+const mayPromise = (dispute: LastYear | undefined, signings: ReadonlyMap<string, string>, playerId: string) =>
+  !!dispute?.eases?.includes('signing') && !signings.has(playerId) && [...signings.values()].filter((s) => s === 'waiting').length < REINFORCEMENT.open;
+/** Se a recusa dele vem de antes do último ano (grande demais, ou infeliz), promessa não muda nada. */
+const deaf = (d: Pick<Desk, 'seed' | 'day' | 'club'>, p: MarketPlayer, morale: number): boolean => stance(d.seed, yearOf(d.day), p, d.club, morale).will === 'refuses';
+
+/** O dono se compromete a trazer um titular. Não custa nada hoje; vencido o prazo sem ninguém, quem ouviu a promessa volta pior. Repetir não muda nada. */
+export const promiseReinforcement = async (db: Db, userId: string, clubId: string, playerId: string) => {
+  await act(db, userId, clubId, playerId, manages, async (d) => {
+    const signings = await reinforcementsOf(d.tx, clubId, d.day, d.squad);
+    if (signings.get(playerId) === 'waiting') return;
+    const dispute = (await lastYearOf(d.tx, d, d.club, d.squad, d.clubs)).get(playerId), p = d.squad.find((x) => x.id === playerId);
+    if (!p || !mayPromise(dispute, signings, playerId) || deaf(d, p, await moraleOf(d, p))) throw new AppError('invalid_request', ['promise']);
+    await promiseSigning(d.tx, { universeId: d.universeId, clubId, playerId, on: d.day, until: shift(d.day, REINFORCEMENT.days), bar: reinforcementBar(d.squad, playerId) });
+    await audit(d.tx, userId, 'squad.signing_promise', `player:${playerId}`, { clubId });
+  });
+  return clubContracts(db, userId, clubId);
+};
+
 /** Contratos do clube a partir de amanhã, com o que custaria encerrar cada um. */
 export const clubContracts = (db: Db, userId: string, clubId: string) => snapshot(db, async (tx) => {
   const me = await reader(tx, userId, clubId), deals = await clubDeals(tx, clubId, me.tomorrow), ids = deals.map((x) => x.playerId);
@@ -343,9 +366,12 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const men = squad.filter((p) => p.category === 'men_first'), morale = await moraleIn(tx, club, men, me.day), approaches = await approachesOf(tx, me.universeId, me.year, clubId), desk = { seed, day: me.day, club, clubs, squad };
   const leaving = new Set((await unrestOf(tx, [clubId], me.day)).filter((x) => x.stage === 'wants_out').map((x) => x.playerId));
   const listed = (await listedOf(tx, [clubId])).get(clubId);
-  const disputes = await lastYearOf(tx, desk, club, squad, clubs);
+  const disputes = await lastYearOf(tx, desk, club, squad, clubs), signings = await reinforcementsOf(tx, clubId, me.day, squad);
+  const teamId = club.teams.get('men_first') ?? null, lineup = (await permissionsOf(tx, userId, clubId)).includes('lineup.edit');
+  const placed = new Set(teamId ? (await promisesOf(tx, [teamId], me.day)).filter((x) => x.role === 'key' || x.role === 'regular').map((x) => x.playerId) : []);
   const starters = new Set([...men].sort((a, b) => b.level - a.level).slice(0, LAST_YEAR.starters).map((p) => p.id));
   const wills = new Map(men.map((p) => [p.id, willOf(desk, p, morale.get(p.id)!, approaches, leaving.has(p.id), disputes.get(p.id))]));
+  const stubborn = new Set(men.filter((p) => deaf(desk, p, morale.get(p.id)!)).map((p) => p.id));
   const suitors = (id: string) => (gone.has(id) ? [] : approaches.filter((a) => a.playerId === id && a.fromClubId === clubId && a.outcome === 'listening' && a.decidesOn! >= me.day)
     .map((a) => ({ clubId: a.toClubId, name: clubs.get(a.toClubId)!.name, decidesOn: a.decidesOn! })));
   // Quanto ele pediria para renovar, também para a base. Só quem ainda é do clube e decide aqui.
@@ -357,7 +383,7 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
   const total = await committedWages(tx, clubId, me.day), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0, ceiling = await payrollLimit(tx, clubId);
   return {
-    currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(ceiling.limit), debtAgreement: recovering,
+    currentDay: me.day, canManage: me.canManage, teamId, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(ceiling.limit), debtAgreement: recovering,
     wagesLimitBeforeRelegationCentsMonth: ceiling.beforeRelegation === null ? null : String(ceiling.beforeRelegation),
     contracts: deals.map((x) => {
       const p = people.get(x.playerId)!, injured = hurt.has(x.playerId), started = x.startsOn <= me.day, loanedFrom = owners.get(guests.get(x.playerId) ?? '') ?? null;
@@ -373,6 +399,8 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         starter: starters.has(x.playerId),
         // O que pesa no último ano, mesmo quando ainda não vira pedido nem recusa: é o que diz à pessoa o que fazer.
         gripes: gone.has(x.playerId) ? [] : disputes.get(x.playerId)?.gripes ?? [],
+        reinforcement: gone.has(x.playerId) ? null : signings.get(x.playerId) ?? (me.canManage && !stubborn.has(x.playerId) && mayPromise(disputes.get(x.playerId), signings, x.playerId) ? 'can' as const : null),
+        canPromisePlace: lineup && !gone.has(x.playerId) && !placed.has(x.playerId) && !stubborn.has(x.playerId) && !!disputes.get(x.playerId)?.eases?.includes('place'),
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),

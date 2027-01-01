@@ -158,3 +158,13 @@ Não há número real confiável sobre queixas e brigas para comparar; o julgame
 - Titular (espera jogar metade ou mais) que joga o que esperava, sem queixa, de 21 a 33 anos, contrato acabando neste ano ou no próximo e salário na faixa pode se oferecer para ficar: 5% a mais por até 2 temporadas a mais (`LOYAL`, migração 0117). Quem sonha com clube maior não se oferece. Aparece em "Querem ficar", não conta como cobrança, não ocupa o lugar de pedido do empresário, e recusar ou deixar passar não magoa. Sem contraproposta.
 - Liderança: satisfeito com perfil de líder (`LEADER.min` 0,6) faz as queixas dos outros crescerem 20% menos. O vestiário mostra até dois.
 - Medido (`bench/unrest-lab.ts --worlds=6 --people=8`, 48 clubes de pessoa, um ano), antes e depois, por clube: reclamaram 2,19 e 1,33; pedidos para sair 0,29 e 0,19; brigas entre atletas 0,52 e 0,46; treinos ruins 0,27 e 0,19; declarações 0,15 e 0,08; pedidos do empresário 1,29 e 1,25; ofertas para ficar 0 e 0,42. Com 16 clubes as brigas tinham subido (0,44 para 0,56): era amostra pequena. Números são suposições.
+
+## O que o dono faz sobre cada motivo
+
+Além de renovar (que cobre o salário), a tela de Contratos oferece, a quem acaba este ano:
+
+- **Joga pouco:** prometer vaga. É o papel "titular regular" que o elenco já tem; segura a queixa do banco por 60 dias, depois valem os minutos jogados.
+- **Quer clube maior ou o time vai mal:** prometer reforço. Precisa chegar, em até 240 dias, alguém de fora do nível do 11º do elenco. Duas em aberto por clube. Vencido o prazo sem ninguém, o atleta volta com a queixa de promessa quebrada, no vestiário e no último ano.
+- **Insatisfeito:** a conversa que o dia a dia já tem.
+
+O botão só aparece quando a promessa baixaria o tom dele. Quem recusa por ser grande demais para o clube não ouve promessa nenhuma, e antes de julho ela raramente muda algo. Os números (60 e 240 dias, duas promessas) são suposições nossas, sem medição em temporadas.

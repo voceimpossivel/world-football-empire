@@ -1,3 +1,5 @@
+import { promisesOf } from '../../modules/squad/contract.ts';
+import { reinforcementsOf } from './reinforcement.ts';
 import type { Tx } from '../../platform/db.ts';
 import { editionHeads, stagedProgress, tableOf, tableZones, zonesOf, type TableRow, type Zone } from '../../modules/competitions/contract.ts';
 import { LAST_YEAR, lastYear, patience, type Campaign, type LastYear } from './ambition.ts';
@@ -35,6 +37,10 @@ export async function standingOf(tx: Tx, clubId: string, day: string, clubs: Rea
   return { title: mine.position <= LAST_YEAR.title, falling: !!down && mine.position >= down.from - 2, continental };
 }
 
+/** Por quantos dias o lugar prometido segura a queixa do banco: depois, valem os minutos que ele jogou. */
+export const PLACE_DAYS = 60;
+const RANK = { calm: 0, demands: 1, leaves: 2 } as const;
+
 /**
  * Quem, entre os bons do profissional em último ano num clube de pessoa, cobra algo para ficar ou já não quer. Os fatos são os de hoje: escalar quem
  * reclama do banco, melhorar na tabela ou levantar a moral muda a resposta.
@@ -44,14 +50,18 @@ export async function lastYearOf(tx: Tx, u: { day: string; seed: string }, club:
   const men = squad.filter((p) => p.category === 'men_first').sort((a, b) => b.level - a.level || compareText(a.key, b.key));
   if (club.control !== 'human' || !team || !men.some((p) => p.until === next)) return out;
   const morale = await moraleOn(tx, await candidates(tx, [team], u.day), u.day), campaign = await standingOf(tx, club.id, u.day, clubs);
+  const signings = await reinforcementsOf(tx, club.id, u.day, squad);
+  const placed = new Set((await promisesOf(tx, [team], u.day)).filter((x) => (x.role === 'key' || x.role === 'regular') && x.days <= PLACE_DAYS).map((x) => x.playerId));
   for (const [i, p] of men.entries()) {
     if (p.until !== next) continue;
     const m = morale.mood(team, p.id);
-    out.set(p.id, lastYear({
+    const facts = {
       seasonAge: p.seasonAge, level: p.level, reputation: club.reputation, rank: i + 1, share: m && m.games >= 4 ? m.share : null,
-      wageRatio: p.wage / Math.max(1, usualWage(squad, p.category, p.level, p.seasonAge)), morale: morale.of(team, p.id), campaign,
+      wageRatio: p.wage / Math.max(1, usualWage(squad, p.category, p.level, p.seasonAge)), morale: morale.of(team, p.id), campaign, reinforcement: signings.get(p.id) ?? null, placePromised: placed.has(p.id),
       calm: patience(u.seed, Number(u.day.slice(0, 4)), p.key),
-    }, u.day.slice(5) >= LAST_YEAR.from));
+    }, late = u.day.slice(5) >= LAST_YEAR.from, now = lastYear(facts, late);
+    const calmer = (with_: Partial<typeof facts>) => RANK[lastYear({ ...facts, ...with_ }, late).state] < RANK[now.state];
+    out.set(p.id, { ...now, eases: [...calmer({ reinforcement: 'waiting' }) ? ['signing' as const] : [], ...calmer({ placePromised: true }) ? ['place' as const] : []] });
   }
   return out;
 }

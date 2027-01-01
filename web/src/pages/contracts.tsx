@@ -102,7 +102,28 @@ function Will({ c }: { c: Contract }) {
 }
 
 /** A recusa de um elenco inteiro tem poucos motivos: cada um dito uma vez, com quem e o que fazer. */
-function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract[]; today: string; renew: ((c: Contract) => void) | null }) {
+/** O que o dono pode fazer além de renovar: prometer lugar no time a quem joga pouco, e reforço a quem cobra um time melhor. */
+function Answers({ clubId, teamId, c, done }: { clubId: string; teamId: string | null; c: Contract; done: () => Promise<unknown> }) {
+  const { i18n } = useUi();
+  const { t } = i18n, action = useAction();
+  const run = (label: string, send: Parameters<typeof action.run>[0]) => (
+    <Button disabled={action.busy} aria-label={`${label}: ${c.player.name}`} onClick={() => void action.run(async (call) => { await send(call); await done(); })}>{label}</Button>
+  );
+  return (
+    <>
+      {c.reinforcement && c.reinforcement !== 'can' && <span className="why">{t(`contracts.signing.${c.reinforcement}`)}</span>}
+      {(c.canPromisePlace || c.reinforcement === 'can') && (
+        <span className="actions">
+          {c.canPromisePlace && teamId && run(t('contracts.promisePlace'), (call) => call('putSquadRole', { params: { teamId, playerId: c.player.id }, body: { role: 'regular' } }))}
+          {c.reinforcement === 'can' && run(t('contracts.promiseSigning'), (call) => call('promiseSigning', { params: { clubId, playerId: c.player.id } }))}
+        </span>
+      )}
+      {!!action.error && <Failure error={action.error} />}
+    </>
+  );
+}
+
+function AtRisk({ clubId, teamId, list, today, renew, reload }: { clubId: string; teamId: string | null; list: Contract[]; today: string; renew: ((c: Contract) => void) | null; reload: () => Promise<unknown> }) {
   const { i18n } = useUi();
   const { t } = i18n, why = useWhyLeave();
   const groups = new Map<string, Contract[]>();
@@ -121,7 +142,7 @@ function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract
             <section className="urgent">
               <h3>{t('contracts.risk.now', { n: leaving.length })}</h3>
               <ul>{leaving.map((c) => (
-                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}{c.will !== 'refuses' && c.renewal && `. ${t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}`}</span>{why(c) && <span className="why">{why(c)}</span>}</span>
+                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}{c.will !== 'refuses' && c.renewal && `. ${t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}`}</span>{why(c) && <span className="why">{why(c)}</span>}<Answers clubId={clubId} teamId={teamId} c={c} done={reload} /></span>
                   {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
               ))}</ul>
             </section>
@@ -222,7 +243,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
       return (
         <div className="stack">
           <LoanRequests clubId={clubId} onChange={() => { relend((n) => n + 1); return query.reload(); }} />
-          {atRisk.length > 0 && <AtRisk clubId={clubId} list={atRisk} today={d.currentDay} renew={d.canManage ? (c) => set({ what: 'renew', c }) : null} />}
+          {atRisk.length > 0 && <AtRisk clubId={clubId} teamId={d.teamId} reload={query.reload} list={atRisk} today={d.currentDay} renew={d.canManage ? (c) => set({ what: 'renew', c }) : null} />}
           <Panel title={t('contracts.wages')}>
             <dl className="facts"><div><dt>{t('contracts.total')}</dt><dd>{i18n.money(d.wagesCentsMonth)}</dd></div><div><dt>{t('contracts.limit')}</dt><dd>{i18n.money(d.wagesLimitCentsMonth)}</dd></div></dl>
             {d.wagesLimitBeforeRelegationCentsMonth !== null && <Notice kind="info"><p>{t('contracts.relegated', { now: i18n.money(d.wagesLimitCentsMonth), before: i18n.money(d.wagesLimitBeforeRelegationCentsMonth) })}</p></Notice>}

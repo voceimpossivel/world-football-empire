@@ -5,6 +5,7 @@ import { Rng } from '../universe/rng.ts';
 import { patience, stance } from './ambition.ts';
 import { candidates, type Candidate } from './lineup.ts';
 import { pledgeKey, pledgesProgress } from './pledges.ts';
+import { reinforcementsOf } from './reinforcement.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { usualWage } from './market-rules.ts';
 import { moraleOn } from './morale.ts';
@@ -34,7 +35,7 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
   const talked = new Set((await talksOf(tx, teams, u.day, OUTBURST.talked)).map((x) => `${x.teamId}/${x.playerId}`));
   for (const c of clubs) {
     const team = c.teams.get('men_first')!, squad = players.filter((p) => p.clubId === c.id), men = squad.filter((p) => p.category === 'men_first').sort((a, b) => compareText(a.key, b.key)), stages = new Map<string, string>();
-    const top = men.reduce((n, p) => Math.max(n, p.wage), 0);
+    const top = men.reduce((n, p) => Math.max(n, p.wage), 0), signings = await reinforcementsOf(tx, c.id, u.day, squad);
     // A oferta de ficar não ocupa o lugar de um pedido do empresário.
     let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r) && r.reason !== 'loyal').length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
     // Quem não responde não pode levar um pedido e um incidente toda semana: há um intervalo por clube.
@@ -49,7 +50,8 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
       const pledge = pledges.get(pledgeKey(c.id, p.id)), fined = fines.find((f) => f.clubId === c.id && f.playerId === p.id);
       const now = grow(was, {
         // Vencido o prazo sem a meta, a promessa fica quebrada por um tempo, mesmo que ele não esperasse muito.
-        play: !pledge ? null : pledge.until >= u.day ? 'waiting' : pledge.played < pledge.need && Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'broken' : null,
+        // Reforço prometido e não trazido conta como promessa quebrada.
+        play: signings.get(p.id) === 'broken' ? 'broken' : !pledge ? null : pledge.until >= u.day ? 'waiting' : pledge.played < pledge.need && Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'broken' : null,
         finedDays: fined && !fined.worked ? fined.days : null,
         gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
         paid, raiseDays: denied && !denied.accepted ? Math.max(0, denied.days - (denied.answeredOn ? 0 : RAISE.answer)) : null, ambition: stance(u.seed, year, p, c).reason === 'ambition', sidelined: aside.has(key),

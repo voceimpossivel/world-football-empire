@@ -212,6 +212,12 @@ test('contratos acabando: o início avisa quem sai sem custo na virada, titulare
   await notice.getByRole('button', { name: /^Renovar com / }).first().click();
   await page.getByLabel('Salário por mês').waitFor();
   await page.keyboard.press('Escape');
+  // O clube encolheu (a trava da reputação fica de fora só aqui) e outro clube procurou quem está no fim do contrato.
+  await s.db.query('ALTER TABLE clubs.club DISABLE TRIGGER USER');
+  await s.db.query('UPDATE clubs.club SET reputation = reputation - 8 WHERE id = $1', [club]);
+  await s.db.query(`INSERT INTO transfers.approach (universe_id, player_id, from_club_id, to_club_id, control, made_on, month, attempt, wage_cents_month, contract_until, outcome, decides_on)
+    SELECT c.universe_id, c.player_id, c.club_id, $2, 'ai', '2027-11-20', 202711, 1, c.wage_cents_month * 2, '2030-01-01', 'listening', '2027-12-06' FROM contracts.contract c
+    WHERE c.club_id = $1 GROUP BY c.universe_id, c.player_id, c.club_id, c.wage_cents_month HAVING max(upper(c.period)) = '2028-01-01'`, [club, s.u.clubIds[1]]);
   await notice.getByRole('link', { name: /^Ver (contratos|os )/ }).click();
   await visible(page, 'Contratos do clube');
   // O painel de risco diz por que cada um pode sair.
@@ -220,6 +226,11 @@ test('contratos acabando: o início avisa quem sai sem custo na virada, titulare
   assert.ok(await urgent.locator('.why').count() > 0);
   assert.match((await urgent.textContent())!, /O que pesa: |Quem o quer: /);
   if (process.env['WFE_SHOTS']) await urgent.screenshot({ path: `${process.env['WFE_SHOTS']}/por-que-sai.png` });
+  // Além de renovar, o dono pode prometer reforço a quem cobra um time melhor.
+  await urgent.getByRole('button', { name: /^Prometer reforço: / }).first().click();
+  await urgent.getByText('Você prometeu um reforço de nível titular.').waitFor();
+  assert.equal(await s.one('SELECT count(*)::text v FROM squad.signing_promise'), '1');
+  if (process.env['WFE_SHOTS']) await urgent.screenshot({ path: `${process.env['WFE_SHOTS']}/acoes.png` });
   // Quem não pode renovar não recebe o aviso.
   const reader = await s.signedIn('coach1');
   await reader.locator('.doors strong').first().waitFor();
