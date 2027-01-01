@@ -1,5 +1,5 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
-import { ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Color, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
+import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
@@ -28,7 +28,6 @@ class Studio {
   readonly #model: Model;
   readonly #neck: [number, number][];
   #sheet: Texture | null = null;
-  #suit: Mesh | null = null;
   #tall = 1.8;
   constructor(canvas: HTMLCanvasElement, { heaven, ...model }: Posed) {
     this.#model = model; this.#neck = model.asset.bones.flatMap((b, i): [number, number][] => (b.name === 'neck' ? [[i, -0.16]] : b.name === 'head' ? [[i, -0.2]] : []));
@@ -56,16 +55,13 @@ class Studio {
     return portraitOf(who, p.club.name, portraits) !== null;
   }
   /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
-  sitExecutive(id: string, suit: BufferGeometry): void {
-    paint(suit, id);
+  sitExecutive(id: string): void {
     const sheet = nameSheet([{ name: '', number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
     const look = executiveOf(id);
     this.#figure.dress(suitOf(id), look, sheet.texture, sheet.cell(0)); this.#figure.suit(true);
     this.#figure.detail('close'); this.#tall = 1.8 * look.height;
     this.#motion.reset();
-    this.#suit ??= new Mesh(suit, new MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 }));
-    this.#figure.wear(this.#suit);
   }
   draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
     const r = this.renderer, c = this.#camera;
@@ -74,7 +70,7 @@ class Studio {
     if (framing !== 'bust') this.#motion.step({ dt, game: dt, vx: 0, vy: 0, bx: Math.sin(turn) * 30, by: -Math.cos(turn) * 30, keeper: false, action: null, aim: null });
     this.#motion.heading = turn; if (framing !== 'bust') this.#lift(); this.#figure.pose(this.#motion, 0, 0);
     this.#front.intensity = framing === 'bust' ? 1.3 : 0;
-    if (framing === 'bust') { const at = this.#tall * 0.894; c.position.set(0, at, 2.1); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.139) / 2.1) * 180 / Math.PI; }
+    if (framing === 'bust') { const at = this.#tall * 0.955; c.position.set(0, at, 2.1); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.139) / 2.1) * 180 / Math.PI; }
     else if (framing === 'back') { const y = this.#tall * 0.662; c.position.set(-0.015, y + 0.22, 2.6); c.lookAt(-0.015, y, 0); c.fov = 16.8; }
     else { // Do joelho para cima: o rosto e a camisa ficam grandes.
       const at = this.#tall * 0.655; c.position.set(0, at + 0.15, 7); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.39) / 7) * 180 / Math.PI; }
@@ -109,6 +105,7 @@ export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean
 
 /** Terno escuro, camisa branca. O mesmo código sempre dá o mesmo terno. */
 const SUITS = ['#1b2029', '#22262e', '#262b36', '#1a1d24', '#2b2a33'];
+function hashOf(id: string): number { let h = 0x811c9dc5; for (const c of id) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0; return h; }
 /** Camiseta por baixo do paletó: da mesma cor, para a gola branca não aparecer. */
 function suitOf(id: string): Kit {
   const suit = SUITS[hashOf(id) % SUITS.length]!;
@@ -142,41 +139,6 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
   return next;
 }
 
-/** Paletó de dirigente (suit.bin, de build-player-3d.py): malha parada no repouso. A cor vem do código do dirigente, e é pintada antes de cada desenho. */
-let suitGeometry: Promise<BufferGeometry> | null = null;
-const TIES = ['#4a0f16', '#1d3557', '#5c4a12', '#2d5a3d', '#3b1f4a'];
-function hashOf(id: string): number { let h = 0x811c9dc5; for (const c of id) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0; return h; }
-/** Pinta o paletó: grafite, lapela um tom acima, camisa branca na abertura em V e gravata comprida. */
-function paint(g: BufferGeometry, id: string): void {
-  const h = hashOf(id), pos = g.getAttribute('position').array as Float32Array, nor = g.getAttribute('normal').array as Float32Array;
-  const col = (g.getAttribute('color') as BufferAttribute).array as Float32Array;
-  const base = new Color(SUITS[h % SUITS.length]!), lapel = base.clone().offsetHSL(0, 0, 0.05), shirt = new Color('#ece9e2'), tie = new Color(TIES[(h >>> 8) % TIES.length]!);
-  for (let i = 0; i < pos.length / 3; i++) {
-    const x = Math.abs(pos[i * 3]!), y = pos[i * 3 + 1]!, front = nor[i * 3 + 2]! > 0.1;
-    const vee = 0.03 + (1.44 - y) * 0.1, taper = 0.008 + (1.42 - y) * 0.02;
-    let c = base;
-    if (front && y > 1.2 && y < 1.44) {
-      if (x < vee) c = shirt;
-      else if (x < vee + 0.05) c = lapel;
-    }
-    // Gravata: comprida, do nó para baixo, mais larga embaixo.
-    if (front && y > 1.14 && y < 1.42 && x < taper) c = tie;
-    col.set([c.r, c.g, c.b], i * 3);
-  }
-  (g.getAttribute('color') as BufferAttribute).needsUpdate = true;
-}
-function loadSuit(): Promise<BufferGeometry> {
-  suitGeometry ??= fetch('/match3d/suit.bin').then((r) => r.arrayBuffer()).then((buf) => {
-    const size = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size))) as { vertices: number; triangles: number };
-    const at = 4 + size, n = head.vertices;
-    const pos = new Float32Array(buf, at, n * 3), nor = new Float32Array(buf, at + n * 12, n * 3), idx = new Uint16Array(buf, at + n * 24, head.triangles * 3);
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos.slice(), 3)); g.setAttribute('normal', new BufferAttribute(nor.slice(), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(n * 3), 3));
-    g.setIndex(new BufferAttribute(idx.slice(), 1));
-    return g;
-  });
-  return suitGeometry;
-}
 const executives = new Map<string, string>();
 /** Dirigente em 3D, do joelho para cima, como imagem. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
 export function executive(id: string, wanted: () => boolean, size = SIZE): Promise<string | null> {
@@ -188,7 +150,7 @@ export function executive(id: string, wanted: () => boolean, size = SIZE): Promi
     const model = await posed();
     clearTimeout(rest);
     studio ??= new Studio(document.createElement('canvas'), model);
-    studio.sitExecutive(id, await loadSuit()); studio.draw('bust', size, size, 1, 0);
+    studio.sitExecutive(id); studio.draw('bust', size, size, 1, 0);
     const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
     executives.set(key, url);
     rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);
