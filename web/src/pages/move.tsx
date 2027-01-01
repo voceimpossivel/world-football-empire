@@ -1,3 +1,4 @@
+import { rememberMove } from '../ui/pending-move.tsx';
 import { useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
@@ -29,7 +30,10 @@ export function MoveDialog({ clubId, who, to: options, onDone, onClose }: { club
   const team = academy?.teams.find((x) => x.teamId === to), full = team !== undefined && team.size >= team.maximum;
   const confirm = async () => {
     let lineup = false;
-    if (!(await run(async (call) => { lineup = (await call('movePlayer', { params: { clubId, playerId: who.id }, body: { fromTeamId: who.teamId, toTeamId: to } })).inSavedLineup; await onDone(); }))) return;
+    let starts = '';
+    if (!(await run(async (call) => { const res = await call('movePlayer', { params: { clubId, playerId: who.id }, body: { fromTeamId: who.teamId, toTeamId: to } }); lineup = res.inSavedLineup; starts = res.startsOn; await onDone(); }))) return;
+    const target = list.find((x) => x.id === to);
+    if (target && starts) rememberMove(who.id, target.category, starts);
     say(t(lineup ? 'contracts.movedLineup' : 'contracts.moved', { player: who.name }));
     onClose();
   };
