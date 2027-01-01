@@ -3524,7 +3524,7 @@ export const ptBR = {
   'wage.share': 'O salário dele é {share} da folha de {total} por mês.',
   'wage.shareSmall': 'O salário dele é menos de 1% da folha de {total} por mês.',
   'payroll.after': 'Folha depois do negócio: {after} por mês (hoje {now}).',
-  'payroll.fits': 'Cabe: ainda sobram {room} no limite.',
+  'payroll.fits': 'Dá para assinar: ainda sobram {room} até o teto da folha.',
   'payroll.blocked': 'Não cabe: passa {over} do limite de {limit}.',
   'payroll.stillOver': 'A folha segue acima do limite de {limit}, mas reduzir o salário é permitido.',
 };

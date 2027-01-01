@@ -3525,7 +3525,7 @@ export const es: Messages = {
   'wage.share': 'Su salario es el {share} de la nómina de {total} al mes.',
   'wage.shareSmall': 'Su salario es menos del 1% de la nómina de {total} al mes.',
   'payroll.after': 'Nómina después del acuerdo: {after} al mes (hoy {now}).',
-  'payroll.fits': 'Cabe: aún sobran {room} en el límite.',
+  'payroll.fits': 'Se puede firmar: aún sobran {room} hasta el tope salarial.',
   'payroll.blocked': 'No cabe: supera en {over} el límite de {limit}.',
   'payroll.stillOver': 'La nómina sigue por encima del límite de {limit}, pero bajar un salario está permitido.',
 };
