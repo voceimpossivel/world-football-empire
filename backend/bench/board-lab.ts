@@ -7,6 +7,7 @@ import { writeFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import { BOARD, fallStep, judge, relegatedNow, type Goal, type Verdict } from '../src/modules/board/contract.ts';
 const hist = new Array<number>(10).fill(0);
+let unfair = 0;
 import { defaultUniverse } from '../src/app/universe/generate.ts';
 import { onTarget, standingOf, tooEarly } from '../src/app/world/board.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
@@ -41,7 +42,7 @@ for (let year = 0; year < seasons;) {
       c.last = { day: closedDay, position: now.position, teams: now.teams, played: now.played, goal: now.goal, target: now.target, confidence: now.confidence, verdict: next };
       c.goal = now.goal; c.reviews++; if (now.confidence < BOARD.angry) c.low++;
       if (next === 'warning' && c.verdict === 'ok') c.warned++;
-      if (next === 'dismissed') { c.sacked++; c.sackYear = closedDay.slice(0, 4); }
+      if (next === 'dismissed') { c.sacked++; c.sackYear = closedDay.slice(0, 4); if (now.position !== null && now.position <= now.target + 2) unfair++; }
       // Quem cai começa de novo, como um sucessor no mesmo clube.
       c.verdict = next === 'dismissed' ? 'ok' : next;
     }
@@ -52,7 +53,7 @@ for (let year = 0; year < seasons;) {
 const judged = clubs.filter((c) => c.reviews), by = (f: (c: Club) => number) => judged.reduce((n, c) => n + f(c), 0);
 const goals: Goal[] = ['title', 'top', 'promotion', 'upper_half', 'survive'];
 writeFileSync('/tmp/cases.json', JSON.stringify(clubs.map((c) => ({ id: c.id, sacked: c.sacked, last: c.last })), null, 1));
-console.log(JSON.stringify({ confidenceHist: hist,
+console.log(JSON.stringify({ confidenceHist: hist, sackedWithinTargetPlus2: unfair,
   seed, seasons, clubs: judged.length, warnedPerClubSeason: +(by((c) => c.warned) / judged.length / seasons).toFixed(3), sackedPerClubSeason: +(by((c) => c.sacked) / judged.length / seasons).toFixed(3),
   lowMonths: +(by((c) => c.low) / by((c) => c.reviews)).toFixed(3),
   byGoal: Object.fromEntries(goals.map((g) => { const of = judged.filter((c) => c.goal === g); return [g, { clubs: of.length, sacked: of.reduce((n, c) => n + c.sacked, 0) }]; })),
