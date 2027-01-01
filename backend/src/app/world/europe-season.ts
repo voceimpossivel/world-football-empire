@@ -7,7 +7,7 @@ import { openNextCaf } from './caf.ts';
 import { openIntercontinental } from './intercontinental.ts';
 import { openNextUefa } from './uefa.ts';
 
-const { EUROPE, EUROPE_CUPS, AUTUMN_SINGLE } = regulations;
+const { EUROPE, EUROPE_CUPS, AUTUMN_SINGLE, LOWER_ONLY, NATIONAL_CUPS } = regulations;
 interface Country { universeId: string; countryId: string; code: string; seed: string }
 interface Edition { id: string; competition: string; rules: string; tier: number | null; regulation: string; finished: boolean }
 
@@ -71,9 +71,20 @@ export async function openEuropeanSeasons(tx: Tx, u: { id: string; seed: string;
     if (single && (!e || !whole)) {
       // Os mesmos clubes, na ordem em que terminaram.
       const [p] = await editions(tx, c, season, [single.first.name]);
-      if (!p?.finished || held.some((x) => !x.finished) || (await editions(tx, c, next, [single.first.name])).length) continue;
-      const clubes = (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 ORDER BY position', [p.id])).rows.map((r) => r.t);
-      if ((await openStagedSeason(tx, { competitionId: p.competition, season: next, ruleSetId: p.rules, regulation: current(single.first, next), pools: { clubes }, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:1`)) })).created) made++;
+      // A segunda divisão sem acesso e a copa nacional que o mundo tenha aqui viram junto, porque 31 de dezembro não mexe nestes países.
+      const lower = LOWER_ONLY[k.code], cup = NATIONAL_CUPS[k.code];
+      const [under] = lower ? await editions(tx, c, season, [lower.name]) : [], [national] = cup ? await editions(tx, c, season, [cup.name]) : [];
+      if (!p?.finished || [...held, under, national].some((x) => x && !x.finished) || (await editions(tx, c, next, [single.first.name])).length) continue;
+      const table = async (id: string) => (await tx.query<{ t: string }>('SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 ORDER BY position', [id])).rows.map((r) => r.t);
+      for (const [d, regulation] of [[p, single.first], [under, lower]] as const) {
+        if (!d || !regulation) continue;
+        if ((await openStagedSeason(tx, { competitionId: d.competition, season: next, ruleSetId: d.rules, regulation: current(regulation, next), pools: { clubes: await table(d.id) }, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:men_first:${next}:${d.tier}`)) })).created) made++;
+      }
+      if (national && cup) {
+        const { rows: entrants } = await tx.query<{ t: string; pool: string }>('SELECT team_id t, pool FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [national.id]);
+        const pools = Object.fromEntries(Object.keys(cup.pools).map((pool) => [pool, entrants.filter((x) => x.pool === pool).map((x) => x.t)]));
+        if ((await openCupSeason(tx, { ...c, name: cup.name, season: next, regulation: cup, pools, drawSeed: BigInt(seedOf(u.seed, 'competitions', `${k.code}:${cup.name}:${next}`)) })).created) made++;
+      }
       made += await openCups(tx, c, next, cups);
       continue;
     }

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { seal } from './talk-support.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { Rng } from '../src/app/universe/rng.ts';
@@ -7,7 +8,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, settle, study, type Market } from '../src/app/world/market.ts';
 import { SOLIDARITY } from '../src/app/world/rights.ts';
 import { dealStake, stakeOptions } from '../src/app/world/stakes.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { agentAnswer, agentAsk, answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerStakeOffer, answerTransfer, dealPlayerStake, listNegotiations, playerStakes, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
@@ -149,13 +150,18 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     await assert.rejects(answerTransfer(db, user, mine, n.id, { version: 1, action: 'accept' }), code('not_your_turn'));
     assert.equal((await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: String(agreed) })).version, 2);
     assert.equal(await one(db, `SELECT count(*)::int FROM platform.event WHERE type = 'transfers.answer_needed' AND data->>'negotiationId' = $1`, [n.id]), 2);
-    const tries = await Promise.allSettled(Array.from({ length: 4 }, () => answerTransfer(db, user, mine, n.id, { version: 2, action: 'accept' })));
+    const talks = await answerTransfer(db, user, mine, n.id, { version: 2, action: 'accept' });
+    assert.deepEqual([talks.state, talks.awaiting, talks.talk!.round], ['open', 'buyer', 1], 'clubes acertados: falta o atleta');
+    await assert.rejects(answerTransfer(db, user, mine, n.id, { version: talks.version, action: 'accept' }), code('invalid_request', 'action'));
+    const { wageCentsMonth, seasons, signingCents } = talks.talk!.ask!;
+    const tries = await Promise.allSettled(Array.from({ length: 4 }, () => answerTransfer(db, user, mine, n.id, { version: talks.version, action: 'terms', wageCentsMonth, seasons, signingCents })));
     const won = tries.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     assert.equal(won.length, 1);
     for (const r of tries) if (r.status === 'rejected') code('negotiation_closed')(r.reason);
-    assert.deepEqual([won[0]!.state, won[0]!.feeCents, won[0]!.history.map((h) => `${h.side}:${h.kind}`)], ['completed', String(agreed), ['buyer:offer', 'seller:counter', 'buyer:accept', 'player:accept']]);
-    assert.deepEqual([BigInt(await cash(db, mine)), BigInt(await cash(db, theirs))], [before[0]! - agreed, before[1]! + agreed]);
-    assert.equal(await allCash(db, u), total);
+    const extra = BigInt(signingCents) + BigInt(Math.round(Number(wageCentsMonth) * 12 * seasons * .05));
+    assert.deepEqual([won[0]!.state, won[0]!.feeCents, won[0]!.history.map((h) => `${h.side}:${h.kind}`)], ['completed', String(agreed), ['buyer:offer', 'seller:counter', 'buyer:accept', 'player:counter', 'buyer:counter', 'player:accept']]);
+    assert.deepEqual([BigInt(await cash(db, mine)), BigInt(await cash(db, theirs))], [before[0]! - agreed - extra, before[1]! + agreed], 'luvas e comissão saem do comprador');
+    assert.equal(BigInt(await allCash(db, u)), BigInt(total) - extra);
     assert.equal(await one(db, `SELECT count(*)::int FROM platform.event WHERE type = 'transfers.transfer_completed'`), 1);
     assert.equal(await one(db, 'SELECT club_id FROM contracts.contract WHERE player_id = $1 AND period @> $2::date', [p!.id, '2027-01-10']), theirs, 'hoje ainda é do antigo clube');
     assert.equal(await one(db, 'SELECT club_id FROM contracts.contract WHERE player_id = $1 AND period @> $2::date', [p!.id, '2027-01-11']), mine);
@@ -166,8 +172,12 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
   await t.test('o atleta recusa salário baixo: nada muda, e só o comprador sabe quanto ele queria', async () => {
     const p = [...of(theirs)].sort((a, b) => a.level - b.level)[1]!, total = await allCash(db, u);
     const n = await proposeTransfer(db, user, mine, offer(p, { wageCentsMonth: '100000', feeCents: String(feeRange(m.rate, m.seed, p, m.year, 'human').max) }));
-    const r = await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'accept' });
-    assert.deepEqual([r.state, r.closeReason, r.history.at(-1)!.wageCentsMonth], ['rejected', 'wage', null]);
+    await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'accept' });
+    const talking = (await listNegotiations(db, user, mine, { limit: 1 })).negotiations[0]!;
+    // Muito abaixo do que ele aceitaria: encerra na primeira.
+    const r = await answerTransfer(db, user, mine, n.id, { version: talking.version, action: 'terms', wageCentsMonth: '100000', seasons: 2, signingCents: '0' });
+    assert.deepEqual([r.state, r.closeReason], ['rejected', 'wage']);
+    assert.equal((await listNegotiations(db, other, theirs, { limit: 1 })).negotiations[0]!.history.at(-1)!.wageCentsMonth, null);
     const asked = (await listNegotiations(db, user, mine, { limit: 1 })).negotiations[0]!.history.at(-1)!;
     assert.ok(Number(asked.wageCentsMonth) > .7 * p.wage);
     assert.equal(await allCash(db, u), total);
@@ -246,7 +256,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     // Atleta barato não pode aparecer valendo zero: a proposta nasce com a régua no campo de valor, e zero não se envia.
     assert.ok(full['players'].every((y: { guideFeeCents: string }) => Number(y.guideFeeCents) > 0));
     const p = full['players'][0], real = now.players.get(p.id)!, seen = sighted(now.seed, now.clubs.get(mine)!, real, 2027);
-    assert.deepEqual(Object.keys(p).sort(), ['age', 'blockedUntil', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preContract', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
+    assert.deepEqual(Object.keys(p).sort(), ['age', 'birthDate', 'blockedUntil', 'category', 'club', 'countryId', 'fitsPayroll', 'guideFeeCents', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preContract', 'preferredFoot', 'releaseClauseCents', 'secondaryPositions', 'why', 'year']);
     // Pé, altura, posições e jogos do ano são os da página do atleta.
     for (const y of full['players'].slice(0, 3)) {
       const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
@@ -270,7 +280,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const rows = full['players'] as Row[], squadOf = (c: string) => [...now.players.values()].filter((y) => y.clubId === c), wage = (y: Row) => Number(y.guideWageCentsMonth);
     for (const y of rows) {
       const q = now.players.get(y.id)!, answer = (w: number) => answerPlayer(now.seed, 2027, q, now.clubs.get(q.clubId)!, squadOf(q.clubId), now.clubs.get(mine)!, w);
-      assert.ok(answer(wage(y)).ok && !answer(Math.floor(wage(y) * .9)).ok, `${q.name}: ${y.guideWageCentsMonth}`);
+      // A tela mostra o pedido do empresário, acima do mínimo: com um pouco menos o atleta ainda aceitaria.
+      assert.ok(answer(wage(y)).ok && answer(Math.ceil(wage(y) * .93)).ok, `${q.name}: ${y.guideWageCentsMonth}`);
       if (y.interest !== 'no') { const a = answer(0); assert.equal(y.interest, !a.ok && a.reason === 'club_level' ? 'unlikely' : 'likely', q.name); }
     }
     const rank = (y: Row) => (y.interest === 'likely' && y.fitsPayroll ? 0 : 1), sum = (y: Row) => y.level.low + y.level.high;
@@ -301,6 +312,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const p = now.squads.get(seller.id)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && !y.moved && y.age > 20).sort((a, b) => a.level - b.level)[0]!;
     const n = await proposeTransfer(db, user, mine, offer(p, { feeCents: String(feeRange(now.rate, now.seed, p, now.year, 'ai').max), wageCentsMonth: String(p.wage * 5) }));
     await live(db, u);
+    await seal(db, user, mine, n.id);
     const done = (await negotiation(db, n.id))!;
     assert.deepEqual([done.state, done.closeReason], ['completed', 'completed']);
     const waiting = (await listNegotiations(db, user, mine, { state: 'open', limit: 50 })).negotiations.filter((y) => y.awaiting === 'seller' && y.role === 'seller');
@@ -792,4 +804,19 @@ test('resposta em minutos: com prazo configurado, o clube do computador responde
   await db.query('UPDATE transfers.pending_reply SET reply_at = now()');
   assert.equal(await answerDue(db), 0);
   assert.equal((await inTx(db, (tx) => negotiation(tx, second.id)))!.version, closed.version);
+});
+
+test('o empresário cede metade do caminho, nunca pede menos do que já ofereceram e encerra na terceira', () => {
+  const ask = agentAsk(100_000, 27, false, [1, 5]), offer = { ...ask, wageCents: 105_000 };
+  assert.deepEqual([ask.wageCents, ask.seasons, ask.signingCents], [110_000, 3, 330_000]);
+  assert.equal(agentAnswer(1, 100_000, ask, ask).kind, 'accept');
+  const back = agentAnswer(1, 100_000, ask, offer);
+  assert.ok(back.kind === 'counter' && back.ask.wageCents >= offer.wageCents && back.ask.wageCents < ask.wageCents, JSON.stringify(back));
+  // Sem luvas, o salário pedido não cai abaixo do que já estava na mesa.
+  const bare = agentAnswer(1, 100_000, ask, { ...offer, signingCents: 0 });
+  assert.ok(bare.kind === 'counter' && bare.ask.wageCents >= offer.wageCents);
+  assert.equal(agentAnswer(1, 100_000, ask, { ...ask, wageCents: 60_000 }).kind, 'reject');
+  assert.equal(agentAnswer(3, 100_000, ask, offer).kind, 'reject');
+  // Luvas maiores compensam salário.
+  assert.equal(agentAnswer(1, 100_000, ask, { ...offer, signingCents: ask.signingCents + 40_000 * 36 }).kind, 'accept');
 });

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { seal } from './talk-support.ts';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -52,7 +53,7 @@ test('ninguém fica dos dois lados de uma negociação', async (t) => {
   });
 
   await t.test('no máximo três negócios por janela entre os mesmos dois clubes, em qualquer sentido', async () => {
-    const deal = async (from: [string, string], to: [string, string], p: MarketPlayer) => { const n = await proposeTransfer(db, to[0], to[1], offer(p)); return answerTransfer(db, from[0], from[1], n.id, { version: 1, action: 'accept' }); };
+    const deal = async (from: [string, string], to: [string, string], p: MarketPlayer) => { const n = await proposeTransfer(db, to[0], to[1], offer(p)); await answerTransfer(db, from[0], from[1], n.id, { version: 1, action: 'accept' }); return seal(db, to[0], to[1], n.id); };
     const a: [string, string] = [me, mine], b: [string, string] = [friend, theirs], [x, y] = [of(theirs), of(mine)];
     // A quarta conversa começa antes de o limite encher; aceitar é que não dá mais.
     const fourth = await proposeTransfer(db, me, mine, offer(x[9]!));

@@ -215,7 +215,7 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   await walkTo(db, u, '2028-01-02');
   const free = { position: 'CB' as const, limit: 100 }, found = (await Promise.all((['CB', 'CM', 'ST', 'GK', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { ...free, position })))).flatMap((r) => r.players);
   assert.ok(found.length >= 3, `${found.length} livres`);
-  assert.deepEqual(Object.keys(found[0]!).sort().filter((k) => k !== 'signableNow'), ['age', 'askWageCentsMonth', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
+  assert.deepEqual(Object.keys(found[0]!).sort().filter((k) => k !== 'signableNow'), ['age', 'askWageCentsMonth', 'birthDate', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
   // Pé, altura e posições são os da ficha, e o ano acabou de começar: ninguém jogou.
   for (const p of found.slice(0, 5)) {
     const { rows: [card] } = await db.query<{ foot: string; height: number; other: string[] }>('SELECT preferred_foot foot, height_cm height, secondary_positions other FROM players.player WHERE id = $1', [p.id]);
@@ -311,6 +311,18 @@ test('veterano em queda pede uma temporada e não pede aumento', async (t) => {
   assert.equal(old.renewal!.seasons, 2);
   // A moral pode mexer até 7,5% para cima; fora isso, ele não passa do que ganha.
   assert.ok(Number(old.renewal!.wageCentsMonth) <= Number(old.wageCentsMonth) * 1.08, `${old.wageCentsMonth} ${old.renewal!.wageCentsMonth}`);
+});
+
+test('garoto não aceita renovar ganhando menos do que recebe', async (t) => {
+  const x = await setup(t), { db, mine, me } = x;
+  const kids = (await x.deals()).filter((y) => y.renewal && y.player.age < 18);
+  assert.ok(kids.length > 0, 'sem garoto para conferir');
+  const id = kids[0]!.player.id;
+  await db.query('UPDATE contracts.contract SET wage_cents_month = wage_cents_month * 3 WHERE player_id = $1', [id]);
+  const d = (await x.deals()).find((y) => y.player.id === id)!;
+  assert.ok(Number(d.renewal!.wageCentsMonth) >= Number(d.wageCentsMonth), `${d.wageCentsMonth} ${d.renewal!.wageCentsMonth}`);
+  const low = await renewContract(db, me, mine, id, { contractId: d.contractId, seasons: d.renewal!.seasons, wageCentsMonth: String(Number(d.wageCentsMonth) - 1000) }).catch((e: { code?: string }) => e.code);
+  if (typeof low !== 'string') assert.equal(low?.outcome, 'refused');
 });
 
 test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-los é aceito', async (t) => {

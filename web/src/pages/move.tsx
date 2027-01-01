@@ -1,8 +1,9 @@
+import { rememberMove } from '../ui/pending-move.tsx';
 import { useState } from 'react';
 import { Link, useUi } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { useAction, useQuery } from '../app/data.ts';
-import { LADDER, nextStep, tooOld } from '../app/academy.ts';
+import { LADDER, SENIOR_AGE, nextStep, tooOld } from '../app/academy.ts';
 import type { MyClub } from '../app/me.tsx';
 import { Button, Confirm, Select } from '../ui/kit.tsx';
 
@@ -29,7 +30,10 @@ export function MoveDialog({ clubId, who, to: options, onDone, onClose }: { club
   const team = academy?.teams.find((x) => x.teamId === to), full = team !== undefined && team.size >= team.maximum;
   const confirm = async () => {
     let lineup = false;
-    if (!(await run(async (call) => { lineup = (await call('movePlayer', { params: { clubId, playerId: who.id }, body: { fromTeamId: who.teamId, toTeamId: to } })).inSavedLineup; await onDone(); }))) return;
+    let starts = '';
+    if (!(await run(async (call) => { const res = await call('movePlayer', { params: { clubId, playerId: who.id }, body: { fromTeamId: who.teamId, toTeamId: to } }); lineup = res.inSavedLineup; starts = res.startsOn; await onDone(); }))) return;
+    const target = list.find((x) => x.id === to);
+    if (target && starts) rememberMove(who.id, target.category, starts);
     say(t(lineup ? 'contracts.movedLineup' : 'contracts.moved', { player: who.name }));
     onClose();
   };
@@ -43,12 +47,15 @@ export function MoveDialog({ clubId, who, to: options, onDone, onClose }: { club
 }
 
 /** Botão que leva ao degrau seguinte, ou a outra equipe quando não há seguinte. Sem permissão, não aparece. */
-export function MoveButton({ clubId, who, to, onDone, full }: { clubId: string; who: Mover; to: readonly TeamRef[]; onDone: () => Promise<unknown>; /** O degrau seguinte está cheio: o motivo entra no lugar do botão. */ full?: boolean }) {
+export function MoveButton({ clubId, who, to, onDone, full, rule }: { clubId: string; who: Mover; to: readonly TeamRef[]; onDone: () => Promise<unknown>; /** Na ficha, a regra dos 16 aparece para todo garoto abaixo dela. */ rule?: boolean; /** O degrau seguinte está cheio: o motivo entra no lugar do botão. */ full?: boolean }) {
   const { i18n } = useUi();
-  const fit = to.filter((x) => !tooOld(x.category, who.age));
+  // Antes dos 16 ninguém entra no elenco principal: a regra fica onde estaria o botão.
+  const young = who.age < SENIOR_AGE && who.category !== 'men_first';
+  const fit = to.filter((x) => !tooOld(x.category, who.age) && !(young && x.category === 'men_first'));
+  const why = young && (rule || nextStep(who.category) === 'men_first') ? <p className="hint">{i18n.t('move.tooYoung', { age: SENIOR_AGE })}</p> : null;
   const [open, set] = useState(false), up = fit.find((x) => x.category === nextStep(who.category));
-  if (!fit.length) return null;
+  if (!fit.length) return why;
   if (up && full) return <p className="hint out">{i18n.t('move.fullShort', { team: i18n.code('academy.step', up.category) })}{up.category === 'men_first' && <>. <Link to={href.club(clubId, 'contracts')}>{i18n.t('move.makeRoom')}</Link></>}</p>;
   const text = up ? i18n.t('academy.promote', { team: i18n.code('academy.step', up.category) }) : i18n.t('contracts.move');
-  return <><Button aria-label={`${text}: ${who.name}`} onClick={() => set(true)}>{text}</Button>{open && <MoveDialog clubId={clubId} who={who} to={fit} onDone={onDone} onClose={() => set(false)} />}</>;
+  return <>{why}<Button aria-label={`${text}: ${who.name}`} onClick={() => set(true)}>{text}</Button>{open && <MoveDialog clubId={clubId} who={who} to={fit} onDone={onDone} onClose={() => set(false)} />}</>;
 }

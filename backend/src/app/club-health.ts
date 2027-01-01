@@ -1,8 +1,16 @@
 import type { Tx } from '../platform/db.ts';
 import { balances, earned, recoveries } from '../modules/finance/contract.ts';
+import { monthlyWages } from '../modules/contracts/contract.ts';
+import { installmentTotals, talkingWages } from '../modules/transfers/contract.ts';
 import { monthsBetween, recoveryDay, recoveryThreshold } from './world/debts.ts';
 import { RECOVERY, RULES, scheduled } from './world/economy.ts';
 import { financialHealth } from './world/finance.ts';
+
+/** A folha já comprometida: a de amanhã, com quem se contratou hoje, mais os atletas em conversa com o preço acertado. */
+export async function committedWages(tx: Tx, clubId: string, today: string): Promise<bigint> {
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return ((await monthlyWages(tx, [clubId], tomorrow)).get(clubId) ?? 0n) + (await talkingWages(tx, clubId));
+}
 
 /** Situação financeira do clube, com o plano em curso ou o aviso do que vem. As contas são as mesmas do fechamento do mês. */
 export async function clubHealth(tx: Tx, clubId: string, today: string) {
@@ -16,7 +24,8 @@ export async function clubHealth(tx: Tx, clubId: string, today: string) {
   return {
     expectedRevenueCentsYear: String(h.baseCents), revenueStillDueCents: String(max(0n, h.baseCents - sinceJanuary)),
     status: deal ? 'agreement' as const : h.distressSince ? 'distress' as const : 'normal' as const,
-    wagesCentsMonth: String(h.payrollCents), sustainableWagesCentsMonth: String(h.suggestedPayrollCents),
+    installments: await installmentTotals(tx, clubId, `${today.slice(0, 4)}-12-31`, new Date(Date.parse(`${today}T00:00:00Z`) + 365 * 86_400_000).toISOString().slice(0, 10)),
+    wagesCentsMonth: String(await committedWages(tx, clubId, today)), sustainableWagesCentsMonth: String(h.suggestedPayrollCents),
     distress: h.distressSince ? {
       since: h.distressSince, arrearsCents: String(h.payablesCents), interestBp: Number(RULES.arrearsBp),
       agreementFrom: deal ? null : recoveryDay(h.distressSince, all), agreementAboveCents: String(recoveryThreshold(h.baseCents)),

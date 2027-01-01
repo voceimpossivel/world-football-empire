@@ -219,3 +219,50 @@ O papel da proposta é cumprido: no clube que recebe, quem foi para ser titular 
 
 Vale a pena emprestar? Medido com `bench/loan-growth-lab.ts` (mundo padrão de um país, três sementes, os mesmos 12 atletas emprestados ou não, até 30/11, motor de teste): a evolução segue os minutos. Antes da vez garantida ao titular, 6 jogavam bem menos fora e a média era igual (0,90 fora, 0,88 em casa). Depois, a média fora é de 2040 minutos e +1,04, contra 1778 e +0,86 em casa; quem já era titular no sub-20 ainda joga um pouco menos fora.
 
+
+## Proposta à família (comprar entre bases)
+
+Pedido da dona do projeto (31/12): "Comprar jogadores entre bases, so pode subir com mais de 16 anos, propostas para familia emprego e etc para trazer jogadores da base pesquise historias reais e aplique".
+
+**O que existe hoje é só o servidor.** A pessoa ainda não consegue fazer a proposta pela tela: `GET /v1/clubs/{clubId}/family-targets` e `POST /v1/clubs/{clubId}/players/{playerId}/family-offer` esperam a tela da frente "Criar as telas de gestão da base e do elenco".
+
+### Caso real em que o pacote se baseia
+Conferido com a página aberta. Nenhum atleta do jogo usa dado real: os garotos são todos inventados.
+
+- Emprego a um responsável e mudança da família: a Wikipédia em português diz que Endrick foi para a base do Palmeiras com dez anos, mudou-se para a capital paulista com os pais, e o clube deu ao pai um emprego de auxiliar de limpeza ([Endrick, revisão 73950149](https://pt.wikipedia.org/w/index.php?title=Endrick&oldid=73950149)).
+
+Moradia, escola e plano de saúde como parte da proposta são escolha nossa.
+
+### Regras de idade e de indenização
+São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99) e no art. 19 do regulamento de transferências da FIFA. **Os textos oficiais não foram abertos** (a rede deste ambiente não os alcança): antes de apresentar estas regras como as reais, alguém precisa conferi-las na fonte.
+
+- Proposta à família só para 14 e 15 anos; com 16 e 17 vale a transferência comum.
+- Ninguém com menos de 16 anos entra no elenco profissional.
+- Menor não muda de país.
+- O clube que formou recebe indenização: 20 vezes o salário mensal por ano de formação, com teto de 200 vezes.
+
+### Outros valores do jogo (supostos)
+- Valor anual de cada item (emprego R$ 24 mil, moradia R$ 18 mil, escola R$ 8 mil, saúde R$ 5 mil), pago de uma vez até os 18.
+- Como a família decide, os 14 dias para o dono responder e uma busca por ano de cada clube do computador.
+
+## Faixa de potencial com observação paga
+
+- A faixa observada tem 30 pontos na primeira compra e estreita 5 a cada período de 91 dias, até 10 pontos após quatro períodos. O topo fica 1,5 acima do teto escondido; o piso fica na faixa que o uso normal alcança. A faixa inicial é gravada na primeira compra e não muda depois.
+- Preço: R$ 3 mil por período em base própria e R$ 6 mil em outra base, multiplicado de 1 a 4 conforme o nível do garoto acima do esperado para a idade (degraus de R$ 500).
+- Mundos criados antes desta regra (teto com `rule = 0`) mantêm o teto antigo. A faixa deles é a que esse teto cumpre, mesmo mais larga que 10 no primeiro ano.
+- Escolha do jogo, sem pesquisa real: tudo acima. Para a prática real, as páginas abertas foram a Wikipédia em inglês sobre o programa de formação da Inglaterra (EPPP, indenização fixa por idade abaixo de 18 anos) e sobre o "scout" (observação contínua e concorrência forte por jovens). Os valores de indenização do jogo não saem daí.
+
+### Testes afrouxados (escolha de 01/01/2027, aprovada pelo coordenador)
+
+- `growth.test.ts`, teto: a diferença entre o uso comum e o melhor cuidado passou de 3 para 2 pontos, porque o teto do garoto agora fica no máximo 4 acima do uso normal (para a faixa observada de 10 pontos se cumprir).
+- `growth.test.ts`, adulto que só treina: a folga contra o garoto que só treina saiu (de 0,05 para 0), pelo mesmo motivo: com o teto mais perto, quem não joga sente mais a falta.
+- Valores fixos da curva de carreira (`GOLDEN`) atualizados para a regra nova.
+
+### Prêmio do garoto que se destaca (escolha do jogo)
+- A indenização segue a regra de 20 vezes o salário por ano, com teto de 200 vezes. Sobre ela soma-se 10% por ponto de nível visto acima de 70, e a observação usada é a mesma que a pessoa lê. Os números são supostos.
+- Concorrência (escolha do jogo): um garoto de nível visto 72 ou mais pode receber propostas de dois clubes da IA no ano; 78 ou mais, de três. A lista da pessoa mostra `rivals`, quantos outros clubes já propuseram.
+- Ajudas à família que mexem na moral do garoto: **não feitas** nesta entrega.
+- Ajuda da família soma à moral do garoto (escolha do jogo): 3 pontos de moral por item em uso (emprego, moradia, escola, saúde), teto de 12. Só vale enquanto o clube que cuida da família é o mesmo, e aparece no total da moral sem mudar o contrato da API.
+- Escolha pelo pacote (escolha do jogo): quando mais de um clube da IA propõe ao mesmo garoto no mesmo dia, a família decide primeiro pela proposta de maior pacote (item de necessidade vale o dobro; clube de reputação maior desempata), e o garoto só sai uma vez.
+- Proposta da pessoa a um clube da IA fica aberta por 14 dias. Clubes da IA podem cobrir na mesma janela; na data, a família compara os pacotes pela mesma régua e fica com o que aceitar primeiro (do melhor para o pior). Quem perde recebe o motivo `rival`; a proposta vencedora é a de mesmo garoto e data com resultado aceito.
+- Enquanto a proposta está aberta, a pessoa vê quantos rivais disputam o garoto (`rivals`) e pode juntar itens ao pacote (`raise`, sem cobrança até a família aceitar). Itens não saem.

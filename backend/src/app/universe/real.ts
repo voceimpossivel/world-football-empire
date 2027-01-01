@@ -26,7 +26,8 @@ import { strengthOf } from './real-strength.ts';
 import { experience } from './real-career.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
-import { NATIONAL_PAIRS } from '../../modules/competitions/national-pairs.ts';
+import { NATIONAL_PAIRS, LOWER_ONLY } from '../../modules/competitions/national-pairs.ts';
+import { NATIONAL_CUPS, NATIONAL_CUP_ENTRANTS } from '../../modules/competitions/national-cups.ts';
 import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, listedOne, SECOND_DIVISIONS, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
@@ -675,8 +676,21 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     for (const list of newest(second[0])) open(code, at, second[0], list, !!pair);
     // Segunda em grupos: as duas seguem regulamento, que também diz quem sobe e quem cai.
     if (pair) { plan.leagues.filter((x) => x.country === at && x.category === 'men_first').forEach((l) => { const reg = pair[l.tier - 1]!; l.name = reg.name; l.regulation = reg; l.slots = 0; }); continue; }
+    const under = LOWER_ONLY[code];
+    if (under) { plan.leagues.filter((x) => x.country === at && x.category === 'men_first' && x.tier === 2).forEach((l) => { l.name = under.name; l.regulation = under; l.slots = 0; }); continue; }
     // Entre as duas, sobem e caem tantos quantos a fonte diz.
     for (const l of plan.leagues.filter((x) => x.country === at && x.category === 'men_first')) l.slots = second[1];
+  }
+  // As copas nacionais, com as ligas já montadas.
+  for (const [code, knockout] of Object.entries(NATIONAL_CUPS)) {
+    if (leagues === 'catalog' || !listedOne(leagues, code)) continue;
+    const at = country(code), listed = NATIONAL_CUP_ENTRANTS[code], direct = knockout.pools['principais']!;
+    const teams = listed ? listed.map((id) => ids.get(id)).filter((i): i is number => i !== undefined && clubs[i]!.country === at)
+      : plan.leagues.filter((x) => x.country === at && x.category === 'men_first' && x.tier === 1).flatMap((x) => x.clubs);
+    // Só se todos os participantes existem no jogo: ninguém é inventado para fechar a chave.
+    if (teams.length !== direct + knockout.pools['preliminar']!) continue;
+    const strongest = [...teams].sort(byStrength);
+    plan.cups.push({ country: at, name: knockout.name, regulation: knockout, pools: { principais: strongest.slice(0, direct), preliminar: strongest.slice(direct) } });
   }
   if (leagues === 'catalog') for (const code of catalogCountries()) {
     // A lista mais nova de cada divisão, de cima para baixo.

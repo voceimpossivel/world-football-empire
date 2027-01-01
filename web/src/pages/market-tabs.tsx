@@ -27,11 +27,11 @@ export function PositionChips<P extends string>({ label, value, onChange }: { la
 }
 
 /** Em que pé está uma conversa: proposta, resposta do outro clube, palavra do atleta. */
-export function Steps({ done }: { /** Passos já cumpridos. */ done: number }) {
+export function Steps({ done, incoming = false }: { /** Passos já cumpridos. */ done: number; /** Oferta que chegou para o seu clube: a resposta é sua. */ incoming?: boolean }) {
   const { i18n: { t } } = useUi();
   return (
     <ol className="steps">
-      {(['sent', 'club', 'player'] as const).map((k, i) => <li key={k} data-done={i < done || undefined} aria-current={i === done ? 'step' : undefined}>{t(`market.step.${k}`)}</li>)}
+      {(incoming ? ['offer', 'yours', 'player'] as const : ['sent', 'club', 'player'] as const).map((k, i) => <li key={k} data-done={i < done || undefined} aria-current={i === done ? 'step' : undefined}>{t(`market.step.${k}`)}</li>)}
     </ol>
   );
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { contract, toType } from '../scripts/generate-api.ts';
 import { START, advance, callKey, coachCall, legs, onPitch, scoreOf } from '../src/app/broadcast.ts';
-import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
+import { ApiError, supportId, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
@@ -455,4 +455,10 @@ test('transmissão: o tick sem arredondar fica em dia onde o campo alagado para 
   live = advance(live, play(138_205));
   assert.equal(live.raw, 138_205);
   assert.notEqual(advance(live, play(138_210)).raw, 138_205);
+});
+
+test('número para o suporte só quando o jogo falhou, não em recusa comum', () => {
+  assert.equal(supportId(new ApiError('internal', { requestId: 'r1' })), 'r1');
+  assert.equal(supportId(new ApiError('price_out_of_range', { requestId: 'r2' })), null);
+  assert.equal(supportId(new ApiError('window_closed', { requestId: 'r3' })), null);
 });

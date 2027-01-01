@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { recordResult, regulations, type GameResult } from '../src/modules/competitions/contract.ts';
 import { cupExitOf } from '../src/app/world/cup-exit.ts';
@@ -10,6 +11,7 @@ import { editionStandings } from '../src/app/reads.ts';
 import { Standings } from '../src/api/v1.ts';
 import { inTx } from '../src/platform/db.ts';
 import { turnSeason } from '../src/app/world/season.ts';
+import { openEuropeanSeasons } from '../src/app/world/europe-season.ts';
 import { freshDb } from './support.ts';
 
 /** Os torneios de seleções têm os testes deles (nations.test.ts). */
@@ -17,7 +19,7 @@ const NATIONS_SQL = regulations.NATIONS.map((r) => `'${r.name}'`).join(', ');
 
 test('datas das divisões: no ano, em ordem, fora das datas FIFA na Série A, e no mesmo dia da semana em outro ano', () => {
   const divisions = [regulations.SERIE_A, regulations.SERIE_B, regulations.SERIE_C, regulations.SERIE_C_28, regulations.SERIE_D, regulations.COPA_DO_BRASIL, regulations.SUPERCOPA, ...regulations.STATES,
-    ...regulations.SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...regulations.WORLD_CALENDAR.map((x) => x.league), regulations.LIBERTADORES, regulations.SUDAMERICANA, regulations.RECOPA, regulations.CONCACAF_CHAMPIONS];
+    ...regulations.SOUTH_AMERICA.flatMap((x) => [x.league, ...x.cups]), ...regulations.WORLD_CALENDAR.map((x) => x.league), regulations.LIBERTADORES, regulations.SUDAMERICANA, regulations.RECOPA, regulations.CONCACAF_CHAMPIONS, ...Object.values(regulations.NATIONAL_CUPS)];
   for (const r of divisions) for (const y of [2027, 2028, 2033, 2040]) {
     const w = windowOf(r, String(y)), days = Object.values(w.stages!).flat();
     assert.ok(days.every((d) => d.startsWith(`${y}-`)), `${r.name} ${y}`);
@@ -208,7 +210,7 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   for (const r of rows) if (r.region) assert.ok(r.late <= (r.name.startsWith('Copa') ? '2027-12-05' : r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
 });
 
-for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
+for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe'], ['MDA', [8, 11], 2, 'primeira divisão de três turnos'], ['NIR', [12, 16], 1, 'tabela dividida em metade de cima e de baixo'], ['KUW', [12, 7], Number(/"KUW": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa de participantes listados'], ['AND', [10, 8], 1, 'copa com folgas e a segunda divisão junto'], ['QAT', [12, 12], 0, 'segunda divisão sem acesso, com a primeira de regulamento próprio'], ['HKG', [11, 14], Number(/"HKG": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa nacional']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: code, leagues: [code] });
   const divisions = async (season: string): Promise<string[][]> => (await db.query<{ teams: string[] }>(
     `SELECT (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
@@ -216,8 +218,20 @@ for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um 
   await inTx(db, async (tx) => {
     const { rows } = await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
       `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
-       JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL ORDER BY f.world_day, f.id`, [u.universeId, code]);
-    for (const [i, g] of rows.entries()) await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 });
+       JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.category = 'men_first' AND (c.tier IS NOT NULL OR $2 = 'QAT') ORDER BY f.world_day, f.id`, [u.universeId, code]);
+    // A fase final em grupos só existe quando a regular acaba: os jogos que o resultado abre entram na fila.
+    const queue: Omit<GameResult, 'homeScore' | 'awayScore'>[] = [...rows];
+    for (const [i, g] of queue.entries()) {
+      // Na copa do Catar não há empate: o teste não joga pênaltis.
+      const away = ((i + 1) * 7919 >> 3) % 3, home = (i + 1) * 7919 % 4, drawn = code === 'QAT' && home === away;
+      for (const o of await recordResult(tx, { ...g, homeScore: drawn ? home + 1 : home, awayScore: away })) queue.push(...o.games.map((x) => ({ ...x, editionId: o.editionId })));
+    }
+    // O Catar joga de agosto a maio: a temporada vira em junho.
+    if (code === 'QAT') {
+      const { rows: [w] } = await tx.query<{ seed: string }>('SELECT seed FROM world.universe WHERE id = $1', [u.universeId]);
+      await openEuropeanSeasons(tx, { id: u.universeId, seed: w!.seed, day: '2027-06-30' });
+      return;
+    }
     // O relógio só anda um dia por vez; para a virada sozinha, pula-se o ano.
     await tx.query('SET LOCAL session_replication_role = replica');
     await tx.query(`UPDATE world.universe SET current_day = '2027-12-31' WHERE id = $1`, [u.universeId]);
@@ -228,4 +242,11 @@ for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um 
   assert.deepEqual(now.map((d) => d.length), sizes);
   assert.deepEqual([now[0]!.filter((x) => was[1]!.includes(x)).length, now[1]!.filter((x) => was[0]!.includes(x)).length], [moved, moved]);
   assert.equal((await db.query(`SELECT 1 FROM competitions.competition c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.format = 'cup' AND c.category = 'men_first'`, [u.universeId, code])).rowCount, 0);
+  // A copa de verdade é aberta nos dois anos, com os clubes da primeira divisão de cada um.
+  const cups = (await db.query<{ teams: string[]; season: string }>(
+    `SELECT e.season, (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+     JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.category = 'men_first' AND c.format = 'staged' AND c.tier IS NULL ORDER BY e.season`, [u.universeId, code])).rows;
+  const listed = regulations.NATIONAL_CUP_ENTRANTS[code];
+  if (listed) assert.deepEqual([cups.length, cups[0]!.teams.length, cups[1]!.teams], [2, listed.length, cups[0]!.teams]);
+  else assert.deepEqual(cups.map((c) => c.teams), regulations.NATIONAL_CUPS[code] ? [was[0], now[0]] : []);
 });

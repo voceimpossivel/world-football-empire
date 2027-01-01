@@ -41,6 +41,44 @@ Regra em `reply` (`backend/src/app/world/market.ts`) e `answerOffer` (`market-ru
 - **Entre pessoas.** Quem recusa escolhe se também deixa de receber propostas daquele clube por 30 dias.
 - Uma conversa encerrada por um atleta só pode ser reaberta no dia seguinte.
 
+## Contrato com o atleta e o empresário
+
+Como é fora do jogo: o negócio entre clubes só vale com o contrato do atleta, em que entram salário, duração, luvas e a comissão do agente. A FIFA limita contratos de profissional a cinco anos (RSTP, art. 18.2). O teto de comissão de 5% do regulamento de agentes da FIFA de 2023 está contestado e suspenso em parte dos países; usar 5% é escolha do jogo.
+
+No jogo, só para clube de pessoa como comprador (entre clubes do computador nada muda):
+
+- O salário pedido começa 10% acima do que convence o atleta, mais (reputação do comprador − 65) / 200, entre −5 e +15 pontos, mais 5 pontos por outro clube que fez proposta por ele nos últimos 60 dias, até 15. A tela mostra quanto ele ganha hoje e o que cabe na folha.
+- Acertado o valor entre os clubes, o empresário pede salário, temporadas e luvas. Nada é pago nem muda de clube até o contrato.
+- O comprador oferece os três. O empresário aceita, contrapropõe ou encerra; são três conversas.
+- A contraproposta anda metade do caminho até o oferecido e nunca pede menos salário do que já foi oferecido. Abaixo de 70% do salário que convence o atleta, ele encerra na hora.
+- Luvas acima de metade do pedido compensam salário; contrato mais curto que o pedido encarece 10% por temporada.
+- Comissão: 5% do salário do contrato inteiro, paga com as luvas, à vista, fora da base do percentual de venda futura e da solidariedade.
+
+Os números (margem do primeiro pedido, meses de luvas, 70%, 90%, três conversas) são escolha de Claude, sem revisão da dona do projeto.
+
+## Parcelas e bônus
+
+Fora do jogo é comum pagar a compra em parcelas e prometer um valor a mais se o atleta cumprir metas. No jogo, só o comprador de um clube de pessoa propõe isso, na primeira proposta:
+
+- À vista, em 2 ou em 3 parcelas anuais. A primeira sai na assinatura (nunca menos que o vendedor repassa no mesmo dia); as outras vencem no mesmo dia dos anos seguintes.
+- Bônus pago quando o atleta completar 10, 20 ou 30 jogos pelo comprador.
+- O clube do computador desconta as parcelas em 8% ao ano e conta o bônus pela metade. A contraproposta muda só o valor.
+- Sem caixa no vencimento, a parcela fica devida, e o clube não compra até pagar.
+
+Números: escolha de Claude, sem revisão da dona do projeto.
+
+## Multa rescisória
+
+Atleta de clube do computador tem multa: quatro anos de salário, e nunca menos que três vezes a régua do próprio clube. Quem paga à vista, sem parte de revenda, leva sem negociação de preço. A porta fechada continua valendo: quem ofendeu o clube não é ouvido nem para pagar a multa. O limite de elenco do vendedor continua valendo, e o atleta ainda acerta salário, luvas e comissão. Atleta de clube de pessoa não tem multa: ninguém o leva sem o sim dela.
+
+Números: escolha de Claude, sem revisão da dona do projeto.
+
+## Disputa pelo atleta e compras do computador
+
+Cada outro clube que procurou o atleta nos últimos 60 dias sobe o salário pedido em 5% (até 15%) e as luvas em um mês de salário (até 3). O clube grande também paga mais, e a conversa diz quando há disputa.
+
+Quando o computador compra de um clube de pessoa, oferece em três parcelas se o preço passa de 40% do caixa dele, e promete 10% de bônus aos 20 jogos por atleta com menos de 22 anos. Parcelado, o valor nominal sobe para valer o mesmo que à vista.
+
 ## Atleta livre fora da janela
 
 Quem já estava sem contrato quando a última janela do país fechou pode assinar depois dela. A regra real é o art. 6.3.b do regulamento de transferências da Fifa (contrato encerrado antes do fim do período de inscrição), e a CBF aplica o mesmo: [ESPN, 2024](https://www.espn.com.br/futebol/mercado-da-bola/artigo/_/id/14123197/clubes-podem-contratar-mesmo-apos-fim-da-janela-entenda-regra-cbf-negocios-de-ultima-hora), [FIFA RSTP, julho de 2025](https://jusmundi.com/en/document/rule/en-fifa-federation-internationale-de-football-association-regulations-on-the-status-and-transfer-of-players-2025-fifa-rstp-2025-tuesday-1st-july-2025).
@@ -55,7 +93,7 @@ Quem já estava sem contrato quando a última janela do país fechou pode assina
 
 ## Como é na vida real
 
-- **Percentual da próxima venda.** Quem vende pode ficar com uma parte (em geral de 10% a 25%) do valor que o comprador receber quando revender. É contrato entre os dois clubes, sem número fixado por regra. Há também a versão sobre o lucro da revenda, que o jogo não faz.
+- **Percentual da próxima venda.** Quem vende pode ficar com uma parte (em geral de 10% a 25%) do valor que o comprador receber quando revender. É contrato entre os dois clubes, sem número fixado por regra. Há também a versão sobre o lucro da revenda (abaixo).
 - **Terceiros não podem.** A FIFA proíbe vender parte dos direitos econômicos a empresários ou fundos (art. 18ter do regulamento de transferências): só clubes dividem o passe.
 - **Solidariedade entre países (FIFA).** Até 5% do valor, aos clubes que registraram o atleta dos 12 aos 23 anos: 0,25% por ano até os 15 e 0,5% por ano depois.
 - **Solidariedade no Brasil (Lei Geral do Esporte, 14.597/2023, art. 102).** Até 6% de uma transferência nacional: 0,5% por ano aos 12 e 13, 1% dos 14 aos 17 e 0,5% aos 18 e 19.
@@ -66,10 +104,11 @@ Fontes: textos de apoio sobre o [mecanismo de solidariedade](https://marcelloben
 ## No jogo
 
 - Comprador ou vendedor põe de 0% a 50% na proposta ou na contraproposta. A parte fica registrada e é paga sozinha na primeira venda que o comprador fizer. Sair de graça ou acabar o contrato a extingue. Empréstimo não conta.
-- O clube do computador compara a proposta como se fosse toda à vista: preço × (1 + chance de revenda pela idade × percentual). A chance: 0,8 até 21 anos, 0,55 até 24, 0,3 até 27, 0,12 até 30 e 0,04 depois.
+- O clube do computador compara a proposta como se fosse toda à vista: preço × (1 + chance de revenda pela idade × percentual). A chance: 0,4 até 21 anos, 0,25 até 24, 0,15 até 27, 0,06 até 30 e 0,02 depois.
 - Por atleta de até 23 anos, o clube do computador oferece 10% ou 20% em metade das propostas; os perfis formador, vendedor, endividado e em reconstrução pedem 20% na contraproposta.
 - A solidariedade sai do valor que o vendedor recebe e conta o clube em que o atleta estava em 1º de julho de cada idade, só do início do mundo em diante. Vendedor e comprador não pagam a si mesmos.
 - A chance de revenda e os percentuais do computador são escolha nossa, sem fonte de fora.
+- **Ajuste pela medida de três temporadas** (mundo padrão, semente 7, partidas resumidas, 2027 a 2029). Saíram de 2.005 a 2.201 vendas por ano, cerca de 8% delas com percentual (média de 15%), e de 80 a 116 fatias avulsas. Dos acordos de 2027, depois de dois anos e meio, só 6% a 15% tinham virado revenda; entre os já decididos (revenda ou atleta que saiu livre), cerca de um quarto a metade virou revenda. Quem comprava fatia pagava pela chance antiga (0,55 aos 21 a 24 anos) e tinha recebido um quarto do que pagou. Por isso a chance caiu para mais ou menos a metade. Muitos contratos ainda corriam no fim da medida, então a taxa final continua incerta. Nenhum clube terminou no vermelho em nenhum perfil. A medida não incluía a formação de antes do jogo: nela a solidariedade somou cerca de 0,03% das vendas, e com a formação real ela cresce.
 
 ## Fatias do passe sem o atleta sair
 
@@ -80,7 +119,7 @@ No Brasil o clube vende uma fatia dos direitos econômicos sem mexer no contrato
 Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stakes.ts` e `market-rules.ts`.
 - Na venda, a cláusula pode ser sobre o valor todo ou só sobre o lucro (o que passar do preço pago agora). A de lucro vale metade no preço.
 - Até três clubes do computador fazem oferta pela fatia, cada um com o seu preço (cerca de 86% a 97% do que ela vale), e a tela diz o perfil do clube e se é do mesmo país.
-- Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 50% fora, um negócio por atleta por temporada.
+- Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 90% fora (na vida real não há teto para a parte econômica; os 90% deixam o dono com algo), um negócio por atleta por temporada.
 - Comprar custa mais do que vender rende, então ir e voltar não dá lucro.
 - Clube do computador apertado ou formador vende fatia sozinho de vez em quando.
 - Entre dois clubes de pessoas a fatia é uma proposta: um oferece ou pede por um preço entre metade e o dobro do que ela vale, o outro aceita ou recusa, e o dinheiro só anda no aceite. A proposta fica pendente até ele responder ou a janela fechar.
@@ -94,3 +133,8 @@ Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stak
 | Cláusulas de revenda | 163 | 246 (85 de fatia avulsa) |
 
 O clube do computador vende fatia, mas no primeiro ano não recomprou nenhuma.
+
+## Quem escala e quem se formou
+
+- Quem escala é o clube do contrato (direitos federativos, que não se dividem). A fatia (direitos econômicos) só reparte dinheiro, qualquer que seja o tamanho. Fonte: [IBDD](https://ibdd.com.br/direitos-federativos-e-direitos-economicos-a-realidade-pos-extincao-do-passe/).
+- A formação de antes do começo do mundo vem da carreira já gravada dos atletas reais (`real-careers.json`, Wikipédia e Wikidata): só anos conhecidos e clubes que estão no jogo. A ficha do atleta diz de onde veio. Dos 1.111 adultos dos 40 clubes, 517 têm algum clube dos 12 aos 19 anos; quase nenhum tem os anos antes dos 16.

@@ -20,15 +20,17 @@ export interface Negotiation extends Terms {
 }
 /** Por que acabou. Cada motivo é um código estável, traduzido por quem mostra. */
 export const TERMS_REASONS = ['fee_too_low', 'fee_too_high', 'key_player', 'squad_minimum', 'squad_full', 'no_need', 'no_cash', 'payroll_limit', 'no_interest',
-  'wage', 'club_level', 'ambition', 'insulting_offer', 'deadline', 'window_closed', 'player_gone', 'human_decision', 'manager_left'] as const;
+  'wage', 'club_level', 'synthetic_pitch', 'ambition', 'insulting_offer', 'deadline', 'window_closed', 'player_gone', 'human_decision', 'manager_left'] as const;
 export type Reason = (typeof TERMS_REASONS)[number];
 export type Move =
   | { kind: 'counter'; side: 'buyer' | 'seller'; control: Control; actor?: string; terms: Terms }
+  /** O que o atleta e o empresário pedem: a vez volta para quem compra. */
+  | { kind: 'counter'; side: 'player'; terms: Terms }
   | { kind: 'accept'; side: 'buyer' | 'seller'; control: Control; actor?: string }
   | { kind: 'reject'; side: 'buyer' | 'seller'; control: Control; actor?: string; reason: Reason }
   | { kind: 'withdraw'; side: 'buyer'; control: Control; actor?: string }
   /** O aceite do atleta conclui, com wageCentsMonth quando o comprador subiu o salário até o que ele pedia; na recusa, é o que ele aceitaria. */
-  | { kind: 'accept'; side: 'player'; wageCentsMonth?: bigint }
+  | { kind: 'accept'; side: 'player'; wageCentsMonth?: bigint; contractUntil?: string }
   | { kind: 'reject'; side: 'player'; reason: Reason; wageCentsMonth: bigint }
   | { kind: 'expire' | 'cancel'; side: 'system'; reason: Reason };
 export type NewNegotiation = Terms & Pick<Negotiation, 'universeId' | 'playerId' | 'sellerClubId' | 'buyerClubId' | 'windowCode' | 'openedOn' | 'expiresOn' | 'toCategory'> & { control: Control; /** A pessoa que propôs; ausente na IA. */ actor?: string };
@@ -62,7 +64,7 @@ export async function advance(tx: Tx, n: Negotiation, day: string, m: Move): Pro
   if (n.state !== 'open') throw new AppError('negotiation_closed');
   const withdrawing = m.kind === 'withdraw';
   if ((m.side === 'buyer' || m.side === 'seller') && !withdrawing && n.awaiting !== m.side) throw new AppError('not_your_turn');
-  const terms: Terms = m.kind === 'counter' ? m.terms : m.kind === 'accept' && m.side === 'player' && m.wageCentsMonth ? { ...n, wageCentsMonth: m.wageCentsMonth } : n;
+  const terms: Terms = m.kind === 'counter' ? m.terms : m.kind === 'accept' && m.side === 'player' ? { ...n, wageCentsMonth: m.wageCentsMonth ?? n.wageCentsMonth, contractUntil: m.contractUntil ?? n.contractUntil } : n;
   const state = m.kind === 'counter' || (m.kind === 'accept' && m.side !== 'player') ? 'open'
     : m.kind === 'accept' ? 'completed' : ({ reject: 'rejected', withdraw: 'withdrawn', expire: 'expired', cancel: 'cancelled' } as const)[m.kind];
   const reason = 'reason' in m ? m.reason : null, open = state === 'open';

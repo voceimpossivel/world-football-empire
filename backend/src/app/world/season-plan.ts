@@ -62,6 +62,8 @@ export const SQUAD: Record<Category, { min: number; max: number; keepers: number
 export const HUMAN_ROOM = 40;
 export const squadMax = (c: Category, control: string): number => (c === 'men_first' && control === 'human' ? HUMAN_ROOM : SQUAD[c].max);
 export const MAX_AGE: Record<Category, number> = { men_first: 99, men_u20: 20, men_u17: 17, men_u15: 15 };
+/** Idade do primeiro contrato profissional: antes dela ninguém entra no elenco principal (Lei Geral do Esporte, art. 99). */
+export const PRO_AGE = 16;
 const BELOW: Partial<Record<Category, Category>> = { men_first: 'men_u20', men_u20: 'men_u17', men_u17: 'men_u15' };
 
 /**
@@ -234,7 +236,7 @@ export function planSeason(w: World): SeasonPlan {
     } else if (c === 'men_u17' || c === 'men_u15') {
       for (const m of best(s, [...ending, ...graduates])) if (m.level >= rookieLevel(s.aim, m.age) - 12 && s.roster[c].length < SQUAD[c].max) join(s, c, m, praise(s, c, m)); else if (m.at) leave(m, 'level'); else m.left = 'level';
     } else {
-      const talents = lower.filter((m) => m.age <= MAX_AGE[BELOW[c]!] && (c === 'men_u20' || worth(s, m) >= s.aim - 3));
+      const talents = lower.filter((m) => m.age <= MAX_AGE[BELOW[c]!] && (c === 'men_u20' || (m.age >= PRO_AGE && worth(s, m) >= s.aim - 3)));
       if (c === 'men_u20') {
         // Sobe antes da hora quem já está acima do meio do sub-20; no máximo dois por ano.
         const middle = best(s, [...s.roster[c], ...ending])[Math.floor((s.roster[c].length + ending.length) / 2)];

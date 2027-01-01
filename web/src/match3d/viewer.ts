@@ -1,4 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
+import { dimOf, soak, Weather } from './rain.ts';
 import { apart, asides, holder, keeperNear, Lean, reaches, runup, skirt, tuck } from './touch.ts';
 import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
@@ -137,6 +138,9 @@ export class Viewer {
   readonly #plain: HemisphereLight | null;
   readonly #around: Partial<Record<Mood, Texture>> = {};
   #mood: Mood = 'day';
+  /** Chuva e poças do jogo, se houver. */
+  #weather: Weather | null = null;
+  #dim = 1;
   /** O tamanho de quem está no meio da imagem, em pontos da tela: decide a malha. */
   readonly #nets: [IUniform<number[]>, IUniform<number[]>];
   readonly #ball: Object3D;
@@ -350,6 +354,8 @@ export class Viewer {
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
+    const air = o.venue?.weather;
+    if (air) { soak(turf, air); soak(this.#tufts, air); if (air.rain !== 'none' || air.pitch === 'flooded') { this.#weather = new Weather(air, o.pitch, weak, roof.night); s.add(this.#weather.root); } this.#dim = dimOf(air); this.#sun.intensity = MOODS[this.#mood].power * this.#dim; }
     this.#contacts = contacts(PLAYERS + 5 + MOST + 1);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
@@ -395,7 +401,7 @@ export class Viewer {
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
     this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes; this.#dressTown();
-    this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
+    this.#sun.color.set(m.colour); this.#sun.intensity = m.power * this.#dim; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, this.#photo, mood); s.environmentIntensity = m.around; }
   }
@@ -544,6 +550,8 @@ export class Viewer {
     this.#gauge();
     const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
     const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), spread = near && asides(this.track, m, near), taker = near && runup(this.track, m);
+    // O goleiro que defende a cobrança: o do outro lado de quem cobra.
+    const keeper = taker ? (taker.player < 11 ? 11 : 0) : -1;
     const room = near && apart(this.track, m, near, spread!);
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
@@ -554,10 +562,12 @@ export class Viewer {
       const lean = man.lean;
       if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined, room!.get(i));
       const { x: dx, y: dy } = lean, step = near && !r;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, ...(taker?.player === i ? this.#routine() : null), foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
-      man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
+      const line = keeper === i ? this.#onLine() : null;
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, ...(taker?.player === i ? this.#routine() : null), foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: (step ? lean.vy : 0) + (line?.speed ?? 0), px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy + (line?.y ?? 0), clap: line?.clap ?? 0, ...acts[i]! });
+      man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy + (line?.y ?? 0));
     });
     if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
+    this.#weather?.step(still ? 0 : game, m.players);
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
       const j = this.#judges[i]!;
@@ -671,6 +681,17 @@ export class Viewer {
   }
 
   #closed = false; #angle = 0;
+  /** O goleiro antes de falta e pênalti: balança na linha e bate as luvas; para quando o cobrador parte. */
+  #onLine(): { y: number; speed: number; clap: number } | null {
+    const { phase, restart, tick } = this.#now;
+    if (phase !== PHASE.restart || (restart !== RESTART.direct && restart !== RESTART.penalty)) return null;
+    const back = this.track.resumes(tick), since = this.track.settled(tick);
+    if (since === null) return null;
+    const t = (tick - since) / TICKS, left = back === null ? 9 : (back - tick) / TICKS, ramp = (x: number) => Math.min(1, Math.max(0, x));
+    // Bate as luvas duas vezes a cada três segundos, e volta ao balanço.
+    const w = ramp(t / 0.5) * ramp((left - 0.4) / 0.5), beat = t % 3, clap = beat < 0.9 ? Math.abs(Math.sin((beat / 0.9) * 2 * Math.PI)) : 0;
+    return { y: Math.sin(t * 2.6) * 0.3 * w, speed: Math.cos(t * 2.6) * 0.78 * w, clap: clap * w };
+  }
   /** Antes de falta e pênalti: abaixa e ajeita a bola, recua (`runup`), respira e olha para o gol e para a bola. Só com a hora do chute já sabida. */
   #routine(): { stoop: number; breathe: number; gaze: number } | null {
     const { phase, restart, tick } = this.#now, back = phase === PHASE.restart && (restart === RESTART.direct || restart === RESTART.penalty) ? this.track.resumes(tick) : null;
@@ -702,14 +723,18 @@ export class Viewer {
     /* 1 numa tela em pé, 0 numa deitada: em pé, a câmera de TV chega mais perto. */ const tall = limit(1.5 - v.aspect, 0.5) + 0.5;
     const lead = 7 * Math.min(1, v.aspect / 1.2), x = limit(b.x + limit(b.vx * 0.35, lead), L), z = limit(-(b.y + limit(b.vy * 0.2, 4)), W), eye = new Vector3(), look = new Vector3();
     let wide: number; // metros que cabem na largura da imagem
+    // Com a bola rolando perto de um dos gols a transmissão chega mais perto: é onde os gestos e a disputa se veem.
+    const press = this.#now.phase === PHASE.play ? Math.min(1, Math.max(0, (Math.abs(b.x) - 10) / 18)) : 0;
+    // No último terço chega mais um pouco. Com a bola alta ou rápida (lançamento, chute longo) não, para ela não sair do quadro.
+    const deep = press * Math.min(1, Math.max(0, (Math.abs(b.x) - 22) / 10)) * (1 - Math.min(1, Math.max(0, (Math.hypot(b.vx, b.vy) - 14) / 8))) * (1 - Math.min(1, Math.max(0, (b.z - 1.5) / 2)));
     switch (this.#hold?.again ? 'goal' : this.#recap ? 'near' : this.camera) {
-      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = 36 - 10 * tall;
+      case 'tv': eye.set(x * 0.8, this.#land.desk.y, W + 38); look.set(x * 0.97, 0.9, z * (0.8 + 0.15 * tall) - 1); wide = (36 - 10 * tall) * (1 - 0.28 * press * (1 - 0.6 * tall)) * (1 - 0.13 * deep * (1 - tall));
         // Celular deitado: tela pequena, câmera um pouco mais perto. Só com a bola rolando e longe da lateral de baixo, para não cortar quem cobra.
         if (this.#levels === POCKET && this.#now.phase === PHASE.play) wide -= 13 * (1 - tall) * Math.max(0, 1 - Math.max(0, b.y) / (W * 0.6));
         break;
       case 'near': {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
-        eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15; break;
+        eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press - 1.6 * deep; break;
       }
       case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;

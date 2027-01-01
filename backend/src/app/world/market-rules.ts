@@ -2,7 +2,7 @@ import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Cate
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
 import { patience, PRE_CONTRACT, pull, merit, snubs, stance, waits } from './ambition.ts';
-import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
+import { compareText, contractYears, MAX_AGE, PRO_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
  * Decisões do mercado. Puro e só com + - * /: a mesma fotografia dá as mesmas decisões em qualquer máquina, sem olhar ids nem a ordem das linhas.
@@ -51,6 +51,8 @@ export const MARKET = {
   proud: 8,
   /** Ir para um país que não é o dele pesa como descer mais: no mesmo continente e em outro. Voltar para casa não pesa. */
   abroad: 10, overseas: 20,
+  /** Veterano de destaque não quer ir jogar no sintético: conta como descer estes pontos a mais. Estimativa. */
+  synthetic: 10, syntheticAge: 30,
 } as const;
 
 /**
@@ -71,6 +73,8 @@ export interface MarketClub {
   recovering?: boolean;
   /** Caiu de divisão na última temporada encerrada. */
   relegated?: boolean;
+  /** A casa dele tem gramado sintético. */
+  synthetic?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -163,9 +167,9 @@ export function feeRange(rate: number, seed: string, p: MarketPlayer, year: numb
 
 /**
  * Quanto vale hoje, em parte do preço, ficar com 100% da próxima venda: quanto mais novo o atleta, maior a chance de ele ser revendido por bom dinheiro.
- * É escolha nossa, sem fonte de fora.
+ * Ajustada pela medida de três temporadas do mundo padrão (docs/MERCADO.md); sem fonte de fora.
  */
-export const resaleOdds = (age: number): number => (age <= 21 ? .8 : age <= 24 ? .55 : age <= 27 ? .3 : age <= 30 ? .12 : .04);
+export const resaleOdds = (age: number): number => (age <= 21 ? .4 : age <= 24 ? .25 : age <= 27 ? .15 : age <= 30 ? .06 : .02);
 /** Uma proposta com percentual da próxima venda, como se fosse toda à vista: é assim que o clube do computador compara. */
 export const sellOnWorth = (fee: number, pct: number, age: number, profit = false): number => fee * (1 + resaleOdds(age) * pct / 100 * (profit ? PROFIT_WORTH : 1));
 /** A cláusula sobre o lucro rende menos que a sobre o valor todo: para o clube do computador, a metade. */
@@ -193,13 +197,14 @@ export type Unfit = 'under_16' | 'foreign_minor' | 'moved_this_window';
 export const unfit = (p: MarketPlayer, sellerCountry: string, buyerCountry: string): Unfit | null =>
   p.age < 16 ? 'under_16' : p.age < 18 && sellerCountry !== buyerCountry ? 'foreign_minor' : p.moved ? 'moved_this_window' : null;
 
-export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age';
+export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age' | 'buyer.under_age';
 /** O que a transferência estragaria nos elencos; nulo se cabe. */
 export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buyerSquad: readonly MarketPlayer[], to: Category, room = SQUAD[to].max): Limit | null {
   const from = sellerSquad.filter((x) => x.category === p.category), rule = SQUAD[p.category];
   if (from.length <= rule.min) return 'seller.minimum';
   if (p.position === 'GK' && from.filter((x) => x.position === 'GK').length <= rule.keepers) return 'seller.goalkeepers';
   if (p.seasonAge > MAX_AGE[to]) return 'buyer.over_age';
+  if (to === 'men_first' && p.age < PRO_AGE) return 'buyer.under_age';
   return buyerSquad.filter((x) => x.category === to).length >= room ? 'buyer.maximum' : null;
 }
 
@@ -319,9 +324,10 @@ export function appraiser(b: Buyer): Appraiser {
 const drop = (level: number, age: number, to: MarketClub): number =>
   clamp(MARKET.descent - (age > 31 ? 1.5 : 3) * Math.max(0, level - clubLevel(to.reputation, to.profile) - 2), age > 31 ? 2 * MARKET.proud : MARKET.proud, MARKET.descent);
 
-/** O tamanho da descida aos olhos do atleta: a diferença entre os clubes e, se ele deixa o país em que joga por outro que não é o seu, a mudança. */
+/** O tamanho da descida aos olhos do atleta: a diferença entre os clubes, a mudança se ele deixa o país em que joga por outro que não é o seu, e o sintético para o veterano de destaque. */
 export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): number =>
-  from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas);
+  from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas) +
+  (to.synthetic && !from.synthetic && p.age >= MARKET.syntheticAge && p.level >= STAR[0] ? MARKET.synthetic : 0);
 
 /**
  * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo share do salário mediano do nível dele. Sem último clube, ainda
@@ -455,6 +461,10 @@ export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'nam
   // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
   return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
 }
+/** Multa rescisória: quatro anos de salário, e nunca menos que três vezes a régua que o dono faz do atleta. Em passos de 100 mil, para cima. */
+/** Como o computador paga uma pessoa: em três vezes quando o preço passa desta parte do caixa; jovem leva bônus. */
+export const AI_PLAN = { cashShare: .4, youngUnder: 22, bonusShare: .1, bonusGames: 20 } as const;
+export const releaseClause = (wageCentsMonth: number, guideCents: number): number => Math.ceil(Math.max(48 * wageCentsMonth, 3 * guideCents) / 1e7) * 1e7;
 /** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
 export const PATIENCE = [1, .94, .9] as const;
 /** Parte do último pedido abaixo da qual a paciência acaba, depois de 1, 2 e 3 contrapropostas do vendedor. */
@@ -492,7 +502,8 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
   if (!spare && snubs(p, seller, buyer)) return { ok: false, reason: 'ambition', minimum: Math.ceil(1.5 * minimum) };
   const limit = drop(p.level, p.seasonAge, buyer) + (spare || p.seasonAge > 31 ? MARKET.descentSlack : 0);
-  if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: 'club_level', minimum: Math.ceil(1.5 * minimum) };
+  // Se na grama ele iria, o motivo é o piso, e quem propôs precisa saber.
+  if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: descent(p, seller, { ...buyer, synthetic: false }) > limit ? 'club_level' : 'synthetic_pitch', minimum: Math.ceil(1.5 * minimum) };
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
 }
 
@@ -500,9 +511,9 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
  * O que o atleta diria a uma sondagem do comprador, pelas contas de answerPlayer. ask: o salário pedido, arredondado para cima em dois algarismos, para que
  * oferecer isso baste. likely: viria por ele; unlikely: acha o clube pequeno demais e só viria por esse salário fora do comum; no: não desceria por salário nenhum, ou pede mais do que `most`, o teto do mundo.
  */
-export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no'; why: 'ambition' | 'club_level' | 'money' | null } {
+export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no'; why: 'ambition' | 'club_level' | 'synthetic_pitch' | 'money' | null } {
   const a = answerPlayer(seed, year, p, seller, sellerSquad, buyer, 0), least = a.ok ? 0 : a.minimum, step = 10 ** Math.max(0, String(least).length - 2), ask = Math.ceil(least / step) * step;
-  const why = !a.ok && a.reason === 'ambition' ? 'ambition' as const : least > most ? 'money' as const : !a.ok && a.reason === 'club_level' ? 'club_level' as const : null;
+  const why = !a.ok && a.reason === 'ambition' ? 'ambition' as const : least > most ? 'money' as const : !a.ok && (a.reason === 'club_level' || a.reason === 'synthetic_pitch') ? a.reason as 'club_level' | 'synthetic_pitch' : null;
   return { ask, why, interest: why === 'ambition' || why === 'money' ? 'no' : why ? 'unlikely' : 'likely' };
 }
 
@@ -543,3 +554,44 @@ export function severance(wageCentsMonth: bigint, days: number, injured: boolean
   const due = wageCentsMonth * 12n * BigInt(days) / 365n * BigInt(injured ? DEALS.injuredPct : DEALS.severancePct) / 100n, least = wageCentsMonth > 0n ? wageCentsMonth : 1n;
   return due > least ? due : least;
 }
+
+// ===== conversa com o atleta e o empresário =====
+/**
+ * Depois que os clubes acertam o valor, uma pessoa ainda combina o contrato. O empresário pede margem sobre o salário que convenceria o atleta e luvas em
+ * meses de salário, cede em até três rodadas e leva comissão sobre o contrato todo. Os números são escolha do jogo; a FIFA propôs um teto de 5% para a
+ * comissão de quem representa o atleta, hoje suspenso.
+ */
+/** Dinheiro que vem depois vale menos para quem vende: 8% ao ano, e o bônus pela metade, porque pode não vir. */
+export const DEFER = { yearly: .08, bonus: .5 } as const;
+export const presentFactor = (installments: number): number => Array.from({ length: installments }, (_, i) => (1 + DEFER.yearly) ** -i).reduce((a, b) => a + b, 0) / installments;
+export const TALKS = { margin: 1.1, size: { usual: 65, per: 200, least: -.05, most: .15 }, rival: { each: .05, most: .15, signingMonths: 3 }, agentPct: 5, rounds: 3, walk: .7, least: .9, shorter: .1 } as const;
+const twoDigits = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 2); return Math.ceil(cents / step) * step; };
+/** Para baixo: arredondada para cima, uma diferença pequena nunca andaria. */
+const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
+export interface Contract { wageCents: number; seasons: number; signingCents: number }
+/** O salário que o empresário começa pedindo num clube comum. É o que a busca e as telas mostram: o mínimo do atleta não sai do servidor. */
+/** Folga escondida do empresário para um atleta neste ano: de 5% a 40% acima do piso, sorteada pela semente do mundo. Quem compra não a conhece, então não dá para descobrir o piso dividindo o pedido. */
+export const askMargin = (seed: string, year: number, key: string): number => clamp(1.22 + .1 * new Rng(`${seed}/ask-margin/${year}/${key}`).gauss(), 1.05, 1.4);
+export const agentWage = (minimum: number, margin: number = TALKS.margin): number => twoDigits(minimum * margin);
+/** Quanto acima do que o convence o empresário começa pedindo: clube maior paga mais, e atleta disputado pede mais. */
+export const agentMargin = (buyerReputation: number, rivals: number, hidden: number = TALKS.margin): number =>
+  hidden + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);
+/** minimum: o salário que convence o atleta. leaving: contrato no último ano. allowed: prazos possíveis para a idade. */
+export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number], margin: number = TALKS.margin, rivals = 0): Contract {
+  const wageCents = twoDigits(minimum * margin), months = (leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3) + Math.min(TALKS.rival.signingMonths, rivals); // disputado, pede também mais luvas
+  return { wageCents, seasons: clamp(seasonAge < 24 ? 4 : seasonAge > 30 ? 2 : 3, allowed[0], allowed[1]), signingCents: twoDigits(wageCents * months) };
+}
+/**
+ * A resposta à oferta da rodada `round` (1 a 3). Luvas acima de metade do pedido compensam salário, divididas pelos meses do contrato; contrato mais
+ * curto que o pedido encarece. A contraproposta anda metade do caminho até o que foi oferecido (ou até o mínimo, se a oferta ficou abaixo dele)
+ * e nunca pede menos salário do que o comprador já ofereceu.
+ */
+export function agentAnswer(round: number, minimum: number, ask: Contract, offer: Contract): { kind: 'accept' } | { kind: 'reject' } | { kind: 'counter'; ask: Contract } {
+  if (offer.wageCents < TALKS.walk * minimum) return { kind: 'reject' };
+  const shorter = 1 + TALKS.shorter * Math.max(0, ask.seasons - offer.seasons);
+  const worth = offer.wageCents + (offer.signingCents - ask.signingCents / 2) / (12 * offer.seasons);
+  if (offer.wageCents >= TALKS.least * minimum && worth >= ask.wageCents * shorter) return { kind: 'accept' };
+  if (round >= TALKS.rounds) return { kind: 'reject' };
+  return { kind: 'counter', ask: { ...ask, wageCents: Math.min(ask.wageCents, Math.max(offer.wageCents, threeDigitsDown((ask.wageCents + Math.max(minimum, worth)) / 2))) } };
+}
+export const agentFee = (c: Contract): number => Math.round((c.wageCents * 12 * c.seasons * TALKS.agentPct) / 100);

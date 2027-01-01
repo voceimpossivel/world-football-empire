@@ -15,7 +15,8 @@ interface Model {
 let model: Model | undefined;
 const load = (): Model => (model ??= JSON.parse(readFileSync(new URL('./summary-model.json', import.meta.url), 'utf8')) as Model);
 
-export const SUMMARY_VERSION = 'summary-4';
+// Calibração contra o motor: semente 7 (3 dias de fevereiro, 502 jogos) e semente 101 (3 dias, 250 jogos). Lesões somadas: 486 contra 515 do motor.
+export const SUMMARY_VERSION = 'summary-6';
 const MINUTE = 3000;
 
 function random(seed: Buffer): () => number {
@@ -68,14 +69,14 @@ export function summarize(input: EngineInput): EngineResult {
       }
       for (const p of [...s.on]) {
         const r = m.per90[p.slot]!;
-        if (next() < r.red / 90) { events.push({ tick, type: 'red_card', team: t, seq: 0, detail: `player=${p.index} reason=serious_foul` }); remove(t, p, tick); continue; }
+        if (next() < 0.26 * r.red / 90) { events.push({ tick, type: 'red_card', team: t, seq: 0, detail: `player=${p.index} reason=serious_foul` }); remove(t, p, tick); continue; }
         // Quem já tem amarelo se cuida: o segundo sai na frequência medida para ele.
-        if (next() < r.yellow * (p.booked ? 0.36 : 1.18) / 90) {
+        if (next() < 0.88 * r.yellow * (p.booked ? 0.31 : 1.18) / 90) {
           events.push({ tick, type: 'yellow_card', team: t, seq: 0, detail: `player=${p.index}` });
           if (p.booked) { events.push({ tick, type: 'red_card', team: t, seq: 0, detail: `player=${p.index} reason=second_yellow` }); remove(t, p, tick); continue; }
           p.booked = true;
         }
-        if (next() < r.injury / 90 * (1.6 - .6 * (input.rosters[t][p.index]?.condition ?? 1))) {
+        if (next() < 0.75 * r.injury / 90 * (1.6 - .6 * (input.rosters[t][p.index]?.condition ?? 1))) {
           events.push({ tick, type: 'injury', team: t, seq: 0, detail: `player=${p.index} kind=${next() < .5 ? 'strain' : 'contact'}` });
           const bench = input.rosters[t].map((_, i) => i).find((i) => i >= 11 && !s.used.has(i) && !s.orders.some((c) => c.b === i));
           if (bench !== undefined && s.subs < input.maxSubs) swap(t, p, bench, tick); else remove(t, p, tick);
@@ -83,7 +84,7 @@ export function summarize(input: EngineInput): EngineResult {
       }
       // Cada homem a menos tira um quarto do ataque e dá um quarto ao rival.
       const short = 11 - s.on.length, extra = 11 - squads[o]!.on.length;
-      for (let n = poisson(expected[t]! * rate * (score[0] === score[1] ? 1.06 : .96) * .75 ** short * 1.25 ** extra); n > 0; n--) {
+      for (let n = poisson(0.96 * expected[t]! * rate * (score[0] === score[1] ? 1.01 : 1) * .75 ** short * 1.25 ** extra); n > 0; n--) {
         score[t]++;
         if (next() < m.own) {
           const p = pick(squads[o]!.on, (x) => (x.slot >= 1 && x.slot <= 4 ? 1 : .1));

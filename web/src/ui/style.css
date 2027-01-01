@@ -253,6 +253,8 @@ summary { cursor: pointer; }
 .entries { padding: .5rem 0 .25rem 1rem; font-weight: 400; max-width: 26rem; }
 .entries li { display: flex; justify-content: space-between; gap: 1rem; }
 .entries .num { white-space: nowrap; }
+/* Texto longo: o valor vai na própria linha. */
+.entries.owed li { flex-direction: column; gap: 0; margin-bottom: .75rem; }
 tr.mine > * { background: var(--info-ground); }
 tr.mine > :first-child { box-shadow: inset .25rem 0 0 var(--pitch); }
 .ties { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .875rem; }
@@ -960,6 +962,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .stake-options .btn { width: 100%; white-space: normal; text-align: left; }
 .entries li:has(> .actions) { flex-wrap: wrap; }
 .entries li > .actions { flex-basis: 100%; }
+.formation { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.formation p { margin: 0; }
 /* Contratos acabando, no alto do elenco. */
 ul.expiring { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 ul.expiring li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }

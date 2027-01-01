@@ -88,9 +88,26 @@ export function PlayerPage({ playerId }: { playerId: string }) {
             {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
           {!p.retired && <div className="actions"><CompareWith playerId={p.id} name={p.name} universeId={p.universeId} /></div>}
+          {p.pass && !p.retired && <Panel title={t('pass.title')}>
+            <ul className="formation">
+              <li><p><Link to={href.club(p.pass.clubId)}>{p.pass.name}</Link> <strong className="num">{t('pass.share', { pct: p.pass.pct })}</strong></p></li>
+              {p.pass.others.map((o, i) => <li key={`${o.clubId}-${i}`}><p><Link to={href.club(o.clubId)}>{o.name}</Link> <strong className="num">{o.profitOverCents === null ? t('pass.share', { pct: o.pct }) : t('pass.profit', { pct: o.pct, over: i18n.money(o.profitOverCents) })}</strong></p></li>)}
+            </ul>
+            <p className="hint">{t('pass.hint')}</p>
+          </Panel>}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
           <Stats playerId={p.id} keeper={p.position === 'GK'} />
+          {p.formation.length > 0 && <Panel title={t('formation.title')}>
+            <p className="hint">{t('formation.hint')}</p>
+            <ul className="formation">{p.formation.map((f) => (
+              <li key={`${f.clubId}${f.fromAge}`}>
+                <p><Link to={href.club(f.clubId)}>{f.name}</Link>, {f.fromAge === f.toAge ? t('formation.age', { a: f.fromAge }) : t('formation.ages', { a: f.fromAge, b: f.toAge })}</p>
+                <p><strong className="num">{f.current ? t('formation.current') : [!!f.homePct && t('formation.home', { pct: i18n.number(f.homePct) }), t('formation.abroad', { pct: i18n.number(f.abroadPct) })].filter(Boolean).join(' · ')}</strong></p>
+                <small className="hint">{t(f.fromSource ? 'formation.source' : 'formation.world')}</small>
+              </li>
+            ))}</ul>
+          </Panel>}
           {p.career ? <RealCareer career={p.career} clubId={p.club?.id} keeper={p.position === 'GK'} estimate={p.careerEstimate} />
             : p.realPlayer && <Panel title={t('career.title')}><Numbers career={null} clubId={p.club?.id} keeper={p.position === 'GK'} estimate={p.careerEstimate} /></Panel>}
           <div className="dash"><div className="stack">
@@ -107,7 +124,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           {p.potentialEstimates.length > 0 && (
             <Panel title={t('player.potential')}>
               <p className="hint">{t('player.potentialHint')}</p>
-              <TableWrap><table>
+              <TableWrap><table className="potential">
                 <thead><tr><th scope="col">{t('player.estimatedOn')}</th><th scope="col">{t('player.range')}</th><th scope="col" className="num">{t('player.confidence')}</th></tr></thead>
                 <tbody>{p.potentialEstimates.map((e) => <tr key={`${e.clubId}-${e.estimatedOn}`}><th scope="row">{i18n.day(e.estimatedOn)}</th><td className="with-bar"><span className="num">{t('player.between', { low: e.low, high: e.high })}</span><Bar value={e.high} low={e.low} /></td><td className="num">{t(`known.short.${known(e.confidence)}`)}</td></tr>)}</tbody>
               </table></TableWrap>
