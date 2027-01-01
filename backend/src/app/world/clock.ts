@@ -216,7 +216,7 @@ async function prepareMatches(tx: Tx, u: UniverseClock, only?: ReadonlySet<strin
     const free = (t: string) => squads.get(t)!.filter((c) => !busy.has(c.playerId) && !barred(t).has(c.playerId));
     // Seleção não tem clube: sem base para completar o time e, por enquanto, sem treinador próprio.
     const b = bench.get(team), rest = b ? null : free(team);
-    const all = rest ?? await reinforce(tx, u, team, free(team), conduct.bench, new Set([...busy, ...barred(team)]), (t) => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team);
+    const all = rest ?? await reinforce(tx, u, team, free(team), conduct.bench, { has: (id) => busy.has(id) || barred(team).has(id) }, (t) /* sem copiar: com o mundo cheio, eram milhares de cópias de dezenas de milhares */ => (waiting.has(t) ? free(t) : null)), mine = chosen.get(team);
     const squad = conduct.foreigners === undefined ? all : limitForeigners(all, conduct.foreigners, mine);
     // Clube de pessoa que não deixou nada salvo joga com a escalação padrão e sem ordens: o treinador da IA não fala por ela.
     const coached = b?.ai && b.coach && !mine ? coachSide(b.coach, squad, conduct.bench, { reputation: b.public.reputation, home }, bench.get(rival)!.public, rules, easy) : null;

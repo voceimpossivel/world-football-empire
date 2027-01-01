@@ -1,4 +1,5 @@
 import { unguarded, type Decide } from './aside.ts';
+import { appraiseAll, type Shortlist } from './appraisal.ts';
 import { overEverything, type Tx } from '../../platform/db.ts';
 import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
@@ -17,7 +18,7 @@ import { dues, payDues } from './rights.ts';
 import { aiStakes } from './stakes.ts';
 import {
   answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
-  type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
+  type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, type Shelves, scouting, SCOUT,
 } from './market-rules.ts';
 import { compareText, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
 
@@ -276,18 +277,24 @@ export async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiat
 }
 
 /** Abre a conversa do comprador com quem mais lhe interessa, se houver alguém. */
-async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], shelves: Shelves, tried: Set<string>, asked: Map<string, number>, shut: ReadonlyMap<string, string>): Promise<Negotiation | null> {
+async function shop(tx: Tx, m: Market, club: MarketClub, open: Negotiation[], shelves: Shelves, tried: Set<string>, asked: Map<string, number>, shut: ReadonlyMap<string, string>, ready?: Shortlist): Promise<Negotiation | null> {
   const mine = open.filter((n) => n.buyerClubId === club.id && n.state === 'open').length;
   if (mine >= MARKET.openPerBuyer || m.squads.get(club.id)!.filter((p) => p.category === 'men_first').length + mine >= wantedSize(club) + 2) return null;
   const b = buyerOf(m, club.id), appraise = appraiser(b);
   let best: Interest | null = null;
-  for (const p of appraise.within(shelves)) {
+  const refused = (p: MarketPlayer, seller: MarketClub): boolean => shut.has(`${club.id}/${seller.id}`) || (seller.control === 'human' && (asked.get(seller.id) ?? 0) >= MARKET.openPerHumanSeller);
+  // O tamanho dos elencos é público: não se procura quem não pode vender.
+  const possible = (p: MarketPlayer): boolean => !tried.has(`${club.id}/${p.id}`) && !limit(p, m.squads.get(p.clubId)!, m.squads.get(club.id)!, 'men_first');
+  // A lista pronta já vem em ordem de interesse: o primeiro que passa é o escolhido. Se ela acabou e havia mais, avalia-se aqui.
+  for (const x of ready?.interests ?? []) {
+    const p = m.players.get(x.id)!;
+    if (!refused(p, m.clubs.get(p.clubId)!) && possible(p)) { best = { player: p, max: x.max, wage: x.wage, score: x.score }; break; }
+  }
+  if (!best && (!ready || ready.cut)) for (const p of appraise.within(shelves)) {
     const seller = m.clubs.get(p.clubId)!;
-    if (shut.has(`${club.id}/${seller.id}`)) continue;
-    if (seller.control === 'human' && (asked.get(seller.id) ?? 0) >= MARKET.openPerHumanSeller) continue;
+    if (refused(p, seller)) continue;
     const i = appraise(p, seller);
-    // O tamanho dos elencos é público: não se procura quem não pode vender.
-    if (i && (!best || compareInterest(i, best) < 0) && !tried.has(`${club.id}/${p.id}`) && !limit(p, m.squads.get(seller.id)!, m.squads.get(club.id)!, 'men_first')) best = i;
+    if (i && (!best || compareInterest(i, best) < 0) && possible(p)) best = i;
   }
   if (!best) return null;
   const { fee, seasons, sellOnPct } = firstOffer(b, best), window = m.windowOf(club.id), end = shift(m.day, MARKET.answerDays), p = best.player;
@@ -395,15 +402,17 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
   if (looking.length) {
     const open = now.length, { offers, transfers, signed } = out;
     if (!await decide('market', async () => {
-      const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelves = shelve(m.players.values()), asked = new Map<string, number>(), shut = await closedDoors(tx, u.id, u.day);
+      const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelvesOf = scouting(m.clubs, m.players, u.seed, u.day), asked = new Map<string, number>(), shut = await closedDoors(tx, u.id, u.day);
       // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
       const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
       const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
       for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
+      // Em mundo grande, as avaliações são feitas antes, em vários núcleos. Quem contratar um livre não usa a sua.
+      const ready = m.clubs.size > SCOUT.world ? await appraiseAll({ clubs: m.clubs, players: [...m.players.values()], squads: m.squads, money: m.money, rate: m.rate, seed: u.seed, year: m.year, day: u.day, rule: SCOUT }, looking.filter((c) => c.teams.has('men_first')).map((c) => c.id)) : null;
       for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
         // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
         if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
-        const n = await shop(tx, m, c, now, shelves, tried, asked, shut);
+        const n = await shop(tx, m, c, now, shelvesOf(c), tried, asked, shut, ready?.get(c.id));
         if (n) { now.push(n); out.offers++; }
       }
       out.offers += await salesDay(tx, m, u, now, buying, tried, shut);

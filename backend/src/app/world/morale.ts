@@ -105,6 +105,13 @@ export function placesOf(squad: readonly Candidate[]): Map<string, Place> {
   const second = new Set(rest.filter((c) => place(c) < 2).sort((a, b) => place(a) - place(b) || level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1)).slice(0, SECOND).map((c) => c.playerId));
   return new Map(squad.map((c) => [c.playerId, first.has(c.playerId) ? 'eleven' : second.has(c.playerId) ? 'second' : 'out']));
 }
+/** A lista separada por chave, cada grupo na ordem em que estava. */
+function grouped<T>(list: readonly T[], key: (x: T) => string): (k: string) => T[] {
+  const out = new Map<string, T[]>();
+  for (const x of list) { const k = key(x), l = out.get(k); if (l) l.push(x); else out.set(k, [x]); }
+  return (k) => out.get(k) ?? [];
+}
+
 /** squads: quem está à disposição de cada equipe no dia. Quem veio de outra equipe do clube fica com a moral do grupo. */
 export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly Candidate[]>, day: string): Promise<Morale> {
   // Vêm também os jogos um pouco mais antigos, que só contam para saber se a equipe já está em ritmo (ramp).
@@ -126,7 +133,8 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
      FROM unnest($1::bigint[], $2::bigint[]) x (team, match) JOIN matches.match m ON m.id = x.match JOIN calendar.fixture f ON f.id = m.fixture_id
      -- LATERAL com OFFSET 0 e o período fora do índice: o elenco vem pelo índice da equipe e os minutos pela chave (partida, atleta).
      -- Na junção solta, o banco percorria o elenco de todas as equipes, e relia a partida inteira para cada atleta.
-     CROSS JOIN LATERAL (SELECT m2.team_id, m2.player_id FROM academy.squad_member m2 WHERE m2.team_id = x.team AND (m2.period @> f.world_day) IS TRUE AND (m2.period @> $3::date) IS TRUE OFFSET 0) s
+     -- "= ANY" em vez de "=": com "=", o banco procurava a equipe no índice da regra de períodos, que começa pelo atleta, e levava cinco vezes mais.
+     CROSS JOIN LATERAL (SELECT m2.team_id, m2.player_id FROM academy.squad_member m2 WHERE m2.team_id = ANY(ARRAY[x.team]) AND (m2.period @> f.world_day) IS TRUE AND (m2.period @> $3::date) IS TRUE OFFSET 0) s
      LEFT JOIN LATERAL (SELECT n2.minutes FROM academy.match_minutes n2 WHERE n2.match_id = m.id AND n2.player_id = s.player_id OFFSET 0) n ON true
      WHERE NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = s.player_id AND i.injured_on < f.world_day AND (i.returned_on IS NULL OR i.returned_on > f.world_day))
      GROUP BY s.team_id, s.player_id`, [rows.map((r) => r.team), rows.map((r) => r.match), day]);
@@ -146,8 +154,11 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
   const upset = new Map((await unrestOf(db, clubIds, day)).map((x) => [`${x.clubId}:${x.playerId}`, unrestEffect(x.heat)])), quarrels = await quarrelsOf(db, clubIds, day);
   const bursts = await outburstsOf(db, clubIds, day, OUTBURST.groupFades), apart = new Set((await sidelinedOn(db, clubIds, day)).map((x) => x.playerId));
   const group = new Map<string, { team: number; captain: number }>(), moods = new Map<string, Mood>(), leads = new Map<string, number>(), chiefs = new Map<string, { playerId: string; chosen: boolean; leadership: number }>();
+  // Separado uma vez por equipe e por clube: filtrar a lista inteira a cada equipe crescia com o quadrado do mundo.
+  const rowsOf = grouped(rows, (r) => r.team), recentOf = grouped(recent, (r) => r.team), captainsIn = grouped(captains, (c) => c.teamId), meetingsIn = grouped(meetings, (m) => m.teamId);
+  const talksIn = grouped(talks, (t) => t.teamId), burstsIn = grouped(bursts, (b) => b.clubId), quarrelsIn = grouped(quarrels, (q) => q.clubId);
   for (const [team, squad] of squads) {
-    const games = rows.filter((r) => r.team === team).map((r): PlayedGame => {
+    const games = rowsOf(team).map((r): PlayedGame => {
       const stage = r.regulation?.stages.find((s) => s.key === r.stage);
       return { diff: r.diff, gap: r.gap, home: stage?.neutral ? 0 : r.home ? 1 : -1,
         weight: MORALE.weight[r.edition === null ? 'friendly' : r.format === 'cup' || stage?.kind === 'knockout' ? 'knockout' : 'league'] };
@@ -156,22 +167,22 @@ export async function moraleOn(db: Db | Tx, squads: ReadonlyMap<string, readonly
     const order = [...squad].sort((a, b) => level(b) - level(a) || (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
     for (const c of order) { const p = people.get(`${team}:${c.playerId}`)!; leads.set(`${team}:${c.playerId}`, leadership(c.skills.composure, p.age, p.years)); }
     const lead = (c: Candidate): number => leads.get(`${team}:${c.playerId}`)!;
-    const [named, before] = captains.filter((c) => c.teamId === team), chosen = order.find((c) => c.playerId === named?.playerId);
+    const [named, before] = captainsIn(team), chosen = order.find((c) => c.playerId === named?.playerId);
     // Sem escolha de ninguém, entre os que mais jogam. Empate: o melhor.
     const chief = chosen ?? order.slice(0, 14).reduce<Candidate | undefined>((a, b) => (a && lead(a) >= lead(b) ? a : b), undefined);
     if (chief) chiefs.set(team, { playerId: chief.playerId, chosen: chief === chosen, leadership: lead(chief) });
-    const rest = freshness(rows.find((r) => r.team === team)?.since ?? 0), mood = teamMorale(games, recent.filter((r) => r.team === team).length) * rest, held = chief && mood < 0 ? -mood * LIFE.captain * lead(chief) : 0;
+    const rest = freshness(rowsOf(team)[0]?.since ?? 0), mood = teamMorale(games, recentOf(team).length) * rest, held = chief && mood < 0 ? -mood * LIFE.captain * lead(chief) : 0;
     group.set(team, { team: mood, captain: held });
-    const meeting = meetings.filter((m) => m.teamId === team).reduce((n, m) => n + meetingEffect(m.effect, m.days), 0);
+    const meeting = meetingsIn(team).reduce((n, m) => n + meetingEffect(m.effect, m.days), 0);
     for (const c of order) {
       const at = `${team}:${c.playerId}`, p = played.get(at), promise = promises.get(at) ?? null, own = ownRole(places.get(c.playerId)!, year - people.get(at)!.born);
       const expected = expectedShare(own, promise), minutes = p ? ownMorale(expected, p.share, p.games) * rest : 0;
       const role = promise ? roleEffect(promise.ownRole, promise.role, promise.days) : 0;
-      const said = talks.filter((t) => t.teamId === team && t.playerId === c.playerId).reduce((n, t) => n + talkEffect(t.effect, t.days), 0);
+      const said = talksIn(team).filter((t) => t.playerId === c.playerId).reduce((n, t) => n + talkEffect(t.effect, t.days), 0);
       const armband = named && before?.playerId === c.playerId && named.playerId !== c.playerId ? armbandEffect(named.days) : 0;
       const asked = Math.max(-LIFE.most, Math.min(LIFE.most, role + said + armband));
-      const club = clubOf.get(team), unrest = (upset.get(`${club}:${c.playerId}`) ?? 0) + outburstEffect(bursts.filter((b) => b.clubId === club), c.playerId, apart);
-      const row = Math.max(-.15, quarrels.filter((q) => q.clubId === club && (q.playerId === c.playerId || q.otherId === c.playerId)).reduce((n, q) => n + quarrelEffect(q, c.playerId), 0));
+      const club = clubOf.get(team), unrest = (upset.get(`${club}:${c.playerId}`) ?? 0) + outburstEffect(burstsIn(club!), c.playerId, apart);
+      const row = Math.max(-.15, quarrelsIn(club!).filter((q) => q.playerId === c.playerId || q.otherId === c.playerId).reduce((n, q) => n + quarrelEffect(q, c.playerId), 0));
       moods.set(at, { unrest, row, total: round(mood + held + meeting + minutes + asked + unrest + row), meeting, team: mood, captain: held, minutes, role, talks: said, armband,
         ownRole: own, promised: promise && { role: promise.role, madeOn: promise.madeOn, days: promise.days }, expected, share: p?.share ?? 0, games: p?.games ?? 0 });
     }
