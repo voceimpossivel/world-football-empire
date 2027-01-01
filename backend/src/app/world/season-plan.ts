@@ -105,7 +105,7 @@ export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 
 /** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
 export const PRODIGY = { chance: .08, from: 8, extra: 12 };
 /** Cauda na entrada: 0,2% dos jovens ganham de 15 a 30 de nível a mais. */
-export const TAIL = { chance: .002, from: 15, extra: 15 };
+export const TAIL = { chance: .002, from: 15, extra: 10 };
 /** Gênio à parte: 1 em 12.000 jovens (com 1.200 por ano, média de um por década), com salto de 50 de nível: só ele chega a 85 de entrada. */
 export const GENIUS = { chance: 1 / 12000, boost: 50 };
 
