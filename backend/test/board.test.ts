@@ -38,6 +38,9 @@ test('campanha na meta não é cobrada; demitir pede três reuniões seguidas', 
 const one = async <T extends Record<string, unknown>>(db: Db, sql: string, args: unknown[] = []): Promise<T> => (await db.query<T>(sql, args)).rows[0]!;
 
 test('a diretoria demite, outro clube convida, e o currículo guarda as duas passagens', async (t) => {
+  // Com a chave desligada a demissão não acontece: o teste liga só aqui, para cobrir o caminho que a chave guarda.
+  (BOARD as { dismissals: boolean }).dismissals = true;
+  t.after(() => { (BOARD as { dismissals: boolean }).dismissals = false; });
   fakeEngine(t);
   const db = await freshDb(t), { universeId } = await foundUniverse(db, { ...smallUniverse, clubsPerDivision: 8 }, 13);
   await runTo(db, universeId, '2027-09-30');

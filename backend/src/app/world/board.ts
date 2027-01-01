@@ -79,7 +79,9 @@ export async function boardDay(tx: Tx, u: { id: string; day: string }): Promise<
     const now = await standingOf(tx, s.clubId, u.day);
     if (!now) continue;
     const before = last.get(s.id), age = daysBetween(s.fromDay, u.day);
-    const verdict = judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams) || onTarget(now));
+    const decided = judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams) || onTarget(now));
+    // Com a chave desligada, a demissão fica no ultimato: a diretoria cobra, mas ninguém perde o cargo.
+    const verdict = decided === 'dismissed' && !BOARD.dismissals ? 'ultimatum' : decided;
     await recordReview(tx, { spellId: s.id, day: u.day, goal: now.goal, target: now.target, teams: now.teams, position: now.position, confidence: now.confidence, verdict });
     const offer = async (clubs: string[], reason: 'dismissed' | 'performance') => {
       for (const clubId of clubs) await makeOffer(tx, { universeId: u.id, userId: s.userId, clubId, reason, madeOn: u.day, expiresOn: plus(u.day, 45) });
