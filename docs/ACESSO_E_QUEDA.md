@@ -46,6 +46,8 @@ Só consta o que as notas da fonte lida dizem. "Nada anotado" não quer dizer qu
 
 ## Copas nacionais
 
-Só liga a copa cujos participantes na vida real são clubes que o jogo tem. Ligada: Hong Kong (FA Cup, os 11 da primeira divisão, [fonte](https://en.wikipedia.org/w/index.php?oldid=1393114730)); quem folga na primeira fase, o mando e as datas são escolha do jogo.
+Só liga a copa cujos participantes na vida real são clubes que o jogo tem. Ligada: Hong Kong (FA Cup, os 11 da primeira divisão, [fonte](https://en.wikipedia.org/w/index.php?oldid=1393114730)); quem folga na primeira fase, o mando e as datas são escolha do jogo. Também ligada: Kuwait (Copa do Emir, os 18 da edição de 2025-26, os mesmos todo ano, [fonte](https://en.wikipedia.org/w/index.php?oldid=1394279307)).
+
+Catar: a lista está completa, mas oito dos vinte são da segunda divisão, que o jogo ainda não liga.
 
 Ainda não: África do Sul (entram clubes da segunda e da terceira divisão), Iraque, Vietnã e Malásia (o jogo não tem as ligas deles como opção um a um).
