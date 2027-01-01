@@ -11,7 +11,7 @@ type Side = 'main' | 'opposite' | 'left' | 'right';
 /** Um lado como a fonte o descreve: o que ela não diz fica nulo. */
 export interface StandFacts { tiers: number | null; roof: Cover | null }
 export interface Plan { outline: 'oval' | 'rounded' | 'straight' | null; track: boolean | null; stands: Partial<Record<Side, StandFacts | null>> | null; corners: 'closed' | 'open' | null; seats?: string[] | null; sideGap?: number | null; endGap?: number | null }
-export interface Venue { name: string; capacity: number | null; plan: Plan | null; /** O muro de fora visto de cima, em metros a partir do meio do campo: x no comprimento, y para o lado dos bancos. */ wall?: readonly (readonly [number, number])[] | null }
+export interface Venue { name: string; capacity: number | null; plan: Plan | null; /** O muro de fora visto de cima, em metros a partir do meio do campo: x no comprimento, y para o lado dos bancos. */ wall?: readonly (readonly [number, number])[] | null; /** Tempo do jogo: chuva e estado do gramado. */ weather?: { rain: 'none' | 'light' | 'heavy' | 'storm'; pitch: 'dry' | 'wet' | 'flooded' } }
 
 /** Contorno de cantos redondos em volta do campo: para cada distância andada no anel de dentro, o ponto afastado `d` para fora. */
 export class Bowl {
