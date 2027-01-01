@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
+import { SENIOR_AGE } from '../app/academy.ts';
 import { useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
 import { Link } from '../app/context.tsx';
@@ -15,6 +16,15 @@ import { MoveButton, targets } from './move.tsx';
 
 type Player = Routes['getPlayer']['response'];
 
+/** Que parte da folha do clube o salário dele ocupa: é o que se leva para a conversa de renovação. Só no profissional. */
+function useShare(clubId: string, c: Contract | undefined): string | null {
+  const { i18n } = useUi();
+  const all = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH).data?.wagesCentsMonth;
+  if (!c || c.category !== 'men_first' || c.loanedFrom || !all || !Number(all)) return null;
+  const part = Number(c.wageCentsMonth) / Number(all);
+  return i18n.t(part < 0.01 ? 'wage.shareSmall' : 'wage.share', { share: i18n.percent(part), total: i18n.money(all) });
+}
+
 /** O contrato de hoje e o que ele permite: renovar, emprestar e dispensar. `children` são os botões que não dependem dele. */
 function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: string; reload: () => Promise<unknown>; move: ReactNode; children: ReactNode }) {
   const { i18n } = useUi();
@@ -22,6 +32,7 @@ function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: strin
   const query = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH), [doing, set] = useState<'renew' | 'release' | null>(null), d = query.data;
   const c = d?.contracts.find((x) => x.player.id === p.id && x.startsOn <= d.currentDay), close = () => set(null);
   const done = async () => { await Promise.all([query.reload(), reload()]); };
+  const share = useShare(clubId, c);
   const { say } = useUi(), listing = useAction();
   const list = async () => {
     const listed = !c!.listed;
@@ -29,12 +40,13 @@ function Terms({ p, clubId, reload, move, children }: { p: Player; clubId: strin
   };
   return (
     <>
-      {c && <dl className="facts"><div><dt>{t('contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div><div><dt>{t('transfers.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div></dl>}
+      {c && <dl className="facts"><div><dt>{t(c.player.age < SENIOR_AGE ? 'formation.until' : 'contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div><div><dt>{t(c.player.age < SENIOR_AGE ? 'formation.grant' : 'transfers.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div></dl>}
+      {share && <p className="hint">{share}</p>}
       <div className="actions">
         {children}{!c?.loanedFrom && move}
         {c?.loanedFrom && <p className="hint">{t('contracts.loanedFrom', { club: c.loanedFrom.name })}</p>}{c && !c.loanedFrom && d?.canManage && <>
           {c.category === 'men_first' && <Button disabled={listing.busy} onClick={() => void list()}>{t(c.listed ? 'contracts.unlist' : 'contracts.list')}</Button>}
-          <Button onClick={() => set('renew')}>{t('contracts.renew')}</Button>
+          <Button onClick={() => set('renew')}>{t(c.player.age < SENIOR_AGE ? 'formation.renew' : 'contracts.renew')}</Button>
           {c.player.age >= LOAN_AGE && <LendButton clubId={clubId} who={{ id: p.id, name: p.name, contractId: c.contractId }} onDone={done} />}
           {c.severanceCents !== null && <Button kind="danger" onClick={() => set('release')}>{t('contracts.release')}</Button>}
         </>}
@@ -54,7 +66,7 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
   const man = life.data?.players.find((x) => x.playerId === p.id), to = targets(mine, teams, team.category), done = async () => { await Promise.all([life.reload(), reload()]); };
   const look = man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>;
   // O servidor não muda de equipe quem está aqui emprestado: Terms esconde este botão.
-  const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category, age: p.age, birthDate: p.birthDate }} to={to} onDone={done} />;
+  const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category, age: p.age, birthDate: p.birthDate }} to={to} onDone={done} rule />;
   return (
     <div id="manage"><Panel title={t('manage.title')}>
       {!man && <Failure error={life.error} retry={life.reload} />}
@@ -93,6 +105,7 @@ function Glance({ p, clubId, teamId, contract: c }: { p: Player; clubId: string;
   const { i18n } = useUi();
   const { t } = i18n;
   const man = useQuery('getSquadLife', { params: { teamId } }, WORLD_REFRESH).data?.players.find((x) => x.playerId === p.id);
+  const share = useShare(clubId, c);
   if (!man) return null;
   const own = c && !c.loanedFrom;
   // O que mais pesa primeiro; uma frase só.
@@ -102,10 +115,15 @@ function Glance({ p, clubId, teamId, contract: c }: { p: Player; clubId: string;
       <dl>
         <div><dt>{t('squad.condition')}</dt><dd>{man.injured ? t('injury.injured') : man.condition === null ? '–' : i18n.percent(man.condition)}</dd></div>
         <div><dt>{t('squad.morale')}</dt><dd>{man.morale === null ? '–' : <Morale value={man.morale} />}</dd></div>
-        {c && <><div><dt>{t('quick.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div><div><dt>{t('contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div></>}
+        {c && <><div><dt>{t(c.player.age < SENIOR_AGE ? 'formation.grant' : 'quick.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div><div><dt>{t(c.player.age < SENIOR_AGE ? 'formation.until' : 'contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div></>}
       </dl>
+      {share && <p>{share}</p>}
       {c?.renewal && <p>{t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}</p>}
-      <p className="quick-advice" data-urgent={advice !== 'fine' || undefined}>{t(`quick.${advice}`)}</p>
+      {c?.renewal && Number(c.renewal.wageCentsMonth) < Number(c.wageCentsMonth) && <p className="hint">{t('contracts.renewLess')}</p>}
+      {own && (c.will === 'hesitant' || c.will === 'refuses') && c.willReason && <p className="quick-why">{t(`contracts.will.${c.will}`, { reason: i18n.code('deal.reason', c.willReason) })}</p>}
+      {own && c.nextClub && <p className="quick-why">{t('contracts.will.gone', { club: c.nextClub.name })}</p>}
+      {own && c.suitors.map((s) => <p key={s.clubId} className="quick-why">{t('contracts.will.suitor', { club: s.name, day: i18n.day(s.decidesOn) })}</p>)}
+      <p className="quick-advice" data-urgent={advice !== 'fine' || undefined}>{t(advice === 'ending' && c!.player.age < SENIOR_AGE ? 'formation.ending' : `quick.${advice}`)}</p>
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => document.getElementById('manage')?.scrollIntoView()}>{t(c?.category === 'men_first' && !c.loanedFrom ? 'quick.decide' : 'quick.manage')}</button>
         <Link className="btn" to={href.club(clubId, 'lineup')}>{t('quick.lineup')}</Link>

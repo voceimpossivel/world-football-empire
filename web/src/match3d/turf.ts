@@ -108,7 +108,8 @@ function turfMaterial(pitch: Pitch, roof: Opening, lawn: Lawn, [leaf, patch, pho
       ${[BOX, SMALL].map((b) => `white = max(white, max(lined(q2.x - ${L} + ${f(b.depth)}) * step(q2.y, ${f(b.half + 0.06)}), lined(q2.y - ${f(b.half)}) * step(${L} - ${f(b.depth + 0.06)}, q2.x) * step(q2.x, ${L})));`).join('\n      ')}
       white = max(white, max(lined(length(spot) - ${f(CIRCLE)}) * step(q2.x, ${L} - ${f(BOX.depth)}), lined(length(q2 - vec2(${L}, ${W})) - 1.0) * step(q2.x, ${L}) * step(q2.y, ${W})));
       float dot_ = min(length(spot), length(f)); white = max(white, 1.0 - smoothstep(0.11, 0.11 + max(0.02, fwidth(dot_)), dot_));
-      diffuseColor.rgb = mix(g, vec3(0.80, 0.83, 0.77) * (0.72 + 0.4 * leaf.r), white * (0.62 + 0.38 * smoothstep(0.25, 0.6, leaf.r)));`);
+      diffuseColor.rgb = mix(g, vec3(0.80, 0.83, 0.77) * (0.72 + 0.4 * leaf.r), white * (0.62 + 0.38 * smoothstep(0.25, 0.6, leaf.r)));
+      diffuseColor.rgb *= diffuse; // 1 no seco; menos no gramado molhado (rain.ts)`);
   };
   m.customProgramCacheKey = () => (tall ? 'turf-tall' : 'turf');
   return underRoof(m, roof);

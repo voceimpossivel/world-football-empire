@@ -1,6 +1,6 @@
 import { setTitle } from '../app/title.ts';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
-import { ApiError } from '../api/client.ts';
+import { ApiError, supportId } from '../api/client.ts';
 import { LoginError } from '../api/login.ts';
 import { usePath, useUi } from '../app/context.tsx';
 import type { ClubLook } from '../app/identity.ts';
@@ -51,7 +51,7 @@ export function TableWrap({ children }: { children: ReactNode }) {
 }
 
 /** Cabeçalhos de número de uma classificação: por extenso, ou em sigla quando a tela é estreita. */
-export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference')[] }) {
+export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference' | 'brought')[] }) {
   const { i18n: { t } } = useUi();
   return of.map((c) => <th key={c} scope="col" className={c.startsWith('goals') ? 'num goals' : 'num'}><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
 }
@@ -146,7 +146,7 @@ export function Failure({ error, retry }: { error: unknown; retry?: () => unknow
   return (
     <Notice kind="error">
       <p>{text(error)}</p>
-      {error instanceof ApiError && error.requestId && <p className="hint">{t('app.requestId', { id: error.requestId })}</p>}
+      {supportId(error) && <p className="hint">{t('app.requestId', { id: supportId(error)! })}</p>}
       {retry && <Button onClick={() => void retry()}>{t('app.retry')}</Button>}
     </Notice>
   );

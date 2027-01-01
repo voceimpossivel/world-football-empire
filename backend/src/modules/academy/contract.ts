@@ -16,3 +16,7 @@ export {
 } from './program.ts';
 export { DRILLS, drillsFor, drillsOn, drillValues, setDrill, type Drill } from './drill.ts';
 export { DEFAULT_PLAN } from './service.ts';
+export {
+  FAMILY, FAMILY_ITEMS, familyCost, familyDecides, formationDue, addFamilyOffer, closeFamilyOffer, dueFamilyOffers, familyOffersOf, familyCare, formationYears,
+  type FamilyCase, type FamilyItem, type FamilyOffer, type FamilyOutcome, type FamilyReason,
+} from './family.ts';

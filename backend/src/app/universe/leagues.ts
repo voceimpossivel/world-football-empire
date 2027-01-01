@@ -1,5 +1,6 @@
 import firstDivisions from './first-divisions.json' with { type: 'json' };
 import secondDivisions from './second-divisions.json' with { type: 'json' };
+import { NATIONAL_CUPS } from '../../modules/competitions/national-cups.ts';
 
 /**
  * O que o mundo real pode ter além do padrão. Cada liga a mais custa tempo em todo dia com jogo, por isso quem cria o mundo escolhe.
@@ -25,14 +26,14 @@ export const EXTRA_LEAGUES: readonly string[] = [...new Set([...WHOLE, ...SECOND
 
 /** Clubes do mundo padrão e quantos cada escolha soma sozinha, conferidos em test/leagues.test.ts. Escolhas juntas podem repetir clube: a soma é um teto. */
 export const DEFAULT_CLUBS = 1959;
-const CLUBS = 'AFC:229 ALG:124 ANG:38 AUT:16 BDI:23 BEL:43 BEN:36 BFA:27 BHR:21 BLR:16 BUL:18 CAF:225 CAM:11 CAN:8 CHN:16 CIV:44 CONCACAF:56 CPV:12 CRO:16 CYP:0 CZE:0 DEN:0 EGY:0 EST:20 ETH:18 FIN:10 FRO:20 GAB:20 GAM:32 GEO:10 GRE:0 GUI:28 HKG:25 HUN:80 IDN:18 IND:23 IRL:20 IRN:18 ISL:24 ISR:16 JOR:22 JPN:20 KAZ:0 KSA:18 KUW:19 LBN:22 LBR:30 LUX:32 LVA:0 MAC:20 MEX:16 MLI:14 MWI:28 NIG:36 OMA:23 POL:108 ROU:22 RUS:35 SCO:71 SEN:32 SLE:16 SRB:16 SSD:14 SUI:28 SVK:16 SVN:30 SWZ:30 TAN:32 THA:34 TJK:28 TLS:20 TOG:29 TUN:28 TUR:20 UKR:16';
+const CLUBS = 'AFC:229 ALG:124 AND:8 ANG:38 ARM:12 AUT:16 AZE:9 BDI:23 BEL:43 BEN:36 BFA:27 BHR:21 BIH:16 BLR:16 BUL:18 CAF:225 CAM:11 CAN:8 CHN:16 CIV:44 CONCACAF:56 CPV:12 CRO:16 CYP:0 CZE:0 DEN:0 EGY:0 EST:20 ETH:18 FIN:10 FRO:20 GAB:20 GAM:32 GEO:10 GRE:0 GUI:28 HKG:25 HUN:80 IDN:18 IND:23 IRL:20 IRN:18 ISL:24 ISR:16 JAM:30 JOR:22 JPN:20 KAZ:0 KEN:36 KOS:17 KSA:18 KUW:19 LBN:22 LBR:30 LUX:32 LVA:0 MAC:20 MDA:19 MEX:16 MKD:24 MLI:14 MNE:19 MNG:17 MWI:28 NIG:36 NIR:28 OMA:23 POL:108 QAT:12 ROU:22 RUS:35 SCO:71 SEN:32 SEY:20 SLE:16 SRB:16 SSD:14 SUI:28 SVK:16 SVN:30 SWZ:30 TAN:32 THA:34 TJK:28 TLS:20 TOG:29 TUN:28 TUR:20 UGA:31 UKR:16 ZAM:36';
 /** Países que só entram inteiros e trazem também a copa. */
 const WHOLE_WITH_CUP = 'RUS BUL SVK SVN ISR CYP'.split(' ');
 const TOURNAMENTS = [CONCACAF, AFC, CAF];
 export interface ExtraOption { code: string; clubs: number; adds: ('league' | 'first' | 'second' | 'third' | 'cup' | 'continental')[] }
 export const EXTRA_OPTIONS: readonly ExtraOption[] = CLUBS.split(' ').map((x) => {
   const [code, n] = x.split(':') as [string, string];
-  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(code in FIRST_DIVISIONS ? ['first' as const] : []), ...(SECOND.includes(code) || code in SECOND_DIVISIONS ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP].includes(code) ? ['cup' as const] : [])] };
+  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(code in FIRST_DIVISIONS ? ['first' as const] : []), ...(SECOND.includes(code) || code in SECOND_DIVISIONS ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP, ...Object.keys(NATIONAL_CUPS)].includes(code) ? ['cup' as const] : [])] };
 });
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */

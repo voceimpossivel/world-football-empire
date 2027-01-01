@@ -216,3 +216,33 @@
 [data-short] { color: var(--danger); }
 .deals td[data-ending] { color: var(--busy); font-weight: 700; }
 .month-sums.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.families { list-style: none; margin: 0; padding: 0; }
+.families li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .625rem 0; border-top: 1px solid var(--line); }
+.families li:first-child { border-top: 0; }
+.family-bill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; margin: 0; font-variant-numeric: tabular-nums; }
+.family-bill dd { margin: 0; text-align: right; }
+.family-total { font-weight: 800; font-size: 1.125rem; padding-top: .375rem; border-top: 1px solid var(--line); }
+.payroll-after { display: grid; gap: .375rem; margin: 0; padding: .5rem .625rem; border-left: 3px solid var(--pitch); font-size: .9375rem; }
+.payroll-after.out { border-left-color: currentColor; }
+.quick-why { margin: 0; font-weight: 600; }
+ul.expiring li > span { min-width: 0; overflow-wrap: anywhere; }
+ul.expiring li .btn { flex: none; white-space: nowrap; }
+/* Em 320 px a terceira coluna ficava fora da tela. */
+@media (max-width: 24rem) {
+  table.potential { font-size: .875rem; }
+  table.potential th, table.potential td { padding-inline: .25rem; white-space: normal; min-width: 0; }
+}
+/* Busca em 320 px: nível e preço ficavam por cima da posição, da idade e do clube. Passam para uma linha própria. */
+@media (max-width: 24rem) {
+  .market li.card[data-row='closed'] .card-who > :is(h3, h3 + p) { max-width: none; }
+  .market li.card[data-row='closed'] .card-who > h3 + p { white-space: normal; }
+  .market li.card[data-row='closed'] .card-level { position: static; grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .75rem; justify-items: start; margin-right: 0; }
+}
+/* Na linha fechada da busca o rótulo "Nível estimado" some; a palavra vai junto da faixa. */
+.card-word { display: none; }
+.market li.card[data-row='closed'] .card-word { display: inline; font-size: .8125rem; font-weight: 600; font-stretch: 100%; }
+/* Rosto na lista do elenco: ocupa o lugar da camisa; a linha de crédito só aparece com foto na tela. */
+.with-shirt .jersey.face { position: relative; border-radius: 50%; overflow: hidden; background: var(--line); flex: none; }
+.with-shirt .jersey.face img { position: absolute; height: auto; max-width: none; }
+.with-shirt .jersey.face:not([data-ready]) { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.face-credit { display: none; } div:has(.face[data-ready]) ~ .face-credit { display: block; }

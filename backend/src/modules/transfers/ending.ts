@@ -1,7 +1,7 @@
 import type { Db, Tx } from '../../platform/db.ts';
 
 /** Fim de contrato: a procura de outro clube por quem está nos últimos seis meses e o pré-contrato que pode sair dela. */
-export type ApproachReason = 'wage' | 'length' | 'club_level' | 'ambition';
+export type ApproachReason = 'wage' | 'length' | 'club_level' | 'synthetic_pitch' | 'ambition';
 export interface Approach {
   id: string; universeId: string; playerId: string; fromClubId: string; toClubId: string; control: 'human' | 'ai'; madeOn: string; attempt: number;
   wageCentsMonth: string; /** Fim, exclusivo. */ contractUntil: string;
