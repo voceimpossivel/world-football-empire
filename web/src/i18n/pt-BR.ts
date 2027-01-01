@@ -3369,6 +3369,14 @@ export const ptBR = {
   'finance.yearShort': 'Se o ritmo continuar, o caixa zera por volta de {day}. Para fechar o ano faltam {gap}, já contando a receita desse ritmo.',
   'finance.roomLosing': 'Não é hora de aumentar a folha: o mês está fechando no vermelho.',
   'finance.roomWhy': 'Pelo porte do clube caberiam mais {value} de folha por mês. Essa conta usa a receita esperada de um ano inteiro e parte do caixa guardado; o resultado do mês, no alto, é o que de fato entrou e saiu nos últimos dias.',
+  'attribute.freeKick': 'Falta',
+  'attribute.penalty': 'Pênalti',
+  'drill.label': 'Treino individual',
+  'drill.none': 'Nenhum',
+  'drill.since': 'desde {day}',
+  'drill.notInMatch': 'A partida ainda não usa falta e pênalti: o número evolui, mas não muda o jogo por enquanto.',
+  'drill.hint': 'Um atributo por atleta, além do treino da equipe. Vale a partir de amanhã.',
+  'drill.all': 'Ver todos ({n})',
   'day.recovered': '{name} (condição {before} → {now})',
   'training.results.chosen': 'Treino: {focus}, intensidade {n}',
   'training.results.up': 'Avançaram',
@@ -3377,6 +3385,7 @@ export const ptBR = {
   'training.results.benched': 'Média de quem não jogou ({n})',
   'training.results.advice': 'A maioria recuou. Treino mais forte desenvolve mais, mas cansa e lesiona mais; a quem não joga, dê minutos.',
   'training.results.withMatches': 'A conta inclui o efeito dos jogos.',
+  'drill.cost': 'O que sobe sai um pouco dos outros atributos. Rende menos com a idade e com treino leve.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;
