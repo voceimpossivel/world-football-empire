@@ -555,9 +555,11 @@ const twoDigits = (value: number): number => { const cents = Math.round(value), 
 /** Para baixo: arredondada para cima, uma diferença pequena nunca andaria. */
 const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
 export interface Contract { wageCents: number; seasons: number; signingCents: number }
+/** O salário que o empresário começa pedindo. É o que a busca e as telas mostram: o mínimo do atleta não sai do servidor. */
+export const agentWage = (minimum: number): number => twoDigits(minimum * TALKS.margin);
 /** minimum: o salário que convence o atleta. leaving: contrato no último ano. allowed: prazos possíveis para a idade. */
 export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number]): Contract {
-  const wageCents = twoDigits(minimum * TALKS.margin), months = leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3;
+  const wageCents = agentWage(minimum), months = leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3;
   return { wageCents, seasons: clamp(seasonAge < 24 ? 4 : seasonAge > 30 ? 2 : 3, allowed[0], allowed[1]), signingCents: twoDigits(wageCents * months) };
 }
 /**

@@ -241,7 +241,7 @@ async function talk(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
   const blocked = await obstacle(tx, m, n);
   if (blocked) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES[blocked] });
   const p = m.players.get(n.playerId)!, seller = m.clubs.get(n.sellerClubId)!, a = answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, m.clubs.get(n.buyerClubId)!, 0);
-  if (!a.ok && a.reason === 'ambition') return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: a.reason, wageCentsMonth: BigInt(a.minimum) });
+  if (!a.ok && a.reason === 'ambition') return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: a.reason, wageCentsMonth: n.wageCentsMonth });
   const minimum = a.ok ? Number(n.wageCentsMonth) : a.minimum;
   const first = agentAsk(minimum, p.seasonAge, p.until <= contractEnd(m.year, 1), contractYears(n.toCategory as Category, p.seasonAge));
   // Quem já propôs mais do que ele pediria não o vê pedir menos.
