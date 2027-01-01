@@ -241,3 +241,8 @@ ul.expiring li .btn { flex: none; white-space: nowrap; }
 /* Na linha fechada da busca o rótulo "Nível estimado" some; a palavra vai junto da faixa. */
 .card-word { display: none; }
 .market li.card[data-row='closed'] .card-word { display: inline; font-size: .8125rem; font-weight: 600; font-stretch: 100%; }
+/* Rosto na lista do elenco: ocupa o lugar da camisa; a linha de crédito só aparece com foto na tela. */
+.with-shirt .jersey.face { border-radius: 50%; overflow: hidden; background: var(--line); flex: none; }
+.with-shirt .jersey.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.35); transform-origin: 50% 12%; }
+.with-shirt .jersey.face:not([data-ready]) { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.face-credit { display: none; } div:has(.face[data-ready]) ~ .face-credit { display: block; }

@@ -3542,4 +3542,5 @@ export const es: Messages = {
   'payroll.cannot': 'No se puede firmar.',
   'payroll.sustain': 'Ingresos del club (solo aviso, no impide): la nómina supera en {value} al mes lo que sostienen.',
   'market.levelWord': 'Nivel',
+  'squad.faceCredit': 'Fotos de licencia libre. Autor y licencia en la ficha de cada jugador.',
 };

@@ -3542,4 +3542,5 @@ export const en: Messages = {
   'payroll.cannot': 'You cannot sign.',
   'payroll.sustain': 'Club income (a warning only, does not block): the wage bill is {value} a month above what it sustains.',
   'market.levelWord': 'Level',
+  'squad.faceCredit': 'Freely licensed photos. Author and licence on each player page.',
 };

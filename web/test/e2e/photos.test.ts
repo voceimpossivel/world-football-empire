@@ -26,3 +26,24 @@ test('foto do atleta: aparece com autor, licença e origem; sem o arquivo, a pá
   await page.locator('dl.facts').waitFor();
   await photo.waitFor({ state: 'detached' });
 });
+
+test('elenco: o adulto com foto livre aparece com o rosto; quem é menor no jogo fica de camisa', async (t) => {
+  const s = await world(t, '2027-01-10'), [grown, minor] = photos;
+  const ids = (await s.db.query<{ id: string }>(`SELECT p.id::text AS id FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_first' ORDER BY p.id LIMIT 2`, [s.u.clubIds[0]])).rows;
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [s.u.clubIds[0]]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], s.u.clubIds[0]]);
+  await s.db.query('UPDATE players.player SET full_name = $2, birth_date = $3 WHERE id = $1', [ids[0]!.id, grown!.name, grown!.birth]);
+  // Mesmo nome e nascimento de uma foto, mas com 17 anos no dia do jogo: a foto não pode aparecer.
+  await s.db.query('UPDATE players.player SET full_name = $2, birth_date = $3 WHERE id = $1', [ids[1]!.id, minor!.name, '2009-06-01']);
+  const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } });
+  const asked: string[] = [];
+  await page.route('**/photos/*', (r) => { asked.push(r.request().url()); return r.fulfill({ contentType: 'image/png', body: PIXEL }); });
+  await page.goto(`${s.origin}/club/${s.u.clubIds[0]}/squad`);
+  await page.locator('table.squad tbody tr').first().waitFor(); await page.waitForTimeout(2000);
+  await page.locator('.face[data-ready]').first().waitFor();
+  assert.equal(await page.locator('.face img').count(), 1);
+  assert.equal(await page.locator('.face img').getAttribute('src'), `/photos/${grown!.file}`);
+  await page.getByText('Fotos de licença livre.').waitFor();
+  assert.deepEqual(asked.filter((u) => u.endsWith(minor!.file)), []);
+  assert.deepEqual(await audit(page, 'elenco com rosto'), []);
+});

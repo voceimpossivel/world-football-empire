@@ -7,6 +7,25 @@ export interface Athlete { id: string; name: string; club: ClubLook; keeper: boo
 /** O modelo pesa alguns megabytes: quem pediu economia de dados fica com o desenho. */
 export const frugal = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
+interface Shot { name: string; birth: string; file: string; author: string; license: string }
+let shots: Promise<Map<string, Shot>> | null = null;
+const shotsBy = () => shots ??= import('../app/photos.json').then((m) => new Map((m.default as Shot[]).map((p) => [`${p.name}|${p.birth}`, p])));
+
+/** Rosto na lista: a foto de licença livre de um adulto. Sem foto, sem o arquivo ou antes dos 18 anos fica a camisa; autor e licença estão na ficha. */
+export function Face({ birthDate, age, ...who }: Athlete & { birthDate: string; age: number }) {
+  const [shot, setShot] = useState<Shot | null>(null), [ready, setReady] = useState(false), grown = age >= 18;
+  useEffect(() => {
+    let on = true;
+    setShot(null); setReady(false);
+    if (grown && !frugal()) void shotsBy().then((all) => { if (on) setShot(all.get(`${who.name}|${birthDate}`) ?? null); }, () => { /* sem a lista fica a camisa */ });
+    return () => { on = false; };
+  }, [who.name, birthDate, grown]);
+  return <>
+    {shot && <span className="jersey face" data-ready={ready || undefined} title={`${shot.author} · ${shot.license}`}><img src={`/photos/${shot.file}`} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setShot(null)} /></span>}
+    {!ready && <Jersey {...who} />}
+  </>;
+}
+
 /** Camisa do atleta em 3D, de costas e sem corpo: cor de pele e cabelo inventados não aparecem em lista de gente real. O desenho simples fica no lugar até ela ficar pronta, ou de vez se o 3D estiver desligado. */
 export function Jersey({ id, name, club, keeper, large = false }: Athlete & { large?: boolean }) {
   const { prefs } = useUi(), ref = useRef<HTMLSpanElement>(null), [url, setUrl] = useState<string | null>(null);
