@@ -108,10 +108,74 @@
                     "not_for_sale",
                     "no_buyer",
                     "no_cash",
-                    "friend",
                     "done_this_season",
                     "limit"
                   ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "profile": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "developer",
+                            "buyer",
+                            "seller",
+                            "indebted",
+                            "investor",
+                            "traditional",
+                            "rebuilding",
+                            "conservative"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sameCountry": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "profile",
+                    "sameCountry"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propose": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "minCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
+                    "maxCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    }
+                  },
+                  "required": [
+                    "minCents",
+                    "maxCents"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "null"
@@ -124,7 +188,9 @@
             "pct",
             "priceCents",
             "club",
-            "refusal"
+            "refusal",
+            "source",
+            "propose"
           ],
           "additionalProperties": false
         }

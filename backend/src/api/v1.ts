@@ -11,7 +11,7 @@ import { ROLES } from '../modules/permissions/contract.ts';
 import { LOCALES } from '../modules/press/contract.ts';
 import { SQUAD_ROLES, TONES, TOPICS } from '../modules/squad/contract.ts';
 import { TERMS_REASONS } from '../modules/transfers/contract.ts';
-import { CATEGORIES, POSITIONS } from '../app/universe/generate.ts';
+import { CATEGORIES, POSITIONS, PROFILES } from '../app/universe/generate.ts';
 import { MARKET } from '../app/world/market-rules.ts';
 
 /** Contrato público v1. Mudança incompatível exige v2; docs/api/v1/, um arquivo por rota, é conferido por teste. */
@@ -595,6 +595,8 @@ export const Transfers = z.strictObject({
   currentDay: day, window: window.nullable(), canNegotiate: z.boolean(), negotiations: z.array(Negotiation), nextCursor: z.string().nullable(),
   /** Percentuais de revenda a receber e a pagar, e o que já passou por eles e pela solidariedade ao formador. */
   rights: z.strictObject({
+    /** Propostas de fatia entre pessoas esperando resposta. action é vista por quem propôs. */
+    offers: z.array(z.strictObject({ id, playerId: id, player: z.string(), received: z.boolean(), club: z.string(), action: z.enum(['sell', 'buy_back', 'buy', 'sell_back']), pct: z.int(), priceCents: cents })),
     receivable: z.array(clause), payable: z.array(clause),
     paid: z.array(z.strictObject({ day, kind: z.enum(['sell_on', 'solidarity']), playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean() })),
   }),
@@ -614,10 +616,15 @@ const stakeAction = z.enum(['sell', 'buy_back', 'buy', 'sell_back']);
 export const Stakes = z.strictObject({
   window: window.nullable(), canNegotiate: z.boolean(),
   /** Vazio fora da janela. Com refusal, não dá para fechar. */
-  options: z.array(z.strictObject({ action: stakeAction, pct: z.int(), priceCents: cents, club: z.string().nullable(), refusal: z.enum(['not_for_sale', 'no_buyer', 'no_cash', 'friend', 'done_this_season', 'limit']).nullable() })),
+  options: z.array(z.strictObject({ action: stakeAction, pct: z.int(), priceCents: cents, club: z.string().nullable(), refusal: z.enum(['not_for_sale', 'no_buyer', 'no_cash', 'done_this_season', 'limit']).nullable(),
+    /** De onde vem: o perfil do clube (nulo: de uma pessoa) e se é do mesmo país. */
+    source: z.strictObject({ profile: z.enum(PROFILES).nullable(), sameCountry: z.boolean() }).nullable(),
+    /** Presente quando o outro clube é de uma pessoa: vira proposta, com preço neste intervalo. */
+    propose: z.strictObject({ minCents: cents, maxCents: cents }).nullable() })),
 });
 export const NewStake = z.strictObject({ action: stakeAction, pct: z.int().min(1).max(50), priceCents: price, club: z.string() });
-export const StakeDone = z.strictObject({ ok: z.literal(true) });
+export const StakeDone = z.strictObject({ ok: z.literal(true), proposed: z.boolean() });
+export const StakeAnswer = z.strictObject({ action: z.enum(['accept', 'reject', 'withdraw']) });
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
 const ceiling = price.transform(Number);
 /** maxFeeCents compara com guideFeeCents, a régua de mercado que a lista mostra: o dono pode pedir mais. maxWageCentsMonth compara com guideWageCentsMonth. */
@@ -1176,6 +1183,7 @@ export const routes = {
   proposeTransfer: route('POST', '/v1/clubs/{clubId}/transfers', 201, ClubParams, NewTransfer, Negotiation),
   getPlayerStakes: route('GET', '/v1/clubs/{clubId}/players/{playerId}/stakes', 200, z.strictObject({ clubId: id, playerId: id }), null, Stakes),
   dealPlayerStake: route('POST', '/v1/clubs/{clubId}/players/{playerId}/stakes', 201, z.strictObject({ clubId: id, playerId: id }), NewStake, StakeDone),
+  answerStakeOffer: route('POST', '/v1/clubs/{clubId}/stake-offers/{offerId}', 200, z.strictObject({ clubId: id, offerId: id }), StakeAnswer, z.strictObject({ ok: z.literal(true) })),
   answerTransfer: route('POST', '/v1/clubs/{clubId}/transfers/{negotiationId}/answer', 200, z.strictObject({ clubId: id, negotiationId: id }), TransferAnswer, Negotiation),
   getTransferTargets: route('GET', '/v1/clubs/{clubId}/transfer-targets', 200, ClubParams, null, Targets, true, TargetsQuery),
   getUniverseNews: route('GET', '/v1/universes/{universeId}/news', 200, z.strictObject({ universeId: id }), null, News, true, NewsQuery),

@@ -9,12 +9,15 @@ import { compareText, seedOf } from './season-plan.ts';
 /**
  * Fatias dos direitos econômicos: só entre clubes, sobre o valor todo da próxima venda. O preço é o que a fatia deve render: valor de mercado vezes a
  * chance de revenda pela idade. Quem vende ao computador leva um pouco menos, quem compra dele paga um pouco mais: ir e voltar nunca dá lucro.
+ * Até interested clubes do computador fazem oferta, cada um com a sua; spread: quanto uma se afasta da outra. Entre duas pessoas o preço é combinado, de min a max vezes o que a fatia vale.
  * most: soma máxima em mãos de outros. Tudo é escolha nossa, sem fonte de fora.
  */
-export const STAKES = { shares: [10, 20, 30] as const, most: 50, maxAge: 30, bid: .9, ask: 1.2, aiChance: .04, aiShare: 20 } as const;
+export const STAKES = { shares: [10, 20, 30] as const, most: 50, maxAge: 30, bid: .9, ask: 1.2, aiChance: .04, aiShare: 20, interested: 3, spread: .04, eager: .03, min: .5, max: 2 } as const;
 export type StakeAction = 'sell' | 'buy_back' | 'buy' | 'sell_back';
-export type Refusal = 'not_for_sale' | 'no_buyer' | 'no_cash' | 'friend' | 'done_this_season' | 'limit';
-export interface Option { action: StakeAction; pct: number; priceCents: bigint; /** O outro clube; nulo se ninguém quer. */ clubId: string | null; refusal: Refusal | null; /** A cláusula que se desfaz. */ sellOnId?: string }
+export type Refusal = 'not_for_sale' | 'no_buyer' | 'no_cash' | 'done_this_season' | 'limit';
+export interface Option { action: StakeAction; pct: number; priceCents: bigint; /** O outro clube; nulo se ninguém quer. */ clubId: string | null; refusal: Refusal | null; /** A cláusula que se desfaz. */ sellOnId?: string;
+  /** O outro clube é de uma pessoa: não fecha na hora, vira proposta, com preço de minCents a maxCents; priceCents é o sugerido. */
+  propose?: { minCents: bigint; maxCents: bigint } }
 
 const thousands = (cents: number): bigint => BigInt(Math.max(100_000, Math.round(cents / 100_000) * 100_000));
 /** Quanto a fatia vale aos olhos de um observador que não é clube nenhum. A cláusula sobre o lucro vale a metade. */
@@ -24,14 +27,20 @@ export function stakeValue(m: Pick<Market, 'seed' | 'year' | 'rate'>, p: MarketP
 }
 /** O que o clube tem para gastar numa fatia: o mesmo bolso de uma contratação. */
 const pocket = (m: Market, id: string): number => Math.min(purse(buyerOf(m, id)), m.money.get(id)!.cash);
-/** Clube do computador que compraria esta fatia hoje: com bolso, de preferência do mesmo país; a ordem sai da semente do mundo. */
-async function backer(tx: Tx, m: Market, p: MarketPlayer, owner: string, price: bigint): Promise<string | null> {
+/** Os clubes do computador que comprariam esta fatia hoje, da maior oferta para a menor. Quem entra na conversa sai da semente do mundo, de preferência do mesmo país. */
+async function backers(tx: Tx, m: Market, p: MarketPlayer, owner: string, pct: number): Promise<{ clubId: string; priceCents: bigint }[]> {
   const order = (c: MarketClub): number => seedOf(m.seed, `stake-${m.day}`, `${p.key}/${c.name}`);
   const home = m.clubs.get(owner)!.country;
   const few = [...m.clubs.values()].filter((c) => c.control === 'ai' && c.id !== owner && !c.recovering && ['buyer', 'investor', 'traditional'].includes(c.profile))
     .sort((a, b) => Number(b.country === home) - Number(a.country === home) || order(a) - order(b) || compareText(a.name, b.name)).slice(0, 12);
   await study(tx, m, few.map((c) => c.id));
-  return few.find((c) => pocket(m, c.id) >= Number(price))?.id ?? null;
+  const worth = stakeValue(m, p, pct), out: { clubId: string; priceCents: bigint }[] = [];
+  for (const c of few) {
+    const bid = STAKES.bid - STAKES.spread + (order(c) % 9) / 8 * 2 * STAKES.spread + (c.profile === 'investor' ? STAKES.eager : 0);
+    const priceCents = thousands(worth * bid);
+    if (out.length < STAKES.interested && pocket(m, c.id) >= Number(priceCents)) out.push({ clubId: c.id, priceCents });
+  }
+  return out.sort((a, b) => Number(b.priceCents - a.priceCents));
 }
 
 /** O que o clube pode fazer hoje com as fatias deste atleta. */
@@ -47,28 +56,42 @@ export async function stakeOptions(tx: Tx, m: Market, clubId: string, playerId: 
   await study(tx, m, [...new Set([clubId, owner, ...live.map((s) => s.creditorClubId)])]);
   const friend = (id: string): boolean => m.clubs.get(id)!.control === 'human';
   const closed = (o: Option, refusal: Refusal | null): Option => ({ ...o, refusal: done ? 'done_this_season' : refusal });
+  /** Com uma pessoa do outro lado: preço sugerido, e o intervalo em que os dois podem combinar. */
+  const agreed = (pct: number, profit = false) => {
+    const worth = stakeValue(m, p, pct, profit);
+    return { priceCents: thousands(worth), propose: { minCents: thousands(worth * STAKES.min), maxCents: thousands(worth * STAKES.max) } };
+  };
   const out: Option[] = [];
   const back = async (action: 'buy_back' | 'sell_back', s: SellOn) => {
-    const other = action === 'buy_back' ? s.creditorClubId : owner;
-    const priceCents = thousands(stakeValue(m, p, s.pct, s.baseCents !== null) * (action === 'buy_back' ? STAKES.ask : STAKES.bid));
+    const other = action === 'buy_back' ? s.creditorClubId : owner, profit = s.baseCents !== null;
     const payer = action === 'buy_back' ? clubId : owner;
-    out.push(closed({ action, pct: s.pct, priceCents, clubId: other, refusal: null, sellOnId: s.id },
-      friend(other) ? 'friend' : (action === 'buy_back' ? m.money.get(payer)!.cash : pocket(m, payer)) < Number(priceCents) ? 'no_cash' : null));
+    const deal = friend(other) ? agreed(s.pct, profit) : { priceCents: thousands(stakeValue(m, p, s.pct, profit) * (action === 'buy_back' ? STAKES.ask : STAKES.bid)) };
+    const least = 'propose' in deal ? deal.propose.minCents : deal.priceCents;
+    // Quem paga e é o computador, ou quem age, precisa ter o dinheiro agora; a pessoa do outro lado confere ao aceitar.
+    const short = 'propose' in deal ? payer === clubId && m.money.get(payer)!.cash < Number(least) : (action === 'buy_back' ? m.money.get(payer)!.cash : pocket(m, payer)) < Number(least);
+    out.push(closed({ action, pct: s.pct, clubId: other, refusal: null, sellOnId: s.id, ...deal }, short ? 'no_cash' : null));
   };
   if (owner === clubId) {
     for (const s of live) await back('buy_back', s);
-    if (p.seasonAge <= STAKES.maxAge) for (const pct of STAKES.shares) {
-      const priceCents = thousands(stakeValue(m, p, pct) * STAKES.bid);
-      const buyer = taken + pct > STAKES.most || done ? null : await backer(tx, m, p, owner, priceCents);
-      out.push(closed({ action: 'sell', pct, priceCents, clubId: buyer, refusal: null }, taken + pct > STAKES.most ? 'limit' : buyer ? null : 'no_buyer'));
+    if (p.seasonAge <= STAKES.maxAge) {
+      const people = [...m.clubs.values()].filter((c) => c.control === 'human' && c.id !== owner).sort((a, b) => compareText(a.name, b.name));
+      await study(tx, m, people.map((c) => c.id));
+      for (const pct of STAKES.shares) {
+        const over = taken + pct > STAKES.most, offers = over || done ? [] : await backers(tx, m, p, owner, pct);
+        for (const o of offers) out.push(closed({ action: 'sell', pct, refusal: null, ...o }, null));
+        for (const c of people) out.push(closed({ action: 'sell', pct, clubId: c.id, refusal: null, ...agreed(pct) }, over ? 'limit' : null));
+        if (!offers.length && !people.length) out.push(closed({ action: 'sell', pct, priceCents: thousands(stakeValue(m, p, pct) * STAKES.bid), clubId: null, refusal: null }, over ? 'limit' : 'no_buyer'));
+      }
     }
     return out;
   }
   for (const s of live.filter((x) => x.creditorClubId === clubId)) await back('sell_back', s);
   if (p.seasonAge <= STAKES.maxAge) for (const pct of STAKES.shares) {
-    const priceCents = thousands(stakeValue(m, p, pct) * STAKES.ask), o = m.clubs.get(owner)!;
-    out.push(closed({ action: 'buy', pct, priceCents, clubId: owner, refusal: null },
-      friend(owner) ? 'friend' : taken + pct > STAKES.most ? 'limit' : !(o.recovering || SELL_ON.keeps.includes(o.profile)) ? 'not_for_sale' : m.money.get(clubId)!.cash < Number(priceCents) ? 'no_cash' : null));
+    const o = m.clubs.get(owner)!, person = friend(owner);
+    const deal = person ? agreed(pct) : { priceCents: thousands(stakeValue(m, p, pct) * STAKES.ask) };
+    const least = 'propose' in deal ? deal.propose.minCents : deal.priceCents;
+    out.push(closed({ action: 'buy', pct, clubId: owner, refusal: null, ...deal },
+      taken + pct > STAKES.most ? 'limit' : !person && !(o.recovering || SELL_ON.keeps.includes(o.profile)) ? 'not_for_sale' : m.money.get(clubId)!.cash < Number(least) ? 'no_cash' : null));
   }
   return out;
 }
@@ -106,7 +129,7 @@ export async function aiStakes(tx: Tx, m: Market, looking: readonly MarketClub[]
     if (!c.recovering && money.cash >= 4 * money.payroll) continue;
     const young = (m.squads.get(c.id) ?? []).filter((p) => p.category === 'men_first' && p.age >= 18 && p.seasonAge <= SELL_ON.maxAge && !p.moved).sort((a, b) => b.level - a.level || compareText(a.key, b.key))[0];
     if (!young) continue;
-    const o = (await stakeOptions(tx, m, c.id, young.id)).find((x) => x.action === 'sell' && x.pct === STAKES.aiShare && !x.refusal);
+    const o = (await stakeOptions(tx, m, c.id, young.id)).find((x) => x.action === 'sell' && x.pct === STAKES.aiShare && !x.refusal && !x.propose);
     if (o) { await dealStake(tx, m, c.id, young.id, o); made++; }
   }
   return made;

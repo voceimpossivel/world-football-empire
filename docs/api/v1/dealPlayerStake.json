@@ -69,10 +69,14 @@
       "ok": {
         "type": "boolean",
         "const": true
+      },
+      "proposed": {
+        "type": "boolean"
       }
     },
     "required": [
-      "ok"
+      "ok",
+      "proposed"
     ],
     "additionalProperties": false
   }

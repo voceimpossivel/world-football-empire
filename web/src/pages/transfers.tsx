@@ -13,7 +13,7 @@ import { LoanAsks, LoanMarket } from './borrow.tsx';
 import { LoanRequests } from './loans.tsx';
 import { PreContractDeals, PreContractTargets, PreOffer } from './pre-contracts.tsx';
 import { FreeAgents } from './free-agents.tsx';
-import { StakesButton } from './stakes.tsx';
+import { StakeOffers, StakesButton } from './stakes.tsx';
 import { MarketCard, SortBy, SORTS, type Sort } from './market-card.tsx';
 import { MarketTabs, PositionChips, Steps, type MarketTab } from './market-tabs.tsx';
 import { Button, Check, Confirm, Dialog, Empty, Failure, Field, Filters, Loaded, More, Notice, Panel, Select, useErrorText } from '../ui/kit.tsx';
@@ -402,7 +402,8 @@ function Rights({ clubId, rights: r, reload }: { clubId: string; rights: Market[
   return (
     <Panel title={t('transfers.rights.title')}>
       <p className="hint">{t('transfers.rights.hint')}</p>
-      {!r.receivable.length && !r.payable.length && !r.paid.length && <p>{t('transfers.rights.none')}</p>}
+      {r.offers.length > 0 && <StakeOffers clubId={clubId} offers={r.offers} reload={reload} />}
+      {!r.receivable.length && !r.payable.length && !r.paid.length && !r.offers.length && <p>{t('transfers.rights.none')}</p>}
       {(r.receivable.length > 0 || r.payable.length > 0) && <ul className="entries">
         {r.receivable.map((c) => <li key={`r${c.playerId}`}><span><Link to={href.player(c.playerId)}>{c.player}</Link>: {t('transfers.rights.receive', { club: c.club })}</span><span className="num">{c.pct}%{c.profit && ` ${t('transfers.rights.ofProfit')}`}</span><StakesButton clubId={clubId} playerId={c.playerId} name={c.player} onDone={() => void reload()} /></li>)}
         {r.payable.map((c) => <li key={`p${c.playerId}${c.since}`}><span><Link to={href.player(c.playerId)}>{c.player}</Link>: {t('transfers.rights.pay', { club: c.club })}</span><span className="num">{c.pct}%{c.profit && ` ${t('transfers.rights.ofProfit')}`}</span><StakesButton clubId={clubId} playerId={c.playerId} name={c.player} onDone={() => void reload()} /></li>)}

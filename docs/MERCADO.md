@@ -78,17 +78,18 @@ No Brasil o clube vende uma fatia dos direitos econômicos sem mexer no contrato
 ### No jogo
 Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stakes.ts` e `market-rules.ts`.
 - Na venda, a cláusula pode ser sobre o valor todo ou só sobre o lucro (o que passar do preço pago agora). A de lucro vale metade no preço.
+- Até três clubes do computador fazem oferta pela fatia, cada um com o seu preço (cerca de 86% a 97% do que ela vale), e a tela diz o perfil do clube e se é do mesmo país.
 - Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 50% fora, um negócio por atleta por temporada.
 - Comprar custa mais do que vender rende, então ir e voltar não dá lucro.
 - Clube do computador apertado ou formador vende fatia sozinho de vez em quando.
-- Entre dois clubes de pessoas não há fatia avulsa: só dentro de uma transferência.
+- Entre dois clubes de pessoas a fatia é uma proposta: um oferece ou pede por um preço entre metade e o dobro do que ela vale, o outro aceita ou recusa, e o dinheiro só anda no aceite. A proposta dura 7 dias do jogo (ao menos 24 horas de relógio) e acaba com a janela.
 
 ### Medida (mundo real, semente 7, até 01/08/2027)
 | | antes | com fatias |
 |---|---|---|
-| Vendas entre clubes | 1.787 | 1.777 |
+| Vendas entre clubes | 1.787 | 1.797 |
 | Mediana (milhões) | 1,74 | 1,76 |
-| Total gasto (bilhões) | 6,76 | 6,74 |
-| Cláusulas de revenda | 163 | 246 (84 de fatia avulsa) |
+| Total gasto (bilhões) | 6,76 | 6,78 |
+| Cláusulas de revenda | 163 | 246 (85 de fatia avulsa) |
 
 O clube do computador vende fatia, mas no primeiro ano não recomprou nenhuma.

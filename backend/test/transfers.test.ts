@@ -9,7 +9,7 @@ import { SOLIDARITY } from '../src/app/world/rights.ts';
 import { dealStake, stakeOptions } from '../src/app/world/stakes.ts';
 import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
-import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
+import { answerStakeOffer, answerTransfer, dealPlayerStake, listNegotiations, playerStakes, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
 import { advance, currentWindow, negotiation, owedOnSale, propose, type Negotiation, type NewNegotiation } from '../src/modules/transfers/contract.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeValues } from '../src/modules/players/contract.ts';
@@ -449,6 +449,39 @@ test('revenda: a fatia vendida sem o atleta sair recebe sobre o valor todo, e a 
   const paid = (await db.query<{ receiver: string; cents: string }>(`SELECT receiver_club_id receiver, amount_cents::text cents FROM transfers.levy WHERE kind = 'sell_on' ORDER BY amount_cents`)).rows;
   // 10% do valor todo ao dono da fatia; 20% dos 2.000.000 de lucro a quem vendeu primeiro.
   assert.deepEqual(paid, [{ receiver: stake.clubId, cents: '30000000' }, { receiver: a, cents: '40000000' }]);
+  assert.deepEqual(await balanceDrift(db), []);
+});
+
+test('fatia entre duas pessoas: um propõe, o outro aceita ou recusa, e o dinheiro só anda no aceite', async (t) => {
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const [mine, friends] = (await db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY id LIMIT 2', [u])).rows.map((r) => r.id) as [string, string];
+  const [me, friend] = [await one(db, `INSERT INTO identity.app_user (handle) VALUES ('eu') RETURNING id`), await one(db, `INSERT INTO identity.app_user (handle) VALUES ('amigo') RETURNING id`)];
+  await claimClub(db, me, mine); await claimClub(db, friend, friends);
+  for (const c of [mine, friends]) await give(db, c, '2027-01-05', 100_000_000_000n, `aporte-${c}`);
+  await liveTo(db, u, '2027-01-10');
+  const player = await one(db, `SELECT p.id FROM players.player p JOIN academy.squad_member s ON s.player_id = p.id AND s.period @> '2027-01-10'::date JOIN clubs.team y ON y.id = s.team_id AND y.category = 'men_first' AND y.club_id = $1
+    WHERE p.position <> 'GK' AND p.birth_date BETWEEN '2003-01-01' AND '2007-12-31' ORDER BY p.id LIMIT 1`, [mine]);
+  const name = await one(db, 'SELECT name FROM clubs.club WHERE id = $1', [friends]);
+  const offer = (await playerStakes(db, me, mine, player)).options.find((o) => o.action === 'sell' && o.pct === 20 && o.club === name)!;
+  assert.ok(offer.propose && offer.source!.profile === null && !offer.refusal, JSON.stringify(offer));
+  const propose = (priceCents: string) => dealPlayerStake(db, me, mine, player, { action: 'sell', pct: 20, priceCents, club: name });
+  await assert.rejects(propose(String(BigInt(offer.propose.maxCents) + 1n)), (e: AppError) => e.code === 'price_out_of_range');
+  const before = [await cash(db, mine), await cash(db, friends)];
+  assert.deepEqual(await propose(offer.priceCents), { ok: true, proposed: true });
+  assert.deepEqual([await cash(db, mine), await cash(db, friends)], before, 'proposta não move dinheiro');
+  const waiting = async (user: string, club: string) => (await listNegotiations(db, user, club, { limit: 5 })).rights.offers;
+  const [received] = await waiting(friend, friends);
+  assert.ok(received && received.received && received.pct === 20);
+  assert.deepEqual((await waiting(me, mine)).map((o) => [o.id, o.received]), [[received.id, false]]);
+  await assert.rejects(answerStakeOffer(db, me, mine, received.id, 'accept'), code('negotiation_not_found'), 'quem propôs não aceita a própria');
+  await answerStakeOffer(db, friend, friends, received.id, 'reject');
+  assert.deepEqual(await waiting(friend, friends), []);
+  await propose(offer.priceCents);
+  const [again] = await waiting(friend, friends);
+  await answerStakeOffer(db, friend, friends, again!.id, 'accept');
+  assert.deepEqual([await cash(db, mine), await cash(db, friends)].map(BigInt), [BigInt(before[0]!) + BigInt(offer.priceCents), BigInt(before[1]!) - BigInt(offer.priceCents)]);
+  assert.deepEqual((await inTx(db, (tx) => owedOnSale(tx, player, mine))).map((s) => [s.creditorClubId, s.pct]), [[friends, 20]]);
+  await assert.rejects(answerStakeOffer(db, friend, friends, again!.id, 'accept'), code('negotiation_not_found'));
   assert.deepEqual(await balanceDrift(db), []);
 });
 
