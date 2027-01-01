@@ -23,9 +23,9 @@ test('a estrela recusa: o motivo e o que dá para fazer aparecem antes de propor
   const looks = await audit(page, 'recusa nos contratos 390');
   await shot('recusa-renovar', page.getByText(/Salário não resolve\./));
   await page.goto(`${s.origin}/club/${club}/transfers`);
-  await visible(page, /Não viria: quer um clube maior|Acha o clube pequeno/);
+  await visible(page, /Não viria: quer um clube maior|[Aa]cha o clube pequeno/);
   looks.push(...await audit(page, 'recusa na busca 390'));
-  await shot('recusa-contratar', page.getByText(/Não viria: quer um clube maior|Acha o clube pequeno/));
+  await shot('recusa-contratar', page.getByText(/Não viria: quer um clube maior|[Aa]cha o clube pequeno/));
   await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByLabel('Alcance').selectOption('any');
   await shot('recusa-craque', page.getByText(/Não viria: quer um clube maior/));
