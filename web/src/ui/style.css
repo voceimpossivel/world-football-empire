@@ -527,7 +527,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .field-map .slot:nth-of-type(1) { grid-column: 1 / -1; }
 /* Com o texto muito ampliado, os onze viram cartões sobre a grama. */
 @container (min-width: 15rem) {
-  .field-map { --near: .5; --far: .4; --foot: 4%; --reach: 67%; display: block; width: calc(100% + 2rem); max-width: 40rem; height: min(34rem, calc(100svh - 23.5rem)); margin-inline: max(-1rem, (100% - 40rem) / 2); padding: 0; background: var(--grass) url('../art/pitch-tall.webp') 50% 100% / 100% 100% no-repeat; }
+  .field-map { --near: .5; --far: .4; --foot: 4%; --reach: 67%; display: block; width: calc(100% + 2rem); max-width: 40rem; height: min(34rem, calc(100svh - 27rem)); margin-inline: max(-1rem, (100% - 40rem) / 2); padding: 0; background: var(--grass) url('../art/pitch-tall.webp') 50% 100% / 100% 100% no-repeat; }
   .field-map .slot { position: absolute; width: 20%; min-width: 3.25rem; left: calc(50% + (var(--across) - .5) * 200% * (var(--near) - (var(--near) - var(--far)) * var(--up))); bottom: calc(var(--foot) + var(--up) * var(--reach)); transform: translateX(-50%); transition: left .35s ease-out, bottom .35s ease-out; }
 }
 @container (min-width: 15rem) and (max-width: 51.99rem) {
@@ -1011,7 +1011,7 @@ main > .notice { margin-bottom: 1.25rem; }
   .panel:has(> .field-map) > header { order: 1; width: auto; }
   .panel:has(> .field-map) > .tactics { order: 2; flex: 1 1 12rem; margin-inline: 0; }
   .panel:has(> .field-map) > .tactics .field { width: 100%; }
-  .panel:has(> .field-map) > .field-map { order: 3; flex-basis: 100%; width: calc(100% + 2.5rem); max-width: none; margin-inline: -1.25rem; }
+  .panel:has(> .field-map) > .field-map { order: 3; flex: 0 0 calc(100% + 2.5rem); width: calc(100% + 2.5rem); max-width: none; margin-inline: -1.25rem; }
   /* Campo sem a faixa de arquibancada do alto: a imagem começa pelo gramado. */
   .field-map { background-size: 100% auto; background-position: 50% 100%; }
   .field-map .slot-card .jersey, .field-map .slot-card svg { width: 2.25rem; height: 2.25rem; }
