@@ -29,20 +29,20 @@ Bahrein: 2 caem direto e há repescagem para outros dois. Luxemburgo: turno e re
 | MNG | 1 | 21 | Quedas pelas zonas marcadas na tabela. Conforme a temporada anterior (2024–25 Mongolian Premier League): cada par joga 3 vezes. | https://en.wikipedia.org/w/index.php?oldid=1391307883 https://en.wikipedia.org/w/index.php?oldid=1391303845 |
 | NIR | 1 | 33 | Conforme a tabela final da temporada anterior (2025–26 NIFL Premiership): 12 clubes com 33 jogos, cada par 3 vezes; o mesmo número de confrontos é suposto agora. Segunda fonte: o 12º cai. | https://en.wikipedia.org/w/index.php?oldid=1393659614 https://en.wikipedia.org/w/index.php?oldid=1391305928 https://fr.wikipedia.org/w/index.php?oldid=242749345 |
 
-De três e quatro turnos: a primeira divisão repete os confrontos como na fonte; divisão final em grupos, repescagens e mata-mata não são jogados; a segunda vai em turno e returno.
+De três e quatro turnos: a primeira divisão repete os confrontos como na fonte; divisão final em grupos só é jogada em MDA e NIR, e repescagens e mata-mata não são jogados; a segunda vai em turno e returno.
 
 ## Simplificações a resolver (por país)
 
 Só consta o que as notas da fonte lida dizem. "Nada anotado" não quer dizer que a liga real não tenha fase final: falta conferir.
 
-| País | O que a fonte diz e o jogo ainda não joga |
+| País | Fase final |
 |---|---|
-| AZE | O 11º joga repescagem |
-| JAM | Os 6 primeiros avançam a um mata-mata |
-| KOS | O 8º joga repescagem |
-| AND, ARM, BIH, MDA, MKD, MNE, MNG, NIR | Nada anotado; conferir divisão final em grupos e repescagens |
-
-Lista de trabalho: fase final em grupos (a tabela se divide em metade de cima e metade de baixo), regra real em vários países. Falta confirmar em fonte em quais destes ela vale.
+| MDA | Jogada: os 6 primeiros, ida e volta, com metade dos pontos (na vida real, metade só dos ganhos contra os outros cinco); 7º e 8º caem. Sem jogo extra pelo título. [Fonte](https://en.wikipedia.org/wiki/2026%E2%80%9327_Moldovan_Liga) |
+| NIR | Jogada: depois de 33 rodadas, 6 de cima e 6 de baixo, um turno; o 12º cai. Sem repescagem do 11º. A fonte é a página geral da liga, sem nada específico sobre 2026–27. [Fonte](https://en.wikipedia.org/wiki/NIFL_Premiership) |
+| AZE | Falta a repescagem do 11º |
+| JAM | Falta o mata-mata dos 6 primeiros |
+| KOS | Falta a repescagem do 8º |
+| AND, ARM, BIH, MKD, MNE, MNG | Nada anotado; conferir fase final e repescagens |
 
 ## Copas nacionais
 

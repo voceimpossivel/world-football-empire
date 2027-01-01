@@ -40,11 +40,25 @@ const MANY_LEGS: Readonly<Record<string, readonly [first: string, clubs: number,
   MNG: ['Premier League', 8, 3, 'National First League', 9, 1, 'https://en.wikipedia.org/w/index.php?oldid=1391307883'],
   NIR: ['NIFL Premiership', 12, 3, 'NIFL Championship', 16, 1, 'https://en.wikipedia.org/w/index.php?oldid=1393659614'],
 };
+/** Depois dos turnos, a tabela se divide: cada grupo joga entre si e leva os pontos. Quem cai pode vir da fase regular ou do grupo de baixo. */
+const SPLITS: Readonly<Record<string, { groups: readonly (readonly [key: string, from: number, to: number])[]; legs: 1 | 2; half?: true; relegated: { stage: string; from: number; to: number }; source: string; simplified: string[] }>> = {
+  // 8 clubes: os 6 primeiros seguem com metade dos pontos; 7º e 8º vão para a segunda divisão.
+  MDA: { groups: [['final', 1, 6]], legs: 2, half: true, relegated: { stage: 'liga', from: 7, to: 8 }, source: 'https://en.wikipedia.org/wiki/2026%E2%80%9327_Moldovan_Liga',
+    simplified: ['os pontos levados são a metade de todos; na vida real, só dos ganhos contra os outros cinco', 'o jogo extra de desempate pelo título não é disputado'] },
+  // 12 clubes: depois de 33 rodadas, os 6 de cima e os 6 de baixo jogam mais um turno; o 12º cai.
+  NIR: { groups: [['cima', 1, 6], ['baixo', 7, 12]], legs: 1, relegated: { stage: 'baixo', from: 6, to: 6 }, source: 'https://en.wikipedia.org/wiki/NIFL_Premiership',
+    simplified: ['a repescagem do 11º e a das vagas europeias não são jogadas'] },
+};
 const byLegs = Object.fromEntries(Object.entries(MANY_LEGS).map(([code, [top, n, legs, under, below, down, source]]) => {
   const base = { version: 2027, conduct, sources: [source] };
   const league = (rounds: 2 | 3 | 4) => [{ key: 'liga', kind: 'groups' as const, from: [{ pool: 'clubes' }], groups: 1, legs: rounds, table: TABLE }];
-  const first: Published = { ...base, name: `${top} (${code})`, pools: { clubes: n }, stages: league(legs), champion: { stage: 'liga', from: 1, to: 1 },
-    awards: { relegated: [{ stage: 'liga', from: n - down + 1, to: n }] }, simplified: [...GAPS, 'divisão final em grupos, repescagem e mata-mata não são jogados'] };
+  const split = SPLITS[code];
+  const first: Published = { ...base, name: `${top} (${code})`, pools: { clubes: n },
+    stages: [...league(legs), ...(split?.groups ?? []).map(([key, from, to], i) => ({ key, kind: 'groups' as const, from: [{ stage: 'liga', from, to }], groups: 1, legs: split!.legs, table: TABLE,
+      carry: { stages: ['liga'], ...(split!.half ? { half: true as const } : {}) }, ...(i < split!.groups.length - 1 ? { beside: true as const } : {}) }))],
+    champion: { stage: split?.groups[0]![0] ?? 'liga', from: 1, to: 1 }, sources: [source, ...(split ? [split.source] : [])],
+    awards: { relegated: [split?.relegated ?? { stage: 'liga', from: n - down + 1, to: n }] },
+    simplified: [...GAPS, ...(split?.simplified ?? ['divisão final em grupos, repescagem e mata-mata não são jogados'])] };
   const lower: Published = { ...base, name: `${under} (${code})`, pools: { clubes: below }, stages: league(2), champion: { stage: 'liga', from: 1, to: 1 },
     awards: { promoted: [{ stage: 'liga', from: 1, to: down }] }, simplified: [...GAPS, 'os turnos da segunda divisão não foram conferidos; ninguém cai dela'] };
   return [code, [first, lower] as const];
