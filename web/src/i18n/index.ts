@@ -67,11 +67,11 @@ export function createI18n(locale: Locale) {
     time: (iso: string | number) => time.format(new Date(iso)),
     /** Hora marcada no relógio de quem lê; em outro dia, com a data. */
     at: (iso: string, now = Date.now()) => (new Date(iso).toDateString() === new Date(now).toDateString() ? hour : dateTime).format(new Date(iso)),
-    /** Quanto falta, arredondado para cima: "em 1 minuto" até o último segundo. */
+    /** Quanto falta: abaixo de um minuto em segundos, para uma espera de 20 s não parecer de um minuto. */
     left(iso: string, now = Date.now()): string {
       const s = Math.max(0, (new Date(iso).getTime() - now) / 1000);
       for (const [unit, size] of STEPS.slice(0, 2)) if (s >= size) return relative.format(Math.floor(s / size), unit);
-      return relative.format(Math.max(1, Math.ceil(s / 60)), 'minute');
+      return s > 60 ? relative.format(Math.ceil(s / 60), 'minute') : relative.format(Math.max(1, Math.ceil(s)), 'second');
     },
     ago(iso: string, now = Date.now()): string {
       const s = Math.min(0, Math.round((new Date(iso).getTime() - now) / 1000));

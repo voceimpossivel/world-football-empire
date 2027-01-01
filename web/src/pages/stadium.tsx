@@ -68,9 +68,11 @@ type Offered = { costCents: string; yearCents: string; gameCents: string; homeGa
 /** O que se diz de qualquer obra antes de contratar. */
 /** Acima disto, dizer o número de anos não ajuda a decidir. */
 const PAYS_WITHIN = 40;
+/** Acima disto a obra não compensa no tempo que alguém joga: a tela diz isso com todas as letras. */
+const WORTH_WITHIN = 10;
 const paybackYears = (o: { costCents: string; lostCents: string; yearCents: string }): number => Math.max(1, Math.round((Number(o.costCents) + Number(o.lostCents)) / Number(o.yearCents)));
 
-function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) {
+function Terms({ offer: o, kind, empty = null }: { offer: Offered; kind: WorkOrder['kind']; empty?: number | null }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const until = o.closed ? t('stadium.work.shut', { day: i18n.day(o.readyOn) }) : o.closedSeats ? t('stadium.work.until', { day: i18n.day(o.readyOn), closed: i18n.number(o.closedSeats) }) : t('stadium.work.ready', { day: i18n.day(o.readyOn) });
@@ -79,7 +81,9 @@ function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) 
       <p>{t('stadium.work.cost', { value: i18n.money(o.costCents) })} {until}</p>
       {o.lostCents !== '0' && <p>{t('stadium.work.lost', { value: i18n.money(o.lostCents) })}</p>}
       {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents), game: i18n.money(o.gameCents), n: o.homeGames }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
-      {kind !== 'drainage' && BigInt(o.yearCents) > 0n && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t(paybackYears(o) === 1 ? 'stadium.work.payback.one' : 'stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
+      {kind !== 'drainage' && BigInt(o.yearCents) > 0n && (paybackYears(o) <= WORTH_WITHIN || paybackYears(o) > PAYS_WITHIN) && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t(paybackYears(o) === 1 ? 'stadium.work.payback.one' : 'stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
+      {kind !== 'drainage' && BigInt(o.yearCents) > 0n && paybackYears(o) > WORTH_WITHIN && paybackYears(o) <= PAYS_WITHIN && <p><strong>{t('stadium.work.notWorth', { n: paybackYears(o) })}</strong></p>}
+      {kind === 'expand' && empty !== null && (BigInt(o.yearCents) <= 0n || paybackYears(o) > WORTH_WITHIN) && <p className="hint">{t('stadium.work.emptyNow', { share: i18n.percent(empty) })}</p>}
     </>
   );
 }
@@ -152,10 +156,13 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
   const choose = (p: Picked) => { clear(); pick(p); };
   const sizes = inside?.works ?? [], more = inside?.evolve;
   const wider = sizes.find((w) => String(w.seats) === size) ?? sizes[0];
+  /** Parte dos lugares que ficou vazia nos jogos já disputados; nulo sem jogo. */
+  const recent = inside?.recent, total = (x: Record<string, number>) => Object.values(x).reduce((a, b) => a + b, 0);
+  const empty = recent && total(recent.seats) > 0 ? 1 - total(recent.sold) / total(recent.seats) : null;
   /** O que a linha fechada diz: custo, prazo para se pagar e se cabe no caixa. */
   const short = (o: Offered, kind: WorkOrder['kind']) => [
     i18n.price(o.costCents),
-    kind === 'drainage' ? t('stadium.work.shortFloods') : BigInt(o.yearCents) <= 0n || paybackYears(o) > PAYS_WITHIN ? t('stadium.work.shortNever') : t(paybackYears(o) === 1 ? 'stadium.work.shortPays.one' : 'stadium.work.shortPays', { n: paybackYears(o) }),
+    kind === 'drainage' ? t('stadium.work.shortFloods') : BigInt(o.yearCents) <= 0n || paybackYears(o) > PAYS_WITHIN ? t('stadium.work.shortNever') : paybackYears(o) > WORTH_WITHIN ? t('stadium.work.shortNotWorth', { n: paybackYears(o) }) : t(paybackYears(o) === 1 ? 'stadium.work.shortPays.one' : 'stadium.work.shortPays', { n: paybackYears(o) }),
     o.affordable ? null : t('stadium.work.tooDear'),
   ].filter(Boolean).join(' · ');
   /** Quantas vezes o campo alaga nos jogos em casa do clube. */
@@ -196,7 +203,7 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
                   <li>
                     <details className="more"><summary>{t('stadium.work.expand')} <span className="hint">{short(offer, 'expand')}</span></summary>
                       <Select label={t('stadium.work.sizeLabel')} value={String(wider.seats)} onChange={setSize} options={sizes.map((w) => [String(w.seats), t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })] as const)} />
-                      <Terms offer={offer} kind="expand" />
+                      <Terms offer={offer} kind="expand" empty={empty} />
                       {start(title, { title: t('stadium.work.title', { n }), order: { kind: 'expand', seats: wider.seats, costCents: wider.costCents }, offer, done: t('stadium.work.started', { n }) })}
                     </details>
                   </li>
@@ -216,7 +223,7 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
         )}
         {picked && (
           <Confirm title={picked.title} action={t('stadium.work.start')} off={clash !== undefined} busy={busy} error={error} onConfirm={() => void send()} onClose={() => pick(null)}>
-            <Terms offer={picked.offer} kind={picked.order.kind} />
+            <Terms offer={picked.offer} kind={picked.order.kind} empty={empty} />
             {clash && <p className="hint out">{t('stadium.work.show', { day: i18n.day(clash.startsOn), after: i18n.day(clash.closedTo) })}</p>}
             <p className="hint">{t('stadium.work.final')}</p>
           </Confirm>

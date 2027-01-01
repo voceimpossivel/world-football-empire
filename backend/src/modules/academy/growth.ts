@@ -1,5 +1,6 @@
 import { ATTRIBUTES, type Attribute, type AttributeValues } from '../players/contract.ts';
 import { normal } from './random.ts';
+import { DRILL, isSetPiece, type Drill } from './drill.ts';
 
 /**
  * Modelo de evolução. Puro: mesma entrada, mesma saída, em qualquer ordem.
@@ -38,6 +39,8 @@ export interface Week {
   senior?: boolean;
   /** Conta sem o peso de jogar ou não (PLAY_WEIGHT): é a régua do teto, que não muda com os minutos. */
   plain?: boolean;
+  /** Treino individual da semana: um atributo, falta ou pênalti. Toma o lugar do redesenho do foco da equipe. */
+  drill?: Drill | null;
 }
 
 /** Progresso ainda não convertido em ponto inteiro, em milionésimos de ponto. */
@@ -143,6 +146,12 @@ export function drawTraits(seed: number): GrowthTraits {
   };
 }
 
+/** Quanto a bola parada ganha na semana, em milionésimos; bonus é o que o atleta já tem. */
+export function setPieceGain(ageDays: number, intensity: number, bonus: number): number {
+  const room = clamp((DRILL.cap - bonus / POINT) / FADE, 0, 1);
+  return Math.round(DRILL.piece * (intensity / 100) * at(SHAPE_AGE, ageDays / 365.25) * room * POINT);
+}
+
 /**
  * Avança uma semana e devolve valores inteiros e o resto acumulado; não altera a entrada.
  * O inteiro só muda quando o resto completa um ponto, para um ruído em volta da fronteira não criar mudanças falsas.
@@ -167,16 +176,17 @@ export function advanceWeek(a: Athlete, w: Week, values: AttributeValues, carry:
       idle: IDLE_LOSS[g] * Math.max(0, 1 - load / IDLE_BELOW),
     };
   }
-  const effort = w.intensity / 100, emphasis = EMPHASIS[w.focus], alone = a.goalkeeper && w.focus === 'goalkeeping';
+  const piece = w.drill && isSetPiece(w.drill) ? w.drill : null, drill = w.drill && !isSetPiece(w.drill) ? w.drill : null;
+  const effort = w.intensity / 100, emphasis = drill || piece ? undefined : EMPHASIS[w.focus], alone = drill ? drill === 'goalkeeping' : !piece && a.goalkeeper && w.focus === 'goalkeeping';
   const weight = (n: Attribute): number => (a.goalkeeper ? KEEPER_RATING[n] ?? 0 : n === 'goalkeeping' ? 0 : 1);
-  const inside = ATTRIBUTES.filter((n) => weight(n) > 0 && (alone ? n === 'goalkeeping' : GROUP[n] === emphasis && n !== 'goalkeeping'));
+  const inside = ATTRIBUTES.filter((n) => weight(n) > 0 && (drill ? n === drill : alone ? n === 'goalkeeping' : GROUP[n] === emphasis && n !== 'goalkeeping'));
   let push = 0, others = 0;
   if (inside.length) {
     const rest = ATTRIBUTES.filter((n) => weight(n) > 0 && !inside.includes(n));
     const mean = (l: readonly Attribute[]): number => l.reduce((t, n) => t + values[n], 0) / l.length, total = (l: readonly Attribute[]): number => l.reduce((t, n) => t + weight(n), 0);
-    push = SHAPE * effort * at(SHAPE_AGE, age) * clamp(((alone ? KEEPER_SPREAD : SPREAD) - (mean(inside) - mean(rest))) / FADE, 0, 1);
+    push = (drill ? DRILL.rate : SHAPE) * effort * at(SHAPE_AGE, age) * clamp(((alone ? KEEPER_SPREAD : SPREAD) - (mean(inside) - mean(rest))) / FADE, 0, 1);
     others = -(push * total(inside)) / total(rest);
-  }
+  } else if (piece) others = -(DRILL.piece * DRILL.cost * effort) / ATTRIBUTES.filter((n) => weight(n) > 0).length;
   const out = { values: {} as AttributeValues, carry: {} as AttributeValues, changed: false };
   for (const [i, name] of ATTRIBUTES.entries()) {
     const g = GROUP[name], s = state[g], v = values[name], exact = v + carry[name] / POINT;

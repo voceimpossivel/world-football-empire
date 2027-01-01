@@ -7,7 +7,7 @@ import type { Db } from '../src/platform/db.ts';
 import { inTx } from '../src/platform/db.ts';
 import { EngineSession, type EngineInput } from '../src/modules/engine/contract.ts';
 import { completeMatch, concludeNow, setLiveSpeed, decide, kickOff, LiveMatch, LiveMatches, LostMatch, rollback, submitCommand, verifyReplay } from '../src/modules/matches/contract.ts';
-import { engineInput, lockMatch } from '../src/modules/matches/service.ts';
+import { engineInput, lockMatch, readyForRestart, timeOut } from '../src/modules/matches/service.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { freshDb, seed } from './support.ts';
 import { idle, start } from './api-support.ts';
@@ -249,7 +249,7 @@ test('rollback: volta a um checkpoint, anula as ordens desfeitas e deixa rastro'
   await assert.rejects(live.advanceTo(4000), LostMatch); // a versão desfeita não continua
   await live.stop();
 
-  live = await LiveMatch.open(db, s.match);
+  live = await LiveMatch.open(db, s.match, { halfTimeSeconds: 0 }); // aqui vai direto ao apito final
   assert.equal(live.head, 1000);
   await live.submit(order(s, 60));
   await live.advanceTo(1e9);
@@ -320,6 +320,106 @@ test('relógio real: o supervisor abre, recebe ordens pela API e conclui sozinho
   await live.stop();
   assert.equal((await verifyReplay(x.db, x.s.match)).ok, true);
   assert.equal((await x.call('PUT', `${url}/attendance`, { token, body: { side: 'home' } })).body['code'], 'match_server_unavailable');
+});
+
+test('intervalo entre duas pessoas segura o relógio, anda o prazo junto e não repete na retomada', async (t) => {
+  const { db, s } = await setup(t, true);
+  const stoppedFor = async () => (await db.query('SELECT paused_seconds s FROM matches.live')).rows[0].s;
+  let live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  await live.advanceTo(3600); // tempos de 60 s: o primeiro acaba por volta do tick 3000
+  assert.equal(live.paused, true);
+  const head = live.head;
+  assert.ok(head >= 3000 && head < 3600, String(head));
+  assert.equal(await stoppedFor(), 30);
+  await live.submit(order(s, 7));
+  const { received_tick } = (await db.query<{ received_tick: string }>('SELECT received_tick FROM matches.command')).rows[0]!;
+  assert.ok(Number(received_tick) <= head + 100, received_tick); // a troca feita na parada vale no reinício
+  await live.syncSpeed();
+  assert.equal(live.paused, true);
+  assert.deepEqual(await readyForRestart(db, s.match, 0, s.users[0]!), { resumed: false });
+  await live.syncSpeed();
+  assert.equal(live.paused, true); // um só não basta
+  await assert.rejects(readyForRestart(db, s.match, 1, s.users[0]!), code('forbidden'));
+  assert.deepEqual(await readyForRestart(db, s.match, 1, s.users[1]!), { resumed: true });
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  const stopped = await stoppedFor();
+  assert.ok(stopped < 30, String(stopped)); // o prazo devolve o que não foi usado
+  await live.advanceTo(4500);
+  assert.equal(live.head, 4500);
+  await live.stop();
+  live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  assert.equal(live.paused, false);
+  assert.equal(await stoppedFor(), stopped);
+  await live.stop();
+});
+
+test('intervalo contra a comissão não para o relógio', async (t) => {
+  const { db, s } = await setup(t);
+  const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+  await live.advanceTo(3600);
+  assert.equal(live.paused, false);
+  await live.stop();
+});
+
+test('antes do apito o relógio espera as telas avisarem, até o teto; o aviso adiantado vale', async (t) => {
+  const { db, s } = await setup(t, true);
+  const waiting = async () => (await db.query<{ w: boolean }>('SELECT coalesce(paused_until > clock_timestamp(), false) w FROM matches.live')).rows[0]!.w;
+  // Avisou antes de o servidor assumir a partida: fica guardado.
+  assert.deepEqual(await readyForRestart(db, s.match, 0, s.users[0]!), { resumed: false });
+  const live = await LiveMatch.open(db, s.match, { kickoffSeconds: 20 });
+  t.after(() => live.stop());
+  assert.deepEqual([live.paused, await waiting()], [true, true]);
+  assert.deepEqual(await readyForRestart(db, s.match, 1, s.users[1]!), { resumed: true });
+  assert.equal(await waiting(), false);
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  assert.equal((await db.query<{ n: number }>('SELECT paused_seconds n FROM matches.live')).rows[0]!.n, 0, 'a espera antes do apito não mexe no prazo');
+});
+
+test('pausa pedida por um técnico: três de até 30 s por lado, só entre duas pessoas, e quem pediu encerra antes', async (t) => {
+  const { db, s } = await setup(t, true);
+  const live = await LiveMatch.open(db, s.match);
+  t.after(() => live.stop());
+  const sent: string[] = [];
+  await live.advanceTo(0);
+  await live.watch({ send: (b) => { sent.push(String(b)); }, close: () => {} }, [false, true], undefined, {});
+  const row = async () => (await db.query<{ paused: number; on: boolean }>(
+    'SELECT paused_seconds paused, coalesce(paused_until > clock_timestamp(), false) "on" FROM matches.live WHERE match_id = $1', [s.match])).rows[0]!;
+  const ask = (side: 0 | 1, on = true) => timeOut(db, s.match, side, s.users[side]!, on);
+
+  await assert.rejects(ask(0), code('conflict'), 'antes da bola rolar não há o que parar');
+  await live.advanceTo(1000);
+  await assert.rejects(timeOut(db, s.match, 0, s.users[1]!, true), code('forbidden'), 'ninguém para pelo banco do outro');
+  assert.deepEqual(await ask(0), { left: 2, seconds: 30 });
+  assert.equal(await live.syncSpeed(), true);
+  assert.equal(live.paused, true);
+  assert.match(sent.at(-1)!, /"timeOuts":\{"left":\[2,3\],"by":"home","seconds":(29|30)\}/, 'o outro lado é avisado sem esperar um lance');
+  await assert.rejects(ask(1), code('conflict'), 'com o jogo parado o outro não gasta a dele');
+  assert.equal((await ask(0)).left, 2, 'pedir de novo não gasta outra');
+  await ask(1, false);
+  assert.equal((await row()).on, true, 'só quem pediu devolve a bola');
+  await ask(0, false);
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  assert.match(sent.at(-1)!, /"by":null/);
+  assert.ok((await row()).paused <= 1, 'o prazo só anda o tempo que ficou parado');
+
+  for (let i = 0; i < 2; i++) { await ask(0); await ask(0, false); }
+  await assert.rejects(ask(0), code('order_limit'), 'a quarta não existe');
+  assert.deepEqual(await ask(1), { left: 2, seconds: 30 }, 'a conta é de cada lado');
+  await db.query('UPDATE matches.live SET paused_until = clock_timestamp() WHERE match_id = $1', [s.match]);
+  await live.syncSpeed();
+  assert.equal(live.paused, false);
+  assert.match(sent.at(-1)!, /"left":\[0,2\],"by":null/, 'passados os 30 s o jogo segue sozinho');
+});
+
+test('contra a comissão não há pausa pedida', async (t) => {
+  const { db, s } = await setup(t);
+  const live = await LiveMatch.open(db, s.match);
+  t.after(() => live.stop());
+  await live.advanceTo(1000);
+  await assert.rejects(timeOut(db, s.match, 0, s.users[0]!, true), code('conflict'));
 });
 
 test('comissão ao vivo: só assistindo as trocas saem; quem mexe assume o banco e nada mais é trocado por ela', async (t) => {

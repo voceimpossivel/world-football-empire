@@ -7,9 +7,11 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { getProfile } from '../src/modules/identity/contract.ts';
 import { holdMeeting, putAssistant, putAthleteTraining, putCaptain, putMentor, putRole, squadLife, talkTo } from '../src/app/squad-life.ts';
+import { matchReport } from '../src/app/match-report.ts';
+import { seasonReview } from '../src/app/season-review.ts';
 import { dayReport } from '../src/app/day-report.ts';
 import { trainingResults } from '../src/app/training-results.ts';
-import { DayReport, TrainingResults, SquadLife, TalkResult } from '../src/api/v1.ts';
+import { DayReport, MatchReport, SeasonReview, TrainingResults, SquadLife, TalkResult } from '../src/api/v1.ts';
 import { settled } from '../src/app/world/settling.ts';
 import { motivation, placesOf } from '../src/app/world/morale.ts';
 import { familiarity, toEngine, type Candidate } from '../src/app/world/lineup.ts';
@@ -144,6 +146,8 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.equal((await getProfile(db, user)).id, user);
 
   // Boletim: compara com o retrato de ontem à noite e não mostra nada a quem não treina o clube.
+  // Um atleta cansado desde ontem garante o que contar, sem depender de sorte no treino da semana.
+  await db.query('UPDATE academy.condition SET fatigue = 5000 WHERE player_id = $1', [star.playerId]);
   const report = DayReport.parse(await dayReport(db, user, team));
   assert.deepEqual([report.compared, report.since], [true, '2027-06-14']);
   assert.ok(report.players.length > 0 && report.players.every((p) => p.condition || p.morale || p.injury || p.match || p.gained.length), JSON.stringify(report.players[0]));
@@ -155,6 +159,25 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   await runTo(db, universe, new Date(Date.parse(game.day) + 86_400_000).toISOString().slice(0, 10));
   const after = DayReport.parse(await dayReport(db, user, team)), on = after.players.filter((p) => p.match);
   assert.ok(after.match && on.length >= 11 && on.every((p) => p.match!.condition !== null && p.match!.minutes > 0), JSON.stringify(after.match));
+
+  // O mesmo jogo lido pela partida: antes e depois de cada um, e em quantos dias o cansado volta.
+  const fixture = (await db.query<{ id: string }>('SELECT fixture_id id FROM calendar.team_day WHERE team_id = $1 AND world_day = $2', [team, game.day])).rows[0]!.id;
+  const read = MatchReport.parse(await matchReport(db, user, team, fixture)), ran = read.players.filter((p) => p.minutes > 0);
+  assert.equal(ran.length, on.length);
+  assert.ok(ran.every((p) => p.condition.before !== null && p.condition.after !== null && p.condition.after < p.condition.before), JSON.stringify(ran[0]));
+  assert.ok(ran.some((p) => p.daysToFit !== null && p.daysToFit >= 2 && p.daysToFit <= 10), JSON.stringify(ran.map((p) => [p.condition.after, p.daysToFit])));
+  assert.ok(read.players.every((p) => (p.condition.after ?? 1) < .9 || p.daysToFit === null));
+  await assert.rejects(matchReport(db, rival, team, fixture), code('forbidden'));
+  await assert.rejects(matchReport(db, user, team, '999999999'), code('match_not_found'));
+  // Balanço da temporada: só do próprio clube, e as contas fecham com os jogos.
+  const review = SeasonReview.parse(await seasonReview(db, user, team, null));
+  assert.ok(review.season !== null && review.matches > 0 && review.from! <= review.to!);
+  assert.equal(review.setups.reduce((n, x) => n + x.played, 0), review.matches);
+  assert.ok(review.setups.every((x) => x.won + x.drawn + x.lost === x.played));
+  assert.equal(review.condition.fresh.matches + review.condition.tired.matches, review.matches);
+  assert.ok(review.substitutions.opponents !== null && review.trainingIntensity !== null && review.trainingIntensity >= 0);
+  await assert.rejects(seasonReview(db, rival, team, null), code('forbidden'));
+  assert.deepEqual((await seasonReview(db, user, team, '1999')).matches, 0);
 
   // Resultado do treino: a semana e o mês, o resumo do grupo, e nada para quem não treina o clube.
   const results = TrainingResults.parse(await trainingResults(db, user, team));
@@ -175,6 +198,23 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   assert.ok(club);
 });
 
+test('treino individual: escolher, ver o antes e o hoje, parar; goleiro não treina pênalti', async (t) => {
+  const { db, user, universe, team } = await manager(t);
+  const life = async () => SquadLife.parse(await squadLife(db, user, team));
+  const squad = (await life()).players, keeper = squad.find((p) => p.drillOptions.includes('goalkeeping'))!, other = squad.find((p) => p.drillOptions.includes('freeKick'))!;
+  await assert.rejects(putAthleteTraining(db, user, team, keeper.playerId, { load: 'auto', focus: null, drill: 'penalty' }), code('invalid_request'));
+  await putAthleteTraining(db, user, team, other.playerId, { load: 'auto', focus: null, drill: 'freeKick' });
+  await putAthleteTraining(db, user, team, keeper.playerId, { load: 'auto', focus: null, drill: 'composure' });
+  await runTo(db, universe, '2027-08-30');
+  const now = (await life()).players.find((p) => p.playerId === other.playerId)!;
+  assert.ok(now.drill?.name === 'freeKick' && now.drill.now >= now.drill.before + 1, JSON.stringify(now.drill));
+  // Sem o campo, continua; com nulo, para.
+  await putAthleteTraining(db, user, team, other.playerId, { load: 'light', focus: null });
+  assert.equal((await life()).players.find((p) => p.playerId === other.playerId)!.drill?.since, now.drill!.since);
+  await putAthleteTraining(db, user, team, other.playerId, { load: 'auto', focus: null, drill: null });
+  assert.equal((await life()).players.find((p) => p.playerId === other.playerId)!.drill, null);
+});
+
 test('descanso acaba sozinho: com o atleta recuperado ou no sétimo dia, e o boletim avisa quem voltou', async (t) => {
   const { db, user, team, universe } = await manager(t);
   const life = async () => SquadLife.parse(await squadLife(db, user, team));
@@ -191,8 +231,11 @@ test('descanso acaba sozinho: com o atleta recuperado ou no sétimo dia, e o bol
     await exhaust();
     await runTo(db, universe, new Date(Date.parse(`${start}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10));
     const report = DayReport.parse(await dayReport(db, user, team));
-    for (const p of report.rested) back[p.playerId] ??= n;
-    console.log('DBG', n, await today(), JSON.stringify((await db.query('SELECT c.player_id, c.fatigue, ap.load, (SELECT sum(minutes) FROM academy.match_minutes mm WHERE mm.player_id = c.player_id) m FROM academy.condition c LEFT JOIN academy.athlete_plan ap ON ap.player_id = c.player_id WHERE c.player_id = $1', [fresh])).rows));
+    for (const p of report.rested) {
+      // Dias parado (o plano vale a partir do dia seguinte ao pedido), e a condição de quando começou e de agora.
+      assert.ok(p.days === n - 1 && p.condition.before !== null && p.condition.now !== null, JSON.stringify(p));
+      back[p.playerId] ??= n;
+    }
   }
   // Quem jogou na véspera leva um dia a mais; o exausto fica o prazo inteiro.
   assert.ok(back[fresh] === 2 || back[fresh] === 3, `${back[fresh]}`);

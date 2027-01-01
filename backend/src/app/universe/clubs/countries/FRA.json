@@ -2,6 +2,8 @@
   "country": "FRA",
   "readOn": "2026-12-29",
   "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1388019101",
+    "https://en.wikipedia.org/w/index.php?oldid=1388091255",
     "https://en.wikipedia.org/w/index.php?oldid=1392210002",
     "https://en.wikipedia.org/w/index.php?oldid=1392294639",
     "https://en.wikipedia.org/w/index.php?oldid=1391308276",
@@ -10,6 +12,7 @@
     "https://fr.wikipedia.org/w/index.php?oldid=242791183"
   ],
   "competitions": [
+    {"competition": "Régional 1", "season": 2027, "tier": 6, "partial": true, "inferred": "O artigo do clube diz que ele está na Régional 1, com temporada registrada de 2021–22 ou 2022–23: a de 2026–27 é deduzida. Lista incompleta.", "entries": {"clubes": ["fra-us-endoume", "fra-co-les-ulis"]}},
     {"competition": "Ligue 1", "season": 2027, "tier": 1, "entries": {"clubes": ["fra-paris-saint-germain", "fra-lille", "fra-lyon", "fra-marseille", "fra-monaco", "fra-rennes", "fra-lens", "fra-strasbourg", "fra-toulouse", "fra-brest", "fra-nice", "fra-angers", "fra-auxerre", "fra-lorient", "fra-le-havre", "fra-paris-fc", "fra-le-mans", "fra-troyes"]}},
     {"competition": "Ligue 2", "season": 2027, "tier": 2, "entries": {"clubes": ["fra-nantes", "fra-saint-etienne", "fra-metz", "fra-montpellier", "fra-annecy", "fra-dijon", "fra-grenoble", "fra-guingamp", "fra-laval", "fra-nancy", "fra-reims", "fra-sochaux", "fra-clermont", "fra-red-star", "fra-boulogne", "fra-rodez", "fra-dunkerque", "fra-pau"]}},
     {"competition": "Ligue 3", "season": 2027, "tier": 3, "entries": {"clubes": ["fra-valenciennes", "fra-bastia", "fra-caen", "fra-paris-13-atletico", "fra-amiens", "fra-bourg-peronnas", "fra-cannes", "fra-la-roche", "fra-orleans", "fra-quevilly-rouen", "fra-rouen", "fra-versailles", "fra-concarneau", "fra-le-puy", "fra-villefranche", "fra-fleury", "fra-aubagne-air-bel", "fra-thionville"]}},
