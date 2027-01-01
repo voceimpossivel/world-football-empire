@@ -11,7 +11,7 @@ test('a faixa estreita até 10 pontos, cada uma cabe na anterior, o teto fica de
     let last = watchBand(ceiling, 0, spot);
     for (let n = 1; n <= WATCH.periods; n++) {
       const b = watchBand(ceiling, n, spot), up = watchBand(ceiling, n, spot, level);
-      assert.ok(b.high - b.low <= Math.round(30 - 20 * n / 12) && b.high - b.low >= 10 && up.high - up.low <= Math.round(30 - 20 * n / 12), `${n} ${b.high - b.low}`);
+      assert.ok(b.high - b.low <= Math.round(20 - 10 * (n - 1) / 11) && b.high - b.low >= 10 && up.high - up.low <= Math.round(20 - 10 * (n - 1) / 11), `${n} ${b.high - b.low}`);
       assert.ok(b.low >= last.low && b.high <= last.high && b.high >= Math.min(99, ceiling + 1) && up.high >= b.high, `${ceiling} ${n} ${JSON.stringify([last, b, up])}`);
       last = b;
     }
@@ -39,7 +39,7 @@ test('observar custa, só estreita quando o período acaba, e a ficha mostra a f
   assert.equal((await get()).low, null);
   await db.query(`UPDATE academy.potential_watch SET started_on = started_on - 14, ends_on = ends_on - 14`);
   const seen = await get();
-  assert.deepEqual([seen.high - seen.low, seen.initialHigh - seen.initialLow, seen.narrowsBy, seen.periodsToNarrowest], [28, 30, 1, 11], JSON.stringify(seen));
+  assert.deepEqual([seen.high - seen.low, seen.initialHigh - seen.initialLow, seen.narrowsBy, seen.periodsToNarrowest], [20, 30, 1, 11], JSON.stringify(seen));
   await db.query(`INSERT INTO academy.potential_watch SELECT universe_id, club_id, player_id, started_on - 30 * n, ends_on - 30 * n, cost_cents FROM academy.potential_watch, generate_series(1, 11) n`);
   const full = await get();
   assert.deepEqual([full.high - full.low, full.narrowsBy, full.periodsToNarrowest, full.blocked], [10, 0, 0, 'narrowest'], JSON.stringify(full));

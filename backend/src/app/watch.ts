@@ -29,12 +29,14 @@ export async function watchView(tx: Tx, kid: Kid, clubId: string, mayScout: bool
   const now = seen ? await bandOf(outlook, kid, club.name, seen) : null, reach = now ? outlook.reach() : null, cost = watchCost(kid.clubId === clubId, outlook.level, kid.age);
   // A faixa inicial é a gravada na primeira compra: não muda com o teto depois.
   const first = list[0] && list[0].firstLow !== null ? { low: list[0].firstLow, high: list[0].firstHigh! } : null;
+  const standing = (await tx.query<{ active: boolean }>('SELECT active FROM academy.potential_watch_standing WHERE club_id = $1 AND player_id = $2', [clubId, kid.playerId])).rows[0]?.active ?? false;
   const blocked = seen >= WATCH.periods ? 'narrowest' as const : !mayScout ? 'permission' as const : (await balance(tx, clubId, 'cash')) < periodCost(cost) ? 'money' as const : null;
   return {
     clubId, low: now?.low ?? null, high: now?.high ?? null, initialLow: first?.low ?? null, initialHigh: first?.high ?? null,
     daysWatched: list.reduce((n, w) => n + days(w.startedOn, w.endsOn < kid.day ? w.endsOn : kid.day), 0), periodDays: WATCH.periodDays,
     costCents: String(periodCost(cost)), narrowsBy: now && seen < WATCH.periods ? Math.round(widthAfter(seen)) - Math.round(widthAfter(seen + 1)) : now ? 0 : null,
     periodsToNarrowest: Math.max(0, WATCH.periods - seen), watchingUntil: until, blocked,
+    watching: standing && seen < WATCH.periods, nextReportOn: until,
     onPace: now && reach! < now.low ? Math.floor(reach!) : null, legacy: outlook.legacy,
     // Atributos como faixa: cada relatório estreita a largura, igual ao potencial. Nulos antes do primeiro relatório.
     attributes: seen ? ATTRIBUTE_NAMES.map((attribute) => {
@@ -56,7 +58,7 @@ export const watchPotential = (db: Db, userId: string, clubId: string, playerId:
   if (kid.age > WATCH.oldest) throw new AppError('invalid_request', ['age']);
   const clubName = (await tx.query<{ name: string }>('SELECT name FROM clubs.club WHERE id = $1', [clubId])).rows[0]!.name;
   const list = await watchesOf(tx, clubId, playerId), running = list.find((w) => w.endsOn > day);
-  if (running) return { watchingUntil: running.endsOn, paidCents: '0', replayed: true };
+  if (running) { await setStanding(tx, universeId, clubId, playerId, true, day); return { watchingUntil: running.endsOn, paidCents: '0', replayed: true }; }
   if (done(list, day) >= WATCH.periods) throw new AppError('invalid_request', ['narrowest']);
   // O teto, se ainda não existia, nasce agora.
   const outlook = await outlookOf(tx, universeId, playerId, day, true);
@@ -73,6 +75,7 @@ export const watchPotential = (db: Db, userId: string, clubId: string, playerId:
   const paid = await postTransaction(tx, { clubId, worldDay: day, description: `Observação de ${kid.name}`, idempotencyKey: `watch:${day}:${kid.name}|${kid.birthDate}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
   if (paid.replayed) throw new Error(`watch of ${kid.name} was already paid`);
   await addWatch(tx, universeId, clubId, playerId, day, ends, cost, firstBand);
+  await setStanding(tx, universeId, clubId, playerId, true, day);
   await audit(tx, userId, 'academy.watch', `player:${playerId}`, { clubId, until: ends });
   return { watchingUntil: ends, paidCents: String(cost), replayed: false };
 });
@@ -94,4 +97,40 @@ export const potentialWatches = (db: Db, userId: string, clubId: string) => mana
     playerId: e.playerId, name: e.name, reportsDone: e.reports.length, lastReportOn: e.reports.at(-1) ?? null,
     watchingUntil: e.watchingUntil, nextReportOn: e.watchingUntil,
   })) };
+});
+
+/** Liga a observação: o clube fica inscrito, e cada período acabado é cobrado de novo até parar. */
+async function setStanding(tx: Tx, universeId: string, clubId: string, playerId: string, active: boolean, day: string): Promise<void> {
+  await tx.query(`INSERT INTO academy.potential_watch_standing (universe_id, club_id, player_id, active, since) VALUES ($1,$2,$3,$4,$5)
+    ON CONFLICT (club_id, player_id) DO UPDATE SET active = EXCLUDED.active, since = EXCLUDED.since`, [universeId, clubId, playerId, active, day]);
+}
+
+/** Dia da virada: quem está inscrito e teve período acabando hoje paga o próximo, ou para (parou, caixa curto ou faixa no mínimo). */
+export async function renewWatches(tx: Tx, universeId: string, day: string): Promise<void> {
+  const due = (await tx.query<{ clubId: string; playerId: string }>(
+    `SELECT s.club_id "clubId", s.player_id "playerId" FROM academy.potential_watch_standing s
+     JOIN academy.potential_watch w ON w.club_id = s.club_id AND w.player_id = s.player_id AND w.ends_on = $2::date
+     WHERE s.universe_id = $1 AND s.active GROUP BY s.club_id, s.player_id`, [universeId, day])).rows;
+  for (const { clubId, playerId } of due) {
+    const list = await watchesOf(tx, clubId, playerId);
+    if (done(list, day) >= WATCH.periods) { await setStanding(tx, universeId, clubId, playerId, false, day); continue; }
+    const kid = (await tx.query<{ name: string; birthDate: string; age: number; clubId: string | null }>(
+      `SELECT p.full_name name, p.birth_date::text "birthDate", extract(year FROM age($3::date, p.birth_date))::int age,
+         (SELECT c.club_id FROM contracts.contract c WHERE c.universe_id = $1 AND c.player_id = p.id AND c.period @> $3::date + 1 LIMIT 1) "clubId"
+       FROM players.player p WHERE p.id = $2`, [universeId, playerId, day])).rows[0];
+    const outlook = kid ? await outlookOf(tx, universeId, playerId, day, true) : null;
+    const cost = outlook && kid ? periodCost(watchCost(kid.clubId === clubId, outlook.level, kid.age)) : null;
+    if (!kid || !cost || (await balance(tx, clubId, 'cash')) < cost) { await setStanding(tx, universeId, clubId, playerId, false, day); continue; }
+    const ends = shift(day, WATCH.periodDays);
+    await openAccounts(tx, [clubId]); await lockAccounts(tx, [clubId]);
+    await postTransaction(tx, { clubId, worldDay: day, description: `Observação de ${kid.name}`, idempotencyKey: `watch:${day}:${kid.name}|${kid.birthDate}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
+    await addWatch(tx, universeId, clubId, playerId, day, ends, cost, list[0]?.firstLow != null ? { low: list[0].firstLow!, high: list[0].firstHigh! } : { low: 0, high: 0 });
+  }
+}
+
+/** Para de observar: o período já pago vai até o fim, e nada mais é cobrado. */
+export const stopWatch = (db: Db, userId: string, clubId: string, playerId: string) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, day }) => {
+  await setStanding(tx, universeId, clubId, playerId, false, day);
+  const list = await watchesOf(tx, clubId, playerId), running = list.find((w) => w.endsOn > day);
+  return { stopped: true, watchingUntil: running?.endsOn ?? null };
 });
