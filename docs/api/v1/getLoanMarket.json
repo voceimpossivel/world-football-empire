@@ -181,7 +181,8 @@
               "type": "string",
               "enum": [
                 "starter",
-                "rotation"
+                "rotation",
+                "bench"
               ]
             },
             "secondaryPositions": {
@@ -368,7 +369,8 @@
               "type": "string",
               "enum": [
                 "starter",
-                "rotation"
+                "rotation",
+                "bench"
               ]
             },
             "secondaryPositions": {

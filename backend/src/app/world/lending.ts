@@ -32,17 +32,18 @@ export function placeIn(p: Pick<MarketPlayer, 'id' | 'position'>, me: Candidate,
   return p.position !== 'GK' && eleven(rested.filter((c) => !best.includes(c.playerId))).includes(p.id) ? 'rotation' : null;
 }
 /**
- * Quem foi emprestado para rodízio e está sem jogar: menos de `under` minutos nos últimos `games` jogos da equipe. Sem isso o segundo time só entra
- * quando um titular cansa, e o garoto passa meses parado. Só em jogo de liga ou amistoso, e só com escalação que ninguém salvou.
+ * O papel prometido no empréstimo é cumprido: quem foi para ser titular e jogou menos de `starter` minutos nos últimos `games` jogos da equipe, ou
+ * para rodízio e menos de `rotation`, entra de titular. Sem isso o clube que recebe contrata alguém melhor, ou prefere outro por pouco, e o garoto
+ * passa meses parado. Quem foi para o banco não tem vez prometida. Só em jogo de liga ou amistoso, e só com escalação que ninguém salvou.
  */
-export const TURN = { games: 3, under: 45 } as const;
+export const TURN = { games: 3, starter: 225, rotation: 45 } as const;
 export async function owedTurns(tx: Tx, teamIds: readonly string[], day: string): Promise<Map<string, Set<string>>> {
   const { rows } = await tx.query<{ team: string; player: string }>(
     `SELECT t.id team, l.player_id player FROM transfers.loan l JOIN clubs.team t ON t.club_id = l.host_club_id AND t.category = l.host_category
-     WHERE t.id = ANY($1::bigint[]) AND l.role = 'rotation' AND l.starts_on <= $2::date AND coalesce(l.recalled_on, l.ends_on) > $2::date
+     WHERE t.id = ANY($1::bigint[]) AND l.starts_on <= $2::date AND coalesce(l.recalled_on, l.ends_on) > $2::date
        AND coalesce((SELECT sum(n.minutes) FROM (SELECT m.id FROM calendar.team_day d JOIN matches.match m ON m.fixture_id = d.fixture_id AND m.status = 'completed'
          WHERE d.team_id = t.id AND d.world_day < $2::date AND d.world_day >= l.starts_on ORDER BY d.world_day DESC LIMIT $3) g
-         JOIN academy.match_minutes n ON n.match_id = g.id AND n.player_id = l.player_id), 0) < $4`, [teamIds, day, TURN.games, TURN.under]);
+         JOIN academy.match_minutes n ON n.match_id = g.id AND n.player_id = l.player_id), 0) < CASE l.role WHEN 'starter' THEN $4::int WHEN 'rotation' THEN $5::int ELSE 0 END`, [teamIds, day, TURN.games, TURN.starter, TURN.rotation]);
   const out = new Map<string, Set<string>>();
   for (const r of rows) out.set(r.team, (out.get(r.team) ?? new Set()).add(r.player));
   return out;
@@ -74,7 +75,8 @@ export function judge(days: number, owner: MarketClub, p: MarketPlayer, me: Cand
   if (host.recovering) return 'host_debt';
   const first = squad.filter((x) => x.category === 'men_first');
   if (first.length >= squadMax('men_first', host.control)) return 'host_full';
-  const role = placeIn(p, me, fit);
+  // Entre pessoas quem decide é quem cede: o mais fraco também vai, e a proposta diz que é para o banco. O clube da IA só recebe quem jogaria.
+  const role = placeIn(p, me, fit) ?? (person ? 'bench' as const : null);
   if (!role) return 'host_no_place';
   const wage = BigInt(p.wage), usual = BigInt(Math.round(usualWage(squad, 'men_first', p.level, p.seasonAge))), hostPays = usual < wage ? usual : wage;
   return { role, hostPaysCentsMonth: hostPays, subsidyCents: (wage - hostPays) * 12n * BigInt(days) / 365n };

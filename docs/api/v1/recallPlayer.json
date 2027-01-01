@@ -62,7 +62,8 @@
         "type": "string",
         "enum": [
           "starter",
-          "rotation"
+          "rotation",
+          "bench"
         ]
       },
       "startsOn": {
