@@ -48,7 +48,7 @@ test('verificação de replay: versões registradas, janela da adulteração e s
   await submitCommand(db, { matchId: s.match, userId: s.users[0]!, side: 0, clientKey: randomUUID(), type: 1, a: 70 }, 2600);
   await completeMatch(db, s.match);
   const m = (await db.query('SELECT state_format, engine_version, engine_build, length(hashes) bytes, final_tick::int ticks FROM matches.match JOIN matches.state_track ON match_id = id')).rows[0];
-  assert.deepEqual([m.state_format, m.bytes], [5, (Math.floor(m.ticks / 500) + 1) * 8]);
+  assert.deepEqual([m.state_format, m.bytes], [6, (Math.floor(m.ticks / 500) + 1) * 8]);
   assert.match(m.engine_version, /^\d+\.\d+\.\d+$/);
   assert.match(m.engine_build, /linux|windows|macos/);
   assert.equal((await verifyReplay(db, s.match)).ok, true);

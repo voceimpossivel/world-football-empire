@@ -11,13 +11,13 @@ import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
 import { unrestOf } from '../modules/squad/contract.ts';
-import { approachesOf, currentWindow, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
+import { approachesOf, currentWindow, freeByClose, lastClose, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
-import { answerDeal, DEALS, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
+import { answerDeal, answerFree, DEALS, freeFloor, wageScale, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
 import { load } from './world/season.ts';
 import { mustSee, snapshot } from './reads.ts';
@@ -191,13 +191,16 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   const o: Draft = { playerId: s.playerId, kind: 'free_agent', contractId: null, category: s.category, oldWageCentsMonth: '0', wageCentsMonth: s.wageCentsMonth, contractUntil: contractEnd(d.year, s.seasons) };
   const { past, same } = await repeated(d, o), deal = await dealOn(d.tx, s.playerId, d.tomorrow);
   if (same && (same.outcome === 'refused' || deal?.clubId === clubId)) return offerView(same, same.outcome === 'accepted' ? deal!.id : null, true);
-  if (!(await currentWindow(d.tx, d.universeId, d.day, clubId))?.open) throw new AppError('window_closed');
+  const window = await currentWindow(d.tx, d.universeId, d.day, clubId), closed = await lastClose(d.tx, d.universeId, d.day, clubId);
+  if (!window) throw new AppError('window_closed');
   if (deal) throw new AppError('player_not_transferable', [deal.clubId === clubId ? 'own_player' : 'has_contract']);
   const found = (await freePlayers(d.tx, d.universeId, d.day, { playerId: s.playerId }))[0];
   if (!found) {
     const known = (await d.tx.query<{ retired: boolean }>('SELECT retired_on IS NOT NULL retired FROM players.player WHERE id = $1 AND universe_id = $2', [s.playerId, d.universeId])).rows[0];
     throw known ? new AppError('player_not_transferable', [known.retired ? 'retired' : 'has_contract']) : new AppError('player_not_found');
   }
+  // Fora da janela só quem já estava livre quando ela fechou.
+  if (!window.open && !freeByClose(found.freeSince, closed!)) throw new AppError('window_closed');
   if (found.released) throw new AppError('player_not_transferable', ['released_this_season']);
   const p: MarketPlayer = { ...found, category: s.category }, no = unfit(p, p.country, d.club.country), minor = p.age < 18;
   if (no) throw new AppError('player_not_transferable', [no]);
@@ -208,8 +211,8 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   if (d.club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   await affordable(d, 0n, BigInt(s.wageCentsMonth));
   // O nível verdadeiro de quem não é do clube é segredo, e o salário pedido o contaria: vale o que um observador neutro vê, como nos limites de preço.
-  const { low, high } = observe(d.seed, { name: '', country: p.country }, p, d.year), last = d.clubs.get(p.clubId) ?? d.club;
-  const a = answerDeal(d.seed, d.year, p, last, [], d.club, usualWage(d.squad, s.category, (low + high) / 2, p.seasonAge), Number(s.wageCentsMonth), s.seasons, 0, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
+  const { low, high } = observe(d.seed, { name: '', country: p.country }, p, d.year), seen = (low + high) / 2, scale = wageScale(await marketPlayers(d.tx, d.universeId, d.day));
+  const a = answerFree(d.seed, d.year, p, d.clubs.get(p.clubId), d.club, scale, usualWage(d.squad, s.category, seen, p.seasonAge), Number(s.wageCentsMonth), s.seasons, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
   const offer = await answer(d, userId, o, past, a);
   if (!a.ok) return offerView(offer, null, false);
   const id = await signContract(d.tx, { universeId: d.universeId, clubId, playerId: p.id, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth });
@@ -227,14 +230,17 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
   if (!can.includes('transfers.view')) throw new AppError('forbidden');
   const day = c.currentDay, year = yearOf(day), seed = (await tx.query<{ seed: string }>('SELECT seed::text seed FROM world.universe WHERE id = $1', [c.universeId])).rows[0]!.seed;
   const clubs = await marketClubs(tx, c.universeId, false), club = clubs.get(clubId)!, squad = await marketPlayers(tx, c.universeId, day, null, clubId);
+  const window = await currentWindow(tx, c.universeId, day, clubId), closed = await lastClose(tx, c.universeId, day, clubId);
+  const scale = wageScale(await marketPlayers(tx, c.universeId, day));
   const found = (await freePlayers(tx, c.universeId, day, { position: f.position })).flatMap((p) => {
     if (p.released || p.age < (f.minAge ?? 0) || p.age > (f.maxAge ?? 99) || unfit(p, p.country, club.country)) return [];
     const { low, high } = sighted(seed, club, p, year), sum = low + high, priced = observe(seed, club, p, year);
     if (sum < 2 * (f.minLevel ?? 0) || (f.cursor && (sum > f.cursor.sum || (sum === f.cursor.sum && BigInt(p.id) <= BigInt(f.cursor.id))))) return [];
-    const guide = Math.round(usualWage(squad, 'men_first', (priced.low + priced.high) / 2, p.seasonAge) / 1e4) * 1e4;
+    const seen = (priced.low + priced.high) / 2, usual = usualWage(squad, 'men_first', seen, p.seasonAge);
+    const guide = Math.ceil(Math.max(Math.round(usual / 1e4) * 1e4, freeFloor(scale, seed, year, p, clubs.get(p.clubId), club)) / 1e4) * 1e4;
     if (guide > (f.maxWageCentsMonth ?? Infinity)) return [];
     // O que ele diria a uma oferta desse salário, pela mesma conta de quando ela chega.
-    const a = answerDeal(seed, year, p, clubs.get(p.clubId) ?? club, [], club, guide, guide, 1, 0, MARKET.maxSeasons);
+    const a = answerFree(seed, year, p, clubs.get(p.clubId), club, scale, guide, guide, 1);
     const why = a.ok || a.reason === 'length' || a.reason === 'long_contract' ? null : a.reason === 'ambition' ? 'ambition' as const : a.reason === 'club_level' ? 'club_level' as const : null;
     return [{ p, low, high, sum, guide, why, asks: why === 'club_level' && !a.ok ? a.asks?.wage ?? null : null }];
   });
@@ -243,9 +249,10 @@ export const freeAgents = (db: Db, userId: string, clubId: string, f: FreeAgentF
     : usualPage(found.sort((a, b) => b.sum - a.sum || a.p.id.length - b.p.id.length || compareText(a.p.id, b.p.id)), f.limit, (x) => `${x.sum}_${x.p.id}`);
   const profiles = await profilesOf(tx, page.map((x) => x.p.id), day);
   return {
-    currentDay: day, window: await currentWindow(tx, c.universeId, day, clubId), canSign: can.includes('contracts.manage') && !club.recovering,
+    currentDay: day, window, canSign: can.includes('contracts.manage') && !club.recovering,
     players: page.map(({ p, low, high, guide, why, asks }) => ({
       id: p.id, name: p.name, age: p.age, position: p.position, countryId: p.country, level: { low, high },
+      signableNow: window !== null && (window.open || freeByClose(p.freeSince, closed!)),
       guideWageCentsMonth: String(guide), interest: why === 'ambition' ? 'no' as const : why ? 'unlikely' as const : 'likely' as const, why, askWageCentsMonth: asks === null ? null : String(asks), ...profiles.get(p.id)!,
     })),
     nextCursor,
@@ -347,7 +354,7 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         keepWageCentsMonth: !gone.has(x.playerId) && wills.get(x.playerId)?.reason === 'outside_offer' ? String(toKeep(wills.get(x.playerId)!.rival)) : null,
         nextClub: gone.has(x.playerId) ? { clubId: gone.get(x.playerId)!.toClubId, name: clubs.get(gone.get(x.playerId)!.toClubId)!.name } : null,
         renewal: loanedFrom || !me.canManage ? null : renewal(x),
-        listed: listed?.has(x.playerId) ?? false,
+        listed: listed?.has(x.playerId) ?? false, listedOn: listed?.get(x.playerId) ?? null,
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),

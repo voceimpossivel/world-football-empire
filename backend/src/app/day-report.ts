@@ -1,6 +1,7 @@
 import type { Db } from '../platform/db.ts';
+import { suspendedNext } from '../modules/discipline/contract.ts';
 import { ATTRIBUTES, playersOn } from '../modules/players/contract.ts';
-import { restsEnded } from '../modules/academy/contract.ts';
+import { assistantPlansFrom, restsEnded } from '../modules/academy/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { readable } from './management.ts';
 import { snapshot } from './reads.ts';
@@ -69,8 +70,13 @@ export const dayReport = (db: Db, userId: string, teamId: string) => snapshot(db
   players.sort((a, b) => loss(b) - loss(a) || (b.match?.minutes ?? 0) - (a.match?.minutes ?? 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const low = !next ? [] : now.filter((s) => !s.injured && s.condition !== null && s.condition < SOON.condition)
     .sort((a, b) => a.condition! - b.condition!).map((s) => ({ playerId: s.playerId, name: people.get(s.playerId)!.name, condition: two(s.condition!) }));
+  const banned = next ? (await suspendedNext(tx, [team.id], day)).get(team.id) : undefined;
+  const suspended = [...(banned ?? [])].flatMap((id) => (people.has(id) ? [{ playerId: id, name: people.get(id)!.name }] : []));
   // Quem o jogo tirou do descanso no fim de ontem.
   const rested = (await restsEnded(tx, team.id, day)).flatMap((id) => (people.has(id) ? [{ playerId: id, name: people.get(id)!.name }] : []));
-  return { teamId: team.id, currentDay: day, next, low, rested, since, compared: before.size > 0, match: match && { fixtureId: match.fixtureId, opponent: match.opponent, home: match.home, goalsFor: match.goalsFor, goalsAgainst: match.goalsAgainst }, players };
+  const decided = await assistantPlansFrom(tx, team.id, day);
+  const named = (load: string) => decided.flatMap((d) => (d.load === load && people.has(d.playerId) ? [{ playerId: d.playerId, name: people.get(d.playerId)!.name }] : []));
+  const assistant = { on: (await tx.query('SELECT 1 FROM squad.assistant_care WHERE team_id = $1', [team.id])).rowCount! > 0, rest: named('rest'), light: named('light'), back: named('auto') };
+  return { teamId: team.id, currentDay: day, next, low, suspended, rested, assistant, since, compared: before.size > 0, match: match && { fixtureId: match.fixtureId, opponent: match.opponent, home: match.home, goalsFor: match.goalsFor, goalsAgainst: match.goalsAgainst }, players };
 });
 export type DayReport = Awaited<ReturnType<typeof dayReport>>;

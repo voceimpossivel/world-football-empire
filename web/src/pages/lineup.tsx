@@ -11,6 +11,7 @@ import { matchAlerts, risky, type Man } from '../app/daily.ts';
 import { Alerts } from './daily.tsx';
 import { CalledUp, useCallUps, type CallUp } from './nations.tsx';
 import { Advice } from '../ui/advice.tsx';
+import { Unfit } from '../ui/unfit.tsx';
 import { Jersey } from '../ui/athlete.tsx';
 import { Position, Shirt, useClubLook } from '../ui/club.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
@@ -116,6 +117,9 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
     if (ok) say(t('lineup.saved'));
   };
 
+  // Vale na hora, sem passar pelo "Salvar escalação". Quem saiu do elenco não vai de volta.
+  const help = (auto: boolean, keep: string[]) => run(async (call) => { await call('putMatchHelper', { params: { teamId }, body: { auto, keep: keep.filter((k) => squad.some((p) => p.id === k)) } }); await reload(); });
+
   const ask = () => void run(async (call) => {
     const s = await call('getSuggestedLineup', { params: { teamId } });
     if (s.starters.length) change(suggest(draft, s, squad)); else say(t('lineup.noSuggestion'));
@@ -140,6 +144,7 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
       {deadline?.closeAt && <p>{Date.parse(deadline.closeAt) > now ? t('lineup.deadline', { day: i18n.day(deadline.day), at: i18n.at(deadline.closeAt, now), left: i18n.left(deadline.closeAt, now) }) : t('lineup.closing', { day: i18n.day(deadline.day) })}</p>}
       {conflict && <Notice kind="error"><p>{t('lineup.conflict')}</p><Button onClick={() => { reset(saved); void reload(); }}>{t('lineup.loadCurrent')}</Button></Notice>}
       <CalledUp list={callUps.filter((c) => squad.some((p) => p.id === c.playerId))} />
+        {!dirty && !conflict && <Unfit saved={saved} squad={squad} onDone={reload} />}
       <Panel title={t('lineup.starters')} aside={<p className="hint">{!saved.updatedAt ? t('lineup.unsaved') : saved.updatedBy === handle ? t('lineup.updatedByYou') : t('lineup.updated', { who: saved.updatedBy ?? '–' })}</p>}>
         {saved.canEdit && toChange > 0 && <div className="actions"><Button onClick={() => document.getElementById('advice')?.scrollIntoView()}>{t('advice.jump', { n: toChange })}</Button></div>}
         <div className="tactics">
@@ -156,6 +161,16 @@ function Editor({ offer, teamId, deadline, saved, squad, men, callUps, day, relo
       </Panel>
       {saved.canEdit && squad.some((p) => p.attributes) && <Advice offer={advised} draft={draft} slots={slots} squad={squad} away={away} disabled={locked} onChange={change} />}
       <Panel title={t('lineup.bench')}><div className="bench">{draft.bench.map((_, i) => select('bench', i, t('lineup.reserve', { n: i + 1 }), null))}</div></Panel>
+      {saved.canEdit && (
+        <Panel title={t('lineup.helper')}>
+          <Check label={t('lineup.helper.auto')} hint={t('lineup.helper.hint')} checked={saved.autoSubs} onChange={(on) => void help(on, saved.keep)} />
+          {saved.autoSubs && <fieldset className="order" disabled={busy}>
+            <legend>{t('lineup.helper.keep')}</legend>
+            {draft.starters.slice(1).flatMap((id) => { const p = squad.find((x) => x.id === id); return p ? [<Check key={p.id} label={p.name} checked={saved.keep.includes(p.id)}
+              onChange={(on) => void help(true, on ? [...saved.keep, p.id] : saved.keep.filter((k) => k !== p.id))} />] : []; })}
+          </fieldset>}
+        </Panel>
+      )}
       <Panel title={t('lineup.orders')}>
         <p className="hint">{t('lineup.ordersHint')}</p>
         {ORDERS.map((o) => { const v = draft.orders[o], put = (n: number | null) => change({ ...draft, orders: { ...draft.orders, [o]: n } }); return (

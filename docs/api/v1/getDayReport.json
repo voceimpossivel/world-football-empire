@@ -94,6 +94,101 @@
           "additionalProperties": false
         }
       },
+      "assistant": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "rest": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "playerId",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "light": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "playerId",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "back": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,17}$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "playerId",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "on",
+          "rest",
+          "light",
+          "back"
+        ],
+        "additionalProperties": false
+      },
+      "suspended": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "playerId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "playerId",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
       "rested": {
         "type": "array",
         "items": {
@@ -413,6 +508,8 @@
       "compared",
       "next",
       "low",
+      "assistant",
+      "suspended",
       "rested",
       "match",
       "players"

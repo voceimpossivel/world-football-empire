@@ -50,6 +50,38 @@
       "host": {
         "type": "boolean"
       },
+      "trouble": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "stalled",
+              "skipped"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "stalledOn": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "games",
+              "money",
+              "unrest",
+              "loans",
+              "news",
+              "other"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "maxMembers": {
         "type": "integer",
         "minimum": 0,
@@ -79,17 +111,10 @@
       "summaryMatches": {
         "type": "boolean"
       },
-      "waitHours": {
-        "anyOf": [
-          {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          {
-            "type": "null"
-          }
-        ]
+      "waitMinutes": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
       },
       "movesAt": {
         "anyOf": [
@@ -173,6 +198,18 @@
             "absent": {
               "type": "boolean"
             },
+            "lastSeenAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "match": {
               "anyOf": [
                 {
@@ -254,6 +291,7 @@
             "club",
             "readyUntil",
             "absent",
+            "lastSeenAt",
             "match"
           ],
           "additionalProperties": false
@@ -279,6 +317,143 @@
                 "type": "string",
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "unread": {
+                "type": "boolean"
+              },
+              "away": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "competition": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "now": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "competition",
+                              "before",
+                              "now"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cash": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "netCents": {
+                                "type": "string",
+                                "pattern": "^(0|-?[1-9][0-9]*)$"
+                              },
+                              "top": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "account": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wages",
+                                          "maintenance",
+                                          "operations",
+                                          "academy",
+                                          "interest",
+                                          "player_purchases",
+                                          "rent",
+                                          "stadium",
+                                          "loans",
+                                          "payables",
+                                          "settlement"
+                                        ]
+                                      },
+                                      "cents": {
+                                        "type": "string",
+                                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "account",
+                                      "cents"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "netCents",
+                              "top"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "returned": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,17}$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "position",
+                      "cash",
+                      "returned"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "record": {
                 "type": "object",
@@ -470,6 +645,8 @@
             },
             "required": [
               "since",
+              "unread",
+              "away",
               "record",
               "items"
             ],
@@ -526,12 +703,135 @@
           "type": "string"
         }
       },
+      "departures": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "removed": {
+              "type": "boolean"
+            },
+            "newHost": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "youHost": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "removed",
+            "newHost",
+            "youHost"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "openDeals": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
       "resumesOn": {
         "anyOf": [
           {
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "closing": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "locked": {
+                "type": "boolean"
+              },
+              "played": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "mine": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      "home": {
+                        "type": "string"
+                      },
+                      "away": {
+                        "type": "string"
+                      },
+                      "homeScore": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "awayScore": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "won",
+                          "drew",
+                          "lost"
+                        ]
+                      },
+                      "competition": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "home",
+                      "away",
+                      "homeScore",
+                      "awayScore",
+                      "outcome",
+                      "competition"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "locked",
+              "played",
+              "total",
+              "mine"
+            ],
+            "additionalProperties": false
           },
           {
             "type": "null"
@@ -545,12 +845,14 @@
       "mode",
       "currentDay",
       "host",
+      "trouble",
+      "stalledOn",
       "maxMembers",
       "dayMinutes",
       "paused",
       "goingTo",
       "summaryMatches",
-      "waitHours",
+      "waitMinutes",
       "movesAt",
       "members",
       "liveMatchId",
@@ -559,7 +861,10 @@
       "matchToday",
       "nextMatchOn",
       "stoppedFor",
-      "resumesOn"
+      "departures",
+      "openDeals",
+      "resumesOn",
+      "closing"
     ],
     "additionalProperties": false
   }

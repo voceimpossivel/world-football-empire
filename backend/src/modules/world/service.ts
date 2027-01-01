@@ -11,6 +11,14 @@ export async function lockUniverse(tx: Tx, id: string): Promise<UniverseClock> {
   return { id, day: u.day, seed: u.seed };
 }
 
+/**
+ * Começar um dia (start) e decidir no clube (act) se excluem: quem age espera o começo terminar e então enxerga o dia fechando; o começo espera
+ * quem já está agindo. Vale até o fim da transação. Pegar antes de travar o universo.
+ */
+export async function lockDayStart(tx: Tx, id: string, as: 'start' | 'act'): Promise<void> {
+  await tx.query(`SELECT pg_advisory_xact_lock${as === 'act' ? '_shared' : ''}(hashtextextended('wfe.day:' || $1::text, 0))`, [id]);
+}
+
 /** A mesma trava, para o que não depende de semente. Devolve o dia corrente. */
 export async function lockDay(tx: Tx, id: string): Promise<string> {
   return (await tx.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1 FOR UPDATE', [id])).rows[0]!.day;

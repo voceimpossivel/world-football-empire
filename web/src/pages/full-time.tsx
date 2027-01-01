@@ -73,7 +73,8 @@ export function FullTime({ match }: { match: Match }) {
   const best = SIDES.flatMap((s) => rated(s).map((p) => ({ s, p }))).sort((a, b) => b.p.rating! - a.p.rating!)[0];
   const side = mine.length === 1 ? mine[0]! : null;
   const squad = useQuery('getSquad', { params: { teamId: match[side ?? 'home'].teamId } }, WORLD_REFRESH).data;
-  const visit = useQuery('getSquad', { params: { teamId: match.away.teamId } }, WORLD_REFRESH).data;
+  // Só quem comanda os dois lados pede os dois elencos: o do clube de um amigo é recusado pelo servidor.
+  const visit = useQuery('getSquad', { params: { teamId: match[mine.length > 1 ? 'away' : side ?? 'home'].teamId } }, WORLD_REFRESH).data;
   const say = (p: Squad['players'][number]) => [
     ...(p.injury ? [t('full.injured', { from: i18n.day(p.injury.expectedFrom) })] : []),
     ...p.cards.filter((c) => c.suspended.length).map((c) => t('full.banned', { competition: c.competition.name })),

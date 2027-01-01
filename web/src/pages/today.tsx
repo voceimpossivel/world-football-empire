@@ -6,7 +6,8 @@ import { WORLD_REFRESH, type MyClub } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { useWorlds } from '../app/worlds.tsx';
 import { Button, Icon, Panel, type IconName } from '../ui/kit.tsx';
-import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks } from './dashboard.tsx';
+import { UnfitHome } from '../ui/unfit.tsx';
+import { ContractAsks, EndingContracts, LoanAsks, PreAsks, RoomAsks, PledgeAsks, StayOffers } from './dashboard.tsx';
 import type { Fixture } from './fixtures.tsx';
 import { TurnTask } from './summary.tsx';
 import { DoneDeals, PendingOffers } from './transfers.tsx';
@@ -58,14 +59,22 @@ function MoneyTask({ club }: { club: MyClub }) {
 /** O que a pessoa pode decidir agora neste clube, cada coisa a um toque. O que tem prazo vem primeiro, como aviso. */
 export function Today({ club, teamId, next, several }: { club: MyClub; teamId: string | undefined; next: Fixture | undefined; /** Com mais de um clube, o título diz de qual é a lista. */ several: boolean }) {
   const { i18n: { t } } = useUi();
+  // Enquanto o dia é calculado o servidor recusa as decisões: a lista volta quando ele vira.
+  const locked = useWorlds().data?.worlds.find((w) => w.universeId === club.universeId)?.closing?.locked ?? false;
   const may = (p: string) => club.permissions.includes(p);
+  if (locked) return null;
   return (
+    <>
+    {/* Titular que não pode jogar vem antes de tudo, com a troca num toque. */}
+    {teamId && may('squad.view') && <UnfitHome teamId={teamId} />}
     <Panel title={several ? `${t('today.title')}: ${club.name}` : t('today.title')}>
       <div className="asks">
         {may('transfers.negotiate') && <PendingOffers clubId={club.id} club={club.name} />}
         {may('transfers.view') && <DoneDeals clubId={club.id} club={club.name} universeId={club.universeId} />}
         {may('contracts.view') && <ContractAsks club={club} />}
         {may('squad.view') && <RoomAsks club={club} />}
+        {may('squad.view') && <PledgeAsks club={club} />}
+        {may('squad.view') && <StayOffers club={club} />}
         {may('contracts.view') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
       </div>
       <ul className="todo">
@@ -76,6 +85,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
         {may('transfers.view') && <Task to={href.club(club.id, 'transfers')} icon="transfers" title={t('today.market')} hint={t('today.marketHint')} />}
       </ul>
     </Panel>
+    </>
   );
 }
 
@@ -111,12 +121,15 @@ function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: 
   });
   const lineup = useQuery('getLineup', { params: { teamId } }, WORLD_REFRESH).data, plan = useQuery('getTraining', { params: { teamId } }, WORLD_REFRESH).data;
   const games = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: since, to: club.currentDay, limit: '100', teamId } }, WORLD_REFRESH).data;
+  // Passo feito continua feito: o plano de treino vale por uma semana, e sem a marca o passo "desfazia" na seguinte.
+  const was = (step: string) => localStorage.getItem(`${KEY}.${step}.${club.id}`) !== null;
   const done = {
-    squad: localStorage.getItem(`${KEY}.squad.${club.id}`) !== null,
-    lineup: (lineup?.version ?? 0) > 0,
-    training: plan !== undefined && [plan.current.source, plan.next.source].includes('plan'),
-    play: games?.fixtures.some((f) => f.match?.status === 'completed') ?? false,
+    squad: was('squad'),
+    lineup: was('lineup') || (lineup?.version ?? 0) > 0,
+    training: was('training') || (plan !== undefined && [plan.current.source, plan.next.source].includes('plan')),
+    play: was('play') || (games?.fixtures.some((f) => f.match?.status === 'completed') ?? false),
   };
+  for (const [step, ok] of Object.entries(done)) if (ok && !was(step)) localStorage.setItem(`${KEY}.${step}.${club.id}`, '1');
   const ready = lineup !== undefined && plan !== undefined && games !== undefined;
   if (!ready) return children;
   if (Object.values(done).every(Boolean)) return <>{children}<Cycle club={club} /></>;

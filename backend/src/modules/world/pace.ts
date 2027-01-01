@@ -23,7 +23,7 @@ export interface PaceView {
 /** Está andando por ordem das pessoas. */
 const GOING = '(p.by_hand AND coalesce(p.go_until > u.current_day, false))';
 /** Sem hora marcada: pausado, ou à mão e sem ordem de andar. O dia que já abriu termina sozinho. */
-const PAUSED = `(p.paused OR (p.by_hand AND NOT ${GOING} AND p.opened_day IS DISTINCT FROM u.current_day))`;
+const PAUSED = `(p.halted OR p.paused OR (p.by_hand AND NOT ${GOING} AND p.opened_day IS DISTINCT FROM u.current_day))`;
 /** Segundos entre a ordem de jogar e o apito, para dar tempo de abrir a partida. */
 const HAND_KICKOFF = 20;
 const at = (seconds: string): string => `p.day_starts_at + ${seconds} * interval '1 s'`;
@@ -58,6 +58,16 @@ export async function stopPace(tx: Tx, universeId: string): Promise<void> {
   await tx.query('DELETE FROM world.pace WHERE universe_id = $1', [universeId]);
 }
 
+/** Mundo fechado que ainda pode voltar: o ritmo fica guardado. Na volta, o dia recomeça a contar de agora. */
+export async function haltPace(tx: Tx, universeId: string, halted: boolean): Promise<void> {
+  await tx.query('UPDATE world.pace SET halted = $2, go_until = NULL, failures = 0, retry_at = NULL, day_starts_at = CASE WHEN $2 THEN day_starts_at ELSE clock_timestamp() END WHERE universe_id = $1', [universeId, halted]);
+}
+
+/** Passa um mundo com hora marcada para o comando das pessoas; o dia já aberto termina. */
+export async function handOver(tx: Tx, universeId: string): Promise<void> {
+  await tx.query('UPDATE world.pace SET by_hand = true, paused = false, go_until = NULL, failures = 0, retry_at = NULL WHERE universe_id = $1 AND NOT by_hand', [universeId]);
+}
+
 /** Pausar segura a abertura e o fechamento; partida já marcada segue até o fim. */
 export async function pausePace(tx: Tx, universeId: string, paused: boolean): Promise<void> {
   await lockUniverse(tx, universeId);
@@ -77,7 +87,7 @@ export async function paceState(db: Db | Tx, universeId: string): Promise<PaceSt
 /** Universos em que pode haver o que fazer agora. Quem falhou espera a hora de tentar de novo. */
 export async function pacedUniverses(db: Db): Promise<string[]> {
   return (await db.query<{ id: string }>(
-    `SELECT p.universe_id id FROM world.pace p JOIN world.universe u ON u.id = p.universe_id WHERE (p.retry_at IS NULL OR p.retry_at <= clock_timestamp())
+    `SELECT p.universe_id id FROM world.pace p JOIN world.universe u ON u.id = p.universe_id WHERE NOT p.halted AND (p.retry_at IS NULL OR p.retry_at <= clock_timestamp())
        AND (p.opened_day = u.current_day OR (NOT p.paused AND (${GOING} OR (NOT p.by_hand AND clock_timestamp() >= ${at('p.lineup_seconds')})))) ORDER BY p.universe_id`)).rows.map((r) => r.id);
 }
 
@@ -107,9 +117,21 @@ export async function skipMissed(tx: Tx, universeId: string): Promise<void> {
   if (s && !s.opened && s.missed) await reschedule(tx, universeId, '0');
 }
 
-export async function paceFailed(db: Db, universeId: string, message: string): Promise<void> {
-  await db.query(`UPDATE world.pace SET failures = failures + 1, last_error = $2, retry_at = clock_timestamp() + least(600, 5 * 2 ^ least(failures, 10)) * interval '1 s' WHERE universe_id = $1`, [universeId, message.slice(0, 500)]);
+export async function paceFailed(db: Db, universeId: string, message: string, part: string | null = null): Promise<void> {
+  await db.query(`UPDATE world.pace SET failures = failures + 1, failed_part = $3, last_error = $2, retry_at = clock_timestamp() + least(600, 5 * 2 ^ least(failures, 10)) * interval '1 s' WHERE universe_id = $1`, [universeId, message.slice(0, 500), part]);
 }
+/** O dia fechou deixando algo de lado. */
+export async function markAside(tx: Tx, universeId: string, day: string): Promise<void> {
+  await tx.query('UPDATE world.pace SET aside_day = $2 WHERE universe_id = $1', [universeId, day]);
+}
+
+type DayPart = 'games' | 'money' | 'unrest' | 'loans' | 'news' | 'other';
+/** stalled: o dia falhou várias vezes e ainda não fechou. skipped: fechou há menos de uma semana do mundo deixando algo de lado. */
+export async function dayTrouble(db: Db | Tx, universeId: string, today: string, after: number): Promise<{ trouble: 'stalled' | 'skipped' | null; stalledOn: DayPart | null }> {
+  const r = (await db.query<{ stalled: boolean; skipped: boolean; part: DayPart | null }>('SELECT failures >= $3 stalled, coalesce(aside_day > $2::date - 7, false) skipped, failed_part part FROM world.pace WHERE universe_id = $1', [universeId, today, after])).rows[0];
+  return { trouble: r?.stalled ? 'stalled' : r?.skipped ? 'skipped' : null, stalledOn: r?.stalled ? r.part ?? 'other' : null };
+}
+
 export async function paceHealthy(db: Db, universeId: string): Promise<void> {
   await db.query('UPDATE world.pace SET failures = 0, last_error = NULL, retry_at = NULL WHERE universe_id = $1 AND failures > 0', [universeId]);
 }

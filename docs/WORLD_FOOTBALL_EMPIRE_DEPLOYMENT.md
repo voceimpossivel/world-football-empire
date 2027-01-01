@@ -31,7 +31,7 @@ Libere antes as portas 80 e 443 na rede da Oracle. `setup.sh` instala tudo, põe
 
 - `tunnel-token` é segredo: fica fora do repositório, legível só pelo dono.
 - `web/scripts/site.ts` serve a interface com os cabeçalhos abaixo e repassa `/v1/`. Ele confia em `CF-Connecting-IP`, por isso só pode ser alcançado pelo túnel ou por um proxy que reescreva esse cabeçalho, como o Caddy de `setup.sh`.
-- Na primeira vez, um dia do mundo dura 30 minutos (`WFE_SITE_DAY_MINUTES` muda; depois, `scripts/play.sh ritmo N`). Com a máquina desligada, o mundo para e continua de onde estava, sem dias jogados em seguida.
+- O mundo não anda por relógio sozinho. `scripts/play.sh meu-mundo APELIDO` põe o mundo criado pela instalação em "Mundos", com essa pessoa de anfitriã: o dia passa a andar pelo botão das pessoas, com convite e configurações. `scripts/play.sh ritmo N` continua existindo para quem quer relógio num mundo oficial. Com a máquina desligada, nenhum dia é jogado em seguida.
 - Peso medido em 30/12/2026: o universo de 871 clubes tem 9.491 jogos na temporada de 2027; o de 1.349 clubes chega a 408 jogos em um dia, perto de 4 minutos de processador só de motor. Cabe no dia de 30 minutos com 2 núcleos, por conta, sem medir na máquina ARM. O banco cresce perto de 4 MB por dia do mundo em janeiro.
 - No Supabase gratuito sem servidor de e-mail próprio, a confirmação só chega a endereços da equipe do projeto. Para outras pessoas, falta configurar um.
 

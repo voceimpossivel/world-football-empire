@@ -5,7 +5,7 @@ import { Rng } from '../src/app/universe/rng.ts';
 import { POSITIONS, PROFILES, smallUniverse, squadPositions, wageWeight, type Profile } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freePlayers, marketDay, openMarket, type Market } from '../src/app/world/market.ts';
-import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
+import { answerOffer, answerPlayer, appraiser, askingPrice, feeRange, lookingToday, MARKET, observe, sighted, pickFree, purse, shelve, wageRoom, value, answerFree, type Buyer, type MarketClub, type MarketPlayer, type Money } from '../src/app/world/market-rules.ts';
 import { HUMAN_ROOM } from '../src/app/world/season-plan.ts';
 import { answerTransfer, listNegotiations, proposeTransfer, transferTargets } from '../src/app/transfers.ts';
 import { claimClub, releaseClub } from '../src/app/claims.ts';
@@ -15,6 +15,7 @@ import { balanceDrift, postTransaction } from '../src/modules/finance/contract.t
 import { lockUniverse, nextDay } from '../src/modules/world/contract.ts';
 import { inTx, type Db, type Tx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
+import { decisions } from '../src/app/world/aside.ts';
 import { start } from './api-support.ts';
 import { turn } from './season-support.ts';
 import { freshDb, walkTo } from './support.ts';
@@ -100,6 +101,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     assert.equal(ok.status, 201);
     assert.deepEqual([ok.body['role'], ok.body['state'], ok.body['awaiting'], ok.body['version'], ok.body['expiresOn'], ok.body['contractEndsOn']], ['buyer', 'open', 'seller', 1, '2027-01-17', '2029-12-31']);
     assert.equal((await post(offer(target!))).body['code'], 'already_negotiating');
+    assert.equal(ok.body['athlete'], null, 'clube da IA responde sozinho');
     const answer = `/v1/clubs/${mine}/transfers/${ok.body['id']}/answer`, say = (body: unknown, who: keyof typeof tokens = 'owner', path = answer) => x.call('POST', path, { token: tokens[who], body });
     assert.equal((await say({ version: 1, action: 'accept' })).body['code'], 'not_your_turn');
     assert.equal((await say({ version: 1, action: 'accept' }, 'rival', `/v1/clubs/${theirs}/transfers/${ok.body['id']}/answer`)).body['code'], 'negotiation_not_found', 'quem não é parte nem sabe que ela existe');
@@ -117,6 +119,10 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const n = await proposeTransfer(db, user, mine, offer(p!, { feeCents: String(min) }));
     const seen = (await listNegotiations(db, other, theirs, { limit: 10 })).negotiations[0]!;
     assert.deepEqual([seen.id, seen.role, seen.wageCentsMonth, seen.contractEndsOn, seen.history[0]!.wageCentsMonth], [n.id, 'seller', null, null, null], 'o vendedor não vê o salário oferecido');
+    // Antes de acertar o preço, os dois sabem se o atleta iria; o salário que o convence é só do comprador, e é o da busca.
+    const asked = (await listNegotiations(db, user, mine, { limit: 1 })).negotiations[0]!.athlete!, target = (await transferTargets(db, user, mine, { name: p!.name, limit: 100 })).players.find((y) => y.id === p!.id)!;
+    assert.deepEqual([asked.interest, asked.why, asked.wageCentsMonth], [target.interest, target.why, target.guideWageCentsMonth]);
+    assert.deepEqual(seen.athlete, { interest: asked.interest, why: asked.why, wageCentsMonth: null });
     await assert.rejects(answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: '1', wageCentsMonth: '5' }), code('invalid_request', 'wageCentsMonth'));
     await assert.rejects(answerTransfer(db, other, theirs, n.id, { version: 1, action: 'withdraw' }), code('invalid_request', 'action'));
     assert.equal((await answerTransfer(db, other, theirs, n.id, { version: 1, action: 'counter', feeCents: String(agreed) })).version, 2);
@@ -198,6 +204,9 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
   });
 
   await t.test('busca: páginas completas, filtros e só a estimativa do próprio clube', async () => {
+    // O próprio atleta mostra a régua de mercado na ficha.
+    const own = (await db.query<{ id: string }>("SELECT c.player_id id FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1", [mine])).rows[0]!.id;
+    assert.match((await x.call('GET', `/v1/players/${own}`, { token: tokens.owner })).body['marketValueCents'], /^[1-9]\d*$/);
     const get = (q: string, who: keyof typeof tokens = 'owner', club = mine) => x.call('GET', `/v1/clubs/${club}/transfer-targets?${q}`, { token: tokens[who] });
     const now = await photo(db, u), full = (await get('position=ST&limit=100')).body, ids = full['players'].map((p: { id: string }) => p.id), paged: string[] = [];
     for (let cursor = ''; ;) { const r = (await get(`position=ST&limit=7${cursor && `&cursor=${cursor}`}`)).body; paged.push(...r['players'].map((p: { id: string }) => p.id)); if (!r['nextCursor']) break; cursor = r['nextCursor']; }
@@ -220,6 +229,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     for (const y of full['players'].slice(0, 3)) {
       const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
       assert.deepEqual([y.preferredFoot, y.heightCm, y.secondaryPositions], [card['preferredFoot'], card['heightCm'], card['secondaryPositions']]);
+      // Atleta de outro clube: o valor de mercado não vai na ficha.
+      assert.equal(card['marketValueCents'], null);
       assert.deepEqual(y.year, { matches: total?.matches ?? 0, goals: total?.goals ?? 0, assists: total?.assists ?? 0 });
     }
     assert.deepEqual(p.level, { low: seen.low, high: seen.high });
@@ -273,7 +284,7 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const waiting = (await listNegotiations(db, user, mine, { state: 'open', limit: 50 })).negotiations.filter((y) => y.awaiting === 'seller' && y.role === 'seller');
     assert.ok(waiting.length > 0);
     await releaseClub(db, user, mine);
-    for (const w of waiting) { const y = (await negotiation(db, w.id))!; assert.deepEqual([y.state, y.closeReason, y.version], ['cancelled', 'human_decision', w.version + 1]); }
+    for (const w of waiting) { const y = (await negotiation(db, w.id))!; assert.deepEqual([y.state, y.closeReason, y.version], ['cancelled', 'manager_left', w.version + 1]); }
     await live(db, u);
   });
 
@@ -354,13 +365,26 @@ test('livre: clube em acordo de dívida, com elenco cheio ou sem folha não cont
   const man = (key: string, position: MarketPlayer['position'], level: number, clubId: string): MarketPlayer => ({ id: key, key, name: key, age: 26, seasonAge: 26, position, country: '1', confederation: '1', level, potential: null, clubId, category: 'men_first', wage: 1e6, until: '2030-01-01', moved: false });
   const big = club(95), mine = club(60), clubs = new Map([big, mine].map((c) => [c.id, c])), money: Money = { cash: 1e10, loans: 0, payables: 0, payroll: 2e7, suggested: 1e8 };
   const squad = squadPositions(24, 'men_first').map((p, i) => man(`m${i}`, p, 60, mine.id)), star = man('livre', 'ST', 72, mine.id);
-  const pick = (over: Partial<Buyer> = {}, p = star) => pickFree({ club: mine, squad, money, rate: 1, seed: 's', year: 2028, ...over }, [p], clubs);
+  const pick = (over: Partial<Buyer> = {}, p = star) => pickFree({ club: mine, squad, money, rate: 1, seed: 's', year: 2028, ...over }, [p], clubs, () => 0);
   assert.equal(pick()?.player, star);
   assert.equal(pick({ club: { ...mine, recovering: true } }), null);
   assert.equal(pick({ money: { ...money, payables: 1 } }), null);
   assert.equal(pick({ money: { ...money, suggested: 1e6 } }), null);
   assert.equal(pick({ squad: [...squad, ...squad.slice(0, 4)] }), null);
   assert.equal(pick({}, { ...star, clubId: big.id, level: 80 }), null);
+});
+
+test('livre bom sem último clube pede o salário do nível e não vai para um clube muito abaixo dele', () => {
+  const club = (reputation: number): MarketClub => ({ id: String(reputation), name: `C${reputation}`, control: 'ai', reputation, profile: 'traditional', country: '1', confederation: '1', teams: new Map() });
+  const p: MarketPlayer = { id: 'l', key: 'livre', name: 'livre', age: 26, seasonAge: 26, position: 'ST', country: '1', confederation: '1', level: 74, potential: null, clubId: '', category: 'men_first', wage: 0, until: '2028-01-01', moved: false };
+  const ask = (to: number, wage: number, level = 74) => answerFree('s', 2028, { ...p, level }, undefined, club(to), () => 1_000_000, 100_000, wage, 3);
+  assert.deepEqual(ask(56, 5_000_000), { ok: false, reason: 'ambition', asks: null });
+  const big = ask(80, 200_000);
+  assert.ok(!big.ok && big.asks!.wage >= 800_000, 'no patamar dele, pede ao menos 80% do mercado');
+  assert.ok(ask(80, 2_000_000).ok);
+  const near = ask(62, 200_000, 70); // 70: acima do corte mesmo na estimativa do observador
+  assert.ok(!near.ok && near.reason === 'wage' && near.asks!.wage > 800_000, 'um pouco abaixo do patamar ele vem, pedindo mais');
+  assert.ok(ask(56, 200_000, 50).ok, 'quem não é de nível de titular segue como antes');
 });
 
 test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora da faixa seria recusado', () => {
@@ -486,4 +510,34 @@ test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', asy
   // Fim da janela de cada um: nada aberto atravessa.
   await liveTo(db, u, '2027-03-04');
   assert.equal(await one(db, `SELECT count(*)::int FROM transfers.negotiation WHERE state = 'open'`), 0);
+});
+
+test('dia travado: a resposta que falha é tentada no dia seguinte, e no último dia da janela a conversa de pessoa não se perde', async (t) => {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7), token = await x.login('dono');
+  const first = await photo(db, u), order = [...first.clubs.values()].sort((a, b) => b.reputation - a.reputation), mine = order[1]!.id;
+  const user = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  await give(db, mine, '2027-01-10', 50_000_000_000n, 'aporte');
+  const squad = (id: string) => first.squads.get(id)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 18);
+  const players = squad(order.find((c) => c.id !== mine && squad(c.id).length > 20)!.id);
+  const send = (i: number) => proposeTransfer(db, user, mine, { playerId: players[i]!.id, feeCents: '100000000', wageCentsMonth: String(players[i]!.wage * 3), seasons: 3, category: 'men_first' });
+  /** O dia do mercado com as respostas falhando, já depois das três tentativas. */
+  const failing = () => inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u);
+    await marketDay(tx, c, decisions(tx, c, { aside: true, inject: (d) => { if (d === 'market_reply') throw new Error('falha na resposta'); } }));
+    await nextDay(tx, u, c.day);
+  });
+  const state = async (id: string) => { const n = (await inTx(db, (tx) => negotiation(tx, id)))!; return [n.state, n.awaiting]; };
+  const today = () => one(db, 'SELECT current_day::text FROM world.universe WHERE id = $1', [u]);
+
+  const early = await send(0);
+  await failing();
+  assert.deepEqual(await state(early.id), ['open', 'seller'], 'continua em análise');
+  await live(db, u);
+  assert.notDeepEqual(await state(early.id), ['open', 'seller'], 'no dia seguinte é respondida');
+
+  await liveTo(db, u, '2027-01-31'); // o último dia da janela
+  const late = await send(1), day = await today();
+  await assert.rejects(failing(), /falha na resposta/, 'o dia espera em vez de a proposta vencer');
+  assert.deepEqual([await state(late.id), await today()], [['open', 'seller'], day]);
 });

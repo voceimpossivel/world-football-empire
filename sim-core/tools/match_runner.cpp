@@ -3,7 +3,7 @@
 //                                             crowd: 1 casa cheia do mandante, 0 campo neutro (padrão), -1 torcida toda do visitante
 //                                             var: 1 com árbitro de vídeo, 0 sem (padrão)
 //                                             mata-mata: prorrogação e pênaltis (0 ou 1) se empatar, somados os gols do jogo de ida
-//   PLAYER team maxSpeed accel stamina [strength passing dribbling finishing tackling positioning goalkeeping composure height [morale condition]]
+//   PLAYER team maxSpeed accel stamina [strength passing dribbling finishing tackling positioning goalkeeping composure height [morale condition [foot]]]
 //                                             na ordem do elenco; cada trecho entre colchetes vem inteiro ou não vem
 //                                             morale: -1 a 1 (padrão 0); condition: fôlego com que entra, 0 a 1 (padrão 1)
 //   CMD receivedTick team seq type a b [when]
@@ -248,6 +248,10 @@ int main() try {
         if (!in.eof() && !(in >> std::ws).eof()) {
           in >> p.morale >> p.condition;
           if (!in) throw std::invalid_argument("bad player");
+          if (!in.eof() && !(in >> std::ws).eof()) {
+            in >> p.foot;
+            if (!in) throw std::invalid_argument("bad player");
+          }
         }
       }
       in.clear();
