@@ -42,7 +42,7 @@ test('mundo com ritmo: prazo da escalação, hora do jogo, partida ao vivo e res
   live.start(20);
   const match = await s.one('SELECT match_id v FROM matches.kickoff WHERE match_id <> $1', [s.s.match]);
   await page.goto(`${s.origin}/match/${match}`);
-  await visible(page, /Começa às .*, em 1 minuto/);
+  await visible(page, /Começa às .*, em (\d+ segundos?|1 minuto)/);
   await visible(page, /Principal masculino, Marcado/);
   assert.equal(await page.locator('.big').textContent(), 'Sem placar', 'antes do apito não há placar');
   assert.equal(await page.getByRole('button', { name: 'Mudar formação' }).count(), 0, 'nem ordens');

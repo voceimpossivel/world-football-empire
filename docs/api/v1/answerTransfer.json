@@ -86,6 +86,9 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 50
+          },
+          "sellOnProfit": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -243,6 +246,9 @@
         "type": "integer",
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
+      },
+      "sellOnProfit": {
+        "type": "boolean"
       },
       "openedOn": {
         "type": "string",
@@ -419,6 +425,9 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "sellOnProfit": {
+              "type": "boolean"
+            },
             "wageCentsMonth": {
               "anyOf": [
                 {
@@ -469,6 +478,7 @@
             "kind",
             "feeCents",
             "sellOnPct",
+            "sellOnProfit",
             "wageCentsMonth",
             "reason"
           ],
@@ -489,6 +499,7 @@
       "contractEndsOn",
       "category",
       "sellOnPct",
+      "sellOnProfit",
       "openedOn",
       "expiresOn",
       "closedOn",

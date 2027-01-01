@@ -212,9 +212,12 @@ function priced(price: number, appeal: number, w: number): number {
 }
 /** Preço médio cobrado no jogo, em reais inteiros. */
 export const gatePrice = (g: Gate): number => (g.price === undefined ? ticketPrice(g.home, g.friendly) : Math.max(1, Math.round(ticketPrice(g.home, g.friendly) * g.price)));
+/** Clube de massa enche a casa mais que o comum: a cada ponto de reputação acima do piso, esta parte da lotação, até o teto. Conferido com a ocupação do Brasileirão de 2025. */
+export const MASS = { from: 65, perPoint: .008, most: .14 } as const;
 /** A procura pela casa antes do preço; pode passar de 1, e a sobra segura quem acharia caro. */
 function demandOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1 }: Gate): number {
-  const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16;
+  const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16
+    + Math.min(MASS.most, Math.max(0, home.reputation - MASS.from) * MASS.perPoint);
   return clamp(occupancy, .05, 1) * crowd * appeal * weather;
 }
 /**

@@ -49,7 +49,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | Cazaquistão (`KAZ`) | 44 | 59 | 47 | 100 | 54 | 68 | Premier Liga (16); First League (14, 2026); Second League (10, 2026) |
 | Chade (`CHA`) | 12 | 16 | 16 | 100 | 16 | 16 | Ligue 1 (12) |
 | Chile (`CHI`) | 46 | 100 | 97 | 100 | 100 | 97 | Liga de Primera (16); Liga de Ascenso (16); Segunda División (14, 2026) |
-| China (`CHN`) | 56 | 100 | 100 | 100 | 87 | 82 | Super League (16); League One (16, 2026); League Two (24, 2026) |
+| China (`CHN`) | 56 | 100 | 100 | 100 | 87 | 82 | League One (16); Super League (16); League Two (24, 2026) |
 | Chipre (`CYP`) | 27 | 100 | 100 | 100 | 100 | 81 | Primeira Divisão (14); Segunda Divisão (16, 2026) |
 | Colômbia (`COL`) | 36 | 100 | 100 | 100 | 100 | 100 | Liga DIMAYOR (20); Torneo DIMAYOR (16) |
 | Comores (`COM`) | 30 | 36 | 30 | 36 | 36 | 36 | Championnat D1 (30) |
@@ -266,6 +266,10 @@ Feita em 29/12/2026 sobre os 203 países. O que foi conferido e corrigido:
 A amostra compara com a mesma família de fontes: mostra erro de leitura, não erro da própria página.
 - **Um estádio, uma capacidade:** 77 clubes tinham capacidade diferente da de outro clube no mesmo estádio, ou fora do artigo do estádio. Vale agora o número do artigo do próprio estádio; sem ele, o da maioria dos clubes. Em 34 estádios nenhum dos dois decide, e os números diferentes ficaram. No Albertão (16.474) e no Almeidão (19.000) o número é o público liberado, menor que o projeto.
 - **Marca de equipe reserva:** Willem II, District 17 Academy, San Marino Academy, Ugyen Academy, Taichung Futuro, Never Give Up Academy e Star Sport Academy estavam marcados como reserva por causa do nome, e são equipes principais.
+
+## Listas incompletas (`partial`)
+
+Quando a divisão de 2027 ainda não tem lista publicada, mas dá para saber onde um clube joga, entra uma competição com `partial: true`: só os clubes confirmados, somados à última lista completa, que continua valendo. Quando a divisão é deduzida (rebaixamento, ficha antiga), `inferred` diz isso. Em 1º de janeiro de 2027 há listas assim para Arábia Saudita, Belarus, Cazaquistão, Chile, China, Egito, França e Geórgia (terceira ou segunda divisão) e para as segundas divisões do Maranhão e da Paraíba; as fontes estão em `sources` de cada país. Ainda há cerca de 75 clubes do catálogo sem divisão na edição mais nova das ligas, por falta de fonte que a diga. A China ganhou a League One de 2027 completa.
 
 ## Limites conhecidos
 
