@@ -12,6 +12,8 @@ export interface MatchView {
   id: string; fixtureId: string; day: string; status: MatchSummary['status']; score: Score; penalties: Score; kickoffAt: string | null; halfSeconds: number;
   /** Nulo em amistoso. */ editionId: string | null; finalTick: number | null; completedAt: string | null; home: ViewSide; away: ViewSide;
   events: { tick: number; type: string; side: Side | null; commandSeq: number | null; detail: string }[];
+  /** Trocas que o motor aceitou, dos dois lados (são públicas): o motivo vem da ordem. tiredness: cansaço; score: placar aos 75; manager: a pessoa. */
+  substitutions: { side: Side; tick: number; out: string | null; in: string | null; reason: 'tiredness' | 'score' | 'manager' }[];
 }
 
 const SCORE = `CASE WHEN m.home_score IS NOT NULL THEN json_build_object('home', m.home_score, 'away', m.away_score) END score,
@@ -59,7 +61,13 @@ export async function matchView(db: Db | Tx, matchId: string, viewerId: string):
      WHERE e.match_id = $1 AND e.type = 'command_applied' AND e.side = ANY($2::smallint[]) AND c.type < 4 AND (c.received_tick > 0 OR c.only_when > 0) ORDER BY e.ordinal`, [matchId, own])).rows;
   const changes = (s: 0 | 1) => later.filter((o) => o.side === s).map((o) => ({ tick: o.tick, formation: o.type === 0 ? FORMATIONS[o.a]! : null, line: o.type === 1 ? o.a : null, width: o.type === 2 ? o.a : null, intensity: o.type === 3 ? o.a : null }));
   const lineup = (s: 0 | 1) => line.rows.filter((l) => l.side === s).map(({ side: _, ...l }) => l);
-  return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0), orders: orders(0), changes: changes(0) }, away: { ...m.away, lineup: lineup(1), orders: orders(1), changes: changes(1) }, events: events.rows };
+  const who = (s: 0 | 1, roster: number) => line.rows.find((l) => l.side === s && l.rosterIndex === roster)?.name ?? null;
+  // Quem comanda a ordem: a pessoa (user_id), o treinador da IA (sem usuário) ou a comissão do clube de pessoa (helper). O placar é o que tem condição.
+  const subs = (await db.query<{ side: 0 | 1; tick: number; out: number; in: number; reason: 'tiredness' | 'score' | 'manager' }>(
+    `SELECT e.side, e.tick::int tick, c.a "out", c.b "in", CASE WHEN c.user_id IS NOT NULL AND NOT c.helper THEN 'manager' WHEN c.only_when > 0 THEN 'score' ELSE 'tiredness' END reason
+     FROM matches.match_event e JOIN matches.command c ON c.match_id = e.match_id AND c.side = e.side AND c.seq = e.command_seq
+     WHERE e.match_id = $1 AND e.type = 'command_applied' AND c.type = 4 ORDER BY e.ordinal`, [matchId])).rows;
+  return { ...rest, completedAt: at?.toISOString() ?? null, kickoffAt: kick?.toISOString() ?? null, home: { ...m.home, lineup: lineup(0), orders: orders(0), changes: changes(0) }, away: { ...m.away, lineup: lineup(1), orders: orders(1), changes: changes(1) }, events: events.rows, substitutions: subs.map((r) => ({ side: r.side === 0 ? 'home' : 'away', tick: r.tick, out: who(r.side, r.out), in: who(r.side, r.in), reason: r.reason })) };
 }
 
 /** Partidas concluídas sem placar, por edição: existem enquanto o motor em uso não produz gols. */
