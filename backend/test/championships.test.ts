@@ -98,3 +98,22 @@ test('campeonato pego no meio: rodadas já passadas mais as que faltam dão a te
   const pl = seen.get('Premier League')!;
   assert.ok(pl[0] >= 15 && pl[0] + pl[1] === 38, JSON.stringify([...seen]));
 });
+
+test('premiação individual só sai com a edição encerrada, e bate com as súmulas', async (t) => {
+  fakeEngine(t);
+  process.env['WFE_FAKE_SCORERS'] = '1';
+  t.after(() => { delete process.env['WFE_FAKE_SCORERS']; });
+  const { db, call, login } = await start(t);
+  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1 }, 11);
+  const token = await login('coach0');
+  const e = (await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.universe_id = $1 AND c.tier = 1 AND c.category = 'men_first' ORDER BY e.id LIMIT 1`, [u])).rows[0]!.id;
+  const awards = async () => { const r = await call('GET', `/v1/editions/${e}/awards`, { token }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body as any; };
+  assert.deepEqual(await awards(), { finished: false, awards: [] });
+  await runTo(db, u, '2027-12-31');
+  const d = await awards();
+  assert.equal(d.finished, true);
+  const scorer = d.awards.find((a: any) => a.kind === 'scorer'), top = (await db.query<{ n: number }>(
+    `SELECT max(g)::int n FROM (SELECT sum(s.goals) g FROM matches.player_stats s JOIN matches.match m ON m.id = s.match_id JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.edition_id = $1 GROUP BY s.player_id) x`, [e])).rows[0]!.n;
+  assert.equal(scorer.value, top);
+  for (const a of d.awards) assert.ok(a.name && a.team.name && a.matches > 0, JSON.stringify(a));
+});

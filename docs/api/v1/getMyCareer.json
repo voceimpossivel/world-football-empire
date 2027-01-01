@@ -98,6 +98,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "titles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "editionId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "season": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "editionId",
+                  "name",
+                  "season"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -108,7 +132,8 @@
             "ended",
             "won",
             "drawn",
-            "lost"
+            "lost",
+            "titles"
           ],
           "additionalProperties": false
         }

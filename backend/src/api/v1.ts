@@ -443,7 +443,7 @@ export const ClubBoard = z.strictObject({
 });
 const jobClub = z.strictObject({ id, name: z.string(), reputation: z.int() });
 export const Career = z.strictObject({
-  spells: z.array(z.strictObject({ universeId: id, club: jobClub, from: day, /** Nulo: é o clube atual. */ to: day.nullable(), ended: z.enum(['left', 'moved', 'dismissed']).nullable(), won: z.int().min(0), drawn: z.int().min(0), lost: z.int().min(0) })),
+  spells: z.array(z.strictObject({ universeId: id, club: jobClub, from: day, /** Nulo: é o clube atual. */ to: day.nullable(), ended: z.enum(['left', 'moved', 'dismissed']).nullable(), won: z.int().min(0), drawn: z.int().min(0), lost: z.int().min(0), /** Campeonatos que a equipe principal ganhou com a pessoa no cargo. */ titles: z.array(z.strictObject({ editionId: id, name: z.string(), season: z.string() })) })),
   offers: z.array(z.strictObject({ id, universeId: id, club: jobClub, reason: z.enum(['dismissed', 'performance']), madeOn: day, expiresOn: day })),
 });
 export const JobAnswer = z.strictObject({ accept: z.boolean() });
@@ -538,6 +538,8 @@ export const EditionLeaders = z.strictObject({
   matches: count, goals: count, goalsWithoutAuthor: count, scorers: z.array(z.strictObject({ ...leader, goals: count })), cards: z.array(z.strictObject({ ...leader, yellows: count, reds: count })),
   cleanSheets: z.array(z.strictObject({ team: teamLabel, matches: count, cleanSheets: count })),
 });
+/** Premiação da edição encerrada; antes disso, vazia. value: nota média, gols ou assistências, conforme a categoria. */
+export const EditionAwards = z.strictObject({ finished: z.boolean(), awards: z.array(z.strictObject({ ...leader, kind: z.enum(['best', 'scorer', 'assists', 'keeper', 'young']), value: z.number(), matches: count })) });
 /** Nulo: não foi medido (partida antiga); zero só quando foi. measured: jogos medidos, para tirar médias. rating: de 0 a 10, média ponderada pelos minutos. cleanSheets: pelo menos 60 minutos sem a equipe sofrer gol. */
 const totals = {
   matches: count, starts: count, minutes: count, goals: count, ownGoals: count, assists: count, yellows: count, reds: count, measured: count,
@@ -1232,6 +1234,7 @@ export const routes = {
   offerPreContract: route('POST', '/v1/clubs/{clubId}/pre-contracts', 200, ClubParams, NewPreContract, PreContractAnswer),
   getUniverseCompetitions: route('GET', '/v1/universes/{universeId}/competitions', 200, z.strictObject({ universeId: id }), null, UniverseCompetitions),
   getEditionFixtures: route('GET', '/v1/editions/{editionId}/fixtures', 200, z.strictObject({ editionId: id }), null, EditionRound, true, EditionRoundQuery),
+  getEditionAwards: route('GET', '/v1/editions/{editionId}/awards', 200, z.strictObject({ editionId: id }), null, EditionAwards),
   getEditionLeaders: route('GET', '/v1/editions/{editionId}/leaders', 200, z.strictObject({ editionId: id }), null, EditionLeaders),
   getStandings: route('GET', '/v1/editions/{editionId}/standings', 200, z.strictObject({ editionId: id }), null, Standings),
   getPlayerStats: route('GET', '/v1/players/{playerId}/stats', 200, z.strictObject({ playerId: id }), null, PlayerStats),

@@ -257,6 +257,7 @@ export function createApi(deps: Deps): Server {
     offerPreContract: ({ auth, params, body }) => preContracts.offerPreContract(db, auth.userId, params.clubId, body),
     getUniverseCompetitions: ({ auth, params }) => championships.universeCompetitions(db, auth.userId, params.universeId),
     getEditionFixtures: async ({ auth, params, query }) => await championships.editionRound(db, auth.userId, params.editionId, query.round) as Out<Routes['getEditionFixtures']['response']>,
+    getEditionAwards: ({ auth, params }) => championships.editionAwards(db, auth.userId, params.editionId),
     getEditionLeaders: ({ auth, params }) => championships.editionLeaders(db, auth.userId, params.editionId),
     getStandings: ({ auth, params }) => reads.editionStandings(db, auth.userId, params.editionId),
     getPlayer: async ({ auth, params }) => await reads.player(db, auth.userId, params.playerId) as Out<Routes['getPlayer']['response']>,

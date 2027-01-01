@@ -39,7 +39,12 @@ export const career = (db: Db, userId: string) => snapshot(db, async (tx) => {
          FROM clubs.team t JOIN calendar.team_day d ON d.team_id = t.id JOIN calendar.fixture f ON f.id = d.fixture_id
          JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' AND m.home_score IS NOT NULL
          WHERE t.club_id = $1 AND t.category = 'men_first' AND d.world_day >= $2 AND ($3::date IS NULL OR d.world_day <= $3)) x`, [s.clubId, s.fromDay, s.toDay])).rows[0]!;
-    spells.push({ universeId: s.universeId, club: club(s.clubId), from: s.fromDay, to: s.toDay, ended: s.ended, ...record });
+    // A taça é de quem estava no cargo no dia do último jogo da edição.
+    const titles = (await tx.query<{ editionId: string; name: string; season: string }>(
+      `SELECT e.id::text "editionId", k.name, e.season FROM clubs.team t JOIN competitions.edition e ON e.champion_team_id = t.id AND e.state = 'finished' JOIN competitions.competition k ON k.id = e.competition_id
+       CROSS JOIN LATERAL (SELECT max(f.world_day) AS last FROM calendar.fixture f WHERE f.edition_id = e.id) x
+       WHERE t.club_id = $1 AND t.category = 'men_first' AND x.last >= $2 AND ($3::date IS NULL OR x.last <= $3) ORDER BY x.last, e.id`, [s.clubId, s.fromDay, s.toDay])).rows;
+    spells.push({ universeId: s.universeId, club: club(s.clubId), from: s.fromDay, to: s.toDay, ended: s.ended, ...record, titles });
   }
   for (const o of asked) {
     if (!(await visible(o.universeId))) continue;
