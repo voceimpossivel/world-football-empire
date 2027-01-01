@@ -5,7 +5,7 @@ const [seedArg = '5', nArg = '3000', levy = '1200', aimLo = '45', aimHi = '75'] 
 let a = Number(seedArg) >>> 0; const rnd = (): number => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
 const N = Number(nArg), FROM = 16, TO = 34, ages = TO - FROM + 1;
-const TAIL = { chance: .003, from: 15, extra: 10 }, GQ = 1 / 20000;
+const TAIL = { chance: Number(process.env.TQ ?? .003), from: Number(process.env.TB0 ?? 15), extra: Number(process.env.TB1 ?? 10) }, GQ = 1 / 20000;
 const sum = new Array(ages).fill(0), top85 = new Array(ages).fill(0), top90 = new Array(ages).fill(0), top94 = new Array(ages).fill(0);
 let prodigies = 0, prodigyPeak = 0;
 for (let i = 0; i < N; i++) {
