@@ -992,14 +992,14 @@ export const Academy = z.strictObject({
   /** Amistosos do sub-20 no ano, do ponto de vista do clube. score: [nossos, deles]; nulo até o fim do jogo. */
   friendlies: z.array(z.strictObject({ day, home: z.boolean(), opponent: z.string(), score: z.array(z.int().min(0)).length(2).nullable() })),
   currentDay: day, canMove: z.boolean(), canManage: z.boolean(), canInvest: z.boolean(), canScout: z.boolean(),
-  investment: z.strictObject({ level: investmentLevel, next: NextInvestment, options: z.array(z.strictObject({ level: investmentLevel, costCentsMonth: cents, growth: z.number(), intake: z.number(), scoutError: z.number() })) }),
+  investment: z.strictObject({ level: investmentLevel, next: NextInvestment, history: z.array(z.strictObject({ level: investmentLevel, startsOn: day })), ceilingMost: z.number(), options: z.array(z.strictObject({ level: investmentLevel, costCentsMonth: cents, growth: z.number(), intake: z.number(), scoutError: z.number(), ceilingPerYear: z.number() })) }),
   ground: z.strictObject({
     name: z.string().nullable(), city: z.string().nullable(), openedYear: z.int().nullable(), source: z.string().nullable(), estimated: z.boolean(), pitches: z.int().min(1), growth: z.number(),
     work: z.strictObject({ readyOn: day }).nullable(), next: z.strictObject({ growth: z.number(), costCents: cents, days: z.int() }).nullable(),
   }).nullable(),
   teams: z.array(z.strictObject({ teamId: id, category: z.enum(CATEGORIES), size: z.int(), minimum: z.int(), maximum: z.int(), level: z.number(), played: z.int() })),
   players: z.array(z.strictObject({
-    player: z.strictObject({ id, name: z.string(), position: z.enum(POSITIONS), age: z.int(), birthDate: day }), teamId: id, category: z.enum(CATEGORIES), level: z.number(), growth: z.number().nullable(),
+    player: z.strictObject({ id, name: z.string(), position: z.enum(POSITIONS), age: z.int(), birthDate: day }), teamId: id, category: z.enum(CATEGORIES), scoutedOn: day.nullable(), level: z.number(), growth: z.number().nullable(),
     estimate: z.strictObject({ low: rating, high: rating, confidence: z.number(), estimatedOn: day }).nullable(), season: z.strictObject({ ...seasonPlayed, first: z.strictObject(seasonPlayed) }),
     lastDayInCategory: day.nullable(), contractEndsOn: day.nullable(), condition: z.number().nullable(), injured: z.boolean(),
     advice: z.strictObject({ action: z.enum(ADVICE), reasons: z.array(z.enum(ADVICE_REASONS)) }).nullable(),
