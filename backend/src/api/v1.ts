@@ -586,6 +586,7 @@ export const Player = z.strictObject({
   watch: z.strictObject({
     clubId: id, low: rating.nullable(), high: rating.nullable(), initialLow: rating.nullable(), initialHigh: rating.nullable(), daysWatched: count, periodDays: count,
     costCents: cents, /** Pontos que o próximo período tira da largura; nulo enquanto não há faixa. */ narrowsBy: count.nullable(), periodsToNarrowest: count, watchingUntil: day.nullable(), blocked: z.enum(['money', 'permission', 'narrowest']).nullable(), onPace: rating.nullable(),
+    /** Mundo criado antes da regra nova: a faixa é a que o teto antigo cumpre, e pode ficar mais larga que 10 no primeiro ano. */ legacy: z.boolean(),
   }).nullable(),
 });
 export const Claim = z.strictObject({ clubId: id, replayed: z.boolean() });
