@@ -130,6 +130,11 @@ export const COPA_SANTA_CATARINA = cup('Copa Santa Catarina', 7, 1, ['https://fc
 export const COPA_PAULISTA = cup('Copa Paulista', 6, 2, ['https://www.ocuriosodofutebol.com.br/2026/07/copa-paulista-2026-comeca-com-novo-formato-e-vagas-nacionais-em-disputa.html']);
 export const COPA_PARAIBA = cup('Copa Paraíba', 6, 1, ['https://paraibadiaadia.com.br/fpf-pb-define-regulamento-e-datas-da-copa-paraiba-2026/'], 1);
 
+export const COPA_PARANA = cup('Copa Paraná', 7, 1, ['https://www.bemparana.com.br/esportes/parana-clube/athletico-parana-e-mais-7-vao-disputar-a-copa-parana-coritiba-fora/']);
+/** Só mata-mata, como em 2026, com os oito clubes do Rio que o mundo já tem. */
+export const COPA_RIO = state('Copa Rio', 8, [ko('quartas', [{ pool: 'clubes' }], 2), ko('semifinal', [winners('quartas')], 2), ko('final', [winners('semifinal')], 2)], [],
+  ['https://www.gfesporte.com.br/noticias/futebol/boavista-e-nova-igua-u-decidem-t-tulo-da-copa-rio-2026/29161/'], CUP_GAPS);
+
 export const STATES: readonly Published[] = [PAULISTA, CARIOCA, MINEIRO, GAUCHO, PARANAENSE, CATARINENSE, BAIANO, CEARENSE, GOIANO, PERNAMBUCANO,
   PARAENSE, MARANHENSE, SUL_MATO_GROSSENSE, POTIGUAR, PARAIBANO, CAPIXABA, ALAGOANO,
-  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO, COPA_SANTA_CATARINA, COPA_PAULISTA, COPA_PARAIBA];
+  AMAPAENSE, AMAZONENSE, ACREANO, SERGIPANO, COPA_SANTA_CATARINA, COPA_PAULISTA, COPA_PARAIBA, COPA_PARANA, COPA_RIO];
