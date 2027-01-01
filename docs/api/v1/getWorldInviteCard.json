@@ -1,0 +1,45 @@
+{
+  "method": "GET",
+  "path": "/v1/world-invite-cards/{code}",
+  "status": 200,
+  "auth": false,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      }
+    },
+    "required": [
+      "code"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "host": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "host"
+    ],
+    "additionalProperties": false
+  }
+}

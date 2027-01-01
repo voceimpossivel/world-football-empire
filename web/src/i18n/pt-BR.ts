@@ -16,7 +16,7 @@ export const ptBR = {
   'app.requestId': 'Código para suporte: {id}',
 
   'login.title': 'Entrar',
-  'login.intro': 'Comande o seu clube e assista às partidas em 3D.',
+  'login.intro': 'Comande o seu clube, sozinho ou online com amigos, e assista às partidas em 3D.',
   'login.email': 'E-mail',
   'login.password': 'Senha',
   'login.newPassword': 'Nova senha',
@@ -2757,6 +2757,7 @@ export const ptBR = {
   'ground.next': 'Mais um campo custa {price} e fica pronto em {days} dias. O ritmo de evolução passa a ser {to}.',
   'ground.cash': 'O clube tem {cash} em caixa.',
   'ground.short': 'O clube tem {cash} em caixa: não dá para pagar agora.',
+  'login.invitedBy': 'Você recebeu um convite de {host} para o mundo {name}. Entre, ou crie sua conta, para aceitar.',
   'login.invited': "Você recebeu um convite para um mundo do jogo. Entre, ou crie sua conta, para ver.",
   'pace.byHand': "Este mundo não tem hora marcada: anda quando os donos de clube mandam avançar.",
   'worlds.title': "Seus mundos",
