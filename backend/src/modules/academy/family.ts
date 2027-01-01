@@ -29,6 +29,10 @@ export const formationDue = (wageCentsMonth: bigint, years: number, premium = 0)
   return base + base * BigInt(Math.round(premium * 100)) / 100n;
 };
 
+/** Ajuda da família que o clube dá ao garoto (emprego, moradia, escola, saúde) soma à moral dele: cada item em uso, até o teto. Escolha do jogo. */
+export const FAMILY_MORALE = { perItem: .03, cap: .12 } as const;
+export const familyMorale = (items: readonly FamilyItem[]): number => Math.min(FAMILY_MORALE.cap, new Set(items).size * FAMILY_MORALE.perItem);
+
 export type FamilyReason = 'home' | 'smaller_club' | 'little_playing' | 'current_club_care';
 export interface FamilyCase {
   /** Reputação de quem propõe menos a do clube atual. */
@@ -77,7 +81,7 @@ export async function familyOffersOf(db: Db | Tx, clubId: string, since: number)
   return (await db.query<FamilyOffer>(`SELECT ${COLUMNS} FROM academy.family_offer WHERE (club_id = $1 OR from_club_id = $1) AND season >= $2 ORDER BY made_on DESC, id DESC`, [clubId, since])).rows;
 }
 /** O que o clube atual já dá à família de cada garoto. */
-export async function familyCare(tx: Tx, playerIds: readonly string[]): Promise<Map<string, { clubId: string; items: FamilyItem[] }>> {
+export async function familyCare(tx: Db | Tx, playerIds: readonly string[]): Promise<Map<string, { clubId: string; items: FamilyItem[] }>> {
   const { rows } = await tx.query<{ p: string; clubId: string; items: FamilyItem[] }>(
     `SELECT DISTINCT ON (player_id) player_id p, club_id "clubId", items FROM academy.family_offer WHERE player_id = ANY($1) AND outcome IN ('kept', 'accepted') ORDER BY player_id, made_on DESC, id DESC`, [playerIds]);
   return new Map(rows.map((r) => [r.p, r]));

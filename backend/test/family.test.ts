@@ -8,7 +8,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { smallUniverse } from '../src/app/universe/generate.ts';
 import { start } from './api-support.ts';
 import { fakeEngine } from './world-support.ts';
-import { FAMILY, familyCost, familyDecides, formationDue, type FamilyCase } from '../src/modules/academy/contract.ts';
+import { FAMILY, FAMILY_MORALE, familyMorale, familyCost, familyDecides, formationDue, type FamilyCase } from '../src/modules/academy/contract.ts';
 import { limit, type MarketPlayer } from '../src/app/world/market-rules.ts';
 
 const plain: FamilyCase = { reputationGap: 0, offered: [], kept: [], need: 'job', edge: 0, investmentHere: 2, investmentThere: 2, mood: 0 };
@@ -87,4 +87,11 @@ test('propostas à família: trazer de outro clube, segurar o da casa e o comput
   console.log('IA', JSON.stringify(ai), answered.outcome, answered.reason);
   assert.ok(ai.length > 0);
   assert.deepEqual((await checkIntegrity(db)).filter((c) => c.problems.length), []);
+});
+
+test('ajuda da família soma à moral, até o teto', () => {
+  assert.equal(familyMorale([]), 0);
+  assert.equal(familyMorale(['job']), FAMILY_MORALE.perItem);
+  assert.equal(familyMorale(['job', 'housing', 'school', 'health']), FAMILY_MORALE.cap);
+  assert.equal(familyMorale(['job', 'job']), FAMILY_MORALE.perItem);
 });

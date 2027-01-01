@@ -262,3 +262,4 @@ São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99)
 - A indenização segue a regra de 20 vezes o salário por ano, com teto de 200 vezes. Sobre ela soma-se 10% por ponto de nível visto acima de 70, e a observação usada é a mesma que a pessoa lê. Os números são supostos.
 - Concorrência (escolha do jogo): um garoto de nível visto 72 ou mais pode receber propostas de dois clubes da IA no ano; 78 ou mais, de três. A lista da pessoa mostra `rivals`, quantos outros clubes já propuseram.
 - Ajudas à família que mexem na moral do garoto: **não feitas** nesta entrega.
+- Ajuda da família soma à moral do garoto (escolha do jogo): 3 pontos de moral por item em uso (emprego, moradia, escola, saúde), teto de 12. Só vale enquanto o clube que cuida da família é o mesmo, e aparece no total da moral sem mudar o contrato da API.
