@@ -77,6 +77,7 @@ export class LiveMatch {
   #bothHuman = false;
   #halt = 0;                  // segundos de parada a gravar ao fim deste trecho
   #flood: number | null = null; // tick em que o campo alagado para o jogo
+  #floodAfterHalf: number | null = null; // no segundo tempo, ticks depois do apito do intervalo: antes dele não se sabe o tick
   #timeOuts = '';
   #kickoff = '';
   #holding = false;
@@ -136,7 +137,10 @@ export class LiveMatch {
       live.#bothHuman = sides.rows.every((s) => s.human);
       // Campo alagado: o minuto vem do estádio do jogo. Não mexe no motor nem nos ticks, só segura o relógio ali.
       const stop = sides.rows.some((s) => s.human) && live.#o.floodSeconds > 0 ? (await venuesOf(tx, [m.fixture_id])).get(m.fixture_id)?.weather.stop : null;
-      live.#flood = stop ? Math.max(SAFE, stop.at * 60 * TICKS_PER_SECOND) : null;
+      if (stop) {
+        if (stop.at * 60 <= m.half_seconds) live.#flood = Math.max(2 * SAFE, stop.at * 60 * TICKS_PER_SECOND); // a tela espera o atraso do começo no tick 10
+        else live.#floodAfterHalf = (stop.at * 60 - m.half_seconds) * TICKS_PER_SECOND;
+      }
       // Antes do apito, espera as telas avisarem que o estádio está pronto: um lado sem pessoa já conta como pronto.
       if (live.#horizon === 0 && live.#o.kickoffSeconds > 0 && sides.rows.some((s) => s.human)) {
         const bots = sides.rows.reduce((n, s) => n | (s.human ? 0 : 1 << s.side), 0);
@@ -174,6 +178,7 @@ export class LiveMatch {
       const known = past.filter((e) => e.checkpoint_tick <= live.resumedFrom).map(({ checkpoint_tick: _, ...e }) => e);
       live.#air = new Broadcast(epoch, known, live.#orders);
       live.#told = known.length;
+      for (const e of known) live.#afterHalf(e);
       for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE && !helpers.has(`${c.team}.${c.seq}`)) live.#session.send(c);
       live.#later = live.#later.filter((c) => Number(c.receivedTick) >= live.head - SAFE);
       live.#replayTo = live.#horizon;
@@ -265,9 +270,14 @@ export class LiveMatch {
     });
   }
 
+  /** O primeiro tempo tem acréscimos: o minuto do segundo só vira tick quando o intervalo chega. */
+  #afterHalf(e: { type: string; tick: number }): void {
+    if (e.type === 'half_time' && this.#floodAfterHalf !== null) this.#flood = e.tick + this.#floodAfterHalf;
+  }
+
   #tell(a: Advance): void {
     this.last = a;
-    for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
+    for (const e of a.events) { this.#unsaved.push({ ...e, ordinal: this.#told++ }); this.#afterHalf(e); }
     const hold = this.#bothHuman && a.events.some((e) => e.type === 'half_time' && e.tick > this.#replayTo) ? this.#o.halfTimeSeconds : 0;
     this.#halt ||= hold;
     this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined, hold || (this.#released ? 0 : undefined));

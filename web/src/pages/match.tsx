@@ -10,7 +10,7 @@ import { shirtName } from '../app/identity.ts';
 import { href } from '../app/paths.ts';
 import { Orders } from './orders.tsx';
 import { CoachCall } from './coach.tsx';
-import { SPENT, callKey, coachCall, legs, scoreOf, type Live } from '../app/broadcast.ts';
+import { KICKOFF_STOP, SPENT, callKey, coachCall, legs, scoreOf, type Live } from '../app/broadcast.ts';
 import { useLive } from '../app/live.ts';
 import { LivePitch, ReplayPitch } from '../match3d/panel.tsx';
 import { Jersey } from '../ui/athlete.tsx';
@@ -193,7 +193,9 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const finishable = started && live.phase !== 'ended' && live.phase !== 'replaced' && clubs.some((c) => (c.id === match.home.clubId || c.id === match.away.clubId) && c.roles.includes('owner')
     && worlds.some((w) => w.universeId === c.universeId && w.dayMinutes === null && !w.members.some((m) => !m.you && m.club?.owner && (m.club.id === match.home.clubId || m.club.id === match.away.clubId))));
   const solo = worlds.some((w) => w.mode === 'solo' && clubs.some((c) => c.universeId === w.universeId && (c.id === match.home.clubId || c.id === match.away.clubId)));
-  const stop = match.venue?.weather.stop, floodTick = stop ? Math.max(5, stop.at * 60 * TICKS_PER_SECOND) : 0;
+  // O minuto do segundo tempo conta do apito do intervalo, depois dos acréscimos do primeiro.
+  const stop = match.venue?.weather.stop, after = stop ? stop.at * 60 - match.halfSeconds : 0, half = live.events.find((e) => e.type === 'half_time')?.tick;
+  const floodTick = !stop || (after > 0 && half === undefined) ? Infinity : after > 0 ? half! + after * TICKS_PER_SECOND : Math.max(KICKOFF_STOP, stop.at * 60 * TICKS_PER_SECOND);
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
@@ -245,7 +247,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{live.kickoff ? t('live.kickoff.clock') : paused ? t('live.timeOut.clock') : left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {live.kickoff && live.phase === 'live' && <KickoffCard match={match} wait={live.kickoff} />}
-      {stop && live.phase === 'live' && live.tick >= floodTick && live.tick < floodTick + 5 * TICKS_PER_SECOND && <p className="coach-wait" role="status">{stop.at === 0 ? t('live.flood.late', { n: stop.minutes }) : t('live.flood.stopped', { n: stop.minutes })}</p>}
+      {stop && live.phase === 'live' && live.raw === floodTick && <p className="coach-wait" role="status">{stop.at === 0 ? t('live.flood.late', { n: stop.minutes }) : t('live.flood.stopped', { n: stop.minutes })}</p>}
       {paused && (
         <p className="coach-wait time-out" role="status">{mine.includes(paused) ? t('live.timeOut.mine', { seconds: rest }) : t('live.timeOut.theirs', { team: match[paused].name, seconds: rest })}
           {mine.includes(paused) && <Button kind="primary" busy={asking.busy} onClick={() => timeOut(false)}>{t('live.timeOut.end')}</Button>}</p>
@@ -353,7 +355,8 @@ export function MatchPage({ matchId }: { matchId: string }) {
       <>
         <PageTitle sub={<p className="lede">{i18n.day(m.day)}, {i18n.code('category', m.home.category)}, {upcoming(m, now) ? t('match.scheduled') : instant(m) ? t('match.playing') : t(`match.status.${m.status}`)}</p>}>{`${m.home.name} ${t('match.versus')} ${m.away.name}`}</PageTitle>
         {m.venue && <p className="venue">{m.venue.name}{m.venue.city && `, ${m.venue.city}`}. {m.attendance !== null && t('match.attendance', { n: i18n.number(m.attendance) })} {m.venue.reason !== 'home' && t(`match.venue.${m.venue.reason}`)} {m.venue.weather.rain !== 'none' && t(`match.rain.${m.venue.weather.rain}`)}</p>}
-        {m.venue?.weather.stop && <Notice kind="info">{m.venue.weather.stop.at === 0 ? t('match.flood.late', { n: m.venue.weather.stop.minutes }) : t('match.flood.stopped', { at: m.venue.weather.stop.at, n: m.venue.weather.stop.minutes })}</Notice>}
+        {/* Antes do fim, o aviso contaria o que ainda não aconteceu: ao vivo quem avisa é o próprio jogo, no minuto. */}
+        {m.status === 'completed' && m.venue?.weather.stop && <Notice kind="info">{m.venue.weather.stop.at === 0 ? t('match.flood.late', { n: m.venue.weather.stop.minutes }) : t('match.flood.stopped', { at: m.venue.weather.stop.at, n: m.venue.weather.stop.minutes })}</Notice>}
         {upcoming(m, now) ? <Scheduled match={m} at={m.kickoffAt!} now={now} /> : instant(m) ? <Playing match={m} reload={() => void query.reload()} /> : m.status === 'live' ? <LiveMatch match={m} reload={() => void query.reload()} /> : (
           <>
             {/* No celular, o placar já diz quem jogou: o título sai da vista e o resultado sobe. */}

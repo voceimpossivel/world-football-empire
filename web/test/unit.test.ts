@@ -440,3 +440,19 @@ test('conta do mês: média do que aconteceu, sem abertura nem empréstimo, e na
   assert.equal(monthlyCash([tx('2027-02-20', 'wages', '-600')], '2027-03-02'), null);
   assert.equal(monthlyCash([], '2027-03-02'), null);
 });
+
+test('transmissão: o tick sem arredondar fica em dia onde o campo alagado para o jogo', () => {
+  const control = { home: 'human', away: 'human' } as const;
+  const play = (tick: number, events: { tick: number; type: string; side: null; detail: string }[] = []): LiveMessage => ({ event: 'play', data: { tick, count: 0, frames: '', control, orders: null, events } });
+  let live = advance(START, play(5));
+  live = advance(live, play(10));
+  assert.equal(live.raw, 10, 'começo atrasado');
+  live = advance(live, play(15));
+  assert.equal(live.raw, 15, 'saiu da parada');
+  // Segundo tempo: o minuto cheio conta do apito do intervalo, que não cai em número redondo.
+  live = advance(live, play(135_205, [{ tick: 135_205, type: 'half_time', side: null, detail: '' }]));
+  live = advance(live, play(137_800));
+  live = advance(live, play(138_205));
+  assert.equal(live.raw, 138_205);
+  assert.notEqual(advance(live, play(138_210)).raw, 138_205);
+});
