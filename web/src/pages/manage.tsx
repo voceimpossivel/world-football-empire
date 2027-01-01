@@ -106,6 +106,7 @@ function Glance({ p, clubId, teamId, contract: c }: { p: Player; clubId: string;
         {c && <><div><dt>{t(c.player.age < SENIOR_AGE ? 'formation.grant' : 'quick.wage')}</dt><dd>{i18n.money(c.wageCentsMonth)}</dd></div><div><dt>{t(c.player.age < SENIOR_AGE ? 'formation.until' : 'contracts.until')}</dt><dd>{i18n.day(c.endsOn)}</dd></div></>}
       </dl>
       {c?.renewal && <p>{t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}</p>}
+      {c?.renewal && Number(c.renewal.wageCentsMonth) < Number(c.wageCentsMonth) && <p className="hint">{t('contracts.renewLess')}</p>}
       <p className="quick-advice" data-urgent={advice !== 'fine' || undefined}>{t(advice === 'ending' && c!.player.age < SENIOR_AGE ? 'formation.ending' : `quick.${advice}`)}</p>
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => document.getElementById('manage')?.scrollIntoView()}>{t(c?.category === 'men_first' && !c.loanedFrom ? 'quick.decide' : 'quick.manage')}</button>

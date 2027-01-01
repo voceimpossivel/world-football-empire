@@ -3520,6 +3520,7 @@ export const ptBR = {
   'formation.renew': 'Renovar a formação',
   'formation.renewTitle': 'Renovar a formação de {player}',
   'formation.ending': 'A formação acaba este ano: renove para ele ficar.',
+  'contracts.renewLess': 'Aceita menos do que ganha hoje: o pedido parte do que o nível dele costuma render e cai quando ele está satisfeito no clube.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

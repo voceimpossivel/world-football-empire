@@ -3521,4 +3521,5 @@ export const es: Messages = {
   'formation.renew': 'Renovar la formación',
   'formation.renewTitle': 'Renovar la formación de {player}',
   'formation.ending': 'La formación termina este año: renueve para retenerlo.',
+  'contracts.renewLess': 'Acepta menos de lo que gana hoy: el pedido parte de lo que su nivel suele rendir y baja cuando está contento en el club.',
 };
