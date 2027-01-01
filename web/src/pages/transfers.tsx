@@ -79,9 +79,10 @@ function useOutcome() {
 
 /** Os clubes acertaram e falta o contrato: o que o empresário pede e o que o comprador oferece. */
 export const talking = (n: Negotiation) => mine(n) && !!n.talk?.ask;
-function Talk({ n, send, busy, error, onClose }: { n: Negotiation; send: (a: Answer) => void; busy: boolean; error: unknown; onClose: () => void }) {
+function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Negotiation; send: (a: Answer) => void; busy: boolean; error: unknown; onClose: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
+  const { wages: room, ready } = useMeans(clubId), now = n.talk!.currentWageCentsMonth;
   const ask = n.talk!.ask!;
   const [wage, setWage] = useState(whole(ask.wageCentsMonth)), [seasons, setSeasons] = useState(String(ask.seasons)), [signing, setSigning] = useState(whole(ask.signingCents) || '0');
   // Campo não mexido vale o pedido inteiro, inclusive a parte menor que uma unidade; luvas podem ser zero.
@@ -93,7 +94,10 @@ function Talk({ n, send, busy, error, onClose }: { n: Negotiation; send: (a: Ans
     <Dialog title={t('transfers.talk.title', { player: n.player.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (wageCentsMonth && wageCentsMonth !== '0' && signingCents) send({ version: n.version, action: 'terms', wageCentsMonth, seasons: Number(seasons), signingCents }); }}>
         <p>{t('transfers.talk.asks', { wage: i18n.price(ask.wageCentsMonth), n: ask.seasons, signing: i18n.price(ask.signingCents) })} {t('transfers.talk.round', { n: n.talk!.round })}</p>
+        {/* O que se olha antes de oferecer: quanto ele ganha hoje e o que ainda cabe na folha. */}
+        <dl className="money-now">{now && <div><dt>{t('transfers.talk.now')}</dt><dd>{t('market.perMonth', { value: i18n.price(now) })}</dd></div>}{ready && <div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div>}</dl>
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
+        {room && wageCentsMonth && BigInt(wageCentsMonth) > BigInt(room) && <Notice kind="info"><p>{t('transfers.wageOver')}</p></Notice>}
         <Select label={t('transfers.seasons')} value={seasons} options={SEASONS.map((s) => [s, s] as const)} onChange={setSeasons} />
         <MoneyField label={t('transfers.talk.signing')} hint={t('transfers.talk.signingHint')} value={signing} onChange={setSigning} />
         {total && <dl className="money-now"><div><dt>{t('transfers.talk.agent', { pct: n.talk!.agentPct })}</dt><dd>{i18n.price(agent!)}</dd></div><div><dt>{t('transfers.talk.total')}</dt><dd>{i18n.price(total)}</dd></div></dl>}
@@ -187,10 +191,10 @@ function Reply({ clubId, first, onDone }: { clubId: string; first: Negotiation; 
     setTerms(false);
   };
   if (countering) return <Counter clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => setCountering(false)} />;
-  if (terms && talking(n)) return <Talk n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => setTerms(false)} />;
+  if (terms && talking(n)) return <Talk clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => setTerms(false)} />;
   const open = n.state === 'open' && mine(n) && !n.talk;
   return (
-    <Dialog title={t(n.replyBy ? 'transfers.sentTitle' : 'transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
+    <Dialog title={n.talk && !n.replyBy ? t('transfers.talk.from', { player: n.player.name }) : t(n.replyBy ? 'transfers.sentTitle' : 'transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
       <div className="stack">
         <p role="status">{n.replyBy ? t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) }) : outcome(n) ?? t('transfers.answered')}</p>
         {n.replyBy && <p className="hint">{t('transfers.replyWait')}</p>}
@@ -315,7 +319,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       {canAct && n.state === 'open' && <div className="actions">{talking(n) ? <Button kind="primary" aria-label={t('transfers.talk.negotiateOne', { player: n.player.name })} onClick={() => { clear(); set('terms'); }}>{t('transfers.talk.negotiate')}</Button> : mine(n) && (['accept', 'counter', 'reject'] as const).map(act)}{buying && act('withdraw')}</div>}
       {!doing && <Failure error={error} />}
       {doing === 'counter' && <Counter clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => set(null)} />}
-      {doing === 'terms' && talking(n) && <Talk n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => set(null)} />}
+      {doing === 'terms' && talking(n) && <Talk clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => set(null)} />}
       {doing && doing !== 'counter' && doing !== 'terms' && <Confirm danger={doing !== 'accept'} title={t(`transfers.${doing}Title`, { player: n.player.name })} action={t(`transfers.${doing}`)} busy={busy} error={error} onConfirm={() => void send({ version: n.version, action: doing, ...(doing === 'reject' && !buying && block && { block }) })} onClose={() => set(null)}>
         <p>{t(doing === 'accept' ? (buying ? 'transfers.acceptBuying' : 'transfers.acceptSelling') : 'transfers.finalHint', { value: `${i18n.price(n.feeCents)}${share(n.sellOnPct, n.sellOnProfit)}`, club: n.counterpart.name })}</p>
         {doing === 'reject' && !buying && <Check label={t('transfers.shut', { club: n.counterpart.name })} checked={block} onChange={setBlock} />}

@@ -8,7 +8,7 @@ import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince, openTalk, signTalk, talksOf,
+  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince, openTalk, rivalsFor, signTalk, talksOf,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
@@ -16,7 +16,7 @@ import { financialHealth } from './finance.ts';
 import { dues, payDues } from './rights.ts';
 import { aiStakes } from './stakes.ts';
 import {
-  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
+  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
 import { compareText, contractYears, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
@@ -237,16 +237,19 @@ export async function settle(tx: Tx, m: Market, n: Negotiation, agreed?: { signi
 }
 
 /** Abre a conversa com o atleta. Quem não viria por salário nenhum diz não aqui. */
+/** Por quantos dias a proposta de outro clube ainda conta como disputa na mesa do empresário. */
+const RIVALS_DAYS = 60;
 async function talk(tx: Tx, m: Market, n: Negotiation): Promise<Negotiation> {
   const blocked = await obstacle(tx, m, n);
   if (blocked) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES[blocked] });
   const p = m.players.get(n.playerId)!, seller = m.clubs.get(n.sellerClubId)!, a = answerPlayer(m.seed, m.year, p, seller, m.squads.get(seller.id)!, m.clubs.get(n.buyerClubId)!, 0);
   if (!a.ok && a.reason === 'ambition') return advance(tx, n, m.day, { kind: 'reject', side: 'player', reason: a.reason, wageCentsMonth: BigInt(a.minimum) });
   const minimum = a.ok ? Number(n.wageCentsMonth) : a.minimum;
-  const first = agentAsk(minimum, p.seasonAge, p.until <= contractEnd(m.year, 1), contractYears(n.toCategory as Category, p.seasonAge));
+  const first = agentAsk(minimum, p.seasonAge, p.until <= contractEnd(m.year, 1), contractYears(n.toCategory as Category, p.seasonAge),
+    agentMargin(m.clubs.get(n.buyerClubId)!.reputation, await rivalsFor(tx, p.id, n.buyerClubId, shift(m.day, -RIVALS_DAYS))));
   // Quem já propôs mais do que ele pediria não o vê pedir menos.
   const ask = { ...first, wageCents: Math.max(first.wageCents, Number(n.wageCentsMonth)) };
-  await openTalk(tx, m.universeId, n.id, ask, minimum);
+  await openTalk(tx, m.universeId, n.id, ask, minimum, p.wage);
   const next = await advance(tx, n, m.day, { kind: 'counter', side: 'player', terms: { ...n, wageCentsMonth: BigInt(ask.wageCents), contractUntil: contractEnd(m.year, ask.seasons) } });
   await askPerson(tx, m, next);
   return next;

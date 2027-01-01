@@ -10,5 +10,5 @@ export { listedOf, recordListing } from './listing.ts';
 export { closeDoor, closedDoors, doorsOf } from './door.ts';
 export { AI_REPLY, PERSON_HOLD } from './hold.ts';
 export { dueReplies, scheduleReply } from './reply.ts';
-export { nextRound, openTalk, signTalk, talksOf, type Talk } from './talk.ts';
+export { nextRound, openTalk, rivalsFor, signTalk, talksOf, type Talk } from './talk.ts';
 export { closeStakeOffer, openStakeOffer, recordStakeOffer, stakeOffersOf, type StakeOffer, formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, closeSellOn, recordStake, stakedSince, sellOnsFor, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';

@@ -90,6 +90,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
 }
 const talkView = (t: Talk | undefined, buying: boolean) => t ? {
   round: t.round, agentPct: TALKS.agentPct,
+  currentWageCentsMonth: buying ? t.currentWageCents : null,
   ask: buying ? { wageCentsMonth: t.askWageCents, seasons: t.askSeasons, signingCents: t.askSigningCents } : null,
   signed: buying && t.signingCents !== null ? { signingCents: t.signingCents, agentCents: t.agentCents! } : null,
 } : null;
