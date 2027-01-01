@@ -30,3 +30,16 @@ Bahrein: 2 caem direto e há repescagem para outros dois. Luxemburgo: turno e re
 | NIR | 1 | 33 | Conforme a tabela final da temporada anterior (2025–26 NIFL Premiership): 12 clubes com 33 jogos, cada par 3 vezes; o mesmo número de confrontos é suposto agora. Segunda fonte: o 12º cai. | https://en.wikipedia.org/w/index.php?oldid=1393659614 https://en.wikipedia.org/w/index.php?oldid=1391305928 https://fr.wikipedia.org/w/index.php?oldid=242749345 |
 
 De três e quatro turnos: a primeira divisão repete os confrontos como na fonte; divisão final em grupos, repescagens e mata-mata não são jogados; a segunda vai em turno e returno.
+
+## Simplificações a resolver (por país)
+
+Só consta o que as notas da fonte lida dizem. "Nada anotado" não quer dizer que a liga real não tenha fase final: falta conferir.
+
+| País | O que a fonte diz e o jogo ainda não joga |
+|---|---|
+| AZE | O 11º joga repescagem |
+| JAM | Os 6 primeiros avançam a um mata-mata |
+| KOS | O 8º joga repescagem |
+| AND, ARM, BIH, MDA, MKD, MNE, MNG, NIR | Nada anotado; conferir divisão final em grupos e repescagens |
+
+Lista de trabalho: fase final em grupos (a tabela se divide em metade de cima e metade de baixo), regra real em vários países. Falta confirmar em fonte em quais destes ela vale.
