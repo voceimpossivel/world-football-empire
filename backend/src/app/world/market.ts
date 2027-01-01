@@ -8,7 +8,7 @@ import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, closeDoor, closedDoors, holdOf, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince,
+  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
@@ -413,8 +413,7 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
   for (const n of now) if (n.state === 'open') {
     const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);
     if (gone) await advance(tx, n, u.day, { kind: 'cancel', side: 'system', reason: 'player_gone' });
-    // Entre pessoas nada vence antes do prazo de relógio; a janela fechada continua valendo para todos.
-    else if ((n.expiresOn <= u.day && !holdOf(n.personAt ?? null)) || closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
+    else if (n.expiresOn <= u.day || closesOn <= u.day) { await advance(tx, n, u.day, { kind: 'expire', side: 'system', reason: closesOn <= u.day ? 'window_closed' : 'deadline' }); out.expired++; }
   }
   return out;
 }

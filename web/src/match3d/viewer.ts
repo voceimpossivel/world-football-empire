@@ -554,7 +554,7 @@ export class Viewer {
       const lean = man.lean;
       if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined, room!.get(i));
       const { x: dx, y: dy } = lean, step = near && !r;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, ...(taker?.player === i ? this.#routine() : null), foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
     if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
@@ -664,10 +664,36 @@ export class Viewer {
     if (!p?.on || !name) { el.hidden = true; return; }
     // Sobre o jogador desenhado, não sobre a posição do motor: quem recua para bater na bola levava o nome para longe dele.
     const { x, z } = this.#men[this.#carrier]!.figure.root.position, at = new Vector3(x, 2.75 * STATURE.of, z).project(this.#view);
-    el.hidden = this.camera === 'air' || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
+    el.hidden = this.camera === 'air' || this.#closed || at.z > 1 || Math.abs(at.x) > 0.96 || Math.abs(at.y) > 0.96;
     if (el.textContent !== name) el.textContent = name;
     const { clientWidth: w, clientHeight: h } = this.#renderer.domElement;
     el.style.transform = `translate(${(((at.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - at.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
+  #closed = false; #angle = 0;
+  /** Antes de falta e pênalti: abaixa e ajeita a bola, recua (`runup`), respira e olha para o gol e para a bola. Só com a hora do chute já sabida. */
+  #routine(): { stoop: number; breathe: number; gaze: number } | null {
+    const { phase, restart, tick } = this.#now, back = phase === PHASE.restart && (restart === RESTART.direct || restart === RESTART.penalty) ? this.track.resumes(tick) : null;
+    if (back === null) return null;
+    const left = (back - tick) / TICKS, ramp = (x: number) => Math.min(1, Math.max(0, x));
+    return { stoop: ramp((3 - left) / 0.3) * ramp((left - 2.2) / 0.3), breathe: ramp((1.45 - left) / 0.3) * ramp((left - 0.6) / 0.2), gaze: ramp((left - 0.9) / 0.15) };
+  }
+  /** O braço erguido antes do escanteio: sobe quando o cobrador já recuou e desce antes da corrida. */
+  #signal(): number {
+    const { phase, restart, tick } = this.#now, back = phase === PHASE.restart && restart === RESTART.corner ? this.track.resumes(tick) : null;
+    if (back === null) return 0;
+    const left = (back - tick) / TICKS, ramp = (x: number) => Math.min(1, Math.max(0, x));
+    return ramp((2.1 - left) / 0.35) * ramp((left - 0.65) / 0.3);
+  }
+  /** Quem a câmera mostra de perto agora: só com a bola parada, o cobrador já nela e folga antes do chute. */
+  #closeUp(): number | null {
+    const { phase, restart, tick } = this.#now;
+    if ((this.camera !== 'tv' && this.camera !== 'near') || this.#hold || this.#still || this.#recap || this.speed > CALM || phase !== PHASE.restart) return null;
+    if (restart !== RESTART.corner && restart !== RESTART.direct && restart !== RESTART.penalty) return null;
+    const since = this.track.settled(tick); if (since === null || kicksAt(this.#list, tick)) return null;
+    // Quando já se sabe a hora do chute, o plano vem nos últimos segundos antes dele; ao vivo sem saber, logo que o cobrador chega.
+    const back = this.track.resumes(tick), left = back === null ? null : (back - tick) / TICKS, age = (tick - since) / TICKS;
+    return !this.filled || age < 0.3 || (left === null ? age > 3.5 : left < 0.8 || left > 3.2) ? null : this.track.taker(tick);
   }
 
   #shoot(dt: number): void {
@@ -700,6 +726,26 @@ export class Viewer {
     const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#revel?.get(this.#scorer()) : undefined;
     if (star) { const near = 10.5; const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 0.95, -star.y + Math.cos(h) * near); look.set(star.x, 1.15, -star.y); wide = 6.6;
     }
+    // Falta direta, escanteio e pênalti: como na transmissão, um plano de perto de quem vai cobrar, e volta antes do chute.
+    const taker = this.#closeUp();
+    if ((taker !== null) !== this.#closed) {
+      this.#closed = taker !== null; this.#cut = true;
+      if (taker !== null) {
+        // O ângulo se decide no corte e não se mexe mais. De frente para o cobrador; se isso puser a lente fora do campo, atrás de placa ou de grade, vem do lado de dentro.
+        const { figure, motion } = this.#men[taker]!, at = figure.root.position, h = motion.heading + 0.55, out = Math.abs(at.x + Math.sin(h) * 10) > L - 1 || Math.abs(at.z + Math.cos(h) * 10) > W - 1;
+        this.#angle = out ? Math.atan2(-at.x, -at.z) + 0.35 : h;
+      }
+    }
+    if (taker !== null) {
+      const at = this.#men[taker]!.figure.root.position, h = this.#angle;
+      const ball = this.#ball.position; this.#ring.visible = false;
+      eye.set(at.x + Math.sin(h) * 10, 1.9, at.z + Math.cos(h) * 10); look.set((at.x + ball.x) / 2, 0.95, (at.z + ball.z) / 2); wide = 7.5;
+      // Falta e pênalti: por trás e de lado, com o gol e o goleiro à frente.
+      if (this.#now.restart !== RESTART.corner) {
+        const goal = (this.#now.players[taker < 11 ? 0 : 11]!.x > 0 ? -1 : 1) * L, away = Math.atan2(ball.x - goal, ball.z) - 0.36, far = Math.min(1, 12 / Math.hypot(goal - ball.x, ball.z));
+        eye.set(ball.x + Math.sin(away) * 9, 2.5, ball.z + Math.cos(away) * 9); look.set(ball.x + (goal - ball.x) * 0.4 * far, 0.8, ball.z * (1 - 0.4 * far)); wide = 9;
+      }
+    }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
     if (marks) {
@@ -726,6 +772,8 @@ export class Viewer {
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
     // Câmera próxima: juiz entre a lente e a bola não é desenhado, como quem sai da frente do câmera.
     this.#officials.men.forEach((o, i) => { this.#judges[i]!.figure.root.visible = !(this.camera === 'near' && blocks(v.position, this.#ball.position, o.x, -o.y)); });
+    // No plano do cobrador, quem passa rente à lente ou na frente dele também sai.
+    if (taker !== null) this.#men.forEach(({ figure }, i) => { const at = figure.root.position; if (i !== taker && (Math.hypot(at.x - v.position.x, at.z - v.position.z) < 6 || blocks(v.position, this.#men[taker]!.figure.root.position, at.x, at.z))) figure.root.visible = false; });
     // A sombra acompanha a jogada em passos inteiros, para a borda não tremer.
     const sx = Math.round(limit(this.#look.x, L - 20) / 4) * 4, sz = Math.round((this.#look.z * 0.6) / 4) * 4;
     this.#sun.target.position.set(sx, 0, sz); this.#sun.position.copy(MOODS[this.#mood].from).multiplyScalar(90).add(this.#sun.target.position);

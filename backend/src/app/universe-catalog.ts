@@ -22,6 +22,7 @@ const SKIP: Record<string, string> = {
   'matches.failure': 'diagnóstico dos servidores de origem',
   'platform.event': 'fila de entrega da instalação de origem; o efeito já está nos dados', 'platform.event_consumption': 'idem', 'platform.event_cursor': 'idem',
   'platform.audit': 'auditoria da instalação de origem, com ações de pessoas',
+  'transfers.pending_reply': 'hora de relógio de uma resposta; no destino, o fechamento do dia responde',
   'platform.integrity_run': 'conferência do banco de origem', 'platform.alert': 'operação da instalação de origem',
   'public.schema_migration': 'conferida pelo manifesto',
 };

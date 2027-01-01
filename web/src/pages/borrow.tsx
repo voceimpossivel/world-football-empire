@@ -60,7 +60,7 @@ function Sent({ asked, today, untitled }: { asked: Asked[]; today: string; untit
             <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('transfers.years', { n: x.player.age })}</p></div>
           </div>
           <p className="loan-at"><ClubName club={x.owner} /></p>
-          <p className={x.declined || x.answerUntil < today ? 'hint out' : 'hint'}>{x.declined ? t('ask.declined') : x.answerUntil < today ? t('ask.expired', { day: i18n.day(x.answerUntil) }) : t('ask.waiting', { day: i18n.day(x.answerUntil) })}{!x.declined && x.holdUntil && ` ${t('transfers.hold', { when: i18n.dateTime(x.holdUntil) })}`}</p>
+          <p className={x.declined || x.answerUntil < today ? 'hint out' : 'hint'}>{x.declined ? t('ask.declined') : x.answerUntil < today ? t('ask.expired', { day: i18n.day(x.answerUntil) }) : t('ask.waiting', { day: i18n.day(x.answerUntil) })}</p>
         </li>
       ))}</ul>
     </section>
