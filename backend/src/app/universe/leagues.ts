@@ -1,5 +1,6 @@
 import firstDivisions from './first-divisions.json' with { type: 'json' };
 import secondDivisions from './second-divisions.json' with { type: 'json' };
+import { NATIONAL_CUPS } from '../../modules/competitions/national-cups.ts';
 
 /**
  * O que o mundo real pode ter além do padrão. Cada liga a mais custa tempo em todo dia com jogo, por isso quem cria o mundo escolhe.
@@ -32,7 +33,7 @@ const TOURNAMENTS = [CONCACAF, AFC, CAF];
 export interface ExtraOption { code: string; clubs: number; adds: ('league' | 'first' | 'second' | 'third' | 'cup' | 'continental')[] }
 export const EXTRA_OPTIONS: readonly ExtraOption[] = CLUBS.split(' ').map((x) => {
   const [code, n] = x.split(':') as [string, string];
-  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(code in FIRST_DIVISIONS ? ['first' as const] : []), ...(SECOND.includes(code) || code in SECOND_DIVISIONS ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP].includes(code) ? ['cup' as const] : [])] };
+  return { code, clubs: Number(n), adds: [...(TOURNAMENTS.includes(code) ? ['continental' as const] : []), ...(WHOLE.includes(code) ? ['league' as const] : []), ...(code in FIRST_DIVISIONS ? ['first' as const] : []), ...(SECOND.includes(code) || code in SECOND_DIVISIONS ? ['second' as const] : []), ...([...CUPS, ...WHOLE_WITH_CUP, ...Object.keys(NATIONAL_CUPS)].includes(code) ? ['cup' as const] : [])] };
 });
 
 /** Todas, ou só as dos países da lista, pela sigla da FIFA. Lista vazia: o mundo padrão. */
