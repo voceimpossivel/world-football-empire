@@ -12,7 +12,7 @@ import { ClubName } from '../ui/club.tsx';
 import { Button, Notice, Panel, StandingHeads, TableWrap } from '../ui/kit.tsx';
 import { Morale, moraleBand } from '../ui/morale.tsx';
 import { Legend, useZones } from '../ui/zones.tsx';
-import { Renew } from './contracts.tsx';
+import { Renew, useWhyLeave } from './contracts.tsx';
 import type { Fixture } from './fixtures.tsx';
 
 /** O mínimo que a tela inicial e a do clube têm em comum. */
@@ -120,7 +120,7 @@ function Slice({ editionId, name, teamId }: { editionId: string; name: string; t
  * sessenta dias o aviso muda de tom. A lista é do servidor, com o elenco de hoje; antes do meio do ano ainda é cedo para avisar.
  */
 export function EndingContracts({ club }: { club: DashClub }) {
-  const { i18n } = useUi(), { t, day, names } = i18n;
+  const { i18n } = useUi(), { t, day, names } = i18n, why = useWhyLeave();
   const d = useQuery('getSeasonPreview', { params: { clubId: club.id } }, WORLD_REFRESH).data;
   const query = useQuery('getClubContracts', { params: { clubId: club.id } }, WORLD_REFRESH), [renewing, setRenewing] = useState<string | null>(null);
   const c = query.data;
@@ -138,7 +138,7 @@ export function EndingContracts({ club }: { club: DashClub }) {
       <p>{t(urgent ? 'dash.endingUrgent' : 'dash.ending', { club: club.name, day: day(d.turnsOn), n: going.length })}</p>
       <ul className="ending">{going.slice(0, NAMED).map((x) => (
         <li key={x.contractId}>
-          <p><strong>{x.player.name}</strong>{x.starter && ` (${t('dash.starter')})`}. {x.will === 'refuses' ? `${t('contracts.risk.refuses')}.` : x.renewal && `${t('academy.renewalAsk', { value: i18n.money(x.renewal.wageCentsMonth), n: x.renewal.seasons })}.`}{x.gripes.length > 0 && ` ${t('contracts.gripes', { list: names(x.gripes.map((g) => t(`gripe.${g}`))) })}`}</p>
+          <p><strong>{x.player.name}</strong>{x.starter && ` (${t('dash.starter')})`}. {x.will === 'refuses' ? `${t('contracts.risk.refuses')}.` : x.renewal && `${t('academy.renewalAsk', { value: i18n.money(x.renewal.wageCentsMonth), n: x.renewal.seasons })}.`}{why(x) && ` ${why(x)}`}</p>
           {x.renewal && x.startsOn <= d.currentDay && <Button aria-label={t('contracts.renewOne', { player: x.player.name })} onClick={() => setRenewing(x.contractId)}>{t('contracts.renew')}</Button>}
         </li>
       ))}</ul>

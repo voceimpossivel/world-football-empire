@@ -71,6 +71,15 @@ function Move({ clubId, c, teams, reload, onClose }: { clubId: string; c: Contra
   );
 }
 
+/** Por que ele pode sair: o que pesa no clube e quem o quer lá fora. Vazio quando nada pesa. */
+export function useWhyLeave() {
+  const { i18n } = useUi(), { t } = i18n;
+  return (c: Contract): string => [
+    c.gripes.length ? t('contracts.gripes', { list: i18n.names(c.gripes.map((g) => t(`gripe.${g}`))) }) : '',
+    c.suitors.length ? t('contracts.suitors', { list: i18n.names(c.suitors.map((s) => s.name)) }) : '',
+  ].filter(Boolean).join(' ');
+}
+
 /** Como o atleta vê uma renovação e quem o procura. Quem está bem não ocupa espaço na linha. */
 function Will({ c }: { c: Contract }) {
   const { i18n } = useUi();
@@ -95,7 +104,7 @@ function Will({ c }: { c: Contract }) {
 /** A recusa de um elenco inteiro tem poucos motivos: cada um dito uma vez, com quem e o que fazer. */
 function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract[]; today: string; renew: ((c: Contract) => void) | null }) {
   const { i18n } = useUi();
-  const { t } = i18n;
+  const { t } = i18n, why = useWhyLeave();
   const groups = new Map<string, Contract[]>();
   // Quem sai antes vem primeiro, e a recusa antes da dúvida.
   for (const c of [...list].sort((a, b) => Number(b.will === 'refuses') - Number(a.will === 'refuses') || a.endsOn.localeCompare(b.endsOn))) {
@@ -112,26 +121,26 @@ function AtRisk({ clubId, list, today, renew }: { clubId: string; list: Contract
             <section className="urgent">
               <h3>{t('contracts.risk.now', { n: leaving.length })}</h3>
               <ul>{leaving.map((c) => (
-                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}{c.will !== 'refuses' && c.renewal && `. ${t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}`}</span></span>
+                <li key={c.contractId}><span>{name(c)} <span className="hint">{t(c.will === 'refuses' ? 'contracts.risk.refuses' : 'contracts.risk.hesitant')}, {i18n.day(c.endsOn)}{c.will !== 'refuses' && c.renewal && `. ${t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}`}</span>{why(c) && <span className="why">{why(c)}</span>}</span>
                   {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
               ))}</ul>
             </section>
           );
         })()}
         {[...groups].map(([key, players]) => {
-        const first = players[0]!, why = first.willReason!, later = players.filter((c) => !c.endsThisSeason);
+        const first = players[0]!, reason = first.willReason!, later = players.filter((c) => !c.endsThisSeason);
         return (
           <section key={key}>
-            <h3>{t(first.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', why) })}</h3>
+            <h3>{t(first.will === 'refuses' ? 'contracts.will.refuses' : 'contracts.will.hesitant', { reason: i18n.code('deal.reason', reason) })}</h3>
             {first.will === 'refuses' && players.some((c) => c.will === 'hesitant') && <p>{t('contracts.risk.plusHesitant', { refuse: players.filter((c) => c.will === 'refuses').length, n: players.filter((c) => c.will === 'hesitant').length })}</p>}
-            {why !== 'outside_offer' && <p className="hint">{t(`why.keep.${why as 'ambition' | 'unhappy'}`)}</p>}
-            {why === 'outside_offer' ? <ul>{later.map((c) => (
+            {reason !== 'outside_offer' && <p className="hint">{t(`why.keep.${reason as 'ambition' | 'unhappy'}`)}</p>}
+            {reason === 'outside_offer' ? <ul>{later.map((c) => (
               <li key={c.contractId}>{name(c)} {c.keepWageCentsMonth && <span className="hint">{t('why.cover', { value: i18n.money(c.keepWageCentsMonth) })}</span>}
                 {renew && c.startsOn <= today && <Button aria-label={t('contracts.renewOne', { player: c.player.name })} onClick={() => renew(c)}>{t('contracts.renew')}</Button>}</li>
             ))}</ul> : <>
               {later.length > 0 && <details><summary>{t('contracts.risk.later', { n: later.length })}</summary><p className="names">{later.map(name)}</p></details>}
             </>}
-            {why === 'unhappy' && <div className="actions"><Link className="btn" to={href.club(clubId, 'daily')}>{t('contracts.risk.talk')}</Link></div>}
+            {reason === 'unhappy' && <div className="actions"><Link className="btn" to={href.club(clubId, 'daily')}>{t('contracts.risk.talk')}</Link></div>}
           </section>
         );
       })}</div>
