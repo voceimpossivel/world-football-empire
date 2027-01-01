@@ -1330,6 +1330,7 @@ export const es: Messages = {
   'transfers.change.key_player': 'El club no vende a este jugador ahora: ninguna cifra cambia la respuesta. Prueba con otro jugador.',
   'transfers.change.wage': 'Subir el salario ofrecido al jugador cambia la respuesta.',
   'transfers.change.window_closed': 'La respuesta solo cambia en la próxima ventana.',
+  'transfers.change.askWas': 'El último pedido del club fue {fee}.',
   'market.due': 'Plazos en 12 meses',
   'finance.due': 'Plazos que vencen en 12 meses: {value}. El plazo de caja ya lo descuenta.',
   'finance.dueOver': 'Plazos que vencen en 12 meses: {value}, más de lo que hay en caja. Sin caja ese día, el club no compra hasta pagar.',

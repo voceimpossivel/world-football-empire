@@ -1330,6 +1330,7 @@ export const en: Messages = {
   'transfers.change.key_player': 'The club is not selling this player now: no figure changes the answer. Try another player.',
   'transfers.change.wage': 'Raising the wage offered to the player changes the answer.',
   'transfers.change.window_closed': 'The answer only changes in the next window.',
+  'transfers.change.askWas': 'The club\'s last ask was {fee}.',
   'market.due': 'Instalments in 12 months',
   'finance.due': 'Instalments due in 12 months: {value}. The cash runway already takes this off.',
   'finance.dueOver': 'Instalments due in 12 months: {value}, more than the cash in hand. Without cash on the day, the club cannot buy until it pays.',

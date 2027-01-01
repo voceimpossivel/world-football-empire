@@ -1329,6 +1329,7 @@ export const ptBR = {
   'transfers.change.key_player': 'O clube não vende este atleta agora: nenhum valor muda a resposta. Tente outro atleta.',
   'transfers.change.wage': 'Subir o salário oferecido ao atleta muda a resposta.',
   'transfers.change.window_closed': 'A resposta só muda na próxima janela.',
+  'transfers.change.askWas': 'O último pedido do clube foi {fee}.',
   'market.due': 'Parcelas em 12 meses',
   'finance.due': 'Parcelas a vencer em 12 meses: {value}. O prazo do caixa já desconta esse valor.',
   'finance.dueOver': 'Parcelas a vencer em 12 meses: {value}, mais do que há em caixa. Sem caixa no dia, o clube não compra até pagar.',
