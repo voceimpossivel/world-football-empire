@@ -633,6 +633,8 @@ export const Negotiation = z.strictObject({
     /** Outros clubes que o procuraram: encarecem salário e luvas. Só quem compra vê. */
     rivals: z.int(),
     ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
+    /** O pedido que o empresário trocou na última rodada: só quem compra vê. */
+    previousAsk: z.strictObject({ wageCentsMonth: cents, contractUntil: day, contractUntilNow: day }).nullable(),
     signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
   }).nullable(),
   /** Presente quando o preço é parcelado ou tem bônus por jogos. Quem propõe escolhe; a contraproposta muda só o valor. */

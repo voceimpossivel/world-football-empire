@@ -81,7 +81,7 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
       /** Hora real até a qual o clube do computador responde. */
       answeredLater: !!n.answeredLater,
       /** Clubes acertados: a conversa agora é com o atleta e o empresário. O pedido só quem compra vê. */
-      talk: talkView(talks.get(n.id), buying),
+      talk: talkView(talks.get(n.id), buying, Number(day.slice(0, 4))),
       plan: plans.get(n.id) ?? null,
       replyBy: n.state === 'open' && n.replyAt ? new Date(n.replyAt).toISOString() : null,
       openedOn: n.openedOn, expiresOn: n.expiresOn, closedOn: n.closedOn, closeReason: n.closeReason,
@@ -91,11 +91,12 @@ async function views(tx: Tx, clubId: string, day: string, list: readonly Negotia
     };
   });
 }
-const talkView = (t: Talk | undefined, buying: boolean) => t ? {
+const talkView = (t: Talk | undefined, buying: boolean, year: number) => t ? {
   round: t.round, agentPct: TALKS.agentPct,
   currentWageCentsMonth: buying ? t.currentWageCents : null,
   rivals: buying ? t.rivals : 0,
   ask: buying ? { wageCentsMonth: t.askWageCents, seasons: t.askSeasons, signingCents: t.askSigningCents } : null,
+  previousAsk: buying && t.prevAskWageCents !== null && t.prevAskUntil !== null ? { wageCentsMonth: t.prevAskWageCents, contractUntil: t.prevAskUntil, contractUntilNow: contractEnd(year, t.askSeasons) } : null,
   signed: buying && t.signingCents !== null ? { signingCents: t.signingCents, agentCents: t.agentCents! } : null,
 } : null;
 export type NegotiationView = Awaited<ReturnType<typeof views>>[number];
@@ -237,7 +238,7 @@ async function offerTerms(tx: Tx, m: Market, n: Negotiation, talking: Talk, user
   const answer = agentAnswer(talking.round, Number(talking.floorWageCents), ask, offer);
   if (answer.kind === 'accept') return settle(tx, m, asked, { signingCents: BigInt(a.signingCents), agentCents: BigInt(agentFee(offer)), contractUntil: terms.contractUntil });
   if (answer.kind === 'reject') return advance(tx, asked, m.day, { kind: 'reject', side: 'player', reason: 'wage', wageCentsMonth: BigInt(ask.wageCents) });
-  await nextRound(tx, n.id, answer.ask);
+  await nextRound(tx, n.id, answer.ask, { wageCents: talking.askWageCents, until: until(m, n.playerId, talking.askSeasons) });
   return advance(tx, asked, m.day, { kind: 'counter', side: 'player', terms: { ...asked, wageCentsMonth: BigInt(answer.ask.wageCents), contractUntil: until(m, n.playerId, answer.ask.seasons) } });
 }
 
