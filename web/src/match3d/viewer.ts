@@ -38,7 +38,7 @@ const LINES = 3.5, CALM = 2;
 const BALL = 0.11, SEEN = 1.25; // desenhada um quarto maior, para aparecer de longe
 /** Do melhor ao mais leve, sem nunca descer de um ponto de imagem por ponto da tela: abaixo disso tudo virava borrão. resolução máxima, sombra, parte do público e acabamento de câmera. */
 /** Celular: a placa desenha por blocos, e o acabamento de câmera custa a ela mais que a cena inteira. Começa no meio e só sobe se sobrar folga. Sombra e nitidez ficam em todos: quem não acompanha desenha metade dos quadros, em ritmo constante, em vez de perder a imagem. */
-const POCKET = [{ ratio: 2, shadow: true, crowd: 1, lens: false }, { ratio: 1.6, shadow: true, crowd: 0.95, lens: false }, { ratio: 1.3, shadow: true, crowd: 0.85, lens: false }] as const;
+const POCKET = [{ ratio: 2, shadow: true, crowd: 0.8, lens: false }, { ratio: 1.6, shadow: true, crowd: 0.75, lens: false }, { ratio: 1.3, shadow: true, crowd: 0.65, lens: false }] as const;
 /** Sem placa de vídeo quem desenha é o processador: menos pontos e descanso entre os quadros, para os botões responderem desde o começo. */
 const BARE = [{ ratio: 0.6, shadow: false, crowd: 0.35, lens: false }] as const;
 const pocket = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
