@@ -104,6 +104,10 @@ const RETIREMENT = [.02, .03, .05, .08, .12, .18, .25, .33, .43, .55, .7];
 export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 - age) * 3 + (aim > 60 ? .6 : .3) * (aim - 60);
 /** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
 export const PRODIGY = { chance: .08, from: 8, extra: 12 };
+/** Cauda na entrada: 5% dos jovens ganham de 15 a 30 de nível a mais. */
+export const TAIL = { chance: .05, from: 15, extra: 15 };
+/** Gênio à parte: 1 em 8.500 jovens (média de um por década), com salto grande de nível. */
+export const GENIUS = { chance: 1 / 8500, boost: 30 };
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));
@@ -374,7 +378,8 @@ export function planSeason(w: World): SeasonPlan {
       if (l.length + mine.length >= max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need(c, target, b) - have(b) - (need(c, target, a) - have(a)))[0]!;
       const age = c === 'men_u15' ? 15 : has(s, 'men_u15') ? 16 : r.weighted([[15, 6], [16, 4]] as const);
-      const level = rookieLevel(s.aim, age) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
+      const level = rookieLevel(s.aim, age) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0)
+        + (r.chance(TAIL.chance) ? TAIL.from + TAIL.extra * r.unit() : 0) + (r.chance(GENIUS.chance) ? GENIUS.boost : 0);
       const draft = draftPlayer(r, { country: 0, club: 0, category: c, position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
       mine.push(born(s, c, r, draft, r.int(2, 3)));
     }
