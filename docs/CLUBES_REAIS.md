@@ -3,7 +3,7 @@
 Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/clubs/countries/`; os torneios entre países ficam em `clubs/continental/`, um por confederação, e só citam os clubes. `real.ts` lê daqui os participantes dos campeonatos já ligados ao jogo.
 
 <!-- tabela gerada -->
-**11384 clubes em 203 países e 532 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
+**11414 clubes em 203 países e 532 divisões nacionais.** O número entre parênteses é o de clubes; sem ano, a temporada é a de 2027 (ou 2026–27). As cinco colunas do meio dizem em quantos por cento dos clubes o campo está preenchido; o resto está nulo, nunca com um palpite.
 
 | País | Clubes | Estádio | Capacidade | Cidade | Fundação | Cores | Divisões |
 |---|---|---|---|---|---|---|---|
@@ -177,7 +177,7 @@ Clubes de cada divisão, um arquivo por país, em `backend/src/app/universe/club
 | São Vicente e Granadinas (`VIN`) | 10 | 90 | 60 | 70 | 90 | 70 | Premier League (10, 2026) |
 | Seicheles (`SEY`) | 30 | 36 | 33 | 33 | 20 | 23 | Premier League (10, 2026); Championship (10, 2026); League 1 (10, 2026) |
 | Senegal (`SEN`) | 110 | 41 | 40 | 44 | 40 | 39 | Ligue 1 (16); Ligue 2 (16); Nationale 1 (32, 2026); Nationale 2 (48, 2026) |
-| Serra Leoa (`SLE`) | 44 | 29 | 25 | 43 | 20 | 27 | Premier League (16); Ligas regionais (30, 2026) |
+| Serra Leoa (`SLE`) | 74 | 17 | 14 | 25 | 12 | 16 | Premier League (16); Ligas regionais (60, 2026) |
 | Sérvia (`SRB`) | 30 | 100 | 100 | 100 | 100 | 100 | Superliga (14); Prva Liga (16) |
 | Singapura (`SGP`) | 21 | 42 | 42 | 38 | 52 | 38 | Premier League (8); Singapore Football League (13) |
 | Síria (`SYR`) | 51 | 100 | 37 | 98 | 94 | 37 | Premier League (14); First Division (37) |

@@ -26,7 +26,8 @@ import { strengthOf } from './real-strength.ts';
 import { experience } from './real-career.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
-import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, listedOne, wants, type ExtraLeagues } from './leagues.ts';
+import { NATIONAL_PAIRS } from '../../modules/competitions/national-pairs.ts';
+import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, listedOne, SECOND_DIVISIONS, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -626,7 +627,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   const about = new Map([...europe, ...single, ...guests, ...abroadToo].map((n) => [n.index, n]));
   const named = new Set([...plan.leagues, ...plan.cups, ...plan.continental, ...plan.uefa.map((t) => t.regulation)].map((x) => x.name));
   /** Uma divisão do catálogo vira liga com quem dela ainda não tem uma. Grupo de menos de quatro fica de fora, e é dito no relatório. */
-  const open = (code: string, at: number, competition: string, list: readonly string[]): void => {
+  const open = (code: string, at: number, competition: string, list: readonly string[], whole = false): void => {
     const n = about.get(at), pool = { pool: n?.names ?? nationNames(code) ?? SPANISH, confederation: countries[at]!.confederation };
     let tier = Math.max(0, ...plan.leagues.filter((l) => l.country === at && l.category === 'men_first').map((l) => l.tier));
     const waiting = list.map(clubById).filter(isListed).flatMap((c) => {
@@ -647,7 +648,7 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
       led.add(i);
       return i;
     });
-    const groups = Math.ceil(members.length / 24);
+    const groups = whole ? 1 : Math.ceil(members.length / 24);
     for (let g = 0; g < groups && tier < 20; g++) {
       let name = competition;
       for (let k = 2; named.has(name); k++) name = k === 2 ? `${competition} (${code})` : `${competition} (${code}, ${k - 1})`;
@@ -666,8 +667,16 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   // As primeiras divisões a mais, quando pedidas: quem já entrou por uma copa não é contado de novo.
   if (leagues !== 'catalog') for (const [code, competition] of Object.entries(FIRST_DIVISIONS)) {
     if (!listedOne(leagues, code)) continue;
-    const latest = divisionsOf(code).filter((e) => e.competition === competition).sort((a, b) => b.season - a.season)[0];
-    for (const list of Object.values(latest?.entries ?? {})) open(code, country(code), competition, list);
+    const newest = (name: string) => Object.values(divisionsOf(code).filter((e) => e.competition === name).sort((a, b) => b.season - a.season)[0]?.entries ?? {});
+    const at = country(code), second = SECOND_DIVISIONS[code];
+    const pair = NATIONAL_PAIRS[code];
+    for (const list of newest(competition)) open(code, at, competition, list);
+    if (!second) continue;
+    for (const list of newest(second[0])) open(code, at, second[0], list, !!pair);
+    // Segunda em grupos: as duas seguem regulamento, que também diz quem sobe e quem cai.
+    if (pair) { plan.leagues.filter((x) => x.country === at && x.category === 'men_first').forEach((l) => { const reg = pair[l.tier - 1]!; l.name = reg.name; l.regulation = reg; l.slots = 0; }); continue; }
+    // Entre as duas, sobem e caem tantos quantos a fonte diz.
+    for (const l of plan.leagues.filter((x) => x.country === at && x.category === 'men_first')) l.slots = second[1];
   }
   if (leagues === 'catalog') for (const code of catalogCountries()) {
     // A lista mais nova de cada divisão, de cima para baixo.
