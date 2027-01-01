@@ -463,6 +463,37 @@
           }
         ]
       },
+      "plan": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "installments": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "bonusCents": {
+                "type": "string"
+              },
+              "bonusGames": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "installments",
+              "bonusCents",
+              "bonusGames"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "answeredLater": {
         "type": "boolean"
       },
@@ -641,6 +672,7 @@
       "keepTalkingFeeCents",
       "replyBy",
       "talk",
+      "plan",
       "answeredLater",
       "athlete",
       "history"

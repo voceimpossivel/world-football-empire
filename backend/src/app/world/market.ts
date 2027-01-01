@@ -8,7 +8,7 @@ import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince, openTalk, rivalsFor, signTalk, talksOf,
+  advance, closeDoor, closedDoors, countryWindows, currentWindow, dealsBetween, movedInWindow, movesOf, openNegotiations, freeByClose, lastClose, propose, recordSellOn, recordTransfer, triedSince, openTalk, rivalsFor, CASH_PLAN, overdue, plansOf, recordOwed, type Plan, signTalk, talksOf,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
@@ -16,7 +16,7 @@ import { financialHealth } from './finance.ts';
 import { dues, payDues } from './rights.ts';
 import { aiStakes } from './stakes.ts';
 import {
-  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
+  answerOffer, answerPlayer, appraiser, askingPrice, cashFor, guideFee, agentAsk, agentMargin, DEFER, presentFactor, SELL_ON, sellOnWorth, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
 import { compareText, contractYears, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
@@ -123,7 +123,14 @@ const sellerOf = (m: Market, id: string): Seller => ({ ...buyerOf(m, id), day: m
 
 export type Obstacle = Limit | Unfit | 'no_cash' | 'recovering' | 'player_gone' | 'payroll' | 'wage' | 'price' | 'pair';
 /** O que impede a transferência agora, pelas regras que valem para todos os clubes, de pessoa ou não. */
-export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint; sellOnPct?: number; sellOnProfit?: boolean }): Promise<Obstacle | null> {
+/** O que a oferta vale hoje para quem vende: parcelas descontadas e meio bônus. */
+export const todayWorth = (feeCents: number, plan: Plan): number => Math.round(feeCents * presentFactor(plan.installments) + DEFER.bonus * Number(plan.bonusCents));
+/** O contrário de todayWorth: quanto pôr na mesa para a oferta valer isto hoje, nas mesmas parcelas e com o mesmo bônus. */
+export const priceToday = (worth: number, plan: Plan): number => (plan.installments === 1 && !plan.bonusGames ? worth
+  : Math.max(100_000, Math.ceil((worth - DEFER.bonus * Number(plan.bonusCents)) / presentFactor(plan.installments) / 100_000) * 100_000));
+export const planOf = async (tx: Tx, negotiationId: string): Promise<Plan> => (await plansOf(tx, [negotiationId])).get(negotiationId) ?? CASH_PLAN;
+export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint; sellOnPct?: number; sellOnProfit?: boolean; id?: string; plan?: Plan }): Promise<Obstacle | null> {
+  const plan = n.plan ?? (n.id ? await planOf(tx, n.id) : CASH_PLAN);
   const p = m.players.get(n.playerId), seller = m.clubs.get(n.sellerClubId)!, buyer = m.clubs.get(n.buyerClubId)!;
   if (!p || p.clubId !== n.sellerClubId) return 'player_gone';
   const found = unfit(p, seller.country, buyer.country) ?? limit(p, m.squads.get(seller.id)!, m.squads.get(buyer.id)!, n.toCategory as Category, squadMax(n.toCategory as Category, buyer.control));
@@ -131,12 +138,12 @@ export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerC
   if (buyer.recovering) return 'recovering';
   await lockAccounts(tx, [buyer.id]);
   // Conta em atraso primeiro: comprar com ela aberta seria gastar o dinheiro dos outros.
-  if ((await balance(tx, buyer.id, 'cash')) < n.feeCents || (await balance(tx, buyer.id, 'payables')) < 0n) return 'no_cash';
+  if ((await balance(tx, buyer.id, 'cash')) < n.feeCents / BigInt(plan.installments) || (await balance(tx, buyer.id, 'payables')) < 0n || (await overdue(tx, buyer.id, m.day))) return 'no_cash';
   if (buyer.control === 'human' && seller.control === 'human' && (await dealsBetween(tx, seller.id, buyer.id, m.year, m.windowOf(buyer.id).code)) >= MARKET.dealsPerPair) return 'pair';
   if (buyer.control === 'ai') return null; // a IA paga o que avalia e conta a folga da folha antes de oferecer
   const { min, max } = feeRange(m.rate, m.seed, p, m.year, seller.control);
   // O percentual da próxima venda conta como parte do preço: sem isso, um amigo levaria um craque por quase nada.
-  const total = sellOnWorth(Number(n.feeCents), n.sellOnPct ?? 0, p.seasonAge, n.sellOnProfit);
+  const total = sellOnWorth(todayWorth(Number(n.feeCents), plan), n.sellOnPct ?? 0, p.seasonAge, n.sellOnProfit);
   if (total < min || total > max) return 'price';
   // A folha é a de amanhã, com o que já se fechou hoje.
   const payroll = m.squads.get(buyer.id)!.reduce((sum, x) => sum + BigInt(x.wage), 0n);
@@ -206,13 +213,20 @@ export async function settle(tx: Tx, m: Market, n: Negotiation, agreed?: { signi
   await lockAccounts(tx, [seller.id, buyer.id]);
   // Um atleta troca de clube no máximo uma vez por dia: dia, nome e nascimento bastam, e valem em qualquer banco.
   const idempotencyKey = `transfer:${m.day}:${p.key}`, fee = n.feeCents;
-  const [sale, purchase] = await postMany(tx, [
-    { clubId: seller.id, worldDay: m.day, description: `Venda de ${p.name} ao ${buyer.name}`, idempotencyKey, entries: [{ account: 'cash', cents: fee }, { account: 'player_sales', cents: -fee }] },
-    { clubId: buyer.id, worldDay: m.day, description: `Compra de ${p.name} do ${seller.name}`, idempotencyKey, entries: [{ account: 'player_purchases', cents: fee }, { account: 'cash', cents: -fee }] },
-  ]);
-  if (sale!.replayed || purchase!.replayed) throw new Error(`transfer ${idempotencyKey} was already paid`);
   // Com o contrato ainda no vendedor: é o que diz se a cláusula dele segue valendo.
   const owed = await dues(tx, { playerId: p.id, day: m.day, feeCents: fee, sellerClubId: seller.id, buyerClubId: buyer.id });
+  // A entrada cobre ao menos o que o vendedor repassa no mesmo dia; o resto vence de ano em ano.
+  const plan = await planOf(tx, n.id), levied = owed.reduce((sum, d) => sum + d.cents, 0n), share = fee / BigInt(plan.installments);
+  const first = plan.installments === 1 ? fee : fee - share * BigInt(plan.installments - 1), upfront = first > levied ? first : levied;
+  if (plan.installments > 1 && (await balance(tx, buyer.id, 'cash')) < upfront) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES.no_cash });
+  // O que sobra vence em partes iguais, de ano em ano; os centavos que não dividem ficam na última.
+  const times = BigInt(plan.installments - 1), rest = fee - upfront;
+  const later = rest > 0n ? Array.from({ length: plan.installments - 1 }, (_, i) => ({ dueOn: shift(m.day, 365 * (i + 1)), cents: i === plan.installments - 2 ? rest - (rest / times) * (times - 1n) : rest / times })) : [];
+  const [sale, purchase] = await postMany(tx, [
+    { clubId: seller.id, worldDay: m.day, description: `Venda de ${p.name} ao ${buyer.name}`, idempotencyKey, entries: [{ account: 'cash', cents: upfront }, { account: 'player_sales', cents: -upfront }] },
+    { clubId: buyer.id, worldDay: m.day, description: `Compra de ${p.name} do ${seller.name}`, idempotencyKey, entries: [{ account: 'player_purchases', cents: upfront }, { account: 'cash', cents: -upfront }] },
+  ]);
+  if (sale!.replayed || purchase!.replayed) throw new Error(`transfer ${idempotencyKey} was already paid`);
   const old = await replaceContract(tx, { universeId: m.universeId, playerId: p.id, from: seller.id, to: buyer.id, on: m.tomorrow, until: agreed?.contractUntil ?? n.contractUntil, wageCentsMonth: String(wage) });
   if (!old) throw new Error(`player ${p.id} has no contract to replace`);
   await movePlayer(tx, { universeId: m.universeId, playerId: p.id, teamId: buyer.teams.get(n.toCategory as Category)!, on: m.tomorrow });
@@ -223,6 +237,9 @@ export async function settle(tx: Tx, m: Market, n: Negotiation, agreed?: { signi
     await signTalk(tx, n.id, agreed.signingCents, agreed.agentCents, signing?.id ?? null);
     const money = m.money.get(buyer.id); if (money) money.cash -= Number(extra);
   }
+  const debt = { universeId: m.universeId, negotiationId: n.id, playerId: p.id, payerClubId: buyer.id, receiverClubId: seller.id, agreedOn: m.day };
+  await recordOwed(tx, [...later.map((x) => ({ ...debt, amountCents: x.cents, dueOn: x.dueOn, games: null })),
+    ...(plan.bonusGames ? [{ ...debt, amountCents: BigInt(plan.bonusCents), dueOn: null, games: plan.bonusGames }] : [])]);
   // Antes de registrar a venda: depois dela, a cláusula que o vendedor devia já conta como cumprida.
   const paid = await payDues(tx, { universeId: m.universeId, day: m.day, negotiationId: n.id, player: p, feeCents: fee, sellerClubId: seller.id, buyerClubId: buyer.id }, owed);
   await recordTransfer(tx, done, m.day, { fromCategory: p.category, ...old, saleTransactionId: sale!.id, purchaseTransactionId: purchase!.id });
@@ -231,7 +248,7 @@ export async function settle(tx: Tx, m: Market, n: Negotiation, agreed?: { signi
 
   m.squads.set(seller.id, m.squads.get(seller.id)!.filter((x) => x !== p));
   m.squads.get(buyer.id)!.push(p);
-  for (const [id, sign, change] of [[seller.id, 1, -p.wage], [buyer.id, -1, Number(wage)]] as const) { const x = m.money.get(id); if (x) { x.cash += sign * Number(fee); x.payroll += change; } }
+  for (const [id, sign, change] of [[seller.id, 1, -p.wage], [buyer.id, -1, Number(wage)]] as const) { const x = m.money.get(id); if (x) { x.cash += sign * Number(upfront); x.payroll += change; } }
   Object.assign(p, { clubId: buyer.id, category: n.toCategory, wage: Number(wage), until: done.contractUntil, potential: null, moved: true });
   return done;
 }
@@ -273,9 +290,11 @@ export async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiat
   await study(tx, m, [id]);
   const by = { side, control: 'ai' } as const, pct = n.sellOnPct ?? 0, profit = !!n.sellOnProfit, worthOf = (cents: number, share: number, onProfit = profit): number => sellOnWorth(cents, share, p.seasonAge, onProfit);
   // O clube do computador compara tudo como preço à vista.
-  const fee = worthOf(Number(n.feeCents), pct);
+  const plan = await planOf(tx, n.id), today = (cents: number): number => todayWorth(cents, plan);
+  const fee = worthOf(today(Number(n.feeCents)), pct);
   const no = (reason: Reason) => advance(tx, n, m.day, { kind: 'reject', ...by, reason });
-  const counter = async (cents: number, share = pct) => { const next = await advance(tx, n, m.day, { kind: 'counter', ...by, terms: { ...n, feeCents: BigInt(cashFor(cents, share, p.seasonAge, profit)), sellOnPct: share } }); await askPerson(tx, m, next); return next; };
+  const priceFor = (cents: number, share: number): number => priceToday(cashFor(cents, share, p.seasonAge, profit), plan);
+  const counter = async (cents: number, share = pct) => { const next = await advance(tx, n, m.day, { kind: 'counter', ...by, terms: { ...n, feeCents: BigInt(priceFor(cents, share)), sellOnPct: share } }); await askPerson(tx, m, next); return next; };
   const yes = async () => settle(tx, m, await advance(tx, n, m.day, { kind: 'accept', ...by }));
   if (side === 'seller') {
     // Antes do preço: um clube no mínimo de atletas não vende ninguém.
@@ -290,7 +309,7 @@ export async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiat
       }
     }
     const moves = await movesOf(tx, [n.id]), asked = moves.filter((x) => x.side === 'seller' && x.kind === 'counter'), bids = moves.filter((x) => x.side === 'buyer' && (x.kind === 'offer' || x.kind === 'counter'));
-    const full = (x: { feeCents: string; sellOnPct: number; sellOnProfit: boolean }): number => worthOf(Number(x.feeCents), x.sellOnPct, x.sellOnProfit), last = asked.at(-1);
+    const full = (x: { feeCents: string; sellOnPct: number; sellOnProfit: boolean }): number => worthOf(today(Number(x.feeCents)), x.sellOnPct, x.sellOnProfit), last = asked.at(-1);
     const a = answerOffer(s, p, fee, asked.length, last ? full(last) : 0, bids.length < 2 || fee > full(bids.at(-2)!));
     // Quem forma e vende jovem costuma guardar parte da revenda em vez de pedir tudo à vista.
     const keeps = !pct && p.seasonAge <= SELL_ON.maxAge && SELL_ON.keeps.includes(s.club.profile) ? SELL_ON.ask : pct;
@@ -298,7 +317,7 @@ export async function reply(tx: Tx, m: Market, n: Negotiation): Promise<Negotiat
   }
   const b = buyerOf(m, id), i = appraiser(b)(p, m.clubs.get(n.sellerClubId)!);
   if (!i) return no('no_need');
-  if (fee <= i.max * 1.03 && Number(n.feeCents) <= b.money.cash) return yes();
+  if (fee <= i.max * 1.03 && Number(n.feeCents) / plan.installments <= b.money.cash) return yes();
   return n.version > 3 || i.max < .7 * fee ? no('fee_too_high') : counter(i.max);
 }
 

@@ -61,6 +61,20 @@
           "men_u17",
           "men_u15"
         ]
+      },
+      "installments": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "bonusCents": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,14}$"
+      },
+      "bonusGames": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
       }
     },
     "required": [
@@ -399,6 +413,37 @@
           }
         ]
       },
+      "plan": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "installments": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "bonusCents": {
+                "type": "string"
+              },
+              "bonusGames": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "installments",
+              "bonusCents",
+              "bonusGames"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "answeredLater": {
         "type": "boolean"
       },
@@ -577,6 +622,7 @@
       "keepTalkingFeeCents",
       "replyBy",
       "talk",
+      "plan",
       "answeredLater",
       "athlete",
       "history"

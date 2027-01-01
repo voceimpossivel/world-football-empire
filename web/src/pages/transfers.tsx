@@ -124,6 +124,15 @@ function StarterOf({ teamId, position, level }: { teamId: string; position: stri
   return <p className="strong">{text}</p>;
 }
 
+/** "Em 3 parcelas anuais; mais 1.000.000 se fizer 20 jogos.", ou nada. */
+function usePlanText() {
+  const { i18n } = useUi();
+  return (p: { installments: number; bonusCents?: string | undefined; bonusGames?: number | undefined } | null | undefined) => (p ? [
+    p.installments > 1 && i18n.t('transfers.plan.sayParts', { n: p.installments }),
+    !!p.bonusGames && !!p.bonusCents && i18n.t('transfers.plan.sayBonus', { value: i18n.price(p.bonusCents), n: p.bonusGames }),
+  ].filter(Boolean).join(' ') : '');
+}
+
 /** Primeira proposta por um atleta de outro clube. */
 export function Propose({ clubId, target, onClose, onDone }: { clubId: string; target: Target; onClose: () => void; onDone: () => void }) {
   const { i18n, say } = useUi();
@@ -132,6 +141,9 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const [wage, setWage] = useState(target.wage ? whole(target.wage) : '');
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [pct, setPct] = useState('0'), [profit, setProfit] = useState(false);
+  const [times, setTimes] = useState('1'), [games, setGames] = useState('0'), [bonus, setBonus] = useState('');
+  const bonusCents = games === '0' ? null : centsOf(bonus), plan = { installments: Number(times), ...(bonusCents && { bonusCents, bonusGames: Number(games) }) };
+  const planText = usePlanText();
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
   const [reply, setReply] = useState<Negotiation | null>(null), [confirming, setConfirming] = useState(false), outcome = useOutcome();
@@ -141,7 +153,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
     if (!feeCents || !wageCentsMonth) return;
     if (!confirming) return setConfirming(true);
     let after: Negotiation | null = null;
-    if (!await run(async (call) => { after = await call('proposeTransfer', { params: { clubId }, body: { playerId: target.id, feeCents, wageCentsMonth, seasons: Number(seasons), category: category ?? 'men_first', sellOnPct: Number(pct), sellOnProfit: profit } }); }) || !after) return;
+    if (!await run(async (call) => { after = await call('proposeTransfer', { params: { clubId }, body: { playerId: target.id, feeCents, wageCentsMonth, seasons: Number(seasons), category: category ?? 'men_first', sellOnPct: Number(pct), sellOnProfit: profit, ...plan } }); }) || !after) return;
     // Clube do computador responde na hora: a resposta fica na tela até a pessoa fechar.
     if ((after as Negotiation).replyBy || outcome(after)) return setReply(after);
     say(t('transfers.sent', { club: target.club })); onDone();
@@ -158,9 +170,13 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
           <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={(v) => { setFee(v); setConfirming(false); }} />
           <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={(v) => { setWage(v); setConfirming(false); }} />
           {target.guide && feeCents && BigInt(feeCents) * 2n < BigInt(target.guide) && <Notice kind="info"><p>{t('transfers.tooLow')}</p></Notice>}
-          {cash && feeCents && BigInt(feeCents) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
+          {cash && feeCents && BigInt(feeCents) / BigInt(times) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
           <PayrollWarning clubId={clubId} wage={wageCentsMonth} fee={feeCents} />
           <ShareField value={pct} profit={profit} selling={false} onChange={(v) => { setPct(v); setConfirming(false); }} onProfit={(v) => { setProfit(v); setConfirming(false); }} />
+          <Select label={t('transfers.plan.times')} hint={t('transfers.plan.timesHint')} value={times} options={(['1', '2', '3'] as const).map((n) => [n, n === '1' ? t('transfers.plan.cash') : t('transfers.plan.parts', { n })] as const)} onChange={(v) => { setTimes(v); setConfirming(false); }} />
+          <Select label={t('transfers.plan.bonus')} value={games} options={(['0', '10', '20', '30'] as const).map((n) => [n, n === '0' ? t('transfers.plan.none') : t('transfers.plan.games', { n })] as const)} onChange={(v) => { setGames(v); setConfirming(false); }} />
+          {games !== '0' && <MoneyField label={t('transfers.plan.bonusValue')} value={bonus} onChange={(v) => { setBonus(v); setConfirming(false); }} />}
+          {planText(plan) && <p className="hint">{planText(plan)}</p>}
           <Select label={t('transfers.seasons')} hint={t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
           <Select label={t('transfers.team')} value={category ?? 'men_first'} options={CATEGORIES.map((c) => [c, i18n.code('category', c)] as const)} onChange={setCategory} />
           <Failure error={error} />
@@ -297,7 +313,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
     if (a.interest === 'no') return t(`transfers.athlete.${a.why === 'money' ? 'money' : 'ambition'}`);
     return a.wageCentsMonth ? t('transfers.athlete.asks', { value: i18n.price(a.wageCentsMonth) }) : t(a.interest === 'likely' ? 'transfers.athlete.would' : 'transfers.athlete.hardly');
   };
-  const lastChance = useLastChance();
+  const lastChance = useLastChance(), planText = usePlanText();
   const club = useClubLook(), buying = n.role === 'buyer', act = (k: Exclude<Doing, 'terms'>) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); setBlock(false); set(k); }}>{t(`transfers.${k}`)}</Button>;
   return (
     <li>
@@ -315,6 +331,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       {/* Em que rodada a conversa está e o que a próxima oferta precisa alcançar: dito antes, não depois da recusa. */}
       {n.keepTalkingFeeCents && <p className="hint out">{rounds(n) < 3 && `${t('transfers.round', { n: rounds(n) })} `}{lastChance(n)}</p>}
       {n.blockedUntil && <p className="hint out">{t(buying ? 'transfers.blocked' : 'transfers.blockedByYou', { club: n.counterpart.name, day: i18n.day(n.blockedUntil) })}</p>}
+      {planText(n.plan) && <p className="hint">{planText(n.plan)}</p>}
       <History n={n} />
       {canAct && n.state === 'open' && <div className="actions">{talking(n) ? <Button kind="primary" aria-label={t('transfers.talk.negotiateOne', { player: n.player.name })} onClick={() => { clear(); set('terms'); }}>{t('transfers.talk.negotiate')}</Button> : mine(n) && (['accept', 'counter', 'reject'] as const).map(act)}{buying && act('withdraw')}</div>}
       {!doing && <Failure error={error} />}
@@ -475,11 +492,14 @@ function Rights({ clubId, rights: r, reload }: { clubId: string; rights: Market[
     <Panel title={t('transfers.rights.title')}>
       <p className="hint">{t('transfers.rights.hint')}</p>
       {r.offers.length > 0 && <StakeOffers clubId={clubId} offers={r.offers} reload={reload} />}
-      {!r.receivable.length && !r.payable.length && !r.paid.length && !r.offers.length && <p>{t('transfers.rights.none')}</p>}
+      {!r.receivable.length && !r.payable.length && !r.paid.length && !r.offers.length && !r.owed.length && <p>{t('transfers.rights.none')}</p>}
       {(r.receivable.length > 0 || r.payable.length > 0) && <ul className="entries">
         {r.receivable.map((c) => <li key={`r${c.playerId}`}><span><Link to={href.player(c.playerId)}>{c.player}</Link>: {t('transfers.rights.receive', { club: c.club })}</span><span className="num">{c.pct}%{c.profit && ` ${t('transfers.rights.ofProfit')}`}</span><StakesButton clubId={clubId} playerId={c.playerId} name={c.player} onDone={() => void reload()} /></li>)}
         {r.payable.map((c) => <li key={`p${c.playerId}${c.since}`}><span><Link to={href.player(c.playerId)}>{c.player}</Link>: {t('transfers.rights.pay', { club: c.club })}</span><span className="num">{c.pct}%{c.profit && ` ${t('transfers.rights.ofProfit')}`}</span><StakesButton clubId={clubId} playerId={c.playerId} name={c.player} onDone={() => void reload()} /></li>)}
       </ul>}
+      {r.owed.length > 0 && <ul className="entries">{r.owed.map((o, i) => (
+        <li key={`o${i}`}><span><Link to={href.player(o.playerId)}>{o.player}</Link>: {t(o.received ? 'transfers.plan.toReceive' : 'transfers.plan.toPay', { club: o.club })} {o.dueOn ? t('transfers.plan.on', { day: i18n.day(o.dueOn) }) : t('transfers.plan.after', { n: o.games!, done: o.played })}</span><span className="num">{i18n.price(o.amountCents)}</span></li>
+      ))}</ul>}
       {r.paid.length > 0 && <ul className="entries">{r.paid.map((x, i) => (
         <li key={i}><span>{i18n.day(x.day)}: <Link to={href.player(x.playerId)}>{x.player}</Link>, {t(`transfers.rights.${x.kind}`)} ({t(x.received ? 'transfers.rights.from' : 'transfers.rights.to', { club: x.club })})</span><span className="num">{x.received ? '+' : '−'}{i18n.price(x.amountCents)}</span></li>
       ))}</ul>}
