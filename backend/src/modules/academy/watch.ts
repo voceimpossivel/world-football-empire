@@ -27,10 +27,10 @@ export function watchBand(ceiling: number, done: number, spot: number, level = 0
 export const widthAfter = (periods: number): number => WATCH.width - (WATCH.width - WATCH.narrowest) * Math.min(periods, WATCH.periods) / WATCH.periods;
 export const spotOf = (seed: string, clubName: string, playerKey: string): number => derive(Number(seed), textKey(`watch|${clubName}|${playerKey}`), 0) / 2 ** 53;
 
-export interface Watched { startedOn: string; endsOn: string }
+export interface Watched { startedOn: string; endsOn: string; firstLow: number | null; firstHigh: number | null }
 export async function watchesOf(tx: Tx, clubId: string, playerId: string): Promise<Watched[]> {
-  return (await tx.query<Watched>('SELECT started_on::text "startedOn", ends_on::text "endsOn" FROM academy.potential_watch WHERE club_id = $1 AND player_id = $2 ORDER BY started_on', [clubId, playerId])).rows;
+  return (await tx.query<Watched>('SELECT started_on::text "startedOn", ends_on::text "endsOn", first_low "firstLow", first_high "firstHigh" FROM academy.potential_watch WHERE club_id = $1 AND player_id = $2 ORDER BY started_on', [clubId, playerId])).rows;
 }
-export async function addWatch(tx: Tx, universeId: string, clubId: string, playerId: string, startedOn: string, endsOn: string, costCents: bigint): Promise<void> {
-  await tx.query('INSERT INTO academy.potential_watch (universe_id, club_id, player_id, started_on, ends_on, cost_cents) VALUES ($1,$2,$3,$4,$5,$6)', [universeId, clubId, playerId, startedOn, endsOn, String(costCents)]);
+export async function addWatch(tx: Tx, universeId: string, clubId: string, playerId: string, startedOn: string, endsOn: string, costCents: bigint, first: Band): Promise<void> {
+  await tx.query('INSERT INTO academy.potential_watch (universe_id, club_id, player_id, started_on, ends_on, cost_cents, first_low, first_high) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [universeId, clubId, playerId, startedOn, endsOn, String(costCents), first.low, first.high]);
 }
