@@ -1257,6 +1257,163 @@
 {"name":"Luke Molyneux","pos":"FW","country":"ENG","birth":"1998-03-29","wikidata":"Q56250126"},
 {"name":"Brendan Wiredu","pos":"MF","country":"ENG","birth":"1999-11-07","wikidata":"Q58755756"}
 ]},
+{"id":"ita-foggia","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Calcio_Foggia_1920&oldid=153703338","players":[
+{"name":"Davide Di Pasquale","pos":"DF","country":"ITA","birth":"1996-01-27","wikidata":"Q112109134"},
+{"name":"Mamadou Coulibaly","pos":"MF","country":"SEN","birth":"1999-02-03","wikidata":"Q29167519","height":183},
+{"name":"Davide Marfella","pos":"GK","country":"ITA","birth":"1999-09-15","wikidata":"Q107896584"},
+{"name":"Hamza Haoudi","pos":"MF","country":"ITA","birth":"2001-03-09","wikidata":"Q97759893"},
+{"name":"Giuseppe Panico","pos":"FW","country":"ITA","birth":"1997-05-10","wikidata":"Q19362060","height":178},
+{"name":"Filippo Berra","pos":"DF","country":"ITA","birth":"1995-02-06","wikidata":"Q28977673","height":183},
+{"name":"Gianluca Saro","pos":"GK","country":"ITA","birth":"2000-06-25","wikidata":"Q59914280"},
+{"name":"Yanis Merdji","pos":"FW","country":"FRA","birth":"1993-10-29","wikidata":"Q30320350"}
+]},
+{"id":"ita-crotone","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Football_Club_Crotone&oldid=154003013","players":[
+{"name":"Davide Merelli","pos":"GK","country":"ITA","birth":"1996-03-03","wikidata":"Q42861726"},
+{"name":"Nicolò Armini","pos":"DF","country":"ITA","birth":"2001-03-07","wikidata":"Q59306459"},
+{"name":"Mattia Tordini","pos":"FW","country":"ITA","birth":"2002-06-22","wikidata":"Q108694485"},
+{"name":"Gregorio Tanco","pos":"DF","country":"ARG","birth":"1999-10-18","wikidata":"Q116775722","height":181},
+{"name":"Filippo Grosso","pos":"MF","country":"ITA","birth":"2006-09-07","wikidata":"Q140703343"},
+{"name":"Zak Ruggiero","pos":"MF","country":"ITA","birth":"2001-01-09","wikidata":"Q86525110"},
+{"name":"Marco Zunno","pos":"FW","country":"ITA","birth":"2001-05-05","wikidata":"Q104710308"},
+{"name":"Enrico Brignola","pos":"FW","country":"ITA","birth":"1999-07-08","wikidata":"Q28968078","height":168},
+{"name":"Cristian Andreoni","pos":"DF","country":"ITA","birth":"1992-05-30","wikidata":"Q64010009","height":182}
+]},
+{"id":"ita-sambenedettese","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=U.S._Sambenedettese&oldid=154032804","players":[
+{"name":"Marco Piccoli","pos":"MF","country":"ITA","birth":"2001-10-30","wikidata":"Q106653418"},
+{"name":"Alessandro Faggioli","pos":"FW","country":"ITA","birth":"2000-02-02","wikidata":"Q43379766"},
+{"name":"Georgi Tunjov","pos":"MF","country":"EST","birth":"2001-04-17","wikidata":"Q78644414","height":186},
+{"name":"Lorenzo Sgarbi","pos":"FW","country":"ITA","birth":"2001-03-24","wikidata":"Q108730927"},
+{"name":"Titas Krapikas","pos":"GK","country":"LTU","birth":"1999-01-03","wikidata":"Q56514673","height":195},
+{"name":"Kevin Candellori","pos":"MF","country":"ITA","birth":"1996-07-07","wikidata":"Q111802858"},
+{"name":"Mauro Semprini","pos":"FW","country":"ITA","birth":"1998-04-15","wikidata":"Q111018660"},
+{"name":"José Machín","pos":"FW","country":"EQG","birth":"1996-08-14","wikidata":"Q21482821","height":184},
+{"name":"Agostino Camigliano","pos":"DF","country":"ITA","birth":"1994-07-11","wikidata":"Q16230010","height":187}
+]},
+{"id":"ita-savoia","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Savoia_1908&oldid=154013512","players":[
+{"name":"Klāvs Bethers","pos":"GK","country":"LVA","birth":"2003-12-24","wikidata":"Q123653818"},
+{"name":"Filippo Scotti","pos":"FW","country":"ITA","birth":"2006-11-11","wikidata":"Q122750611"},
+{"name":"Mario Noce","pos":"DF","country":"ITA","birth":"1999-10-20","wikidata":"Q105477853"},
+{"name":"Philip Yeboah","pos":"FW","country":"GHA","birth":"2002-09-27","wikidata":"Q105499116"},
+{"name":"Alessio Nepi","pos":"FW","country":"ITA","birth":"2000-01-25","wikidata":"Q110623022"},
+{"name":"Alessio Di Massimo","pos":"FW","country":"ITA","birth":"1996-05-07","wikidata":"Q109608599"},
+{"name":"Giulio Patrignani","pos":"MF","country":"ITA","birth":"2006-06-26","wikidata":"Q141505190"}
+]},
+{"id":"ita-desenzano","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Desenzano_Football_Club&oldid=153740692","players":[
+{"name":"Stefano Minelli","pos":"GK","country":"ITA","birth":"1994-03-05","wikidata":"Q18217743","height":184},
+{"name":"Lorenzo Milani","pos":"DF","country":"ITA","birth":"2001-05-21","wikidata":"Q130130792","height":178},
+{"name":"Francesco Antonelli","pos":"MF","country":"ITA","birth":"1999-07-22","wikidata":"Q108704470"},
+{"name":"Claudio Santini","pos":"FW","country":"ITA","birth":"1992-02-12","wikidata":"Q43397034"},
+{"name":"Vincenzo Millico","pos":"FW","country":"ITA","birth":"2000-08-12","wikidata":"Q61847163","height":173},
+{"name":"Alberto De Francesco","pos":"MF","country":"ITA","birth":"1994-10-12","wikidata":"Q50826012"},
+{"name":"Alessandro Pilati","pos":"DF","country":"ITA","birth":"2000-03-26","wikidata":"Q108828479"},
+{"name":"Edoardo Bovolon","pos":"MF","country":"ITA","birth":"1998-06-05","wikidata":"Q28967970"},
+{"name":"Kevin Biondi","pos":"FW","country":"ITA","birth":"1999-02-10","wikidata":"Q105461302"},
+{"name":"Andrea Procaccio","pos":"FW","country":"ITA","birth":"1996-01-11","wikidata":"Q109604157"}
+]},
+{"id":"ita-ospitaletto","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Associazione_Calcio_Ospitaletto_Franciacorta&oldid=154043945","players":[
+{"name":"Marcello Possenti","pos":"DF","country":"ITA","birth":"1992-07-06","wikidata":"Q6756428"},
+{"name":"Francesco Galuppini","pos":"FW","country":"ITA","birth":"1993-10-17","wikidata":"Q57017515"}
+]},
+{"id":"ita-lecco","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Calcio_Lecco_1912&oldid=153820247","players":[
+{"name":"Matteo Arena","pos":"DF","country":"ITA","birth":"1999-01-14","wikidata":"Q113997696"},
+{"name":"Alessandro Capello","pos":"FW","country":"ITA","birth":"1995-12-12","wikidata":"Q20949147","height":183},
+{"name":"Alexander Murillo","pos":"FW","country":"ESP","birth":"2006-10-04","wikidata":"Q120896454"},
+{"name":"Thomas Vettorel","pos":"GK","country":"ITA","birth":"2000-09-17","wikidata":"Q104816549"},
+{"name":"Silvan Sidler","pos":"DF","country":"SUI","birth":"1998-07-07","wikidata":"Q50819844","height":185},
+{"name":"Oliver Urso","pos":"MF","country":"DEN","birth":"1999-04-29","wikidata":"Q60677443"},
+{"name":"Davide Grassini","pos":"MF","country":"ITA","birth":"2000-05-04","wikidata":"Q66823388"}
+]},
+{"id":"ita-potenza","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Potenza_Calcio&oldid=153994083","players":[
+{"name":"Giuseppe Loiacono","pos":"DF","country":"ITA","birth":"1991-10-06","wikidata":"Q43571478","height":182},
+{"name":"Nicolò Bruschi","pos":"FW","country":"ITA","birth":"1998-08-12","wikidata":"Q108528470"},
+{"name":"Manuele Castorani","pos":"MF","country":"ITA","birth":"1999-10-07","wikidata":"Q106350053"},
+{"name":"Gianluca D'Auria","pos":"MF","country":"ITA","birth":"1996-10-28","wikidata":"Q106691285"},
+{"name":"Tommaso Cucchietti","pos":"GK","country":"ITA","birth":"1998-01-24","wikidata":"Q42886708"},
+{"name":"Denis Franchi","pos":"GK","country":"ITA","birth":"2002-10-22","wikidata":"Q97379196"},
+{"name":"Niko Kirwan","pos":"DF","country":"NZL","birth":"1995-09-04","wikidata":"Q50672661","height":186},
+{"name":"Luca Petrungaro","pos":"FW","country":"ITA","birth":"2000-01-30","wikidata":"Q87758095"},
+{"name":"Matteo Ghisolfi","pos":"MF","country":"ITA","birth":"2002-05-25","wikidata":"Q102121050"},
+{"name":"Claud Adjapong","pos":"DF","country":"ITA","birth":"1998-05-06","wikidata":"Q24006153","height":180},
+{"name":"Luca Russo","pos":"DF","country":"ITA","birth":"1999-09-30","wikidata":"Q141496070","height":176}
+]},
+{"id":"ita-torres","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Torres_%28calcio%29&oldid=153351377","players":[
+{"name":"Michael Brentan","pos":"MF","country":"ITA","birth":"2002-04-16","wikidata":"Q84267871"},
+{"name":"Daniele Giorico","pos":"MF","country":"ITA","birth":"1992-01-01","wikidata":"Q5219274"},
+{"name":"Francesco Nunziatini","pos":"MF","country":"ITA","birth":"2003-03-15","wikidata":"Q97759943"},
+{"name":"Giuseppe Mastinu","pos":"FW","country":"ITA","birth":"1991-10-09","wikidata":"Q28973678","height":175},
+{"name":"Andrea Zaccagno","pos":"GK","country":"ITA","birth":"1997-05-27","wikidata":"Q25426550","height":183},
+{"name":"Matteo Liviero","pos":"MF","country":"ITA","birth":"1993-04-13","wikidata":"Q1909363","height":179},
+{"name":"Nicholas Pennington","pos":"MF","country":"AUS","birth":"1998-12-18","wikidata":"Q42763384","height":186},
+{"name":"Francesco Corsinelli","pos":"MF","country":"ITA","birth":"1997-11-21","wikidata":"Q42414428"},
+{"name":"Gianmaria Zanandrea","pos":"DF","country":"ITA","birth":"1999-05-26","wikidata":"Q56810112"},
+{"name":"Giacomo Zecca","pos":"FW","country":"ITA","birth":"1997-07-06","wikidata":"Q42793763"}
+]},
+{"id":"ita-giana-erminio","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Associazione_Sportiva_Giana_Erminio&oldid=153940279","players":[
+{"name":"Daniele Pinto","pos":"MF","country":"ITA","birth":"1986-05-09","wikidata":"Q106715288"},
+{"name":"Andrea Mazza","pos":"GK","country":"ITA","birth":"2004-03-19","wikidata":"Q134697451"},
+{"name":"Luca Ruffini","pos":"DF","country":"ITA","birth":"1997-05-02","wikidata":"Q87214460"},
+{"name":"Luigi Samele","pos":"FW","country":"ITA","birth":"2002-04-09","wikidata":"Q109301245"}
+]},
+{"id":"ita-lumezzane","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Football_Club_Lumezzane&oldid=153110094","players":[
+{"name":"Fabrizio Paghera","pos":"MF","country":"ITA","birth":"1991-12-12","wikidata":"Q5428216","height":170},
+{"name":"Ernesto Torregrossa","pos":"FW","country":"VEN","birth":"1992-06-28","wikidata":"Q20645710","height":184},
+{"name":"Michele Rocca","pos":"MF","country":"ITA","birth":"1996-02-06","wikidata":"Q21044763","height":175},
+{"name":"Gaetano Monachello","pos":"FW","country":"ITA","birth":"1994-03-03","wikidata":"Q24012","height":184},
+{"name":"Lorenzo Andrenacci","pos":"GK","country":"ITA","birth":"1995-01-02","wikidata":"Q43402254","height":186},
+{"name":"Maissa Ndiaye","pos":"DF","country":"SEN","birth":"2002-01-28","wikidata":"Q113575357"},
+{"name":"Mattia Rolando","pos":"FW","country":"ITA","birth":"1992-11-05","wikidata":"Q61890294"},
+{"name":"Andrea Boffelli","pos":"DF","country":"ITA","birth":"1997-03-14","wikidata":"Q43374069"}
+]},
+{"id":"ita-pergolettese","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Unione_Sportiva_Pergolettese_1932&oldid=153736417","players":[
+{"name":"Mariano Arini","pos":"MF","country":"ITA","birth":"1987-01-17","wikidata":"Q15925600","height":178},
+{"name":"Tommaso Silvestri","pos":"DF","country":"ITA","birth":"1990-10-26","wikidata":"Q17101741"},
+{"name":"Mattia Rossetti","pos":"FW","country":"ITA","birth":"1996-06-16","wikidata":"Q19404697"},
+{"name":"Michael De Marchi","pos":"FW","country":"ITA","birth":"1994-08-30","wikidata":"Q28180350"},
+{"name":"Cristian Dell'Orco","pos":"DF","country":"ITA","birth":"1994-02-10","wikidata":"Q20807338","height":180}
+]},
+{"id":"ita-sorrento","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Sorrento_Calcio_1945&oldid=153914855","players":[
+{"name":"Luca Crecco","pos":"MF","country":"ITA","birth":"1995-09-06","wikidata":"Q14759036","height":183},
+{"name":"Jacopo Bacci","pos":"MF","country":"ITA","birth":"2005-06-19","wikidata":"Q111916223"},
+{"name":"Ernesto Starita","pos":"FW","country":"ITA","birth":"1996-03-03","wikidata":"Q28979545"},
+{"name":"Federico Ricci","pos":"FW","country":"ITA","birth":"1994-05-27","wikidata":"Q15080201","height":175},
+{"name":"Daniele Solcia","pos":"DF","country":"ITA","birth":"2001-03-07","wikidata":"Q105023555"},
+{"name":"Leonardo Capezzi","pos":"MF","country":"ITA","birth":"1995-03-28","wikidata":"Q15149771","height":178},
+{"name":"Federico Marchesi","pos":"MF","country":"ITA","birth":"1999-02-08","wikidata":"Q56877033"},
+{"name":"Sean Parker","pos":"FW","country":"ITA","birth":"1997-09-05","wikidata":"Q108938467"},
+{"name":"Kurt Shaw","pos":"DF","country":"MLT","birth":"1999-04-01","wikidata":"Q71035154","height":188}
+]},
+{"id":"ita-trento","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Associazione_Calcio_Trento_1921&oldid=153723790","players":[
+{"name":"Andrea Trainotti","pos":"DF","country":"ITA","birth":"1993-11-27","wikidata":"Q109464607"},
+{"name":"Marco Fossati","pos":"MF","country":"ITA","birth":"1992-10-05","wikidata":"Q6757534","height":180},
+{"name":"Nicola Dalmonte","pos":"MF","country":"ITA","birth":"1997-09-13","wikidata":"Q20090540","height":169},
+{"name":"Giacomo Benedetti","pos":"MF","country":"ITA","birth":"1999-03-08","wikidata":"Q111370970"},
+{"name":"Christian Capone","pos":"FW","country":"ITA","birth":"1999-04-28","wikidata":"Q29024888","height":183},
+{"name":"Federico Accornero","pos":"FW","country":"ITA","birth":"2004-02-05","wikidata":"Q117026746"},
+{"name":"Riccardo Fiamozzi","pos":"DF","country":"ITA","birth":"1993-05-18","wikidata":"Q7322908","height":178}
+]},
+{"id":"ita-picerno","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=AZ_Picerno&oldid=153918381","players":[
+{"name":"Gabriele Bellodi","pos":"DF","country":"ITA","birth":"2000-09-02","wikidata":"Q56876943"},
+{"name":"Mamadou Kanouté","pos":"FW","country":"SEN","birth":"1993-10-07","wikidata":"Q42316791"},
+{"name":"Pasquale Maiorino","pos":"MF","country":"ITA","birth":"1989-06-21","wikidata":"Q15700184"},
+{"name":"Alessandro Bassoli","pos":"DF","country":"ITA","birth":"1990-06-19","wikidata":"Q4716293","height":185},
+{"name":"Andrea Gemignani","pos":"DF","country":"ITA","birth":"1996-02-13","wikidata":"Q42615448"},
+{"name":"Richard Marcone","pos":"GK","country":"ITA","birth":"1993-01-21","wikidata":"Q7325847"},
+{"name":"Sergio Maselli","pos":"MF","country":"ITA","birth":"2001-04-06","wikidata":"Q102147151"}
+]},
+{"id":"ita-juventus-next-gen","squadAsOf":"2027-01-01","source":"https://it.wikipedia.org/w/index.php?title=Juventus_Next_Gen&oldid=153591097","players":[
+{"name":"Justin Oboavwoduo","pos":"FW","country":"ENG","birth":"2006-08-23","wikidata":"Q118571544"},
+{"name":"Augusto Owusu","pos":"MF","country":"ITA","birth":"2005-01-28","wikidata":"Q140265080","height":189},
+{"name":"Arman Durmiši","pos":"FW","country":"ALB","birth":"2008-06-25","wikidata":"Q133307538"},
+{"name":"Teoman Gündüz","pos":"MF","country":"TUR","birth":"2004-06-07","wikidata":"Q116963125"},
+{"name":"Simone Guerra","pos":"FW","country":"ITA","birth":"1989-08-30","wikidata":"Q3961232","height":178},
+{"name":"Patryk Mazur","pos":"MF","country":"POL","birth":"2007-01-25","wikidata":"Q125307195"},
+{"name":"Ismaël Konaté","pos":"FW","country":"ITA","birth":"2006-03-29","wikidata":"Q130545765","height":188},
+{"name":"Stefano Turco","pos":"MF","country":"ITA","birth":"2005-01-24","wikidata":"Q140265367","height":185},
+{"name":"Alfonso Montero","pos":"DF","country":"URU","birth":"2007-02-23","wikidata":"Q130536183"},
+{"name":"Filippo Melegoni","pos":"MF","country":"ITA","birth":"1999-02-18","wikidata":"Q28595310","height":186},
+{"name":"Filippo Pagnucco","pos":"MF","country":"ITA","birth":"2006-02-09","wikidata":"Q141494385","height":180},
+{"name":"Francesco Leone","pos":"FW","country":"ITA","birth":"2007-05-03","wikidata":"Q141496745"}
+]},
 {"id":"ita-bari","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SSC_Bari&oldid=1394309676","players":[
 {"name":"Ebrima Darboe","pos":"MF","country":"GAM","birth":"2001-06-06","wikidata":"Q106519991","height":176},
 {"name":"Vasile Mogoș","pos":"DF","country":"ROU","birth":"1992-10-31","wikidata":"Q21622081","height":186},
@@ -1287,16 +1444,6 @@
 {"name":"Davide Agazzi","pos":"MF","country":"ITA","birth":"1993-06-02","wikidata":"Q5241535","height":174},
 {"name":"Alessandro Galeandro","pos":"FW","country":"ITA","birth":"2000-02-29","wikidata":"Q87723421"},
 {"name":"Gabriele Corbo","pos":"DF","country":"ITA","birth":"2000-01-11","wikidata":"Q56292651","height":186}
-]},
-{"id":"ita-foggia","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Calcio_Foggia_1920&oldid=1392680850","players":[
-{"name":"Davide Di Pasquale","pos":"DF","country":"ITA","birth":"1996-01-27","wikidata":"Q112109134"},
-{"name":"Mamadou Coulibaly","pos":"MF","country":"SEN","birth":"1999-02-03","wikidata":"Q29167519","height":183},
-{"name":"Davide Marfella","pos":"GK","country":"ITA","birth":"1999-09-15","wikidata":"Q107896584"},
-{"name":"Hamza Haoudi","pos":"MF","country":"ITA","birth":"2001-03-09","wikidata":"Q97759893"},
-{"name":"Giuseppe Panico","pos":"FW","country":"ITA","birth":"1997-05-10","wikidata":"Q19362060","height":178},
-{"name":"Filippo Berra","pos":"DF","country":"ITA","birth":"1995-02-06","wikidata":"Q28977673","height":183},
-{"name":"Gianluca Saro","pos":"GK","country":"ITA","birth":"2000-06-25","wikidata":"Q59914280"},
-{"name":"Yanis Merdji","pos":"FW","country":"FRA","birth":"1993-10-29","wikidata":"Q30320350"}
 ]},
 {"id":"ita-perugia","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AC_Perugia_Calcio&oldid=1387970521","players":[
 {"name":"Radosław Żelezny","pos":"GK","country":"POL","birth":"2006-09-06","wikidata":"Q135615870"},
@@ -1347,15 +1494,6 @@
 {"name":"Gianluca Clemente","pos":"DF","country":"ITA","birth":"1996-04-15","wikidata":"Q105535009"},
 {"name":"Orhan Džepar","pos":"MF","country":"NED","birth":"1996-06-13","wikidata":"Q20972376","height":186},
 {"name":"Riccardo Palmieri","pos":"MF","country":"ITA","birth":"1995-09-26","wikidata":"Q111620825"}
-]},
-{"id":"ita-crotone","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=FC_Crotone&oldid=1387963952","players":[
-{"name":"Davide Merelli","pos":"GK","country":"ITA","birth":"1996-03-03","wikidata":"Q42861726"},
-{"name":"Nicolò Armini","pos":"DF","country":"ITA","birth":"2001-03-07","wikidata":"Q59306459"},
-{"name":"Mattia Tordini","pos":"FW","country":"ITA","birth":"2002-06-22","wikidata":"Q108694485"},
-{"name":"Gregorio Tanco","pos":"DF","country":"ARG","birth":"1999-10-18","wikidata":"Q116775722","height":181},
-{"name":"Filippo Grosso","pos":"MF","country":"ITA","birth":"2006-09-07","wikidata":"Q140703343"},
-{"name":"Zak Ruggiero","pos":"MF","country":"ITA","birth":"2001-01-09","wikidata":"Q86525110"},
-{"name":"Marco Zunno","pos":"FW","country":"ITA","birth":"2001-05-05","wikidata":"Q104710308"}
 ]},
 {"id":"ita-novara","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Novara_FC&oldid=1387971533","players":[
 {"name":"Roberto Ranieri","pos":"MF","country":"ITA","birth":"1997-04-28","wikidata":"Q42562563"},
@@ -1509,25 +1647,6 @@
 {"name":"Edoardo Duca","pos":"MF","country":"ITA","birth":"1997-05-30","wikidata":"Q111108971","height":178},
 {"name":"Abdel Zagré","pos":"FW","country":"BFA","birth":"2004-03-09","wikidata":"Q112122374"}
 ]},
-{"id":"ita-sambenedettese","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=US_Sambenedettese&oldid=1387971594","players":[
-{"name":"Marco Piccoli","pos":"MF","country":"ITA","birth":"2001-10-30","wikidata":"Q106653418"},
-{"name":"Alessandro Faggioli","pos":"FW","country":"ITA","birth":"2000-02-02","wikidata":"Q43379766"},
-{"name":"Georgi Tunjov","pos":"MF","country":"EST","birth":"2001-04-17","wikidata":"Q78644414","height":186},
-{"name":"Lorenzo Sgarbi","pos":"FW","country":"ITA","birth":"2001-03-24","wikidata":"Q108730927"},
-{"name":"Titas Krapikas","pos":"GK","country":"LTU","birth":"1999-01-03","wikidata":"Q56514673","height":195},
-{"name":"Kevin Candellori","pos":"MF","country":"ITA","birth":"1996-07-07","wikidata":"Q111802858"},
-{"name":"Mauro Semprini","pos":"FW","country":"ITA","birth":"1998-04-15","wikidata":"Q111018660"},
-{"name":"José Machín","pos":"FW","country":"EQG","birth":"1996-08-14","wikidata":"Q21482821","height":184},
-{"name":"Agostino Camigliano","pos":"DF","country":"ITA","birth":"1994-07-11","wikidata":"Q16230010","height":187}
-]},
-{"id":"ita-savoia","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SSD_Savoia_1908_FC&oldid=1388004887","players":[
-{"name":"Klāvs Bethers","pos":"GK","country":"LVA","birth":"2003-12-24","wikidata":"Q123653818"},
-{"name":"Filippo Scotti","pos":"FW","country":"ITA","birth":"2006-11-11","wikidata":"Q122750611"},
-{"name":"Mario Noce","pos":"DF","country":"ITA","birth":"1999-10-20","wikidata":"Q105477853"},
-{"name":"Philip Yeboah","pos":"FW","country":"GHA","birth":"2002-09-27","wikidata":"Q105499116"},
-{"name":"Alessio Nepi","pos":"FW","country":"ITA","birth":"2000-01-25","wikidata":"Q110623022"},
-{"name":"Alessio Di Massimo","pos":"FW","country":"ITA","birth":"1996-05-07","wikidata":"Q109608599"}
-]},
 {"id":"ita-spezia","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Spezia_Calcio&oldid=1392751935","players":[
 {"name":"Alessandro Micai","pos":"GK","country":"ITA","birth":"1993-07-24","wikidata":"Q21006315","height":186},
 {"name":"Joselito","pos":"MF","country":"ESP","birth":"2002-02-09","wikidata":"Q124785327"},
@@ -1597,18 +1716,6 @@
 {"name":"Bruno Martella","pos":"DF","country":"ITA","birth":"1992-08-14","wikidata":"Q4979302","height":184},
 {"name":"Michael Fabbro","pos":"FW","country":"ITA","birth":"1996-05-10","wikidata":"Q28967958","height":173}
 ]},
-{"id":"ita-desenzano","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Calcio_Desenzano_SSD&oldid=1388194951","players":[
-{"name":"Stefano Minelli","pos":"GK","country":"ITA","birth":"1994-03-05","wikidata":"Q18217743","height":184},
-{"name":"Lorenzo Milani","pos":"DF","country":"ITA","birth":"2001-05-21","wikidata":"Q130130792","height":178},
-{"name":"Francesco Antonelli","pos":"MF","country":"ITA","birth":"1999-07-22","wikidata":"Q108704470"},
-{"name":"Claudio Santini","pos":"FW","country":"ITA","birth":"1992-02-12","wikidata":"Q43397034"},
-{"name":"Vincenzo Millico","pos":"FW","country":"ITA","birth":"2000-08-12","wikidata":"Q61847163","height":173},
-{"name":"Alberto De Francesco","pos":"MF","country":"ITA","birth":"1994-10-12","wikidata":"Q50826012"},
-{"name":"Alessandro Pilati","pos":"DF","country":"ITA","birth":"2000-03-26","wikidata":"Q108828479"},
-{"name":"Edoardo Bovolon","pos":"MF","country":"ITA","birth":"1998-06-05","wikidata":"Q28967970"},
-{"name":"Kevin Biondi","pos":"FW","country":"ITA","birth":"1999-02-10","wikidata":"Q105461302"},
-{"name":"Andrea Procaccio","pos":"FW","country":"ITA","birth":"1996-01-11","wikidata":"Q109604157"}
-]},
 {"id":"ita-latina","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Latina_Calcio_1932&oldid=1394237231","players":[
 {"name":"Matteo Bruscagin","pos":"DF","country":"ITA","birth":"1989-08-03","wikidata":"Q433200","height":184},
 {"name":"Alessio Riccardi","pos":"MF","country":"ITA","birth":"2001-04-03","wikidata":"Q60368288"},
@@ -1636,10 +1743,6 @@
 {"name":"Luca Garritano","pos":"MF","country":"ITA","birth":"1994-02-11","wikidata":"Q1027268","height":172},
 {"name":"Alessandro Cortinovis","pos":"MF","country":"ITA","birth":"2001-01-25","wikidata":"Q73892406"},
 {"name":"Nicolas Parravicini","pos":"FW","country":"ITA","birth":"1997-08-05","wikidata":"Q137293808"}
-]},
-{"id":"ita-ospitaletto","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AC_Ospitaletto_Franciacorta&oldid=1388190202","players":[
-{"name":"Marcello Possenti","pos":"DF","country":"ITA","birth":"1992-07-06","wikidata":"Q6756428"},
-{"name":"Francesco Galuppini","pos":"FW","country":"ITA","birth":"1993-10-17","wikidata":"Q57017515"}
 ]},
 {"id":"ita-carpi","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AC_Carpi&oldid=1388003489","players":[
 {"name":"Matteo Figoli","pos":"MF","country":"ITA","birth":"2000-12-17","wikidata":"Q110424668"},
@@ -1690,27 +1793,6 @@
 {"name":"Giacomo Beretta","pos":"FW","country":"ITA","birth":"1992-03-14","wikidata":"Q1029247","height":183},
 {"name":"Enrico Baldini","pos":"MF","country":"ITA","birth":"1996-11-13","wikidata":"Q18684480","height":180}
 ]},
-{"id":"ita-lecco","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Calcio_Lecco_1912&oldid=1394093917","players":[
-{"name":"Matteo Arena","pos":"DF","country":"ITA","birth":"1999-01-14","wikidata":"Q113997696"},
-{"name":"Alessandro Capello","pos":"FW","country":"ITA","birth":"1995-12-12","wikidata":"Q20949147","height":183},
-{"name":"Alexander Murillo","pos":"FW","country":"ESP","birth":"2006-10-04","wikidata":"Q120896454"},
-{"name":"Thomas Vettorel","pos":"GK","country":"ITA","birth":"2000-09-17","wikidata":"Q104816549"},
-{"name":"Silvan Sidler","pos":"DF","country":"SUI","birth":"1998-07-07","wikidata":"Q50819844","height":185},
-{"name":"Oliver Urso","pos":"MF","country":"DEN","birth":"1999-04-29","wikidata":"Q60677443"},
-{"name":"Davide Grassini","pos":"MF","country":"ITA","birth":"2000-05-04","wikidata":"Q66823388"}
-]},
-{"id":"ita-potenza","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Potenza_Calcio&oldid=1387972359","players":[
-{"name":"Giuseppe Loiacono","pos":"DF","country":"ITA","birth":"1991-10-06","wikidata":"Q43571478","height":182},
-{"name":"Nicolò Bruschi","pos":"FW","country":"ITA","birth":"1998-08-12","wikidata":"Q108528470"},
-{"name":"Manuele Castorani","pos":"MF","country":"ITA","birth":"1999-10-07","wikidata":"Q106350053"},
-{"name":"Gianluca D'Auria","pos":"MF","country":"ITA","birth":"1996-10-28","wikidata":"Q106691285"},
-{"name":"Tommaso Cucchietti","pos":"GK","country":"ITA","birth":"1998-01-24","wikidata":"Q42886708"},
-{"name":"Denis Franchi","pos":"GK","country":"ITA","birth":"2002-10-22","wikidata":"Q97379196"},
-{"name":"Niko Kirwan","pos":"DF","country":"NZL","birth":"1995-09-04","wikidata":"Q50672661","height":186},
-{"name":"Luca Petrungaro","pos":"FW","country":"ITA","birth":"2000-01-30","wikidata":"Q87758095"},
-{"name":"Matteo Ghisolfi","pos":"MF","country":"ITA","birth":"2002-05-25","wikidata":"Q102121050"},
-{"name":"Claud Adjapong","pos":"DF","country":"ITA","birth":"1998-05-06","wikidata":"Q24006153","height":180}
-]},
 {"id":"ita-pro-vercelli","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=FC_Pro_Vercelli_1892&oldid=1388243849","players":[
 {"name":"Luca Coccolo","pos":"DF","country":"ITA","birth":"1998-02-23","wikidata":"Q46667384"},
 {"name":"Adam Boufandar","pos":"MF","country":"MAR","birth":"2006-08-11","wikidata":"Q118122204"},
@@ -1723,18 +1805,6 @@
 {"name":"Antonio Satriano","pos":"FW","country":"ITA","birth":"2003-10-30","wikidata":"Q116174981","height":185},
 {"name":"Mattia Del Favero","pos":"GK","country":"ITA","birth":"1998-06-05","wikidata":"Q56810109"},
 {"name":"Alessandro Livieri","pos":"GK","country":"ITA","birth":"1997-01-21","wikidata":"Q110670432"}
-]},
-{"id":"ita-torres","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SEF_Torres_1903&oldid=1388182400","players":[
-{"name":"Michael Brentan","pos":"MF","country":"ITA","birth":"2002-04-16","wikidata":"Q84267871"},
-{"name":"Daniele Giorico","pos":"MF","country":"ITA","birth":"1992-01-01","wikidata":"Q5219274"},
-{"name":"Francesco Nunziatini","pos":"MF","country":"ITA","birth":"2003-03-15","wikidata":"Q97759943"},
-{"name":"Giuseppe Mastinu","pos":"FW","country":"ITA","birth":"1991-10-09","wikidata":"Q28973678","height":175},
-{"name":"Andrea Zaccagno","pos":"GK","country":"ITA","birth":"1997-05-27","wikidata":"Q25426550","height":183},
-{"name":"Matteo Liviero","pos":"MF","country":"ITA","birth":"1993-04-13","wikidata":"Q1909363","height":179},
-{"name":"Nicholas Pennington","pos":"MF","country":"AUS","birth":"1998-12-18","wikidata":"Q42763384","height":186},
-{"name":"Francesco Corsinelli","pos":"MF","country":"ITA","birth":"1997-11-21","wikidata":"Q42414428"},
-{"name":"Gianmaria Zanandrea","pos":"DF","country":"ITA","birth":"1999-05-26","wikidata":"Q56810112"},
-{"name":"Giacomo Zecca","pos":"FW","country":"ITA","birth":"1997-07-06","wikidata":"Q42793763"}
 ]},
 {"id":"ita-vis-pesaro","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Vis_Pesaro_dal_1898&oldid=1388075123","players":[
 {"name":"Denis Tonucci","pos":"DF","country":"ITA","birth":"1988-09-06","wikidata":"Q3705456","height":182},
@@ -1775,12 +1845,6 @@
 {"name":"Jacopo Scaccabarozzi","pos":"MF","country":"ITA","birth":"1994-11-18","wikidata":"Q112131079"},
 {"name":"Gabriele Perretta","pos":"MF","country":"ITA","birth":"2000-01-14","wikidata":"Q111369758"}
 ]},
-{"id":"ita-giana-erminio","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AS_Giana_Erminio&oldid=1388120427","players":[
-{"name":"Daniele Pinto","pos":"MF","country":"ITA","birth":"1986-05-09","wikidata":"Q106715288"},
-{"name":"Andrea Mazza","pos":"GK","country":"ITA","birth":"2004-03-19","wikidata":"Q134697451"},
-{"name":"Luca Ruffini","pos":"DF","country":"ITA","birth":"1997-05-02","wikidata":"Q87214460"},
-{"name":"Luigi Samele","pos":"FW","country":"ITA","birth":"2002-04-09","wikidata":"Q109301245"}
-]},
 {"id":"ita-guidonia-montecelio","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Guidonia_Montecelio_1937_FC&oldid=1392508703","players":[
 {"name":"Alessandro Malomo","pos":"DF","country":"ITA","birth":"1991-04-12","wikidata":"Q4716367"},
 {"name":"Enrico Celeghin","pos":"MF","country":"ITA","birth":"1999-02-22","wikidata":"Q90158403"},
@@ -1799,42 +1863,6 @@
 {"name":"Paolo Frascatore","pos":"DF","country":"ITA","birth":"1992-01-04","wikidata":"Q3894078","height":187},
 {"name":"Davide Zappella","pos":"DF","country":"ITA","birth":"1998-04-29","wikidata":"Q43559555"},
 {"name":"Cristian Riggio","pos":"DF","country":"ITA","birth":"1996-06-04","wikidata":"Q51282166"}
-]},
-{"id":"ita-lumezzane","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=FC_Lumezzane&oldid=1391265136","players":[
-{"name":"Fabrizio Paghera","pos":"MF","country":"ITA","birth":"1991-12-12","wikidata":"Q5428216","height":170},
-{"name":"Ernesto Torregrossa","pos":"FW","country":"VEN","birth":"1992-06-28","wikidata":"Q20645710","height":184},
-{"name":"Michele Rocca","pos":"MF","country":"ITA","birth":"1996-02-06","wikidata":"Q21044763","height":175},
-{"name":"Gaetano Monachello","pos":"FW","country":"ITA","birth":"1994-03-03","wikidata":"Q24012","height":184},
-{"name":"Lorenzo Andrenacci","pos":"GK","country":"ITA","birth":"1995-01-02","wikidata":"Q43402254","height":186},
-{"name":"Maissa Ndiaye","pos":"DF","country":"SEN","birth":"2002-01-28","wikidata":"Q113575357"},
-{"name":"Mattia Rolando","pos":"FW","country":"ITA","birth":"1992-11-05","wikidata":"Q61890294"},
-{"name":"Andrea Boffelli","pos":"DF","country":"ITA","birth":"1997-03-14","wikidata":"Q43374069"}
-]},
-{"id":"ita-pergolettese","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=US_Pergolettese_1932&oldid=1387972058","players":[
-{"name":"Mariano Arini","pos":"MF","country":"ITA","birth":"1987-01-17","wikidata":"Q15925600","height":178},
-{"name":"Tommaso Silvestri","pos":"DF","country":"ITA","birth":"1990-10-26","wikidata":"Q17101741"},
-{"name":"Mattia Rossetti","pos":"FW","country":"ITA","birth":"1996-06-16","wikidata":"Q19404697"},
-{"name":"Michael De Marchi","pos":"FW","country":"ITA","birth":"1994-08-30","wikidata":"Q28180350"},
-{"name":"Cristian Dell'Orco","pos":"DF","country":"ITA","birth":"1994-02-10","wikidata":"Q20807338","height":180}
-]},
-{"id":"ita-sorrento","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Sorrento_Calcio_1945&oldid=1392882305","players":[
-{"name":"Luca Crecco","pos":"MF","country":"ITA","birth":"1995-09-06","wikidata":"Q14759036","height":183},
-{"name":"Jacopo Bacci","pos":"MF","country":"ITA","birth":"2005-06-19","wikidata":"Q111916223"},
-{"name":"Ernesto Starita","pos":"FW","country":"ITA","birth":"1996-03-03","wikidata":"Q28979545"},
-{"name":"Federico Ricci","pos":"FW","country":"ITA","birth":"1994-05-27","wikidata":"Q15080201","height":175},
-{"name":"Daniele Solcia","pos":"DF","country":"ITA","birth":"2001-03-07","wikidata":"Q105023555"},
-{"name":"Leonardo Capezzi","pos":"MF","country":"ITA","birth":"1995-03-28","wikidata":"Q15149771","height":178},
-{"name":"Federico Marchesi","pos":"MF","country":"ITA","birth":"1999-02-08","wikidata":"Q56877033"},
-{"name":"Sean Parker","pos":"FW","country":"ITA","birth":"1997-09-05","wikidata":"Q108938467"}
-]},
-{"id":"ita-trento","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AC_Trento_1921&oldid=1388488180","players":[
-{"name":"Andrea Trainotti","pos":"DF","country":"ITA","birth":"1993-11-27","wikidata":"Q109464607"},
-{"name":"Marco Fossati","pos":"MF","country":"ITA","birth":"1992-10-05","wikidata":"Q6757534","height":180},
-{"name":"Nicola Dalmonte","pos":"MF","country":"ITA","birth":"1997-09-13","wikidata":"Q20090540","height":169},
-{"name":"Giacomo Benedetti","pos":"MF","country":"ITA","birth":"1999-03-08","wikidata":"Q111370970"},
-{"name":"Christian Capone","pos":"FW","country":"ITA","birth":"1999-04-28","wikidata":"Q29024888","height":183},
-{"name":"Federico Accornero","pos":"FW","country":"ITA","birth":"2004-02-05","wikidata":"Q117026746"},
-{"name":"Riccardo Fiamozzi","pos":"DF","country":"ITA","birth":"1993-05-18","wikidata":"Q7322908","height":178}
 ]},
 {"id":"ita-scafatese","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Scafatese_Calcio_1922&oldid=1388004897","players":[
 {"name":"Marco Baldan","pos":"DF","country":"ITA","birth":"1993-11-13","wikidata":"Q51095511"},
@@ -1903,15 +1931,6 @@
 {"name":"Marco Bertini","pos":"MF","country":"ITA","birth":"2002-08-07","wikidata":"Q106963076"},
 {"name":"Lorenzo Masetti","pos":"DF","country":"ITA","birth":"2001-02-15","wikidata":"Q105530270"}
 ]},
-{"id":"ita-picerno","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AZ_Picerno&oldid=1388159904","players":[
-{"name":"Gabriele Bellodi","pos":"DF","country":"ITA","birth":"2000-09-02","wikidata":"Q56876943"},
-{"name":"Mamadou Kanouté","pos":"FW","country":"SEN","birth":"1993-10-07","wikidata":"Q42316791"},
-{"name":"Pasquale Maiorino","pos":"MF","country":"ITA","birth":"1989-06-21","wikidata":"Q15700184"},
-{"name":"Alessandro Bassoli","pos":"DF","country":"ITA","birth":"1990-06-19","wikidata":"Q4716293","height":185},
-{"name":"Andrea Gemignani","pos":"DF","country":"ITA","birth":"1996-02-13","wikidata":"Q42615448"},
-{"name":"Richard Marcone","pos":"GK","country":"ITA","birth":"1993-01-21","wikidata":"Q7325847"},
-{"name":"Sergio Maselli","pos":"MF","country":"ITA","birth":"2001-04-06","wikidata":"Q102147151"}
-]},
 {"id":"ita-pineto","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AS_Pineto_Calcio&oldid=1388181705","players":[
 {"name":"Marco Delle Monache","pos":"FW","country":"ITA","birth":"2005-02-03","wikidata":"Q110859043"},
 {"name":"Luca Lombardi","pos":"MF","country":"ITA","birth":"2002-12-06","wikidata":"Q100957053"},
@@ -1941,18 +1960,6 @@
 {"name":"Andrea Ghezzi","pos":"MF","country":"ITA","birth":"2001-03-02","wikidata":"Q96685160"},
 {"name":"Iacopo Cernigoi","pos":"FW","country":"ITA","birth":"1995-01-04","wikidata":"Q29001166"},
 {"name":"Michele Messina","pos":"DF","country":"ITA","birth":"1996-03-09","wikidata":"Q42561348"}
-]},
-{"id":"ita-juventus-next-gen","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Juventus_Next_Gen&oldid=1391535338","players":[
-{"name":"Justin Oboavwoduo","pos":"FW","country":"ENG","birth":"2006-08-23","wikidata":"Q118571544"},
-{"name":"Augusto Owusu","pos":"MF","country":"ITA","birth":"2005-01-28","wikidata":"Q140265080","height":189},
-{"name":"Arman Durmiši","pos":"FW","country":"ALB","birth":"2008-06-25","wikidata":"Q133307538"},
-{"name":"Teoman Gündüz","pos":"MF","country":"TUR","birth":"2004-06-07","wikidata":"Q116963125"},
-{"name":"Simone Guerra","pos":"FW","country":"ITA","birth":"1989-08-30","wikidata":"Q3961232","height":178},
-{"name":"Patryk Mazur","pos":"MF","country":"POL","birth":"2007-01-25","wikidata":"Q125307195"},
-{"name":"Ismaël Konaté","pos":"FW","country":"ITA","birth":"2006-03-29","wikidata":"Q130545765","height":188},
-{"name":"Stefano Turco","pos":"MF","country":"ITA","birth":"2005-01-24","wikidata":"Q140265367","height":185},
-{"name":"Alfonso Montero","pos":"DF","country":"URU","birth":"2007-02-23","wikidata":"Q130536183"},
-{"name":"Filippo Melegoni","pos":"MF","country":"ITA","birth":"1999-02-18","wikidata":"Q28595310","height":186}
 ]},
 {"id":"ger-fortuna-dusseldorf","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Fortuna_D%C3%BCsseldorf&oldid=1387966941","players":[
 {"name":"Lasse Rieß","pos":"GK","country":"GER","birth":"2001-07-27","wikidata":"Q131321561"},
