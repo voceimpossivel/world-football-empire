@@ -932,7 +932,7 @@ export const es: Messages = {
   'ops.continental.AFC': 'Asia: las dos Ligas de Campeones',
   'ops.continental.CAF': 'África: Liga de Campeones y Copa Confederación',
   'ops.adds.league': 'primera división',
-  'ops.adds.first': 'primera división',
+  'ops.adds.first': 'primera división, todavía sin descenso',
   'ops.adds.second': 'segunda división',
   'ops.adds.third': 'divisiones inferiores',
   'ops.adds.cup': 'copa nacional',

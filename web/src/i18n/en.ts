@@ -932,7 +932,7 @@ export const en: Messages = {
   'ops.continental.AFC': 'Asia: both Champions Leagues',
   'ops.continental.CAF': 'Africa: Champions League and Confederation Cup',
   'ops.adds.league': 'first division',
-  'ops.adds.first': 'first division',
+  'ops.adds.first': 'first division, no relegation yet',
   'ops.adds.second': 'second division',
   'ops.adds.third': 'lower divisions',
   'ops.adds.cup': 'national cup',

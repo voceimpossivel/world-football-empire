@@ -931,7 +931,7 @@ export const ptBR = {
   'ops.continental.AFC': 'Ásia: as duas Ligas dos Campeões',
   'ops.continental.CAF': 'África: Liga dos Campeões e Copa da Confederação',
   'ops.adds.league': 'primeira divisão',
-  'ops.adds.first': 'primeira divisão',
+  'ops.adds.first': 'primeira divisão, ainda sem rebaixamento',
   'ops.adds.second': 'segunda divisão',
   'ops.adds.third': 'divisões de baixo',
   'ops.adds.cup': 'copa nacional',
