@@ -259,9 +259,10 @@ export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays:
   const usual = ageDays < ABOVE_USUAL.until * 365 ? 100 - (100 - level) * distanceLeft(a.goalkeeper, growth, USUAL_PATH, ageDays + own) + ABOVE_USUAL.points : HIGHEST;
   const raw = Math.round(100 * Math.max(level, Math.min(HIGHEST, usual, forecast + at(HEADROOM, ageDays / 365.25) + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
   // Cauda íngreme acima de 85: o teto cresce só `keep` do que cresceria. Abaixo de 85 nada muda, então o garoto comum fica igual.
-  return raw > TOP.above ? Math.round(100 * (TOP.above + (raw - TOP.above) * TOP.keep)) / 100 : raw;
+  return raw > TOP.above && level < TOP.genius ? Math.round(100 * (TOP.above + (raw - TOP.above) * TOP.keep)) / 100 : raw;
 }
-export const TOP = { above: 85, keep: 0.4 } as const;
+/** Quem entra com nível de gênio (o sorteio raro dá salto grande) não passa pelo corte do teto. */
+export const TOP = { above: 85, keep: 0.4, genius: 62 } as const;
 
 export type Room = 'wide' | 'some' | 'little';
 /** Quanto a comissão acha que ainda dá para crescer. É vago e erra de propósito: o teto exato nunca sai daqui. */
