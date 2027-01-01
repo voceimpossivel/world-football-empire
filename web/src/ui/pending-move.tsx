@@ -19,6 +19,11 @@ function readMove(playerId: string, today: string): Pending | null {
   } catch { return null; }
 }
 
+/** Há mudança marcada ainda não valendo: o botão de subir some. */
+export function hasPendingMove(playerId: string, today: string): boolean {
+  return readMove(playerId, today) !== null;
+}
+
 /** "Sobe ao principal em 2 de fev.": aparece até a mudança valer, com a data. */
 export function PendingMove({ playerId, today }: { playerId: string; today: string }) {
   const { i18n } = useUi();

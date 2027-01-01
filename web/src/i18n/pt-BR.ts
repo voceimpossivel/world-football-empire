@@ -3656,7 +3656,7 @@ export const ptBR = {
   'market.levelWord': 'Nível',
   'squad.faceCredit': 'Fotos de licença livre. Autor e licença na ficha de cada atleta.',
   'academy.filterHint': 'Toque para filtrar a lista. Subir, renovar e dispensar ficam na ficha de cada atleta.',
-  'move.pending': 'Sobe para {team} em {day}. Até lá segue na equipe atual.',
+  'move.pending': 'Sobe para o {team} em {day}. Até lá segue na equipe atual.',
   'path.gamesMain': 'Pelo principal, na carreira: {n} jogos',
 };
 export type Key = keyof typeof ptBR;

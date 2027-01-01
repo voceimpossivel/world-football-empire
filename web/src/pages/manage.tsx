@@ -1,4 +1,4 @@
-import { PendingMove } from '../ui/pending-move.tsx';
+import { PendingMove, hasPendingMove } from '../ui/pending-move.tsx';
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { SENIOR_AGE } from '../app/academy.ts';
@@ -67,7 +67,8 @@ function Desk({ p, club, team, mine, reload }: { p: Player; club: { id: string }
   const man = life.data?.players.find((x) => x.playerId === p.id), to = targets(mine, teams, team.category), done = async () => { await Promise.all([life.reload(), reload()]); };
   const look = man && <Button kind="primary" onClick={() => care(true)}>{t('manage.care')}</Button>;
   // O servidor não muda de equipe quem está aqui emprestado: Terms esconde este botão.
-  const move = <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category, age: p.age, birthDate: p.birthDate }} to={to} onDone={done} rule />;
+  const moving = hasPendingMove(p.id, today);
+  const move = moving ? null : <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: team.id, category: team.category, age: p.age, birthDate: p.birthDate }} to={to} onDone={done} rule />;
   return (
     <div id="manage"><Panel title={t('manage.title')}>
       <PendingMove playerId={p.id} today={today} />

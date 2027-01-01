@@ -48,7 +48,8 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await openCards(page);
   const pendingLine = page.locator('.pending-move');
   await pendingLine.first().waitFor({ timeout: 8000 });
-  assert.match((await pendingLine.first().innerText()), /Sobe para Principal em \d+ de fev\. de 2027/);
+  assert.match((await pendingLine.first().innerText()), /Sobe para o Principal em \d+ de fev\. de 2027/);
+  assert.equal(await page.getByRole('button', { name: /^Subir ao Principal/ }).count(), 0, 'o botão de subir some com a mudança marcada');
   if (process.env['WFE_SHOTS'] && (await pendingLine.count())) await pendingLine.first().locator('xpath=ancestor::*[self::section or self::div][1]').screenshot({ path: `${process.env['WFE_SHOTS']}/sobe-amanha-390.png` }).catch(() => undefined);
   await page.goto(`${s.origin}/club/${club}/academy`);
   await visible(page, `${await youths('men_u20')} de ${all} atletas`).catch(() => undefined);
