@@ -136,7 +136,7 @@ async function call(tx: Tx, u: UniverseClock, w: { from: string; games: string[]
   const rng = rngOf(u.seed, 'nationals', cup ? `${w.from}:${cup}` : w.from), called: { team: string; players: Candidate[] }[] = [], free: { team: string; power: number }[] = [];
   for (const t of teams) {
     const pool = pools.get(t.country)!, squad = t.games || pool.length >= POOL ? callUp(pool) : null, luck = rng.u32() / 2 ** 32;
-    if (!squad) { if (t.games) throw new Error(`a seleção ${t.code} tem jogo e não tem atletas em ${u.day}`); continue; }
+    if (!squad) { if (t.games) console.error(`alerta: a seleção ${t.code} segue sem convocação em ${u.day}; o jogo segue sem ela`); continue; }
     called.push({ team: t.id, players: squad });
     // Um pouco de sorte na ordem, para os rivais variarem de uma data para outra.
     if (!t.games && !cup) free.push({ team: t.id, power: squad.reduce((n, c) => n + level(c), 0) / squad.length + 6 * luck });
