@@ -12,8 +12,9 @@ import { ClubName, Position } from '../ui/club.tsx';
 import { Bar, Loaded, PageTitle, Panel, Select, TableWrap } from '../ui/kit.tsx';
 import { Development } from './development.tsx';
 import { Numbers, RealCareer } from './career.tsx';
-import { Manage } from './manage.tsx';
+import { Manage, Quick } from './manage.tsx';
 import { OwnLoan } from './loans.tsx';
+import { CompareWith } from '../ui/compare.tsx';
 import { PlayerPhoto } from '../ui/photo.tsx';
 import { Stats } from './stats.tsx';
 import { ProposeFor } from './transfers.tsx';
@@ -81,14 +82,16 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       return (
         <>
           <PageTitle club={p.club ?? { name: '' }} art={<Stand id={p.id} name={p.name} club={p.club ?? { name: '' }} keeper={p.position === 'GK'} heightCm={p.heightCm} />} sub={<><p className="lede who">{now && <span className="overall">{t('development.level')} <strong>{Math.round(overall(now, p.position === 'GK'))}</strong></span>}<Position code={p.position} full />{p.estimated.includes('position') && <span>{t('player.estimatedTag')}</span>}{p.club && <Link to={href.club(p.club.id)}><ClubName club={p.club} /></Link>}{p.team && <span>{i18n.code('category', p.team.category)}</span>}{p.retired && <span>{t('player.retired')}</span>}</p>
+            <Quick p={p} />
             <dl className="facts bio">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
+          {!p.retired && <div className="actions"><CompareWith playerId={p.id} name={p.name} universeId={p.universeId} /></div>}
           <Manage p={p} reload={query.reload} />
           <Development p={p} />
           <Stats playerId={p.id} keeper={p.position === 'GK'} />
-          {p.career ? <RealCareer career={p.career} clubId={p.club?.id} keeper={p.position === 'GK'} />
-            : p.realPlayer && <Panel title={t('career.title')}><Numbers career={null} clubId={p.club?.id} keeper={p.position === 'GK'} /></Panel>}
+          {p.career ? <RealCareer career={p.career} clubId={p.club?.id} keeper={p.position === 'GK'} estimate={p.careerEstimate} />
+            : p.realPlayer && <Panel title={t('career.title')}><Numbers career={null} clubId={p.club?.id} keeper={p.position === 'GK'} estimate={p.careerEstimate} /></Panel>}
           <div className="dash"><div className="stack">
           <PlayerPhoto name={p.name} birthDate={p.birthDate} />
           {grew && <Evolution history={p.attributeHistory!} today={p.currentDay} position={p.position} />}

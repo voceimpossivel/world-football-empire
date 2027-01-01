@@ -213,5 +213,7 @@ Conferido no mundo real com o motor de teste: o sub-20 aberto pelo Trem em fever
 
 Medir: `bench/loan-report-lab.ts` (boletim, motor real) e `bench/loans-lab.ts` (emprestado contra quem ficou).
 
-Vale a pena emprestar? Medido com `bench/loan-growth-lab.ts` (mundo padrão de um país, três sementes, os mesmos 12 atletas emprestados ou não, até 30/11, motor de teste): a evolução segue os minutos. Quem jogou mais fora subiu mais (+0,5 a +1,3); quem jogou menos fora subiu menos (até -0,8); com minutos iguais, ficou igual. Na média não houve ganho (0,90 fora, 0,88 em casa), porque o campeonato sub-20 já dá muitos minutos.
+O papel da proposta é cumprido: no clube que recebe, quem foi para ser titular e jogou menos de 225 minutos nos últimos 3 jogos da equipe (ou, no rodízio, menos de 45) entra de titular. Vale em liga e amistoso e quando ninguém salvou a escalação.
+
+Vale a pena emprestar? Medido com `bench/loan-growth-lab.ts` (mundo padrão de um país, três sementes, os mesmos 12 atletas emprestados ou não, até 30/11, motor de teste): a evolução segue os minutos. Antes da vez garantida ao titular, 6 jogavam bem menos fora e a média era igual (0,90 fora, 0,88 em casa). Depois, a média fora é de 2040 minutos e +1,04, contra 1778 e +0,86 em casa; quem já era titular no sub-20 ainda joga um pouco menos fora.
 

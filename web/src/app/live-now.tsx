@@ -4,13 +4,14 @@ import { Link, navigate, usePath, useUi } from './context.tsx';
 import { useNow, useQuery } from './data.ts';
 import { addDays, instant, upcoming } from './game.ts';
 import { useMe, type MyClub } from './me.tsx';
-import { useNarrow, useWaitingWorlds } from './worlds.tsx';
+import { useNarrow, useWaitingWorlds, useWorlds } from './worlds.tsx';
 import type { Fixture } from '../pages/fixtures.tsx';
 import { href, matchPath } from './paths.ts';
 import { setMark } from './title.ts';
 
 /** Bem abaixo dos 30 s sem sinal de vida em que o servidor passa o time para a inteligência artificial. */
 const REFRESH = 10_000;
+const OPEN_WITHIN = 90_000;
 /** Mandante primeiro, como no placar. */
 const sides = (club: MyClub, f: Fixture) => (f.venue === 'home' ? { home: club.name, away: f.opponent.name } : { home: f.opponent.name, away: club.name });
 
@@ -27,7 +28,10 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
   // Um dia de folga para cada lado: o dia do mundo que esta tela conhece pode estar atrasado.
   // Relê também com a aba escondida: é quando o aviso faz mais falta.
   const { data } = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: addDays(club.currentDay, -1), to: addDays(club.currentDay, 1), limit: '100' } }, REFRESH, true);
-  const now = useNow();
+  const now = useNow(1000);
+  // Entre amigos, à mão, partida que ninguém abre em 90 s depois do apito é resolvida sozinha (o mesmo prazo do servidor, em unwatched.ts).
+  const world = useWorlds().data?.worlds.find((w) => w.universeId === club.universeId), byHand = world?.mode === 'shared' && world.dayMinutes === null;
+  const left = (f: Fixture) => (byHand && f.match!.kickoffAt ? Math.ceil((Date.parse(f.match!.kickoffAt) + OPEN_WITHIN - now) / 1000) : 0);
   const open = data?.fixtures.filter((f) => f.match?.status === 'live' && !instant(f.match)) ?? [];
   // Com hora marcada, a partida existe antes do apito: até lá é um lembrete, não um aviso de jogo em andamento.
   const live = open.filter((f) => !upcoming(f.match!, now)), soon = open.filter((f) => upcoming(f.match!, now)), count = live.length;
@@ -53,7 +57,7 @@ function ClubLive({ club, onCount }: { club: MyClub; onCount: (clubId: string, n
   // Nas abas do clube, no celular, o aviso cabe em uma linha.
   const route = matchPath(path), short = narrow && route.page === 'club' && route.section !== 'overview';
   return [...live, ...soon].filter((f) => path !== href.match(f.match!.id)).map((f) => (
-    <Notice key={f.id} kind="info"><p className={short ? 'oneline' : undefined}><span>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t(short ? 'live.nowShort' : 'live.now', sides(club, f))}</span> <Link to={href.match(f.match!.id)}>{t(short ? 'live.goShort' : 'live.go')}</Link></p></Notice>
+    <Notice key={f.id} kind="info"><p className={short ? 'oneline' : undefined}><span>{soon.includes(f) ? t('live.soon', { ...sides(club, f), at: i18n.at(f.match!.kickoffAt!, now) }) : t(short ? 'live.nowShort' : 'live.now', sides(club, f))}</span> <Link to={href.match(f.match!.id)}>{t(short ? 'live.goShort' : 'live.go')}</Link>{!short && !soon.includes(f) && left(f) > 0 && `. ${t('live.openWithin', { n: left(f) })}`}</p></Notice>
   ));
 }
 

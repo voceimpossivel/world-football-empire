@@ -37,14 +37,14 @@ export function FreeAgents({ wages, clubId, universeId }: { /** Quanto ainda cab
       <SortBy options={['', 'level', 'wage', 'age']} value={sort} onChange={(v) => setSort(v as Exclude<Sort, 'value'>)} />
       <Loaded query={list.first}>{(first) => {
         const players = list.pages.flatMap((p) => p.players), can = first.canSign && (first.window?.open ?? false);
-        // Sem janela aberta não há botão de contratar: a tela diz por quê.
+        // Fora da janela só tem botão quem já estava sem clube quando ela fechou: a tela diz por quê.
         const closed = first.canSign && !can && <Notice kind="info"><p>{first.window && first.window.opensOn > first.currentDay ? t('free.closedUntil', { day: i18n.day(first.window.opensOn) }) : t('free.closed')}</p></Notice>;
         if (!players.length) return <>{closed}<p role="status">{t(maxWageCentsMonth ? 'free.noneWithin' : 'free.none')}</p></>;
         return (<>
           {closed}
           <ul className="market">{players.map((p) => (
             <MarketCard key={p.id} player={p} club={{ name: '' }} {...(p.why && p.why !== 'money' && { note: { good: false, text: t(`why.${p.why}`), more: p.why === 'ambition' ? t('why.ambition.more') : `${t('why.club_level.more')} ${t('why.asks', { value: i18n.money(p.askWageCentsMonth ?? p.guideWageCentsMonth) })}` } })} price={[t(wages && BigInt(p.guideWageCentsMonth) > BigInt(wages) ? 'free.wageOver' : 'free.wage'), i18n.money(p.guideWageCentsMonth)]} from={countries.find((c) => c.id === p.countryId)?.name ?? '–'}
-              action={can && p.interest !== 'no' && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
+              action={first.canSign && p.signableNow && p.interest !== 'no' && <Button kind="primary" aria-label={t('free.signOne', { player: p.name })} onClick={() => setTarget(p)}>{t('free.sign')}</Button>} />
           ))}</ul>
         </>);
       }}</Loaded>

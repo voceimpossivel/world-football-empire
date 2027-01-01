@@ -117,9 +117,21 @@ export async function skipMissed(tx: Tx, universeId: string): Promise<void> {
   if (s && !s.opened && s.missed) await reschedule(tx, universeId, '0');
 }
 
-export async function paceFailed(db: Db, universeId: string, message: string): Promise<void> {
-  await db.query(`UPDATE world.pace SET failures = failures + 1, last_error = $2, retry_at = clock_timestamp() + least(600, 5 * 2 ^ least(failures, 10)) * interval '1 s' WHERE universe_id = $1`, [universeId, message.slice(0, 500)]);
+export async function paceFailed(db: Db, universeId: string, message: string, part: string | null = null): Promise<void> {
+  await db.query(`UPDATE world.pace SET failures = failures + 1, failed_part = $3, last_error = $2, retry_at = clock_timestamp() + least(600, 5 * 2 ^ least(failures, 10)) * interval '1 s' WHERE universe_id = $1`, [universeId, message.slice(0, 500), part]);
 }
+/** O dia fechou deixando algo de lado. */
+export async function markAside(tx: Tx, universeId: string, day: string): Promise<void> {
+  await tx.query('UPDATE world.pace SET aside_day = $2 WHERE universe_id = $1', [universeId, day]);
+}
+
+type DayPart = 'games' | 'money' | 'unrest' | 'loans' | 'news' | 'other';
+/** stalled: o dia falhou várias vezes e ainda não fechou. skipped: fechou há menos de uma semana do mundo deixando algo de lado. */
+export async function dayTrouble(db: Db | Tx, universeId: string, today: string, after: number): Promise<{ trouble: 'stalled' | 'skipped' | null; stalledOn: DayPart | null }> {
+  const r = (await db.query<{ stalled: boolean; skipped: boolean; part: DayPart | null }>('SELECT failures >= $3 stalled, coalesce(aside_day > $2::date - 7, false) skipped, failed_part part FROM world.pace WHERE universe_id = $1', [universeId, today, after])).rows[0];
+  return { trouble: r?.stalled ? 'stalled' : r?.skipped ? 'skipped' : null, stalledOn: r?.stalled ? r.part ?? 'other' : null };
+}
+
 export async function paceHealthy(db: Db, universeId: string): Promise<void> {
   await db.query('UPDATE world.pace SET failures = 0, last_error = NULL, retry_at = NULL WHERE universe_id = $1 AND failures > 0', [universeId]);
 }

@@ -1,9 +1,10 @@
+import { Fold } from '../ui/fold.tsx';
 import { useState, type ReactNode } from 'react';
 import { ApiError, type FailureCode } from '../api/client.ts';
 import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { useAction, useQuery } from '../app/data.ts';
-import { WORLD_REFRESH } from '../app/me.tsx';
+import { useMe, WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { ClubName, Position, useClubLook } from '../ui/club.tsx';
@@ -18,13 +19,23 @@ type Ask = Loans['requests'][number];
 export const LOAN_AGE = 18;
 export interface Lent { id: string; name: string; contractId: string }
 
+function Opens({ clubId }: { clubId: string }) {
+  const { i18n } = useUi();
+  const d = useQuery('getTransfers', { params: { clubId }, query: { limit: '1' } }).data;
+  return d?.window && d.window.opensOn > d.currentDay ? <p>{i18n.t('loan.opensOn', { day: i18n.day(d.window.opensOn) })}</p> : null;
+}
 function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; who: Lent; d: Options; reload: () => Promise<void>; onDone: () => Promise<unknown>; onClose: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const text = useErrorText(), [picked, pick] = useState(''), { busy, error, run, clear } = useAction();
+  const sees = useMe().clubs.find((c) => c.id === clubId)?.permissions.includes('transfers.view');
   // A lista pode ter mudado com o diálogo aberto: vale sempre a última leitura.
   const host = d.clubs.find((x) => x.club.id === picked);
-  if (d.blocked) return <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p>{d.blocked.code === 'window_closed' && <WindowOpens clubId={clubId} />}</Notice>;
+  if (d.blocked) {
+    const why = <Notice kind="info"><p>{text(new ApiError(d.blocked.code as FailureCode, { fields: d.blocked.fields }))}</p></Notice>;
+    // Janela fechada no meio do ano: diz quando abre, para a pessoa saber quando voltar.
+    return d.blocked.code === 'window_closed' && !d.blocked.fields.includes('season_turn') && sees ? <>{why}<Opens clubId={clubId} /></> : why;
+  }
   if (!d.clubs.length) return <Empty title={t('loan.nobody')}><p>{t('loan.nobodyHint')}</p></Empty>;
   const send = async () => {
     const ok = await run(async (call) => {
@@ -42,7 +53,7 @@ function Hosts({ clubId, who, d, reload, onDone, onClose }: { clubId: string; wh
       <fieldset className="hosts"><legend>{t('loan.where')}</legend>{d.clubs.map((x) => (
         <label key={x.club.id}>
           <input type="radio" name="host" value={x.club.id} checked={picked === x.club.id} disabled={!d.canManage} onChange={() => { pick(x.club.id); clear(); }} />
-          <span><ClubName club={x.club} /><strong data-role={x.role}>{t(`loan.role.${x.role}`)}</strong><span className="hint">{x.subsidyCents === '0' ? t('loan.free') : t('loan.pays', { value: i18n.price(x.subsidyCents) })}</span></span>
+          <span><ClubName club={x.club} /><strong data-role={x.role}>{t(`loan.role.${x.role}`)}</strong><span className="hint">{x.subsidyCents === '0' ? t('loan.free') : t('loan.pays', { value: i18n.money(x.subsidyCents) })}</span></span>
         </label>
       ))}</fieldset>
       <Failure error={error} />
@@ -67,12 +78,6 @@ export function SquadFloor({ clubId, contractId }: { clubId: string; contractId:
 }
 const KEEPERS = 2;
 
-/** Fora da janela, o que falta saber é quando ela abre. */
-function WindowOpens({ clubId }: { clubId: string }) {
-  const { i18n } = useUi();
-  const window = useQuery('getTransfers', { params: { clubId }, query: { limit: '1' } }).data?.window;
-  return window && !window.open ? <p>{i18n.t('floor.windowOpens', { day: i18n.day(window.opensOn) })}</p> : null;
-}
 
 /** Clubes que receberiam o atleta, com o papel e a parte do salário que cada um deixa para o dono. */
 export function LendDialog({ clubId, who, onDone, onClose }: { clubId: string; who: Lent; onDone: () => Promise<unknown>; onClose: () => void }) {
@@ -152,7 +157,7 @@ function Answer({ clubId, x, yes, onDone, onClose }: { clubId: string; x: Ask; y
   };
   return (
     <Confirm title={t(yes ? 'loan.acceptTitle' : 'loan.declineTitle', who)} action={t(yes ? 'loan.accept' : 'loan.decline')} busy={busy} error={error} onConfirm={() => void confirm()} onClose={onClose}>
-      {yes ? <><p>{t('loan.explain', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })}</p>{x.subsidyCents !== '0' && <p>{t('loan.pays', { value: i18n.price(x.subsidyCents) })} {t('loan.noRefund')}</p>}<p>{t('loan.recallHint')}</p></> : <p>{t('loan.declineText')}</p>}
+      {yes ? <><p>{t('loan.explain', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })}</p>{x.subsidyCents !== '0' && <p>{t('loan.pays', { value: i18n.money(x.subsidyCents) })} {t('loan.noRefund')}</p>}<p>{t('loan.recallHint')}</p></> : <p>{t('loan.declineText')}</p>}
     </Confirm>
   );
 }
@@ -173,7 +178,7 @@ export function LoanRequests({ clubId, onChange }: { clubId: string; onChange?: 
             <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('academy.who', { age: x.player.age, team: i18n.code('academy.step', x.category) })}</p></div>
           </div>
           <p className="loan-at"><ClubName club={x.host} /> <span className="hint">{t(`loan.role.${x.role}`)}</span></p>
-          <p className="prospect-say">{t('loan.wants', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })} {x.subsidyCents === '0' ? t('loan.free') : `${t('loan.saves', { value: i18n.money(x.hostPaysCentsMonth) })} ${t('loan.pays', { value: i18n.price(x.subsidyCents) })}`}</p>
+          <p className="prospect-say">{t('loan.wants', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })} {x.subsidyCents === '0' ? t('loan.free') : `${t('loan.saves', { value: i18n.money(x.hostPaysCentsMonth) })} ${t('loan.pays', { value: i18n.money(x.subsidyCents) })}`}</p>
           <p className="hint">{t('loan.answerBy', { day: i18n.day(x.answerUntil) })}</p>
           {d.canManage && <div className="actions"><Button kind="primary" aria-label={`${t('loan.accept')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: true })}>{t('loan.accept')}</Button><Button aria-label={`${t('loan.decline')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: false })}>{t('loan.decline')}</Button></div>}
         </li>
@@ -195,13 +200,15 @@ export function LoansPanel({ clubId, onChange, quiet }: { clubId: string; onChan
       <Loaded query={query}>{(d) => (!d.loans.length ? <Empty title={t('loan.none')}><p>{t('loan.noneHint')}</p></Empty> : (
         <ul className="prospects">{d.loans.map((x) => {
           return (
-            <li key={x.loanId} className="prospect">
+            <Fold key={x.loanId} name={x.player.name} head={
               <div className="prospect-who">
                 <Jersey id={x.player.id} name={x.player.name} club={x.state === 'running' ? x.host : look} keeper={x.player.position === 'GK'} />
                 <div><h3><Link to={href.player(x.player.id)}>{x.player.name}</Link></h3><p><Position code={x.player.position} /> {t('academy.who', { age: x.player.age, team: i18n.code('academy.step', x.category) })}</p></div>
-              </div>
+              </div>}
+              line={<><strong>{t('academy.levelNow', { n: Math.round(x.level) })}</strong><span>{x.host.name}</span><span>{t('loan.line', { matches: x.matches, minutes: i18n.number(x.minutes) })}</span></>}
+              flags={[x.injured && { kind: 'injury', text: t('squad.flag.injury') }, x.warning && { kind: 'warning', text: t(`loan.flag.${x.warning}`) }]}>
               <LoanFacts x={x} d={d} onRecall={bring} />
-            </li>
+            </Fold>
           );
         })}</ul>
       ))}</Loaded>

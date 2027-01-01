@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
-import { audit, toast, visible, world } from './stack.ts';
+import { audit, toast, visible, world, openCards } from './stack.ts';
 
 const CONFIG = { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 22, men_u20: 20, men_u17: 20 } };
 
@@ -24,6 +24,13 @@ test('base: degraus, filtro, subir de equipe conferido no banco, ficha de desenv
   await filter.selectOption((await choice.getAttribute('value'))!);
   await visible(page, `${n} de ${all} atletas`);
   await filter.selectOption('');
+  // No celular cada atleta é uma linha; o toque abre a ficha com os botões.
+  const first = page.locator('.prospect').first();
+  assert.ok((await first.boundingBox())!.height <= 130, 'ficha fechada é baixa');
+  assert.equal(await first.locator('summary').isVisible(), false);
+  await first.getByRole('button', { name: /^Detalhes de / }).click();
+  assert.equal(await first.locator('summary').isVisible(), true);
+  await openCards(page);
   await page.locator('.prospect summary').first().click();
   await visible(page, 'Minutos no ano');
   const looks = await audit(page, 'base 390');
@@ -90,6 +97,7 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
   for (const [i, role] of ['owner', 'coach'].entries()) await s.db.query('INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,$3)', [s.s.users[i], club, role]);
   const cash = () => s.one(`SELECT balance_cents::text v FROM finance.account WHERE club_id = $1 AND code = 'cash'`, [club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await openCards(page);
   // Os clubes do computador emprestam jovens entre si antes de o clube ter dono: a conta sai do banco.
   const youths = (category = '%') => s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category <> 'men_first' AND t.category LIKE $2 AND m.period @> '2027-02-04'::date`, [club, category]);
   const all = await youths();
@@ -158,6 +166,7 @@ test('peneira e investimento: preço da tela é o que sai do caixa, assinatura e
 
   // O treinador vê tudo e não gasta.
   const coach = await s.signedIn('coach1', { viewport: { width: 320, height: 700 } });
+  await openCards(coach);
   await coach.goto(`${s.origin}/club/${club}/academy`);
   await visible(coach, `${all} de ${all} atletas`);
   looks.push(...await audit(coach, 'base 320'));
@@ -184,6 +193,7 @@ test('clube sem base: a tela oferece criar com o custo do servidor, e fechar sol
   await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], club]);
   const youths = () => s.one(`SELECT count(*)::text v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.club_id = $1 AND t.category = 'men_u20' AND m.period @> '2027-02-05'::date`, [club]);
   const page = await s.signedIn('coach0', { viewport: { width: 390, height: 844 } }), dialog = page.getByRole('dialog');
+  await openCards(page);
   await page.goto(`${s.origin}/club/${club}/academy`);
   await visible(page, /Um ano de base é .* disso\./);
   await page.getByRole('button', { name: 'Criar a base' }).click();

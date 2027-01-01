@@ -11,6 +11,7 @@ import { Fresh } from '../ui/fresh.tsx';
 import { Button, Failure, Loaded, Notice, Panel, Range } from '../ui/kit.tsx';
 import '../ui/academy.css';
 import { RestRisky } from './daily.tsx';
+import { Assistant } from './day-report.tsx';
 
 type Training = Routes['getTraining']['response'];
 type Plan = Training['next'];
@@ -64,6 +65,12 @@ function Overloaded({ teamId }: { teamId: string }) {
       const list = life.players.filter((p) => risky(p) && !p.injured);
       const resting = list.every((p) => p.training.tomorrow.load === 'rest');
       return (
+        <>
+        {life.canTrain && <Panel title={t('training.assistant')}>
+          <p>{t('training.assistantHint')}</p>
+          <Assistant teamId={teamId} on={life.assistant} />
+          <p className="hint">{t('training.assistantWhere')}</p>
+        </Panel>}
         <Panel title={t('training.overloaded')}>
           {!list.length ? <p>{t('training.overloadedNone')}</p> : <>
             {resting && <p>{t('training.allResting', { n: list.length })}</p>}
@@ -74,6 +81,7 @@ function Overloaded({ teamId }: { teamId: string }) {
           </>}
           <RestRisky life={life} reload={query.reload} />
         </Panel>
+        </>
       );
     }}</Loaded>
   );
@@ -94,7 +102,9 @@ function Results({ teamId }: { teamId: string }) {
   const points = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
   return (
     <Loaded query={query}>{(d) => {
-      const { since, summary, players } = d[span];
+      const { since, summary, players, plans } = d[span];
+      // Só quando a intensidade foi a mesma o período todo dá para pôr o resultado ao lado dela.
+      const plan = plans.every((p) => p.intensity === plans[0]?.intensity && p.focus === summary.focus) ? plans.at(-1) : undefined;
       const rows = players.map((p) => ({ ...p, net: p.changes.reduce((sum, c) => sum + c.progress, 0), size: p.changes.reduce((sum, c) => sum + Math.abs(c.progress), 0),
         seen: p.changes.filter((c) => c.delta !== 0 || Math.abs(c.progress) >= SEEN).sort((a, b) => Math.abs(b.progress) - Math.abs(a.progress)) })).sort((a, b) => b.size - a.size);
       const notable = rows.filter((p) => p.seen.some((c) => c.delta !== 0 || Math.abs(c.progress) >= NOTABLE));
@@ -105,13 +115,22 @@ function Results({ teamId }: { teamId: string }) {
         <Panel title={t('training.results')}>
           <div className="presets">{(['month', 'week'] as const).map((k) => <button key={k} type="button" className="btn" aria-pressed={span === k} onClick={() => { setSpan(k); setAll(false); }}>{t(`training.results.${k}`)}</button>)}</div>
           {since === null ? <p>{t('training.results.none')}</p> : <>
+            {/* Uma ideia por bloco, com o número grande; o servidor não separa o que veio do treino do que veio dos jogos. */}
+            <p className="strong">{plan ? t('training.results.chosen', { focus: t(`training.focus.${summary.focus}`), n: plan.intensity }) : t('training.results.focusNow', { focus: t(`training.focus.${summary.focus}`) })}</p>
+            <dl className="month-sums pair">
+              <div><dt>{t('training.results.up')}</dt><dd>{summary.focusImproved}</dd></div>
+              <div data-over={summary.focusDeclined > summary.focusImproved || undefined}><dt>{t('training.results.down')}</dt><dd>{summary.focusDeclined}</dd></div>
+              {played.length > 0 && bench.length > 0 && <>
+                <div><dt>{t('training.results.played', { n: played.length })}</dt><dd>{mean(played)}</dd></div>
+                <div><dt>{t('training.results.benched', { n: bench.length })}</dt><dd>{mean(bench)}</dd></div>
+              </>}
+            </dl>
+            {summary.focusDeclined > summary.focusImproved && <p className="strong">{t('training.results.advice')}</p>}
             <div className="verdict">
               {best && best.net >= SEEN && <p>{t('training.results.best', { name: best.name, n: points.format(best.net) })}</p>}
               <p>{worst && worst.net <= -SEEN ? t('training.results.worst', { name: worst.name, n: points.format(worst.net) }) : t('training.results.nobodyDown')}</p>
-              <p>{t('training.results.focusNow', { focus: t(`training.focus.${summary.focus}`) })}</p>
-              {played.length > 0 && bench.length > 0 && <p>{t('training.results.minutesEffect', { played: played.length, a: mean(played), bench: bench.length, b: mean(bench) })}</p>}
             </div>
-            <p className="hint">{t('training.results.since', { day: i18n.day(since) })}</p>
+            <p className="hint">{t('training.results.since', { day: i18n.day(since) })} {t('training.results.withMatches')}</p>
             {!notable.length && !all && <p>{t('training.results.still')}</p>}
             <ul className="trained">{(all ? rows : notable.slice(0, SHOWN)).map((p) => (
               <li key={p.playerId}>

@@ -4,6 +4,7 @@ import { noteDay } from './day-note.ts';
 import { openEuro } from './euro.ts';
 import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
+import { decisions, part } from './aside.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { lockUniverse, lockDayStart, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, hurtInMatches, minutesPlayed, type NewMatch } from '../../modules/matches/contract.ts';
@@ -48,6 +49,10 @@ export interface ClockOptions {
   order?: (matches: string[]) => string[];
   /** Só para testes de queda: chamado entre as fases. */
   checkpoint?: (phase: 'created' | 'played' | 'consumed' | 'closing') => void | Promise<void>;
+  /** O dia já falhou várias vezes: a decisão da inteligência artificial que falhar é deixada de lado (aside.ts). */
+  aside?: boolean;
+  /** Só para testes de falha: chamado depois de cada decisão, dentro dela. */
+  inject?: (decision: string) => void;
 }
 
 const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
@@ -125,8 +130,9 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
 
   return inTxAgain(db, async (tx) => {
     if ((await lockUniverse(tx, u.id)).day !== u.day) throw new AppError('conflict');
+    const decide = decisions(tx, u, o);
     await noteDay(tx, u); // antes de tudo: o boletim de amanhã compara com este retrato
-    const { hurt, ...games } = await closeMatches(tx, u, stuck);
+    const { hurt, ...games } = await closeMatches(tx, u, stuck).catch((e: unknown) => part(tx, 'games', o, () => Promise.reject(e)) as never);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
     const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day));
@@ -137,18 +143,17 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await closeLeagues(tx, u);
     await openEuropeanSeasons(tx, u);
     await openEuro(tx, u);
-    await matchdayRevenue(tx, u.id, u.day);
-    await showRevenue(tx, u.id, u.day);
+    await part(tx, 'money', o, async () => { await matchdayRevenue(tx, u.id, u.day); await showRevenue(tx, u.id, u.day); });
     await finishWorks(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) { await closeMonth(tx, u.id, u.day); await seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day)); await aiWorks(tx, u, u.day); }
-    await marketDay(tx, u); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
-    await renewalDay(tx, u);
-    await preContractDay(tx, u); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
-    await unrestDay(tx, u); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
-    await tryoutDay(tx, u); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
-    await lendingDay(tx, u); // depois das vendas do dia: quem saiu hoje já não é emprestado
+    if (shift(u.day, 1).endsWith('-01')) { await part(tx, 'money', o, () => closeMonth(tx, u.id, u.day)); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
+    await marketDay(tx, u, decide); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
+    await decide('renewals', () => renewalDay(tx, u));
+    await preContractDay(tx, u, decide); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
+    await part(tx, 'unrest', o, () => unrestDay(tx, u)); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
+    await decide('tryouts', () => tryoutDay(tx, u)); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
+    await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
-    await pressDay(tx, u); // por último: conta o que o dia acabou de gravar
+    await part(tx, 'news', o, () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     const day = await nextDay(tx, u.id, u.day);
     await startNextDay(tx, u.id); // só marca a hora do próximo, e só em universo com ritmo
