@@ -69,7 +69,7 @@ export function executiveOf(id: string): Look {
   const cut = roll() < 0.3 ? CUTS[roll() < 0.5 ? 'bald' : 'shaved'] : roll() < 0.6 ? CUTS.receding : CUTS.crop;
   // Rosto em repouso: olhar firme e boca fechada, sem as medidas que abrem os olhos ou sorriem.
   const shape = Object.fromEntries(Object.entries(base.shape).map(([k, v]) => [k, k === 'eyeOpen' || k === 'mouthCorners' || k === 'eyeSlant' ? 0 : v * 0.5]));
-  return { ...base, shape, hair, brows: hair, cut, beard: roll() < 0.35 ? BEARDS.trim : BEARDS.none, brow: 0.35 + roll() * 0.3, age: 0.8 + roll() * 0.2 };
+  return { ...base, shape, hair, brows: greyOf(roll() * 0.45), cut, beard: roll() < 0.35 ? BEARDS.trim : BEARDS.none, brow: 0.35 + roll() * 0.3, age: 0.8 + roll() * 0.2 };
 }
 
 /** O que se sabe da aparência de um atleta real, tirado de foto com licença livre. O resto do rosto e do corpo é inventado. */

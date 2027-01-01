@@ -23,6 +23,8 @@ class Studio {
   readonly #figure: Figure;
   readonly #squad: Squad;
   readonly #motion: Motion;
+  /** Luz de frente, só no busto: a pele escura não some. */
+  readonly #front = new DirectionalLight('#ffffff', 0);
   readonly #model: Model;
   readonly #neck: [number, number][];
   #sheet: Texture | null = null;
@@ -39,6 +41,7 @@ class Studio {
     const lamp = (colour: string, power: number, at: [number, number, number]) => { const l = new DirectionalLight(colour, power); l.position.set(...at); this.#scene.add(l); };
     lamp('#fff1dc', 2.6, [-2.4, 2.6, 3.2]); lamp('#bcd4ff', 3.4, [2.6, 2.2, -2.8]); lamp('#ffffff', 1.6, [-2.8, 2.4, -2.4]); lamp('#ffffff', 0.7, [1.4, 1, 4]);
     this.#scene.environment = surroundings(r, heaven, 'night'); this.#scene.environmentIntensity = 0.95;
+    this.#front.position.set(0, 1.4, 4); this.#scene.add(this.#front);
     this.#scene.add(this.#squad.root);
   }
   /** Diz se o rosto veio de foto com licença livre. Se não veio, é inventado, e a página diz isso. */
@@ -66,7 +69,8 @@ class Studio {
     // A cabeça acompanha o corpo: quem olha decide de que lado vê.
     this.#motion.step({ dt, game: dt, vx: 0, vy: 0, bx: Math.sin(turn) * 30, by: -Math.cos(turn) * 30, keeper: false, action: null, aim: null });
     this.#motion.heading = turn; if (framing !== 'bust') this.#lift(); this.#figure.pose(this.#motion, 0, 0);
-    if (framing === 'bust') { const at = this.#tall * 0.835; c.position.set(0, at + 0.02, 2.1); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.25) / 2.1) * 180 / Math.PI; }
+    this.#front.intensity = framing === 'bust' ? 1.3 : 0;
+    if (framing === 'bust') { const at = this.#tall * 0.894; c.position.set(0, at, 2.1); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.139) / 2.1) * 180 / Math.PI; }
     else if (framing === 'back') { const y = this.#tall * 0.662; c.position.set(-0.015, y + 0.22, 2.6); c.lookAt(-0.015, y, 0); c.fov = 16.8; }
     else { // Do joelho para cima: o rosto e a camisa ficam grandes.
       const at = this.#tall * 0.655; c.position.set(0, at + 0.15, 7); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.39) / 7) * 180 / Math.PI; }
