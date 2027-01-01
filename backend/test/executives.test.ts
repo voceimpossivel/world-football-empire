@@ -26,14 +26,13 @@ test('dirigente bom custa mais: salário sobe com competência e com avaliaçõe
   assert.ok(salaryOf(1, low, evLow) > salaryOf(4, low, evLow));
 });
 
-test('efeitos reais ficam dentro dos limites: patrocínio 5%, compra 3%, base 3%, público 2%, humor 1 ponto', () => {
+test('efeitos reais ficam dentro dos limites: patrocínio 5%, compra 3%, base 3%, público 2%', () => {
   const worst = effectsOf({ finance: 0, negotiation: 100, youth: 0, fans: 0 });
   const best = effectsOf({ finance: 100, negotiation: 0, youth: 100, fans: 100 });
   assert.ok(Math.abs(best.sponsor - 1) <= EXEC.cap.sponsor + 1e-9);
   assert.ok(Math.abs(worst.buy - 1) <= EXEC.cap.buy + 1e-9);
   assert.ok(Math.abs(best.growth - 1) <= EXEC.cap.growth + 1e-9);
   assert.ok(Math.abs(best.attendance - 1) <= EXEC.cap.attendance + 1e-9);
-  assert.ok(Math.abs(best.fanMood) <= EXEC.cap.fanMood + 1e-9);
   assert.ok(best.growth > 1 && worst.growth < 1);
   assert.equal(effectsOf({ finance: 50, negotiation: 50, youth: 50, fans: 50 }).sponsor, 1);
 });

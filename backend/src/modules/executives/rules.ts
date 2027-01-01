@@ -11,7 +11,7 @@ export const EXEC = {
   /** Quanto a avaliação anda por mês em direção ao alvo (competência), em fração da distância. */
   pull: 0.1,
   /** Efeitos reais, no máximo, entre a pior e a melhor avaliação (cada lado vale metade disso). */
-  cap: { sponsor: 0.05, buy: 0.03, growth: 0.03, attendance: 0.02, fanMood: 1 },
+  cap: { sponsor: 0.05, buy: 0.03, growth: 0.03, attendance: 0.02 },
   /** Salário cresce com a média das avaliações: 0 vira ×1, 100 vira ×1,25. */
   payBoost: 0.25,
   /** Teto de dirigentes livres no mercado por universo. */
@@ -78,15 +78,14 @@ export function releaseFee(salary: number, monthsLeft: number): number {
   return Math.round((salary / 12) * Math.max(0, monthsLeft) * EXEC.releaseShare);
 }
 
-/** Efeitos reais. Finanças: patrocínio (até ±5%). Negociação: preço de compra (até ±3%). Base: evolução dos garotos (até ±3%). Torcida: público (até ±2%) e humor por mês (até ±1 ponto). */
-export function effectsOf(ev: Evaluations): { sponsor: number; buy: number; growth: number; attendance: number; fanMood: number } {
+/** Efeitos reais. Finanças: patrocínio (até ±5%). Negociação: preço de compra (até ±3%). Base: evolução dos garotos (até ±3%). Torcida: multiplicador fixo do público (até ±2%); o humor fica com os estádios. */
+export function effectsOf(ev: Evaluations): { sponsor: number; buy: number; growth: number; attendance: number } {
   const side = (v: number): number => clamp((v - 50) / 50, -1, 1);
   return {
     sponsor: 1 + side(ev.finance) * EXEC.cap.sponsor,
     buy: 1 - side(ev.negotiation) * EXEC.cap.buy,
     growth: 1 + side(ev.youth) * EXEC.cap.growth,
     attendance: 1 + side(ev.fans) * EXEC.cap.attendance,
-    fanMood: side(ev.fans) * EXEC.cap.fanMood,
   };
 }
 

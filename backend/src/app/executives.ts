@@ -10,14 +10,18 @@ import { releaseFee, signingFee, EXEC, type Role } from '../modules/executives/r
 
 /** Uma linha de dirigente com a última avaliação do mês. Traços escondidos nunca entram aqui. */
 interface Row {
-  id: string; role: Role; name: string; salary: number; contractUntil: string | null;
+  id: string; role: Role; name: string; salary: number; contractUntil: string | null; fineThousands: number;
   finance: number; negotiation: number; youth: number; fans: number;
 }
 
+/** A multa de demissão hoje (mesma conta de releaseFee, em meses inteiros do dia atual do universo). */
 const SELECT = `SELECT e.id::text id, e.role, e.name, e.salary, e.contract_until::text "contractUntil",
+    COALESCE(ROUND(e.salary / 12.0 * 0.5 * GREATEST(0, (EXTRACT(YEAR FROM e.contract_until) * 12 + EXTRACT(MONTH FROM e.contract_until))
+      - (EXTRACT(YEAR FROM u.current_day) * 12 + EXTRACT(MONTH FROM u.current_day))))::int, 0) "fineThousands",
     COALESCE(v.finance, 50)::int finance, COALESCE(v.negotiation, 50)::int negotiation,
     COALESCE(v.youth, 50)::int youth, COALESCE(v.fans, 50)::int fans
   FROM executives.executive e
+  JOIN world.universe u ON u.id = e.universe_id
   LEFT JOIN LATERAL (SELECT * FROM executives.evaluation x WHERE x.executive_id = e.id ORDER BY x.day DESC LIMIT 1) v ON true`;
 
 /** Presidente e diretor do clube, com avaliações. */

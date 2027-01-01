@@ -68,6 +68,11 @@
                 }
               ]
             },
+            "fineThousands": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
             "finance": {
               "type": "integer",
               "minimum": 0,
@@ -95,6 +100,7 @@
             "name",
             "salary",
             "contractUntil",
+            "fineThousands",
             "finance",
             "negotiation",
             "youth",
