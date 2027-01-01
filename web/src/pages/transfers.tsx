@@ -269,7 +269,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.sellingTo', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{share(n.sellOnPct, n.sellOnProfit)}{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
       {n.replyBy && <p className="hint">{t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) })}</p>}
-      {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} />}
+      {n.state === 'open' && <Steps done={mine(n) && buying ? 2 : 1} received={!buying} />}
       {n.state === 'open' && !mine(n) && !n.replyBy && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}
       {n.athlete && <p className={n.athlete.interest === 'likely' ? 'hint' : 'hint out'}>{athleteSays(n.athlete)}</p>}
       {/* Em que rodada a conversa está e o que a próxima oferta precisa alcançar: dito antes, não depois da recusa. */}
