@@ -264,7 +264,7 @@ const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().posi
  * owner nulo: nenhuma fonte diz de quem é. inside: só para quem vê as finanças do clube. netCents: bilheteria de um jogo comum, já sem o aluguel; compara estádios, não prevê jogo.
  */
 /** Aluguel de um inquilino, em por cento da bilheteria, e a proposta que espera resposta. mine: foi quem olha que propôs. */
-const rentTalk = z.strictObject({ percent: z.number(), offer: z.strictObject({ percent: z.number(), mine: z.boolean(), answerBy: day }).nullable() }).nullable();
+const rentTalk = z.strictObject({ percent: z.number(), offer: z.strictObject({ percent: z.number(), mine: z.boolean(), answerBy: day }).nullable(), /** Bilheteria de um jogo comum do inquilino. */ gateCents: cents }).nullable();
 const sectorCounts = z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() });
 export const ClubStadium = z.strictObject({
   currentDay: day, canManage: z.boolean(),
@@ -309,6 +309,8 @@ export const TicketPrices = z.strictObject({ sectors: sectorPercents.optional(),
 export const RentProposal = z.strictObject({ percent: z.int().min(15).max(50) });
 export const RentAnswer = z.strictObject({ accept: z.boolean() });
 export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number() });
+/** asked: espera a resposta deste clube; waiting: a dele espera o outro. day: prazo, ou quando foi respondida. other nulo: dono sem clube. */
+export const RentNews = z.strictObject({ news: z.array(z.strictObject({ tenantId: id, other: z.string().nullable(), state: z.enum(['asked', 'waiting', 'agreed', 'refused', 'expired']), percent: z.number(), day })) });
 export const TenancyEnded = z.strictObject({ endsOn: day, movesTo: z.string(), replayed: z.boolean() });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });
@@ -1173,6 +1175,7 @@ export const routes = {
   getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
+  getRentNews: route('GET', '/v1/clubs/{clubId}/rent', 200, z.strictObject({ clubId: id }), null, RentNews),
   proposeRent: route('POST', '/v1/clubs/{clubId}/stadium/rent/{tenantId}', 200, z.strictObject({ clubId: id, tenantId: id }), RentProposal, RentTalked),
   answerRent: route('POST', '/v1/clubs/{clubId}/stadium/rent/{tenantId}/answer', 200, z.strictObject({ clubId: id, tenantId: id }), RentAnswer, RentTalked),
   endTenancy: route('POST', '/v1/clubs/{clubId}/stadium/tenants/{tenantId}/end', 200, z.strictObject({ clubId: id, tenantId: id }), null, TenancyEnded),

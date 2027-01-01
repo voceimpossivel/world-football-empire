@@ -68,4 +68,19 @@ export async function venueRequests(db: Db | Tx, fixtureIds: readonly string[]):
 }
 /** Propostas de aluguel que ainda esperam resposta, por inquilino. */
 export const rentOffers = async (db: Db | Tx, stadiumId: string, day: string): Promise<Map<string, { permille: number; by: string; answerBy: string }>> => new Map((await db.query<{ clubId: string; permille: number; by: string; answerBy: string }>(
-  `SELECT club_id "clubId", offer_permille permille, offer_by "by", answer_by::text "answerBy" FROM infrastructure.rent_deal WHERE stadium_id = $1 AND answer_by >= $2`, [stadiumId, day])).rows.map((r) => [r.clubId, r]));
+  `SELECT club_id "clubId", offer_permille permille, offer_by "by", answer_by::text "answerBy" FROM infrastructure.rent_deal WHERE stadium_id = $1 AND answer_by >= $2 AND accepted IS NULL`, [stadiumId, day])).rows.map((r) => [r.clubId, r]));
+
+/** Dias em que o resultado, ou o prazo vencido, ainda é novidade para quem propôs. */
+const RENT_NEWS_DAYS = 7;
+export interface RentNews { tenantId: string; other: string | null; state: 'asked' | 'waiting' | 'agreed' | 'refused' | 'expired'; permille: number; day: string }
+/** Conversas de aluguel deste clube, dos dois lados de um contrato que ainda vale. */
+export const rentNews = async (db: Db | Tx, clubId: string, day: string): Promise<RentNews[]> => (await db.query<RentNews>(
+  `SELECT d.club_id "tenantId", o.name other, d.offer_permille permille,
+     CASE WHEN d.accepted THEN 'agreed' WHEN NOT d.accepted THEN 'refused' WHEN d.answer_by < $2 THEN 'expired' WHEN d.offer_by = $1 THEN 'waiting' ELSE 'asked' END state,
+     coalesce(d.answered_on, d.answer_by)::text "day"
+   FROM infrastructure.rent_deal d JOIN infrastructure.home h ON h.club_id = d.club_id AND h.stadium_id = d.stadium_id AND h.tenure = 'tenant'
+   LEFT JOIN infrastructure.home k ON k.stadium_id = d.stadium_id AND k.tenure <> 'tenant'
+   LEFT JOIN clubs.club o ON o.id = CASE WHEN d.club_id = $1 THEN k.club_id ELSE d.club_id END
+   WHERE d.offer_permille IS NOT NULL AND (d.club_id = $1 OR k.club_id = $1)
+     AND (d.accepted IS NULL AND d.answer_by >= $2 OR d.offer_by = $1 AND coalesce(d.answered_on, d.answer_by) >= $2::date - $3::int)
+   ORDER BY d.answer_by, d.club_id`, [clubId, day, RENT_NEWS_DAYS])).rows;

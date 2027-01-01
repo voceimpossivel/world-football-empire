@@ -202,6 +202,7 @@ export function createApi(deps: Deps): Server {
     getClubStadium: ({ auth, params }) => stadium.clubStadium(db, auth.userId, params.clubId),
     answerShow: ({ auth, params, body }) => stadium.answerShowOffer(db, auth.userId, params.clubId, params.showId, body.accept),
     chooseVenue: ({ auth, params, body }) => stadium.chooseVenue(db, auth.userId, params.clubId, params.fixtureId, body.stadiumId),
+    getRentNews: ({ auth, params }) => stadium.clubRentNews(db, auth.userId, params.clubId),
     proposeRent: ({ auth, params, body }) => stadium.proposeRent(db, auth.userId, params.clubId, params.tenantId, body.percent),
     answerRent: ({ auth, params, body }) => stadium.answerRent(db, auth.userId, params.clubId, params.tenantId, body.accept),
     endTenancy: ({ auth, params }) => stadium.endTenancy(db, auth.userId, params.clubId, params.tenantId),

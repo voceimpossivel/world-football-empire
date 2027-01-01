@@ -138,4 +138,4 @@ O progresso dos estádios fica aqui, e não no MASTER_PROGRESS, para não disput
 
 ### Aluguel combinado
 
-O inquilino e o clube que manda no estádio podem combinar outro aluguel, de 15% a 50% da bilheteria (`rent_deal`, migração 0089). Clube do computador e dono público respondem na hora: aceitam receber de 32% para cima e pagar até 38%. Entre pessoas a proposta espera 14 dias. O combinado vale só na casa do inquilino; jogo levado a outro estádio continua pagando 35%. Os limites são estimativas do jogo. **Aberto:** quem recebe uma proposta só a vê na tela do estádio, sem aviso.
+O inquilino e o clube que manda no estádio podem combinar outro aluguel, de 15% a 50% da bilheteria (`rent_deal`, migração 0089). Clube do computador e dono público respondem na hora: aceitam receber de 32% para cima e pagar até 38%. Entre pessoas a proposta espera 14 dias. O combinado vale só na casa do inquilino; jogo levado a outro estádio continua pagando 35%. Os limites são estimativas do jogo. Quem recebe a proposta é avisado no Início (e no celular, se ligou os avisos), quem propôs vê o resultado por 7 dias, e a tela diz quanto a mudança vale por jogo.

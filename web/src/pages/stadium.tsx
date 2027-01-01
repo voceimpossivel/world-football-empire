@@ -414,16 +414,22 @@ type Talk = NonNullable<Inside['rent']>;
 const RENTS = [15, 20, 25, 30, 32, 35, 38, 40, 45, 50];
 /** O aluguel de um contrato: quanto é, a proposta que espera e os botões para propor ou responder. Serve aos dois lados. */
 function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: string; tenantId: string; talk: Talk; canManage: boolean; reload: Reload }) {
-  const { i18n: { t, day }, say } = useUi();
+  const { i18n: { t, day, money }, say } = useUi();
   const [want, setWant] = useState(talk.percent);
   const { busy, error, run } = useAction(), errorText = useErrorText();
   const act = async (work: Parameters<typeof run>[0]) => { await run(async (call) => { try { await work(call); } finally { await reload(); } }); };
   const told = (r: { status: 'agreed' | 'refused' | 'pending'; percent: number }) => say(t(`stadium.rent.${r.status}`, { n: r.percent }));
   const offer = talk.offer;
+  // O que a mudança rende ou custa por jogo, antes de propor ou aceitar.
+  const change = (percent: number) => {
+    const cents = BigInt(talk.gateCents) * BigInt(Math.round((percent - talk.percent) * 10)) / 1000n, side = clubId === tenantId ? 'tenant' : 'owner';
+    return cents === 0n ? null : <p className="hint">{t(`stadium.rent.${side}.${cents > 0n ? 'more' : 'less'}`, { value: money(String(cents > 0n ? cents : -cents)) })}</p>;
+  };
   return (
     <div>
       <p>{t('stadium.rent.now', { n: talk.percent })}</p>
       {offer && <p><strong>{t(offer.mine ? 'stadium.rent.waiting' : 'stadium.rent.asked', { n: offer.percent, day: day(offer.answerBy) })}</strong></p>}
+      {offer && !offer.mine && change(offer.percent)}
       {canManage && offer && !offer.mine && (
         <div className="actions">
           <Button kind="primary" busy={busy} onClick={() => void act(async (call) => told(await call('answerRent', { params: { clubId, tenantId }, body: { accept: true } })))}>{t('stadium.rent.accept', { n: offer.percent })}</Button>
@@ -433,6 +439,7 @@ function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: strin
       {canManage && (
         <div>
           <Select label={t('stadium.rent.other')} value={String(want)} options={[...new Set([...RENTS, talk.percent])].sort((a, b) => a - b).map((n) => [String(n), `${n}%`] as const)} onChange={(v) => setWant(Number(v))} />
+          {change(want)}
           <div className="actions">
             <Button busy={busy} disabled={want === talk.percent} onClick={() => void act(async (call) => told(await call('proposeRent', { params: { clubId, tenantId }, body: { percent: want } })))}>{t('stadium.rent.propose')}</Button>
           </div>
@@ -441,6 +448,13 @@ function RentTalk({ clubId, tenantId, talk, canManage, reload }: { clubId: strin
       {error !== null && error !== undefined && <Notice kind="error">{errorText(error)}</Notice>}
     </div>
   );
+}
+
+/** No Início: proposta de aluguel que espera este clube, e a resposta às que ele fez. */
+export function RentAsks({ clubId, club }: { clubId: string; club: string }) {
+  const { i18n: { t, day } } = useUi();
+  const news = useQuery('getRentNews', { params: { clubId } }, WORLD_REFRESH).data?.news.filter((n) => n.state !== 'waiting') ?? [];
+  return <>{news.map((n) => <Notice key={`${n.tenantId}${n.state}`} kind="info"><p>{t(`stadium.rent.news.${n.state as 'asked' | 'agreed' | 'refused' | 'expired'}`, { club, other: n.other ?? t('stadium.rent.news.owner'), n: n.percent, day: day(n.day) })} <Link to={`/club/${clubId}/stadium`}>{t('stadium.rent.news.see')}</Link></p></Notice>)}</>;
 }
 
 /** Os inquilinos, o que cada um rende por temporada e o fim do contrato, com o que se perde. */
