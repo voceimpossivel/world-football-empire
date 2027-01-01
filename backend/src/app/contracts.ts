@@ -12,6 +12,7 @@ import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts
 import { playersOn } from '../modules/players/contract.ts';
 import { promisesOf, unrestOf } from '../modules/squad/contract.ts';
 import { mayPromisePlace } from '../modules/squad/place.ts';
+import { PROMISED } from './world/lineup.ts';
 import { approachesOf, currentWindow, freeByClose, lastClose, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
@@ -370,6 +371,9 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
   const disputes = await lastYearOf(tx, desk, club, squad, clubs), signings = await reinforcementsOf(tx, clubId, me.day, squad);
   const teamId = club.teams.get('men_first') ?? null, lineup = (await permissionsOf(tx, userId, clubId)).includes('lineup.edit');
   // Ordem de cada um no posto, pelo nível: quem disputa o lugar de verdade é um dos primeiros do seu posto.
+  // Melhor nível do posto: prometer vaga só vale a quem chega perto dele, senão a promessa não se cumpre com escalação automática.
+  const topAt = new Map(men.map((p) => [p.position, Math.max(...men.filter((q) => q.position === p.position).map((q) => q.level))] as const));
+  const levelOk = (id: string) => { const p = men.find((q) => q.id === id); return !!p && p.level >= PROMISED.slack * (topAt.get(p.position) ?? 0); };
   const rankAtPosition = new Map(men.flatMap((p) => men.filter((q) => q.position === p.position).sort((a, b) => b.level - a.level).map((q, i) => [q.id, i + 1] as const)));
   const placed = new Set(teamId ? (await promisesOf(tx, [teamId], me.day)).filter((x) => x.role === 'key' || x.role === 'regular').map((x) => x.playerId) : []);
   const starters = new Set([...men].sort((a, b) => b.level - a.level).slice(0, LAST_YEAR.starters).map((p) => p.id));
@@ -404,7 +408,9 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
         gripes: gone.has(x.playerId) ? [] : disputes.get(x.playerId)?.gripes ?? [],
         reinforcement: gone.has(x.playerId) ? null : signings.get(x.playerId) ?? (me.canManage && !stubborn.has(x.playerId) && mayPromise(disputes.get(x.playerId), signings, x.playerId) ? 'can' as const : null),
         canPromisePlace: lineup && !gone.has(x.playerId) && !placed.has(x.playerId) && !stubborn.has(x.playerId) && !!disputes.get(x.playerId)?.eases?.includes('place')
-          && mayPromisePlace(rankAtPosition.get(x.playerId) ?? Infinity, placed.size),
+          && mayPromisePlace(rankAtPosition.get(x.playerId) ?? Infinity, placed.size) && levelOk(x.playerId),
+        // Ainda promete, mas a escalação automática não vai cumprir: a tela avisa.
+        placeHard: lineup && !gone.has(x.playerId) && !placed.has(x.playerId) && !!disputes.get(x.playerId)?.eases?.includes('place') && mayPromisePlace(rankAtPosition.get(x.playerId) ?? Infinity, placed.size) && !levelOk(x.playerId),
         offersLeft: loanedFrom ? 0 : DEALS.offersPerMonth - offers.filter((o) => o.playerId === x.playerId && o.kind === 'renewal').length,
       };
     }),
