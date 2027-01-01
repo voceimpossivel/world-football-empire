@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse, type UniverseConfig } from '../src/app/universe/generate.ts';
 import { clubContracts } from '../src/app/contracts.ts';
-import { answerQuarrel, answerRaise, dressingRoom, fineOutburst, letGo, promiseGames, setSidelined } from '../src/app/dressing-room.ts';
+import { answerQuarrel, answerRaise, dressingRoom, fineOutburst, letGo, promiseGames, promiseRaiseFor, setSidelined } from '../src/app/dressing-room.ts';
 import { checkIntegrity } from '../src/app/integrity.ts';
 import { suggestedLineup } from '../src/app/management.ts';
 import { squadLife } from '../src/app/squad-life.ts';
@@ -10,7 +10,7 @@ import { foundUniverse } from '../src/app/world/found.ts';
 import { goalOf } from '../src/app/world/pledges.ts';
 import { unrestDay } from '../src/app/world/unrest.ts';
 import { balance } from '../src/modules/finance/contract.ts';
-import { counterTerms, grow, OUTBURST, raiseAsk, outburstEffect, QUARREL, quarrelChance, quarrelEffect, UNREST, unrestEffect, type Cause, type Stage, satisfied } from '../src/modules/squad/contract.ts';
+import { counterTerms, grow, OUTBURST, raiseAsk, outburstEffect, QUARREL, quarrelChance, quarrelEffect, raisePromiseBroken, raisePromisesOf, UNREST, unrestEffect, type Cause, type Stage, satisfied } from '../src/modules/squad/contract.ts';
 import { inTx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
 import { start } from './api-support.ts';
@@ -262,3 +262,22 @@ test('vestiário: prometer mais jogos e multar quem força a saída, uma vez cad
   await fineOutburst(db, who, club, b.id, burst.on, burst.fineCents!);
   assert.equal((await db.query('SELECT 1 FROM squad.outburst_fine')).rowCount, 1);
 });
+
+test('promessa de aumento: com pedido aberto, prazo de 30, 60 ou 90 dias; quebra só se o salário não chegou ao prometido', async (t) => {
+  const x = await setup(t), { db, men, u, club, who } = x, [a] = men as [typeof men[number]];
+  await walkTo(db, u, '2027-02-01');
+  await x.row(a.id, '2027-02-01', 50, 'complains');
+  const current = Number((await db.query<{ w: string }>(`SELECT wage_cents_month::text w FROM contracts.contract WHERE club_id = $1 AND player_id = $2 AND period @> '2027-02-01'::date`, [club, a.id])).rows[0]!.w);
+  await db.query(`INSERT INTO squad.raise_request (universe_id, club_id, player_id, made_on, reason, wage_cents_month) VALUES ($1,$2,$3,'2027-02-01','valued',$4)`, [u, club, a.id, String(Math.round(current * 1.2))]);
+  await assert.rejects(promiseRaiseFor(db, who, club, a.id, 45), code('invalid_request', 'days'));
+  await promiseRaiseFor(db, who, club, a.id, 60);
+  await promiseRaiseFor(db, who, club, a.id, 30);
+  const rows = (await db.query<{ until: string; wage: string }>(`SELECT until::text until, wage_cents_month::text wage FROM squad.raise_promise WHERE club_id = $1 AND player_id = $2`, [club, a.id])).rows;
+  assert.deepEqual(rows.map((r) => r.until), ['2027-04-02'], 'uma promessa por atleta por temporada: a segunda não entra');
+  const [promise] = await raisePromisesOf(db, [club], '2027-04-03');
+  assert.ok(promise && promise.wage === Number(rows[0]!.wage));
+  assert.equal(raisePromiseBroken({ until: promise!.until, wage: promise!.wage }, promise!.wage - 1, '2027-04-03'), true, 'passou o prazo e o salário não subiu');
+  assert.equal(raisePromiseBroken({ until: promise!.until, wage: promise!.wage }, promise!.wage, '2027-04-03'), false, 'salário subiu: cumprida');
+  assert.equal(raisePromiseBroken({ until: promise!.until, wage: promise!.wage }, promise!.wage - 1, '2027-03-30'), false, 'no prazo ainda não quebrou');
+});
+
