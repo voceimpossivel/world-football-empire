@@ -57,6 +57,7 @@ class Studio {
   }
   /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
   sitExecutive(id: string, suit: BufferGeometry): void {
+    paint(suit, id);
     const sheet = nameSheet([{ name: '', number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
     const look = executiveOf(id);
@@ -70,7 +71,7 @@ class Studio {
     const r = this.renderer, c = this.#camera;
     r.setPixelRatio(ratio); r.setSize(w, h, false); c.aspect = w / h;
     // A cabeça acompanha o corpo: quem olha decide de que lado vê.
-    this.#motion.step({ dt, game: dt, vx: 0, vy: 0, bx: Math.sin(turn) * 30, by: -Math.cos(turn) * 30, keeper: false, action: null, aim: null });
+    if (framing !== 'bust') this.#motion.step({ dt, game: dt, vx: 0, vy: 0, bx: Math.sin(turn) * 30, by: -Math.cos(turn) * 30, keeper: false, action: null, aim: null });
     this.#motion.heading = turn; if (framing !== 'bust') this.#lift(); this.#figure.pose(this.#motion, 0, 0);
     this.#front.intensity = framing === 'bust' ? 1.3 : 0;
     if (framing === 'bust') { const at = this.#tall * 0.894; c.position.set(0, at, 2.1); c.lookAt(0, at, 0); c.fov = 2 * Math.atan((this.#tall * 0.139) / 2.1) * 180 / Math.PI; }
@@ -108,11 +109,10 @@ export async function stand(canvas: HTMLCanvasElement, p: Sitter, alive: boolean
 
 /** Terno escuro, camisa branca. O mesmo código sempre dá o mesmo terno. */
 const SUITS = ['#1b2029', '#22262e', '#262b36', '#1a1d24', '#2b2a33'];
+/** Camiseta por baixo do paletó: da mesma cor, para a gola branca não aparecer. */
 function suitOf(id: string): Kit {
-  let h = 0x811c9dc5;
-  for (const c of id) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0;
-  const suit = SUITS[h % SUITS.length]!;
-  return { shirt: suit, trim: '#f2f2ee', ink: '#0e1015', edge: suit, pattern: 0, shorts: suit, socks: suit };
+  const suit = SUITS[hashOf(id) % SUITS.length]!;
+  return { shirt: suit, trim: suit, ink: suit, edge: suit, pattern: 0, shorts: suit, socks: suit };
 }
 const SIZE = 176, SLOW = 900, REST = 20_000;
 const done = new Map<string, string>();
@@ -142,22 +142,36 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
   return next;
 }
 
-/** Paletó de dirigente (suit.bin, de build-player-3d.py): malha parada no repouso, com cor por vértice. Baixado só quando aparece um dirigente. */
+/** Paletó de dirigente (suit.bin, de build-player-3d.py): malha parada no repouso. A cor vem do código do dirigente, e é pintada antes de cada desenho. */
 let suitGeometry: Promise<BufferGeometry> | null = null;
+const TIES = ['#4a0f16', '#1d3557', '#5c4a12', '#2d5a3d', '#3b1f4a'];
+function hashOf(id: string): number { let h = 0x811c9dc5; for (const c of id) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0; return h; }
+/** Pinta o paletó: grafite, lapela um tom acima, camisa branca na abertura em V e gravata comprida. */
+function paint(g: BufferGeometry, id: string): void {
+  const h = hashOf(id), pos = g.getAttribute('position').array as Float32Array, nor = g.getAttribute('normal').array as Float32Array;
+  const col = (g.getAttribute('color') as BufferAttribute).array as Float32Array;
+  const base = new Color(SUITS[h % SUITS.length]!), lapel = base.clone().offsetHSL(0, 0, 0.05), shirt = new Color('#ece9e2'), tie = new Color(TIES[(h >>> 8) % TIES.length]!);
+  for (let i = 0; i < pos.length / 3; i++) {
+    const x = Math.abs(pos[i * 3]!), y = pos[i * 3 + 1]!, front = nor[i * 3 + 2]! > 0.1;
+    const vee = 0.03 + (1.44 - y) * 0.1, taper = 0.008 + (1.42 - y) * 0.02;
+    let c = base;
+    if (front && y > 1.2 && y < 1.44) {
+      if (x < vee) c = shirt;
+      else if (x < vee + 0.05) c = lapel;
+    }
+    // Gravata: comprida, do nó para baixo, mais larga embaixo.
+    if (front && y > 1.14 && y < 1.42 && x < taper) c = tie;
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  (g.getAttribute('color') as BufferAttribute).needsUpdate = true;
+}
 function loadSuit(): Promise<BufferGeometry> {
   suitGeometry ??= fetch('/match3d/suit.bin').then((r) => r.arrayBuffer()).then((buf) => {
     const size = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size))) as { vertices: number; triangles: number };
     const at = 4 + size, n = head.vertices;
     const pos = new Float32Array(buf, at, n * 3), nor = new Float32Array(buf, at + n * 12, n * 3), idx = new Uint16Array(buf, at + n * 24, head.triangles * 3);
-    const col = new Float32Array(n * 3), base = new Color('#1b2029'), shirt = new Color('#ece9e2'), tie = new Color('#4a0f16');
-    for (let i = 0; i < n; i++) {
-      const x = Math.abs(pos[i * 3]!), y = pos[i * 3 + 1]!, front = nor[i * 3 + 2]! > 0.35;
-      // Camisa branca aparece na abertura em V, e a gravata no meio dela.
-      const c = front && y > 1.18 && y < 1.44 && x < 0.02 + (1.42 - y) * 0.18 ? (x < 0.014 && y < 1.41 && y > 1.2 ? tie : shirt) : base;
-      col.set([c.r, c.g, c.b], i * 3);
-    }
     const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos.slice(), 3)); g.setAttribute('normal', new BufferAttribute(nor.slice(), 3)); g.setAttribute('color', new BufferAttribute(col, 3));
+    g.setAttribute('position', new BufferAttribute(pos.slice(), 3)); g.setAttribute('normal', new BufferAttribute(nor.slice(), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(n * 3), 3));
     g.setIndex(new BufferAttribute(idx.slice(), 1));
     return g;
   });
