@@ -52,7 +52,7 @@ function Path({ p, desk }: { p: Player; desk: Desk | undefined }) {
   return (
     <ol className="path">{steps.map((c, i) => {
       const n = games(c);
-      return <li key={c} data-past={i < at || undefined} aria-current={i === at ? 'step' : undefined}><strong>{i18n.code('academy.step', c)}</strong>{lines && (n > 0 || i === at) && <span>{t('path.games', { n })}</span>}</li>;
+      return <li key={c} data-past={i < at || undefined} aria-current={i === at ? 'step' : undefined}><strong>{i18n.code('academy.step', c)}</strong>{lines && (n > 0 || i === at) && <span>{t(c === 'men_first' ? 'path.gamesMain' : 'path.games', { n })}</span>}</li>;
     })}</ol>
   );
 }

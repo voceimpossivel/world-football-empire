@@ -43,7 +43,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await fill(target.id, target.fee, target.wage);
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
   await shot(page, '12-confirmar-compra');
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /pede /);
   await shot(page, '1-contraproposta-do-clube');
   const looks = await audit(page, 'resposta do clube');
@@ -51,7 +51,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
   await page.getByLabel('Valor pago ao clube').fill(String(Math.round(.87 * target.ask / 100_000) * 1_000));
   await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await page.getByRole('button', { name: /^Aceitar por/ }).waitFor();
   await page.getByRole('button', { name: 'Decidir depois' }).click();
 
@@ -61,7 +61,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
     await page.getByRole('button', { name: /^Contrapropor por/ }).click();
     await page.getByLabel('Valor pago ao clube').fill(String(Math.round(share * target.ask / 100_000) * 1_000));
     await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
-    await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+    await page.getByRole('button', { name: /^Confirmar/ }).click();
   };
   const card = async (name: string) => { await page.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(page, name); };
   await visible(page, /Contraproposta 2 de 3 do clube\. Para o clube seguir conversando, ofereça pelo menos/);
@@ -81,7 +81,7 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await visible(page, /Muito abaixo do valor de referência/);
   await shot(page, '5-aviso-antes-de-enviar');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /oferta muito abaixo do valor/);
   await shot(page, '6-porta-fechada');
   await page.getByRole('button', { name: 'Entendi' }).click();
@@ -98,11 +98,11 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await other.setViewportSize({ width: 390, height: 844 });
   await fill(theirs, 70_000_000, target.wage);
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /Proposta enviada/);
   await other.goto(`${s.origin}/club/${friend}/transfers`);
   await other.getByRole('button', { name: /^Propostas/ }).click();
-  await visible(other, /Venda ao /);
+  await visible(other, /Oferta do /);
   const theirCard = async (name: string) => { await other.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(other, name); };
   await theirCard('8-quem-recebe');
   await other.getByRole('button', { name: /^Recusar/ }).first().click();
@@ -135,7 +135,7 @@ test('resposta em minutos no celular: a tela diz até quando o clube responde e 
   await page.getByLabel('Valor pago ao clube').fill('1000000');
   await page.getByLabel('Salário por mês').fill('50000');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, / responde até /);
   await shot(page, '13-esperando-a-resposta');
   const looks = await audit(page, 'esperando a resposta');
@@ -178,7 +178,7 @@ test('contrato com o atleta no celular: os clubes acertam, o empresário pede, c
   await page.getByLabel('Valor pago ao clube').fill(String(target.fee / 100));
   await page.getByLabel('Salário por mês').fill(String(Math.round(target.wage / 100)));
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await visible(page, /Os clubes acertaram/);
   await shot(page, '15-clubes-acertaram');
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
@@ -205,7 +205,7 @@ test('contrato com o atleta no celular: os clubes acertam, o empresário pede, c
   await page.getByLabel('Valor pago ao clube').fill(String(target.second.fee / 100));
   await page.getByLabel('Salário por mês').fill(String(Math.round(target.second.wage / 100)));
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   await page.getByLabel('Salário por mês').fill('1000');
   await page.getByRole('button', { name: 'Oferecer contrato' }).click();
@@ -242,7 +242,9 @@ test('parcelas e bônus no celular: a proposta diz como paga, e o que fica deven
   await shot(page, '20-parcelas-e-bonus');
   const looks = await audit(page, 'parcelas');
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
-  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByText(/sai hoje|Sai do caixa|Confirmar:/).first().waitFor().catch(() => undefined);
+  await shot(page, '19-confirmar-com-parcelas');
+  await page.getByRole('button', { name: /^Confirmar/ }).click();
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   // O que a pessoa olha antes de oferecer.
   await page.getByRole('dialog').getByText(/^(Folha|Cabe na folha)/).first().waitFor();

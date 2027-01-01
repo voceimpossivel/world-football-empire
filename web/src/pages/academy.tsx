@@ -20,6 +20,7 @@ import { InvestmentPanel } from './investment.tsx';
 import { Release, Renew } from './contracts.tsx';
 import { LOAN_AGE, LendDialog, LoanRequests, LoansPanel } from './loans.tsx';
 import { MoveButton, targets } from './move.tsx';
+import { PendingMove, hasPendingMove } from '../ui/pending-move.tsx';
 import { TryoutsPanel } from './tryouts.tsx';
 import '../ui/academy.css';
 
@@ -119,7 +120,8 @@ function Card({ club, today, x, mine, sizes, reload, deals }: { deals: Deals | u
           <p className="hint">{p.contract ? t('academy.contract', { day: i18n.day(p.contract.endsOn) }) : t('squad.noContract')}</p>
         </details>
         {deals && <Decide clubId={club.id} x={x} deals={deals} reload={reload} />}
-        {nextStep(x.category) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category, age: p.age, birthDate: p.birthDate }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
+        <PendingMove playerId={p.id} today={club.currentDay} />
+        {nextStep(x.category) && !hasPendingMove(p.id, club.currentDay) && <MoveButton clubId={club.id} who={{ id: p.id, name: p.name, teamId: x.teamId, category: x.category, age: p.age, birthDate: p.birthDate }} to={to} full={above !== undefined && above.size >= above.maximum} onDone={reload} />}
       </div>
     </Fold>
   );
@@ -139,6 +141,7 @@ function List({ club, all, mine, sizes, shown, reload, deals }: { deals?: Deals 
       {ADVICE.some((a) => a !== 'keep' && says(a) > 0) && (
         <div className="decide" role="group" aria-label={t('academy.decide')}>
           <p>{t('academy.decide')}</p>
+          <span className="hint">{t('academy.filterHint')}</span>
           {ADVICE.filter((a) => a !== 'keep' && says(a) > 0).map((a) => <button key={a} type="button" aria-pressed={advice === a} onClick={() => { setAdvice(advice === a ? '' : a); setMany(PAGE); }}><strong>{says(a)}</strong> {t(`academy.filter.${a}`)}</button>)}
         </div>
       )}

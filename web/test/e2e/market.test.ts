@@ -29,13 +29,13 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
     assert.ok(await buyer.getByRole('button', { name: 'Enviar proposta' }).isDisabled());
     await buyer.getByLabel('Salário por mês').fill(wage);
     await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
-    await buyer.getByRole('button', { name: /^Confirmar compra por/ }).click();
+    await buyer.getByRole('button', { name: /^Confirmar/ }).click();
     // Dez mil é pouco para uma pessoa vender: a recusa diz os limites, e a proposta seguinte usa o menor.
     const [, min] = /Ofereça entre ([\d.,]+) e /.exec((await buyer.getByText(/Ofereça entre/).textContent())!)!;
     fee = whole(min!);
     await buyer.getByLabel('Valor pago ao clube').fill(text(fee));
     await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
-    await buyer.getByRole('button', { name: /^Confirmar compra por/ }).click();
+    await buyer.getByRole('button', { name: /^Confirmar/ }).click();
     await toast(buyer).getByText(`Proposta enviada a ${names[1]}.`).waitFor();
   };
   // Pelo celular: o motivo do botão apagado está escrito, "Fechar" cabe em uma linha e o aviso não cobre os atalhos de baixo.
