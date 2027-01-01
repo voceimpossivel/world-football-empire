@@ -880,7 +880,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .last-result > span { flex-basis: 100%; text-align: center; } .last-result .score { font-size: 1.5rem; font-weight: 700; }
 .arrived { grid-column: 1 / -1; width: 100%; }
 .arrived summary { min-height: 2.75rem; cursor: pointer; font-weight: 600; }
-.arrived li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.arrived li { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: .25rem; min-height: 2.75rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .scores { display: grid; gap: .5rem; } .scores li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .125rem .75rem; align-items: center; padding: .5rem .75rem; border-radius: var(--radius); background: var(--raised); border: var(--border) solid var(--line); }
 .scores li > .hint { grid-column: 1 / -1; font-size: .8125rem; } .scores a { color: inherit; font-weight: 620; } .scores strong { font-variant-numeric: tabular-nums; }
 .fresh-tag { margin-left: .5rem; font-weight: 750; color: var(--ink, inherit); padding: 0 .5rem; border-radius: var(--radius); border: var(--border) solid var(--pitch); background: var(--info-ground); }
@@ -891,7 +891,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .risk { display: grid; gap: 1.25rem; } .risk section { display: grid; gap: .5rem; } .risk h3 { margin: 0; font-size: 1rem; } .risk p, .risk ul { margin: 0; } .risk ul { display: grid; gap: .5rem; padding: 0; list-style: none; } .risk li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
 .risk .names { display: flex; flex-wrap: wrap; gap: .25rem .875rem; } .risk .names strong { flex-basis: 100%; }
 .arrived h3 { margin-top: .5rem; font-size: .875rem; color: var(--soft); }
-.arrived li > a small { display: block; font-size: .8125rem; color: var(--soft); }
+.arrived li > a small, .arrived p > small { display: block; font-size: .8125rem; color: var(--soft); }
 .arrived > .btn { margin-top: .75rem; }
 .arrived .record { margin: .5rem 0; font-weight: 700; }
 .arrived li[data-out] { border-left: .1875rem solid var(--pitch); padding-left: .5rem; }

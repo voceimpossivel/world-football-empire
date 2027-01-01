@@ -120,11 +120,12 @@ async function arrived(tx: Tx, universeId: string, { club: clubId, owner }: { cl
   if (!news.length && !games.length && !returned.length && !(cash && (cash.netCents !== '0' || cash.top))) return null;
   const names = new Map((await playersOn(tx, [...returned, ...news.flatMap((h) => (h.playerId ? [h.playerId] : []))], today)).map((p) => [p.id, p.name]));
   const away = awayFrom ? { position: await positionSince(tx, clubId, since), cash, returned: returned.map((id) => ({ id, name: names.get(id)! })) } : null;
+  const loanUntil = new Map((await tx.query<{ id: string; until: string }>(`SELECT id::text id, valid_until::text until FROM transfers.loan_request WHERE universe_id = $1 AND id::text = ANY($2::text[])`, [universeId, news.filter((h) => h.kind === 'loan').map((h) => h.key.slice(5))])).rows.map((r) => [r.id, r.until]));
   const out = await stillOut(tx, news, today), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
   return {
     since, unread: back, away, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
-      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false, back: null })),
-      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
+      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, expiresOn: null, player: null, match, feeCents: null, out: false, back: null })),
+      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, expiresOn: h.kind === 'loan' ? (loanUntil.get(h.key.slice(5)) ?? null) : null, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
     ],
   };
 }

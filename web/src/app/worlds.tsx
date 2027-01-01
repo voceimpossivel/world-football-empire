@@ -102,7 +102,7 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
   const to = (x: Item) => (x.match || x.kind === 'result' ? href.match(x.match?.id ?? '') : href.club(clubId, SECTION[x.kind]) + (ROOM[x.kind] ?? ''));
   // Proposta e contraproposta vencem sozinhas: o prazo vai na própria linha, no alto da tela.
   const talks = useQuery('getTransfers', { params: { clubId }, query: { state: 'open', limit: '100' } }, WORLD_REFRESH).data?.negotiations;
-  const due = (x: Item) => (x.kind === 'offer' || x.kind === 'counter') && talks?.filter((n) => n.player.id === x.player?.id).map((n) => n.expiresOn).sort()[0];
+  const due = (x: Item) => x.kind === 'loan' ? x.expiresOn : (x.kind === 'offer' || x.kind === 'counter') && talks?.filter((n) => n.player.id === x.player?.id).map((n) => n.expiresOn).sort()[0];
   const say = (x: Item) => x.match ? <><strong>{t(`worlds.arrived.${x.match.outcome}`)}</strong> {x.match.home} {x.match.homeScore} × {x.match.awayScore} {x.match.away} <small>{x.match.competition ?? t('worlds.arrived.friendly')}</small></>
     : x.kind === 'sold' ? t('worlds.arrived.sold', { player: x.player?.name ?? '', value: money(x.feeCents ?? '0') })
     : x.kind !== 'result' && t(`worlds.arrived.${x.kind}`, { player: x.player?.name ?? '' });
@@ -127,7 +127,7 @@ function Arrived({ clubId, news, onRead }: { clubId: string; news: NonNullable<W
           <h3>{t(group === 'happened' && !news.away ? 'worlds.arrived.meanwhile' : `worlds.arrived.${group}`)}</h3>
           {tally}
           {group === 'waiting' ? <ul>{items.map(row)}</ul> : <>
-            <ul>{items.filter((x) => x.kind === 'result').map(row)}</ul>
+            {items.some((x) => x.kind === 'result') ? <ul>{items.filter((x) => x.kind === 'result').map(row)}</ul> : away && <p className="hint">{t('worlds.arrived.noGames')}</p>}
             {away?.position && <p>{away.position.before === null || away.position.before === away.position.now
               ? t(away.position.before === null ? 'worlds.arrived.position' : 'worlds.arrived.positionSame', { now: away.position.now, competition: away.position.competition })
               : t('worlds.arrived.positionMoved', { before: away.position.before, now: away.position.now, competition: away.position.competition })}</p>}
