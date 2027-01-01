@@ -84,6 +84,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   'Supercopa Rei': () => ({ final: ['2027-01-24'] }),
   ...STATE_DATES, ...CONMEBOL_DATES, ...WORLD_DATES,
   // As de três e quatro turnos, e a segunda de cada uma, uma rodada por semana.
+  'Copa do Emir do Kuwait': () => ({ preliminar: ['2027-03-10'], oitavas: ['2027-04-07'], quartas: ['2027-05-05'], semifinal: ['2027-06-02'], final: ['2027-06-30'] }),
   'FA Cup de Hong Kong': () => ({ preliminar: ['2027-03-10'], quartas: ['2027-04-07'], semifinal: ['2027-05-05'], final: ['2027-06-02'] }),
   ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().filter((r) => r.stages.length > 1).map((r) => [r.name, () => {
     // A fase dividida começa na semana seguinte à última rodada; grupos lado a lado jogam nos mesmos dias.
@@ -247,9 +248,11 @@ export async function openNextCups(tx: Tx, n: { universeId: string; countryId: s
   }
   const national = regulations.NATIONAL_CUPS[n.code];
   if (national && has.some((c) => c.name === national.name)) {
+    // Copa com lista publicada repete quem jogou; as outras levam a primeira divisão da temporada nova.
+    const listed = !!regulations.NATIONAL_CUP_ENTRANTS[n.code];
     const top = (await tx.query<{ id: string }>(
       `SELECT x.team_id id FROM competitions.entry x JOIN competitions.edition e ON e.id = x.edition_id JOIN competitions.competition c ON c.id = e.competition_id JOIN clubs.team t ON t.id = x.team_id JOIN clubs.club k ON k.id = t.club_id
-       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND c.tier = 1 AND e.season = $3 ORDER BY k.reputation DESC, k.name`, [n.universeId, n.countryId, n.nextSeason])).rows.map((r) => r.id);
+       WHERE c.universe_id = $1 AND c.country_id = $2 AND c.category = 'men_first' AND e.season = $3 AND ${listed ? 'c.name = $4' : 'c.tier = 1 AND $4::text IS NOT NULL'} ORDER BY k.reputation DESC, k.name`, [n.universeId, n.countryId, listed ? n.season : n.nextSeason, national.name])).rows.map((r) => r.id);
     const direct = national.pools['principais']!;
     if (await open(national.name, national, { principais: top.slice(0, direct), preliminar: top.slice(direct) })) made++;
   }

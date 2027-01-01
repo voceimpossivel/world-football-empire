@@ -209,7 +209,7 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   for (const r of rows) if (r.region) assert.ok(r.late <= (r.name.startsWith('Copa') ? '2027-12-05' : r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
 });
 
-for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe'], ['MDA', [8, 11], 2, 'primeira divisão de três turnos'], ['NIR', [12, 16], 1, 'tabela dividida em metade de cima e de baixo'], ['HKG', [11, 14], Number(/"HKG": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa nacional']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
+for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe'], ['MDA', [8, 11], 2, 'primeira divisão de três turnos'], ['NIR', [12, 16], 1, 'tabela dividida em metade de cima e de baixo'], ['KUW', [12, 7], Number(/"KUW": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa de participantes listados'], ['HKG', [11, 14], Number(/"HKG": \[[^\]]*?(\d+)\s*\]/.exec(readFileSync(new URL('../src/app/universe/second-divisions.json', import.meta.url), 'utf8'))![1]), 'país com copa nacional']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: code, leagues: [code] });
   const divisions = async (season: string): Promise<string[][]> => (await db.query<{ teams: string[] }>(
     `SELECT (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
@@ -236,5 +236,7 @@ for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um 
   const cups = (await db.query<{ teams: string[]; season: string }>(
     `SELECT e.season, (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
      JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.category = 'men_first' AND c.format = 'staged' AND c.tier IS NULL ORDER BY e.season`, [u.universeId, code])).rows;
-  assert.deepEqual(cups.map((c) => c.teams), regulations.NATIONAL_CUPS[code] ? [was[0], now[0]] : []);
+  const listed = regulations.NATIONAL_CUP_ENTRANTS[code];
+  if (listed) assert.deepEqual([cups.length, cups[0]!.teams.length, cups[1]!.teams], [2, listed.length, cups[0]!.teams]);
+  else assert.deepEqual(cups.map((c) => c.teams), regulations.NATIONAL_CUPS[code] ? [was[0], now[0]] : []);
 });
