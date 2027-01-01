@@ -104,10 +104,10 @@ const RETIREMENT = [.02, .03, .05, .08, .12, .18, .25, .33, .43, .55, .7];
 export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 - age) * 3 + (aim > 60 ? .6 : .3) * (aim - 60);
 /** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
 export const PRODIGY = { chance: .08, from: 8, extra: 12 };
-/** Cauda na entrada: 5% dos jovens ganham de 15 a 30 de nível a mais. */
-export const TAIL = { chance: .05, from: 15, extra: 15 };
-/** Gênio à parte: 1 em 8.500 jovens (média de um por década), com salto grande de nível. */
-export const GENIUS = { chance: 1 / 8500, boost: 30 };
+/** Cauda na entrada: 0,2% dos jovens ganham de 15 a 30 de nível a mais. */
+export const TAIL = { chance: .002, from: 15, extra: 15 };
+/** Gênio à parte: 1 em 12.000 jovens (com 1.200 por ano, média de um por década), com salto de 50 de nível: só ele chega a 85 de entrada. */
+export const GENIUS = { chance: 1 / 12000, boost: 50 };
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));
