@@ -15,6 +15,8 @@ import { advanceDay } from '../src/app/world/clock.ts';
 import { settings } from '../src/app/world/pace.ts';
 import { Pacer, stepUniverse } from '../src/app/world/pacer.ts';
 import { candidates, pickLineup } from '../src/app/world/lineup.ts';
+import { goUntil } from '../src/modules/world/contract.ts';
+import { registerWorld } from '../src/modules/permissions/contract.ts';
 import { claimClub } from '../src/app/claims.ts';
 import { getLineup, putLineup } from '../src/app/management.ts';
 import { club, fixtures, match, universes } from '../src/app/reads.ts';
@@ -283,4 +285,18 @@ test('servidor de verdade: anda sozinho com o mundo, substitui o processo que ca
   p.kill('SIGTERM');
   assert.deepEqual(await Promise.race([exit, sleep(9000)]), [0, null]);
   await until(() => { try { process.kill(last!, 0); return false; } catch { return true; } });
+});
+
+test('num mundo por comando, o solo apita em 3 s e o entre amigos dá 20 s para os outros chegarem', async (t) => {
+  for (const [mode, most, least] of [['solo', 3, 0], ['shared', 20, 15]] as const) {
+    const x = await eve(t);
+    await inTx(x.db, async (tx) => {
+      await setPace(tx, x.u, { ...settings({ dayMinutes: '30' }), byHand: true });
+      await registerWorld(tx, { universeId: x.u, mode, hostUserId: x.users[0]!, maxMembers: mode === 'solo' ? 1 : 2 });
+      await goUntil(tx, x.u, (await tx.query<{ d: string }>('SELECT ($1::date + 1)::text d', [x.day])).rows[0]!.d);
+    });
+    assert.equal(await stepUniverse(x.db, x.u), 'waiting'); // abriu o dia e espera a partida ao vivo
+    const lead = await one<number>(x.db, 'SELECT extract(epoch FROM min(kickoff_at) - clock_timestamp())::float8 FROM matches.kickoff');
+    assert.ok(Number(lead) <= most && Number(lead) > least, `${mode}: ${lead}`);
+  }
 });
