@@ -149,7 +149,7 @@ async function lease(tx: Tx, universeId: string, day: string, clubId: string, te
 export const proposeRent = (db: Db, userId: string, clubId: string, tenantId: string, percent: number) => manage(db, userId, clubId, async (tx, universeId, day) => {
   const { g, home, mine, other, offer } = await lease(tx, universeId, day, clubId, tenantId), permille = Math.round(percent * 10);
   if (permille < STADIUM.rentMin || permille > STADIUM.rentMax) throw new AppError('invalid_request', ['percent']);
-  if (permille === rentFor(g, tenantId, home.stadiumId)) return { status: 'agreed' as const, percent };
+  if (permille === rentFor(g, tenantId, home.stadiumId)) return { status: 'agreed' as const, percent, minimum: null, ownerName: null };
   // Quem propõe o que o outro lado já tinha oferecido está aceitando.
   const taken = offer && offer.by !== clubId && offer.permille === permille;
   const deal = { universeId, clubId: tenantId, stadiumId: home.stadiumId, permille };
@@ -157,7 +157,10 @@ export const proposeRent = (db: Db, userId: string, clubId: string, tenantId: st
   if (status === 'agreed') await agreeRent(tx, deal);
   if (status === 'pending') await offerRent(tx, { ...deal, by: clubId, answerBy: shift(day, STADIUM.rentAnswerDays) });
   await audit(tx, userId, 'stadium.propose_rent', `club:${clubId}`, { tenantId, percent, status });
-  return { status, percent };
+  // Recusa do computador: diz o mínimo (quem aluga) ou o máximo (quem cede) que ele aceita, para a pessoa saber onde tentar.
+  // Quem decide do lado do computador: o clube que administra, ou o dono público do estádio.
+  const who = other?.club ?? g.stadiums.get(home.stadiumId)?.ownerName ?? null;
+  return { status, percent, minimum: status === 'refused' ? (mine ? STADIUM.rentFloor : STADIUM.rentCeiling) / 10 : null, ownerName: status === 'refused' ? who : null };
 });
 
 export const answerRent = (db: Db, userId: string, clubId: string, tenantId: string, accept: boolean) => manage(db, userId, clubId, async (tx, universeId, day) => {
@@ -165,7 +168,7 @@ export const answerRent = (db: Db, userId: string, clubId: string, tenantId: str
   if (!offer || offer.by === clubId) throw new AppError('offer_closed');
   await closeRentOffer(tx, tenantId, home.stadiumId, accept, day);
   await audit(tx, userId, 'stadium.answer_rent', `club:${clubId}`, { tenantId, percent: offer.permille / 10, accept });
-  return { status: accept ? 'agreed' as const : 'refused' as const, percent: offer.permille / 10 };
+  return { status: accept ? 'agreed' as const : 'refused' as const, percent: offer.permille / 10, minimum: null, ownerName: null };
 });
 
 /** O que o Início mostra: proposta que espera resposta e o resultado das que este clube fez. Só para quem decide sobre o estádio. */
