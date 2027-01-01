@@ -2,7 +2,7 @@ import type { Db } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import {
-  addFamilyOffer, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyOffersOf, formationDue, formationYears, premiumOf, type FamilyItem, type FamilyOffer,
+  addFamilyOffer, raiseFamilyOffer, rivalsOf, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyOffersOf, formationDue, formationYears, premiumOf, type FamilyItem, type FamilyOffer,
 } from '../modules/academy/contract.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
@@ -62,12 +62,14 @@ export const familyTargets = (db: Db, userId: string, clubId: string) => snapsho
  */
 export const offerFamily = (db: Db, userId: string, clubId: string, playerId: string, o: { items: FamilyItem[]; costCents: string }) => manage(db, userId, clubId, 'academy.scout', async ({ tx, universeId, seed, day }) => {
   const year = yearOf(day), items = FAMILY_ITEMS.filter((i) => o.items.includes(i));
-  const view = (x: Pick<FamilyOffer, 'outcome' | 'reason' | 'decideOn' | 'compensationCents' | 'benefitsCents'>, replayed: boolean) =>
-    ({ outcome: x.outcome, reason: x.reason, decideOn: x.decideOn, paidCents: String(BigInt(x.compensationCents) + BigInt(x.benefitsCents)), replayed });
+  const view = (x: Pick<FamilyOffer, 'outcome' | 'reason' | 'decideOn' | 'compensationCents' | 'benefitsCents'>, replayed: boolean, rivals: number) =>
+    ({ outcome: x.outcome, reason: x.reason, decideOn: x.decideOn, paidCents: String(BigInt(x.compensationCents) + BigInt(x.benefitsCents)), replayed, rivals });
   const before = (await familyOffersOf(tx, clubId, year)).find((x) => x.clubId === clubId && x.playerId === playerId && x.season === year);
-  if (before) {
+  // Proposta ainda aberta pode ganhar itens antes da data: a família vê o pacote maior na hora da decisão.
+  const raises = !!before && before.outcome === 'pending' && before.items.length < items.length && before.items.every((i) => items.includes(i));
+  if (before && !raises) {
     if (before.items.join() !== items.join()) throw new AppError('player_not_transferable', ['already_offered']);
-    return view(before, true);
+    return view(before, true, await rivalsOf(tx, playerId, year, clubId));
   }
   const clubs = await marketClubs(tx, universeId, false), club = clubs.get(clubId)!;
   const own = await marketPlayers(tx, universeId, day, null, clubId);
@@ -77,6 +79,12 @@ export const offerFamily = (db: Db, userId: string, clubId: string, playerId: st
   const from = clubs.get(owner)!, theirs = p ? own : await marketPlayers(tx, universeId, day, null, owner);
   p ??= theirs.find((x) => x.id === playerId);
   if (!p) throw new AppError('player_not_found');
+  if (raises) {
+    // Pacote aberto não é cobrado até a família aceitar: o que entra agora conta na decisão e no que a pessoa paga depois.
+    if (BigInt(o.costCents) !== familyCost(items, p.age)) throw new AppError('version_conflict', [`cost:${familyCost(items, p.age)}`]);
+    await raiseFamilyOffer(tx, before!.id, items, before!.benefitsCents);
+    return view(before!, false, await rivalsOf(tx, playerId, year, clubId));
+  }
   if (club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   const home = owner === clubId;
   const no = home ? (forming(p) ? null : 'age' as const) : barred(p, from, club, theirs, own);
@@ -99,5 +107,5 @@ export const offerFamily = (db: Db, userId: string, clubId: string, playerId: st
   }
   await addFamilyOffer(tx, universeId, { ...offer, ...record });
   await audit(tx, userId, 'academy.family_offer', `player:${playerId}`, { clubId, fromClubId: owner, items, outcome: record.outcome });
-  return view(record, false);
+  return view(record, false, await rivalsOf(tx, playerId, year, clubId));
 });

@@ -1086,7 +1086,7 @@ export const FamilyTargets = z.strictObject({
 export const NewWatch = z.strictObject({ costCents: cents });
 export const Watching = z.strictObject({ watchingUntil: day, paidCents: cents, replayed: z.boolean() });
 export const NewFamilyOffer = z.strictObject({ items: z.array(familyItem).min(1), costCents: cents });
-export const FamilyAnswer = z.strictObject({ outcome: familyOutcome, reason: familyReason, decideOn: day, paidCents: cents, replayed: z.boolean() });
+export const FamilyAnswer = z.strictObject({ outcome: familyOutcome, reason: familyReason, decideOn: day, paidCents: cents, replayed: z.boolean(), /** Outros clubes que já propuseram a este garoto nesta temporada. */ rivals: count });
 export const CandidateSigned = z.strictObject({ playerId: id, startsOn: day, contractEndsOn: day, wageCentsMonth: cents, replayed: z.boolean() });
 
 /** O atleta jogaria no profissional do outro clube até endsOn. blocked: por que hoje não dá, com o erro que o pedido daria. subsidyCents: a parte do dono no salário, paga de uma vez. */

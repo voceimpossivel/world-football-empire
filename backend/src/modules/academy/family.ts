@@ -80,6 +80,14 @@ export async function pendingDecisions(tx: Tx, universeId: string): Promise<Map<
   const { rows } = await tx.query<{ p: string; d: string }>(`SELECT player_id p, min(decide_on)::text d FROM academy.family_offer WHERE universe_id = $1 AND outcome = 'pending' GROUP BY player_id`, [universeId]);
   return new Map(rows.map((r) => [r.p, r.d]));
 }
+/** Junta mais itens a uma proposta ainda aberta, e soma o custo do que entrou. */
+export async function raiseFamilyOffer(tx: Tx, id: string, items: readonly FamilyItem[], benefitsCents: string): Promise<void> {
+  await tx.query('UPDATE academy.family_offer SET items = $2, benefits_cents = $3 WHERE id = $1', [id, items, benefitsCents]);
+}
+/** Quantos outros clubes já propuseram a este garoto na temporada. */
+export async function rivalsOf(db: Db | Tx, playerId: string, season: number, clubId: string): Promise<number> {
+  return (await db.query<{ n: number }>('SELECT count(DISTINCT club_id)::int n FROM academy.family_offer WHERE player_id = $1 AND season = $2 AND club_id <> $3', [playerId, season, clubId])).rows[0]!.n;
+}
 export async function dueFamilyOffers(tx: Tx, universeId: string, day: string): Promise<FamilyOffer[]> {
   return (await tx.query<FamilyOffer>(`SELECT ${COLUMNS} FROM academy.family_offer WHERE universe_id = $1 AND outcome = 'pending' AND decide_on <= $2::date ORDER BY decide_on, made_on, id`, [universeId, day])).rows;
 }

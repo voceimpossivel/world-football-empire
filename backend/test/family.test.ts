@@ -63,6 +63,19 @@ test('propostas à família: trazer de outro clube, segurar o da casa e o comput
     moved++;
   }
   assert.ok(moved > 0, 'com o pacote completo, as propostas ficam abertas para a família decidir');
+  // Proposta aberta pode ganhar itens antes da data; o que entra não é cobrado ainda.
+  const more = before.targets[8];
+  if (more) {
+    const job = before.packages.find((p) => p.item === 'job')!;
+    const first = await x.call('POST', `/v1/clubs/${mine}/players/${more.player.id}/family-offer`, { token, body: { items: ["job"], costCents: String(BigInt(more.compensationCents) + BigInt(job.yearCostCents) * BigInt(more.yearsToPay)) } });
+    assert.equal(first.body['outcome'], 'pending', JSON.stringify(first.body));
+    const all = String(before.packages.reduce((n, p) => n + BigInt(p.yearCostCents), 0n) * BigInt(more.yearsToPay));
+    const raised = await x.call('POST', `/v1/clubs/${mine}/players/${more.player.id}/family-offer`, { token, body: { items, costCents: all } });
+    assert.equal(raised.status, 200, JSON.stringify(raised.body));
+    assert.equal(raised.body['outcome'], 'pending');
+    assert.equal(raised.body['paidCents'], '0');
+    assert.ok(Number(raised.body['rivals']) >= 0);
+  }
   const kid = before.own[0]!, kept = await offer(kid.player.id, total(kid, '0'));
   assert.equal(kept.body['outcome'], 'kept', JSON.stringify(kept.body));
   assert.equal((await list()).own.find((k) => k.player.id === kid.player.id)!.kept.length, 4);
