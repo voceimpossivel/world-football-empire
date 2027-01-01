@@ -210,6 +210,8 @@ else {
 if (part == 1 || part == 2) rough = 0.74; else if (part == 3) rough = vRegion > 3.2 ? 0.9 : 0.34; else if (part == 5) rough = 0.05;
 // O avesso da pele só se vê por uma fresta: na sombra, sem brilho.
 if (!gl_FrontFacing && part == 1) tone *= 0.45;
+// Dirigente: o braço inteiro vai coberto pelo paletó, como o punho de fora some sob a manga.
+if (uSuit > 0.5 && part == 0 && abs(vRest.x) > 0.2 && vRest.y > 1.02) tone = uShirt * 0.92;
 if (!gl_FrontFacing && (part == 6 || part == 4 || part == 0)) { tone *= 0.35; rough = 1.0; bump = 0.0; }
 diffuseColor.rgb = tone;`;
 /** Dobras do tecido. O lado da textura sai das derivadas na tela: a malha não guarda tangente. */
