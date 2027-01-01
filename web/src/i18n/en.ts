@@ -3524,4 +3524,8 @@ export const en: Messages = {
   'contracts.renewLess': 'He will take less than he earns today: the ask starts from what his level usually pays and drops when he is happy at the club.',
   'wage.share': 'His wage is {share} of the {total} monthly wage bill.',
   'wage.shareSmall': 'His wage is under 1% of the {total} monthly wage bill.',
+  'payroll.after': 'Wage bill after the deal: {after} a month ({now} today).',
+  'payroll.fits': 'It fits: {room} left under the limit.',
+  'payroll.blocked': 'It does not fit: {over} over the {limit} limit.',
+  'payroll.stillOver': 'The wage bill stays above the {limit} limit, but lowering a wage is allowed.',
 };
