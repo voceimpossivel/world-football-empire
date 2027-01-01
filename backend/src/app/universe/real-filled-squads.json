@@ -5765,5 +5765,26 @@
 {"name":"Mounir Chouiar","pos":"FW","country":"TUN","birth":"1999-01-23","wikidata":null,"source":"https://fr.wikipedia.org/w/index.php?title=Renaissance_sportive_de_Berkane&oldid=242844290"},
 {"name":"Reda Hajji","pos":"MF","country":"TUN","birth":"2000-08-26","wikidata":null,"source":"https://fr.wikipedia.org/w/index.php?title=Renaissance_sportive_de_Berkane&oldid=242844290"},
 {"name":"Youness El Kaabi","pos":"FW","country":"TUN","birth":"2000-12-12","wikidata":null,"source":"https://fr.wikipedia.org/w/index.php?title=Renaissance_sportive_de_Berkane&oldid=242844290"}
+]},
+{"id":"mar-raja-ca","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Raja_CA&oldid=1394343689","players":[
+{"name":"El Mehdi Al Harrar","pos":"GK","country":"MAR","birth":"2000-11-30","wikidata":"Q130508822"},
+{"name":"Marian Huja","pos":"DF","country":"POR","birth":"1999-08-05","wikidata":"Q61140246","height":193},
+{"name":"Ismael Mokadem","pos":"DF","country":"MAR","birth":"1995-07-26","wikidata":"Q100909530"},
+{"name":"Bouchaib Arrassi","pos":"DF","country":"MAR","birth":"2000-01-06","wikidata":"Q121157838"},
+{"name":"Aymen Barkok","pos":"MF","country":"MAR","birth":"1998-05-21","wikidata":"Q27892157","height":188},
+{"name":"Mohamed Boulacsoute","pos":"DF","country":"MAR","birth":"1998-09-23","wikidata":"Q105955785"},
+{"name":"Ismail Khafi","pos":"FW","country":"MAR","birth":"1995-09-19","wikidata":"Q102113484"},
+{"name":"Badr Benoun","pos":"DF","country":"MAR","birth":"1993-09-30","wikidata":"Q41559810","height":193},
+{"name":"Younes Bakiz","pos":"MF","country":"DEN","birth":"1999-02-05","wikidata":"Q107642866","height":186},
+{"name":"Ayoub El Amloud","pos":"DF","country":"MAR","birth":"1994-04-08","wikidata":"Q53828737","height":177},
+{"name":"Adel Bettaieb","pos":"FW","country":"TUN","birth":"1997-01-28","wikidata":"Q67629721","height":184},
+{"name":"Mohamed Al Makahasi","pos":"MF","country":"MAR","birth":"1995-02-05","wikidata":"Q101071921"},
+{"name":"Amine Khammas","pos":"DF","country":"MAR","birth":"1999-04-06","wikidata":"Q34085897","height":172},
+{"name":"Sharara","pos":"FW","country":"JOR","birth":"1997-12-30","wikidata":"Q83787036"},
+{"name":"Michael Agbekpornu","pos":"MF","country":"GHA","birth":"1998-08-31","wikidata":"Q106599547","height":188},
+{"name":"Bilal Ould-Chikh","pos":"FW","country":"MAR","birth":"1997-07-28","wikidata":"Q16069521","height":170},
+{"name":"Mounaïm El Idrissy","pos":"FW","country":"MAR","birth":"1999-02-10","wikidata":"Q58494974","height":181},
+{"name":"Adam Ennafati","pos":"FW","country":"MAR","birth":"1994-06-29","wikidata":"Q19544518"},
+{"name":"Mathias Oyewusi","pos":"FW","country":"NGA","birth":"1999-02-02","wikidata":"Q111283432","height":184}
 ]}
 ]}
