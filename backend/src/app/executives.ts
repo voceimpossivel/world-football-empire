@@ -6,7 +6,7 @@ import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { releaseFee, salaryOf, signingFee, startEvaluations, traitsOf, unitOf, EXEC, type Role } from '../modules/executives/rules.ts';
+import { draftOf, EXEC, qualityOf, releaseFee, salaryOf, signingFee, unitOf, willAccept, type Evaluations, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -61,6 +61,12 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   if (!e) throw new AppError('invalid_request');
   const held = await tx.query(`SELECT 1 FROM executives.executive WHERE club_id = $1 AND role = $2 AND state = 'active'`, [clubId, e.role]);
   if (held.rowCount) throw new AppError('role_already_held');
+  const tier = (await tx.query<{ tier: number | null }>(`SELECT (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry en ON en.team_id = t.id AND en.league_season IS NOT NULL
+      JOIN competitions.edition d ON d.id = en.edition_id JOIN competitions.competition k ON k.id = d.competition_id WHERE t.club_id = c.id AND t.category = 'men_first') tier
+    FROM clubs.club c WHERE c.id = $1`, [clubId])).rows[0]?.tier ?? 4;
+  const ratings = (await tx.query<{ finance: number; negotiation: number; youth: number; fans: number }>(
+    `SELECT finance, negotiation, youth, fans FROM executives.evaluation WHERE executive_id = $1 ORDER BY day DESC LIMIT 1`, [executiveId])).rows[0];
+  if (ratings && !willAccept(tier, ratings)) throw new AppError('invalid_request');
   const fee = signingFee(e.salary);
   await tx.query(
     `UPDATE executives.executive SET club_id = $2, state = 'active', contract_until = ($3::date + interval '24 months')::date WHERE id = $1`,
@@ -127,27 +133,27 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
     const have = new Set((await tx.query<{ role: Role }>(`SELECT role FROM executives.executive WHERE club_id = $1 AND state = 'active'`, [club.id])).rows.map((r) => r.role));
     for (const role of ['president', 'director'] as const) {
       if (have.has(role)) continue;
-      const label = `club|${club.id}|${role}`, name = nameOf(u.name, label), traits = traitsOf(u.name, role, name);
-      const ev = startEvaluations(traits), salary = salaryOf(club.tier ?? 4, traits, ev);
-      const e = (await tx.query<{ id: string }>(
-        `INSERT INTO executives.executive (universe_id, club_id, role, name, salary, contract_until, state, honesty, competence, ambition)
-         VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8, $9) RETURNING id::text id`,
-        [universeId, club.id, role, name, salary, until, traits.honesty, traits.competence, traits.ambition])).rows[0]!;
-      await tx.query(`INSERT INTO executives.evaluation (executive_id, day, finance, negotiation, youth, fans) VALUES ($1, $2, $3, $4, $5, $6)`,
-        [e.id, u.day, ev.finance, ev.negotiation, ev.youth, ev.fans]);
+      const tier = club.tier ?? 4, name = nameOf(u.name, `club|${club.id}|${role}`);
+      const { traits, ev } = draftOf(u.name, role, name, EXEC.medianByTier[tier - 1] ?? 50), salary = salaryOf(tier, ev);
+      await insertExecutive(tx, { universeId, clubId: club.id, role, name, salary, until, traits, ev, day: u.day });
     }
   }
   const free = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM executives.executive WHERE universe_id = $1 AND state = 'free'`, [universeId])).rows[0]!.n;
   for (let i = free; i < EXEC.marketSize; i++) {
-    const role: Role = i % 2 ? 'director' : 'president', label = `market|${i}`, name = nameOf(u.name, label), traits = traitsOf(u.name, role, name);
-    const ev = startEvaluations(traits), salary = salaryOf(2, traits, ev);
-    const e = (await tx.query<{ id: string }>(
-      `INSERT INTO executives.executive (universe_id, club_id, role, name, salary, state, honesty, competence, ambition)
-       VALUES ($1, NULL, $2, $3, $4, 'free', $5, $6, $7) RETURNING id::text id`,
-      [universeId, role, name, salary, traits.honesty, traits.competence, traits.ambition])).rows[0]!;
-    await tx.query(`INSERT INTO executives.evaluation (executive_id, day, finance, negotiation, youth, fans) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [e.id, u.day, ev.finance, ev.negotiation, ev.youth, ev.fans]);
+    const role: Role = i % 2 ? 'director' : 'president', name = nameOf(u.name, `market|${i}`);
+    const { traits, ev } = draftOf(u.name, role, name, EXEC.marketMedian);
+    await insertExecutive(tx, { universeId, clubId: null, role, name, salary: salaryOf(2, ev), until: null, traits, ev, day: u.day });
   }
+}
+
+/** Grava um dirigente e a avaliação do dia (sem movimento e sem lançamento: é o cargo que já existia ou o mercado). */
+async function insertExecutive(tx: Tx, d: { universeId: string; clubId: string | null; role: Role; name: string; salary: number; until: string | null; traits: { honesty: number; competence: number; ambition: number }; ev: Evaluations; day: string }): Promise<void> {
+  const e = (await tx.query<{ id: string }>(
+    `INSERT INTO executives.executive (universe_id, club_id, role, name, salary, contract_until, state, honesty, competence, ambition)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id::text id`,
+    [d.universeId, d.clubId, d.role, d.name, d.salary, d.until, d.clubId ? 'active' : 'free', d.traits.honesty, d.traits.competence, d.traits.ambition])).rows[0]!;
+  await tx.query(`INSERT INTO executives.evaluation (executive_id, day, finance, negotiation, youth, fans) VALUES ($1, $2, $3, $4, $5, $6)`,
+    [e.id, d.day, d.ev.finance, d.ev.negotiation, d.ev.youth, d.ev.fans]);
 }
 
 /** Chamado ao abrir o dia: cobre mundo antigo e mundo novo. */

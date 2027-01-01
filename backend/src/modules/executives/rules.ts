@@ -1,19 +1,21 @@
 // Dirigentes contratáveis: presidente e diretor de cada clube. Puro, sem banco. Os números são escolha do projeto, sem dado real por trás.
-// Os traços de honestidade e competência ficam só no servidor; a tela recebe só as avaliações (publicView).
+// Os traços de honestidade e ambição ficam só no servidor; a tela recebe só as avaliações (publicView).
 
 export const EXEC = {
   /** Bônus de assinatura, em fração do salário anual. */
   signingShare: 0.5,
   /** Multa de rescisão, em fração dos salários dos meses que faltam. */
   releaseShare: 0.5,
-  /** Salário anual por faixa da divisão (1 é a primeira), em milhares. */
+  /** Salário anual por faixa da divisão (1 é a primeira), em milhares, para um dirigente de qualidade média. */
   salaryByTier: [400, 140, 35, 12] as readonly number[],
-  /** Quanto a avaliação anda por mês em direção ao alvo (competência), em fração da distância. */
-  pull: 0.1,
+  /** Mediana de avaliação que um dirigente inicial tem em cada faixa: o de divisão de cima é um pouco melhor. */
+  medianByTier: [66, 60, 55, 50] as readonly number[],
+  /** Mediana do mercado (candidatos avulsos). */
+  marketMedian: 57,
+  /** Maior média de avaliação que cada faixa ainda atrai: acima disso, o candidato recusa o clube. */
+  acceptUpTo: [90, 78, 68, 62] as readonly number[],
   /** Efeitos reais, no máximo, entre a pior e a melhor avaliação (cada lado vale metade disso). */
   cap: { sponsor: 0.05, buy: 0.03, growth: 0.03, attendance: 0.02 },
-  /** Salário cresce com a média das avaliações: 0 vira ×1, 100 vira ×1,25. */
-  payBoost: 0.25,
   /** Teto de dirigentes livres no mercado por universo. */
   marketSize: 12,
 } as const;
@@ -39,35 +41,52 @@ export function unitOf(text: string): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** Traços escondidos de um dirigente, da semente do universo e do nome (universo importado sorteia igual). */
-export function traitsOf(universeSeed: string, role: Role, name: string): Traits {
-  const u = (label: string): number => Math.round(unitOf(`${universeSeed}|${role}|${name}|${label}`) * 100);
-  return { honesty: u('honesty'), competence: u('competence'), ambition: u('ambition') };
+/**
+ * Avaliação de uma área, de 25 a 90, em torno de `median`. É a soma de dois sorteios independentes (triangular): a maioria fica entre
+ * 40 e 70 e quem passa de 80 é raro. Cada área tem o seu sorteio: um dirigente pode ser bom em finanças e fraco em base.
+ */
+export function ratingOf(universe: string, role: Role, name: string, area: keyof Evaluations, median: number): number {
+  const key = `${universe}|${role}|${name}|${area}`;
+  const spread = (unitOf(`${key}|a`) + unitOf(`${key}|b`) - 1) * 24;
+  return clamp(Math.round(median + spread), 25, 90);
 }
 
-/** Avaliação inicial: perto da competência, sem revelar a honestidade. */
-export function startEvaluations(t: Traits): Evaluations {
-  const near = (v: number): number => clamp(Math.round(v + (v - 50) * 0.2), 0, 100);
-  return { finance: near(t.competence), negotiation: near(t.competence), youth: near(t.competence), fans: 50 };
-}
-
-/** Uma avaliação no mês. O alvo vem da competência; um desonesto sai do alvo aos poucos (sinais no passo 2). */
-export function stepEvaluations(prev: Evaluations, t: Traits, news: Partial<Record<keyof Evaluations, number>> = {}): Evaluations {
-  const step = (key: keyof Evaluations, target: number): number =>
-    clamp(Math.round(prev[key] + (target - prev[key]) * EXEC.pull + (news[key] ?? 0)), 0, 100);
-  return {
-    finance: step('finance', t.competence),
-    negotiation: step('negotiation', t.competence),
-    youth: step('youth', t.competence),
-    fans: step('fans', 50 + (t.competence - 50) / 5),
+/** Um dirigente sorteado: avaliações por área, traços escondidos (competência é a média das avaliações). */
+export function draftOf(universe: string, role: Role, name: string, median: number): { traits: Traits; ev: Evaluations } {
+  const ev: Evaluations = {
+    finance: ratingOf(universe, role, name, 'finance', median),
+    negotiation: ratingOf(universe, role, name, 'negotiation', median),
+    youth: ratingOf(universe, role, name, 'youth', median),
+    fans: ratingOf(universe, role, name, 'fans', median),
   };
+  const competence = Math.round(qualityOf(ev));
+  const honesty = Math.round(unitOf(`${universe}|${role}|${name}|honesty`) * 100);
+  const ambition = Math.round(unitOf(`${universe}|${role}|${name}|ambition`) * 100);
+  return { traits: { honesty, competence, ambition }, ev };
 }
 
-/** Salário anual em milhares: cresce com a competência escondida e com a média das avaliações (dirigente bom custa caro). */
-export function salaryOf(tier: number, t: Traits, ev: Evaluations): number {
+/** Média das avaliações, de 0 a 100. */
+export const qualityOf = (ev: Evaluations): number => (ev.finance + ev.negotiation + ev.youth + ev.fans) / 4;
+
+/**
+ * Salário anual em milhares: a faixa da divisão vezes um fator que cresce com o quadrado da qualidade (média 57 vale ×0,9; média 90 vale
+ * ×1,7; média 25 vale ×0,5). Quem é bom custa bem mais do que quem é fraco.
+ */
+export function salaryOf(tier: number, ev: Evaluations): number {
   const base = EXEC.salaryByTier[clamp(tier - 1, 0, EXEC.salaryByTier.length - 1)] ?? 0;
-  const avg = (ev.finance + ev.negotiation + ev.youth + ev.fans) / 4;
-  return Math.round(base * (0.6 + t.competence / 100) * (1 + (EXEC.payBoost * avg) / 100));
+  const q = qualityOf(ev) / 100;
+  return Math.round(base * (0.4 + 1.6 * q * q));
+}
+
+/** O candidato aceita o clube? Melhor dirigente recusa clube pequeno. */
+export function willAccept(tier: number, ev: Evaluations): boolean {
+  return qualityOf(ev) <= (EXEC.acceptUpTo[clamp(tier - 1, 0, EXEC.acceptUpTo.length - 1)] ?? 0);
+}
+
+/** Avaliações mudam só por fatos (news, em pontos), sem puxão para um alvo: cada área guarda o seu nível. */
+export function stepEvaluations(prev: Evaluations, news: Partial<Record<keyof Evaluations, number>> = {}): Evaluations {
+  const step = (key: keyof Evaluations): number => clamp(Math.round(prev[key] + (news[key] ?? 0)), 0, 100);
+  return { finance: step('finance'), negotiation: step('negotiation'), youth: step('youth'), fans: step('fans') };
 }
 
 /** Bônus pago ao contratar (milhares). */

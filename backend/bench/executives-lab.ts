@@ -3,7 +3,7 @@
  * e o efeito real entre o pior e o melhor dirigente. Clubes da IA também têm dirigentes e trocam (para o mercado girar).
  * Uso: node bench/executives-lab.ts --clubs=1000 --seasons=10 --seed=1
  */
-import { EXEC, effectsOf, releaseFee, salaryOf, signingFee, startEvaluations, stepEvaluations, traitsOf, unitOf, type Evaluations, type Role, type Traits } from '../src/modules/executives/rules.ts';
+import { EXEC, draftOf, effectsOf, releaseFee, salaryOf, signingFee, stepEvaluations, unitOf, type Evaluations, type Role, type Traits } from '../src/modules/executives/rules.ts';
 
 const opt = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const clubs = Number(opt('clubs', '1000')), seasons = Number(opt('seasons', '10')), seed = opt('seed', '1');
@@ -14,9 +14,8 @@ const avg = (e: Evaluations): number => (e.finance + e.negotiation + e.youth + e
 let nextId = 0;
 const makeExec = (role: Role, salt: string, tier: number): Exec => {
   const name = `Dirigente ${Math.floor(unitOf(`${seed}|${salt}|n`) * 1e6)}-${++nextId}`;
-  const traits = traitsOf(seed, role, name);
-  const ev = startEvaluations(traits);
-  return { name, role, traits, ev, salary: salaryOf(tier, traits, ev), monthsLeft: 12 * (2 + Math.floor(unitOf(`${name}|c`) * 3)) };
+  const { traits, ev } = draftOf(seed, role, name, EXEC.medianByTier[tier - 1] ?? 50);
+  return { name, role, traits, ev, salary: salaryOf(tier, ev), monthsLeft: 12 * (2 + Math.floor(unitOf(`${name}|c`) * 3)) };
 };
 
 let hires = 0, fires = 0, maxPerClubSeason = 0, payrollShares: number[] = [], effectSpread: number[] = [];
@@ -36,7 +35,7 @@ for (let s = 0; s < seasons; s++) {
       const club = clubsState[c]!;
       for (const key of ['pres', 'dir'] as const) {
         const e = club[key];
-        e.ev = stepEvaluations(e.ev, e.traits);
+        e.ev = stepEvaluations(e.ev);
         e.monthsLeft--;
         if (e.monthsLeft > 0) continue;
         // Contrato acabou: renova ou troca pelo melhor visível do mercado do mesmo cargo.
