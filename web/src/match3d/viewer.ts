@@ -1,6 +1,6 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
-import { asides, holder, keeperNear, Lean, reaches, runup } from './touch.ts';
-import { SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture } from 'three';
+import { apart, asides, holder, keeperNear, Lean, reaches, runup, skirt, tuck } from './touch.ts';
+import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { image, load, type Model } from './model.ts';
@@ -60,6 +60,18 @@ const rimOf = (o: Layout): Vector3[] => o.bowl.parts.flatMap((s, i) => { const p
 
 /** Devolve a vez à página: cliques, rolagem e textos passam na frente. */
 const breath = (): Promise<void> => new Promise((ok) => { setTimeout(ok); });
+const bits = (from: CanvasImageSource): Promise<ImageBitmap> => createImageBitmap(from, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+/** Espera o que mudou na página aparecer na tela. Escondida, a página não desenha. */
+const painted = (): Promise<void> => new Promise((ok) => { if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => requestAnimationFrame(() => ok())); });
+let turns: Promise<boolean> | null = null;
+/** A foto já virada, onde o navegador vira de verdade (os antigos ignoram o pedido e ela sairia de cabeça para baixo). Senão, a própria foto. */
+async function flipped(full: HTMLImageElement): Promise<HTMLImageElement | ImageBitmap> {
+  turns ??= (async () => {
+    const c = document.createElement('canvas'); c.width = 1; c.height = 2; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillRect(0, 1, 1, 1);
+    const b = await bits(c); g.clearRect(0, 0, 1, 2); g.drawImage(b, 0, 0); b.close(); return g.getImageData(0, 0, 1, 1).data[0]! < 128;
+  })().catch(() => false);
+  return (await turns) ? bits(full).catch(() => full) : full;
+}
 
 /** Leva `at` até `to` como uma mola amortecida, que chega sem passar do ponto. */
 const PULL = new Vector3();
@@ -73,6 +85,20 @@ function ease(at: Vector3, speed: Vector3, to: Vector3, w: number, dt: number): 
   PULL.copy(off).multiplyScalar(w).add(speed);
   speed.addScaledVector(PULL, -w * dt).multiplyScalar(fade);
   off.addScaledVector(PULL, dt).multiplyScalar(fade).add(to);
+}
+
+/** Um material usado por peça solta e por peça repetida faz a placa trocar de programa duas vezes por quadro: cada uma fica com o seu. */
+function unshare(root: Object3D): void {
+  const plain = new Set<Material>(), copies = new Map<Material, Material>();
+  // Transparente de dois lados é desenhado em duas passadas que trocam de programa a cada quadro; uma basta.
+  root.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) { if (m.transparent && m.side === DoubleSide) m.forceSinglePass = true; if (!(o instanceof InstancedMesh)) plain.add(m); } });
+  root.traverse((o) => {
+    if (!(o instanceof InstancedMesh) || Array.isArray(o.material) || !plain.has(o.material)) return;
+    const m = o.material as Material;
+    let copy = copies.get(m);
+    if (!copy) { copy = m.clone(); copy.onBeforeCompile = m.onBeforeCompile; copy.customProgramCacheKey = m.customProgramCacheKey; copies.set(m, copy); }
+    o.material = copy;
+  });
 }
 
 export class Viewer {
@@ -91,8 +117,15 @@ export class Viewer {
   readonly #scene = new Scene();
   readonly #view = new PerspectiveCamera(28, 16 / 9, 0.5, 900);
   readonly #sun = sun();
-  readonly #crowd: Crowd;
-  readonly #bench: Crowd;
+  #crowd: Crowd;
+  #bench: Crowd;
+  /** No celular o jogo começa com a torcida simples; esta monta a detalhada para a troca, já com a bola rolando. */
+  #richer: (() => Crowd)[] | null = null;
+  /** Ao vivo, a troca espera a bola parar de vez (intervalo, tempo pedido, fim): montar a torcida trava o quadro. */
+  #stopped: Promise<void> | null = null;
+  #resume = (): void => {};
+  holdCrowd(): void { this.#stopped ??= new Promise((ok) => { this.#resume = ok; }); }
+  rest(): void { this.holdCrowd(); this.#resume(); }
   readonly #contacts: InstancedMesh;
   readonly #weak: boolean;
   readonly #roof: Opening;
@@ -172,6 +205,8 @@ export class Viewer {
   #gone = false;
   /** Torcida, bancos e cidade já estão na cena. */
   filled = false;
+  /** Segundos que a repetição já esperou no apito pelo resto do estádio. */
+  #waited = 0;
   /** Partes da arquibancada ainda por desenhar, só sem placa de vídeo. */
   #late: Object3D[] = [];
   #slow = 0;
@@ -206,7 +241,7 @@ export class Viewer {
     canvas.style.opacity = ''; v.#cut = true;
     v.#request = requestAnimationFrame(v.#frame);
     // Com a bola já rolando na tela, chegam a torcida, os bancos e a cidade, um pouco por quadro.
-    void v.#fill().catch(() => { /* sem a cidade a partida acontece igual */ });
+    void v.#fill().catch(() => { v.filled = true; /* sem a cidade a partida acontece igual */ });
     return v;
   }
   /** Traduz os programas da placa todos ao mesmo tempo e sem parar a página, para o destino em que serão usados. */
@@ -226,19 +261,24 @@ export class Viewer {
   }
   /** Troca as miniaturas do rosto, do gramado e do concreto pelas fotos inteiras. Sem elas a partida segue com as miniaturas. */
   async #sharpen(): Promise<void> {
-    await Promise.all(LATER.map(async (name) => {
-      const full = await picture(name).catch(() => null), t = this.#small[name];
-      if (!full || this.#gone) return;
-      await full.decode().catch(() => {}); if (this.#gone) return;
-      t.dispose(); t.source = new Source(full); t.needsUpdate = true;
-    }));
+    // Já desembrulhada fora da linha do jogo (e virada, porque a placa não vira este formato): subir custa bem menos.
+    const ready = LATER.map(async (name) => { const full = await picture(name).catch(() => null); return full && await flipped(full); });
+    // Uma foto por quadro: subir as três juntas parava o celular por quase meio segundo com a bola rolando.
+    for (const [i, name] of LATER.entries()) {
+      const full = await ready[i]!, t = this.#small[name];
+      if (this.#gone) return;
+      if (!full) continue;
+      t.dispose(); t.source = new Source(full); t.flipY = !('close' in full); t.needsUpdate = true; this.#renderer.initTexture(t);
+      await new Promise<void>((ok) => { setTimeout(ok, 60); });
+    }
   }
   async #fill(): Promise<void> {
     // Vários passos por quadro enquanto couberem em poucos milésimos.
     let since = performance.now();
     for (const o of this.#late) { if (o !== this.#halo || this.#mood !== 'day') o.visible = true; await this.#settled(); await breath(); if (this.#gone) return; }
-    await this.#sharpen(); if (this.#gone) return;
-    const turn = async () => { if (performance.now() - since < 6) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
+    if (!this.#richer) { await this.#sharpen(); if (this.#gone) return; }
+    // Antes do apito ninguém vê a bola rolar: cada quadro pode trabalhar bem mais, e o campo fica pronto antes.
+    const turn = async () => { if (performance.now() - since < (!this.filled && this.clock.tick < 2 * TICKS ? 32 : 6)) return; await new Promise<void>((ok) => { if (this.#weak) setTimeout(ok, 60); else if (document.hidden) setTimeout(ok); else requestAnimationFrame(() => { setTimeout(ok); }); }); since = performance.now(); };
     for (const group of [this.#crowd, this.#bench]) {
       for (const wait of group.portraits) { await wait; if (this.#weak) await this.#settled(); await turn(); if (this.#gone) return; }
       await this.#compile(group.mesh); if (this.#gone) return;
@@ -248,12 +288,31 @@ export class Viewer {
     const dressed = (t: Texture, anisotropy: number, colour = true) => { const x = t.clone(); if (colour) x.colorSpace = SRGBColorSpace; x.minFilter = LinearMipmapLinearFilter; x.anisotropy = anisotropy; x.needsUpdate = true; return x; };
     const road = dressed(tar, 8, false); road.wrapS = road.wrapT = RepeatWrapping;
     const all = town(this.#land, dressed(trees, 4), this.#rough, road, dressed(windows, 4), this.#weak || this.#levels === POCKET ? null : cars);
+    unshare(all);
     await turn(); if (this.#gone) { disposeAll(all); return; }
     await this.#compile(all); if (this.#gone) { disposeAll(all); return; }
     // A cidade só aparece por cima da arquibancada, muitas vezes no lance do gol: as fotos dela sobem antes, uma por quadro, e não todas juntas naquela hora.
     const photos = new Set<Texture>(); all.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v instanceof Texture) photos.add(v); });
     for (const t of photos) { this.#renderer.initTexture(t); await turn(); if (this.#gone) { disposeAll(all); return; } }
     this.#town = all; this.#stands.add(all); this.#dressTown(); this.filled = true;
+    if (!this.#richer) return;
+    await this.#stopped; if (this.#gone) return;
+    // A troca trava a imagem por um instante: o selo cobre o campo, e precisa aparecer na tela antes.
+    const box = this.#renderer.domElement.parentElement;
+    box?.setAttribute('data-swapping', '');
+    await painted(); if (this.#gone) return;
+    await this.#sharpen(); if (this.#gone) return;
+    for (const [i, make] of this.#richer.entries()) {
+      await turn(); if (this.#gone) return;
+      const group = make();
+      for (const wait of group.portraits) { await wait; await turn(); if (this.#gone) return group.dispose(); }
+      await this.#compile(group.mesh); if (this.#gone) return group.dispose();
+      const old = i ? this.#bench : this.#crowd;
+      if (i) this.#bench = group; else { group.share = this.#levels[this.#level]!.crowd; this.#crowd = group; }
+      this.#scene.add(group.mesh); this.#scene.remove(old.mesh); disposeAll(old.mesh); old.dispose();
+    }
+    await painted();
+    box?.removeAttribute('data-swapping');
   }
   /** Carros prontos só onde sobra força; sombra do sol só de dia. */
   #dressTown(): void {
@@ -291,16 +350,18 @@ export class Viewer {
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
-    this.#contacts = contacts(PLAYERS + 5 + MOST);
+    this.#contacts = contacts(PLAYERS + 5 + MOST + 1);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
     this.#photo = heaven.clone(); this.#photo.generateMipmaps = false; this.#photo.minFilter = LinearFilter; this.#photo.needsUpdate = true; this.#sky = sky(this.#photo); this.#streaks = streaks(PLAYERS + 5 + MOST);
     const rough = this.#rough = cement.clone(); rough.anisotropy = 4; rough.needsUpdate = true;
     this.#small = { face: mine.face, turf: lawn, concrete: rough };
-    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    const stands = stadium(o.pitch, [kits.home.shirt, kits.away.shirt, kits.home.trim], [o.home.name, o.away.name], land, rough); unshare(stands); this.#stands = stands; this.#halo = stands.getObjectByName('halo')!; this.#screens = stands.userData['screens'] as Screens;
+    for (const goal of posts) unshare(goal);
     s.add(this.#sky, turf, this.#tufts, ...posts, stands, this.#streaks, this.#contacts, this.#ball, this.#ring, ...this.#lines, this.#sun, this.#sun.target);
     this.#squad = new Squad(asset, measures, mine, roof, weak);
-    const cast = weak ? 'bare' : pocket() ? 'some' : 'all'; this.#crowd = new Crowd(r, this.#squad, asset, kits, [...seatsOf(land, o.full), ...walkers(land)], roof, cast); this.#bench = new Crowd(r, this.#squad, asset, kits, benchSeats(o.pitch), roof, cast, true); s.add(this.#squad.root);
+    const phone = !weak && pocket(), crowd = (i: number, cast: 'all' | 'some' | 'bare') => new Crowd(r, this.#squad, asset, kits, i ? benchSeats(o.pitch) : [...seatsOf(land, o.full), ...walkers(land)], roof, cast, i === 1);
+    const first = weak || phone ? 'bare' : 'all'; this.#crowd = crowd(0, first); this.#bench = crowd(1, first); if (phone) this.#richer = [0, 1].map((i) => () => crowd(i, 'some')); s.add(this.#squad.root);
     this.#men = Array.from({ length: PLAYERS }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), lean: new Lean(), roster: -1 }));
     const plain = nameSheet([]); this.#sheets.push(plain.texture);
     this.#judges = this.#officials.men.map((_, i) => {
@@ -408,7 +469,10 @@ export class Viewer {
     const hold = this.#hold, still = this.#still;
     if (still) { if (this.live || this.playing) still.for += dt; if (still.for > LINES) { this.#still = null; this.#jump(); } }
     else if (hold) { if (this.live || this.playing) this.#celebrate(dt); }
-    else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) this.clock.play(dt, this.speed, reach);
+    else if (this.live) this.clock.follow(dt, this.speed, this.track.last); else if (this.playing) {
+      // O apito só sai com torcida, banco e cidade prontos: é o preparo deles que dá os trancos. Os times esperam em campo, por no máximo 12 s.
+      if (!this.filled && !this.#weak && this.clock.tick < 2 * TICKS && this.#waited < 12) this.#waited += dt; else this.clock.play(dt, this.speed, reach);
+    }
     // Passou por um gol agora: fica no último quadro antes da recolocação.
     const stop = this.#show.meet(before, this.clock.tick);
     if (stop !== null) { this.#party = this.#scored.get(this.#hold!.tick) ?? null; this.clock.tick = stop; }
@@ -429,6 +493,7 @@ export class Viewer {
     if (Math.abs(tick - before) > 3 * TICKS * Math.max(1, this.speed * 0.2)) this.#jump();
     if (!this.#seen || reach === null) this.#sound?.step(false, 0, false, []);
     if (!this.#seen || reach === null || !this.track.sample(this.#screen(tick), this.#now)) return;
+    tuck(this.track, this.#now);
     const seen = this.#now.tick, step = seen - this.#shown;
     this.#shown = seen;
     if (step < 0 || step > 4 * TICKS || !this.#winded) this.#wind(seen);
@@ -478,7 +543,8 @@ export class Viewer {
     const m = this.#now, b = m.ball, again = this.#hold?.again ?? null, still = (this.#hold !== null && (again === null || again >= this.#hold.tick - FRAME)) || this.#still !== null, acts = this.#actions.read(m, again !== null ? 1 : Math.min(4, Math.max(1, this.speed / 1.5)), again === null ? this.#hold : null);
     this.#gauge();
     const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
-    const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), apart = near && asides(this.track, m, near), taker = near && runup(this.track, m);
+    const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), spread = near && asides(this.track, m, near), taker = near && runup(this.track, m);
+    const room = near && apart(this.track, m, near, spread!);
     const star = this.#scorer(), wait = this.#hold; this.#revel = wait && !wait.kick && star >= 0 ? revelAt(m, star, wait.for, this.#pitch.length / 2, this.#pitch.width / 2) : null;
     m.players.forEach((p, i) => {
       const man = this.#men[i]!, r = this.#revel?.get(i), on = this.live || this.playing;
@@ -486,11 +552,12 @@ export class Viewer {
       man.figure.root.visible = p.on;
       if (!p.on) return;
       const lean = man.lean;
-      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : apart!.get(i), taker?.player === i ? taker : undefined);
+      if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined, room!.get(i));
       const { x: dx, y: dy } = lean, step = near && !r;
       man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
+    if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
       const j = this.#judges[i]!;
@@ -539,6 +606,10 @@ export class Viewer {
     if (held) { this.#men[hold]!.figure.hands(this.#palms); if (this.#palms.distanceTo(this.#grip === 0 ? from : ground) > 4) this.#grip = 1; } else if (this.#palms.distanceTo(ground) > 4) this.#grip = 0;
     this.#ball.position.lerpVectors(held ? this.#caught : ground, this.#palms, this.#grip);
     this.#net();
+    // A bola também tem a sua sombra de contato: a do sol é fina demais para o mapa, e sem ela a bola parece flutuar.
+    const { x: at, y: up, z: deep } = this.#ball.position, high = Math.max(0, up - BALL * SEEN), wide = high < 3 ? 1.3 + high * 0.3 : 0;
+    this.#contacts.setMatrixAt(PLAYERS + 5 + MOST, this.#spot.makeScale(wide, 1, wide).setPosition(at, 0.018, deep));
+    this.#contacts.instanceMatrix.needsUpdate = true;
     const moved = this.#ball.position.clone().sub(from), far = moved.length();
     if (far > 1e-4 && far < 5) this.#ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(moved.z, 0, -moved.x).normalize(), Math.min(1.2, far / BALL)));
     if (this.#still) { this.#carrier = -1; this.#ring.visible = false; } else this.#who(dt);

@@ -65,6 +65,36 @@ export function asides(track: Track, m: Moment, near: ReadonlyMap<number, Reach>
   return out;
 }
 
+/** Entre dois corpos de pé: de lado, ombro com ombro; um atrás do outro, sobra o tronco inclinado de quem corre. */
+const SHOULDER = 0.55, BEHIND = 0.8;
+/**
+ * Ninguém passa por dentro de ninguém. O motor deixa dois atletas quase no mesmo ponto; no desenho, quem marca sai
+ * para o lado em que já estava. Quem está tocando na bola fica onde está, para o pé chegar nela. Devolve o que somar ao que `aside` já pede.
+ */
+export function apart(track: Track, m: Moment, near: ReadonlyMap<number, Reach>, aside: ReadonlyMap<number, { x: number; y: number }>): Map<number, { x: number; y: number }> {
+  const out = new Map<number, { x: number; y: number }>();
+  if (m.phase !== PHASE.play && m.phase !== PHASE.restart) return out;
+  const down = new Set(track.downs(m.tick).map((f) => f.player));
+  const at = m.players.map((p, i) => ({ x: p.x + (near.get(i)?.x ?? 0) + (aside.get(i)?.x ?? 0), y: p.y + (near.get(i)?.y ?? 0) + (aside.get(i)?.y ?? 0) }));
+  const held = (i: number): number => Math.max(near.get(i)?.foot?.w ?? 0, i === m.owner ? 0.7 : 0);
+  const moved = new Set<number>();
+  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) {
+    const p = m.players[i]!, q = m.players[j]!, a = at[i]!, b = at[j]!, rx = b.x - a.x, ry = b.y - a.y;
+    if (!p.on || !q.on || down.has(i) || down.has(j) || Math.abs(rx) >= BEHIND || Math.abs(ry) >= BEHIND) continue;
+    const vx = p.vx + q.vx, vy = p.vy + q.vy, v = Math.hypot(vx, vy), run = smooth(2, 4, v), d = Math.hypot(rx, ry);
+    // Correndo juntos, o afastamento é para o lado; parados, é em linha reta.
+    const ux = v > 0.1 ? vx / v : 1, uy = v > 0.1 ? vy / v : 0, along = rx * ux + ry * uy, side = ry * ux - rx * uy;
+    const wide = Math.max(0, SHOULDER * Math.sqrt(Math.max(0, 1 - (along / BEHIND) ** 2)) - Math.abs(side)) * run * (side >= 0 ? 1 : -1), out = Math.max(0, SHOULDER - d) * (1 - run);
+    const dx = -uy * wide + (d > 0.02 ? rx / d : 1) * out, dy = ux * wide + (d > 0.02 ? ry / d : 0) * out;
+    if (!dx && !dy) continue;
+    const hi = held(i), hj = held(j), share = hi + hj > 0.01 ? (1 - hj) / (2 - hi - hj || 1) : 0.5;
+    b.x += dx * (1 - share); b.y += dy * (1 - share); a.x -= dx * share; a.y -= dy * share; moved.add(i).add(j);
+  }
+  for (const i of moved) out.set(i, { x: at[i]!.x - m.players[i]!.x - (near.get(i)?.x ?? 0) - (aside.get(i)?.x ?? 0), y: at[i]!.y - m.players[i]!.y - (near.get(i)?.y ?? 0) - (aside.get(i)?.y ?? 0) });
+  return out;
+}
+
+const RATE = 8, MOVE = 2;
 /** Recuo do cobrador, em metros; a corrida cabe na folga da transmissão ao vivo, que mostra a cobrança meio segundo depois de recebida. */
 const BACK = 2, RUN = 0.55;
 /** Falta, escanteio, tiro de meta e pênalti: ajeita a bola, recua e corre para bater. O motor só diz que ele está junto dela e quando a bola sai; o recuo é desenho. */
@@ -76,6 +106,45 @@ export function runup(track: Track, m: Moment): { player: number; x: number; y: 
   // Para onde ataca: longe do próprio goleiro. No escanteio ele vem de fora, do lado da lateral, sem passar pela bandeira.
   const ahead = m.players[m.owner < 11 ? 0 : 11]!.x > 0 ? -1 : 1, a = m.restart === RESTART.corner ? Math.atan2(Math.sign(b.y) * 0.65, -Math.sign(b.x) * 0.75) : Math.atan2(b.y, b.x - ahead * 52.5) + 0.4;
   return { player: m.owner, x: Math.cos(a) * BACK * w, y: Math.sin(a) * BACK * w };
+}
+
+/** Até onde a bola se afasta de quem conduz sem a tela encurtar, em metros. */
+const LEASH = 0.45;
+/**
+ * Na condução, entre dois toques do mesmo jogador, a bola é desenhada mais perto dele. Nos toques ela está onde o
+ * servidor diz, e ninguém mais toca nela entre um e outro: muda só o desenho, nunca o lance.
+ */
+export function tuck(track: Track, m: Moment): void {
+  if (m.phase !== 0) return;
+  const a = track.lastTouch(m.tick), b = track.touchesNear(m.tick, 3 * TICKS).find((t) => t.at > m.tick);
+  if (!a || !b || a.player !== b.player || a.kind !== 'foot' || b.kind !== 'foot' || a.strike !== null || b.at - a.at > 3 * TICKS) return;
+  const p = m.players[a.player]!, x = m.ball.x - p.x, y = m.ball.y - p.y, d = Math.hypot(x, y);
+  if (!p.on || d <= LEASH) return;
+  const k = 1 - (0.6 * (d - LEASH) * Math.sin((Math.PI * (m.tick - a.at)) / (b.at - a.at))) / d;
+  m.ball.x = p.x + x * k; m.ball.y = p.y + y * k;
+}
+
+/** Folga entre o eixo de um corpo e a bola desenhada que passa por ele sem toque: cobre a perna em plena passada. */
+const AROUND = 0.45;
+/**
+ * A bola que o motor faz cruzar alguém sem toque contorna as pernas dele no desenho. Só enquanto passa, poucos
+ * palmos, e nunca em quem a toca ali: o lance continua o do servidor.
+ */
+export function skirt(track: Track, m: Moment, off: readonly { x: number; y: number }[]): void {
+  const b = m.ball;
+  if (m.phase !== PHASE.play || b.z > 1.2) return;
+  const near = track.touchesNear(m.tick, TICKS);
+  m.players.forEach((p, i) => {
+    if (!p.on || i === m.owner) return;
+    const rx = b.x - p.x - off[i]!.x, ry = b.y - p.y - off[i]!.y;
+    if (Math.abs(rx) > 1.5 || Math.abs(ry) > 1.5) return;
+    const ux = b.vx - p.vx, uy = b.vy - p.vy, v = Math.hypot(ux, uy);
+    if (v <= 2.2) return;
+    const nx = -uy / v, ny = ux / v, side = rx * nx + ry * ny, along = (rx * ux + ry * uy) / v;
+    let by = Math.max(0, AROUND - Math.abs(side)) * smooth(2.2, 3.4, v) * (1 - smooth(0.4, 1.1, Math.abs(along))) * (side >= 0 ? 1 : -1);
+    for (const t of near) if (t.player === i) by *= smooth(0.2, 0.45, Math.abs(t.at - m.tick) / TICKS);
+    b.x += nx * by; b.y += ny * by;
+  });
 }
 
 /** Quem está com a bola: o último que tocou nela, enquanto ela segue com ele. Estar perto não basta. -1 se ela viaja sem dono. */
@@ -101,9 +170,9 @@ export function keeperNear(m: Moment): number { const d = [0, 11].map((i) => (m.
 export class Lean {
   x = 0; y = 0; /** Velocidade desse ajuste, para as pernas acompanharem. */ vx = 0; vy = 0;
   foot: Foot | null = null;
-  #sx = 0; #sy = 0;
-  reset(): void { this.x = this.y = this.vx = this.vy = this.#sx = this.#sy = 0; this.foot = null; }
-  step(m: Moment, i: number, r: Reach | undefined, game: number, aside?: { x: number; y: number }, back?: { x: number; y: number }): void {
+  #sx = 0; #sy = 0; #ax = 0; #ay = 0;
+  reset(): void { this.x = this.y = this.vx = this.vy = this.#sx = this.#sy = this.#ax = this.#ay = 0; this.foot = null; }
+  step(m: Moment, i: number, r: Reach | undefined, game: number, aside?: { x: number; y: number }, back?: { x: number; y: number }, space?: { x: number; y: number }): void {
     const p = m.players[i]!, b = m.ball, rx = b.x - p.x - (r?.x ?? 0), ry = b.y - p.y - (r?.y ?? 0);
     let gx = 0, gy = 0;
     if (m.phase === PHASE.play && b.z < 1.2 && Math.hypot(rx, ry) < 1.2) {
@@ -117,7 +186,10 @@ export class Lean {
     if (aside) { gx += aside.x; gy += aside.y; }
     const k = game > 0 ? 1 - Math.exp(-game * 14) : 0;
     this.#sx += (gx - this.#sx) * k; this.#sy += (gy - this.#sy) * k;
-    const bx = back?.x ?? 0, by = back?.y ?? 0, x = (r?.x ?? 0) + this.#sx + bx, y = (r?.y ?? 0) + this.#sy + by, top = back ? 7 : 2.5;
+    // O espaço entre os corpos abre e fecha devagar: quem chega perto não é empurrado de uma vez.
+    const slow = game > 0 ? 1 - Math.exp(-game * RATE) : 0, step = (v: number) => Math.min(MOVE * game, Math.max(-MOVE * game, v * slow));
+    this.#ax += step((space?.x ?? 0) - this.#ax); this.#ay += step((space?.y ?? 0) - this.#ay);
+    const bx = (back?.x ?? 0) + this.#ax, by = (back?.y ?? 0) + this.#ay, x = (r?.x ?? 0) + this.#sx + bx, y = (r?.y ?? 0) + this.#sy + by, top = back ? 7 : 2.5;
     if (game > 1e-4) { const f = 1 - Math.exp(-game * 12), most = (v: number) => Math.min(top, Math.max(-top, v)); this.vx += (most((x - this.x) / game) - this.vx) * f; this.vy += (most((y - this.y) / game) - this.vy) * f; }
     this.x = x; this.y = y;
     this.foot = r?.foot ? { ...r.foot, x: r.foot.x - this.#sx - bx, y: r.foot.y - this.#sy - by } : null;

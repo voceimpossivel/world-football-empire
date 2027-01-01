@@ -2,6 +2,9 @@
   "country": "KSA",
   "readOn": "2026-12-29",
   "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1388091860",
+    "https://en.wikipedia.org/w/index.php?oldid=1388084545",
+    "https://en.wikipedia.org/w/index.php?oldid=1388158001",
     "https://en.wikipedia.org/w/index.php?oldid=1393762050",
     "https://en.wikipedia.org/w/index.php?oldid=1391306694",
     "https://en.wikipedia.org/w/index.php?oldid=1391306706",
@@ -9,6 +12,7 @@
     "https://sabq.org/article/fh0xw2v"
   ],
   "competitions": [
+    {"competition": "Second Division League", "season": 2027, "tier": 3, "partial": true, "inferred": "Rebaixados em 2025–26: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["ksa-al-arabi", "ksa-al-batin", "ksa-al-jubail"]}},
     {"competition": "Pro League", "season": 2027, "tier": 1, "entries": {"clubes": ["ksa-al-ahli", "ksa-al-hilal", "ksa-al-nassr", "ksa-al-ittihad", "ksa-al-qadsiah", "ksa-al-taawoun", "ksa-al-ettifaq", "ksa-al-shabab", "ksa-al-fateh", "ksa-al-fayha", "ksa-al-khaleej", "ksa-al-hazem", "ksa-al-kholood", "ksa-neom", "ksa-al-riyadh", "ksa-diriyah", "ksa-abha", "ksa-al-faisaly"]}},
     {"competition": "First Division League", "season": 2027, "tier": 2, "entries": {"clubes": ["ksa-damac", "ksa-al-okhdood", "ksa-al-najma", "ksa-al-saqer", "ksa-al-jeel", "ksa-hajer", "ksa-al-wehda", "ksa-al-tai", "ksa-al-anwar", "ksa-al-adalah", "ksa-al-bukiryah", "ksa-al-jabalain", "ksa-al-jandal", "ksa-al-orobah", "ksa-al-raed", "ksa-al-ula", "ksa-al-zulfi", "ksa-jeddah"]}},
     {"competition": "First Division League", "season": 2026, "entries": {"clubes": ["ksa-diriyah", "ksa-abha", "ksa-al-faisaly", "ksa-al-wehda", "ksa-al-arabi", "ksa-al-tai", "ksa-al-anwar", "ksa-al-adalah", "ksa-al-batin", "ksa-al-bukiryah", "ksa-al-jabalain", "ksa-al-jandal", "ksa-al-jubail", "ksa-al-orobah", "ksa-al-raed", "ksa-al-ula", "ksa-al-zulfi", "ksa-jeddah"]}},

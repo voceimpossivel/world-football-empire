@@ -38,6 +38,22 @@ export async function requireCoach(tx: Tx, matchId: string, side: 0 | 1, userId:
  * receivedTick vem do relógio do servidor de partida, nunca do cliente. owner: só grava se este
  * processo ainda for o dono da partida ao vivo; quem perdeu a partida não escreve mais no registro.
  */
+/**
+ * Antes do apito e no intervalo entre duas pessoas: com os dois lados prontos o relógio anda, e o prazo devolve o que sobrou.
+ * Antes do apito o aviso pode chegar antes de o servidor assumir a partida; ele fica guardado.
+ */
+export async function readyForRestart(db: Db, matchId: string, side: 0 | 1, userId: string): Promise<{ resumed: boolean }> {
+  return inTx(db, async (tx) => {
+    await requireCoach(tx, matchId, side, userId);
+    const r = (await tx.query<{ ready: number; waiting: boolean }>(
+      `UPDATE matches.live SET ready = coalesce(ready, 0) | $2::int WHERE match_id = $1 AND (horizon = 0 OR (ready IS NOT NULL AND paused_until > clock_timestamp()))
+       RETURNING ready, coalesce(paused_until > clock_timestamp(), false) waiting`, [matchId, 1 << side])).rows[0];
+    if (r && (r.ready !== 3 || !r.waiting)) return { resumed: false };
+    if (r) await tx.query(`UPDATE matches.live SET paused_seconds = paused_seconds - CASE WHEN horizon > 0 THEN floor(extract(epoch FROM paused_until - clock_timestamp()))::int ELSE 0 END, paused_until = NULL, ready = NULL WHERE match_id = $1`, [matchId]);
+    return { resumed: true };
+  });
+}
+
 /** Ordens por lado em uma partida: muito acima do uso humano, e o que mantém o custo de refazer a partida sob controle. */
 export const MAX_ORDERS = 600;
 const LAST = 5; // o último ponto seguro que ainda aplica ordens é o anterior ao apito
@@ -162,6 +178,38 @@ export async function setLiveSpeed(db: Db, matchId: string, times: 0 | 1 | 2 | 4
     }
     return (await tx.query<{ speed: number }>(
       'UPDATE matches.live l SET speed = k.speed * $2::int, paused_until = NULL FROM matches.kickoff k WHERE k.match_id = l.match_id AND l.match_id = $1 RETURNING l.speed', [matchId, times])).rows[0]!.speed;
+  });
+}
+
+/** Pausas que cada técnico pode pedir num jogo entre duas pessoas, e quanto cada uma dura no máximo. */
+export const TIME_OUTS = 3;
+export const TIME_OUT_SECONDS = 30;
+
+/**
+ * Para o relógio para os dois mexerem no time (on), ou devolve a bola antes do tempo, o que só quem pediu faz.
+ * Só com a bola rolando e com uma pessoa em cada banco; o prazo da partida anda junto.
+ */
+export async function timeOut(db: Db, matchId: string, side: 0 | 1, userId: string, on: boolean): Promise<{ left: number; seconds: number }> {
+  return inTx(db, async (tx) => {
+    await requireCoach(tx, matchId, side, userId);
+    const row = (await tx.query<{ used: number; by: number | null; horizon: number; rest: number; humans: number }>(
+      `SELECT CASE WHEN $2 = 0 THEN l.home_time_outs ELSE l.away_time_outs END used, l.time_out_side by, l.horizon::int,
+         greatest(0, coalesce(ceil(extract(epoch FROM l.paused_until - clock_timestamp())), 0))::int rest,
+         (SELECT count(*)::int FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id)
+            JOIN clubs.club c ON c.id = t.club_id WHERE m.id = l.match_id AND c.control = 'human') humans
+       FROM matches.live l WHERE l.match_id = $1 FOR UPDATE OF l`, [matchId, side])).rows[0];
+    if (!row) throw new AppError('match_not_live');
+    const mine = row.by === side && row.rest > 0;
+    if (!on) {
+      if (mine) await tx.query(`UPDATE matches.live SET paused_seconds = paused_seconds - floor(extract(epoch FROM paused_until - clock_timestamp()))::int, paused_until = NULL, time_out_side = NULL WHERE match_id = $1`, [matchId]);
+      return { left: TIME_OUTS - row.used, seconds: 0 };
+    }
+    if (mine) return { left: TIME_OUTS - row.used, seconds: row.rest };
+    if (row.humans < 2 || row.horizon === 0 || row.rest > 0) throw new AppError('conflict');
+    if (row.used >= TIME_OUTS) throw new AppError('order_limit');
+    await tx.query(`UPDATE matches.live SET home_time_outs = home_time_outs + ($2 = 0)::int, away_time_outs = away_time_outs + ($2 = 1)::int, time_out_side = $2,
+      paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int WHERE match_id = $1`, [matchId, side, TIME_OUT_SECONDS]);
+    return { left: TIME_OUTS - row.used - 1, seconds: TIME_OUT_SECONDS };
   });
 }
 
