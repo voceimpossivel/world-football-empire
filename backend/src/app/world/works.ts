@@ -3,7 +3,7 @@ import { lockAccounts, openAccounts, postMany } from '../../modules/finance/cont
 import { startWorks, worksOf, type NewWork } from '../../modules/infrastructure/contract.ts';
 import { draw } from './economy.ts';
 import { economy, financialHealth } from './finance.ts';
-import { affordableWork, expansion, seatYear, STADIUM, wantedUpgrade, wantedWork, type Evolution } from './stadium-rules.ts';
+import { affordableWork, expansion, STADIUM, wantedUpgrade, wantedWork, type Evolution } from './stadium-rules.ts';
 import { shift } from './stadiums.ts';
 
 /** Jogos em casa num ano comum, por clube: os da liga em que está, contados no calendário (há liga de turno único e liga em grupos), e uns três de copa. */
@@ -55,8 +55,8 @@ export async function aiWorks(tx: Tx, u: { id: string; seed: string }, day: stri
     // Empréstimo antigo quase todo clube tem; conta em atraso, acordo ou empréstimo pesado vem antes de obra.
     if (f.recovery || f.payablesCents || f.settlementCents || Number(f.loansCents) > base * STADIUM.workLoans) return [];
     const spare = Number(f.cashCents) - base * STADIUM.workReserve;
-    const perSeat = seatYear(c, games(c.id)), most = seats ? affordableWork(c.capacity!, seats, c.market, spare, perSeat) : 0;
-    const plan = most ? expansion(c.capacity!, most, c.market, perSeat) : wantedUpgrade(c, games(c.id), stadium.drainage, spare);
+    const most = seats ? affordableWork(c.capacity!, seats, c.market, spare) : 0;
+    const plan = most ? expansion(c.capacity!, most, c.market) : wantedUpgrade(c, games(c.id), stadium.drainage, spare);
     return plan ? [{ clubId: c.id, stadiumId: stadium.id, stadium: stadium.name, plan }] : [];
   }));
 }
