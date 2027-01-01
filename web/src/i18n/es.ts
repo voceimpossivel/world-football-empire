@@ -1353,7 +1353,7 @@ export const es: Messages = {
   'transfers.talk.signingHint': 'El jugador cambia parte de la prima por más sueldo. Puede ser cero.',
   'transfers.talk.agent': 'Comisión del representante ({pct}% del contrato)',
   'transfers.talk.total': 'Sale hoy de la caja',
-  'transfers.confirmParts': 'Si el {club} acepta y el jugador está de acuerdo, salen hoy {now} al club. El resto, {rest}, se paga en {n} cuotas anuales. Salario de {wage} al mes.',
+  'transfers.confirmParts': 'Si el {club} acepta y el jugador está de acuerdo, salen hoy {now} al club. Usted paga el resto, {rest}, en {n} cuotas anuales. Salario de {wage} al mes.',
   'transfers.confirmBuyNow': 'Confirmar: {value} hoy',
   'transfers.talk.firstPart': 'Primera cuota al club',
   'transfers.talk.refusedOffer': 'Rechazó su oferta de {offer} al mes, y ahora pide {wage}.',

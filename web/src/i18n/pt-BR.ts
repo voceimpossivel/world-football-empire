@@ -1352,7 +1352,7 @@ export const ptBR = {
   'transfers.talk.signingHint': 'Ele troca parte das luvas por salário maior. Zero é permitido.',
   'transfers.talk.agent': 'Comissão do empresário ({pct}% do contrato)',
   'transfers.talk.total': 'Sai do caixa hoje',
-  'transfers.confirmParts': 'Se o {club} aceitar e o atleta topar, sai hoje {now} ao clube. Os {rest} restantes vêm em {n} parcelas anuais. Salário de {wage} por mês.',
+  'transfers.confirmParts': 'Se o {club} aceitar e o atleta topar, sai hoje {now} ao clube. Você paga os {rest} restantes em {n} parcelas anuais. Salário de {wage} por mês.',
   'transfers.confirmBuyNow': 'Confirmar: {value} hoje',
   'transfers.talk.firstPart': 'Primeira parcela do clube',
   'transfers.talk.refusedOffer': 'Ele recusou a sua oferta de {offer} por mês, e agora pede {wage}.',

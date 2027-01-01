@@ -1353,7 +1353,7 @@ export const en: Messages = {
   'transfers.talk.signingHint': 'The player trades part of it for a higher wage. Zero is allowed.',
   'transfers.talk.agent': 'Agent commission ({pct}% of the contract)',
   'transfers.talk.total': 'Leaves your cash today',
-  'transfers.confirmParts': 'If {club} accepts and the player agrees, {now} goes to the club today. The other {rest} is paid in {n} yearly instalments. Wage {wage} a month.',
+  'transfers.confirmParts': 'If {club} accepts and the player agrees, {now} goes to the club today. You pay the other {rest} in {n} yearly instalments. Wage {wage} a month.',
   'transfers.confirmBuyNow': 'Confirm: {value} today',
   'transfers.talk.firstPart': 'First instalment to the club',
   'transfers.talk.refusedOffer': 'He turned down your offer of {offer} a month, and now asks for {wage}.',
