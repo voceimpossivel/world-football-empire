@@ -21,7 +21,7 @@ export const FAMILY = {
 export const familyCost = (items: readonly FamilyItem[], age: number): bigint =>
   BigInt(items.reduce((n, i) => n + FAMILY.yearCents[i], 0)) * BigInt(Math.max(1, FAMILY.adult - age));
 /** Prêmio de concorrência por garoto que se destaca: a partir de `from` (nível visto), cada ponto acima soma `step` da indenização. Escolha do jogo. */
-export const PROSPECT = { from: 68, step: 0.1 } as const;
+export const PROSPECT = { from: 70, step: 0.1 } as const;
 export const premiumOf = (low: number, high: number): number => Math.max(0, (low + high) / 2 - PROSPECT.from) * PROSPECT.step;
 /** Indenização ao clube que formou: a da lei (teto de 200 vezes o salário mensal, ou 20 por ano), mais o prêmio do garoto se ele se destaca. */
 export const formationDue = (wageCentsMonth: bigint, years: number, premium = 0): bigint => {
