@@ -43,7 +43,7 @@ export function moodOf(f: Facts): Mood {
  */
 export const moodNew = (m: Mood): number => clamp(Math.round(.4 * (m.price + m.idols + m.works)), -10, 10);
 export const moodPercent = (m: Mood): number => m.formPercent + moodNew(m);
-export const moodCrowd = (m: Mood): number => clamp(1 + moodPercent(m) / 100, .6, 1.4);
+export const moodCrowd = (m: Mood): number => clamp(1 + moodPercent(m) / 100, .85, 1.15);
 
 export async function moodsOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<Map<string, Mood>> {
   const { rows } = await db.query<{ club: string } & Facts>(

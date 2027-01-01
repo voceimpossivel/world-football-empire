@@ -50,6 +50,12 @@ async function books(month: string): Promise<void> {
          JOIN clubs.team t ON t.id = n.team_id WHERE t.club_id = c.id AND t.category = 'men_first' AND e.season = $2) tier
        FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id`, [u, month.slice(0, 4)])).rows;
     const health = await financialHealth(tx, clubs.map((c) => c.id)), k = (x: bigint): number => Math.round(Number(x) / 1e5);
+    if (monthly) {
+      const pub = (await tx.query<{ id: string; n: number; avg: number; cap: number }>(`SELECT t.club_id id, count(*)::int n, avg(a.spectators)::float8 avg, avg(a.capacity)::float8 cap
+        FROM matches.attendance a JOIN matches.match m ON m.id = a.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id
+        WHERE f.universe_id = $1 AND to_char(f.world_day, 'YYYY-MM') = $2 AND t.category = 'men_first' GROUP BY t.club_id`, [u, month])).rows;
+      appendFileSync(monthly.replace(/\.csv$/, '-publico.csv'), pub.map((r) => `${month};${r.id};${r.n};${Math.round(r.avg)};${Math.round(r.cap)}\n`).join(''));
+    }
     appendFileSync(monthly, clubs.map((c) => { const h = health.get(c.id)!; return [month, c.name, c.code, c.tier ?? '', c.reputation.toFixed(1), c.profile, ...[h.cashCents, h.loansCents, h.payablesCents, h.settlementCents, h.payrollCents, h.suggestedPayrollCents, h.revenue12mCents, h.projectedRevenueCents].map(k)].join(';'); }).join('\n') + '\n');
   });
 }

@@ -522,8 +522,8 @@ test('humor da torcida: a forma e o resto entram no público, limitado a 10%; o 
   const calm = { points: 14, played: 10, priceLost: 0, soldDaysAgo: [], workDaysAgo: null };
   const even = moodOf(calm);
   assert.equal(even.total, 50 + even.results);
-  assert.ok(moodCrowd(moodOf({ ...calm, points: 0 })) < .8, 'forma ruim tira público como antes');
-  assert.ok(moodCrowd(moodOf({ ...calm, points: 30 })) > 1.2, 'forma boa põe público como antes');
+  assert.ok(moodCrowd(moodOf({ ...calm, points: 0 })) <= .85, 'forma ruim tira público, até o teto de 15%');
+  assert.ok(moodCrowd(moodOf({ ...calm, points: 30 })) >= 1.15, 'forma boa põe público, até o teto de 15%');
   const sour = moodOf({ ...calm, points: 0, priceLost: .5, soldDaysAgo: [0, 10, 20] });
   assert.equal(sour.price, -MOOD.priceMost);
   assert.equal(moodNew(sour), -10);
