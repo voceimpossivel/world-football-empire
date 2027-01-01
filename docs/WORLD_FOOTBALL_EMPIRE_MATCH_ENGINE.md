@@ -228,6 +228,8 @@ O acerto real fica perto de 80% (sem fonte conferida): ainda falta. As finaliza�
 
 **Pé preferido e passe (regras 16, estado 6).** O atleta leva à partida o pé da ficha (`foot`: -1, 1 ou 0). Com a bola rolando, baixa, e do lado do pé ruim, o erro de passe, chute e chutão cresce até 35% conforme a pressa; com tempo ele ajeita. Bola parada e cabeçada não mudam. O servidor grava o pé na súmula (`matches.lineup.foot`, migração 0189), para o replay e a retomada jogarem a mesma partida. Toda extensão dos acréscimos agora é anunciada. As regras 15 não entraram no jogo.
 
+**Troca por cartão (regras 17, motor 0.19.0).** Uma troca pode levar a condição 8: só acontece se quem sai já tiver amarelo quando chegar a hora; senão a ordem é pulada (`command_skipped`). As outras condições e o jogo em si não mudam, e o estado continua o 6. Migração 0197.
+
 O passe parava em 73% porque 36% dos passes eram arriscados (acertavam 48%): sem opção boa, o jogador se livrava da bola, e ainda avaliava o passe pior do que ele era. O que mudou:
 
 - A estimativa do passe foi corrigida para perto do que acontece, e ele pede mais folga do rival antes de arriscar.

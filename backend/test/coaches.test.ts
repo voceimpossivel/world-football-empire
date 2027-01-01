@@ -122,6 +122,10 @@ test('o banco recusa ordem de treinador em clube de pessoa, plano de outro clube
   const order = (side: number) => db.query(`INSERT INTO matches.command (match_id, side, seq, client_key, received_tick, type, a) VALUES ($1,$2,1,gen_random_uuid(),0,1,60)`, [s.match, side]);
   await assert.rejects(order(0), /run by a person/);
   await order(1);
+  // Condição 8 (troca só se quem sai tem amarelo) cabe no banco; além dela, não.
+  const only = (seq: number, when: number) => db.query(`INSERT INTO matches.command (match_id, side, seq, client_key, received_tick, type, a, b, only_when) VALUES ($1,1,$2,gen_random_uuid(),3000,4,9,12,$3)`, [s.match, seq, when]);
+  await only(2, 8);
+  await assert.rejects(only(3, 9), /only_when/);
   const coach = (await rows<{ id: string }>(db, `INSERT INTO staff.coach (universe_id, club_id, name, style, reputation) VALUES ($1,$2,'Tel Orim','wide',50) RETURNING id`, [s.universe, s.clubs[1]]))[0]!.id;
   const plan = (side: number) => db.query(`INSERT INTO staff.match_plan VALUES ($1,$2,$3,0,50,50,50,'[{"code":"style"}]')`, [s.match, side, coach]);
   await assert.rejects(plan(0), /does not work for side 0/);

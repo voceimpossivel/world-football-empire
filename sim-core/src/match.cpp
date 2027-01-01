@@ -211,7 +211,7 @@ void Match::applyDue() {
     return std::tie(x.team, x.seq) < std::tie(y.team, y.seq);
   });
   for (const Command& c : due) {
-    if (!holds(c.team, c.when)) {
+    if (!holds(c)) {
       events_.push_back({tick_, "command_skipped", c.team, c.seq, ""});
       continue;
     }
@@ -269,11 +269,12 @@ std::string Match::who(int team, int i) const {
   return "player=" + std::to_string(field_[team][i].roster) + " x=" + cm(ball_.pos.x) + " y=" + cm(ball_.pos.y);
 }
 
-bool Match::holds(int team, When when) const {
+bool Match::holds(const Command& c) const {
+  const int team = c.team;
   const int lead = score_[team] - score_[1 - team];
   int more = 0;
   for (int i = 0; i < kOnPitch; ++i) more += field_[team][i].active - field_[1 - team][i].active;
-  switch (when) {
+  switch (c.when) {
     case When::Always: return true;
     case When::Losing: return lead < 0;
     case When::Drawing: return lead == 0;
@@ -282,6 +283,11 @@ bool Match::holds(int team, When when) const {
     case When::WinningByTwo: return lead >= 2;
     case When::FewerPlayers: return more < 0;
     case When::MorePlayers: return more > 0;
+    case When::OutBooked:
+      if (c.type != CommandType::Substitute) return false;
+      for (const Runner& r : field_[team])
+        if (r.roster == c.a && r.active) return r.yellows > 0;
+      return false;
   }
   return false;
 }
