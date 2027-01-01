@@ -79,6 +79,9 @@ function Report({ match, events, live = false, reached = Infinity }: { match: Ma
   const stop = match.venue?.weather.stop, stoppedAt = floodTickOf(match, events), rows: ((typeof timed)[number] | 'flood')[] = shown;
   if (stop && stoppedAt <= reached) { const after = rows.findIndex((r) => r !== 'flood' && r[0].tick > stoppedAt); rows.splice(after < 0 ? rows.length : after, 0, 'flood'); }
   if (live) rows.reverse();
+  // Partida encerrada: "Fim de jogo" no topo da súmula, antes dos lances.
+  const fin = rows.findIndex((r) => r !== 'flood' && r[0].type === 'full_time');
+  if (!live && fin > 0) rows.unshift(...rows.splice(fin, 1));
   return (
     <>
       <Panel title={t('match.events')}>
