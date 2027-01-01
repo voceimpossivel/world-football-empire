@@ -280,7 +280,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     const rows = full['players'] as Row[], squadOf = (c: string) => [...now.players.values()].filter((y) => y.clubId === c), wage = (y: Row) => Number(y.guideWageCentsMonth);
     for (const y of rows) {
       const q = now.players.get(y.id)!, answer = (w: number) => answerPlayer(now.seed, 2027, q, now.clubs.get(q.clubId)!, squadOf(q.clubId), now.clubs.get(mine)!, w);
-      assert.ok(answer(wage(y)).ok && !answer(Math.floor(wage(y) * .9)).ok, `${q.name}: ${y.guideWageCentsMonth}`);
+      // A tela mostra o pedido do empresário, acima do mínimo: com um pouco menos o atleta ainda aceitaria.
+      assert.ok(answer(wage(y)).ok && answer(Math.ceil(wage(y) * .93)).ok, `${q.name}: ${y.guideWageCentsMonth}`);
       if (y.interest !== 'no') { const a = answer(0); assert.equal(y.interest, !a.ok && a.reason === 'club_level' ? 'unlikely' : 'likely', q.name); }
     }
     const rank = (y: Row) => (y.interest === 'likely' && y.fitsPayroll ? 0 : 1), sum = (y: Row) => y.level.low + y.level.high;

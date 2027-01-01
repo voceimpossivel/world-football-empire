@@ -121,7 +121,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
     assert.equal(notes.length, prices.length);
     assert.ok(prices.every((x) => whole(x) <= fee), `${prices.join(' ')} em ${fee}`);
     // Cada ficha diz o que o atleta responderia, com o número do servidor.
-    for (const n of notes) { assert.match(n, /^Salário: (viria por|acha o clube pequeno, só viria por) [\d.,]+ por mês\.|^Não viria/); const w = /por ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= wage, `${n} em ${wage}`); }
+    for (const n of notes) { assert.match(n, /^Salário: (o empresário deve pedir perto de|acha o clube pequeno, só viria por perto de) [\d.,]+ por mês\.|^Não viria/); const w = /(?:por|perto de) ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= wage, `${n} em ${wage}`); }
     return fee;
   };
   assert.match((await scope.locator('option:checked').textContent())!, /^Do nosso tamanho/);
@@ -131,7 +131,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await rows.first().waitFor();
   assert.ok(await within() > small);
   // A proposta já vem com o salário que basta, e a ficha diz quanto do clube ele leva.
-  const willing = rows.filter({ hasText: /iria por/ }).first(), [, asked] = /por ([\d.,]+) por mês/.exec((await willing.locator('.card-note').textContent())!)!;
+  const willing = rows.filter({ hasText: /deve pedir perto de/ }).first(), [, asked] = /(?:por|perto de) ([\d.,]+) por mês/.exec((await willing.locator('.card-note').textContent())!)!;
   await willing.getByText(/^\d+% do caixa$/).waitFor();
   // O que o distingue dos outros da mesma faixa: pé e altura do banco, e o ano dele.
   const id = (await willing.locator('h3 a').getAttribute('href'))!.split('/').pop();
