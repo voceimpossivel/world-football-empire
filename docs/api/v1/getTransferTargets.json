@@ -264,6 +264,17 @@
             "fitsPayroll": {
               "type": "boolean"
             },
+            "releaseClauseCents": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "preContract": {
               "anyOf": [
                 {
@@ -350,6 +361,7 @@
             "interest",
             "why",
             "fitsPayroll",
+            "releaseClauseCents",
             "preContract",
             "blockedUntil",
             "secondaryPositions",

@@ -57,11 +57,25 @@
       },
       "percent": {
         "type": "number"
+      },
+      "minimum": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "ownerName": {
+        "type": [
+          "string",
+          "null"
+        ]
       }
     },
     "required": [
       "status",
-      "percent"
+      "percent",
+      "minimum",
+      "ownerName"
     ],
     "additionalProperties": false
   }
