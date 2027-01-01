@@ -2,7 +2,7 @@ import type { Db } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import {
-  addFamilyOffer, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyOffersOf, formationDue, formationYears, type FamilyItem, type FamilyOffer,
+  addFamilyOffer, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyOffersOf, formationDue, formationYears, premiumOf, type FamilyItem, type FamilyOffer,
 } from '../modules/academy/contract.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { balance, lockAccounts, openAccounts, postTransaction } from '../modules/finance/contract.ts';
@@ -43,7 +43,7 @@ export const familyTargets = (db: Db, userId: string, clubId: string) => snapsho
   const person = new Map(known.rows.map((r) => [r.id, r])), named = (id: string) => ({ id, name: clubs.get(id)!.name });
   return {
     currentDay: u.day, packages: FAMILY_ITEMS.map((item) => ({ item, yearCostCents: String(FAMILY.yearCents[item]) })),
-    targets: found.map(({ p, low, high }) => ({ player: athlete(p), club: named(p.clubId), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, compensationCents: String(formationDue(BigInt(p.wage), years.get(p.id) ?? 1)) })),
+    targets: found.map(({ p, low, high }) => ({ player: athlete(p), club: named(p.clubId), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, compensationCents: String(formationDue(BigInt(p.wage), years.get(p.id) ?? 1, premiumOf(low, high))) })),
     own: own.map(({ p, low, high }) => ({ player: athlete(p), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, kept: care.get(p.id)?.clubId === clubId ? care.get(p.id)!.items : [] })),
     offers: offers.filter((o) => o.outcome !== 'kept').map((o) => ({
       player: athlete(mine.get(o.playerId) ?? (person.get(o.playerId) as MarketPlayer)), from: named(o.fromClubId), to: named(o.clubId), received: o.fromClubId === clubId,
@@ -77,7 +77,8 @@ export const offerFamily = (db: Db, userId: string, clubId: string, playerId: st
   const home = owner === clubId;
   const no = home ? (forming(p) ? null : 'age' as const) : barred(p, from, club, theirs, own);
   if (no) throw new AppError('player_not_transferable', [no === 'age' ? 'not_forming' : no === 'seller_minimum' ? 'from.minimum' : no === 'squad_full' ? 'to.maximum' : no]);
-  const benefits = familyCost(items, p.age), compensation = home ? 0n : formationDue(BigInt(p.wage), (await formationYears(tx, owner, [p.id], day)).get(p.id) ?? 1);
+  const seen = sighted(seed, club, p, year);
+  const benefits = familyCost(items, p.age), compensation = home ? 0n : formationDue(BigInt(p.wage), (await formationYears(tx, owner, [p.id], day)).get(p.id) ?? 1, premiumOf(seen.low, seen.high));
   if (BigInt(o.costCents) !== benefits + compensation) throw new AppError('version_conflict', [`cost:${benefits + compensation}`]);
   await openAccounts(tx, [clubId]);
   await lockAccounts(tx, [clubId]);

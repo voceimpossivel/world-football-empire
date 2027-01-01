@@ -1,13 +1,13 @@
 import type { Tx } from '../../platform/db.ts';
 import { publish } from '../../platform/events.ts';
 import {
-  addFamilyOffer, closeFamilyOffer, dueFamilyOffers, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyDecides, familyOffersOf, formationDue, formationYears,
+  addFamilyOffer, closeFamilyOffer, dueFamilyOffers, FAMILY, FAMILY_ITEMS, familyCare, familyCost, familyDecides, familyOffersOf, formationDue, formationYears, premiumOf,
   investmentsOn, movePlayer, USUAL_LEVEL, type FamilyItem, type FamilyReason,
 } from '../../modules/academy/contract.ts';
 import { replaceContract } from '../../modules/contracts/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany } from '../../modules/finance/contract.ts';
 import { marketClubs, marketPlayers } from './market.ts';
-import type { MarketClub, MarketPlayer } from './market-rules.ts';
+import { sighted, type MarketClub, type MarketPlayer } from './market-rules.ts';
 import { compareText, rngOf, seedOf, SQUAD } from './season-plan.ts';
 import { homeOf } from './tryout.ts';
 
@@ -81,7 +81,8 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     if (gone.has(p.id) || barred(p, from, to, squads.get(from.id)!, squads.get(to.id)!)) return { outcome: 'lapsed', reason: null, ...none };
     const answer = await answerOf(tx, { universeId: u.id, seed: u.seed, day: u.day, p, from, to, buyerSquad: squads.get(to.id)!, items });
     if (!answer.accepts) return { outcome: 'refused', reason: answer.reason, ...none };
-    const compensation = formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1), benefits = familyCost(items, p.age);
+    const seen = sighted(u.seed, to, p, yearOf(u.day));
+    const compensation = formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1, premiumOf(seen.low, seen.high)), benefits = familyCost(items, p.age);
     if (!await bring(tx, u.id, u.day, p, from, to, compensation, benefits)) return { outcome: 'lapsed', reason: null, ...none };
     gone.add(p.id);
     squads.set(from.id, squads.get(from.id)!.filter((x) => x.id !== p.id));
@@ -112,7 +113,8 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     if (!best) continue;
     const { p, from } = best, invested = (await investmentsOn(tx, u.id, u.day)).get(to.id) ?? USUAL_LEVEL;
     const items: FamilyItem[] = invested >= AI_FAMILY.investing ? [...FAMILY_ITEMS] : [needOf(u.seed, p), 'school'].filter((x, i, l): x is FamilyItem => l.indexOf(x) === i);
-    const cost = familyCost(items, p.age) + formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1);
+    const seen = sighted(u.seed, to, p, year);
+    const cost = familyCost(items, p.age) + formationDue(BigInt(p.wage), (await formationYears(tx, from.id, [p.id], u.day)).get(p.id) ?? 1, premiumOf(seen.low, seen.high));
     await openAccounts(tx, [to.id]);
     if ((await balance(tx, to.id, 'cash')) < cost * AI_FAMILY.cushion) continue;
     if ((await familyOffersOf(tx, to.id, year)).some((o) => o.playerId === p.id && o.clubId === to.id)) continue;

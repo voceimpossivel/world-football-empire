@@ -257,3 +257,6 @@ São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99)
 - `growth.test.ts`, teto: a diferença entre o uso comum e o melhor cuidado passou de 3 para 2 pontos, porque o teto do garoto agora fica no máximo 4 acima do uso normal (para a faixa observada de 10 pontos se cumprir).
 - `growth.test.ts`, adulto que só treina: a folga contra o garoto que só treina saiu (de 0,05 para 0), pelo mesmo motivo: com o teto mais perto, quem não joga sente mais a falta.
 - Valores fixos da curva de carreira (`GOLDEN`) atualizados para a regra nova.
+
+### Prêmio do garoto que se destaca (escolha do jogo)
+- A indenização segue a regra de 20 vezes o salário por ano, com teto de 200 vezes. Sobre ela soma-se 10% por ponto de nível visto acima de 68, e a observação usada é a mesma que a pessoa lê. Os números são supostos.
