@@ -34,7 +34,7 @@ export async function watchView(tx: Tx, kid: Kid, clubId: string, mayScout: bool
     daysWatched: list.reduce((n, w) => n + days(w.startedOn, w.endsOn < kid.day ? w.endsOn : kid.day), 0), periodDays: WATCH.periodDays,
     costCents: String(cost), narrowsBy: now && seen < WATCH.periods ? widthAfter(seen) - widthAfter(seen + 1) : now ? 0 : null,
     periodsToNarrowest: Math.max(0, WATCH.periods - seen), watchingUntil: until, blocked,
-    onPace: now && reach! < now.low ? Math.floor(reach!) : null,
+    onPace: now && reach! < now.low ? Math.floor(reach!) : null, legacy: outlook.legacy,
   };
 }
 
