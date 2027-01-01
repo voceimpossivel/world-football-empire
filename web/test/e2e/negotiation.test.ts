@@ -322,7 +322,6 @@ test('concorrência no celular: dois clubes na mesma proposta e o pedido do empr
   await page.getByRole('button', { name: /^Propostas/ }).click();
   // Com outro clube na disputa, o empresário pede mais salário e luvas.
   await visible(page, /Outros clubes atrás dele: 1/);
-  writeFileSync('/tmp/concorrencia-numeros.txt', await page.getByText(/O empresário pede salário/).first().innerText());
   await page.getByText(/Outros clubes atrás dele/).first().scrollIntoViewIfNeeded();
   await shot(page, 'concorrencia-pedido-sobe');
 });
@@ -353,7 +352,7 @@ test('estimativa e pedido no mesmo atleta: o número antes da proposta bate com 
   await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   await page.getByRole('dialog').getByText(/^(Folha|Cabe na folha)/).first().waitFor();
-  const talk = await page.getByRole('dialog').getByText(/O empresário pede salário/).first().innerText().catch(() => '');
+  const talk = await page.getByRole('dialog').getByText(/O empresário (pede|aceita) salário/).first().innerText().catch(() => '');
   const row = (await s.db.query('SELECT t.*, n.wage_cents_month::text AS offered FROM transfers.talk t JOIN transfers.negotiation n ON n.id = t.negotiation_id')).rows;
   writeFileSync('/tmp/estimativa.json', JSON.stringify({ player: target.name, estimate, talk, row }, (k, v) => typeof v === 'bigint' ? v.toString() : v, 1));
 });

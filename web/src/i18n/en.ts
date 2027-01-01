@@ -1323,6 +1323,7 @@ export const en: Messages = {
   'transfers.plan.after': 'after {n} games ({done} played)',
   'transfers.talk.title': 'Contract with {player}',
   'transfers.talk.asks': 'The agent asks for {wage} a month, {n} seasons and a {signing} signing-on fee.',
+  'transfers.talk.accepts': 'The agent accepts a wage of {wage} a month, {n} seasons and {signing} in signing-on fee.',
   'transfers.talk.round': 'Round {n} of 3: if there is no deal by the third, the talks end.',
   'transfers.talk.signing': 'Signing-on fee (paid on signature)',
   'transfers.talk.signingHint': 'The player trades part of it for a higher wage. Zero is allowed.',

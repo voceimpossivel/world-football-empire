@@ -95,7 +95,7 @@ function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Ne
   return (
     <Dialog title={t('transfers.talk.title', { player: n.player.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (wageCentsMonth && wageCentsMonth !== '0' && signingCents) send({ version: n.version, action: 'terms', wageCentsMonth, seasons: Number(seasons), signingCents }); }}>
-        <p>{t('transfers.talk.asks', { wage: i18n.price(ask.wageCentsMonth), n: ask.seasons, signing: i18n.price(ask.signingCents) })} {t('transfers.talk.round', { n: n.talk!.round })}</p>
+        <p>{t(String(ask.wageCentsMonth) === String(n.wageCentsMonth) ? 'transfers.talk.accepts' : 'transfers.talk.asks', { wage: i18n.price(ask.wageCentsMonth), n: ask.seasons, signing: i18n.price(ask.signingCents) })} {t('transfers.talk.round', { n: n.talk!.round })}</p>
         {/* O que se olha antes de oferecer: quanto ele ganha hoje e o que ainda cabe na folha. */}
         {!!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
         <dl className="money-now">{now && <div><dt>{t('transfers.talk.now')}</dt><dd>{t('market.perMonth', { value: i18n.price(now) })}</dd></div>}{ready && <div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div>}</dl>
@@ -327,7 +327,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
       {n.replyBy && <p className="hint">{t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) })}</p>}
       {n.state === 'open' && <Steps done={n.talk || (mine(n) && buying) ? 2 : 1} />}
-      {talking(n) && <p>{t('transfers.talk.asks', { wage: i18n.price(n.talk!.ask!.wageCentsMonth), n: n.talk!.ask!.seasons, signing: i18n.price(n.talk!.ask!.signingCents) })}</p>}
+      {talking(n) && <p>{t(String(n.talk!.ask!.wageCentsMonth) === String(n.wageCentsMonth) ? 'transfers.talk.accepts' : 'transfers.talk.asks', { wage: i18n.price(n.talk!.ask!.wageCentsMonth), n: n.talk!.ask!.seasons, signing: i18n.price(n.talk!.ask!.signingCents) })}</p>}
       {talking(n) && !!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
       {n.state === 'open' && n.talk && !buying && <p className="hint">{t('transfers.talk.selling', { club: n.counterpart.name })}</p>}
       {n.talk?.signed && <p className="hint">{t('transfers.talk.signed', { signing: i18n.price(n.talk.signed.signingCents), agent: i18n.price(n.talk.signed.agentCents) })}</p>}

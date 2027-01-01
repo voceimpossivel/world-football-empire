@@ -1323,6 +1323,7 @@ export const es: Messages = {
   'transfers.plan.after': 'a los {n} partidos (lleva {done})',
   'transfers.talk.title': 'Contrato con {player}',
   'transfers.talk.asks': 'El representante pide {wage} al mes, {n} temporadas y {signing} de prima de fichaje.',
+  'transfers.talk.accepts': 'El agente acepta un salario de {wage} al mes, {n} temporadas y {signing} de prima.',
   'transfers.talk.round': 'Conversación {n} de 3: si no hay acuerdo en la tercera, se termina.',
   'transfers.talk.signing': 'Prima de fichaje (se paga al firmar)',
   'transfers.talk.signingHint': 'El jugador cambia parte de la prima por más sueldo. Puede ser cero.',

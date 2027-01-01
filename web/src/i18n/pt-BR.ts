@@ -1322,6 +1322,7 @@ export const ptBR = {
   'transfers.plan.after': 'aos {n} jogos (fez {done})',
   'transfers.talk.title': 'Contrato com {player}',
   'transfers.talk.asks': 'O empresário pede salário de {wage} por mês, {n} temporadas e {signing} de luvas.',
+  'transfers.talk.accepts': 'O empresário aceita o salário de {wage} por mês, {n} temporadas e {signing} de luvas.',
   'transfers.talk.round': 'Conversa {n} de 3: na terceira, se não fechar, ele encerra.',
   'transfers.talk.signing': 'Luvas (pagas na assinatura)',
   'transfers.talk.signingHint': 'Ele troca parte das luvas por salário maior. Zero é permitido.',
