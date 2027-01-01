@@ -137,6 +137,11 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO transfers.sell_on (universe_id, player_id, debtor_club_id, creditor_club_id, pct, negotiation_id, created_on) SELECT universe_id, player_id, to_club_id, from_club_id, 20, negotiation_id, completed_on FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.levy (universe_id, negotiation_id, kind, payer_club_id, receiver_club_id, amount_cents, made_on, payer_transaction_id, receiver_transaction_id)
     SELECT universe_id, negotiation_id, 'sell_on', from_club_id, to_club_id, 1, completed_on, sale_transaction_id, purchase_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.stake (universe_id, player_id, owner_club_id, holder_club_id, kind, pct, price_cents, season, made_on, owner_transaction_id, holder_transaction_id)
+    SELECT universe_id, player_id, to_club_id, from_club_id, 'returned', 20, 1, season, completed_on, purchase_transaction_id, sale_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.sell_on_closed (sell_on_id, universe_id, stake_id) SELECT s.id, s.universe_id, k.id FROM transfers.sell_on s JOIN transfers.stake k ON k.universe_id = s.universe_id WHERE s.universe_id = $1 ORDER BY s.id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.stake_offer (universe_id, player_id, from_club_id, to_club_id, action, pct, price_cents, made_on, expires_on)
+    SELECT universe_id, player_id, from_club_id, to_club_id, 'sell', 10, 1, completed_on, completed_on FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.loan_request (universe_id, player_id, owner_club_id, host_club_id, asked_on, valid_until, declined_on)
     SELECT c.universe_id, min(c.player_id), c.club_id, $2, '2027-01-13', '2027-01-19', '2027-01-14' FROM contracts.contract c WHERE c.club_id = $1 GROUP BY 1, 3`, [game.club, clubIds[2]]);
   // Uma renovação aceita e uma dispensa, pela pessoa.

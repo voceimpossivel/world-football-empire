@@ -3,7 +3,7 @@ import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { haltWorld, lockWorld, setWatch, watchOf } from '../modules/permissions/contract.ts';
 import { paceOf, universesNamed, type UniverseClock } from '../modules/world/contract.ts';
 
-export const HAPPENINGS = ['offer', 'counter', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'injury', 'contract', 'window', 'result'] as const;
+export const HAPPENINGS = ['offer', 'counter', 'stake', 'loan', 'approach', 'raise', 'wants_out', 'quarrel', 'injury', 'contract', 'window', 'result'] as const;
 export interface Happening { key: string; kind: (typeof HAPPENINGS)[number]; day: string; clubId: string; playerId: string | null }
 
 /** Quanto para trás se olha: o bastante para a mesma coisa ter a mesma chave na saída e na chegada. */
@@ -17,6 +17,7 @@ export async function happenings(db: Db | Tx, universeId: string, clubIds: strin
      SELECT key, kind, day::text "day", club_id "clubId", player_id "playerId" FROM (
        SELECT 'offer:' || n.id key, 'offer' kind, n.opened_on "day", n.seller_club_id club_id, n.player_id FROM transfers.negotiation n JOIN c ON c.club_id = n.seller_club_id, u WHERE n.universe_id = $1 AND n.opened_on >= u.since
        UNION ALL SELECT 'counter:' || n.id || ':' || n.version, 'counter', u.today, n.buyer_club_id, n.player_id FROM transfers.negotiation n JOIN c ON c.club_id = n.buyer_club_id, u WHERE n.universe_id = $1 AND n.state = 'open' AND n.awaiting = 'buyer'
+       UNION ALL SELECT 'stake:' || s.id, 'stake', s.made_on, s.to_club_id, s.player_id FROM transfers.stake_offer s JOIN c ON c.club_id = s.to_club_id, u WHERE s.universe_id = $1 AND s.state = 'open' AND s.made_on >= u.since
        UNION ALL SELECT 'loan:' || r.id, 'loan', r.asked_on, r.owner_club_id, r.player_id FROM transfers.loan_request r JOIN c ON c.club_id = r.owner_club_id, u WHERE r.universe_id = $1 AND r.asked_on >= u.since
        UNION ALL SELECT 'approach:' || a.id, 'approach', a.made_on, a.from_club_id, a.player_id FROM transfers.approach a JOIN c ON c.club_id = a.from_club_id, u WHERE a.universe_id = $1 AND a.outcome = 'listening' AND a.made_on >= u.since
        UNION ALL SELECT 'raise:' || r.id, 'raise', r.made_on, r.club_id, r.player_id FROM squad.raise_request r JOIN c ON c.club_id = r.club_id, u WHERE r.universe_id = $1 AND r.made_on >= u.since
@@ -40,9 +41,10 @@ export async function settled(db: Db | Tx, items: Happening[], today: string): P
   const ids = (kind: string) => items.filter((h) => h.kind === kind).map((h) => h.key.split(':')[1]!);
   const { rows } = await db.query<{ key: string; fee: string | null }>(
     `SELECT 'offer:' || id key, CASE WHEN state = 'completed' THEN fee_cents::text END fee FROM transfers.negotiation WHERE id = ANY($1::bigint[]) AND (state <> 'open' OR awaiting <> 'seller')
+     UNION ALL SELECT 'stake:' || id, NULL FROM transfers.stake_offer WHERE id = ANY($6::bigint[]) AND state <> 'open'
      UNION ALL SELECT 'loan:' || id, NULL FROM transfers.loan_request WHERE id = ANY($2::bigint[]) AND (declined_on IS NOT NULL OR valid_until < $3)
      UNION ALL SELECT 'raise:' || request_id, NULL FROM squad.raise_answer WHERE request_id = ANY($4::bigint[])
-     UNION ALL SELECT 'quarrel:' || quarrel_id, NULL FROM squad.quarrel_ruling WHERE quarrel_id = ANY($5::bigint[])`, [ids('offer'), ids('loan'), today, ids('raise'), ids('quarrel')]);
+     UNION ALL SELECT 'quarrel:' || quarrel_id, NULL FROM squad.quarrel_ruling WHERE quarrel_id = ANY($5::bigint[])`, [ids('offer'), ids('loan'), today, ids('raise'), ids('quarrel'), ids('stake')]);
   return new Map(rows.map((r) => [r.key, r.fee]));
 }
 
