@@ -603,6 +603,10 @@
           {
             "type": "object",
             "properties": {
+              "cashCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
               "works": {
                 "type": "array",
                 "items": {
@@ -631,6 +635,19 @@
                       "type": "string",
                       "pattern": "^(0|-?[1-9][0-9]*)$"
                     },
+                    "gameCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
+                    "homeGames": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "lostCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
                     "affordable": {
                       "type": "boolean"
                     }
@@ -641,6 +658,9 @@
                     "readyOn",
                     "costCents",
                     "yearCents",
+                    "gameCents",
+                    "homeGames",
+                    "lostCents",
                     "affordable"
                   ],
                   "additionalProperties": false
@@ -678,6 +698,19 @@
                             "type": "string",
                             "pattern": "^(0|-?[1-9][0-9]*)$"
                           },
+                          "gameCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "homeGames": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lostCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
                           "affordable": {
                             "type": "boolean"
                           },
@@ -714,6 +747,9 @@
                           "readyOn",
                           "costCents",
                           "yearCents",
+                          "gameCents",
+                          "homeGames",
+                          "lostCents",
                           "affordable",
                           "surface",
                           "level"
@@ -751,6 +787,19 @@
                             "type": "string",
                             "pattern": "^(0|-?[1-9][0-9]*)$"
                           },
+                          "gameCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "homeGames": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lostCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
                           "affordable": {
                             "type": "boolean"
                           },
@@ -787,6 +836,9 @@
                           "readyOn",
                           "costCents",
                           "yearCents",
+                          "gameCents",
+                          "homeGames",
+                          "lostCents",
                           "affordable",
                           "surface",
                           "level"
@@ -824,6 +876,19 @@
                             "type": "string",
                             "pattern": "^(0|-?[1-9][0-9]*)$"
                           },
+                          "gameCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "homeGames": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lostCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
                           "affordable": {
                             "type": "boolean"
                           },
@@ -860,6 +925,9 @@
                           "readyOn",
                           "costCents",
                           "yearCents",
+                          "gameCents",
+                          "homeGames",
+                          "lostCents",
                           "affordable",
                           "surface",
                           "level"
@@ -986,6 +1054,10 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "lostCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
                     }
                   },
                   "required": [
@@ -997,10 +1069,112 @@
                     "closedTo",
                     "feeCents",
                     "answerBy",
-                    "games"
+                    "games",
+                    "lostCents"
                   ],
                   "additionalProperties": false
                 }
+              },
+              "guests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "club": {
+                      "type": "string"
+                    },
+                    "opponent": {
+                      "type": "string"
+                    },
+                    "rentCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    }
+                  },
+                  "required": [
+                    "day",
+                    "club",
+                    "opponent",
+                    "rentCents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "wornDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "tenants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "rentCents": {
+                      "type": "string",
+                      "pattern": "^(0|-?[1-9][0-9]*)$"
+                    },
+                    "endsOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "movesTo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "blocked": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "human",
+                            "shared",
+                            "nowhere"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name",
+                    "rentCents",
+                    "endsOn",
+                    "movesTo",
+                    "blocked"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "noticeDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               },
               "games": {
                 "type": "array",
@@ -1089,6 +1263,186 @@
                     "blockedByWorks",
                     "chosen",
                     "busy"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sectorPrices": {
+                "type": "object",
+                "properties": {
+                  "popular": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "standard": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "premium": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "box": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "popular",
+                  "standard",
+                  "premium",
+                  "box"
+                ],
+                "additionalProperties": false
+              },
+              "recent": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "sold": {
+                        "type": "object",
+                        "properties": {
+                          "popular": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "standard": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "premium": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "box": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "popular",
+                          "standard",
+                          "premium",
+                          "box"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "seats": {
+                        "type": "object",
+                        "properties": {
+                          "popular": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "standard": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "premium": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "box": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "popular",
+                          "standard",
+                          "premium",
+                          "box"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "sold",
+                      "seats"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sectorQuotes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sector": {
+                      "type": "string",
+                      "enum": [
+                        "popular",
+                        "standard",
+                        "premium",
+                        "box"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "percent": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "priceCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          },
+                          "crowd": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "netCents": {
+                            "type": "string",
+                            "pattern": "^(0|-?[1-9][0-9]*)$"
+                          }
+                        },
+                        "required": [
+                          "percent",
+                          "priceCents",
+                          "crowd",
+                          "seats",
+                          "netCents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "sector",
+                    "options"
                   ],
                   "additionalProperties": false
                 }
@@ -1233,12 +1587,20 @@
               }
             },
             "required": [
+              "cashCents",
               "works",
               "evolve",
               "nightsPerYear",
               "year",
               "offers",
+              "guests",
+              "wornDays",
+              "tenants",
+              "noticeDays",
               "games",
+              "sectorPrices",
+              "recent",
+              "sectorQuotes",
               "tickets",
               "usual",
               "options"

@@ -79,7 +79,8 @@ const timer = setInterval(() => { running = running.then(() => runConsumers(db))
 let notifying: Promise<unknown> = Promise.resolve();
 const notifyTimer = setInterval(() => { notifying = notifying.then(() => notifyAway(db)).catch(defect('notify')); }, 30_000);
 let skipping: Promise<unknown> = Promise.resolve();
-const skipTimer = setInterval(() => { skipping = skipping.then(() => concludeUnwatched(db, live)).catch(defect('unwatched')); }, 10_000);
+const watched = new Set<string>();
+const skipTimer = setInterval(() => { skipping = skipping.then(() => concludeUnwatched(db, live, watched)).catch(defect('unwatched')); }, 10_000);
 const alerts = new AlertLog((l) => console.log(l));
 let checking: Promise<unknown> = Promise.resolve();
 const alertTimer = setInterval(() => { checking = checking.then(async () => {

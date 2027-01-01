@@ -1,5 +1,5 @@
 // Regras de estádio: shows, aluguel e público fora de casa. Funções puras; só contas exatas em qualquer máquina (raiz quadrada é uma delas).
-import { attendance, fanBase, gateMoney, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
+import { attendance, fanBase, gateMoney, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, SYNTHETIC_PITCH, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
 import type { Sectors, ShowKind, WorkKind } from '../../modules/infrastructure/contract.ts';
 
 /** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
@@ -42,11 +42,11 @@ export const STADIUM = {
   sectorCost: { popular: 1000, standard: 3000, premium: 10_000, box: 40_000 } satisfies Record<Sector, number>,
   sectorMost: { popular: 600, premium: 250, box: 100 }, sectorChange: .4, sectorDays: 60, sectorSeatsPerDay: 100,
   /** Serviços: custo de um nível por lugar da casa, dias e parte da casa fechada. */
-  serviceCost: 600, smallServiceCost: 200, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
+  serviceCost: 600, smallServiceCost: 100, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
   /** Gramado e drenagem: uma parte fixa e outra por lugar da casa (campo de estádio grande é mais caro de fazer), em reais, e os dias sem jogo. Conferido com a imprensa: sintético de R$ 4 a 12 milhões, em cerca de dois meses. */
-  pitch: { synthetic: { fixed: 3_000_000, seat: 80, days: 60 }, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
+  pitch: { synthetic: SYNTHETIC_PITCH, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
   /** Noites de show a mais em gramado sintético, que não morre debaixo do palco. */
-  syntheticShows: 1.25,
+  syntheticShows: 1.1,
 } as const;
 
 
@@ -86,7 +86,8 @@ export function attendanceAway(g: Gate, venueCapacity: number, d: Distance): num
 /** De 0 na casa pequena a 1 na grande. */
 const bigness = (capacity: number): number => Math.min(1, Math.max(0, (capacity - STADIUM.smallHouse) / (STADIUM.bigHouse - STADIUM.smallHouse)));
 export const seatCost = (capacity: number): number => Math.round(STADIUM.smallSeatCost + (STADIUM.seatCost - STADIUM.smallSeatCost) * bigness(capacity));
-const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity));
+/** O preço dos bares sobe devagar no começo: casa média ainda vende pouco por lugar. Raiz quadrada é exata em qualquer máquina. */
+const serviceCost = (capacity: number): number => Math.round(STADIUM.smallServiceCost + (STADIUM.serviceCost - STADIUM.smallServiceCost) * bigness(capacity) * Math.sqrt(bigness(capacity)));
 export interface WorkPlan { seats: number; closedSeats: number; days: number; /** Em centavos. */ costCents: bigint }
 /** O que custa e quanto demora ter mais lugares. */
 export const workPlan = (capacity: number, seats: number, market: number): WorkPlan => ({
@@ -153,6 +154,15 @@ export const newPitch = (capacity: number, surface: 'grass' | 'synthetic', marke
   ({ ...PLAIN, kind: 'pitch', surface, closed: true, days: STADIUM.pitch[surface].days, costCents: price((STADIUM.pitch[surface].fixed + capacity * STADIUM.pitch[surface].seat) * market) });
 export const betterDrainage = (capacity: number, level: number, market: number): Evolution | null => (level >= STADIUM.drainageLevels ? null
   : { ...PLAIN, kind: 'drainage', level: level + 1, closed: true, days: STADIUM.drainage.days, costCents: price((STADIUM.drainage.fixed + capacity * STADIUM.drainage.seat) * market) });
+/**
+ * Quanto o clube deixa de arrecadar até a obra ficar pronta, em reais: os jogos em casa do período, com menos lugares ou, de estádio fechado,
+ * levados a outra casa da cidade, onde nem todos vão e o dono fica com o aluguel.
+ */
+export function worksLoss(c: ClubEconomy, e: Evolution, homeGames: number): number {
+  const gate = (x: ClubEconomy): number => gateMoney({ home: x, awayReputation: x.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 });
+  const lost = e.closed ? gate(c) * (1 - STADIUM.follow.city * (1 - STADIUM.rentPermille / 1000)) : Math.max(0, gate(c) - gate({ ...c, capacity: (c.capacity ?? 0) - e.closedSeats }));
+  return lost * homeGames * e.days / 365;
+}
 /** Quanto a obra pronta rende por ano, em reais. A drenagem não rende: evita campo alagado. */
 export function evolutionReturn(c: ClubEconomy, e: Evolution, homeGames: number): number {
   if (e.kind === 'drainage') return 0;

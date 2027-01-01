@@ -64,11 +64,11 @@ function SectorList({ seats }: { seats: Home['sectors'] }) {
   return <dl className="facts">{SECTORS.map((k) => <div key={k}><dt>{i18n.t(`stadium.sector.${k}`)}</dt><dd>{i18n.number(seats[k])}</dd></div>)}</dl>;
 }
 
-type Offered = { costCents: string; yearCents: string; readyOn: string; closedSeats: number; closed: boolean; affordable: boolean };
+type Offered = { costCents: string; yearCents: string; gameCents: string; homeGames: number; lostCents: string; readyOn: string; closedSeats: number; closed: boolean; affordable: boolean };
 /** O que se diz de qualquer obra antes de contratar. */
 /** Acima disto, dizer o número de anos não ajuda a decidir. */
 const PAYS_WITHIN = 40;
-const paybackYears = (o: { costCents: string; yearCents: string }): number => Math.max(1, Math.round(Number(o.costCents) / Number(o.yearCents)));
+const paybackYears = (o: { costCents: string; lostCents: string; yearCents: string }): number => Math.max(1, Math.round((Number(o.costCents) + Number(o.lostCents)) / Number(o.yearCents)));
 
 function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) {
   const { i18n } = useUi();
@@ -76,8 +76,9 @@ function Terms({ offer: o, kind }: { offer: Offered; kind: WorkOrder['kind'] }) 
   const until = o.closed ? t('stadium.work.shut', { day: i18n.day(o.readyOn) }) : o.closedSeats ? t('stadium.work.until', { day: i18n.day(o.readyOn), closed: i18n.number(o.closedSeats) }) : t('stadium.work.ready', { day: i18n.day(o.readyOn) });
   return (
     <>
-      <p>{until}</p>
-      {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents) }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
+      <p>{t('stadium.work.cost', { value: i18n.money(o.costCents) })} {until}</p>
+      {o.lostCents !== '0' && <p>{t('stadium.work.lost', { value: i18n.money(o.lostCents) })}</p>}
+      {kind !== 'drainage' && <p>{BigInt(o.yearCents) > 0n ? t('stadium.work.gain', { value: i18n.money(o.yearCents), game: i18n.money(o.gameCents), n: o.homeGames }) : t(kind === 'expand' ? 'stadium.work.noGain' : 'stadium.work.noIncome')}</p>}
       {kind !== 'drainage' && BigInt(o.yearCents) > 0n && <p><strong>{paybackYears(o) > PAYS_WITHIN ? t('stadium.work.neverPays', { n: PAYS_WITHIN }) : t(paybackYears(o) === 1 ? 'stadium.work.payback.one' : 'stadium.work.payback', { n: paybackYears(o) })}</strong></p>}
     </>
   );
@@ -91,7 +92,7 @@ function useShowText(): (s: { kind: Offer['kind']; startsOn: string; nights: num
   return (s) => i18n.t(s.nights > 1 ? 'stadium.show.nights' : 'stadium.show.night', { kind: i18n.t(`stadium.show.${s.kind}`), day: i18n.day(s.startsOn), n: s.nights });
 }
 
-function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers: Offer[]; canManage: boolean; reload: Reload }) {
+function Offers({ clubId, offers, usualCents, synthetic, wornDays, canManage, reload }: { clubId: string; offers: Offer[]; usualCents: string; synthetic: boolean; wornDays: number; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const text = useShowText();
@@ -103,6 +104,9 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
     if (ok) { say(t(accept ? 'stadium.offer.accepted' : 'stadium.offer.declined')); set(null); }
   };
   const moved = (o: Offer) => i18n.names(o.games.map((g) => `${g.opponent} (${i18n.day(g.day)})`));
+  /** O aluguel do show em bilheterias de um dia comum. */
+  const gates = (o: Offer) => Math.max(1, Math.round(Number(o.feeCents) / Number(usualCents)));
+  const leaving = (o: Offer) => t(o.games.length === 1 ? 'stadium.offer.moves.one' : 'stadium.offer.moves', { games: moved(o) });
   return (
     <Panel title={t('stadium.offers')}>
       <p className="hint">{t('stadium.offersHint')}</p>
@@ -111,7 +115,10 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
           <li key={o.id}>
             <h3>{text(o)}</h3>
             <p><strong className="num">{i18n.price(o.feeCents)}</strong> {t('stadium.offer.closed', { from: i18n.day(o.closedFrom), to: i18n.day(o.closedTo) })}</p>
-            <p>{o.games.length ? t('stadium.offer.moves', { games: moved(o) }) : t('stadium.offer.free')}</p>
+            {Number(usualCents) > 0 && <p>{gates(o) === 1 ? t('stadium.offer.worth.one') : t('stadium.offer.worth', { n: i18n.number(gates(o)) })}</p>}
+            <p>{o.games.length ? leaving(o) : t('stadium.offer.free')}{o.games.length > 0 && ` ${t('stadium.offer.lost', { value: i18n.money(o.lostCents) })}`}</p>
+            <p>{synthetic ? t('stadium.offer.synthetic') : t('stadium.offer.grass', { n: wornDays })}</p>
+            <p><strong>{t('stadium.offer.balance', { value: i18n.money(String(BigInt(o.feeCents) - BigInt(o.lostCents))) })}</strong></p>
             <p className="hint">{t('stadium.offer.by', { day: i18n.day(o.answerBy) })}</p>
             {canManage && <div className="actions">
               <Button kind="primary" aria-label={`${t('stadium.offer.accept')}: ${text(o)}`} onClick={() => { clear(); set({ offer: o, accept: true }); }}>{t('stadium.offer.accept')}</Button>
@@ -123,7 +130,7 @@ function Offers({ clubId, offers, canManage, reload }: { clubId: string; offers:
       {doing && (
         <Confirm title={t(doing.accept ? 'stadium.offer.acceptTitle' : 'stadium.offer.declineTitle')} action={t(doing.accept ? 'stadium.offer.accept' : 'stadium.offer.decline')} danger={!doing.accept} busy={busy} error={error} onConfirm={() => void send()} onClose={() => set(null)}>
           <p>{text(doing.offer)}. <strong>{i18n.price(doing.offer.feeCents)}</strong></p>
-          {doing.accept && doing.offer.games.length > 0 && <p>{t('stadium.offer.moves', { games: moved(doing.offer) })}</p>}
+          {doing.accept && doing.offer.games.length > 0 && <p>{leaving(doing.offer)}</p>}
           <p className="hint">{t('stadium.offer.final')}</p>
         </Confirm>
       )}
@@ -135,6 +142,7 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [picked, pick] = useState<Picked | null>(null);
+  const [size, setSize] = useState('');
   const { busy, error, run, clear } = useAction();
   const send = async () => {
     const { order, done } = picked!;
@@ -143,6 +151,20 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
   };
   const choose = (p: Picked) => { clear(); pick(p); };
   const sizes = inside?.works ?? [], more = inside?.evolve;
+  const wider = sizes.find((w) => String(w.seats) === size) ?? sizes[0];
+  /** O que a linha fechada diz: custo, prazo para se pagar e se cabe no caixa. */
+  const short = (o: Offered, kind: WorkOrder['kind']) => [
+    i18n.price(o.costCents),
+    kind === 'drainage' ? t('stadium.work.shortFloods') : BigInt(o.yearCents) <= 0n || paybackYears(o) > PAYS_WITHIN ? t('stadium.work.shortNever') : t(paybackYears(o) === 1 ? 'stadium.work.shortPays.one' : 'stadium.work.shortPays', { n: paybackYears(o) }),
+    o.affordable ? null : t('stadium.work.tooDear'),
+  ].filter(Boolean).join(' · ');
+  /** Quantas vezes o campo alaga nos jogos em casa do clube. */
+  const floods = (percent: number, games: number): string => {
+    const year = percent * games / 100;
+    if (year <= 0) return t('stadium.flood.never');
+    if (year >= 1.5) return t('stadium.flood.year', { n: i18n.number(Math.round(year)) });
+    return Math.round(1 / year) <= 1 ? t('stadium.flood.once') : t('stadium.flood.every', { n: i18n.number(Math.round(1 / year)) });
+  };
   // Show assinado não se desfaz: obra que fecha a casa não começa com um no caminho, e a tela diz antes do toque.
   const clash = picked?.offer.closed ? shows.filter((s) => s.closedFrom <= picked.offer.readyOn).at(-1) : undefined;
   const under = () => {
@@ -154,7 +176,7 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
   const evolutions = !more ? [] : [
     more.services && { kind: 'services' as const, title: t('stadium.evolve.services'), hint: t('stadium.evolve.servicesHint'), offer: more.services, order: { kind: 'services' as const, costCents: more.services.costCents } },
     more.pitch && { kind: 'pitch' as const, title: t(`stadium.pitch.${more.pitch.surface!}`), hint: t(`stadium.pitch.${more.pitch.surface!}.hint`), offer: more.pitch, order: { kind: 'pitch' as const, surface: more.pitch.surface!, costCents: more.pitch.costCents } },
-    more.drainage && { kind: 'drainage' as const, title: t('stadium.evolve.drainage'), hint: t('stadium.evolve.drainageHint', { now: i18n.number(home.floodPercent), after: i18n.number(more.drainageFloodPercent!) }), offer: more.drainage, order: { kind: 'drainage' as const, costCents: more.drainage.costCents } },
+    more.drainage && { kind: 'drainage' as const, title: t('stadium.evolve.drainage'), hint: t('stadium.evolve.drainageHint', { now: floods(home.floodPercent, more.drainage.homeGames), after: floods(more.drainageFloodPercent!, more.drainage.homeGames) }), offer: more.drainage, order: { kind: 'drainage' as const, costCents: more.drainage.costCents } },
   ].flatMap((x) => x || []);
   if (!work && !sizes.length && !more?.sectors && !evolutions.length) return null;
   const start = (label: string, p: Picked) => canManage && (p.offer.affordable
@@ -166,21 +188,23 @@ function Works({ clubId, home, work, shows, inside, canManage, reload }: { clubI
         {work ? <p>{under()}</p> : (
           <>
             <p className="hint">{t('stadium.work.hint')}</p>
+            {inside && <p>{t('stadium.work.cash', { value: i18n.money(inside.cashCents) })}</p>}
             <ul className="posts">
-              {sizes.map((w) => {
-                const title = t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) }), offer = { ...w, closed: false };
+              {wider && (() => {
+                const n = i18n.number(wider.seats), title = t('stadium.work.size', { n, total: i18n.number(home.capacity + wider.seats) }), offer = { ...wider, closed: false };
                 return (
-                  <li key={w.seats}>
-                    <details className="more"><summary>{title} <span className="hint">{i18n.price(offer.costCents)}</span></summary>
+                  <li>
+                    <details className="more"><summary>{t('stadium.work.expand')} <span className="hint">{short(offer, 'expand')}</span></summary>
+                      <Select label={t('stadium.work.sizeLabel')} value={String(wider.seats)} onChange={setSize} options={sizes.map((w) => [String(w.seats), t('stadium.work.size', { n: i18n.number(w.seats), total: i18n.number(home.capacity + w.seats) })] as const)} />
                       <Terms offer={offer} kind="expand" />
-                      {start(title, { title: t('stadium.work.title', { n: i18n.number(w.seats) }), order: { kind: 'expand', seats: w.seats, costCents: w.costCents }, offer, done: t('stadium.work.started', { n: i18n.number(w.seats) }) })}
+                      {start(title, { title: t('stadium.work.title', { n }), order: { kind: 'expand', seats: wider.seats, costCents: wider.costCents }, offer, done: t('stadium.work.started', { n }) })}
                     </details>
                   </li>
                 );
-              })}
+              })()}
               {evolutions.map((e) => (
                 <li key={e.kind}>
-                  <details className="more"><summary>{e.title} <span className="hint">{i18n.price(e.offer.costCents)}</span></summary>
+                  <details className="more"><summary>{e.title} <span className="hint">{short(e.offer, e.kind)}</span></summary>
                     <p className="hint">{e.hint}</p>
                     <Terms offer={e.offer} kind={e.kind} />
                     {start(e.title, { title: e.title, order: e.order, offer: e.offer, done: t('stadium.work.begun', { what: e.title }) })}
@@ -241,18 +265,41 @@ function SectorPlan({ clubId, home, canManage, choose }: { clubId: string; home:
   );
 }
 
+/** Perda que merece destaque: mais de 10% do que o preço de costume renderia. */
+const bigLoss = (now: string, usual: string): boolean => (BigInt(usual) - BigInt(now)) * 10n > BigInt(usual);
+const emptyShare = (r: NonNullable<Inside['recent']>, k: keyof Inside['sectorPrices']): number => 1 - r.sold[k] / r.seats[k];
+/** O que os últimos jogos mostraram e quanto vale mexer, sem prometer o que o preço não entrega. */
+function SectorTip({ inside }: { inside: Inside }) {
+  const { i18n } = useUi(), { t } = i18n, r = inside.recent;
+  const empty = r && (['popular', 'standard', 'premium', 'box'] as const).filter((k) => r.seats[k] > 0).map((k) => ({ k, share: emptyShare(r, k) })).sort((a, b) => b.share - a.share)[0];
+  let now = 0n, best = 0n;
+  for (const { sector, options } of inside.sectorQuotes) {
+    now += BigInt((options.find((o) => o.percent === inside.sectorPrices[sector]) ?? options[0]!).netCents);
+    best += options.reduce((m, o) => (BigInt(o.netCents) > m ? BigInt(o.netCents) : m), 0n);
+  }
+  const gain = now > 0n ? Number(best - now) / Number(now) : 0;
+  return (
+    <>
+      {empty && empty.share >= .2 && <p className="strong">{t(r!.games === 1 ? 'stadium.tickets.empty.one' : 'stadium.tickets.empty', { sector: t(`stadium.sector.${empty.k}`), share: i18n.percent(empty.share), n: r!.games })}</p>}
+      <p>{gain < .03 ? t('stadium.tickets.little') : t('stadium.tickets.worth', { value: i18n.money(String(best - now)) })}</p>
+    </>
+  );
+}
+
 function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside: Inside; canManage: boolean; reload: Reload }) {
   const { i18n, say } = useUi();
   const { t } = i18n;
   const [changed, set] = useState<Partial<Record<Inside['tickets'][number]['kind'], number>>>({});
   const { busy, error, run } = useAction(), errorText = useErrorText();
-  const at = (x: Inside['tickets'][number]) => changed[x.kind] ?? x.percent, dirty = inside.tickets.some((x) => at(x) !== x.percent);
+  const [sectors, setSectors] = useState<Partial<Inside['sectorPrices']>>({}), sectorAt = (k: keyof Inside['sectorPrices']) => sectors[k] ?? inside.sectorPrices[k];
+  const sectorNames = ['popular', 'standard', 'premium', 'box'] as const, sectorsDirty = sectorNames.some((k) => sectorAt(k) !== inside.sectorPrices[k]);
+  const at = (x: Inside['tickets'][number]) => changed[x.kind] ?? x.percent, dirty = sectorsDirty || inside.tickets.some((x) => at(x) !== x.percent);
   const best = (x: Inside['tickets'][number]) => x.options.reduce((a, b) => (BigInt(b.netCents) > BigInt(a.netCents) ? b : a));
   const signed = (cents: bigint) => `${cents < 0n ? '−' : '+'}${i18n.money(String(cents < 0n ? -cents : cents))}`;
   const send = async () => {
     const prices = Object.fromEntries(inside.tickets.map((x) => [x.kind, at(x)])) as Routes['putTicketPrices']['body']['prices'];
-    const ok = await run(async (call) => { try { await call('putTicketPrices', { params: { clubId }, body: { prices } }); } finally { await reload(); } });
-    if (ok) { say(t('stadium.tickets.saved')); set({}); }
+    const ok = await run(async (call) => { try { await call('putTicketPrices', { params: { clubId }, body: { prices, ...(sectorsDirty ? { sectors: Object.fromEntries(sectorNames.map((k) => [k, sectorAt(k)])) as Inside['sectorPrices'] } : {}) } }); } finally { await reload(); } });
+    if (ok) { say(t('stadium.tickets.saved')); set({}); setSectors({}); }
   };
   return (
     <Panel title={t('stadium.tickets')}>
@@ -265,7 +312,22 @@ function Tickets({ clubId, inside, canManage, reload }: { clubId: string; inside
             {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => set({ ...changed, [x.kind]: Number(v) })}
               options={x.options.map((y) => [String(y.percent), `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ''}`] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
             <p className="hint">{t('stadium.tickets.result', { crowd: i18n.number(o.crowd), net: i18n.money(o.netCents) })}</p>
-            {usual && o.percent !== 100 && <p className="strong">{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
+            {usual && o.percent !== 100 && <p className={bigLoss(o.netCents, usual.netCents) ? 'strong' : 'hint'}>{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
+          </li>
+        );
+      })}</ul>
+      <h3>{t('stadium.tickets.bySector')}</h3>
+      <p className="hint">{t('stadium.tickets.bySectorHint')}</p>
+      <SectorTip inside={inside} />
+      <ul className="posts">{inside.sectorQuotes.map(({ sector: k, options }) => {
+        const usual = options.find((y) => y.percent === 100)!, o = options.find((y) => y.percent === sectorAt(k)) ?? usual, name = t(`stadium.sector.${k}`);
+        const label = (y: typeof o) => `${i18n.price(y.priceCents)}${y.percent === 100 ? ` (${t('stadium.tickets.usual')})` : ` (${i18n.percent(y.percent / 100)})`}`;
+        return (
+          <li key={k}>
+            {canManage ? <Select label={name} value={String(o.percent)} onChange={(v) => setSectors({ ...sectors, [k]: Number(v) })} options={options.map((y) => [String(y.percent), label(y)] as const)} /> : <h3>{name}: {i18n.price(o.priceCents)}</h3>}
+            <p className="hint">{t('stadium.tickets.sectorResult', { crowd: i18n.number(o.crowd), seats: i18n.number(o.seats), net: i18n.money(o.netCents) })}</p>
+            {inside.recent && inside.recent.seats[k] > 0 && <p className="hint">{t('stadium.tickets.was', { share: i18n.percent(emptyShare(inside.recent, k)) })}</p>}
+            {o.percent !== 100 && <p className={bigLoss(o.netCents, usual.netCents) ? 'strong' : 'hint'}>{t('stadium.tickets.versus', { net: signed(BigInt(o.netCents) - BigInt(usual.netCents)), crowd: `${o.crowd >= usual.crowd ? '+' : '−'}${i18n.number(Math.abs(o.crowd - usual.crowd))}` })}</p>}
           </li>
         );
       })}</ul>
@@ -324,6 +386,56 @@ function Games({ clubId, home, inside, canManage, reload }: { clubId: string; ho
   );
 }
 
+/** Jogos de outros clubes no estádio deste, com o aluguel que cada um deve deixar. */
+function Guests({ guests }: { guests: Inside['guests'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <Panel title={t('stadium.guests')}>
+      <p className="hint">{t('stadium.guestsHint')}</p>
+      <ul className="posts venues">{guests.map((g) => (
+        <li key={`${g.day}${g.club}`}>
+          <div><strong>{g.club} × {g.opponent}</strong><p className="hint">{i18n.weekday(g.day)}</p></div>
+          <p className="num">{t('stadium.guests.rent', { value: i18n.money(g.rentCents) })}</p>
+        </li>
+      ))}</ul>
+    </Panel>
+  );
+}
+
+/** Os inquilinos, o que cada um rende por temporada e o fim do contrato, com o que se perde. */
+function Tenants({ clubId, tenants, notice, canManage, reload }: { clubId: string; tenants: Inside['tenants']; notice: number; canManage: boolean; reload: Reload }) {
+  const { i18n, say } = useUi();
+  const { t } = i18n;
+  const [ending, set] = useState<Inside['tenants'][number] | null>(null);
+  const { busy, error, run, clear } = useAction();
+  const send = async () => {
+    const { clubId: tenantId, name } = ending!;
+    const ok = await run(async (call) => { try { await call('endTenancy', { params: { clubId, tenantId } }); } finally { await reload(); } });
+    if (ok) { say(t('stadium.tenants.done', { name })); set(null); }
+  };
+  return (
+    <Panel title={t('stadium.tenants')}>
+      <ul className="posts">{tenants.map((x) => (
+        <li key={x.clubId}>
+          <h3>{x.name}</h3>
+          <p>{t('stadium.tenants.worth', { value: i18n.money(x.rentCents) })}</p>
+          {x.endsOn && <p><strong>{t('stadium.tenants.leaving', { day: i18n.day(x.endsOn), stadium: x.movesTo! })}</strong></p>}
+          {!x.endsOn && x.blocked && <p className="hint">{t(`stadium.tenants.${x.blocked}`)}</p>}
+          {!x.endsOn && !x.blocked && canManage && <div className="actions"><Button aria-label={`${t('stadium.tenants.end')}: ${x.name}`} onClick={() => { clear(); set(x); }}>{t('stadium.tenants.end')}</Button></div>}
+        </li>
+      ))}</ul>
+      {ending && (
+        <Confirm title={t('stadium.tenants.title', { name: ending.name })} action={t('stadium.tenants.end')} danger busy={busy} error={error} onConfirm={() => void send()} onClose={() => set(null)}>
+          <p>{t('stadium.tenants.effect', { n: notice, stadium: ending.movesTo! })}</p>
+          <p><strong>{t('stadium.tenants.lose', { value: i18n.money(ending.rentCents) })}</strong></p>
+          <p className="hint">{t('stadium.tenants.final')}</p>
+        </Confirm>
+      )}
+    </Panel>
+  );
+}
+
 function Money({ inside, today }: { inside: Inside; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -346,7 +458,9 @@ export function StadiumSection({ clubId }: { clubId: string }) {
       <div className="stack">
         <About home={home} />
         {inside && <Money inside={inside} today={currentDay} />}
-        {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} canManage={canManage} reload={reload} />}
+        {inside && home.tenure !== 'tenant' && <Offers clubId={clubId} offers={inside.offers} usualCents={inside.usual.netCents} synthetic={home.surface === 'synthetic'} wornDays={inside.wornDays} canManage={canManage} reload={reload} />}
+        {inside && home.tenure !== 'tenant' && inside.guests.length > 0 && <Guests guests={inside.guests} />}
+        {inside && inside.tenants.length > 0 && <Tenants clubId={clubId} tenants={inside.tenants} notice={inside.noticeDays} canManage={canManage} reload={reload} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>

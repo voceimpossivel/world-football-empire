@@ -4,7 +4,7 @@ import { concludeOverdue, scheduleKickOff } from '../../modules/matches/contract
 import { lockUniverse, markOpened, pacedUniverses, paceFailed, paceHealthy, paceState, skipMissed, type UniverseClock } from '../../modules/world/contract.ts';
 import { lockWorld, moveOn, overdueWorlds, resultOnlyClubs } from '../../modules/permissions/contract.ts';
 import { haltOnNews, watchAdvance } from '../happenings.ts';
-import { closeDay, openDay, playDay } from './clock.ts';
+import { closeDay, openDay, playDay, playResultsFirst } from './clock.ts';
 
 export interface PacerOptions {
   /** Partidas da IA simultâneas, por universo. */
@@ -40,6 +40,7 @@ async function step(db: Db, id: string, o: PacerOptions): Promise<Step> {
     if (s.paused || !s.openDue) return 'idle';
     if (s.missed) { await inTx(db, (tx) => skipMissed(tx, id)); return 'skipped'; }
     await watchAdvance(db, id);
+    await playResultsFirst(db, id, (tx, clock) => resultOnlyClubs(tx, clock.id, clock.day));
     try { u = await openDay(db, id, (tx, clock) => bookLive(tx, clock, o.graceSeconds ?? 600)); } catch (e) {
       if (e instanceof AppError && e.code === 'conflict') return 'idle'; // pausado ou aberto entre a leitura e a trava
       throw e;

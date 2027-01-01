@@ -1,9 +1,10 @@
 import type { Tx } from '../../platform/db.ts';
-import { DISCIPLINE, exitPromisesOf, grow, outburstFinesOf, playPromisesOf, openRaise, OUTBURST, outburstsOf, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf, UNREST } from '../../modules/squad/contract.ts';
+import { DISCIPLINE, exitPromisesOf, grow, outburstFinesOf, playPromisesOf, openRaise, OUTBURST, outburstsOf, LOYAL, LEADER, satisfied, raiseAsk, RAISE, raisesOf, recordOutburst, recordRaise, promisesOf, quarrelChance, quarrelsOf, recordQuarrel, recordUnrest, sidelinedOn, unrestOf, UNREST } from '../../modules/squad/contract.ts';
 import { talksOf } from '../../modules/squad/contract.ts';
 import { Rng } from '../universe/rng.ts';
 import { patience, stance } from './ambition.ts';
 import { candidates, type Candidate } from './lineup.ts';
+import { pledgeKey, pledgesProgress } from './pledges.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 import { usualWage } from './market-rules.ts';
 import { moraleOn } from './morale.ts';
@@ -28,34 +29,42 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
     `SELECT n.seller_club_id || '/' || n.player_id "key", min($2::date - m.made_on)::int days FROM transfers.move m JOIN transfers.negotiation n ON n.id = m.negotiation_id
      JOIN clubs.club s ON s.id = n.seller_club_id JOIN clubs.club b ON b.id = n.buyer_club_id
      WHERE n.seller_club_id = ANY($1::bigint[]) AND m.kind = 'reject' AND m.side = 'seller' AND m.control = 'human' AND m.made_on BETWEEN $2::date - 56 AND $2::date AND b.reputation >= s.reputation + 4 GROUP BY 1`, [ids, u.day])).rows.map((r) => [r.key, r.days]));
-  const pledges: Map<string, Awaited<ReturnType<typeof playPromisesOf>>[number]> = at(await playPromisesOf(tx, ids, u.day)), fines = await outburstFinesOf(tx, ids, u.day);
+  const pledged = await playPromisesOf(tx, ids, u.day), pledges = await pledgesProgress(tx, pledged, u.day), fines = await outburstFinesOf(tx, ids, u.day);
   const recent = await quarrelsOf(tx, ids, u.day, 7), bursts = await outburstsOf(tx, ids, u.day, OUTBURST.statementEvery), asked = await raisesOf(tx, ids, u.day, RAISE.every);
   const talked = new Set((await talksOf(tx, teams, u.day, OUTBURST.talked)).map((x) => `${x.teamId}/${x.playerId}`));
   for (const c of clubs) {
     const team = c.teams.get('men_first')!, squad = players.filter((p) => p.clubId === c.id), men = squad.filter((p) => p.category === 'men_first').sort((a, b) => compareText(a.key, b.key)), stages = new Map<string, string>();
     const top = men.reduce((n, p) => Math.max(n, p.wage), 0);
-    let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r)).length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
+    // A oferta de ficar não ocupa o lugar de um pedido do empresário.
+    let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r) && r.reason !== 'loyal').length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
     // Quem não responde não pode levar um pedido e um incidente toda semana: há um intervalo por clube.
-    let pestered = asked.some((r) => r.clubId === c.id && r.days < RAISE.apart), flared = bursts.some((b) => b.clubId === c.id && b.days < OUTBURST.apart);
+    let pestered = asked.some((r) => r.clubId === c.id && r.days < RAISE.apart && r.reason !== 'loyal'), flared = bursts.some((b) => b.clubId === c.id && b.days < OUTBURST.apart);
+    // Do grupo da semana passada: quem está satisfeito e tem perfil de líder segura o vestiário.
+    const led = men.some((p) => { const m = morale.mood(team, p.id); return !!m && (morale.leadership(team, p.id) ?? 0) >= LEADER.min && satisfied(m, before.get(`${c.id}/${p.id}`)?.stage ?? 'calm'); });
     for (const p of men) {
       const key = `${c.id}/${p.id}`, mood = morale.mood(team, p.id), was = before.get(key) ?? null, exit = exits.get(key), promise = promises.get(`${team}/${p.id}`);
       if (!mood) { if (was) await recordUnrest(tx, { ...was, universeId: u.id, week: u.day }); continue; }
-      const denied = asked.find((r) => r.clubId === c.id && r.playerId === p.id && !openRaise(r)), paid = p.wage / usualWage(squad, 'men_first', p.level, p.seasonAge);
-      const pledge = pledges.get(key), fined = fines.find((f) => f.clubId === c.id && f.playerId === p.id);
+      // Quem ofereceu ficar não cobra: recusar ou deixar passar não magoa.
+      const denied = asked.find((r) => r.clubId === c.id && r.playerId === p.id && !openRaise(r) && r.reason !== 'loyal'), paid = p.wage / usualWage(squad, 'men_first', p.level, p.seasonAge);
+      const pledge = pledges.get(pledgeKey(c.id, p.id)), fined = fines.find((f) => f.clubId === c.id && f.playerId === p.id);
       const now = grow(was, {
-        play: !pledge ? null : pledge.until > u.day ? 'waiting' : Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'due' : null,
+        // Vencido o prazo sem a meta, a promessa fica quebrada por um tempo, mesmo que ele não esperasse muito.
+        play: !pledge ? null : pledge.until >= u.day ? 'waiting' : pledge.played < pledge.need && Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'broken' : null,
         finedDays: fined && !fined.worked ? fined.days : null,
         gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
         paid, raiseDays: denied && !denied.accepted ? Math.max(0, denied.days - (denied.answeredOn ? 0 : RAISE.answer)) : null, ambition: stance(u.seed, year, p, c).reason === 'ambition', sidelined: aside.has(key),
-        exit: exit ? (exit.until > u.day ? 'waiting' : 'broken') : null, calm: patience(u.seed, year, p.key),
+        exit: exit ? (exit.until > u.day ? 'waiting' : 'broken') : null, calm: patience(u.seed, year, p.key), led,
       });
       // O empresário aproveita a valorização ou a proposta de fora, uma vez a cada meio ano. Perto da virada ninguém pede.
-      const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : null;
-      if (reason && !pestered && p.age >= 18 && waiting < RAISE.open && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
-        && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(RAISE.chance)) {
+      // Sem motivo de dinheiro, o titular satisfeito com contrato acabando oferece ficar. Quem sonha com clube maior não faz isso.
+      const loyal = paid >= UNREST.underpaid && paid <= RAISE.over && Number(p.until.slice(0, 4)) <= year + 1 && p.age >= LOYAL.ages[0] && p.age <= LOYAL.ages[1]
+        && satisfied(mood, now.stage) && stance(u.seed, year, p, c).reason !== 'ambition';
+      const reason = paid < RAISE.valued ? 'valued' as const : refused.has(key) ? 'offer' as const : loyal ? 'loyal' as const : null;
+      if (reason && (reason === 'loyal' || (!pestered && waiting < RAISE.open)) && p.age >= 18 && u.day.slice(5) < '12-01' && now.stage !== 'wants_out' && !asked.some((r) => r.clubId === c.id && r.playerId === p.id)
+        && new Rng(`${u.seed}/raise/${u.day}/${p.key}`).chance(reason === 'loyal' ? LOYAL.chance : RAISE.chance)) {
         const wage = raiseAsk(reason, p.wage, usualWage(squad, 'men_first', p.level, p.seasonAge), top);
         await recordRaise(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, reason, wageCentsMonth: String(wage) });
-        waiting++; done.raises++; pestered = true;
+        done.raises++; if (reason !== 'loyal') { waiting++; pestered = true; }
       }
       if (!now.heat) continue;
       await recordUnrest(tx, { universeId: u.id, clubId: c.id, playerId: p.id, week: u.day, ...now });

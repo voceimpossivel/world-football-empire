@@ -10,9 +10,9 @@ export function loginService({ confirmsEmail = true } = {}) {
   const users = new Map<string, { sub: string; password: string }>();
   const discarded: string[] = [], recovered: string[] = [];
   const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
-  const issue = (sub: string): string => {
+  const issue = (sub: string, email?: string): string => {
     const now = Math.floor(Date.now() / 1000);
-    const head = `${b64({ alg: 'ES256', kid: 'k1' })}.${b64({ iss: 'test', aud: 'authenticated', sub, iat: now, exp: now + 3600, jti: randomUUID() })}`;
+    const head = `${b64({ alg: 'ES256', kid: 'k1' })}.${b64({ iss: 'test', aud: 'authenticated', sub, ...(email && { email }), iat: now, exp: now + 3600, jti: randomUUID() })}`;
     return `${head}.${sign('sha256', Buffer.from(head), { key: keys.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
   };
   const subOf = (t: string) => (JSON.parse(Buffer.from(t.split('.')[1]!, 'base64url').toString()) as { sub: string }).sub;
@@ -25,7 +25,7 @@ export function loginService({ confirmsEmail = true } = {}) {
     const bearer = req.headers.authorization?.slice(7) ?? '';
     const u = users.get(b.email ?? '');
     switch (path) {
-      case '/token': return u && u.password === b.password ? send(200, { access_token: issue(u.sub) }) : send(400, { code: 400, error_code: 'invalid_credentials' });
+      case '/token': return u && u.password === b.password ? send(200, { access_token: issue(u.sub, b.email) }) : send(400, { code: 400, error_code: 'invalid_credentials' });
       case '/signup': {
         if (!u) users.set(b.email!, { sub: `novo-${b.email}`, password: b.password! });
         // Sem confirmação por e-mail, o Supabase já devolve a sessão; conta que existe com outra senha não entra.

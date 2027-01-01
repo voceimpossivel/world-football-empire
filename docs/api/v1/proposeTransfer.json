@@ -248,9 +248,62 @@
               "window_closed",
               "player_gone",
               "human_decision",
+              "manager_left",
               "completed",
               "withdrawn"
             ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "athlete": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "interest": {
+                "type": "string",
+                "enum": [
+                  "likely",
+                  "unlikely",
+                  "no"
+                ]
+              },
+              "why": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "ambition",
+                      "club_level",
+                      "money"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "wageCentsMonth": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "interest",
+              "why",
+              "wageCentsMonth"
+            ],
+            "additionalProperties": false
           },
           {
             "type": "null"
@@ -324,6 +377,7 @@
                     "window_closed",
                     "player_gone",
                     "human_decision",
+                    "manager_left",
                     "completed",
                     "withdrawn"
                   ]
@@ -362,6 +416,7 @@
       "expiresOn",
       "closedOn",
       "closeReason",
+      "athlete",
       "history"
     ],
     "additionalProperties": false

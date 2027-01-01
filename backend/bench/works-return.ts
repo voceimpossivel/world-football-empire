@@ -5,7 +5,7 @@
 import type { TestContext } from 'node:test';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { economy } from '../src/app/world/finance.ts';
-import { biggestWork, evolutionReturn, expansion, moreServices, refit, STADIUM, type Evolution } from '../src/app/world/stadium-rules.ts';
+import { biggestWork, evolutionReturn, betterDrainage, expansion, moreServices, newPitch, refit, STADIUM, type Evolution } from '../src/app/world/stadium-rules.ts';
 import { fanBase } from '../src/app/world/economy.ts';
 import { homeGamesOf } from '../src/app/world/works.ts';
 import { connect, inTx, migrate } from '../src/platform/db.ts';
@@ -30,7 +30,9 @@ await inTx(db, async (tx) => {
     const exp = wanted >= STADIUM.minWork ? expansion(n, wanted, c.market) : null;
     return { name: c.name, tier: c.tier, rep: c.reputation, capacity: n, fans: Math.round(fanBase(c.reputation)), games: games(c.id), owner: h.tenure === 'owner',
       seats: exp?.seats ?? 0, costMi: exp ? Number(exp.costCents) / 1e8 : null, gainMi: exp ? evolutionReturn(c, exp, games(c.id)) / 1e6 : null,
-      expand: years(exp), services: years(moreServices(n, c.services ?? 0, c.market)), boxes: years(refit(n, null, { popular: 200, premium: 120, box: 30 }, c.market)) };
+      expand: years(exp), services: years(moreServices(n, c.services ?? 0, c.market)), boxes: years(refit(n, null, { popular: 200, premium: 120, box: 30 }, c.market)),
+      small: ([['bares', moreServices(n, c.services ?? 0, c.market)], ['camarotes', refit(n, null, { popular: 200, premium: 80, box: 40 }, c.market)], ['sintetico', newPitch(n, 'synthetic', c.market)], ['drenagem', betterDrainage(n, g.stadiums.get(h.stadiumId)!.drainage, c.market)]] as const)
+        .map(([k, e]) => e && { k, cost: Number(e.costCents) / 100, year: evolutionReturn(c, e, games(c.id)) }) };
   });
   const median = (v: (number | null)[]) => { const s = v.filter((x): x is number => x !== null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)]! : null; };
   const show = (x: number | null) => (x === null ? '-' : x > 100 ? '>100' : x.toFixed(x < 10 ? 1 : 0));
@@ -38,6 +40,10 @@ await inTx(db, async (tx) => {
     const of = rows.filter((r) => r.tier === tier && r.owner), full = of.filter((r) => r.fans > r.capacity * 1.3), slack = of.filter((r) => r.fans <= r.capacity);
     console.log(`Série ${'ABCD'[tier - 1]}: ${of.length} donos; capacidade mediana ${median(of.map((r) => r.capacity))}; custo mediano ${show(median(of.map((r) => r.costMi)))} mi, ganho ${show(median(of.map((r) => r.gainMi)))} mi/ano`);
     console.log(`  ampliar: todos ${show(median(of.map((r) => r.expand)))} anos; casa pequena para a torcida (${full.length}) ${show(median(full.map((r) => r.expand)))}; casa sobrando (${slack.length}) ${show(median(slack.map((r) => r.expand)))}; serviços ${show(median(of.map((r) => r.services)))}; camarotes ${show(median(of.map((r) => r.boxes)))}`);
+  }
+  for (const tier of [1, 2, 3, 4]) for (const k of ['bares', 'camarotes', 'sintetico', 'drenagem']) {
+    const v = rows.filter((r) => r.tier === tier && r.owner).map((r) => ({ games: r.games, x: r.small.find((s) => s?.k === k) })).filter((r) => r.x);
+    console.log(`Série ${'ABCD'[tier - 1]} ${k} (${v.length}): custo ${show(median(v.map((r) => r.x!.cost / 1e6)))} mi; ganho por jogo ${median(v.map((r) => Math.round(r.x!.year / r.games)))}; temporadas ${show(median(v.map((r) => (r.x!.year > 0 ? r.x!.cost / r.x!.year : Infinity))))}`);
   }
   for (const r of rows.filter((x) => named.includes(x.name))) console.log(JSON.stringify(r));
 });

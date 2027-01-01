@@ -91,7 +91,7 @@ if (import.meta.main) {
     await inTx(db, async (tx) => {
       if (owned) await registerWorld(tx, { universeId, mode: owned.mode, maxMembers: owned.maxMembers, hostUserId: userId });
       if (owned?.summaryMatches) await tx.query('UPDATE world.universe SET summary_matches = true WHERE id = $1', [universeId]);
-      if (owned || dayMinutes !== null) await setPace(tx, universeId, paceFor(dayMinutes));
+      if (owned || dayMinutes !== null) await setPace(tx, universeId, paceFor(owned ? null : dayMinutes)); // mundo de pessoas nasce à mão: relógio, só depois que houver amigos
       await audit(tx, userId, 'operations.world_created', target, { universeId });
     });
   } catch (e) {

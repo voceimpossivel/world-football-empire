@@ -1,0 +1,17 @@
+name: nucleo
+# Só quando o núcleo em C++ ou a forma de compilá-lo muda no main.
+on:
+  push: { branches: [main], paths: ['sim-core/**', 'scripts/determinism.sh', '.github/workflows/nucleo.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency:
+  group: nucleo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Compila o núcleo de várias formas. Junto com o servidor, passava do limite de tempo em máquina lenta.
+  determinism:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./scripts/determinism.sh
