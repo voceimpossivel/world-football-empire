@@ -554,7 +554,7 @@ export class Viewer {
       const lean = man.lean;
       if (r) lean.reset(); else if (near) lean.step(m, i, near.get(i), game, acts[i]!.dodge && !acts[i]!.dodge!.trip ? undefined : spread!.get(i), taker?.player === i ? taker : undefined, room!.get(i));
       const { x: dx, y: dy } = lean, step = near && !r;
-      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
+      man.motion.step({ dt, game: r && on ? dt : game, vx: r ? (on ? r.vx : 0) : still ? 0 : p.vx, vy: r ? (on ? r.vy : 0) : still ? 0 : p.vy, bx: b.x - p.x - dx, by: b.y - p.y - dy, keeper: i % 11 === 0 && taker?.player !== i, raise: taker?.player === i ? this.#signal() : 0, ...(taker?.player === i ? this.#routine() : null), foot: step ? lean.foot : null, sx: step ? lean.vx : 0, sy: step ? lean.vy : 0, px: r?.x ?? p.x + dx, py: r?.y ?? p.y + dy, ...acts[i]! });
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy);
     });
     if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
@@ -671,6 +671,13 @@ export class Viewer {
   }
 
   #closed = false; #angle = 0;
+  /** Antes de falta e pênalti: abaixa e ajeita a bola, recua (`runup`), respira e olha para o gol e para a bola. Só com a hora do chute já sabida. */
+  #routine(): { stoop: number; breathe: number; gaze: number } | null {
+    const { phase, restart, tick } = this.#now, back = phase === PHASE.restart && (restart === RESTART.direct || restart === RESTART.penalty) ? this.track.resumes(tick) : null;
+    if (back === null) return null;
+    const left = (back - tick) / TICKS, ramp = (x: number) => Math.min(1, Math.max(0, x));
+    return { stoop: ramp((3 - left) / 0.3) * ramp((left - 2.2) / 0.3), breathe: ramp((1.45 - left) / 0.3) * ramp((left - 0.6) / 0.2), gaze: ramp((left - 0.9) / 0.15) };
+  }
   /** O braço erguido antes do escanteio: sobe quando o cobrador já recuou e desce antes da corrida. */
   #signal(): number {
     const { phase, restart, tick } = this.#now, back = phase === PHASE.restart && restart === RESTART.corner ? this.track.resumes(tick) : null;
@@ -686,7 +693,7 @@ export class Viewer {
     const since = this.track.settled(tick); if (since === null || kicksAt(this.#list, tick)) return null;
     // Quando já se sabe a hora do chute, o plano vem nos últimos segundos antes dele; ao vivo sem saber, logo que o cobrador chega.
     const back = this.track.resumes(tick), left = back === null ? null : (back - tick) / TICKS, age = (tick - since) / TICKS;
-    return !this.filled || age < 0.3 || (left === null ? age > 3.5 : left < 1.2 || left > 3.2) ? null : this.track.taker(tick);
+    return !this.filled || age < 0.3 || (left === null ? age > 3.5 : left < 0.8 || left > 3.2) ? null : this.track.taker(tick);
   }
 
   #shoot(dt: number): void {
@@ -733,6 +740,11 @@ export class Viewer {
       const at = this.#men[taker]!.figure.root.position, h = this.#angle;
       const ball = this.#ball.position; this.#ring.visible = false;
       eye.set(at.x + Math.sin(h) * 10, 1.9, at.z + Math.cos(h) * 10); look.set((at.x + ball.x) / 2, 0.95, (at.z + ball.z) / 2); wide = 7.5;
+      // Falta e pênalti: por trás e de lado, com o gol e o goleiro à frente.
+      if (this.#now.restart !== RESTART.corner) {
+        const goal = (this.#now.players[taker < 11 ? 0 : 11]!.x > 0 ? -1 : 1) * L, away = Math.atan2(ball.x - goal, ball.z) - 0.36, far = Math.min(1, 12 / Math.hypot(goal - ball.x, ball.z));
+        eye.set(ball.x + Math.sin(away) * 9, 2.5, ball.z + Math.cos(away) * 9); look.set(ball.x + (goal - ball.x) * 0.4 * far, 0.8, ball.z * (1 - 0.4 * far)); wide = 9;
+      }
     }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
