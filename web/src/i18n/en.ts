@@ -1307,6 +1307,7 @@ export const en: Messages = {
   'transfers.sent': 'Offer sent to {club}.',
   'transfers.athlete.asks': 'The agent is likely to ask about {value} a month.',
   'transfers.athlete.ambition': 'The player won\'t move: they want a bigger club, and no wage will change that.',
+  'transfers.athlete.veteran': 'The player would only come for a much bigger salary than his current one.',
   'transfers.athlete.money': 'The player won\'t move: they ask more than any club can pay in this world.',
   'transfers.athlete.would': 'The player is willing to join this club.',
   'transfers.athlete.hardly': 'The player thinks this club is small: only a wage well above the usual would do.',
