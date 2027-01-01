@@ -1,31 +1,52 @@
+import { useState } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
 import { useUi } from '../app/context.tsx';
-import { countryName } from '../app/country.ts';
-import { Button, Check } from '../ui/kit.tsx';
+import { continentOf, countryName } from '../app/country.ts';
+import { Button, Check, Field } from '../ui/kit.tsx';
 
 type Choice = Pick<Routes['getWorldRequests']['response'], 'defaultClubs' | 'options'>;
-const GROUPS = ['continental', 'league', 'more', 'single'] as const;
+const CONTINENTS = ['europe', 'africa', 'asia', 'america', 'other'] as const;
+type Option = Choice['options'][number] & { label: string };
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** As ligas que se somam ao mundo padrão, com o tamanho que ele vai ter. */
+/** As ligas que se somam ao mundo padrão: torneios à vista e os países recolhidos por continente, com busca. */
 export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: ReadonlySet<string>; onPick: (s: ReadonlySet<string>) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const label = (code: string, adds: Choice['options'][number]['adds']) => (adds[0] === 'continental' ? i18n.code('ops.continental', code) : countryName(code, i18n.locale));
-  const groups = GROUPS.map((g) => ({ g, options: w.options.filter((o) => (o.adds.some((a) => a === 'continental') ? 'continental' : o.adds.some((a) => a === 'first') ? 'single' : o.adds.some((a) => a === 'league') ? 'league' : 'more') === g).map((o) => ({ ...o, label: label(o.code, o.adds) })).sort((a, b) => a.label.localeCompare(b.label, i18n.locale)) }));
+  const [search, setSearch] = useState(''), query = plain(search.trim());
+  const named = (o: Choice['options'][number]): Option => ({ ...o, label: o.adds.includes('continental') ? i18n.code('ops.continental', o.code) : countryName(o.code, i18n.locale) });
+  const options = w.options.map(named).sort((a, b) => a.label.localeCompare(b.label, i18n.locale));
   const set = (codes: string[], on: boolean) => { const s = new Set(picked); for (const c of codes) if (on) s.add(c); else s.delete(c); onPick(s); };
-  return <>{groups.map(({ g, options }) => {
-    const codes = options.map((o) => o.code), all = codes.every((c) => picked.has(c));
-    return (
-      <fieldset key={g} className="choices">
-        <legend>{i18n.code('ops.group', g)}</legend>
-        {g === 'single' ? null : <Button kind="quiet" aria-label={`${t(all ? 'ops.pickNone' : 'ops.pickAll')}: ${i18n.code('ops.group', g)}`} onClick={() => set(codes, !all)}>{t(all ? 'ops.pickNone' : 'ops.pickAll')}</Button>}
-        <div className="choice-list">{options.map((o) => (
-          <Check key={o.code} label={o.label} checked={picked.has(o.code)} onChange={(on) => set([o.code], on)}
-            hint={[...(g === 'continental' ? [] : [o.adds.map((a) => i18n.code('ops.adds', a)).join(', ')]), ...(o.clubs ? [t('ops.moreClubs', { n: o.clubs })] : [])].join(' · ')} />
-        ))}</div>
-      </fieldset>
-    );
-  })}</>;
+  const list = (shown: Option[], hint: (o: Option) => string[]) => <div className="choice-list">{shown.map((o) => (
+    <Check key={o.code} label={o.label} checked={picked.has(o.code)} onChange={(on) => set([o.code], on)} hint={[...hint(o), ...(o.clubs ? [t('ops.moreClubs', { n: o.clubs })] : [])].join(' · ')} />
+  ))}</div>;
+  const countries = options.filter((o) => !o.adds.includes('continental'));
+  return <>
+    <fieldset className="choices">
+      <legend>{t('ops.group.continental')}</legend>
+      {list(options.filter((o) => o.adds.includes('continental')), () => [])}
+    </fieldset>
+    <fieldset className="choices">
+      <legend>{t('ops.group.countries')}</legend>
+      <Field label={t('ops.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+      {CONTINENTS.map((g) => {
+        const all = countries.filter((o) => continentOf(o.code) === g), shown = all.filter((o) => plain(o.label).includes(query));
+        if (!shown.length) return null;
+        // Os países um a um não entram no "marcar todos": cada um pesa no tempo do dia.
+        const together = shown.filter((o) => !o.adds.includes('first')).map((o) => o.code), on = together.every((c) => picked.has(c)), name = i18n.code('ops.continent', g);
+        const marked = all.filter((o) => picked.has(o.code)).length;
+        return (
+          <details key={g} className="continent" open={query ? true : undefined}>
+            <summary>{name}{marked ? <span> · {t('ops.picked', { n: marked })}</span> : null}</summary>
+            {together.length ? <Button kind="quiet" aria-label={`${t(on ? 'ops.pickNone' : 'ops.pickAll')}: ${name}`} onClick={() => set(together, !on)}>{t(on ? 'ops.pickNone' : 'ops.pickAll')}</Button> : null}
+            {list(shown, (o) => [o.adds.includes('first') && o.adds.includes('second') ? t('ops.twoDivisions')
+              // Cabo Verde não tem queda nacional: os clubes vêm dos campeonatos das ilhas.
+              : o.code === 'CPV' ? t('ops.islands') : o.adds.map((a) => i18n.code('ops.adds', a)).join(', ')])}
+          </details>
+        );
+      })}
+    </fieldset>
+  </>;
 }
 
 /** Quantos clubes a escolha dá. Juntas, as ligas podem somar menos: há clube em mais de uma. */
