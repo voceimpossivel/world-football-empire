@@ -45,7 +45,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   const { rows: ends } = await db.query<{ tier: number; state: string; teams: number; up: number; down: number }>(
     `SELECT c.tier, e.state, count(s.*)::int teams, count(*) FILTER (WHERE s.outcome = 'promoted')::int up, count(*) FILTER (WHERE s.outcome = 'relegated')::int down
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN competitions.final_standing s ON s.edition_id = e.id
-     WHERE c.country_id = (SELECT id FROM world.country WHERE universe_id = c.universe_id AND code = 'BRA') AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = '2027' GROUP BY 1, 2 ORDER BY 1`);
+     WHERE c.country_id = (SELECT id FROM world.country WHERE universe_id = c.universe_id AND code = 'BRA') AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = '2027' AND e.regulation_id IS NOT NULL GROUP BY 1, 2 ORDER BY 1`);
   assert.deepEqual(ends, [[1, 20, 0, 4], [2, 20, 4, 4], [3, 24, 4, 2], [4, 96, 6, 0]].map(([tier, teams, up, down]) => ({ tier, state: 'finished', teams, up, down })));
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);

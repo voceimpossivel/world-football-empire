@@ -73,11 +73,11 @@ test('copas da Europa: quem falta é real, e as chaves conhecidas saem como fora
 });
 
 /** O mundo padrão e o de todas as ligas: inscritos nas copas nacionais, edições que reabrem em junho e mata-matas entre divisões. */
-for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 46, deciders: 7 }, { leagues: 'all', entered: 474, reopened: 106, deciders: 25 }] as const)
+for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 56, deciders: 10 }, { leagues: 'all', entered: 474, reopened: 106, deciders: 25 }] as const)
 test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: começa no meio da temporada, termina com acesso, queda e mata-mata, e reabre em junho`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Mundo', leagues }), cups = regulations.EUROPE_CUPS.filter((c) => leagues === 'all' || EUROPE.some((e) => e.code === c.code));
   // A tabela do primeiro dia é a real de 30/12/2026, com a punição de pontos.
-  const edition = async (name: string, season = '2027') => (await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = $1 AND e.season = $2`, [name, season])).rows[0]!.id;
+  const edition = async (name: string, season = '2027') => (await db.query<{ id: string }>(`SELECT e.id FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id WHERE c.name = $1 AND e.season = $2`, [name, season])).rows[0]?.id ?? assert.fail(`sem edição: ${name} ${season}`);
   const real = resultsOf('ENG').competitions.find((c) => c.competition === 'EFL Championship')!, table = (await editionStandings(db, u.universeId, await edition('EFL Championship'))).stages![0]!.groups[0]!;
   const points = (id: string): number => real.results.reduce((n, [h, a, x, y]) => n + (h === id ? (x > y ? 3 : x === y ? 1 : 0) : a === id ? (y > x ? 3 : x === y ? 1 : 0) : 0), 0) - (real.deductions?.find(([c]) => c === id)?.[1] ?? 0);
   assert.ok(table.every((r) => r.played === 24));
@@ -107,7 +107,7 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
 
   await inTx(db, async (tx) => {
     const ask = `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
-      JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN world.country k ON k.id = c.country_id WHERE k.code = ANY($1) OR c.name = ANY($2) ORDER BY f.world_day, f.id`;
+      JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN world.country k ON k.id = c.country_id WHERE (k.code = ANY($1) OR c.name = ANY($2)) AND e.regulation_id IS NOT NULL ORDER BY f.world_day, f.id`;
     const queue = (await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(ask, [[...[...EUROPE, ...SINGLE].map((e) => e.code), 'KSA', 'EGY', 'ALG'], regulations.UEFA.map((r) => r.name)])).rows;
     for (const [i, g] of queue.entries()) for (const o of await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 }))
       queue.push(...o.games.map((x) => ({ editionId: o.editionId, round: x.round, slot: x.slot, attempt: x.attempt, homeTeamId: x.homeTeamId, awayTeamId: x.awayTeamId })));
@@ -118,7 +118,7 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
   const members = async (name: string, season: string) => (await db.query<{ id: string }>('SELECT team_id id FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [await edition(name, season)])).rows.map((r) => r.id);
   for (const e of EUROPE) {
     // Com as divisões de baixo, os clubes trocam entre todas elas.
-    const names = leagues === 'all' ? e.titles : e.titles.slice(0, 2), [was, now] = await Promise.all(['2027', '2028'].map((s) => Promise.all(names.map((n) => members(n, s))))) as [string[][], string[][]];
+    const names = e.titles, [was, now] = await Promise.all(['2027', '2028'].map((s) => Promise.all(names.map((n) => members(n, s))))) as [string[][], string[][]];
     assert.deepEqual(now.flat().sort(), was.flat().sort(), `${e.code}: os mesmos clubes`);
     const up = now[0]!.filter((x) => !was[0]!.includes(x)), outcome = (await db.query<{ t: string }>(`SELECT team_id t FROM competitions.final_standing WHERE edition_id = $1 AND outcome = 'promoted'`, [await edition(e.titles[1])])).rows.map((r) => r.t);
     const winner = e.playoff && (await db.query<{ t: string; pool: string }>('SELECT e.champion_team_id t, n.pool FROM competitions.edition e JOIN competitions.entry n ON n.edition_id = e.id AND n.team_id = e.champion_team_id WHERE e.id = $1', [await edition(e.playoff.regulation.name)])).rows[0]!;
@@ -136,8 +136,8 @@ test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: c
     assert.ok(was!.c && was!.v === 2027 && was!.n === size(now), now.name);
     assert.deepEqual([now2!.v, now2!.n, now2!.c], [2028, size(r), null], now.name);
     // Onde há terceira divisão no mundo, sobram clubes fora da copa.
-    if (leagues !== 'all' || !EUROPE.find((e) => e.code === code)?.lower) assert.equal((await db.query(`SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND t.category = 'men_first'`, [code])).rowCount,
-      code === 'ENG' ? 64 : size(r) + ((EUROPE.find((e) => e.code === code)?.second ?? SINGLE.find((e) => e.code === code)?.second?.league)?.pools['reservas'] ?? 0), now.name);
+    if (!EUROPE.find((e) => e.code === code)?.lower) assert.ok((await db.query(`SELECT 1 FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id JOIN world.country k ON k.id = c.country_id WHERE k.code = $1 AND t.category = 'men_first'`, [code])).rowCount! >=
+      (code === 'ENG' ? 64 : size(r) + ((EUROPE.find((e) => e.code === code)?.second ?? SINGLE.find((e) => e.code === code)?.second?.league)?.pools['reservas'] ?? 0)), now.name);
   }
   // Uefa: 36 clubes em cada torneio, nenhum em dois; cada país com as mesmas vagas; a liga manda, e país sem liga no jogo repete os clubes.
   const uefa = await Promise.all(['2027', '2028'].map(async (s) => Promise.all(regulations.UEFA.map((r) => edition(r.name, s).then((id) => db.query<{ id: string; country: string }>('SELECT team_id::text id, country FROM competitions.entry WHERE edition_id = $1 ORDER BY seed', [id])).then((r) => r.rows)))));

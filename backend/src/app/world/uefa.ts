@@ -44,7 +44,7 @@ export async function openNextUefa(tx: Tx, n: { universeId: string; season: stri
        (SELECT f.champion_team_id::text FROM competitions.edition f JOIN competitions.competition d ON d.id = f.competition_id JOIN unnest($4::text[], $5::text[]) u(code, name) ON u.code = k.code AND u.name = d.name
         WHERE d.universe_id = $1 AND d.country_id = k.id AND f.season = $2) cup
      FROM competitions.competition c JOIN world.country k ON k.id = c.country_id JOIN competitions.edition e ON e.competition_id = c.id AND e.season = CASE WHEN k.code = ANY($7) THEN $8 ELSE $2 END
-     WHERE c.universe_id = $1 AND c.category = 'men_first' AND c.tier = 1 AND (k.code = ANY($6) OR k.code = ANY($7)) ORDER BY k.code`,
+     WHERE c.universe_id = $1 AND c.category = 'men_first' AND c.tier = 1 AND e.regulation_id IS NOT NULL AND (k.code = ANY($6) OR k.code = ANY($7)) ORDER BY k.code`,
     [n.universeId, n.season, n.nextSeason, main.map((c) => c.code), main.map((c) => c.next.name), [...EUROPE, ...EUROPE_SINGLE].map((e) => e.code), WORLD_CALENDAR.map((e) => e.code), String(Number(n.season) - 1)])).rows;
   if (leagues.some((l) => !l.open)) return 0;
   // Quem ganhou o jogo extra pela vaga passa à colocação que ela vale.
