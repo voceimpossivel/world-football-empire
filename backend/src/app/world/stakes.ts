@@ -12,7 +12,7 @@ import { compareText, seedOf } from './season-plan.ts';
  * Até interested clubes do computador fazem oferta, cada um com a sua; spread: quanto uma se afasta da outra. Entre duas pessoas o preço é combinado, de min a max vezes o que a fatia vale.
  * most: soma máxima em mãos de outros. Tudo é escolha nossa, sem fonte de fora.
  */
-export const STAKES = { shares: [10, 20, 30] as const, most: 50, maxAge: 30, bid: .9, ask: 1.2, aiChance: .04, aiShare: 20, interested: 3, spread: .04, eager: .03, min: .5, max: 2 } as const;
+export const STAKES = { shares: [10, 20, 30] as const, most: 90, maxAge: 30, bid: .9, ask: 1.2, aiChance: .04, aiShare: 20, interested: 3, spread: .04, eager: .03, min: .5, max: 2 } as const;
 export type StakeAction = 'sell' | 'buy_back' | 'buy' | 'sell_back';
 export type Refusal = 'not_for_sale' | 'no_buyer' | 'no_cash' | 'done_this_season' | 'limit';
 export interface Option { action: StakeAction; pct: number; priceCents: bigint; /** O outro clube; nulo se ninguém quer. */ clubId: string | null; refusal: Refusal | null; /** A cláusula que se desfaz. */ sellOnId?: string;
