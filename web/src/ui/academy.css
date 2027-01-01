@@ -232,3 +232,9 @@ ul.expiring li .btn { flex: none; white-space: nowrap; }
   table.potential { font-size: .875rem; }
   table.potential th, table.potential td { padding-inline: .25rem; white-space: normal; min-width: 0; }
 }
+/* Busca em 320 px: nível e preço ficavam por cima da posição, da idade e do clube. Passam para uma linha própria. */
+@media (max-width: 24rem) {
+  .market li.card[data-row='closed'] .card-who > :is(h3, h3 + p) { max-width: none; }
+  .market li.card[data-row='closed'] .card-who > h3 + p { white-space: normal; }
+  .market li.card[data-row='closed'] .card-level { position: static; grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .75rem; justify-items: start; margin-right: 0; }
+}
