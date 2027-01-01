@@ -48,6 +48,9 @@ function useShare() {
   return (pct: number, profit = false) => (pct ? ` ${t(profit ? 'transfers.sellOn.plusProfit' : 'transfers.sellOn.plus', { pct })}` : '');
 }
 
+/** O que mudaria a resposta do clube, por motivo de recusa. */
+const CHANGES: Record<string, string> = { fee_too_low: 'transfers.change.fee_too_low', fee_too_high: 'transfers.change.fee_too_high', key_player: 'transfers.change.key_player', wage: 'transfers.change.wage', window_closed: 'transfers.change.window_closed' };
+
 export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
   const { i18n } = useUi();
   const cents = centsOf(value);
@@ -334,6 +337,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       <p className="offer-who"><strong><Link to={href.player(n.player.id)}>{n.player.name}</Link></strong> <Position code={n.player.position} full /> {t('transfers.years', { n: n.player.age })}</p>
       <p>{t(buying ? 'transfers.buyingFrom' : 'transfers.offeredBy', { club: n.counterpart.name })} <strong className="num">{i18n.price(n.feeCents)}</strong>{share(n.sellOnPct, n.sellOnProfit)}{n.wageCentsMonth && `, ${t('transfers.wageOf', { value: i18n.price(n.wageCentsMonth) })}`}{n.contractEndsOn && `, ${t('transfers.contractUntil', { day: i18n.day(n.contractEndsOn) })}`}</p>
       <p className="hint">{n.state === 'open' ? t(mine(n) ? 'transfers.yourTurn' : 'transfers.theirTurn', { day: i18n.day(n.expiresOn) }) : `${i18n.code('transfers.state', n.state)}${n.closeReason ? `: ${i18n.code('transfers.reason', n.closeReason)}` : ''}${n.closedOn ? `, ${i18n.day(n.closedOn)}` : ''}`}</p>
+      {n.state !== 'open' && n.closeReason && CHANGES[n.closeReason] && <p className="hint">{t(CHANGES[n.closeReason]! as never)}</p>}
       {/* Na contraproposta, o valor da linha de cima já é o do outro lado: sem dizer o seu, os dois se confundem. */}
       {buying && mine(n) && offered && offered !== n.feeCents && <p className="hint">{t('transfers.youOffered', { value: i18n.price(offered) })}</p>}
       {n.replyBy && <p className="hint">{t('transfers.replyBy', { club: n.counterpart.name, when: i18n.day(n.replyBy.slice(0, 10)) })}</p>}

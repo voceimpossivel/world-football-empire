@@ -74,6 +74,8 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await again(.885);
   await visible(page, /valor baixo demais/);
   await shot(page, '4-recusa-com-motivo');
+  await page.getByText(/muda a resposta|nenhum valor muda/).first().scrollIntoViewIfNeeded();
+  await shot(page, 'motivo-e-o-que-muda');
 
   // Uma oferta que ofende: aviso antes, recusa na hora e porta fechada.
   const insulted = await s.one(`SELECT p.id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_first' AND p.position <> 'GK' AND p.birth_date < '2005-01-01' ORDER BY p.id LIMIT 1`, [rude]);
