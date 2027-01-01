@@ -542,6 +542,10 @@ export const Player = z.strictObject({
   season: z.strictObject({ year: z.int(), matches: count, minutes: count }),
   /** Jogos na carreira antes do jogo, estimados pela idade e divisão, só quando nenhuma fonte dá número. Nunca é dado real. */ careerEstimate: z.int().nullable(),
   // O que o atleta real fez antes do jogo, até readOn; nulo: inventado ou sem dado. Números nulos são "não se sabe", nunca zero, e podem estar atrasados.
+  /** Onde se formou, dos 12 aos 23 anos: é quem recebe a solidariedade numa venda. fromSource: veio do registro público de antes do mundo. */
+  formation: z.array(z.strictObject({ clubId: id, name: z.string(), fromAge: z.int(), toAge: z.int(), fromSource: z.boolean(),
+    /** É o clube atual: não paga a si mesmo. */ current: z.boolean(),
+    /** Parte que leva numa venda entre países, em %. */ abroadPct: z.number(), /** Numa venda entre clubes do Brasil; nulo se o atleta não joga no Brasil. */ homePct: z.number().nullable() })),
   career: z.strictObject({
     readOn: day, source: z.url().nullable(),
     clubs: z.array(z.strictObject({ name: z.string(), country: z.string().nullable(), clubId: id.nullable(), loan: z.boolean(), ...spell })),
