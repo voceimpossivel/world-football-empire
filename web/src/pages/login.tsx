@@ -1,3 +1,4 @@
+import type { Routes } from '../api/v1.gen.ts';
 import { setTitle } from '../app/title.ts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EmailReturn, LoginProvider } from '../api/login.ts';
@@ -9,6 +10,16 @@ import { LOCALES, localeCodes } from '../i18n/index.ts';
 import { Button, Check, Failure, Field, Flag, Notice, Select } from '../ui/kit.tsx';
 
 type Mode = 'signIn' | 'create' | 'reset' | 'newPassword';
+
+/** Quem chamou e para qual mundo. Sem resposta do servidor, fica o aviso genérico. */
+function Invited({ code }: { code: string }) {
+  const { i18n: { t } } = useUi();
+  const [card, setCard] = useState<Routes['getWorldInviteCard']['response'] | null>(null);
+  useEffect(() => {
+    void fetch(`/v1/world-invite-cards/${encodeURIComponent(code)}`).then(async (r) => { if (r.ok) setCard(await r.json() as Routes['getWorldInviteCard']['response']); }).catch(() => {});
+  }, [code]);
+  return <Notice kind="info"><p>{card ? t('login.invitedBy', card) : t('login.invited')}</p></Notice>;
+}
 
 export function Login({ provider, arrival, onDone }: { provider: LoginProvider; arrival: EmailReturn | null; onDone: () => void }) {
   const { i18n: { t, locale }, setLocale } = useUi();
@@ -75,7 +86,7 @@ export function Login({ provider, arrival, onDone }: { provider: LoginProvider; 
         <div className="login-box">
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
           {mode === 'signIn' && <p className="lede">{t('login.intro')}</p>}
-          {inviteIn(location.pathname) && <Notice kind="info"><p>{t('login.invited')}</p></Notice>}
+          {inviteIn(location.pathname) && <Invited code={inviteIn(location.pathname)!} />}
           {info && <Notice kind="info"><p>{info}</p></Notice>}
           {warn && <Notice kind="error"><p>{warn}</p></Notice>}
           <Failure error={error} />

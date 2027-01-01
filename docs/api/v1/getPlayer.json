@@ -213,6 +213,18 @@
         ],
         "additionalProperties": false
       },
+      "careerEstimate": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "career": {
         "anyOf": [
           {
@@ -627,6 +639,17 @@
           }
         ]
       },
+      "marketValueCents": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "injuries": {
         "anyOf": [
           {
@@ -783,8 +806,10 @@
       "club",
       "team",
       "season",
+      "careerEstimate",
       "career",
       "attributeHistory",
+      "marketValueCents",
       "injuries",
       "potentialEstimates"
     ],

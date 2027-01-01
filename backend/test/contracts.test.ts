@@ -210,7 +210,7 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   await walkTo(db, u, '2028-01-02');
   const free = { position: 'CB' as const, limit: 100 }, found = (await Promise.all((['CB', 'CM', 'ST', 'GK', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { ...free, position })))).flatMap((r) => r.players);
   assert.ok(found.length >= 3, `${found.length} livres`);
-  assert.deepEqual(Object.keys(found[0]!).sort(), ['age', 'askWageCentsMonth', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
+  assert.deepEqual(Object.keys(found[0]!).sort().filter((k) => k !== 'signableNow'), ['age', 'askWageCentsMonth', 'countryId', 'guideWageCentsMonth', 'heightCm', 'id', 'interest', 'level', 'name', 'position', 'preferredFoot', 'secondaryPositions', 'why', 'year']);
   // Pé, altura e posições são os da ficha, e o ano acabou de começar: ninguém jogou.
   for (const p of found.slice(0, 5)) {
     const { rows: [card] } = await db.query<{ foot: string; height: number; other: string[] }>('SELECT preferred_foot foot, height_cm height, secondary_positions other FROM players.player WHERE id = $1', [p.id]);
@@ -253,7 +253,14 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   // Sem a trava do código, o banco ainda recusa o segundo contrato e a contratação fora da janela.
   await assert.rejects(db.query(`INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,'[2028-02-01,2029-01-01)',1)`, [u, theirs, pick.id]), /conflicting key|exclusion/);
   await walkTo(db, u, '2028-02-01');
-  await assert.rejects(db.query(`INSERT INTO contracts.offer VALUES ($1,$2,$3,'free_agent','2028-02-01',202802,1,NULL,'men_first',0,1,'2029-01-01','accepted')`, [u, mine, found.at(-1)!.id]), /window is closed/);
+  // A janela fechou em 31/01. Quem tem contrato depois disso não entra por fora, nem direto no banco.
+  await assert.rejects(db.query(`INSERT INTO contracts.offer VALUES ($1,$2,$3,'free_agent','2028-02-01',202802,1,NULL,'men_first',0,1,'2029-01-01','accepted')`, [u, mine, pick.id]), /window is closed/);
+  // Quem já estava sem clube quando ela fechou pode assinar depois (Fifa, RSTP 6.3.b).
+  const left = (await Promise.all((['CB', 'CM', 'ST', 'GK', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { ...free, position })))).flatMap((r) => r.players).find((p) => p.interest === 'likely' && p.position !== 'GK')!;
+  assert.equal(left.signableNow, true);
+  const late = await sign(me, mine, left, left.askWageCentsMonth ?? left.guideWageCentsMonth);
+  const taken = late.outcome === 'accepted' ? late : await sign(me, mine, left, late.asks!.wageCentsMonth, late.asks!.seasons);
+  assert.equal(taken.outcome, 'accepted');
 });
 
 test('temporadas passadas e histórico do clube saem do que está gravado', async (t) => {
