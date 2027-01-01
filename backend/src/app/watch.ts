@@ -123,7 +123,7 @@ export async function renewWatches(tx: Tx, universeId: string, day: string): Pro
     if (!kid || !cost || (await balance(tx, clubId, 'cash')) < cost) { await setStanding(tx, universeId, clubId, playerId, false, day); continue; }
     const ends = shift(day, WATCH.periodDays);
     await openAccounts(tx, [clubId]); await lockAccounts(tx, [clubId]);
-    await postTransaction(tx, { clubId, worldDay: day, description: `Observação de ${kid.name}`, idempotencyKey: `watch:${day}:${kid.name}|${kid.birthDate}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
+    await postTransaction(tx, { clubId, worldDay: day, description: `Observação de ${kid.name}`, idempotencyKey: `watch-renew:${day}:${kid.name}|${kid.birthDate}`, entries: [{ account: 'academy', cents: cost }, { account: 'cash', cents: -cost }] });
     await addWatch(tx, universeId, clubId, playerId, day, ends, cost, list[0]?.firstLow != null ? { low: list[0].firstLow!, high: list[0].firstHigh! } : { low: 0, high: 0 });
   }
 }
