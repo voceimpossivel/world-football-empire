@@ -160,8 +160,8 @@ async function epidemic(t: TestContext, pick: (squads: Record<'men_first' | 'men
 test('elenco dizimado: a base completa o profissional, sem desfalcar quem também joga no dia', async (t) => {
   fakeEngine(t);
   const x = await epidemic(t, (s) => s.men_first.slice(0, 12)), young = [...x.squads.men_u20, ...x.squads.men_u17];
-  assert.equal(x.lines.men_first.length, 14);
-  assert.equal(x.lines.men_first.filter((p) => young.includes(p)).length, 8);
+  assert.equal(x.lines.men_first.length, 16, 'só o necessário para chegar a 16 livres: onze e cinco reservas');
+  assert.equal(x.lines.men_first.filter((p) => young.includes(p)).length, 10);
   assert.equal((await x.db.query(`SELECT 1 FROM platform.event WHERE type = 'players.player_created'`)).rowCount, 0, 'havia gente: ninguém é criado');
   // A chamada vale um dia: ninguém mudou de equipe.
   assert.deepEqual(await squadOf(x.db, x.teams.men_u20), x.squads.men_u20);
@@ -175,14 +175,15 @@ test('banco: o profissional sem desfalque grave completa os reservas com a base,
     const own = [first, ...all.filter((c) => c.position !== 'GK').slice(0, 14)], clock = { id, day, seed: '8' };
     const call = (bench: number, playing: Parameters<typeof reinforce>[6]) => reinforce(tx, clock, team, own, bench, new Set(), playing);
     const idle = await call(12, () => null);
-    assert.equal(idle.length, 23);
+    // Só o necessário para 16 livres, mais o goleiro reserva.
+    assert.equal(idle.length, 17);
     assert.deepEqual(idle.slice(0, own.length), own, 'quem já estava continua');
     assert.ok(idle.filter((c) => c.position === 'GK').length >= 2, 'goleiro reserva');
     assert.equal(new Set(idle.map((c) => c.playerId)).size, idle.length);
-    assert.equal((await call(4, () => null)).length, 16, 'só o goleiro reserva: o banco deste campeonato já está cheio');
+    assert.equal((await call(4, () => null)).length, 17, 'com banco de quatro: o que falta para 16 e o goleiro reserva');
     const base = await candidates(tx, [...new Set(idle.slice(own.length).map((c) => (c as unknown as { homeTeamId: string }).homeTeamId))], day);
     const short = (n: number) => (x: string) => (base.get(x) ?? []).slice(0, n);
-    assert.equal((await call(12, short(18))).length, own.length, 'a base joga hoje e só tem o time e sete reservas');
+    assert.equal((await call(12, short(18))).length, 16, 'a base joga hoje: completa até 16 livres, e sem goleiro na base não há reserva');
   });
 });
 
