@@ -163,11 +163,13 @@ test('contrato com o atleta no celular: os clubes acertam, o empresário pede, c
     const c = await lockUniverse(tx, s.u.universeId), m = await openMarket(tx, c, (await currentWindow(tx, c.id, c.day))!);
     await study(tx, m, [other]);
     const seller = { club: m.clubs.get(other)!, squad: m.squads.get(other)!, money: m.money.get(other)!, rate: m.rate, seed: m.seed, year: m.year, day: m.day };
+    const found: { id: string; fee: number; wage: number }[] = [];
     for (const p of m.squads.get(other)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && y.age >= 20)) {
       const fee = Math.ceil(askingPrice(seller, p) * 1.05 / 100_000) * 100_000;
-      if (answerOffer(seller, p, fee).kind === 'accept') return { id: p.id, fee, wage: p.wage * 2 };
+      if (answerOffer(seller, p, fee).kind === 'accept') found.push({ id: p.id, fee, wage: p.wage * 2 });
     }
-    throw new Error('ninguém à venda');
+    assert.ok(found.length > 1, 'dois à venda');
+    return { ...found[0]!, second: found[1]! };
   });
   const page = await s.signedIn('coach0');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -197,6 +199,18 @@ test('contrato com o atleta no celular: os clubes acertam, o empresário pede, c
   await page.getByRole('button', { name: /^Propostas/ }).click();
   await visible(page, /Luvas de .+ e comissão de /);
   assert.equal(Number(await s.one('SELECT count(*)::text v FROM transfers.talk WHERE paid_transaction_id IS NOT NULL')), 1);
+  // Salário muito abaixo: ele encerra na hora, e a tela diz quanto queria.
+  await page.goto(`${s.origin}/player/${target.second.id}`);
+  await page.getByRole('button', { name: 'Fazer proposta' }).click();
+  await page.getByLabel('Valor pago ao clube').fill(String(target.second.fee / 100));
+  await page.getByLabel('Salário por mês').fill(String(Math.round(target.second.wage / 100)));
+  await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  await page.getByLabel('Salário por mês').fill('1000');
+  await page.getByRole('button', { name: 'Oferecer contrato' }).click();
+  await visible(page, /o atleta quer salário maior/);
+  await shot(page, '19-empresario-encerra');
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
