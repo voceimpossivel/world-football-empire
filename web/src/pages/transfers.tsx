@@ -70,7 +70,7 @@ function useOutcome() {
       const last = n.history.at(-1);
       parts.push(t('transfers.ended', { state: i18n.code('transfers.state', n.state), reason: n.closeReason ? i18n.code('transfers.reason', n.closeReason) : '–' }));
       // Na recusa do atleta, o histórico diz quanto o convenceria.
-      if (last?.side === 'player' && last.kind === 'reject' && last.wageCentsMonth && n.closeReason === 'wage') parts.push(t('transfers.wanted', { value: i18n.price(last.wageCentsMonth) }) + '.');
+      if (last?.side === 'player' && last.kind === 'reject' && last.wageCentsMonth && n.closeReason === 'wage') parts.push(t('transfers.talk.wanted', { value: i18n.price(last.wageCentsMonth) }));
     }
     if (n.blockedUntil && n.role === 'buyer') parts.push(t('transfers.blocked', { club, day: i18n.day(n.blockedUntil) }));
     return parts.join(' ');

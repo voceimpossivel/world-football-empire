@@ -1284,6 +1284,7 @@ export const ptBR = {
   'transfers.blocked': '{club} não ouve propostas suas até {day}.',
   'transfers.blockedByYou': 'Você não recebe propostas novas de {club} até {day}.',
   'transfers.shut': 'Não receber propostas de {club} por 30 dias (nunca menos de 24 horas)',
+  'transfers.talk.wanted': 'Ele queria {value} por mês.',
   'transfers.talk.title': 'Contrato com {player}',
   'transfers.talk.asks': 'O empresário pede salário de {wage} por mês, {n} temporadas e {signing} de luvas.',
   'transfers.talk.round': 'Conversa {n} de 3: na terceira, se não fechar, ele encerra.',
