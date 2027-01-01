@@ -1,5 +1,5 @@
 // Regras de estádio: shows, aluguel e público fora de casa. Funções puras; só contas exatas em qualquer máquina (raiz quadrada é uma delas).
-import { attendance, fanBase, gateMoney, permille, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, SYNTHETIC_PITCH, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
+import { attendance, fanBase, gateMoney, gatePrice, permille, rawDemandOf, SECTOR_NAMES, SECTORS, SEATS_NEEDED, stadiumUpkeep, SYNTHETIC_PITCH, USUAL_SECTORS, type ClubEconomy, type Gate, type Sector } from './economy.ts';
 import type { Sectors, ShowKind, WorkKind } from '../../modules/infrastructure/contract.ts';
 
 /** Tudo que se calibra está aqui. São estimativas do jogo; o valor dos shows foi conferido com notícias (docs/ESTADIOS_REAIS.md). */
@@ -107,7 +107,18 @@ export function yearChange(c: ClubEconomy, change: Partial<ClubEconomy>, homeGam
   return year({ ...c, ...change }) - year(c);
 }
 /** Quanto rendem por ano mais estes lugares. */
-export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): number => yearChange(c, { capacity: (c.capacity ?? 0) + seats, added: (c.added ?? 0) + seats }, homeGames);
+/** Procura que a casa atual não atende, por jogo, em lugares: só quem ficaria de fora compra lugar novo. */
+/** Jogos da temporada por grau de atração (1 normal, clássico, final) e a fração deles. Estimativa. */
+export const SPARE_GAMES: readonly (readonly [number, number])[] = [[1, .8], [1.3, .15], [1.6, .05]];
+export const spareSeats = (c: ClubEconomy): number => {
+  const g: Gate = { home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 } as Gate;
+  return SPARE_GAMES.reduce((sum, [appeal, share]) => sum + share * Math.max(0, rawDemandOf({ ...g, appeal }) - 1) * (c.capacity ?? 0), 0);
+};
+/** Quanto os lugares novos rendem por ano no próprio clube: preço do dia vezes os jogos vezes os lugares que a procura excedente enche. Em reais. */
+export const workReturn = (c: ClubEconomy, seats: number, homeGames: number): number => {
+  const g: Gate = { home: c, awayReputation: c.reputation, homeForm: null, awayForm: null, friendly: false, luck: .5 } as Gate;
+  return gatePrice(g) * homeGames * Math.min(seats, spareSeats(c));
+};
 /** Obra que a direção da IA quer, em centenas de lugares: até onde a torcida enche, um quarto da casa por vez. 0: nenhuma compensa. */
 export function wantedWork(c: ClubEconomy, homeGames: number): number {
   const room = Math.floor(Math.min(Math.max(STADIUM.minWork, (c.capacity ?? 0) * STADIUM.aiWork), biggestWork(c.capacity ?? 0, c.reputation)) / 100) * 100;

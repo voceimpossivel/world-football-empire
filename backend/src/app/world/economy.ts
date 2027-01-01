@@ -215,10 +215,14 @@ export const gatePrice = (g: Gate): number => (g.price === undefined ? ticketPri
 /** Clube de massa enche a casa mais que o comum: a cada ponto de reputação acima do piso, esta parte da lotação, até o teto. Conferido com a ocupação do Brasileirão de 2025. */
 export const MASS = { from: 65, perPoint: .008, most: .14 } as const;
 /** A procura pela casa antes do preço; pode passar de 1, e a sobra segura quem acharia caro. */
-function demandOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1 }: Gate): number {
+/** Procura sem teto: pode passar de 1 (a casa não chega) em jogo que atrai mais gente. */
+export function rawDemandOf({ home, awayReputation, homeForm, awayForm, luck, crowd = 1, appeal = 1, weather = 1 }: Gate): number {
   const occupancy = .27 + home.reputation * .0035 + awayReputation * .0015 + ((homeForm ?? .45) - .45) * .35 + ((awayForm ?? .45) - .45) * .08 + (luck - .5) * .16
     + Math.min(MASS.most, Math.max(0, home.reputation - MASS.from) * MASS.perPoint);
-  return clamp(occupancy, .05, 1) * crowd * appeal * weather;
+  return Math.max(0, occupancy) * crowd * appeal * weather;
+}
+export function demandOf(g: Gate): number {
+  return clamp(rawDemandOf(g) * 1, .05, 1);
 }
 /**
  * Lugar que veio de obra enche conforme a procura: com a torcida bem maior que a casa, mais que os de sempre; com a casa já do
