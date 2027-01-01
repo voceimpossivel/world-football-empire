@@ -1,4 +1,5 @@
 import { promisesOf } from '../../modules/squad/contract.ts';
+import { placeProgressOf } from '../../modules/squad/place.ts';
 import { reinforcementsOf } from './reinforcement.ts';
 import type { Tx } from '../../platform/db.ts';
 import { editionHeads, stagedProgress, tableOf, tableZones, zonesOf, type TableRow, type Zone } from '../../modules/competitions/contract.ts';
@@ -51,13 +52,15 @@ export async function lastYearOf(tx: Tx, u: { day: string; seed: string }, club:
   if (club.control !== 'human' || !team || !men.some((p) => p.until === next)) return out;
   const morale = await moraleOn(tx, await candidates(tx, [team], u.day), u.day), campaign = await standingOf(tx, club.id, u.day, clubs);
   const signings = await reinforcementsOf(tx, club.id, u.day, squad);
+  const lineupPromises = (await promisesOf(tx, [team], u.day)).filter((x) => x.role === 'key' || x.role === 'regular');
+  const placeBroken = new Set([...(await placeProgressOf(tx, lineupPromises, u.day))].filter(([, v]) => v.state === 'broken').map(([k]) => k.split(':')[1]!));
   const placed = new Set((await promisesOf(tx, [team], u.day)).filter((x) => (x.role === 'key' || x.role === 'regular') && x.days <= PLACE_DAYS).map((x) => x.playerId));
   for (const [i, p] of men.entries()) {
     if (p.until !== next) continue;
     const m = morale.mood(team, p.id);
     const facts = {
       seasonAge: p.seasonAge, level: p.level, reputation: club.reputation, rank: i + 1, share: m && m.games >= 4 ? m.share : null,
-      wageRatio: p.wage / Math.max(1, usualWage(squad, p.category, p.level, p.seasonAge)), morale: morale.of(team, p.id), campaign, reinforcement: signings.get(p.id) ?? null, placePromised: placed.has(p.id),
+      wageRatio: p.wage / Math.max(1, usualWage(squad, p.category, p.level, p.seasonAge)), morale: morale.of(team, p.id), campaign, reinforcement: signings.get(p.id) ?? null, placePromised: placed.has(p.id), placeBroken: placeBroken.has(p.id),
       calm: patience(u.seed, Number(u.day.slice(0, 4)), p.key),
     }, late = u.day.slice(5) >= LAST_YEAR.from, now = lastYear(facts, late);
     const calmer = (with_: Partial<typeof facts>) => RANK[lastYear({ ...facts, ...with_ }, late).state] < RANK[now.state];

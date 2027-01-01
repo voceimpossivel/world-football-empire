@@ -84,7 +84,7 @@ export interface LastYearFacts {
   seasonAge: number; level: number; reputation: number; /** Posição dele no elenco por nível, de 1. */ rank: number;
   /** Parte dos minutos jogada; null sem jogos que bastem. */ share: number | null; wageRatio: number; morale: number; calm: number; campaign: Campaign;
   /** Reforço prometido a ele; e se o dono acabou de lhe prometer lugar no time. */
-  reinforcement?: 'waiting' | 'done' | 'broken' | null; placePromised?: boolean;
+  reinforcement?: 'waiting' | 'done' | 'broken' | null; placePromised?: boolean; /** A vaga prometida foi quebrada: o titular prometido não jogou o que combinou. */ placeBroken?: boolean;
 }
 export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[]; /** O que uma promessa faria baixar o tom dele: reforço, ou lugar no time. */ eases?: ('signing' | 'place')[] }
 export function lastYear(f: LastYearFacts, late: boolean): LastYear {
@@ -98,7 +98,7 @@ export function lastYear(f: LastYearFacts, late: boolean): LastYear {
   if (f.share !== null && f.share < (f.rank <= c.starters ? c.bench : c.idle)) { gripes.push('bench'); score += f.placePromised ? 0 : 3; }
   const starter = f.rank <= c.starters;
   if (starter && f.campaign.falling) { gripes.push('results'); score += held ? 0 : f.rank <= c.star ? c.fallingStar : c.falling; }
-  if (f.reinforcement === 'broken') { gripes.push('promise'); score += 3; }
+  if (f.reinforcement === 'broken' || f.placeBroken) { gripes.push('promise'); score += 3; }
   if (f.wageRatio < c.under) { gripes.push('wage'); score += 1; }
   if (f.morale <= c.sour) { gripes.push('unhappy'); score += f.morale <= c.sourer ? 2 : 1; }
   score += f.calm < .3 ? 1 : f.calm > .7 ? -1 : 0;
