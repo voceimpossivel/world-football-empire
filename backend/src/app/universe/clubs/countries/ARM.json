@@ -1,15 +1,13 @@
 {
   "country": "ARM",
-  "readOn": "2027-01-01",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393758582",
-    "https://en.wikipedia.org/w/index.php?oldid=1382044172",
-    "https://en.wikipedia.org/w/index.php?oldid=1393114995"
+    "https://en.wikipedia.org/w/index.php?oldid=1382044172"
   ],
   "competitions": [
     {"competition": "Premier Liga", "season": 2027, "tier": 1, "entries": {"clubes": ["arm-ararat-armenia", "arm-ararat-yerevan", "arm-urartu", "arm-van", "arm-alashkert", "arm-noah", "arm-sardarapat", "arm-shirak", "arm-bkma", "arm-gandzasar", "arm-pyunik", "arm-syunik"]}},
-    {"competition": "First League", "season": 2026, "tier": 2, "entries": {"clubes": ["arm-ararat-armenia-2", "arm-andranik", "arm-ararat-yerevan-2", "arm-bentonit", "arm-bkma-yerevan-2", "arm-lernayin-artsakh", "arm-mika", "arm-nikarm", "arm-noah-2", "arm-pyunik-academy", "arm-shirak-2", "arm-syunik", "arm-urartu-2"]}},
-    {"competition": "Third level (Armenian Cup)", "season": 2027, "tier": 3, "partial": true, "entries": {"clubes": ["arm-echmiadzin", "arm-ecoville", "arm-kilikia"]}}
+    {"competition": "First League", "season": 2026, "tier": 2, "entries": {"clubes": ["arm-ararat-armenia-2", "arm-andranik", "arm-ararat-yerevan-2", "arm-bentonit", "arm-bkma-yerevan-2", "arm-lernayin-artsakh", "arm-mika", "arm-nikarm", "arm-noah-2", "arm-pyunik-academy", "arm-shirak-2", "arm-syunik", "arm-urartu-2"]}}
   ],
   "clubs": [
     {"id": "arm-ararat-armenia", "name": "Ararat-Armenia", "short": "AAR", "region": "ER", "city": "Yerevan", "founded": 2017, "stadium": "Yerevan Football Academy Stadium1", "capacity": 1428, "colours": ["#FFFFFF", "#111111"], "tier": 1, "ranking": null, "reputation": 48, "wikidata": "Q39056364"},
@@ -35,9 +33,6 @@
     {"id": "arm-noah-2", "name": "Noah-2", "short": "NOH", "region": null, "city": "Yerevan", "founded": null, "stadium": "Nairi Stadium", "capacity": 6850, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "arm-pyunik-academy", "name": "Pyunik Academy", "short": "PYA", "region": null, "city": "Yerevan", "founded": null, "stadium": "Vazgen Sargsyan Republican Stadium", "capacity": 14403, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
     {"id": "arm-shirak-2", "name": "Shirak-2", "short": "SHR", "region": null, "city": "Gyumri", "founded": null, "stadium": "Gyumri City Stadium", "capacity": 4000, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
-    {"id": "arm-urartu-2", "name": "Urartu-2", "short": "URR", "region": null, "city": "Yerevan", "founded": null, "stadium": "Urartu Stadium", "capacity": 4860, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true},
-    {"id": "arm-echmiadzin", "name": "Echmiadzin", "short": "ECH", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 23, "wikidata": null},
-    {"id": "arm-ecoville", "name": "EcoVille", "short": "ECO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 23, "wikidata": null},
-    {"id": "arm-kilikia", "name": "Kilikia", "short": "KIL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 23, "wikidata": null}
+    {"id": "arm-urartu-2", "name": "Urartu-2", "short": "URR", "region": null, "city": "Yerevan", "founded": null, "stadium": "Urartu Stadium", "capacity": 4860, "colours": null, "tier": 2, "ranking": null, "reputation": 23, "wikidata": null, "reserve": true}
   ]
 }

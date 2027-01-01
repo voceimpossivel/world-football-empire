@@ -1,18 +1,15 @@
 {
   "country": "ECU",
-  "readOn": "2027-01-01",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393332948",
     "https://en.wikipedia.org/w/index.php?oldid=1391306221",
-    "https://es.wikipedia.org/wiki/Serie_B_de_Ecuador_2027",
-    "https://en.wikipedia.org/w/index.php?oldid=1393114570"
+    "https://es.wikipedia.org/wiki/Serie_B_de_Ecuador_2027"
   ],
   "competitions": [
     {"competition": "LigaPro Serie A", "season": 2027, "tier": 1, "entries": {"clubes": ["ecu-independiente-del-valle", "ecu-barcelona", "ecu-ldu-quito", "ecu-libertad", "ecu-guayaquil-city", "ecu-emelec", "ecu-universidad-catolica", "ecu-aucas", "ecu-deportivo-cuenca", "ecu-leones", "ecu-macara", "ecu-orense", "ecu-tecnico-universitario", "ecu-mushuc-runa", "ecu-9-de-octubre", "ecu-atletico-rojiblanco"]}},
     {"competition": "LigaPro Serie B", "season": 2027, "tier": 2, "entries": {"clubes": ["ecu-aucas-juniors", "ecu-cuenca-juniors", "ecu-cumbaya", "ecu-delfin", "ecu-gualaceo", "ecu-independiente-juniors", "ecu-liga-de-portoviejo", "ecu-manta", "ecu-patria", "ecu-rio-aguarico", "ecu-san-antonio", "ecu-santo-domingo"]}},
-    {"competition": "LigaPro Serie B", "season": 2025, "entries": {"clubes": ["ecu-22-de-julio", "ecu-9-de-octubre", "ecu-atletico-rojiblanco", "ecu-chacaritas", "ecu-cumbaya", "ecu-gualaceo", "ecu-guayaquil-city", "ecu-imbabura", "ecu-independiente-juniors", "ecu-leones", "ecu-san-antonio", "ecu-vargas-torres"]}},
-    {"competition": "Segunda Categoría", "season": 2026, "tier": 3, "partial": true, "entries": {"clubes": ["ecu-africando", "ecu-anaconda", "ecu-astillero", "ecu-banos-ciudad-de-fuego", "ecu-daquilema", "ecu-deportivo-ibarra", "ecu-deportivo-quito", "ecu-dunamis-04", "ecu-guaranda", "ecu-huaquillas", "ecu-independiente-azogues", "ecu-insutec", "ecu-juventud-italiana", "ecu-la-union", "ecu-loja-city", "ecu-nazareno", "ecu-primero-de-mayo", "ecu-union-deportiva-juvenil"]}},
-    {"competition": "Fútbol amateur", "season": 2026, "tier": 4, "partial": true, "entries": {"clubes": ["ecu-7-de-febrero", "ecu-bejucal-sport", "ecu-quito"]}}
+    {"competition": "LigaPro Serie B", "season": 2025, "entries": {"clubes": ["ecu-22-de-julio", "ecu-9-de-octubre", "ecu-atletico-rojiblanco", "ecu-chacaritas", "ecu-cumbaya", "ecu-gualaceo", "ecu-guayaquil-city", "ecu-imbabura", "ecu-independiente-juniors", "ecu-leones", "ecu-san-antonio", "ecu-vargas-torres"]}}
   ],
   "clubs": [
     {"id": "ecu-independiente-del-valle", "name": "Independiente del Valle", "short": "IDV", "region": "P", "city": "Quito", "founded": 1958, "stadium": "Banco Guayaquil", "capacity": 12000, "colours": ["#0040BF", "#000000"], "tier": 1, "ranking": 13, "reputation": 65, "wikidata": "Q249648"},
@@ -46,27 +43,6 @@
     {"id": "ecu-manta", "name": "Manta", "short": "MAN", "region": null, "city": "Manta", "founded": 1998, "stadium": "Jocay", "capacity": 22000, "colours": ["#00CCFF", "#D0021B"], "tier": 2, "ranking": null, "reputation": 46, "wikidata": "Q2501106"},
     {"id": "ecu-patria", "name": "Patria", "short": "PAT", "region": null, "city": "Samborondón", "founded": 1908, "stadium": "Samborondón Arena", "capacity": 2000, "colours": null, "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q5136387"},
     {"id": "ecu-rio-aguarico", "name": "Río Aguarico", "short": "RIO", "region": null, "city": "Lago Agrio", "founded": 2022, "stadium": "Luis Humberto Córdova", "capacity": 3000, "colours": ["#008080", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q143111357"},
-    {"id": "ecu-santo-domingo", "name": "Santo Domingo", "short": "SAD", "region": null, "city": "Santo Domingo", "founded": null, "stadium": "Etho Vega", "capacity": 10172, "colours": ["#D0021B", "#0A7A36"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q16549908"},
-    {"id": "ecu-africando", "name": "Africando", "short": "AFR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-anaconda", "name": "Anaconda", "short": "ANA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-astillero", "name": "Astillero", "short": "AST", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-banos-ciudad-de-fuego", "name": "Baños Ciudad de Fuego", "short": "BAN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-daquilema", "name": "Daquilema", "short": "DAQ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-deportivo-ibarra", "name": "Deportivo Ibarra", "short": "DER", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-deportivo-quito", "name": "Deportivo Quito", "short": "DET", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-dunamis-04", "name": "Dunamis 04", "short": "DUN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-guaranda", "name": "Guaranda", "short": "GUR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-huaquillas", "name": "Huaquillas", "short": "HUA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-independiente-azogues", "name": "Independiente Azogues", "short": "INE", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-insutec", "name": "Insutec", "short": "INS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-juventud-italiana", "name": "Juventud Italiana", "short": "JUV", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-la-union", "name": "La Unión", "short": "LAU", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-loja-city", "name": "Loja City", "short": "LOJ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-nazareno", "name": "Nazareno", "short": "NAZ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-primero-de-mayo", "name": "Primero de Mayo", "short": "PRI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-union-deportiva-juvenil", "name": "Unión Deportiva Juvenil", "short": "UNO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-7-de-febrero", "name": "7 de Febrero", "short": "DEF", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-bejucal-sport", "name": "Bejucal Sport", "short": "BEJ", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 39, "wikidata": null},
-    {"id": "ecu-quito", "name": "Quito", "short": "QUI", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 4, "ranking": null, "reputation": 39, "wikidata": null}
+    {"id": "ecu-santo-domingo", "name": "Santo Domingo", "short": "SAD", "region": null, "city": "Santo Domingo", "founded": null, "stadium": "Etho Vega", "capacity": 10172, "colours": ["#D0021B", "#0A7A36"], "tier": 2, "ranking": null, "reputation": 39, "wikidata": "Q16549908"}
   ]
 }

@@ -1,15 +1,13 @@
 {
   "country": "CYP",
-  "readOn": "2027-01-01",
+  "readOn": "2026-12-30",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1393891483",
-    "https://en.wikipedia.org/w/index.php?oldid=1391306487",
-    "https://en.wikipedia.org/w/index.php?oldid=1369633354"
+    "https://en.wikipedia.org/w/index.php?oldid=1391306487"
   ],
   "competitions": [
     {"competition": "Primeira Divisão", "season": 2027, "tier": 1, "entries": {"clubes": ["cyp-omonia-nicosia", "cyp-pafos-fc", "cyp-apoel", "cyp-olympiakos-nicosia", "cyp-ael-limassol", "cyp-anorthosis-famagusta", "cyp-apollon-limassol", "cyp-aris-limassol", "cyp-karmiotissa", "cyp-krasava-e-n-y", "cyp-aek-larnaca", "cyp-omonia-aradippou", "cyp-nea-salamina", "cyp-omonia-29m"]}},
-    {"competition": "Segunda Divisão", "season": 2026, "entries": {"clubes": ["cyp-karmiotissa", "cyp-nea-salamina", "cyp-omonia-29m", "cyp-digenis-akritas-morphou", "cyp-doxa-katokopias", "cyp-ethnikos-latsion", "cyp-ayia-napa", "cyp-iraklis-gerolakkou", "cyp-paeek", "cyp-achyronas-onisilos", "cyp-aez-zakakiou", "cyp-apea-akrotiri", "cyp-asil", "cyp-chalkanoras-idaliou", "cyp-meap-nisou", "cyp-spartakos-kitiou"]}},
-    {"competition": "Segunda Divisão", "season": 2027, "tier": 2, "entries": {"clubes": ["cyp-aep-polemidion", "cyp-akritas-chlorakas", "cyp-anagennisi-deryneia", "cyp-apea-akrotiri", "cyp-asil", "cyp-ayia-napa", "cyp-chalkanoras-idaliou", "cyp-digenis-akritas-morphou", "cyp-doxa-katokopias", "cyp-enosis-neon-paralimni", "cyp-ermis-aradippou", "cyp-ethnikos-achnas", "cyp-iraklis-gerolakkou", "cyp-meap-nisou", "cyp-paeek", "cyp-spartakos-kitiou"]}}
+    {"competition": "Segunda Divisão", "season": 2026, "tier": 2, "entries": {"clubes": ["cyp-karmiotissa", "cyp-nea-salamina", "cyp-omonia-29m", "cyp-digenis-akritas-morphou", "cyp-doxa-katokopias", "cyp-ethnikos-latsion", "cyp-ayia-napa", "cyp-iraklis-gerolakkou", "cyp-paeek", "cyp-achyronas-onisilos", "cyp-aez-zakakiou", "cyp-apea-akrotiri", "cyp-asil", "cyp-chalkanoras-idaliou", "cyp-meap-nisou", "cyp-spartakos-kitiou"]}}
   ],
   "clubs": [
     {"id": "cyp-omonia-nicosia", "name": "Omonia Nicosia", "short": "OMN", "region": "01", "city": "Nicosia", "founded": 1948, "stadium": "GSP Stadium", "capacity": 22859, "colours": ["#FFFFFF", "#007711"], "tier": 1, "ranking": null, "reputation": 61, "wikidata": "Q240783"},
@@ -38,12 +36,6 @@
     {"id": "cyp-asil", "name": "ASIL", "short": "ASI", "region": "03", "city": "Larnaca", "founded": 1932, "stadium": "Olympias Lympion Ground", "capacity": 1000, "colours": ["#FFE517", "#000000"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q2697893"},
     {"id": "cyp-chalkanoras-idaliou", "name": "Chalkanoras Idaliou", "short": "CHA", "region": "01", "city": "Dali", "founded": 1948, "stadium": "Chalkanoras Stadium", "capacity": 1000, "colours": ["#0000FF", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q2484236"},
     {"id": "cyp-meap-nisou", "name": "MEAP Nisou", "short": "MEA", "region": "01", "city": "Nisou", "founded": 1980, "stadium": "Theodorio Community Stadium", "capacity": 1000, "colours": ["#FF0000", "#FFFFFF"], "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q2069980"},
-    {"id": "cyp-spartakos-kitiou", "name": "Spartakos Kitiou", "short": "SPA", "region": "03", "city": "Kiti", "founded": 1958, "stadium": "Dromolaxia Community Stadium", "capacity": 500, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q15987233"},
-    {"id": "cyp-aep-polemidion", "name": "AEP Polemidion", "short": "AEP", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "cyp-akritas-chlorakas", "name": "Akritas Chlorakas", "short": "AKR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "cyp-anagennisi-deryneia", "name": "Anagennisi Deryneia", "short": "ANA", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "cyp-enosis-neon-paralimni", "name": "Enosis Neon Paralimni", "short": "ENO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "cyp-ermis-aradippou", "name": "Ermis Aradippou", "short": "ERM", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null},
-    {"id": "cyp-ethnikos-achnas", "name": "Ethnikos Achnas", "short": "ETN", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": null}
+    {"id": "cyp-spartakos-kitiou", "name": "Spartakos Kitiou", "short": "SPA", "region": "03", "city": "Kiti", "founded": 1958, "stadium": "Dromolaxia Community Stadium", "capacity": 500, "colours": null, "tier": 2, "ranking": null, "reputation": 26, "wikidata": "Q15987233"}
   ]
 }

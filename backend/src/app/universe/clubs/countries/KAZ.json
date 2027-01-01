@@ -1,13 +1,12 @@
 {
   "country": "KAZ",
-  "readOn": "2027-01-01",
+  "readOn": "2026-12-29",
   "sources": [
     "https://en.wikipedia.org/w/index.php?oldid=1387973051",
     "https://en.wikipedia.org/w/index.php?oldid=1393444111",
     "https://en.wikipedia.org/w/index.php?oldid=1372085138",
     "https://www.rsssf.org/tablesk/kaz2026.html",
-    "https://www.sports.kz/news/opublikovan-kalendar-matchey-kpl-2027",
-    "https://en.wikipedia.org/w/index.php?oldid=1393112873"
+    "https://www.sports.kz/news/opublikovan-kalendar-matchey-kpl-2027"
   ],
   "competitions": [
     {"competition": "First League", "season": 2027, "tier": 2, "partial": true, "inferred": "Rebaixados em 2026: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["kaz-kaisar"]}},
@@ -15,8 +14,7 @@
     {"competition": "First League", "season": 2026, "tier": 2, "entries": {"clubes": ["kaz-shakhter", "kaz-kairat-zhastar", "kaz-turan", "kaz-ontustik-akademia", "kaz-astana-2", "kaz-taraz", "kaz-arys", "kaz-zhaiyk", "kaz-khan-tengri", "kaz-caspiy-2", "kaz-ekibastuz", "kaz-aktobe-2", "kaz-tobol-2", "kaz-elimai-2"]}},
     {"competition": "Second League", "season": 2026, "tier": 3, "entries": {"clubes": ["kaz-shakhter-2", "kaz-vpr", "kaz-kyzylzhar-2", "kaz-okzhetpes-2", "kaz-ansat", "kaz-zhenis-2", "kaz-irtysh-2", "kaz-altai-2", "kaz-zhetysu-2", "kaz-ulytau-2"]}},
     {"competition": "Premier Liga", "season": 2026, "entries": {"clubes": ["kaz-kairat", "kaz-astana", "kaz-zhenis", "kaz-ordabasy", "kaz-aktobe", "kaz-irtysh", "kaz-kyzylzhar", "kaz-altai", "kaz-atyrau", "kaz-elimai", "kaz-kaisar", "kaz-tobol", "kaz-caspiy", "kaz-okzhetpes", "kaz-zhetysu", "kaz-ulytau"]}},
-    {"competition": "First League", "season": 2025, "entries": {"clubes": ["kaz-aktobe-2", "kaz-akas", "kaz-altai", "kaz-irtysh", "kaz-caspiy", "kaz-ekibastuz", "kaz-jetisay", "kaz-kairat-zhastar", "kaz-khan-tengri", "kaz-ontustik-akademia", "kaz-shakhter", "kaz-sd-family", "kaz-taraz", "kaz-turkestan"]}},
-    {"competition": "Second League", "season": 2026, "tier": 3, "partial": true, "entries": {"clubes": ["kaz-bks", "kaz-hromtau", "kaz-jelaev-nan", "kaz-karshiga", "kaz-zhas-kyran", "kaz-talas"]}}
+    {"competition": "First League", "season": 2025, "entries": {"clubes": ["kaz-aktobe-2", "kaz-akas", "kaz-altai", "kaz-irtysh", "kaz-caspiy", "kaz-ekibastuz", "kaz-jetisay", "kaz-kairat-zhastar", "kaz-khan-tengri", "kaz-ontustik-akademia", "kaz-shakhter", "kaz-sd-family", "kaz-taraz", "kaz-turkestan"]}}
   ],
   "clubs": [
     {"id": "kaz-kairat", "name": "Kairat", "short": "KAI", "region": "75", "city": "Almaty", "founded": 1954, "stadium": "Central Stadium", "capacity": 23804, "colours": ["#FFDD00", "#000000"], "tier": 1, "ranking": null, "reputation": 55, "wikidata": "Q420594"},
@@ -62,12 +60,6 @@
     {"id": "kaz-irtysh-2", "name": "Irtysh 2", "short": "IRY", "region": "55", "city": "Pavlodar", "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null, "reserve": true},
     {"id": "kaz-altai-2", "name": "Altai 2", "short": "ALA", "region": "63", "city": "Oskemen", "founded": null, "stadium": null, "capacity": null, "colours": ["#1450A0", "#FFD100"], "tier": 3, "ranking": null, "reputation": 24, "wikidata": null, "reserve": true},
     {"id": "kaz-zhetysu-2", "name": "Zhetysu 2", "short": "ZHY", "region": "33", "city": "Taldykorgan", "founded": null, "stadium": null, "capacity": null, "colours": ["#0000FF", "#FFD100"], "tier": 3, "ranking": null, "reputation": 24, "wikidata": null, "reserve": true},
-    {"id": "kaz-ulytau-2", "name": "Ulytau 2", "short": "ULT", "region": "62", "city": "Jezkazgan", "founded": null, "stadium": null, "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 24, "wikidata": null, "reserve": true},
-    {"id": "kaz-bks", "name": "BKS", "short": "BKS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "kaz-hromtau", "name": "Hromtau", "short": "HRO", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "kaz-jelaev-nan", "name": "Jelaev Nan", "short": "JEL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "kaz-karshiga", "name": "Karshiga", "short": "KAR", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "kaz-zhas-kyran", "name": "Zhas Kyran", "short": "ZHS", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null},
-    {"id": "kaz-talas", "name": "Talas", "short": "TAL", "region": null, "city": null, "founded": null, "stadium": null, "capacity": null, "colours": null, "tier": 3, "ranking": null, "reputation": 24, "wikidata": null}
+    {"id": "kaz-ulytau-2", "name": "Ulytau 2", "short": "ULT", "region": "62", "city": "Jezkazgan", "founded": null, "stadium": null, "capacity": null, "colours": ["#0000FF", "#FFFFFF"], "tier": 3, "ranking": null, "reputation": 24, "wikidata": null, "reserve": true}
   ]
 }
