@@ -15,16 +15,18 @@ export const UNREST = {
   complains: 40, out: 75, settles: 50,
   /** Estrela do elenco (entre as três melhores, ou 5 pontos acima da média dos titulares): basta menos queixa para pedir para sair. */
   starOut: 65,
+  /** Quem é mais paciente precisa de mais queixa para pedir para sair: até este tanto a mais. */
+  calmOut: 10,
   /** Falta de minutos: por parte dos minutos que esperava e não jogou, acima da folga. */
-  minutes: 30, slack: .2, games: 3,
+  minutes: 36, slack: .2, games: 3,
   /** Papel prometido há um mês ou mais e não cumprido. */
-  promise: 8, promiseDays: 30,
+  promise: 12, promiseDays: 30,
   /** Proposta de clube maior que o clube recusou, e em quantos dias ele esquece. */
   offer: 12, offerDays: 56,
   /** Ganha menos do que esta parte do que o clube costuma pagar por alguém como ele. */
-  wage: 10, underpaid: .6,
+  wage: 14, underpaid: .6,
   /** Sonho de clube maior: o pressure se repete toda semana, e com o que sobra de uma semana para outra chega a queixa só se for forte. */
-  ambition: 15, ambitionRest: 6, sidelined: 10,
+  ambition: 15, ambitionRest: 3, sidelined: 10,
   /** Prometeram deixá-lo sair e não deixaram. */
   exit: 15, exitDays: 120,
   /** Aumento pedido e negado, ou sem resposta: pesa menos a cada dia. */
@@ -79,7 +81,7 @@ export function grow(before: { heat: number; stage: Stage; causes: readonly Caus
   const felt = why.filter(([c, n]) => n > 0 && (p.exit !== 'waiting' || c === 'sidelined')).sort((a, b) => b[1] - a[1]);
   const [hot, cold] = UNREST.temper, sum = felt.reduce((n, [, x]) => n + x, 0) * (hot + (cold - hot) * p.calm);
   const heat = Math.min(100, Math.floor((before?.heat ?? 0) * UNREST.keeps + sum * (p.led ? LEADER.eases : 1)));
-  const stage: Stage = heat >= (p.star ? UNREST.starOut : UNREST.out) || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
+  const stage: Stage = heat >= (p.star ? UNREST.starOut : UNREST.out) + UNREST.calmOut * p.calm || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
   // O motivo passou, mas a mágoa não: continua valendo o último, para a pessoa saber do que ele reclama.
   return { heat, stage, causes: felt.length || stage === 'calm' || p.exit === 'waiting' ? felt.map(([c]) => c) : [...before!.causes] };
 }

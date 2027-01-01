@@ -30,9 +30,13 @@ test('insatisfação: cresce por semanas, some quando o motivo some, e quem é e
   const benched = weeks({ gap: .75 }, 20), first = (l: ReturnType<typeof weeks>, s: Stage) => l.findIndex((x) => x.stage === s) + 1;
   assert.ok(first(benched, 'complains') >= 2 && first(benched, 'complains') <= 4 && first(benched, 'wants_out') >= 5 && first(benched, 'wants_out') <= 10, benched.map((x) => x.heat).join());
   assert.ok(first(weeks({ gap: .75, calm: 0 }, 20), 'wants_out') < first(benched, 'wants_out'));
-  assert.ok(weeks({ gap: .75, calm: 1 }, 40).at(-1)!.heat < UNREST.out, 'o mais paciente reclama, mas fica');
+  // O mais paciente reclama, mas não chega a pedir para sair; o impaciente, no mesmo cenário, pede. (A invariante é de estado: a queixa dele pode passar do limiar antigo.)
+  const patient = weeks({ gap: .75, calm: 1 }, 40).at(-1)!, hasty = weeks({ gap: .75, calm: 0 }, 40).at(-1)!;
+  assert.ok(patient.heat >= UNREST.complains, 'o mais paciente ainda reclama');
+  assert.notEqual(patient.stage, 'wants_out', 'e não pede para sair');
+  assert.equal(hasty.stage, 'wants_out', 'o impaciente, no mesmo cenário, pede');
   // Promessa de vaga só pesa quando quebrada, e na medida da quebra: prometida e cumprida não pesa nada.
-  assert.ok(weeks({ gap: .75, promisedDays: 40, promiseBreach: 1 }, 6).at(-1)!.heat > weeks({ gap: .75, promisedDays: 40, promiseBreach: .5 }, 6).at(-1)!.heat);
+  assert.ok(weeks({ gap: .75, promisedDays: 40, promiseBreach: 1 }, 3).at(-1)!.heat > weeks({ gap: .75, promisedDays: 40, promiseBreach: .5 }, 3).at(-1)!.heat, 'antes de saturar em 100');
   assert.deepEqual([weeks({ gap: .75, games: 2 }, 9).at(-1)!.heat, weeks({ gap: .15 }, 9).at(-1)!.heat], [0, 0]);
   assert.deepEqual(weeks({}, 1, { heat: 80, stage: 'complains', causes: ['minutes'] })[0]!.causes, ['minutes'], 'o motivo passou, a mágoa ainda não');
   const over = weeks({}, 12, { heat: 100, stage: 'wants_out', causes: ['minutes'] });
