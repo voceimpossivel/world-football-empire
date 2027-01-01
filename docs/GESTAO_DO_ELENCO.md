@@ -173,6 +173,8 @@ por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe
 
 ## Treino individual por atributo
 
+Cada atleta em treino mostra quanto já juntou do próximo ponto e em quantas semanas ele vem no ritmo de hoje (projeção de até 26 semanas, sem a sorte da semana). Em "O que o treino mudou", quem recuou é separado por motivo: 30 anos ou mais, treino individual, pouco jogo ou oscilação normal. Medido no modelo puro (200 atletas, 4 semanas, intensidade 50): aos 18 a 24 anos recuam de 0% a 18%; aos 27, cerca de 20%; aos 30, metade; aos 33, quase todos. É o declínio por idade, não defeito do treino.
+
 - PUT /v1/teams/{teamId}/players/{playerId}/training aceita `drill` (um atributo, `freeKick`, `penalty` ou nulo; sem o campo, fica). getSquadLife
   traz `drill` (nome, desde quando, quanto valia e quanto vale) e `drillOptions`. Goleiro não treina falta nem pênalti; vale para a base também.
 - Atributo: sobe ~0,22 ponto por semana com treino máximo e os outros cedem a mesma soma; o nível geral e o teto não mudam. Rende menos com a idade

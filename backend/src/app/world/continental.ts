@@ -57,6 +57,8 @@ async function qualified(tx: Tx, universeId: string, season: string): Promise<Ma
 /** Quem joga cada copa no ano seguinte. holders: os campeões das duas, nulos se não acabaram. */
 async function conmebolPools(tx: Tx, universeId: string, season: string, nextSeason: string, holders: readonly (string | null)[]) {
   const byCountry = await qualified(tx, universeId, season), pools = { grupos: [] as string[], fase2: [] as string[], fase1: [] as string[] }, second = { grupos: [] as string[], fase1: [] as string[] };
+  // Sem a primeira divisão de algum país da Conmebol nessa temporada, ainda não se sabe quem vai às copas: nulo, como sem as duas copas.
+  if (!Object.keys(PLACES).every((code) => byCountry.has(code))) return null;
   // Torneio que não acabou não tem campeão: a vaga dele vai para o próximo do país com mais vagas.
   const taken = new Set<string>(holders.filter((h) => h !== null));
   const next = (code: string, count: number, early = false): string[] => {
@@ -82,7 +84,9 @@ export async function conmebolPlacesOf(tx: Tx, universeId: string, season: strin
     `SELECT e.champion_team_id::text champion FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2 WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = ANY($3)`,
     [universeId, season, [LIBERTADORES.name, SUDAMERICANA.name]]);
   if (rows.length < 2) return null;
-  const { pools, second } = await conmebolPools(tx, universeId, season, String(Number(season) + 1), rows.map((r) => r.champion));
+  const places = await conmebolPools(tx, universeId, season, String(Number(season) + 1), rows.map((r) => r.champion));
+  if (!places) return null;
+  const { pools, second } = places;
   return [...(Object.values(pools).flat().includes(teamId) ? [LIBERTADORES.name] : []), ...(Object.values(second).flat().includes(teamId) ? [SUDAMERICANA.name] : [])];
 }
 
@@ -93,7 +97,9 @@ export async function openNextContinental(tx: Tx, n: { universeId: string; seaso
      FROM competitions.competition c JOIN competitions.edition e ON e.competition_id = c.id AND e.season = $2 WHERE c.universe_id = $1 AND c.country_id IS NULL AND c.name = ANY($4)`,
     [n.universeId, n.season, n.nextSeason, [LIBERTADORES.name, SUDAMERICANA.name]]);
   if (rows.length < 2 || rows.some((r) => r.next)) return 0;
-  const { pools, second, taken } = await conmebolPools(tx, n.universeId, n.season, n.nextSeason, rows.map((r) => r.champion));
+  const places = await conmebolPools(tx, n.universeId, n.season, n.nextSeason, rows.map((r) => r.champion));
+  if (!places) return 0;
+  const { pools, second, taken } = places;
   // Do mais forte ao mais fraco, para os potes. A Conmebol usa o ranking dela; aqui vale a reputação.
   const strength = (await tx.query<{ id: string }>('SELECT t.id FROM clubs.team t JOIN clubs.club c ON c.id = t.club_id WHERE t.id = ANY($1) ORDER BY c.reputation DESC, c.name', [[...taken]])).rows.map((r) => r.id);
   const sort = (p: Pools): Pools => Object.fromEntries(Object.entries(p).map(([k, l]) => [k, strength.filter((t) => l.includes(t))]));

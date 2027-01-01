@@ -29,6 +29,7 @@ import { renewalDay } from './early-renewals.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { benchedByClub, unrestDay } from './unrest.ts';
 import { turnReputation } from './health.ts';
+import { boardDay } from './board.ts';
 import { pressDay } from './press.ts';
 import { aiWorks } from './works.ts';
 import { endTenancies, finishWorks, floodedMatches, hardPitchMatches, surfacesOf } from '../../modules/infrastructure/contract.ts';
@@ -158,6 +159,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await decide('families', () => familyDay(tx, u)); // depois do mercado: quem foi vendido hoje já não é procurado
     await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
+    await decide('board', () => boardDay(tx, u)); // com os jogos, o dinheiro e a virada já gravados
     await part(tx, 'news', o, () => watchDay(tx, u.id, u.day)); // o que mudou com os atletas acompanhados
     await part(tx, 'news', o, () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');

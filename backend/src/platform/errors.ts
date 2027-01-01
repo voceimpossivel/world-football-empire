@@ -43,6 +43,8 @@ export const ERRORS = {
   day_closing: { status: 409, retry: true },
   club_taken: { status: 409, retry: false },
   club_not_claimable: { status: 409, retry: false },
+  sponsor_closed: { status: 409, retry: false },
+  job_offer_not_found: { status: 404, retry: false },
   already_has_club: { status: 409, retry: false },
   /** Largou outro clube deste universo há pouco. fields: retry_on:<dia do mundo>. */
   club_cooldown: { status: 409, retry: false },

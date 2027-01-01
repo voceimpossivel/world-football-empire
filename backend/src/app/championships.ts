@@ -63,3 +63,31 @@ export const editionLeaders = (db: Db, userId: string, editionId: string) => sna
   const names = await teamLabels(tx, [...scorers, ...cards, ...sheets].map((r) => r.teamId)), named = <T extends { teamId: string }>({ teamId, ...r }: T) => ({ ...r, team: names.get(teamId)! });
   return { matches: totals!.matches, goals: totals!.goals, goalsWithoutAuthor: Math.max(0, totals!.goals - totals!.signed), scorers: scorers.map(named), cards: cards.map(named), cleanSheets: sheets.map(named) };
 });
+
+/** Idade máxima da revelação, no último jogo da edição. */
+const YOUNG = 21;
+
+/**
+ * Premiação individual de uma edição encerrada, tirada das súmulas. Notas só contam para quem entrou em pelo menos metade dos jogos que uma equipe
+ * fez na edição. Categoria sem ninguém que cumpra fica de fora.
+ */
+export const editionAwards = (db: Db, userId: string, editionId: string) => snapshot(db, async (tx) => {
+  const e = await visible(tx, userId, editionId);
+  if (e.state !== 'finished') return { finished: false, awards: [] };
+  const { rows } = await tx.query<{ kind: 'best' | 'scorer' | 'assists' | 'keeper' | 'young'; playerId: string; name: string; teamId: string; value: number; matches: number }>(
+    `WITH game AS MATERIALIZED (SELECT f.world_day, m.id, f.home_team_id home, f.away_team_id away FROM calendar.fixture f JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed' WHERE f.edition_id = $1),
+     line AS MATERIALIZED (SELECT s.player_id, s.minutes, s.goals, s.assists, s.rating, g.world_day, g.id match, CASE s.side WHEN 0 THEN g.home ELSE g.away END team FROM game g JOIN matches.player_stats s ON s.match_id = g.id),
+     least AS (SELECT greatest(1, ceil(count(*) / 2.0))::int n FROM (SELECT home team, id FROM game UNION ALL SELECT away, id FROM game) x GROUP BY team ORDER BY count(*) DESC LIMIT 1),
+     total AS (SELECT l.player_id, count(*)::int matches, sum(l.goals)::int goals, sum(l.assists)::int assists, sum(l.minutes)::int minutes,
+        count(l.rating)::int rated, round((sum(l.rating * l.minutes) / nullif(sum(l.minutes) FILTER (WHERE l.rating IS NOT NULL), 0))::numeric, 2)::float8 rating,
+        (array_agg(l.team ORDER BY l.world_day DESC, l.match DESC))[1] team, max(l.world_day) last FROM line l GROUP BY 1),
+     who AS (SELECT t.*, p.full_name name, p.position, extract(year FROM age((SELECT max(world_day) FROM game), p.birth_date))::int age FROM total t JOIN players.player p ON p.id = t.player_id)
+     SELECT k.kind, w.player_id::text "playerId", w.name, w.team::text "teamId", w.value::float8 value, w.matches FROM (VALUES ('best'), ('scorer'), ('assists'), ('keeper'), ('young')) k(kind)
+     CROSS JOIN LATERAL (
+       SELECT who.player_id, who.name, who.team, who.matches, CASE k.kind WHEN 'scorer' THEN who.goals WHEN 'assists' THEN who.assists ELSE who.rating END value FROM who, least
+       WHERE CASE k.kind WHEN 'scorer' THEN who.goals > 0 WHEN 'assists' THEN who.assists > 0 WHEN 'keeper' THEN who.position = 'GK' AND who.rated >= least.n
+         WHEN 'young' THEN who.age <= $2 AND who.rated >= least.n ELSE who.rated >= least.n END
+       ORDER BY value DESC, who.minutes DESC, who.name, who.player_id LIMIT 1) w`, [editionId, YOUNG]);
+  const names = await teamLabels(tx, rows.map((r) => r.teamId));
+  return { finished: true, awards: rows.map(({ teamId, ...r }) => ({ ...r, team: names.get(teamId)! })) };
+});

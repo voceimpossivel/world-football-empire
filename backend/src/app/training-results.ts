@@ -1,5 +1,5 @@
 import type { Db, Tx } from '../platform/db.ts';
-import { conditionCost, exactOn, planDays, preparation, PREPARATION, rating, squadOn, type DayPlan, type Focus } from '../modules/academy/contract.ts';
+import { conditionCost, drillsOn, exactOn, planDays, preparation, PREPARATION, rating, squadOn, type DayPlan, type Focus } from '../modules/academy/contract.ts';
 import { ATTRIBUTES, playersOn, type Attribute } from '../modules/players/contract.ts';
 import type { Outlook } from '../modules/medical/contract.ts';
 import { readable } from './management.ts';
@@ -21,6 +21,9 @@ export const FOCUSED: Record<Focus, readonly Attribute[]> = {
 };
 /** Menos que um décimo de ponto no período não conta como efeito. */
 export const NOTICED = .1;
+/** Por que recuou, na ordem em que pesa: idade, o ponto cedido ao treino individual, jogar pouco, ou a oscilação normal de semana a semana. */
+export const WHY = ['age', 'drill', 'bench', 'swing'] as const;
+export const DECLINING_AGE = 30;
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const monday = (day: string): string => shift(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
 const two = (n: number): number => Math.round(100 * n) / 100 || 0;
@@ -45,7 +48,7 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
   const risk = await risks(tx, state.filter((s) => !s.injured && s.condition !== null).map((s) => ({ player_id: s.playerId, condition: s.condition })), day);
   const notes = (await tx.query<Note>(
     'SELECT player_id player, day::text "day", condition, risk, exact::float8[] exact FROM squad.day_note WHERE team_id = $1 AND day >= $2::date - $3::int AND day < $2::date ORDER BY day', [team.id, day, PERIODS.month])).rows;
-  const exact = await exactOn(tx, ids, day);
+  const exact = await exactOn(tx, ids, day), drills = await drillsOn(tx, team.id, day);
   const plans = (await tx.query<{ weekStart: string; focus: Focus; intensity: number }>(
     'SELECT week_start::text "weekStart", focus, intensity FROM academy.training_plan WHERE team_id = $1 AND week_start <= $2::date ORDER BY week_start', [team.id, day])).rows;
   const usual = (await tx.query<{ player: string; day: string; minutes: number }>(
@@ -83,7 +86,7 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
         .filter((c) => c.delta !== 0 || c.progress !== 0);
       const c = condition.get(p.id) ?? null, r = risk.get(p.id)?.level ?? null;
       return {
-        playerId: p.id, name: p.name, position: p.position, changes,
+        playerId: p.id, name: p.name, position: p.position, age: p.age, changes,
         level: a && b ? { before: tenth(rating(b, keeper)), now: tenth(rating(a, keeper)) } : null,
         condition: was?.condition != null && c !== null ? { before: two(was.condition), now: two(c) } : null,
         risk: was?.risk && r ? { before: was.risk, now: r } : null,
@@ -94,13 +97,16 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
     // O foco que mais semanas teve; no empate, o mais recente.
     const focus = weeks.map((w) => w.focus).reduceRight((best, f) => (weeks.filter((w) => w.focus === f).length > weeks.filter((w) => w.focus === best).length ? f : best), weeks.at(-1)!.focus);
     const moved = (x: (typeof players)[number], list: readonly Attribute[]): number => x.changes.reduce((sum, c) => sum + (list.includes(c.attribute) ? c.progress : 0), 0);
+    const down = players.filter((x) => moved(x, FOCUSED[focus]) <= -NOTICED);
+    const why = (x: (typeof players)[number]): (typeof WHY)[number] => x.age >= DECLINING_AGE ? 'age' : drills.has(x.playerId) ? 'drill' : x.minutes < (days > 7 ? 180 : 45) ? 'bench' : 'swing';
     return {
       from, since: notes.find((n) => n.day >= from)?.day ?? null, plans: weeks,
       matches: games.filter((g) => g.day >= from).map((g) => ({ ...g, ...effect(g.day) })),
       summary: {
         focus, players: players.length,
         improved: count((x) => !!x.level && x.level.now > x.level.before), declined: count((x) => !!x.level && x.level.now < x.level.before),
-        focusImproved: count((x) => moved(x, FOCUSED[focus]) >= NOTICED), focusDeclined: count((x) => moved(x, FOCUSED[focus]) <= -NOTICED),
+        focusImproved: count((x) => moved(x, FOCUSED[focus]) >= NOTICED), focusDeclined: down.length,
+        declinedWhy: Object.fromEntries(WHY.map((w) => [w, down.filter((x) => why(x) === w).length])) as Record<(typeof WHY)[number], number>,
         attributes: ATTRIBUTES.map((attribute) => ({
           attribute, up: count((x) => x.changes.some((c) => c.attribute === attribute && c.delta > 0)), down: count((x) => x.changes.some((c) => c.attribute === attribute && c.delta < 0)),
         })).filter((a) => a.up || a.down),

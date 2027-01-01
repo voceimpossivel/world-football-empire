@@ -74,6 +74,8 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await again(.885);
   await visible(page, /valor baixo demais/);
   await shot(page, '4-recusa-com-motivo');
+  await page.getByText(/muda a resposta|nenhum valor muda/).first().scrollIntoViewIfNeeded();
+  await shot(page, 'motivo-e-o-que-muda');
 
   // Uma oferta que ofende: aviso antes, recusa na hora e porta fechada.
   const insulted = await s.one(`SELECT p.id v FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id JOIN players.player p ON p.id = m.player_id WHERE t.club_id = $1 AND t.category = 'men_first' AND p.position <> 'GK' AND p.birth_date < '2005-01-01' ORDER BY p.id LIMIT 1`, [rude]);
@@ -396,5 +398,9 @@ test('pedido anterior no celular: a conversa diz o que o empresário trocou de u
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
   await visible(page, /O empresário (desceu|subiu) de /);
   await shot(page, 'pedido-anterior-desceu');
+  // Um salário que a folha não comporta: a tela diz que a oferta não sai.
+  await page.getByLabel('Salário por mês').fill('99999999');
+  await visible(page, /Este salário passa do que o clube|já está no limite/);
+  await shot(page, 'folha-sem-espaco');
   assert.deepEqual(s.problems, []);
 });

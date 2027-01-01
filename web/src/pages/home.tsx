@@ -17,6 +17,7 @@ import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NEXT_SEARCH, NextUp, nextGame, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
 import { SeasonCard } from './summary.tsx';
+import { CareerPanel } from './board.tsx';
 import { Guide, Today } from './today.tsx';
 
 const SPAN = 60;
@@ -224,6 +225,7 @@ export function HomePage() {
       </div>
       <NameAsk />
       <MyInvites />
+      <CareerPanel />
       {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
@@ -242,6 +244,7 @@ export function HomePage() {
         </Fragment>
       ))}
       <MyInvites />
+      <CareerPanel />
       {clubs.length > 0 && <details className="elsewhere"><summary>{t('home.elsewhere')}</summary>{home}</details>}
     </>
   );

@@ -14,6 +14,7 @@ export {
   INVESTMENT, USUAL_LEVEL, CEILING_GAIN, ceilingGainAt, investmentAt, investmentOf, investmentHistory, scoutedOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, TRYOUT_REACH, tryoutsOf, recordTryout, markSigned, tryoutNames,
   type Tryout, type TryoutDraft, type TryoutFocus, type TryoutReach, type Candidate as TryoutCandidate,
 } from './program.ts';
+export { drillForecasts, type DrillForecast } from './service.ts';
 export { DRILLS, drillsFor, drillsOn, drillValues, setDrill, type Drill } from './drill.ts';
 export { DEFAULT_PLAN, outlookOf } from './service.ts';
 export { WATCH, watchBand, watchCost, widthAfter, spotOf, watchesOf, addWatch, type Band, type Watched } from './watch.ts';

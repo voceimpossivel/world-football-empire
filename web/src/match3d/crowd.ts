@@ -1,5 +1,5 @@
 /** Torcida: o próprio boneco do jogo, com roupas variadas, fotografado uma vez e repetido milhares de vezes nas fileiras. */
-import { BufferAttribute, Color, DirectionalLight, DoubleSide, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { Box3, BufferAttribute, Color, Group, Sphere, Vector3, DirectionalLight, DoubleSide, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import type { PlayerAsset } from './asset.ts';
 import type { Kit } from './kit.ts';
 import { SUN, sunGlsl, type Opening } from './light.ts';
@@ -90,29 +90,31 @@ export function heatOf(x: number, length: number, own: number): [number, number]
 }
 
 export class Crowd {
-  readonly mesh: Mesh;
+  /** Um desenho por setor da arquibancada: o que está fora da câmera sai de graça. */
+  readonly mesh: Group;
+  readonly #sectors: { geo: InstancedBufferGeometry; n: number }[] = [];
   /** Fotografa uma pessoa a cada passo. Precisa ir até o fim antes do primeiro desenho. */ readonly portraits: Generator<Promise<unknown> | void>;
   readonly #rt: WebGLRenderTarget;
   readonly #geometry = new InstancedBufferGeometry();
   readonly #u = { map: { value: null as unknown }, time: { value: 0 }, joy: { value: [0, 0] }, heat: { value: [0, 0] }, uNight: { value: 0 } };
-  readonly #total: number;
   constructor(r: WebGLRenderer, squad: Squad, asset: PlayerAsset, kits: { home: Kit; away: Kit }, seats: Seat[], roof: Opening, /** Quantas pessoas diferentes: fotografar cada uma custa tempo, décimos de segundo sem placa de vídeo. */ cast: 'all' | 'some' | 'bare', /** Reservas e comissão: sentados, com o uniforme do time, e em pé só no gol. */ bench = false) {
     const all = Array.from({ length: KINDS }, (_, i) => i), few = cast === 'bare', only = bench ? (few ? [0, 1, 7, 24, 25, 31] : cast === 'some' ? [0, 1, 2, 7, 24, 25, 26, 31] : [0, 1, 2, 3, 4, 5, 6, 7, 24, 25, 26, 27, 28, 29, 30, 31]) : few ? [0, 1, 2, 18, 19, 24, 25] : cast === 'some' ? [0, 1, 2, 3, 4, 8, 13, 15, 17, 18, 21, 24, 25, 27, 30, 31] : all, home = only.filter((i) => i < VISITORS), away = only.filter((i) => i >= VISITORS);
     this.#u.uNight = roof.night; const poses = few || bench ? 2 : 3, rows = poses * 2;
     this.#rt = new WebGLRenderTarget(COLS * CELL.w, rows * CELL.h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, samples: 4 });
-    this.#rt.texture.colorSpace = SRGBColorSpace; this.#rt.texture.anisotropy = 4; this.portraits = portraits(this.#rt, r, squad, asset, kits, only, bench, poses); this.#u.map.value = this.#rt.texture; this.#total = seats.length;
+    this.#rt.texture.colorSpace = SRGBColorSpace; this.#rt.texture.anisotropy = 4; this.portraits = portraits(this.#rt, r, squad, asset, kits, only, bench, poses); this.#u.map.value = this.#rt.texture;
     // Embaralhados: tirar gente em aparelho lento deixa falhas espalhadas, e não um setor vazio.
     const roll = dice(97), g = this.#geometry;
     if (!bench) for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [seats[i], seats[j]] = [seats[j]!, seats[i]!]; }
+    // Setores em volta do campo, em ordem: cada um vira um desenho com a sua caixa, e a câmera descarta os que estão fora do quadro.
+    const SECTORS = 12, sector = (p: Seat) => Math.floor(((Math.atan2(p.z, p.x) + Math.PI) / (2 * Math.PI)) * SECTORS) % SECTORS;
+    seats.sort((a, b) => sector(a) - sector(b));
     const at = new Float32Array(seats.length * 4), who = new Float32Array(seats.length * 2);
     // Ninguém senta no mesmo ponto da cadeira nem tem a mesma altura: sem isso a torcida vira uma grade. Banco e gente de fora ficam no lugar.
     const loose = (v: number, k: number, free: boolean) => (free ? v + (roll() - 0.5) * k : v);
     // Cadeiras vazias aqui e ali (tamanho zero) e alguns em pé: é o que desfaz as fileiras de soldados.
     seats.forEach((p, i) => { const free = !bench && p.y >= 0, chance = free ? roll() : 0.5; at.set([loose(p.x, 0.36, free), free ? p.y + roll() * 0.09 + (chance > 0.9 ? 0.28 : 0) : p.y, loose(p.z, 0.36, free), chance < 0.07 ? 0 : 0.82 + roll() * 0.33], i * 4); who.set([p.away ? away[bench ? i % away.length : Math.floor(roll() * away.length)]! : home[bench ? i % home.length : Math.floor(roll() * home.length)]!, roll()], i * 2); });
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    g.setAttribute('seat', new InstancedBufferAttribute(at, 4)); g.setAttribute('who', new InstancedBufferAttribute(who, 2));
-    g.instanceCount = seats.length;
-    this.mesh = new Mesh(g, new ShaderMaterial({
+    const material = new ShaderMaterial({
       uniforms: this.#u, alphaToCoverage: true,
       vertexShader: /* glsl */ `
 attribute vec4 seat; attribute vec2 who; uniform float time; uniform vec2 joy, heat; varying vec2 vAt; varying float vTall; varying float vDepth; varying vec3 vGround; varying float vTone; varying float vOut; varying float vCoat; varying float vSide;
@@ -156,12 +158,23 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
-    }));
-    this.mesh.frustumCulled = false;
+    });
+    this.mesh = new Group();
+    for (let k = 0, s = 0; k < SECTORS; k++) {
+      let e = s; while (e < seats.length && sector(seats[e]!) === k) e++;
+      if (e > s) {
+        const box = new Box3(); for (let i = s; i < e; i++) box.expandByPoint(new Vector3(seats[i]!.x, seats[i]!.y + 0.5, seats[i]!.z));
+        const geo = new InstancedBufferGeometry(); geo.setAttribute('position', g.getAttribute('position')); geo.setIndex(g.getIndex());
+        geo.setAttribute('seat', new InstancedBufferAttribute(at.subarray(s * 4, e * 4), 4)); geo.setAttribute('who', new InstancedBufferAttribute(who.subarray(s * 2, e * 2), 2));
+        geo.instanceCount = e - s; geo.boundingSphere = box.getBoundingSphere(new Sphere()); geo.boundingSphere.radius += 2;
+        this.#sectors.push({ geo, n: e - s }); this.mesh.add(new Mesh(geo, material));
+      }
+      s = e;
+    }
     if (!bench) this.mesh.add(flags(seats, [kits.home.shirt, kits.away.shirt], this.#u.time, roof.night));
   }
   /** Parte do público que cabe no aparelho, de 0 a 1. */
-  set share(k: number) { this.#geometry.instanceCount = Math.round(this.#total * k); }
+  set share(k: number) { for (const { geo, n } of this.#sectors) geo.instanceCount = Math.round(n * k); }
   /** Quanto cada torcida comemora e quanto ela se levanta para ver o ataque, mandante e visitante, de 0 a 1. */
   step(dt: number, home: number, away: number, heat: readonly [number, number] = [0, 0]): void {
     this.#u.time.value += dt; const j = this.#u.joy.value, ease = (now: number, to: number) => now + (to - now) * Math.min(1, dt * (to > now ? 5 : 0.8));

@@ -162,7 +162,10 @@ function Results({ teamId }: { teamId: string }) {
                 <div><dt>{t('training.results.benched', { n: bench.length })}</dt><dd>{mean(bench)}</dd></div>
               </>}
             </dl>
-            {summary.focusDeclined > summary.focusImproved && <p className="strong">{t('training.results.advice')}</p>}
+            {summary.focusDeclined > 0 && <>
+              <p className="strong">{t('training.results.why')}</p>
+              <ul className="why">{(['age', 'drill', 'bench', 'swing'] as const).filter((w) => summary.declinedWhy[w]).map((w) => <li key={w}>{t(`training.results.why.${w}`, { n: summary.declinedWhy[w] })}</li>)}</ul>
+            </>}
             <div className="verdict">
               {best && best.net >= SEEN && <p>{t('training.results.best', { name: best.name, n: points.format(best.net) })}</p>}
               <p>{worst && worst.net <= -SEEN ? t('training.results.worst', { name: worst.name, n: points.format(worst.net) }) : t('training.results.nobodyDown')}</p>
