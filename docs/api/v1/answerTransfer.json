@@ -46,6 +46,9 @@
               "reject",
               "withdraw"
             ]
+          },
+          "block": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -78,6 +81,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "sellOnPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
           }
         },
         "required": [
@@ -231,6 +239,11 @@
       "category": {
         "type": "string"
       },
+      "sellOnPct": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
       "openedOn": {
         "type": "string",
         "format": "date",
@@ -270,6 +283,7 @@
               "wage",
               "club_level",
               "ambition",
+              "insulting_offer",
               "deadline",
               "window_closed",
               "player_gone",
@@ -282,6 +296,35 @@
           {
             "type": "null"
           }
+        ]
+      },
+      "blockedUntil": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "keepTalkingFeeCents": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "holdUntil": {
+        "type": [
+          "string",
+          "null"
         ]
       },
       "athlete": {
@@ -371,6 +414,11 @@
               "type": "string",
               "pattern": "^(0|-?[1-9][0-9]*)$"
             },
+            "sellOnPct": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
             "wageCentsMonth": {
               "anyOf": [
                 {
@@ -399,6 +447,7 @@
                     "wage",
                     "club_level",
                     "ambition",
+                    "insulting_offer",
                     "deadline",
                     "window_closed",
                     "player_gone",
@@ -419,6 +468,7 @@
             "side",
             "kind",
             "feeCents",
+            "sellOnPct",
             "wageCentsMonth",
             "reason"
           ],
@@ -438,10 +488,14 @@
       "wageCentsMonth",
       "contractEndsOn",
       "category",
+      "sellOnPct",
       "openedOn",
       "expiresOn",
       "closedOn",
       "closeReason",
+      "blockedUntil",
+      "keepTalkingFeeCents",
+      "holdUntil",
       "athlete",
       "history"
     ],

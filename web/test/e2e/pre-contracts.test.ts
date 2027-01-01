@@ -110,7 +110,8 @@ test('pré-contrato: a proposta aceita espera a decisão, aparece nas duas telas
   }
   assert.ok(found, 'a busca oferece o pré-contrato');
   const card = page.locator('.market .card', { hasText: found }).first();
-  await card.getByRole('button', { name: `Ver a ficha de ${found}` }).click();
+  // O botão cobre o cartão fechado inteiro, e em cartão baixo o meio dele é o "Assinar": toca no canto.
+  await card.getByRole('button', { name: `Ver a ficha de ${found}` }).click({ position: { x: 8, y: 8 } });
   await card.evaluate((e) => { e.scrollIntoView({ block: 'center' }); });
   if (process.env['WFE_SHOTS']) await page.screenshot({ path: `${process.env['WFE_SHOTS']}/busca-fim-de-contrato.png` });
   looks.push(...await audit(page, 'busca 360'));

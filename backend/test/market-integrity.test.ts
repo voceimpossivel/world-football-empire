@@ -51,8 +51,8 @@ test('duas pessoas combinadas não passam dinheiro nem atletas de um clube ao ou
     assert.ok(max > 2 * range(p).max, 'a IA pode pedir caro por um titular');
     await assert.rejects(proposeTransfer(db, me.id, mine, offer(p, { feeCents: String(max + 1) })), is('price_out_of_range', 'feeCents'));
     const n = await proposeTransfer(db, me.id, mine, offer(p, { feeCents: String(min) }));
-    assert.equal(n.state, 'open', 'oferta baixa a IA mesma recusa');
-    await answerTransfer(db, me.id, mine, n.id, { version: 1, action: 'withdraw' });
+    assert.deepEqual([n.state, n.closeReason, n.blockedUntil], ['rejected', 'insulting_offer', '2027-02-09'], 'oferta de um centavo a IA recusa na hora e não ouve mais');
+    await assert.rejects(proposeTransfer(db, me.id, mine, offer(of(ai)[1]!)), is('offers_blocked', 'until:2027-02-09'));
   });
 
   await t.test('nem na contraproposta, nem no aceite de uma conversa que a IA começou', async () => {
@@ -101,7 +101,7 @@ test('duas pessoas combinadas não passam dinheiro nem atletas de um clube ao ou
     // Salários antigos deixam pouca folga: assim quem para a proposta é a folha, e não o teto por salário.
     await inTx(db, async (tx) => { await tx.query('SET LOCAL session_replication_role = replica'); await tx.query('UPDATE contracts.contract SET wage_cents_month = wage_cents_month + $2 WHERE player_id = ANY($1)', [m.squads.get(mine)!.slice(0, 4).map((y) => y.id), extra]); });
     await assert.rejects(proposeTransfer(db, me.id, mine, offer(p!, { wageCentsMonth: String(room + 1n) })), is('payroll_limit', 'wageCentsMonth'));
-    await assert.rejects(proposeTransfer(db, me.id, mine, offer(of(ai)[0]!, { wageCentsMonth: '9000000000000' })), is('payroll_limit', 'wageCentsMonth'), 'vale também contra a IA');
+    await assert.rejects(proposeTransfer(db, me.id, mine, offer(of(order[3]!.id)[0]!, { wageCentsMonth: '9000000000000' })), is('payroll_limit', 'wageCentsMonth'), 'vale também contra a IA');
     // Duas propostas que cabem sozinhas e não juntas: a segunda não se conclui, mesmo no mesmo dia.
     const wage = String(room * 7n / 10n), a = await proposeTransfer(db, me.id, mine, offer(q!, { wageCentsMonth: wage })), b = await proposeTransfer(db, me.id, mine, offer(r!, { wageCentsMonth: wage }));
     assert.equal((await answerTransfer(db, ally.id, theirs, a.id, { version: 1, action: 'accept' })).state, 'completed');
