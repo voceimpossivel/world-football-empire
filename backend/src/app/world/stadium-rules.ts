@@ -39,7 +39,7 @@ export const STADIUM = {
   /** A drenagem não rende: a IA só a faz com tantas vezes o preço dela em dinheiro livre. */
   drainageSpare: 10,
   /** Nova divisão dos lugares: custo por lugar que entra em cada setor, em reais; até onde cada setor vai, em milésimos; a maior parte da casa que muda por vez; dias fixos e lugares por dia. */
-  sectorCost: { popular: 400, standard: 1200, premium: 4000, box: 16_000 } satisfies Record<Sector, number>,
+  sectorCost: { popular: 400, standard: 1200, premium: 4000, box: 19_000 } satisfies Record<Sector, number>,
   sectorMost: { popular: 600, premium: 250, box: 100 }, sectorChange: .4, sectorDays: 60, sectorSeatsPerDay: 100,
   /** Serviços: custo de um nível por lugar da casa, dias e parte da casa fechada. */
   serviceCost: 600, smallServiceCost: 60, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
