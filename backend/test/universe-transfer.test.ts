@@ -92,6 +92,8 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.meeting (universe_id, team_id, held_on, tone, reaction, effect) VALUES ($1,$2,$3,'support','good',10)`, [u, at.teamId, at.day]);
     await tx.query(`INSERT INTO squad.assistant_care (universe_id, team_id) VALUES ($1,$2)`, [u, at.teamId]);
+    await tx.query(`INSERT INTO matches.helper_off (universe_id, team_id) VALUES ($1,$2)`, [u, at.teamId]);
+    await tx.query(`INSERT INTO matches.kept_player (universe_id, team_id, player_id) SELECT $1, $2, player_id FROM academy.squad_member WHERE team_id = $2 LIMIT 1`, [u, at.teamId]);
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
   });
   await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);
