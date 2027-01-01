@@ -65,3 +65,9 @@ const byLegs = Object.fromEntries(Object.entries(MANY_LEGS).map(([code, [top, n,
 }));
 
 export const NATIONAL_PAIRS: Readonly<Record<string, readonly [Published, Published]>> = { CIV: [IVORY_1, IVORY_2], ...byLegs };
+
+/** Segunda divisão de país cuja primeira já tem regulamento próprio: sem acesso nem queda, porque a regra de 2026–27 não foi achada em fonte. */
+export const LOWER_ONLY: Readonly<Record<string, Published>> = {
+  QAT: { name: 'Segunda Divisão do Catar', version: 2027, pools: { clubes: 12 }, conduct, stages: [{ key: 'liga', kind: 'groups', from: [{ pool: 'clubes' }], groups: 1, legs: 2, table: TABLE }],
+    champion: { stage: 'liga', from: 1, to: 1 }, sources: ['https://en.wikipedia.org/wiki/Qatar_Stars_League_2'], simplified: [...GAPS, 'ninguém sobe nem cai: a regra atual não foi achada em fonte', 'os turnos não foram conferidos'] },
+};
