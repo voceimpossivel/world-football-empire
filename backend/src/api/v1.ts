@@ -466,7 +466,9 @@ export const Standings = z.strictObject({
   edition, matchesWithoutScore: count,
   table: z.array(tableRow).nullable(), zones: z.array(zone).nullable(),
   /** Só em torneio com fases: as já abertas, em ordem. Os confrontos do mata-mata estão em bracket, a partir de firstRound. */
-  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)), zones: z.array(zone) })).nullable(),
+  stages: z.array(z.strictObject({ key: z.string(), kind: z.enum(['groups', 'knockout']), firstRound: z.int().positive(), rounds: z.int().positive(), done: z.boolean(), groups: z.array(z.array(tableRow)), zones: z.array(zone),
+    /** Pontos que a fase traz de antes: todos, metade, ou metade só dos jogos entre quem está no grupo. Nulo: começa do zero. */
+    carried: z.enum(['all', 'half', 'half_among']).nullable() })).nullable(),
   /** Soma dos turnos, nas ligas que decidem por ela. */
   annual: z.strictObject({ table: z.array(tableRow), zones: z.array(zone) }).nullable(),
   /** Fase que espera clubes vindos de outro torneio. */

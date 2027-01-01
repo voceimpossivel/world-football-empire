@@ -37,7 +37,7 @@ Só consta o que as notas da fonte lida dizem. "Nada anotado" não quer dizer qu
 
 | País | Fase final |
 |---|---|
-| MDA | Jogada: os 6 primeiros, ida e volta, com metade dos pontos (na vida real, metade só dos ganhos contra os outros cinco); 7º e 8º caem. Sem jogo extra pelo título. [Fonte](https://en.wikipedia.org/wiki/2026%E2%80%9327_Moldovan_Liga) |
+| MDA | Jogada: os 6 primeiros, ida e volta, levando metade (para baixo) dos pontos ganhos entre si; 7º e 8º caem. Sem jogo extra pelo título. [Fonte](https://en.wikipedia.org/wiki/2026%E2%80%9327_Moldovan_Liga) |
 | NIR | Jogada: depois de 33 rodadas, 6 de cima e 6 de baixo, um turno; o 12º cai. Sem repescagem do 11º. A fonte é a página geral da liga, sem nada específico sobre 2026–27. [Fonte](https://en.wikipedia.org/wiki/NIFL_Premiership) |
 | AZE | Falta a repescagem do 11º |
 | JAM | Falta o mata-mata dos 6 primeiros |
