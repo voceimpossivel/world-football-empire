@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, parseLeagues } from '../src/app/universe/leagues.ts';
+import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, FIRST_DIVISIONS, parseLeagues } from '../src/app/universe/leagues.ts';
 import { realUniverse } from '../src/app/universe/real.ts';
 
 const base = realUniverse(7), all = realUniverse(7, 'all');
@@ -17,20 +17,27 @@ test('o padrão não muda; com todas entram só ligas e copas a mais, e nenhum c
   assert.deepEqual([base.clubs.length, base.leagues.length, all.clubs.length, all.leagues.length], [1959, 110, 3374, 204]);
   const more = new Set(namesOf(all));
   assert.deepEqual(namesOf(base).filter((n) => !more.has(n)), []);
-  assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x)));
+  assert.deepEqual([...new Set(namesOf(all).filter((n) => !namesOf(base).includes(n)).map((n) => n.slice(0, 3)))].sort(), EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x) && !(x in FIRST_DIVISIONS)));
   const has = new Set(all.clubs.map((c) => `${all.countries[c.country]!.code} ${c.city} ${c.shortName}`));
   assert.deepEqual(base.clubs.map((c) => `${base.countries[c.country]!.code} ${c.city} ${c.shortName}`).filter((c) => !has.has(c)), []);
+});
+
+test('países um a um: cada um liga a sua primeira divisão com os clubes anunciados', () => {
+  for (const [code, name] of Object.entries(FIRST_DIVISIONS)) {
+    const p = realUniverse(7, [code]), league = p.leagues.filter((l) => p.countries[l.country]!.code === code), o = EXTRA_OPTIONS.find((x) => x.code === code)!;
+    assert.deepEqual([league.length, league[0]!.name.startsWith(name), p.clubs.length - base.clubs.length, o.adds, league[0]!.clubs.length], [1, true, o.clubs, ['first'], o.clubs], code);
+  }
 });
 
 test('cada sigla sozinha traz o país dela e mais nada, com os clubes anunciados a quem escolhe', () => {
   const known = new Set(namesOf(base));
   assert.deepEqual([DEFAULT_CLUBS, EXTRA_OPTIONS.map((o) => o.code)], [base.clubs.length, EXTRA_LEAGUES]);
   assert.deepEqual(EXTRA_OPTIONS.filter((o) => !o.adds.length), []);
-  for (const code of EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x))) {
+  for (const code of EXTRA_LEAGUES.filter((x) => !['CONCACAF', 'AFC', 'CAF'].includes(x) && !(x in FIRST_DIVISIONS))) {
     const p = realUniverse(7, [code]), more = namesOf(p).filter((n) => !known.has(n));
     assert.deepEqual([...new Set(more.map((n) => n.slice(0, 3)))], [code]);
     const o = EXTRA_OPTIONS.find((x) => x.code === code)!, leagues = more.filter((n) => !n.endsWith(' copa')).length;
-    assert.deepEqual([p.clubs.length - base.clubs.length, leagues > 0, more.length > leagues], [o.clubs, o.adds.some((x) => ['league', 'second', 'third'].includes(x)), o.adds.includes('cup')], code);
+    assert.deepEqual([p.clubs.length - base.clubs.length, leagues > 0, more.length > leagues], [o.clubs, o.adds.some((x) => ['league', 'first', 'second', 'third'].includes(x)), o.adds.includes('cup')], code);
   }
 });
 
