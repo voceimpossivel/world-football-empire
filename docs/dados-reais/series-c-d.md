@@ -31,3 +31,5 @@ Conferência de fontes (31/12/2026): treinadores das Séries C e D passaram para
 Acréscimos de 31/12/2026: Luizão (Uberlândia, [Regionalzão](https://regionalzao.com.br/esportes/uberlandia-estreia-mineiro-contra-betim/)) e Gilvan (Tuna Luso, [Jornal Opinião](https://jornalopiniao.net/artilheiro-do-sub-20-da-tuna-gilvan-decide-amistoso-do-profissional-e-vibra-com-oportunidade/)), ambos com 20 anos publicados na notícia; e a fonte do treinador do Pouso Alegre passou para a Wikipédia em português.
 
 Treinador acrescentado em 31/12/2026, pelo site oficial do clube: Adriano Balbino (Horizonte, [fonte](https://horizontefc.com.br/categoria-jogadores/equipe-tecnica/)).
+
+Depois, de fontes da regra: Paulo Sales (Gazin Porto Velho, [fonte](https://ecportovelho.com/gazin-porto-velho-anuncia-paulo-sales-como-tecnico-para-a-temporada-2027/)), Flávio Araújo (Iguatu, [fonte](https://pt.wikipedia.org/wiki/Associa%C3%A7%C3%A3o_Desportiva_Iguatu)).
