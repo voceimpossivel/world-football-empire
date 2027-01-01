@@ -143,8 +143,10 @@ export async function ensureExecutives(tx: Tx, universeId: string): Promise<void
     const median = g.clubId ? EXEC.medianByTier[(g.tier ?? 4) - 1] ?? 50 : EXEC.marketMedian;
     const { traits, ev } = draftOf(u.name, g.role, g.name, median);
     const tier = g.clubId ? g.tier ?? 4 : 2;
+    const revenue = g.clubId ? await clubRevenueThousands(tx, g.clubId, u.day) : 0;
+    const salary = revenue > 0 ? salaryFrom(revenue, ev) : salaryOf(tier, ev);
     await tx.query(`UPDATE executives.executive SET honesty = $2, competence = $3, ambition = $4, salary = $5 WHERE id = $1`,
-      [g.id, traits.honesty, traits.competence, traits.ambition, salaryOf(tier, ev)]);
+      [g.id, traits.honesty, traits.competence, traits.ambition, salary]);
     await tx.query(`UPDATE executives.evaluation SET finance = $3, negotiation = $4, youth = $5, fans = $6 WHERE executive_id = $1 AND day = $2`,
       [g.id, g.day, ev.finance, ev.negotiation, ev.youth, ev.fans]);
   }
