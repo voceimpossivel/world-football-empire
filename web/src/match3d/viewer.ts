@@ -355,7 +355,7 @@ export class Viewer {
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
     const air = o.venue?.weather;
-    if (air) { soak(turf, air); soak(this.#tufts, air); if (air.rain !== 'none' || air.pitch === 'flooded') { this.#weather = new Weather(air, o.pitch, weak); s.add(this.#weather.root); } this.#dim = dimOf(air); this.#sun.intensity = MOODS[this.#mood].power * this.#dim; }
+    if (air) { soak(turf, air); soak(this.#tufts, air); if (air.rain !== 'none' || air.pitch === 'flooded') { this.#weather = new Weather(air, o.pitch, weak, roof.night); s.add(this.#weather.root); } this.#dim = dimOf(air); this.#sun.intensity = MOODS[this.#mood].power * this.#dim; }
     this.#contacts = contacts(PLAYERS + 5 + MOST + 1);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
@@ -567,7 +567,7 @@ export class Viewer {
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy + (line?.y ?? 0));
     });
     if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
-    this.#weather?.step(still ? 0 : game);
+    this.#weather?.step(still ? 0 : game, m.players);
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
       const j = this.#judges[i]!;
