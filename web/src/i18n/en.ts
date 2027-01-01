@@ -3176,6 +3176,7 @@ export const en: Messages = {
   'time.enter': 'Enter',
   'home.preseason': 'Pre-season',
   'home.people': '{n} people',
+  'home.person': '{n} person',
   'time.toSolo': 'Go to my solo game',
   'time.newSolo': 'Play solo and control the time',
   'time.people': '{on} of {all} online.',

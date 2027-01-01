@@ -3175,6 +3175,7 @@ export const ptBR = {
   'time.enter': 'Entrar',
   'home.preseason': 'Pré-temporada',
   'home.people': '{n} pessoas',
+  'home.person': '{n} pessoa',
   'time.toSolo': 'Ir para o meu jogo solo',
   'time.newSolo': 'Jogar solo e adiantar o tempo',
   'time.people': '{on} de {all} online.',

@@ -122,7 +122,7 @@ function OnStage({ club: c }: { club: MyClub }) {
       <Crest club={c} size="l" />
       <span>
         <strong>{c.name}</strong>
-        <span className="on-stage-line">{c.worldName} · {t('home.people', { n: c.people })}</span>
+        <span className="on-stage-line">{c.worldName} · {t(c.people === 1 ? 'home.person' : 'home.people', { n: c.people })}</span>
         <span className="on-stage-line">{line2} · {date} {month}</span>
       </span>
       <span className="on-stage-go">{t('time.enter')}</span>
