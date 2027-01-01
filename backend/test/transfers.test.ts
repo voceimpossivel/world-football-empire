@@ -15,6 +15,7 @@ import { balanceDrift, postTransaction } from '../src/modules/finance/contract.t
 import { lockUniverse, nextDay } from '../src/modules/world/contract.ts';
 import { inTx, type Db, type Tx } from '../src/platform/db.ts';
 import { AppError } from '../src/platform/errors.ts';
+import { decisions } from '../src/app/world/aside.ts';
 import { start } from './api-support.ts';
 import { turn } from './season-support.ts';
 import { freshDb, walkTo } from './support.ts';
@@ -203,6 +204,9 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
   });
 
   await t.test('busca: páginas completas, filtros e só a estimativa do próprio clube', async () => {
+    // O próprio atleta mostra a régua de mercado na ficha.
+    const own = (await db.query<{ id: string }>("SELECT c.player_id id FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1", [mine])).rows[0]!.id;
+    assert.match((await x.call('GET', `/v1/players/${own}`, { token: tokens.owner })).body['marketValueCents'], /^[1-9]\d*$/);
     const get = (q: string, who: keyof typeof tokens = 'owner', club = mine) => x.call('GET', `/v1/clubs/${club}/transfer-targets?${q}`, { token: tokens[who] });
     const now = await photo(db, u), full = (await get('position=ST&limit=100')).body, ids = full['players'].map((p: { id: string }) => p.id), paged: string[] = [];
     for (let cursor = ''; ;) { const r = (await get(`position=ST&limit=7${cursor && `&cursor=${cursor}`}`)).body; paged.push(...r['players'].map((p: { id: string }) => p.id)); if (!r['nextCursor']) break; cursor = r['nextCursor']; }
@@ -225,6 +229,8 @@ test('pessoa no comando: propostas, contrapropostas, aceite, recusa e sigilo', a
     for (const y of full['players'].slice(0, 3)) {
       const card = (await x.call('GET', `/v1/players/${y.id}`, { token: tokens.owner })).body, total = (await x.call('GET', `/v1/players/${y.id}/stats`, { token: tokens.owner })).body['seasons'].find((s: { year: number }) => s.year === 2027)?.total;
       assert.deepEqual([y.preferredFoot, y.heightCm, y.secondaryPositions], [card['preferredFoot'], card['heightCm'], card['secondaryPositions']]);
+      // Atleta de outro clube: o valor de mercado não vai na ficha.
+      assert.equal(card['marketValueCents'], null);
       assert.deepEqual(y.year, { matches: total?.matches ?? 0, goals: total?.goals ?? 0, assists: total?.assists ?? 0 });
     }
     assert.deepEqual(p.level, { low: seen.low, high: seen.high });
@@ -518,4 +524,34 @@ test('craque veterano perde preço mais devagar; abaixo do nível de craque a id
     assert.ok(at(level + 1, age) > at(level, age), `mais nível vale mais (${level}, ${age})`);
     assert.ok(at(level, age + 1) <= at(level, age), `mais idade não vale mais (${level}, ${age})`);
   }
+});
+
+test('dia travado: a resposta que falha é tentada no dia seguinte, e no último dia da janela a conversa de pessoa não se perde', async (t) => {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7), token = await x.login('dono');
+  const first = await photo(db, u), order = [...first.clubs.values()].sort((a, b) => b.reputation - a.reputation), mine = order[1]!.id;
+  const user = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  await give(db, mine, '2027-01-10', 50_000_000_000n, 'aporte');
+  const squad = (id: string) => first.squads.get(id)!.filter((p) => p.category === 'men_first' && p.position !== 'GK' && p.age >= 18);
+  const players = squad(order.find((c) => c.id !== mine && squad(c.id).length > 20)!.id);
+  const send = (i: number) => proposeTransfer(db, user, mine, { playerId: players[i]!.id, feeCents: '100000000', wageCentsMonth: String(players[i]!.wage * 3), seasons: 3, category: 'men_first' });
+  /** O dia do mercado com as respostas falhando, já depois das três tentativas. */
+  const failing = () => inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u);
+    await marketDay(tx, c, decisions(tx, c, { aside: true, inject: (d) => { if (d === 'market_reply') throw new Error('falha na resposta'); } }));
+    await nextDay(tx, u, c.day);
+  });
+  const state = async (id: string) => { const n = (await inTx(db, (tx) => negotiation(tx, id)))!; return [n.state, n.awaiting]; };
+  const today = () => one(db, 'SELECT current_day::text FROM world.universe WHERE id = $1', [u]);
+
+  const early = await send(0);
+  await failing();
+  assert.deepEqual(await state(early.id), ['open', 'seller'], 'continua em análise');
+  await live(db, u);
+  assert.notDeepEqual(await state(early.id), ['open', 'seller'], 'no dia seguinte é respondida');
+
+  await liveTo(db, u, '2027-01-31'); // o último dia da janela
+  const late = await send(1), day = await today();
+  await assert.rejects(failing(), /falha na resposta/, 'o dia espera em vez de a proposta vencer');
+  assert.deepEqual([await state(late.id), await today()], [['open', 'seller'], day]);
 });

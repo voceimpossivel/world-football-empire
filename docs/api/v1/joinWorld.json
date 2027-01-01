@@ -51,6 +51,38 @@
       "host": {
         "type": "boolean"
       },
+      "trouble": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "stalled",
+              "skipped"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "stalledOn": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "games",
+              "money",
+              "unrest",
+              "loans",
+              "news",
+              "other"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "maxMembers": {
         "type": "integer",
         "minimum": 0,
@@ -814,6 +846,8 @@
       "mode",
       "currentDay",
       "host",
+      "trouble",
+      "stalledOn",
       "maxMembers",
       "dayMinutes",
       "paused",
