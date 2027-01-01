@@ -76,6 +76,9 @@ export function submitCommand(db: Db, c: CommandInput, receivedTick: number, own
       `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b)
        SELECT $1, $2, coalesce(max(seq), 0) + 1, $3, $4, $5, $6, $7, $8 FROM matches.command WHERE match_id = $1 AND side = $2
        RETURNING seq`, [c.matchId, c.side, c.userId, c.clientKey, receivedTick, c.type, c.a, c.b ?? 0]);
+    // A pessoa assumiu o banco: a comissão não troca mais por cima dela nem gasta as substituições que sobram.
+    await tx.query(`INSERT INTO matches.command_void (match_id, side, seq) SELECT match_id, side, seq FROM matches.command
+       WHERE match_id = $1 AND side = $2 AND helper AND received_tick >= $3 ON CONFLICT DO NOTHING`, [c.matchId, c.side, receivedTick]);
     return { seq: ins.rows[0]!.seq, replayed: false };
   });
 }

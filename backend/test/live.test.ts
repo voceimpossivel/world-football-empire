@@ -421,3 +421,21 @@ test('contra a comissão não há pausa pedida', async (t) => {
   await live.advanceTo(1000);
   await assert.rejects(timeOut(db, s.match, 0, s.users[0]!, true), code('conflict'));
 });
+
+test('comissão ao vivo: só assistindo as trocas saem; quem mexe assume o banco e nada mais é trocado por ela', async (t) => {
+  const play = async (touch: boolean) => {
+    const { db, s } = await setup(t);
+    await db.query(`INSERT INTO matches.command (match_id, side, seq, client_key, received_tick, type, a, b, helper) VALUES
+      ($1,0,1,gen_random_uuid(),900,4,9,11,true), ($1,0,2,gen_random_uuid(),3000,4,10,12,true)`, [s.match]);
+    const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500 });
+    await live.advanceTo(1500);
+    if (touch) await live.submit(order(s, 70));
+    await live.advanceTo(1e9);
+    await live.finish();
+    await live.stop();
+    assert.equal((await verifyReplay(db, s.match)).ok, true);
+    return (await db.query<{ seq: number }>(`SELECT command_seq seq FROM matches.match_event WHERE type = 'command_applied' AND side = 0 ORDER BY ordinal`)).rows.map((r) => r.seq);
+  };
+  assert.deepEqual(await play(false), [1, 2]);
+  assert.deepEqual(await play(true), [1, 3]); // a troca já feita fica; a segunda é cancelada pela ordem da pessoa (3)
+});

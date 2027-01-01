@@ -43,8 +43,11 @@ test('dia de jogo: a escalação e as ordens salvas são as que o motor real jog
     `SELECT m.id, (f.away_team_id = $1)::int side, m.home_score home, m.away_score away FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.world_day = $2 AND $1 IN (f.home_team_id, f.away_team_id) AND m.status = 'completed'`, [team, day])).rows[0]!;
   assert.notEqual(await s.one(`SELECT engine_build v FROM matches.match WHERE id = $1`, [match.id]), 'fake-linux', 'quem jogou foi o motor de verdade');
   // Tipos 0, 1 e 3: formação, altura da defesa e intensidade, todas antes do apito.
-  const orders = (await s.db.query<{ type: number; a: number; tick: string }>(`SELECT type, a, received_tick::text tick FROM matches.command WHERE match_id = $1 AND side = $2 ORDER BY type`, [match.id, match.side])).rows;
+  const orders = (await s.db.query<{ type: number; a: number; tick: string }>(`SELECT type, a, received_tick::text tick FROM matches.command WHERE match_id = $1 AND side = $2 AND NOT helper ORDER BY type`, [match.id, match.side])).rows;
   assert.deepEqual(orders, [{ type: 0, a: 2, tick: '0' }, { type: 1, a: 100, tick: '0' }, { type: 3, a: 0, tick: '0' }]);
+  // Sem ninguém mexendo ao vivo, a comissão prepara as trocas: fora as ordens salvas, só substituições.
+  const helper = (await s.db.query<{ type: number }>('SELECT type FROM matches.command WHERE match_id = $1 AND side = $2 AND helper', [match.id, match.side])).rows;
+  assert.ok(helper.length > 0 && helper.every((c) => c.type === 4), JSON.stringify(helper));
 
   await page.goto(`${s.origin}/club/${club}/fixtures`);
   await page.locator(`a.score[href="/match/${match.id}"]`).click();

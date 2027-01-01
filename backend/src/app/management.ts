@@ -1,5 +1,6 @@
 import { inShortTx, inTx, type Db, type Tx } from '../platform/db.ts';
 import { AppError } from '../platform/errors.ts';
+import { audit } from '../platform/audit.ts';
 import { teamHead, teamHeads, type TeamHead } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { conditionsOf, plansOn, setTrainingPlan, squadOn, squadsOn, type Focus } from '../modules/academy/contract.ts';
@@ -13,7 +14,7 @@ import { employersOn } from '../modules/contracts/contract.ts';
 import { paceOf } from '../modules/world/contract.ts';
 import { traitsOf, type PlayerTraits } from '../modules/players/contract.ts';
 import { handlesOf } from '../modules/identity/contract.ts';
-import { openingOrders, preferredLineups, savePreferred, type LineupOrders } from '../modules/matches/contract.ts';
+import { openingOrders, helpers, preferredLineups, saveHelper, savePreferred, type LineupOrders } from '../modules/matches/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
 
 /** Vagas dos titulares no 4-4-2, na ordem em que o motor recebe o elenco. Em outra formação cada um fica do seu lado: no 4-3-3 o primeiro atacante joga de meia; no 3-5-2 o lateral-esquerdo fecha a zaga e o ponta-direita vai por dentro. */
@@ -68,8 +69,9 @@ async function checker(tx: Tx, teamIds: readonly string[], playerIds: readonly s
 const NO_ORDERS: LineupOrders = { formation: null, line: null, width: null, intensity: null };
 
 async function lineupView(tx: Tx, team: TeamHead, canEdit: boolean) {
-  const head = { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, deadline: (await paceOf(tx, [team.universeId])).get(team.universeId)?.lineups ?? null };
-  const saved = (await preferredLineups(tx, [team.id]))[0];
+  const head = { teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, deadline: (await paceOf(tx, [team.universeId])).get(team.universeId)?.lineups ?? null, autoSubs: true, keep: [] as string[] };
+  const saved = (await preferredLineups(tx, [team.id]))[0], help = (await helpers(tx, [team.id]))(team.id);
+  head.autoSubs = help.auto; head.keep = [...help.keep];
   if (!saved) return { ...head, version: 0, starters: [], bench: [], orders: NO_ORDERS, updatedAt: null, updatedBy: null };
   const { check, traits } = await checker(tx, [team.id], saved.playerIds, team.currentDay);
   const all = saved.playerIds.map((playerId, i) => ({ playerId, name: traits.get(playerId)!.name, problem: check(team, playerId, i) }));
@@ -116,6 +118,18 @@ export function putLineup(db: Db, userId: string, teamId: string, l: LineupInput
     if (bad.length) throw new AppError('invalid_request', bad);
     // A leitura acima não tranca: em corrida, quem decide é a versão dentro da gravação.
     if (!(await savePreferred(tx, { teamId, universeId: team.universeId, version: l.version, playerIds, orders: l.orders, userId }))) throw new AppError('version_conflict');
+    return lineupView(tx, team, true);
+  });
+}
+
+/** Liga ou desliga a comissão nas partidas e marca quem nunca sai. */
+export function putMatchHelper(db: Db, userId: string, teamId: string, h: { auto: boolean; keep: string[] }) {
+  return inTx(db, async (tx) => {
+    const team = await editable(tx, userId, teamId, 'lineup.edit');
+    const squad = new Set(await squadOn(tx, teamId, team.currentDay)), keep = [...new Set(h.keep)];
+    if (keep.some((id) => !squad.has(id))) throw new AppError('player_not_found');
+    await saveHelper(tx, { teamId, universeId: team.universeId, auto: h.auto, keep });
+    await audit(tx, userId, 'lineup.helper', `team:${teamId}`, { auto: h.auto, keep });
     return lineupView(tx, team, true);
   });
 }

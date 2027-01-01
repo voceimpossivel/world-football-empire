@@ -61,6 +61,23 @@ export function rested(squad: Candidate[], count: number): Candidate[] {
   return [];
 }
 
+const tickAt = (halfSeconds: number) => (minute: number): number => Math.floor(halfSeconds * 100 * minute / 90 / 5) * 5;
+
+/** Cada par de quem pode sair por quem pode entrar, na vaga de quem sai. O goleiro não entra nem sai. */
+function swapOptions(xi: readonly Candidate[], slots: readonly string[], keep: ReadonlySet<string> = new Set()): Swap[] {
+  const options: Swap[] = [];
+  for (let i = 1; i < slots.length; i++) for (let b = slots.length; b < xi.length; b++) if (xi[b]!.position !== 'GK' && !keep.has(xi[i]!.playerId))
+    options.push({ out: i, in: b, stamina: Math.round(xi[i]!.skills.stamina * (.6 + .4 * xi[i]!.condition)), outRating: cents(rating(xi[i]!, slots[i]!)), inRating: cents(rating(xi[b]!, slots[i]!)) });
+  return options;
+}
+
+/** As trocas que a comissão marca para o clube de pessoa: as mesmas do treinador da IA equilibrado, sem mexer na tática e sem tirar quem a pessoa marcou. */
+export function helperSwaps(xi: readonly Candidate[], formation: Formation, rules: { halfSeconds: number; maxSubstitutions: number }, keep: ReadonlySet<string>): CoachedSide['commands'] {
+  const at = tickAt(rules.halfSeconds);
+  return planSwaps('balanced', swapOptions(xi, FORMATION_SLOTS[formation], keep), rules.maxSubstitutions)
+    .map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])), coach: true }));
+}
+
 /** Escalação, instruções e trocas do treinador da IA, do elenco que ele tem hoje. Nulo se não há onze atletas. easy: jogo em que se pode poupar. */
 export function coachSide(coach: Coach, all: Candidate[], benchSize: number, own: { reputation: number; home: boolean }, rival: Rival, rules: { halfSeconds: number; maxSubstitutions: number }, easy = false): CoachedSide | null {
   const spared = easy ? rested(all, restCount(own, rival)) : [], squad = all.filter((c) => !spared.includes(c));
@@ -73,11 +90,8 @@ export function coachSide(coach: Coach, all: Candidate[], benchSize: number, own
   }
   const usual = picks['4-4-2'].slice(0, 11), condition = Math.round(100 * usual.reduce((n, c) => n + c.condition, 0) / usual.length);
   const plan = planMatch(coach.style, { ...own, fit, condition }, rival), xi = picks[plan.formation], slots = FORMATION_SLOTS[plan.formation];
-  const options: Swap[] = [];
-  for (let i = 1; i < slots.length; i++) for (let b = slots.length; b < xi.length; b++) if (xi[b]!.position !== 'GK')
-    options.push({ out: i, in: b, stamina: Math.round(xi[i]!.skills.stamina * (.6 + .4 * xi[i]!.condition)), outRating: cents(rating(xi[i]!, slots[i]!)), inRating: cents(rating(xi[b]!, slots[i]!)) });
-  const reactions = planReactions(plan), at = (minute: number): number => Math.floor(rules.halfSeconds * 100 * minute / 90 / 5) * 5;
-  const swaps = planSwaps(coach.style, options, rules.maxSubstitutions);
+  const reactions = planReactions(plan), at = tickAt(rules.halfSeconds);
+  const swaps = planSwaps(coach.style, swapOptions(xi, slots), rules.maxSubstitutions);
   return {
     xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...(spared.length ? [{ code: 'rest' as const, count: spared.length, own: own.reputation, rival: rival.reputation }] : []), ...reactions, ...swaps] },
     commands: [

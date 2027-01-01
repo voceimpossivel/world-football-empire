@@ -44,5 +44,24 @@ export async function savePreferred(tx: Tx, l: { teamId: string; universeId: str
 
 /** O clube mudou de mãos: a escolha de quem saiu não vale mais. */
 export async function forgetLineups(tx: Tx, clubId: string): Promise<void> {
+  for (const table of ['helper_off', 'kept_player'])
+    await tx.query(`DELETE FROM matches.${table} WHERE team_id IN (SELECT id FROM clubs.team WHERE club_id = $1)`, [clubId]);
   await tx.query('DELETE FROM matches.preferred_lineup WHERE team_id IN (SELECT id FROM clubs.team WHERE club_id = $1)', [clubId]);
+}
+
+/** A comissão nas partidas de um clube de pessoa: se faz trocas e poupa (auto) e quem nunca sai (keep). Sem nada gravado: ligada e ninguém marcado. */
+export interface Helper { auto: boolean; keep: ReadonlySet<string> }
+export async function helpers(tx: Tx, teamIds: readonly string[]): Promise<(teamId: string) => Helper> {
+  const off = new Set((await tx.query<{ t: string }>('SELECT team_id t FROM matches.helper_off WHERE team_id = ANY($1)', [teamIds])).rows.map((r) => r.t));
+  const keep = new Map<string, Set<string>>();
+  for (const r of (await tx.query<{ t: string; p: string }>('SELECT team_id t, player_id p FROM matches.kept_player WHERE team_id = ANY($1) ORDER BY player_id', [teamIds])).rows)
+    keep.set(r.t, (keep.get(r.t) ?? new Set()).add(r.p));
+  return (teamId) => ({ auto: !off.has(teamId), keep: keep.get(teamId) ?? new Set() });
+}
+
+export async function saveHelper(tx: Tx, h: { teamId: string; universeId: string; auto: boolean; keep: readonly string[] }): Promise<void> {
+  await tx.query('DELETE FROM matches.helper_off WHERE team_id = $1', [h.teamId]);
+  if (!h.auto) await tx.query('INSERT INTO matches.helper_off (universe_id, team_id) VALUES ($1, $2)', [h.universeId, h.teamId]);
+  await tx.query('DELETE FROM matches.kept_player WHERE team_id = $1', [h.teamId]);
+  await tx.query('INSERT INTO matches.kept_player (universe_id, team_id, player_id) SELECT $1, $2, x FROM unnest($3::bigint[]) x', [h.universeId, h.teamId, h.keep]);
 }

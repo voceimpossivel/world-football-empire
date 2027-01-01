@@ -237,6 +237,16 @@
           "null"
         ]
       },
+      "autoSubs": {
+        "type": "boolean"
+      },
+      "keep": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,17}$"
+        }
+      },
       "deadline": {
         "anyOf": [
           {
@@ -284,6 +294,8 @@
       "orders",
       "updatedAt",
       "updatedBy",
+      "autoSubs",
+      "keep",
       "deadline"
     ],
     "additionalProperties": false

@@ -10,6 +10,8 @@ import { createEdition, createTableRule } from '../src/modules/competitions/cont
 import { scheduleEdition } from '../src/modules/calendar/contract.ts';
 import { recordAttributes } from '../src/modules/players/contract.ts';
 import { start } from './api-support.ts';
+import { shift } from '../src/app/world/stadiums.ts';
+import { openDay } from '../src/app/world/clock.ts';
 import { walkTo } from './support.ts';
 
 const one = async (db: Db, sql: string, args: unknown[] = []): Promise<string> => (await db.query<{ id: string }>(sql, args)).rows[0]!.id;
@@ -58,7 +60,7 @@ test('escalação: papéis, sigilo, validação e versão', async (t) => {
   const squad = s.squads[0]!, first = `/v1/teams/${s.teams[0]}/lineup`, u20 = `/v1/teams/${await team(0, 'men_u20')}/lineup`;
   assert.deepEqual((await get(first)).body, {
     teamId: s.teams[0], clubId: s.clubs[0], category: 'men_first', currentDay: '2027-01-10', canEdit: true, version: 0, starters: [], bench: [],
-    orders: { formation: null, line: null, width: null, intensity: null }, updatedAt: null, updatedBy: null, deadline: null,
+    orders: { formation: null, line: null, width: null, intensity: null }, updatedAt: null, updatedBy: null, deadline: null, autoSubs: true, keep: [],
   });
   for (const who of ['finance_director', 'rival', 'nobody']) await fails(get(first, who), 403, 'forbidden');
   for (const who of ['sporting_director', 'finance_director', 'youth_coordinator', 'rival', 'nobody']) await fails(send('PUT', first, who, pickOf(squad)), 403, 'forbidden');
@@ -328,4 +330,43 @@ test('papel perdido durante a gravação: a escalação não sobrevive à devolu
   assert.equal((await db.query('SELECT 1 FROM matches.preferred_lineup')).rowCount, 0);
   const { rows } = await db.query<{ detail: { removed: { userId: string; role: string }[] } }>(`SELECT detail FROM platform.audit WHERE action = 'clubs.release'`);
   assert.ok(rows[0]!.detail.removed.some((r) => r.userId === ids['coach'] && r.role === 'coach'));
+});
+
+test('comissão nas partidas: troca no clube de pessoa por padrão, poupa quem foi marcado e desliga', async (t) => {
+  const { db, s, send, get } = await setup(t);
+  const squad = s.squads[0]!, a = s.teams[0]!, path = `/v1/teams/${a}`;
+  await db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [s.clubs[0]]);
+  await db.query('UPDATE world.universe SET seed = 7 WHERE id = $1 AND seed IS NULL', [s.universe]);
+  const first = await get(`${path}/lineup`);
+  assert.deepEqual([first.body['autoSubs'], first.body['keep']], [true, []]);
+  assert.equal((await send('PUT', `${path}/match-helper`, 'rival', { auto: false })).status, 403);
+  await inTx(db, (tx) => recordAttributes(tx, '2027-01-04', [...squad, ...s.squads[1]!].map((playerId) => ({ playerId, values: constant(50) }))));
+  await send('PUT', `${path}/lineup`, 'coach', pickOf(squad));
+  const kept = squad.slice(1, 4);
+  const saved = await send('PUT', `${path}/match-helper`, 'coach', { auto: true, keep: kept });
+  assert.deepEqual([saved.body['autoSubs'], [...saved.body['keep']].sort()], [true, [...kept].sort()]);
+  const swaps = async (day: string) => (await db.query<{ a: number; userId: string | null }>(
+    `SELECT c.a, c.user_id "userId" FROM matches.command c JOIN matches.lineup l ON l.match_id = c.match_id AND l.side = c.side AND l.roster_index = 0
+     JOIN matches.match m ON m.id = c.match_id JOIN calendar.fixture f ON f.id = m.fixture_id
+     WHERE c.type = 4 AND l.player_id = $1 AND f.world_day = $2 ORDER BY c.a`, [squad[0], day])).rows;
+  const rules = await one(db, `INSERT INTO competitions.rule_set (name, version, half_seconds, max_substitutions, pitch_length_m, pitch_width_m) VALUES ('r',1,60,5,105,68) RETURNING id`);
+  const match = async (day: string) => {
+    const competitionId = await one(db, `INSERT INTO competitions.competition (universe_id, country_id, name, category, tier, format) VALUES ($1,$2,'Liga','men_first',1,'league')
+      ON CONFLICT (universe_id, name) DO UPDATE SET name = excluded.name RETURNING id`, [s.universe, s.country]);
+    await inTx(db, async (tx) => {
+      const tableRuleId = await createTableRule(tx, { name: `t ${day}`, version: 1, pointsWin: 3, pointsDraw: 1, tiebreakers: ['goal_difference'], promotionSlots: 0, relegationSlots: 0 });
+      const { editionId } = await createEdition(tx, { competitionId, season: day.slice(0, 7), ruleSetId: rules, tableRuleId, drawSeed: 7n, teamIds: [a, s.teams[1]!] });
+      await scheduleEdition(tx, editionId, { from: day, to: shift(day, 14) });
+    });
+    const at = await one(db, 'SELECT min(f.world_day)::text id FROM calendar.fixture f WHERE f.world_day >= $1', [day]);
+    await walkTo(db, s.universe, at);
+    await openDay(db, s.universe);
+    return at;
+  };
+  const planned = await swaps(await match('2027-01-11'));
+  assert.ok(planned.length >= 1, 'a comissão marca trocas');
+  // Sem autor (é ordem da comissão) e nunca sobre quem foi marcado nem sobre o goleiro.
+  assert.ok(planned.every((c) => c.userId === null && c.a > 3), JSON.stringify(planned));
+  await send('PUT', `${path}/match-helper`, 'coach', { auto: false, keep: [] });
+  assert.deepEqual(await swaps(await match('2027-02-15')), []);
 });
