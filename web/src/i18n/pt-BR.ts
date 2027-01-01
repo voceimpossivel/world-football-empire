@@ -2112,7 +2112,6 @@ export const ptBR = {
   'gripe.results': 'o time está abaixo do esperado',
   'gripe.wage': 'ganha menos do que vale',
   'gripe.unhappy': 'está insatisfeito',
-  'gripe.continental': 'quer jogar competição continental',
   'dash.more': 'mais {n}',
   'dash.endingSee': 'Ver contratos',
   'day.title': 'Desde ontem no elenco',
