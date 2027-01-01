@@ -18,8 +18,8 @@ export const isSetPiece = (d: Drill): d is SetPiece => d === 'freeKick' || d ===
 
 const NATURAL: Record<SetPiece, readonly Attribute[]> = { freeKick: ['passing', 'finishing'], penalty: ['finishing', 'composure'] };
 /** Quanto o atleta vale na bola parada, de 1 a 100. bonus em milionésimos. */
-export const setPieceValue = (d: SetPiece, v: AttributeValues, bonus: number): number =>
-  Math.min(100, Math.round(NATURAL[d].reduce((t, a) => t + v[a], 0) / NATURAL[d].length + bonus / 1_000_000));
+export const setPieceRaw = (d: SetPiece, v: AttributeValues, bonus: number): number => NATURAL[d].reduce((t, a) => t + v[a], 0) / NATURAL[d].length + bonus / 1_000_000;
+export const setPieceValue = (d: SetPiece, v: AttributeValues, bonus: number): number => Math.min(100, Math.round(setPieceRaw(d, v, bonus)));
 
 /** O que os treinadores do computador mandam cada posição aprimorar: o ponto mais fraco do que a posição pede. */
 const KEY: Record<string, readonly Attribute[]> = {
