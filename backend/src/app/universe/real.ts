@@ -27,6 +27,7 @@ import { experience } from './real-career.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
 import { NATIONAL_PAIRS } from '../../modules/competitions/national-pairs.ts';
+import { NATIONAL_CUPS } from '../../modules/competitions/national-cups.ts';
 import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, listedOne, SECOND_DIVISIONS, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
@@ -671,6 +672,15 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const at = country(code), second = SECOND_DIVISIONS[code];
     const pair = NATIONAL_PAIRS[code];
     for (const list of newest(competition)) open(code, at, competition, list);
+    const knockout = NATIONAL_CUPS[code];
+    if (knockout) {
+      // Só se a primeira divisão tiver o número de clubes que a copa pede: ninguém é inventado para fechar a chave.
+      const top = plan.leagues.filter((x) => x.country === at && x.category === 'men_first' && x.tier === 1).flatMap((x) => x.clubs), direct = knockout.pools['principais']!;
+      if (top.length === direct + knockout.pools['preliminar']!) {
+        const strongest = [...top].sort(byStrength);
+        plan.cups.push({ country: at, name: knockout.name, regulation: knockout, pools: { principais: strongest.slice(0, direct), preliminar: strongest.slice(direct) } });
+      }
+    }
     if (!second) continue;
     for (const list of newest(second[0])) open(code, at, second[0], list, !!pair);
     // Segunda em grupos: as duas seguem regulamento, que também diz quem sobe e quem cai.
