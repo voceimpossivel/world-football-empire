@@ -794,6 +794,8 @@ export const WorldReady = z.strictObject({ to: z.enum(['day', 'match', 'preseaso
 /** Sem dismiss: a pessoa abriu o mundo. Com ele: já leu o que perdeu. */
 export const WorldSeen = z.strictObject({ dismiss: z.boolean().optional() });
 export const WorldInvite = z.strictObject({ universeId: id, name: text, host: text, members: n, maxMembers: n, currentDay: day, dayMinutes: z.number().nullable(), joined: z.boolean() });
+/** O que quem abre um convite vê antes de entrar na conta: só o nome do mundo e de quem convida. */
+export const WorldInviteCard = z.strictObject({ name: text, host: text });
 const WorldParams = z.strictObject({ universeId: id }), CodeParams = z.strictObject({ code: z.string().min(1).max(20) });
 export const AuditLog = z.strictObject({ entries: z.array(z.strictObject({ id, actorUserId: id.nullable(), action: text, target: text, detail: z.record(z.string(), z.unknown()), at: when })) });
 
@@ -1181,6 +1183,7 @@ export const routes = {
   removeWorldMember: route('DELETE', '/v1/worlds/{universeId}/members/{userId}', 204, z.strictObject({ universeId: id, userId: id }), null, null),
   putWorldMemberAway: route('PUT', '/v1/worlds/{universeId}/members/{userId}/away', 200, z.strictObject({ universeId: id, userId: id }), z.strictObject({ away: z.boolean() }), World),
   getWorldInvite: route('GET', '/v1/world-invites/{code}', 200, CodeParams, null, WorldInvite),
+  getWorldInviteCard: route('GET', '/v1/world-invite-cards/{code}', 200, CodeParams, null, WorldInviteCard, false),
   joinWorld: route('POST', '/v1/world-invites/{code}/join', 200, CodeParams, null, World),
   getOperationsAudit: route('GET', '/v1/operations/audit', 200, none, null, AuditLog),
   /** Página seguinte: ações anteriores a esta. */

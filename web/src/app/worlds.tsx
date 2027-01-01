@@ -191,8 +191,11 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   // Fechando o dia, o servidor recusa o que mudaria o dia: os botões saem, e só "Parar" fica.
   const locked = closing?.locked ?? false, stop = going || me.readyUntil !== null;
   const closingLast = locked && going && w.goingTo! <= addDays(w.currentDay, 1);
+  // Meu jogo acabou e o do amigo não: quem se espera vem antes do "avançando".
+  const still = w.members.find((m) => !m.you && m.match?.live);
+  const waiting = still && (still.match!.minutesLeft === null ? t('worlds.awaiting', { name: shown(still.handle) }) : t('worlds.awaitingFor', { name: shown(still.handle), n: still.match!.minutesLeft }));
   const text = closing && (locked || closing.mine) ? t('worlds.closing', { played: closing.played, total: closing.total })
-    : going ? (w.matchToday ? t('worlds.playing') : t('worlds.going', { day: i18n.day(w.goingTo!) }))
+    : going ? (w.matchToday ? t('worlds.playing') : waiting ?? t('worlds.going', { day: i18n.day(w.goingTo!) }))
     : !mine ? t('worlds.ownersDecide')
     : me.absent ? t('worlds.wentOn')
     : me.readyUntil ? t('worlds.waitingFor', { names: i18n.names(late) })
