@@ -264,3 +264,23 @@ test('parcelas e bônus no celular: a proposta diz como paga, e o que fica deven
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });
+
+test('multa rescisória no celular: o preço de saída aparece na ficha e paga na hora', async (t) => {
+  const s = await world(t, '2027-01-11', CONFIG), [mine] = s.u.clubIds as [string];
+  await s.db.query(`UPDATE clubs.club SET control = 'human' WHERE id = $1`, [mine]);
+  await s.db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [s.s.users[0], mine]);
+  const target = await inTx(s.db, async (tx) => {
+    const c = await lockUniverse(tx, s.u.universeId), m = await openMarket(tx, c, (await currentWindow(tx, c.id, c.day))!);
+    const other = [...m.clubs.keys()].find((id) => id !== mine && m.squads.get(id)?.some((y) => y.category === 'men_first' && y.age >= 22));
+    if (!other) throw new Error('sem clube com atleta');
+    return { id: m.squads.get(other)!.find((y) => y.category === 'men_first' && y.age >= 22)!.id };
+  });
+  const page = await s.signedIn('coach0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${s.origin}/player/${target.id}`);
+  await page.getByRole('button', { name: 'Fazer proposta' }).click();
+  await visible(page, /multa/);
+  await shot(page, 'multa-aviso-na-proposta');
+  await page.getByRole('button', { name: /Pagar a multa/ }).click();
+  await shot(page, 'multa-pagar-confirmacao');
+});
