@@ -136,7 +136,7 @@ const Pace = z.strictObject({
   kickoffsAt: z.array(time), nextCloseAt: time.nullable(),
 }).nullable();
 
-export const MyClubs = z.strictObject({ clubs: z.array(z.strictObject({ ...clubHead, roles: z.array(z.string()), permissions: z.array(z.string()) })) });
+export const MyClubs = z.strictObject({ clubs: z.array(z.strictObject({ ...clubHead, roles: z.array(z.string()), permissions: z.array(z.string()), worldName: z.string(), people: z.int().min(0) })) });
 export const Club = z.strictObject({
   ...clubHead, control: z.enum(['human', 'ai']), country: z.strictObject({ id, code: z.string(), name: z.string() }),
   teams: z.array(z.strictObject({ id, category: z.string() })), pace: Pace,
@@ -283,6 +283,8 @@ export const ClubStadium = z.strictObject({
   inside: z.strictObject({
     // Obras que o clube pode fazer hoje. yearCents: quanto um ano comum rende a mais, já com a manutenção nova; é estimativa, e negativo quando a torcida não enche os lugares novos.
     cashCents: cents, // o que o clube tem em caixa hoje
+    /** Humor da torcida, de 0 a 100 (50 é o de sempre), e quantos pontos cada coisa soma ou tira. */
+    mood: z.strictObject({ total: z.int(), results: z.int(), price: z.int(), idols: z.int(), works: z.int(), crowdPercent: z.int(), formPercent: z.int() }),
     works: z.array(z.strictObject({ seats: z.int(), closedSeats: z.int(), readyOn: day, costCents: cents, yearCents: cents, gameCents: cents, homeGames: z.int(), lostCents: cents, affordable: z.boolean() })),
     // Outras evoluções; nulo: não há o que melhorar, ou o clube não pode agora. sectors: pode pedir preço de outra divisão dos lugares. drainageFloodPercent: a chance depois da próxima drenagem.
     evolve: z.strictObject({ sectors: z.boolean(), services: evolution.nullable(), drainage: evolution.nullable(), pitch: evolution.nullable(), drainageFloodPercent: z.number().nullable() }),

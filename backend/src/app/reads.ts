@@ -52,7 +52,11 @@ async function requireClub(db: Db | Tx, userId: string, clubId: string): Promise
 export const myClubs = (db: Db, userId: string) => snapshot(db, async (tx) => {
   const mine = await administered(tx, userId);
   const heads = new Map((await clubHeads(tx, mine.map((m) => m.clubId))).map((c) => [c.id, c]));
-  return { clubs: mine.map(({ clubId, ...access }) => ({ ...heads.get(clubId)!, ...access })) };
+  // Nome do mundo e quantas pessoas têm clube nele: sai do banco, sem precisar do mundo carregado.
+  const worlds = new Map((await tx.query<{ id: string; name: string; people: number }>(
+    `SELECT u.id::text id, u.name, (SELECT count(DISTINCT r.user_id)::int FROM permissions.club_role r JOIN clubs.club k ON k.id = r.club_id WHERE k.universe_id = u.id) people
+     FROM world.universe u WHERE u.id::text = ANY($1::text[])`, [[...new Set([...heads.values()].map((h) => h.universeId))]])).rows.map((w) => [w.id, w]));
+  return { clubs: mine.map(({ clubId, ...access }) => { const h = heads.get(clubId)!, w = worlds.get(h.universeId)!; return { ...h, ...access, worldName: w.name, people: w.people }; }) };
 });
 
 export async function club(db: Db, userId: string, clubId: string) {

@@ -10,7 +10,7 @@ test('entrar: senha errada, senha certa, sessão descartada no provedor e token 
   await s.enter(page, 'coach0');
   await page.getByRole('heading', { level: 1, name: 'Seus clubes' }).waitFor();
   const main = page.locator('main');
-  await main.getByRole('link', { name: /Atlético Farol ?Treinador/ }).waitFor();
+  await main.getByRole('link', { name: /^Atlético Farol/ }).waitFor();
   assert.equal(await main.locator('.clubs a').count(), 1, 'só o clube do usuário');
   const { rows } = await s.db.query<{ device: string }>('SELECT device FROM identity.session');
   assert.match(rows[0]!.device, /^Chrome, /);
