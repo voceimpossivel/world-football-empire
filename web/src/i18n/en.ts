@@ -3437,7 +3437,7 @@ export const en: Messages = {
   'training.assistantWhere': 'What he did shows on Home, under "Since yesterday in the squad".',
   'quick.wage': 'Wage per month',
   'quick.injured': 'Injured: out until he recovers.',
-  'quick.refuses': 'Will not renew: sell or convince him before the contract ends.',
+  'quick.refuses': 'Sell before the contract ends, or he leaves for free.',
   'quick.ending': 'Contract ends this year: renew or sell.',
   'quick.tired': 'Tired: rest him or spare him next match.',
   'quick.unhappy': 'Low morale: talk to him under Management.',

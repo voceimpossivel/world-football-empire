@@ -14,7 +14,7 @@ export type Answer = Pick<Full, 'outcome' | 'reason' | 'asks' | 'offersLeft' | '
 export interface Terms { wageCentsMonth: string; seasons: number }
 
 /** Proposta direta ao atleta, sem outro clube no meio. Ele responde na hora, e uma recusa diz o que assinaria hoje. */
-export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, submitLabel, payroll, send, extra, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; submitLabel?: string; payroll?: { clubId: string; replaces?: string }; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
+export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHint, submitLabel, payroll, send, extra, opening, onClose, onSigned }: { title: string; wage: string; seasons: number; seasonsHint?: string; submitLabel?: string; payroll?: { clubId: string; replaces?: string }; offersLeft: number | null; send: (call: Call, terms: Terms) => Promise<Answer>; extra?: React.ReactNode; /** Frase sobre o que ele pede hoje: sai depois de uma recusa, que passa a dizer o que vale. */ opening?: React.ReactNode; onClose: () => void; onSigned: (a: Answer) => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const [wage, setWage] = useState(whole(first));
@@ -42,6 +42,7 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHin
         <MoneyField label={t('transfers.wage')} value={wage} onChange={setWage} />
         <Select label={t('transfers.seasons')} hint={seasonsHint ?? t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         {extra}
+        {!answer && opening}
         {payroll && <PayrollAfter clubId={payroll.clubId} oldWage={payroll.replaces ?? '0'} newWage={wageCentsMonth} />}
         {left !== null && <p className="hint">{t('deal.left', { n: left })}</p>}
         <Failure error={error} />

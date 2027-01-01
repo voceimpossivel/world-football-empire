@@ -3436,7 +3436,7 @@ export const ptBR = {
   'training.assistantWhere': 'O que ele fez aparece no Início, em "Desde ontem no elenco".',
   'quick.wage': 'Salário por mês',
   'quick.injured': 'Lesionado: fica fora até voltar.',
-  'quick.refuses': 'Não quer renovar: venda ou convença antes do fim do contrato.',
+  'quick.refuses': 'Venda antes do fim do contrato, ou ele sai de graça.',
   'quick.ending': 'Contrato acaba este ano: renove ou venda.',
   'quick.tired': 'Cansado: descanse-o ou poupe no próximo jogo.',
   'quick.unhappy': 'Moral baixa: converse com ele na Gestão.',

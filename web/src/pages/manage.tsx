@@ -120,6 +120,9 @@ function Glance({ p, clubId, teamId, contract: c }: { p: Player; clubId: string;
       {share && <p>{share}</p>}
       {c?.renewal && <p>{t('academy.renewalAsk', { value: i18n.money(c.renewal.wageCentsMonth), n: c.renewal.seasons })}</p>}
       {c?.renewal && Number(c.renewal.wageCentsMonth) < Number(c.wageCentsMonth) && <p className="hint">{t('contracts.renewLess')}</p>}
+      {own && (c.will === 'hesitant' || c.will === 'refuses') && c.willReason && <p className="quick-why">{t(`contracts.will.${c.will}`, { reason: i18n.code('deal.reason', c.willReason) })}</p>}
+      {own && c.nextClub && <p className="quick-why">{t('contracts.will.gone', { club: c.nextClub.name })}</p>}
+      {own && c.suitors.map((s) => <p key={s.clubId} className="quick-why">{t('contracts.will.suitor', { club: s.name, day: i18n.day(s.decidesOn) })}</p>)}
       <p className="quick-advice" data-urgent={advice !== 'fine' || undefined}>{t(advice === 'ending' && c!.player.age < SENIOR_AGE ? 'formation.ending' : `quick.${advice}`)}</p>
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => document.getElementById('manage')?.scrollIntoView()}>{t(c?.category === 'men_first' && !c.loanedFrom ? 'quick.decide' : 'quick.manage')}</button>

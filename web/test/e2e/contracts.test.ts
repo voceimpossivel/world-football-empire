@@ -32,6 +32,7 @@ test('contratos: renovar pelo que o atleta pede, dispensar com multa e mudar de 
   await visible(page, /Ele recusou: /);
   assert.equal((await deal(first.id))!.until, first.until, 'recusa não muda nada');
   await visible(page, 'Propostas que ele ainda ouve neste mês: 2.');
+  assert.equal(await page.getByText(/Aceita menos do que ganha hoje/).count(), 0, 'depois da recusa só vale o que ela diz');
   await page.getByRole('button', { name: 'Usar o que ele pede' }).click();
   // Antes de enviar, a janela diz como a folha fica e se cabe.
   await visible(page, /Folha depois do negócio: .+ por mês \(hoje .+\)\./);
