@@ -938,6 +938,7 @@ export const en: Messages = {
   'ops.continental.CAF': 'Africa: Champions League and Confederation Cup',
   'ops.adds.league': 'first division',
   'ops.adds.first': 'first division, no relegation yet',
+  'ops.islands': 'top division; the country has no national relegation',
   'ops.twoDivisions': 'two divisions, with promotion and relegation',
   'ops.adds.second': 'second division',
   'ops.adds.third': 'lower divisions',
