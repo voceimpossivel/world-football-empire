@@ -23,6 +23,7 @@ export interface Step {
   game: number;
   vx: number; vy: number;
   /** Direção até a bola. */ bx: number; by: number;
+  /** De 0 a 1: braço erguido, o sinal de quem vai bater o escanteio. */ raise?: number;
   keeper: boolean; action: Action | null;
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
   /** Passo a mais para alcançar a bola: mexe as pernas, não o rumo. */ sx?: number; sy?: number;
@@ -135,7 +136,8 @@ export class Motion {
     this.#front += (Math.cos(off) - this.#front) * ease;
     this.#side += (Math.sin(off) - this.#side) * ease;
     this.#weigh(s, ease);
-    this.#move(s); this.#tire(s); this.#gait(s); this.#alert(s); this.#shield(s); this.#fresh = false;
+    this.#move(s); this.#tire(s);
+    if (s.raise) this.#arm('R', [0.3, 0.95, 0.12], [0.02, 1, 0.08], s.raise); this.#gait(s); this.#alert(s); this.#shield(s); this.#fresh = false;
     if (this.#drive > 0.05) this.#over('sprint', this.#phase, this.#drive * 0.7, true);
     this.#plant(s); this.#hop(s);
     // Giro parado: cintura e peito vão à frente das pernas.
