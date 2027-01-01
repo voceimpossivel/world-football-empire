@@ -101,6 +101,8 @@ const STATES: readonly { region: string; regulation: regulations.Published; list
   // Participantes de 2026 que o mundo já tem; em Santa Catarina entra o Brusque, que caiu para a Série C.
   'Copa Santa Catarina': { region: 'SC', clubs: ['bra-barra-sc', 'bra-brusque', 'bra-figueirense', 'bra-joinville', 'bra-marcilio-dias', 'bra-santa-catarina', 'bra-hercilio-luz'] },
   'Copa Paulista': { region: 'SP', clubs: ['bra-noroeste', 'bra-uniao-sao-joao', 'bra-xv-de-piracicaba', 'bra-juventus-sp', 'bra-primavera', 'bra-sao-jose-sp'] },
+  'Copa Paraná': { region: 'PR', clubs: ['bra-azuriz', 'bra-fc-cascavel', 'bra-cianorte', 'bra-foz-do-iguacu', 'bra-parana', 'bra-paranavai', 'bra-sao-joseense'] },
+  'Copa Rio': { region: 'RJ', clubs: ['bra-volta-redonda', 'bra-nova-iguacu', 'bra-portuguesa-rj', 'bra-madureira', 'bra-boavista', 'bra-bangu', 'bra-americano', 'bra-sampaio-correa-rj'] },
   'Copa Paraíba': { region: 'PB', clubs: ['bra-atletico-pb', 'bra-campinense', 'bra-esporte-pb', 'bra-nacional-pb', 'bra-serra-branca', 'bra-treze'] },
 } as Record<string, { region: string; list?: string; clubs?: readonly string[] }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => (s.clubs ? s.clubs.map(clubById).filter(isListed) : entrants(HOME, s.list ?? s.regulation.name, SEASON));
