@@ -1,5 +1,5 @@
 import type { Tx } from '../platform/db.ts';
-import { recoveries } from '../modules/finance/contract.ts';
+import { balances, earned, recoveries } from '../modules/finance/contract.ts';
 import { monthsBetween, recoveryDay, recoveryThreshold } from './world/debts.ts';
 import { RECOVERY, RULES, scheduled } from './world/economy.ts';
 import { financialHealth } from './world/finance.ts';
@@ -10,7 +10,11 @@ export async function clubHealth(tx: Tx, clubId: string, today: string) {
   const pastAgreements = all.filter((r) => r.endedOn).reverse().map((r) => ({ startedOn: r.since, endedOn: r.endedOn!, outcome: r.outcome!, discountCents: String(r.discount) }));
   // O mês corrente ainda não fechou: a última parcela que venceu é a do mês passado.
   const closed = deal ? Math.max(0, monthsBetween(deal.since, today) - 1) : 0, max = (a: bigint, b: bigint) => (a > b ? a : b);
+  // Venda de atleta e desconto de dívida ficam fora, como na base: não se repetem todo ano.
+  const codes = (await balances(tx, clubId)).filter((a) => a.kind === 'revenue' && a.code !== 'player_sales' && a.code !== 'debt_relief').map((a) => a.code);
+  const sinceJanuary = -[...(await earned(tx, clubId, `${today.slice(0, 4)}-01-01`, codes)).values()].reduce((a, b) => a + b, 0n);
   return {
+    expectedRevenueCentsYear: String(h.baseCents), revenueStillDueCents: String(max(0n, h.baseCents - sinceJanuary)),
     status: deal ? 'agreement' as const : h.distressSince ? 'distress' as const : 'normal' as const,
     wagesCentsMonth: String(h.payrollCents), sustainableWagesCentsMonth: String(h.suggestedPayrollCents),
     distress: h.distressSince ? {

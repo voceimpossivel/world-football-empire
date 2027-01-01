@@ -5,6 +5,9 @@ import test from 'node:test';
 import { defaultUniverse } from '../src/app/universe/generate.ts';
 import { foundUniverse } from '../src/app/world/found.ts';
 import { freshDb } from '../test/support.ts';
+import { marketPlayers } from '../src/app/world/market.ts';
+import { value, wageRate } from '../src/app/world/market-rules.ts';
+import { inTx } from '../src/platform/db.ts';
 import { fakeEngine, runTo } from '../test/world-support.ts';
 
 const SEED = Number(process.env['LAB_SEED'] ?? 7), SEASONS = Number(process.env['LAB_SEASONS'] ?? 5);
@@ -42,5 +45,26 @@ test('da base ao profissional', async (t) => {
       `SELECT t.club_id = ANY($2::bigint[]) high, count(*)::int n, 0 regulars FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id AND t.category = 'men_u20'
        WHERE t.universe_id = $1 AND m.period @> make_date($3::int, 12, 30) GROUP BY 1`, [u, high, year]);
     console.log('YEAR', SEED, year, clubs.length, high.length, low.length, JSON.stringify(q.rows));
+  }
+  // No fim: nível, teto e valor de quem veio da base de cada clube, o que se vendeu e o que o investimento custou.
+  const end = `${2027 + SEASONS - 1}-12-30`, all = await inTx(db, (tx) => marketPlayers(tx, u, end)), rate = wageRate(all);
+  const first = new Map((await db.query<{ player: string; club: string }>(
+    `SELECT DISTINCT ON (m.player_id) m.player_id player, t.club_id club FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id
+     WHERE t.universe_id = $1 AND t.category <> 'men_first' ORDER BY m.player_id, lower(m.period) NULLS FIRST`, [u])).rows.map((r) => [r.player, r.club]));
+  const ceiling = new Map((await db.query<{ id: string; c: number }>('SELECT g.player_id id, least(100, g.ceiling + coalesce(u.points, 0))::float8 c FROM academy.growth_ceiling g LEFT JOIN academy.ceiling_gain u ON u.player_id = g.player_id')).rows.map((r) => [r.id, r.c]));
+  const group = (club: string): string => (high.includes(club) ? 'high' : 'low');
+  for (const p of all) {
+    const club = first.get(p.id);
+    // Só quem chegou a 20 anos ou virou titular: os meninos ainda na base não têm preço comparável.
+    if (!club || (p.age < 20 && !seen.has(p.id))) continue;
+    console.log('END', SEED, group(club), seen.has(p.id) ? 1 : 0, p.age, p.level.toFixed(1), (ceiling.get(p.id) ?? 0).toFixed(1), Math.round(value(rate, p.level, p.age, p.position) / 100), Math.round(value(rate, ceiling.get(p.id) ?? p.level, 26, p.position) / 100));
+  }
+  const cost = (await db.query<{ club: string; cents: string }>(
+    `SELECT e.club_id club, sum(e.amount_cents)::text cents FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id
+     WHERE a.code = 'academy' AND x.description NOT LIKE 'Novo campo%' AND e.club_id = ANY($1::bigint[]) GROUP BY 1`, [clubs.map((c) => c.id)])).rows;
+  for (const r of cost) console.log('COST', SEED, group(r.club), Math.round(Number(r.cents) / 100));
+  for (const r of (await db.query<{ player: string; cents: string }>('SELECT player_id player, fee_cents::text cents FROM transfers.transfer WHERE universe_id = $1', [u])).rows) {
+    const club = first.get(r.player);
+    if (club) console.log('SOLD', SEED, group(club), Math.round(Number(r.cents) / 100));
   }
 });

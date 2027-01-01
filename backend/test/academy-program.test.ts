@@ -98,6 +98,8 @@ test('peneira: paga uma vez, mostra só faixas, e o garoto assinado treina, joga
   const kid = (await academyOf(db, me, mine)).players.find((p) => p.player.id === s.body['playerId'])!;
   assert.equal(kid.category, 'men_u17');
   assert.ok(kid.estimate && kid.contractEndsOn === '2029-12-31');
+  // A base diz quem veio de peneira, e em que dia.
+  assert.equal(kid.scoutedOn, '2027-01-10');
   await assert.rejects(signCandidate(db, me, mine, t1.id, 5), code('tryout_closed', 'closed'));
   await runTo(db, u, '2027-04-10');
   assert.equal((await holdTryout(db, me, mine, { focus: 'goalkeeper', costCents: (await clubTryouts(db, me, mine)).costCents })).tryout.candidates.every((c) => c.position === 'GK'), true);
