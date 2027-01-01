@@ -339,21 +339,21 @@ function Lineups({ match, events }: { match: Match; events: readonly Event[] }) 
 function Gate({ match }: { match: Match }) {
   const { i18n } = useUi(), { t } = i18n, g = match.gate, crowd = match.attendance;
   if (!g || crowd === null) return null;
-  const change = BigInt(g.revenueCents) - BigInt(g.usualRevenueCents);
+  const change = g.usualRevenueCents === null ? null : BigInt(g.revenueCents) - BigInt(g.usualRevenueCents);
   return (
     <Panel title={t('gate.title')}>
       <p><strong>{t('gate.crowd', { n: i18n.number(crowd), of: i18n.number(g.capacity), share: i18n.percent(crowd / g.capacity) })}</strong></p>
       <p>{t('gate.revenue', { value: i18n.money(g.revenueCents), price: i18n.money(String(crowd ? BigInt(g.revenueCents) / BigInt(crowd) : 0n)) })}</p>
-      {g.rentCents !== '0' && <p>{t('gate.rent', { value: i18n.money(g.rentCents) })}</p>}
+      {g.rentCents !== null && g.rentCents !== '0' && <p>{t('gate.rent', { value: i18n.money(g.rentCents) })}</p>}
       {g.pricePercent === 100 ? <p>{t('gate.usualPrice')}</p>
-        : <p>{t('gate.price', { percent: i18n.percent(g.pricePercent / 100), n: i18n.number(g.usualSpectators), value: i18n.money(g.usualRevenueCents) })} {t(change < 0n ? 'gate.lost' : 'gate.won', { value: i18n.money(String(change < 0n ? -change : change)) })}</p>}
+        : g.usualSpectators !== null && g.usualRevenueCents !== null && change !== null ? <p>{t('gate.price', { percent: i18n.percent(g.pricePercent / 100), n: i18n.number(g.usualSpectators), value: i18n.money(g.usualRevenueCents) })} {t(change < 0n ? 'gate.lost' : 'gate.won', { value: i18n.money(String(change < 0n ? -change : change)) })}</p> : null}
       {g.sectors ? (
-        <table>
+        <TableWrap><table>
           <thead><tr><th scope="col">{t('gate.sector')}</th><th scope="col" className="num">{t('gate.paying')}</th><th scope="col" className="num">{t('gate.seats')}</th><th scope="col" className="num">{t('gate.filled')}</th></tr></thead>
           <tbody>{(['popular', 'standard', 'premium', 'box'] as const).map((k) => { const s = g.sectors![k]; return <tr key={k}><th scope="row">{t(`stadium.sector.${k}`)}</th><td className="num">{i18n.number(s.sold)}</td><td className="num">{i18n.number(s.seats)}</td><td className="num">{s.seats ? i18n.percent(s.sold / s.seats) : '-'}</td></tr>; })}</tbody>
-        </table>
+        </table></TableWrap>
       ) : <p className="hint">{t('gate.moved')}</p>}
-      <p><strong>{t('gate.net', { value: i18n.money(String(BigInt(g.revenueCents) - BigInt(g.rentCents))) })}</strong></p>
+      {g.rentCents !== null && <p><strong>{t('gate.net', { value: i18n.money(String(BigInt(g.revenueCents) - BigInt(g.rentCents))) })}</strong></p>}
       <p><Link to={`/club/${match.home.clubId}/stadium`}>{t('gate.change')}</Link></p>
     </Panel>
   );
