@@ -1,3 +1,4 @@
+import { placeProgressOf } from '../modules/squad/place.ts';
 import type { Db, Tx } from '../platform/db.ts';
 import { inShortTx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
@@ -40,6 +41,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
   const risk = await outlooks(tx, people.filter((p) => condition.has(p.id)).map((p) => ({ playerId: p.id, ageDays: (Date.parse(day) - Date.parse(p.birthDate)) / 86_400_000, fatigue: Math.round((1 - condition.get(p.id)!) * 10_000) })), day);
   const talks = await talksOf(tx, [team.id], day, 366), prefers = await favourites(tx, team, people);
   const promises = new Map((await promisesOf(tx, [team.id], day)).map((p) => [p.playerId, p])), thisWeek = talks.filter((t) => t.talkedOn >= week).length, named = (await captainsOf(tx, [team.id], day))[0];
+  const placeOf = await placeProgressOf(tx, [...promises.values()].filter((p) => ['key', 'regular'].includes(p.role)).map((p) => ({ teamId: p.teamId, playerId: p.playerId, madeOn: p.madeOn })), day);
   const again = (since: string, days: number): string | null => { const on = shift(since, days); return since === day || on <= day ? null : on; };
   const captain = morale.captain(team.id), mentors = new Map((await mentorsOf(tx, [team.id], day)).map((m) => [m.playerId, m])), busy = new Set([...mentors.values()].map((m) => m.mentorId));
   // Quem renovou hoje já tem contrato amanhã com outro fim: vale o de amanhã.
@@ -63,6 +65,7 @@ async function lifeView(tx: Tx, team: TeamHead, canLead: boolean, canTrain: bool
         drillOptions: [...drillsFor(p.position === 'GK')],
         role: {
           promised: promise?.role ?? null, since: promise?.madeOn ?? null, sees: mood?.ownRole ?? null, nextChangeOn: promise ? again(promise.madeOn, LIFE.roleDays) : null,
+          place: placeOf.get(`${team.id}:${p.id}`) ?? null,
           expectedShare: mood && two(mood.expected), playedShare: mood && mood.games > 0 ? two(mood.share) : null, games: mood?.games ?? 0,
         },
         morale: mood?.total ?? null, reasons: mood ? reasons(mood) : [], leadership: morale.leadership(team.id, p.id),

@@ -1057,6 +1057,8 @@ export const SquadLife = z.strictObject({
     // promised: o que o clube combinou neste ano. sees: como ele se vê pelo lugar no elenco. Partes dos minutos, de 0 a 1, nos últimos jogos em que podia jogar.
     role: z.strictObject({
       promised: z.enum(SQUAD_ROLES).nullable(), since: day.nullable(), sees: z.enum(SQUAD_ROLES).nullable(), nextChangeOn: day.nullable(),
+      // place: a promessa de vaga, quando há uma de titular: até quando, quantos jogos, quantos de titular, e como está.
+      place: z.strictObject({ madeOn: day, until: day, games: z.int().min(0), starts: z.int().min(0), rate: share, state: z.enum(['waiting', 'kept', 'broken']), breach: share }).nullable(),
       expectedShare: share.nullable(), playedShare: share.nullable(), games: z.int().min(0),
     }),
     // reasons: as partes da moral, da maior para a menor; a soma pode passar um pouco do total, que tem limites.
