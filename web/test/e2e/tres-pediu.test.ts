@@ -9,7 +9,7 @@ import { registerWorld } from '../../../backend/src/modules/permissions/contract
 import { setPace } from '../../../backend/src/modules/world/contract.ts';
 import { inTx } from '../../../backend/src/platform/db.ts';
 import { Pacer } from '../../../backend/src/app/world/pacer.ts';
-import { stack } from './stack.ts';
+import { PASSWORD, stack } from './stack.ts';
 import { setReady } from '../../../backend/src/modules/permissions/worlds.ts';
 
 const PHONE = { viewport: { width: 390, height: 844 } };
@@ -22,6 +22,7 @@ test('captura: barra com quem pediu mais tempo, 390 de largura', async (t) => {
   await inTx(s.db, async (tx) => { await registerWorld(tx, { universeId: u, mode: 'shared', hostUserId: s.s.users[0]!, maxMembers: 4 }); await setPace(tx, u, paceFor(null)); });
   const third = (await s.db.query<{ id: string }>(`INSERT INTO identity.app_user (handle) VALUES ('coach2') RETURNING id`)).rows[0]!.id;
   await s.db.query(`INSERT INTO identity.external_identity (issuer, subject, user_id) VALUES ('test','coach2',$1)`, [third]);
+  s.login.users.set('coach2@teste.local', { sub: 'coach2', password: PASSWORD });
   (s.s.users as string[]).push(third);
   const clubs = (await s.db.query<{ id: string }>('SELECT id FROM clubs.club WHERE universe_id = $1 ORDER BY id LIMIT 3', [u])).rows.map((r) => r.id);
   for (const i of [1, 2]) await s.db.query('INSERT INTO permissions.world_member (universe_id, user_id) VALUES ($1,$2)', [u, s.s.users[i]]);
@@ -34,10 +35,10 @@ test('captura: barra com quem pediu mais tempo, 390 de largura', async (t) => {
   const host = await s.signedIn('coach0', PHONE);
   await host.goto(`${s.origin}/`);
   const start = await day();
-  await host.locator('.world-bar').getByRole('button', { name: 'Estou pronto' }).click();
+  await host.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida|Avançar duas semanas|Ir ao jogo/ }).first().click();
   const p1 = await s.signedIn('coach1', PHONE);
   await p1.goto(`${s.origin}/`);
-  await p1.locator('.world-bar').getByRole('button', { name: 'Estou pronto' }).click();
+  await p1.locator('.world-bar').getByRole('button', { name: /Avançar um dia|Jogar a partida|Avançar duas semanas|Ir ao jogo/ }).first().click();
   await host.waitForTimeout(1500);
   assert.equal(await day(), start, 'o dia andou antes dos 30 minutos');
   await shot(host, 'prazo-espera');
