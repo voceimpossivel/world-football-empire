@@ -87,6 +87,7 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.unrest (universe_id, club_id, player_id, week, heat, stage, causes) VALUES ($1,$2,$3,'2027-01-04',80,'wants_out','{offer,wage}')`, [u, at.clubId, at.playerId]);
     await tx.query(`INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,'2027-05-10')`, [u, at.clubId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.raise_promise (universe_id, club_id, player_id, made_on, until, wage_cents_month) VALUES ($1,$2,$3,$4,'2027-05-10',500000)`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.sideline (universe_id, club_id, player_id, period) VALUES ($1,$2,$3,'[2027-01-11,2027-01-13)')`, [u, at.clubId, at.playerId]);
     await tx.query(`WITH q AS (INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,$5) RETURNING *)
       INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, blamed_id, fine_cents) SELECT id, happened_on, 'fine', player_id, 5000 FROM q`, [u, at.clubId, at.playerId, best[1]!.playerId, at.day]);
