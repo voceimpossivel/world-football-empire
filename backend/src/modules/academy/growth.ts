@@ -55,13 +55,13 @@ const GROUP: Record<Attribute, Group> = {
 };
 type Curve = readonly (readonly [age: number, value: number])[];
 const GROWTH: Record<Group, Curve> = {
-  physical: [[10, 0.3], [12, 0.6], [14, 1.2], [16, 1.05], [18, 0.65], [21, 0.3], [24, 0.08], [26, 0]],
-  technical: [[10, 1], [13, 1.1], [17, 0.95], [20, 0.65], [24, 0.35], [28, 0.12], [31, 0]],
-  mental: [[10, 0.5], [14, 0.7], [18, 1], [22, 0.85], [27, 0.5], [32, 0.2], [36, 0]],
+  physical: [[10, 0.3], [12, 0.6], [14, 1.0], [18, 1.0], [22, 0.8], [26, 0.3], [28, 0]],
+  technical: [[10, 1], [13, 1.1], [17, 1.0], [22, 0.85], [26, 0.6], [30, 0.25], [32, 0]],
+  mental: [[10, 0.5], [14, 0.7], [18, 1], [24, 0.95], [30, 0.6], [34, 0.2], [37, 0]],
 };
 /** Pontos perdidos por ano, para quem está em 60. */
 const DECLINE: Record<Group, Curve> = {
-  physical: [[26, 0], [30, 1], [33, 2.2], [36, 4], [40, 6]],
+  physical: [[29, 0], [31, 1], [34, 2.2], [37, 4], [40, 6]],
   technical: [[32, 0], [36, 1.2], [40, 2.5]],
   mental: [[35, 0], [40, 1.8]],
 };
@@ -248,7 +248,7 @@ export function distanceLeft(goalkeeper: boolean, growth: number, care: Omit<Wee
 /** Diferença entre o que os fatores prometem e o teto de verdade, aos 14 anos; some aos 26. */
 const SURPRISE = 6, HIGHEST = 96;
 /** Folga de quem entra no mundo já adulto: sem ela o teto cola no nível de hoje, e o auge cairia para os 22 anos. */
-const HEADROOM: Curve = [[17, 0], [21, 2.5], [26, 2.5], [31, 0]];
+const HEADROOM: Curve = [[17, 0], [21, 2.5], [28, 2.5], [32, 0]];
 /** Teto de um atleta que tem este nível nesta idade. Sorteado uma vez, quando ele entra no mundo; nunca abaixo do que já é. */
 export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays: number): number {
   const growth = clamp(Math.round((a.physical + a.technical + a.mental) / 300) * 100, 400, 2200);
