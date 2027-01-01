@@ -620,7 +620,9 @@ export const Transfers = z.strictObject({
   /** Percentuais de revenda a receber e a pagar, e o que já passou por eles e pela solidariedade ao formador. */
   rights: z.strictObject({
     /** Propostas de fatia entre pessoas esperando resposta. action é vista por quem propôs. */
-    offers: z.array(z.strictObject({ id, playerId: id, player: z.string(), received: z.boolean(), club: z.string(), action: z.enum(['sell', 'buy_back', 'buy', 'sell_back']), pct: z.int(), priceCents: cents })),
+    offers: z.array(z.strictObject({ id, playerId: id, player: z.string(), received: z.boolean(), club: z.string(), action: z.enum(['sell', 'buy_back', 'buy', 'sell_back']), pct: z.int(), priceCents: cents,
+      /** Para decidir: idade, faixa de nível dos observadores de quem pergunta e quanto a fatia vale. Nulos: atleta sem contrato. */
+      age: z.int().nullable(), level: z.strictObject({ low: z.int(), high: z.int() }).nullable(), worthCents: cents.nullable() })),
     receivable: z.array(clause), payable: z.array(clause),
     paid: z.array(z.strictObject({ day, kind: z.enum(['sell_on', 'solidarity']), playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean() })),
   }),

@@ -1199,6 +1199,7 @@ export const es: Messages = {
   'stakes.sent.buy': 'Pediste a {club} el {pct}% de {player} por {value}.',
   'stakes.sent.buy_back': 'Quieres recomprar a {club} el {pct}% de {player} por {value}.',
   'stakes.sent.sell_back': 'Quieres devolver a {club} el {pct}% de {player} por {value}.',
+  'stakes.about': '{age} años, nivel {low} a {high} según tus ojeadores. La parte del {pct}% vale unos {value}.',
   'stakes.accept': 'Aceptar',
   'stakes.reject': 'Rechazar',
   'stakes.withdraw': 'Retirar propuesta',

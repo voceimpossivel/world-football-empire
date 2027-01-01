@@ -1199,6 +1199,7 @@ export const en: Messages = {
   'stakes.sent.buy': 'You asked {club} for {pct}% of {player} for {value}.',
   'stakes.sent.buy_back': 'You want to buy back {pct}% of {player} from {club} for {value}.',
   'stakes.sent.sell_back': 'You want to sell back {pct}% of {player} to {club} for {value}.',
+  'stakes.about': '{age} years old, level {low} to {high} according to your scouts. The {pct}% stake is worth about {value}.',
   'stakes.accept': 'Accept',
   'stakes.reject': 'Decline',
   'stakes.withdraw': 'Withdraw offer',

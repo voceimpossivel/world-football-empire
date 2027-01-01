@@ -1198,6 +1198,7 @@ export const ptBR = {
   'stakes.sent.buy': 'Você pediu a {club} {pct}% do passe de {player} por {value}.',
   'stakes.sent.buy_back': 'Você quer recomprar de {club} {pct}% do passe de {player} por {value}.',
   'stakes.sent.sell_back': 'Você quer devolver a {club} {pct}% do passe de {player} por {value}.',
+  'stakes.about': '{age} anos, nível {low} a {high} pelos seus observadores. A fatia de {pct}% vale cerca de {value}.',
   'stakes.accept': 'Aceitar',
   'stakes.reject': 'Recusar',
   'stakes.withdraw': 'Retirar proposta',
