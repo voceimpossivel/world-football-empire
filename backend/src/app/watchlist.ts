@@ -6,6 +6,12 @@ import { permissionsOf, seesUniverse } from '../modules/permissions/contract.ts'
 import { playersOn } from '../modules/players/contract.ts';
 import { addWatch, changesOf, listedOf, offeredByOthers, recordChange, removeWatch, saveSeen, watchedBy, watchedIn, type Seen } from '../modules/transfers/contract.ts';
 import { guideFee, sighted, wageRate, type MarketPlayer } from './world/market-rules.ts';
+import { injuriesOn } from '../modules/medical/read.ts';
+
+/** Lesão com previsão de volta a mais de tantos dias é longa: quem acompanha é avisado quando ela começa. */
+export const LONG_INJURY_DAYS = 60;
+/** Mudança de preço menor que isto não vale aviso. */
+export const PRICE_STEP = 0.1;
 import { contractEnd, marketClubs, marketPlayers } from './world/market.ts';
 
 /** Quantos atletas um clube acompanha de uma vez. */
@@ -18,6 +24,7 @@ async function looker(tx: Tx, universeId: string, day: string, playerIds: readon
   const rates = new Map<string, number>(), year = Number(day.slice(0, 4));
   const rate = (p: MarketPlayer) => rates.get(p.position) ?? rates.set(p.position, wageRate(all.filter((x) => x.position === p.position))).get(p.position)!;
   const listed = await listedOf(tx, [...new Set(playerIds.flatMap((id) => players.get(id)?.clubId ?? []))]), offers = await offeredByOthers(tx, playerIds);
+  const hurt = await injuriesOn(tx, playerIds, day), daysOut = (to: string) => (Date.parse(to) - Date.parse(day)) / 864e5;
   return {
     players, clubs,
     seen(clubId: string, playerId: string): Seen & { band: { level: number; low: number; high: number } | null } {
@@ -26,6 +33,7 @@ async function looker(tx: Tx, universeId: string, day: string, playerIds: readon
         listed: !!p && !!listed.get(p.clubId)?.has(playerId),
         lastYear: !!p && p.until <= contractEnd(year, 1),
         offered: offers.some((o) => o.playerId === playerId && o.buyerClubId !== clubId),
+        longInjury: !!hurt.get(playerId) && daysOut(hurt.get(playerId)!.expectedTo) >= LONG_INJURY_DAYS,
         guideCents: p && clubs.has(clubId) ? String(guideFee(rate(p), seed, clubs.get(clubId)!, p, year)) : null,
         // A faixa que este clube lê do atleta: o mesmo erro de observador de todo o ano.
         band: p && clubs.has(clubId) ? sighted(seed, clubs.get(clubId)!, p, year) : null,
@@ -96,14 +104,15 @@ export async function watchDay(tx: Tx, universeId: string, day: string): Promise
   const now = await looker(tx, universeId, day, [...new Set(list.map((w) => w.playerId))]);
   let found = 0;
   for (const w of list) {
-    const seen = now.seen(w.clubId, w.playerId), change = async (kind: 'listed' | 'last_year' | 'offer' | 'price', fromCents: string | null = null, toCents: string | null = null) => {
+    const seen = now.seen(w.clubId, w.playerId), change = async (kind: 'listed' | 'last_year' | 'offer' | 'price' | 'long_injury', fromCents: string | null = null, toCents: string | null = null) => {
       found++;
       await recordChange(tx, universeId, w.clubId, { playerId: w.playerId, day, kind, fromCents, toCents });
     };
     if (seen.listed && !w.listed) await change('listed');
     if (seen.lastYear && !w.lastYear) await change('last_year');
     if (seen.offered && !w.offered) await change('offer');
-    if (seen.guideCents !== null && w.guideCents !== null && seen.guideCents !== w.guideCents) await change('price', w.guideCents, seen.guideCents);
+    if (seen.guideCents !== null && w.guideCents !== null && seen.guideCents !== w.guideCents && Math.abs(Number(seen.guideCents) - Number(w.guideCents)) / Number(w.guideCents) >= PRICE_STEP) await change('price', w.guideCents, seen.guideCents);
+    if (seen.longInjury && !w.longInjury) await change('long_injury');
     await saveSeen(tx, w.clubId, w.playerId, seen);
   }
   return found;

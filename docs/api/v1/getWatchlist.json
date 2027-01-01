@@ -194,7 +194,8 @@
                       "listed",
                       "last_year",
                       "offer",
-                      "price"
+                      "price",
+                      "long_injury"
                     ]
                   },
                   "fromCents": {

@@ -796,7 +796,7 @@ export const Watchlist = z.strictObject({
     listed: z.boolean(), contractUntil: day.nullable(), guideFeeCents: cents.nullable(),
     // Faixa de nível que este clube lê do atleta; nula sem clube de mercado.
     levelLow: rating.nullable(), levelHigh: rating.nullable(),
-    changes: z.array(z.strictObject({ day, kind: z.enum(['listed', 'last_year', 'offer', 'price']), fromCents: cents.optional(), toCents: cents.optional() })),
+    changes: z.array(z.strictObject({ day, kind: z.enum(['listed', 'last_year', 'offer', 'price', 'long_injury']), fromCents: cents.optional(), toCents: cents.optional() })),
   })),
 });
 export const NewPreContract = z.strictObject({ playerId: id, wageCentsMonth: price, seasons });
