@@ -1,5 +1,6 @@
 import type { Db, Tx } from '../platform/db.ts';
-import { referenceRevenue } from './world/economy.ts';
+import { clubReferenceThousands } from './club-reference.ts';
+import { scandalMonth } from './scandal.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
 import { inShortTx, inTx } from '../platform/db.ts';
@@ -228,6 +229,7 @@ export async function payMonthlyFor(tx: Tx, universeId: string, day: string): Pr
     };
   });
   if (postings.length) await postMany(tx, postings);
+  await scandalMonth(tx, universeId, day);
 }
 
 /**
@@ -243,14 +245,3 @@ export async function effectOfClub(tx: Tx, clubId: string, role: Role, key: keyo
 }
 
 /** Receita do clube no último ano (em milhares), pelas contas de receita. Zero se ainda não há receita. */
-/** Receita de referência do próprio clube (reputação e divisão), em milhares: mesma curva do motor econômico. */
-async function clubReferenceThousands(tx: Tx, clubId: string): Promise<number> {
-  const { rows } = await tx.query<{ reputation: number; tier: number | null }>(
-    `SELECT c.reputation, (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry en ON en.team_id = t.id AND en.league_season IS NOT NULL
-       JOIN competitions.edition d ON d.id = en.edition_id JOIN competitions.competition k ON k.id = d.competition_id
-       WHERE t.club_id = c.id AND t.category = 'men_first') tier
-     FROM clubs.club c WHERE c.id = $1`, [clubId]);
-  const r = rows[0];
-  if (!r) return 0;
-  return referenceRevenue({ reputation: r.reputation, tier: r.tier, profile: 'conservative', capacity: null, market: 1 }) / 1000;
-}

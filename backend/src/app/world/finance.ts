@@ -1,4 +1,5 @@
 import { effectOfClub } from '../executives.ts';
+import { scandalSponsorFactor } from '../scandal.ts';
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { cupRounds, roundsOf, stagedProgress, stageSizes, standings, titlePath, type Regulation } from '../../modules/competitions/contract.ts';
@@ -235,7 +236,7 @@ export const marketSizes = async (tx: Tx, universeId: string, day: string): Prom
 export async function sponsorshipYear(tx: Tx, universeId: string, clubId: string, day: string): Promise<bigint> {
   const base = cents(sponsorship((await economy(tx, universeId, day, false)).clubs.get(clubId)!));
   // Diretor financeiro: até ±5% conforme as finanças dele (dirigentes contratáveis).
-  const effect = await effectOfClub(tx, clubId, 'director', 'sponsor');
+  const effect = await effectOfClub(tx, clubId, 'director', 'sponsor') * await scandalSponsorFactor(tx, clubId, day); // escândalo corta o patrocínio por um ano
   return (base * BigInt(Math.round(effect * 10_000))) / 10_000n;
 }
 

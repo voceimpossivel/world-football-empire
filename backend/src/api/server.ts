@@ -29,6 +29,7 @@ import { claimClub, releaseClub } from '../app/claims.ts';
 import * as board from '../app/board.ts';
 import * as sponsors from '../app/sponsorship.ts';
 import * as executives from '../app/executives.ts';
+import * as scandal from '../app/scandal.ts';
 import * as crew from '../app/crew.ts';
 import * as families from '../app/families.ts';
 import * as academy from '../app/academy.ts';
@@ -242,6 +243,8 @@ export function createApi(deps: Deps): Server {
     getExecutiveMarket: ({ auth, params }) => executives.executiveMarket(db, auth.userId, params.clubId),
     hireExecutive: ({ auth, params }) => executives.hireExecutive(db, auth.userId, params.clubId, params.executiveId),
     dismissExecutive: ({ auth, params }) => executives.dismissExecutive(db, auth.userId, params.clubId, params.executiveId),
+    getClubScandal: ({ auth, params }) => scandal.scandalOf(db, auth.userId, params.clubId),
+    auditClubScandal: ({ auth, params }) => scandal.auditScandal(db, auth.userId, params.clubId),
     getMyCareer: ({ auth }) => board.career(db, auth.userId),
     answerJobOffer: ({ auth, params, body }) => board.answerJob(db, auth.userId, params.offerId, body.accept),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),

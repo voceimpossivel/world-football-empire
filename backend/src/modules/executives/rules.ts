@@ -144,3 +144,26 @@ export function sexOf(name: string): 'f' | 'm' {
 export function ageOf(universe: string, name: string): number {
   return 40 + Math.floor(unitOf(`${universe}|age|${name}`) * 31);
 }
+
+/** Escândalo do clube. Frações do ano ou do mês de referência do próprio clube; números são escolha de Claude, a ajustar. */
+export const SCANDAL = {
+  /** Diretor financeiro com honestidade abaixo disso pode desviar (traço escondido). */
+  honestyBelow: 35,
+  /** Desvio por mês, em fração do mês de referência do clube, enquanto o caso está escondido. */
+  monthlyShare: 0.08,
+  /** Total desviado que faz o sinal aparecer na tela de finanças, em fração do ano de referência. */
+  signShare: 0.03,
+  /** Custo da auditoria independente, em fração do ano de referência. Interrompe o desvio. */
+  auditShare: 0.02,
+  /** Sinal sem decisão: a imprensa descobre depois de tantos meses. */
+  autoRevealMonths: 6,
+  /** Parte do desviado que volta ao caixa na revelação. */
+  recoverShare: 0.4,
+  /** Multa da federação, em vezes o desviado; depois de auditoria, metade. */
+  fineTimes: 1,
+  /** Efeito na torcida (pontos), aplicado na revelação. */
+  fansEffect: -20,
+  /** Patrocínio: fator sobre o ano depois da revelação. */
+  sponsorFactor: 0.7,
+  sponsorMonths: 12,
+} as const;
