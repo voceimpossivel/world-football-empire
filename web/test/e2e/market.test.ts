@@ -111,7 +111,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
     assert.equal(notes.length, prices.length);
     assert.ok(prices.every((x) => whole(x) <= fee), `${prices.join(' ')} em ${fee}`);
     // Cada ficha diz o que o atleta responderia, com o número do servidor.
-    for (const n of notes) { assert.match(n, /^(Viria por|Acha o clube pequeno: só viria por) [\d.,]+ por mês\.|^Não viria/); const w = /por ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= wage, `${n} em ${wage}`); }
+    for (const n of notes) { assert.match(n, /^Salário: (viria por|acha o clube pequeno, só viria por) [\d.,]+ por mês\.|^Não viria/); const w = /por ([\d.,]+) por mês/.exec(n); assert.ok(!w || whole(w[1]!) <= wage, `${n} em ${wage}`); }
     return fee;
   };
   assert.match((await scope.locator('option:checked').textContent())!, /^Do nosso tamanho/);

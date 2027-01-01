@@ -101,6 +101,8 @@ const STATES: readonly { region: string; regulation: regulations.Published; list
   // Participantes de 2026 que o mundo já tem; em Santa Catarina entra o Brusque, que caiu para a Série C.
   'Copa Santa Catarina': { region: 'SC', clubs: ['bra-barra-sc', 'bra-brusque', 'bra-figueirense', 'bra-joinville', 'bra-marcilio-dias', 'bra-santa-catarina', 'bra-hercilio-luz'] },
   'Copa Paulista': { region: 'SP', clubs: ['bra-noroeste', 'bra-uniao-sao-joao', 'bra-xv-de-piracicaba', 'bra-juventus-sp', 'bra-primavera', 'bra-sao-jose-sp'] },
+  'Copa Paraná': { region: 'PR', clubs: ['bra-azuriz', 'bra-fc-cascavel', 'bra-cianorte', 'bra-foz-do-iguacu', 'bra-parana', 'bra-paranavai', 'bra-sao-joseense'] },
+  'Copa Rio': { region: 'RJ', clubs: ['bra-volta-redonda', 'bra-nova-iguacu', 'bra-portuguesa-rj', 'bra-madureira', 'bra-boavista', 'bra-bangu', 'bra-americano', 'bra-sampaio-correa-rj'] },
   'Copa Paraíba': { region: 'PB', clubs: ['bra-atletico-pb', 'bra-campinense', 'bra-esporte-pb', 'bra-nacional-pb', 'bra-serra-branca', 'bra-treze'] },
 } as Record<string, { region: string; list?: string; clubs?: readonly string[] }>)[regulation.name]! }));
 const stateClubs = (s: (typeof STATES)[number]) => (s.clubs ? s.clubs.map(clubById).filter(isListed) : entrants(HOME, s.list ?? s.regulation.name, SEASON));
@@ -147,6 +149,28 @@ export const estimatedFields = (name: string, birth: string): Estimable[] => {
   const have = known.get(`${name}|${birth}`) ?? known.get(name);
   return have ? ESTIMABLE.filter((x) => !have.has(x)) : [];
 };
+
+/** Jogos por temporada de um profissional adulto, pela divisão do clube de hoje; fora do Brasil, como na primeira. */
+const YEARLY = [28, 26, 18, 12];
+/** Quanto de uma temporada cheia se joga aos 18, 19, 20, 21, 22 anos; depois, a temporada toda. */
+const RAMP = [.15, .3, .5, .7, .85];
+const divisionOf = new Map<string, number>();
+const place = (players: readonly RealPlayer[], tier: number): void => { for (const p of players) divisionOf.set(`${p.name}|${p.birth ?? ''}`, tier); };
+for (const c of REAL.clubs) place(c.players, c.tier);
+for (const c of LOWER.clubs) { const at = clubById(c.id); place(c.players, (at && isListed(at) && at.tier) || 4); }
+/**
+ * Jogos na carreira antes do jogo de um atleta real sem número nenhum de fonte: **estimativa**, só para a ficha, tirada da idade na abertura do mundo e
+ * da divisão do clube. Não nomeia clube nem gol, não sai dos arquivos e não muda a força. Goleiro joga menos; aos 18 não há o que estimar.
+ */
+export function estimatedMatches(name: string, birth: string, position: string): number | null {
+  const age = SEASON - Number(birth.slice(0, 4)), tier = divisionOf.get(`${name}|${birth}`) ?? divisionOf.get(`${name}|`) ?? 1;
+  let seasons = 0;
+  for (let a = 18; a < age; a++) seasons += RAMP[a - 18] ?? 1;
+  if (!seasons) return null;
+  // Espalha quem tem a mesma idade e divisão, sem sorteio: o mesmo atleta dá sempre o mesmo número.
+  const own = [...`${name}|${birth}`].reduce((n, ch) => (n * 31 + ch.codePointAt(0)!) % 997, 7) / 997;
+  return Math.max(5, Math.round(seasons * YEARLY[Math.min(tier, 4) - 1]! * (.8 + .4 * own) * (position === 'GK' ? .6 : 1) / 5) * 5);
+}
 
 /** Altura de quem não tem a dele no arquivo. */
 const USUAL_HEIGHT = 181;

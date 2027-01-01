@@ -27,7 +27,7 @@ export interface NewMatch {
   orders: [Orders | null, Orders | null];
 }
 /** userId nulo: o treinador da IA. */
-export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number; /** Condição da ordem, como em matches.command.only_when. */ when?: number }[] }
+export interface Orders { userId: string | null; commands: { type: number; a: number; b: number; tick?: number; /** Condição da ordem, como em matches.command.only_when. */ when?: number; /** Ordem da comissão junto das da pessoa: fica sem autor. */ coach?: boolean }[] }
 
 /** Cria as partidas prontas para jogar, em lote. Quem chama garante que os jogos ainda não têm partida; o banco também recusa. Devolve a partida de cada jogo. */
 export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<string, string>> {
@@ -46,11 +46,11 @@ export async function createMatches(tx: Tx, matches: NewMatch[]): Promise<Map<st
   }))));
   const cols = Object.keys(line[0]!).join(', '); // nomes vêm deste arquivo
   await tx.query(`INSERT INTO matches.lineup (${cols}) SELECT ${cols} FROM json_populate_recordset(NULL::matches.lineup, $1::json)`, [JSON.stringify(line)]);
-  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, when, ...c }, i) => ({
-    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: o.userId, client_key: randomUUID(), received_tick: tick ?? 0, only_when: when ?? 0, ...c })) : [])));
+  const orders = matches.flatMap((m) => m.orders.flatMap((o, side) => (o ? o.commands.map(({ tick, when, coach, ...c }, i) => ({
+    match_id: id.get(m.fixtureId)!, side, seq: i + 1, user_id: coach ? null : o.userId, helper: coach ?? false, client_key: randomUUID(), received_tick: tick ?? 0, only_when: when ?? 0, ...c })) : [])));
   if (orders.length) await tx.query(
-    `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when)
-     SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
+    `INSERT INTO matches.command (match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when, helper)
+     SELECT match_id, side, seq, user_id, client_key, received_tick, type, a, b, only_when, helper FROM json_populate_recordset(NULL::matches.command, $1::json)`, [JSON.stringify(orders)]);
   return id;
 }
 

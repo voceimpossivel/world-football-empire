@@ -58,6 +58,8 @@ const STATE_DATES: Readonly<Record<string, () => Record<string, string[]>>> = {
   // Copas do 2º semestre, às quartas; as datas seguem a época de 2026.
   'Copa Santa Catarina': () => ({ liga: weekly('2027-09-01', 7), semifinal: ['2027-10-27', '2027-11-03'], final: ['2027-11-17', '2027-11-24'] }),
   'Copa Paraíba': () => ({ liga: ['2027-11-07', '2027-11-10', '2027-11-14', '2027-11-17', '2027-11-21'], semifinal: ['2027-11-24'], final: ['2027-11-28', '2027-12-05'] }),
+  'Copa Paraná': () => ({ liga: weekly('2027-09-01', 7), semifinal: ['2027-10-27', '2027-11-03'], final: ['2027-11-17', '2027-11-24'] }),
+  'Copa Rio': () => ({ quartas: ['2027-08-11', '2027-08-18'], semifinal: ['2027-09-01', '2027-09-08'], final: ['2027-09-15', '2027-09-22'] }),
   'Copa Paulista': () => ({ liga: weekly('2027-07-21', 10), semifinal: ['2027-10-06', '2027-10-13'], final: ['2027-10-27', '2027-11-03'] }),
 };
 

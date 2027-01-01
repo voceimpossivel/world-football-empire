@@ -1,3 +1,4 @@
+import { unguarded, type Decide } from './aside.ts';
 import { overEverything, type Tx } from '../../platform/db.ts';
 import { salesDay } from './listings.ts';
 import { publish } from '../../platform/events.ts';
@@ -7,7 +8,7 @@ import { movePlayer, rating } from '../../modules/academy/contract.ts';
 import { clubTotals } from '../../modules/matches/contract.ts';
 import { balance, lockAccounts, openAccounts, postMany, recoveries } from '../../modules/finance/contract.ts';
 import {
-  advance, countryWindows, currentWindow, dealsBetween, movedInWindow, openNegotiations, propose, recordTransfer, triedSince,
+  advance, countryWindows, currentWindow, dealsBetween, movedInWindow, openNegotiations, freeByClose, lastClose, propose, recordTransfer, triedSince,
   type Negotiation, type OpenWindow, type Reason, type Terms,
 } from '../../modules/transfers/contract.ts';
 import { CATEGORIES, WAGE_FLOOR, type Category, type Position } from '../universe/generate.ts';
@@ -16,7 +17,7 @@ import {
   answerOffer, answerPlayer, appraiser, compareInterest, DEALS, feeRange, firstOffer, limit, lookingToday, MARKET, pickFree, unfit, wageRate, wageRoom, wageScale, wantedSize, type Scale,
   type Buyer, type Interest, type Limit, type MarketClub, type MarketPlayer, type Money, type Seller, type Unfit, shelve, type Shelves,
 } from './market-rules.ts';
-import { compareText, levelOf, seedOf, squadMax } from './season-plan.ts';
+import { compareText, levelOf, seedOf, squadMax, SQUAD } from './season-plan.ts';
 
 /** O mercado no dia corrente, em memória. O que se conclui aqui vale nos elencos e contratos a partir de amanhã. */
 export interface Market {
@@ -73,10 +74,11 @@ export async function marketPlayers(tx: Tx, universeId: string, day: string, pos
 }
 
 /** Atletas sem contrato nem elenco amanhã nem depois. clubId é o do último clube, ou vazio; category é provisória. released: dispensado nesta temporada. */
-export async function freePlayers(tx: Tx, universeId: string, day: string, only: { position?: Position; playerId?: string }): Promise<(MarketPlayer & { released: boolean })[]> {
-  const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; last: string | null; released: boolean } & Record<(typeof ATTRIBUTES)[number], number>>(
+export async function freePlayers(tx: Tx, universeId: string, day: string, only: { position?: Position; playerId?: string }): Promise<(MarketPlayer & { released: boolean; freeSince: string | null })[]> {
+  const { rows } = await tx.query<{ id: string; name: string; birth: string; age: number; position: Position; country: string; confederation: string | null; last: string | null; released: boolean; freeSince: string | null } & Record<(typeof ATTRIBUTES)[number], number>>(
     `SELECT p.id, p.full_name name, p.birth_date::text birth, extract(year FROM age($2::date, p.birth_date))::int age, p.position, p.country_id country, k.confederation_id confederation,
        (SELECT c.club_id FROM contracts.contract c WHERE c.player_id = p.id ORDER BY c.period DESC LIMIT 1) "last",
+       (SELECT max(upper(c.period))::text FROM contracts.contract c WHERE c.player_id = p.id) "freeSince",
        EXISTS (SELECT 1 FROM contracts.release r WHERE r.player_id = p.id AND r.released_on >= date_trunc('year', $2::date)::date) released, ${ATTRIBUTES.map((a) => `h.${a}`).join(', ')}
      FROM players.player p JOIN world.country k ON k.id = p.country_id
      JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = p.id AND h.effective_on <= $2::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
@@ -86,7 +88,7 @@ export async function freePlayers(tx: Tx, universeId: string, day: string, only:
   const year = Number(day.slice(0, 4));
   return rows.map((r) => ({
     id: r.id, key: `${r.name}|${r.birth}`, name: r.name, age: r.age, seasonAge: year - Number(r.birth.slice(0, 4)), position: r.position, country: r.country, confederation: r.confederation,
-    level: levelOf(r, r.position), shown: rating(r, r.position === 'GK'), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released,
+    level: levelOf(r, r.position), shown: rating(r, r.position === 'GK'), potential: null, clubId: r.last ?? '', category: 'men_first' as const, wage: 0, until: day, moved: false, released: r.released, freeSince: r.freeSince,
   })).sort((a, b) => compareText(a.key, b.key));
 }
 
@@ -299,23 +301,49 @@ async function signFree(tx: Tx, m: Market, club: MarketClub, free: Map<string, M
   return true;
 }
 
+/**
+ * Fora das janelas, o clube da IA com o profissional abaixo do mínimo contrata quem já estava livre quando a janela fechou.
+ * Sem clube curto, custa só a primeira consulta.
+ */
+async function coverShort(tx: Tx, u: { id: string; day: string; seed: string }, common: OpenWindow): Promise<number> {
+  const short = (await tx.query<{ id: string }>(
+    `SELECT c.id FROM clubs.club c JOIN clubs.team t ON t.club_id = c.id AND t.category = 'men_first'
+     LEFT JOIN academy.squad_member s ON s.team_id = t.id AND s.period @> $2::date + 1 WHERE c.universe_id = $1 GROUP BY c.id HAVING count(s.player_id) < $3`,
+    [u.id, u.day, SQUAD.men_first.min])).rows.map((r) => r.id);
+  if (!short.length) return 0;
+  const clubs = await marketClubs(tx, u.id, true);
+  const buyers = short.flatMap((id) => { const c = clubs.get(id); return c && c.teams.has('men_first') && lookingToday(u.seed, c, u.day) ? [c] : []; });
+  if (!buyers.length) return 0;
+  const found = (await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released);
+  const order = (c: MarketClub): number => seedOf(u.seed, `market-order-${u.day}`, c.name);
+  const m = await openMarket(tx, u, common, clubs);
+  await study(tx, m, buyers.map((c) => c.id));
+  let signed = 0;
+  for (const c of buyers.sort((a, b) => order(a) - order(b))) {
+    const closed = await lastClose(tx, u.id, u.day, c.id);
+    const free = new Map(found.filter((p) => !m.players.has(p.id) && closed !== null && freeByClose(p.freeSince, closed)).map((p) => [p.id, p as MarketPlayer]));
+    if (free.size && await signFree(tx, m, c, free)) signed++;
+  }
+  return signed;
+}
+
 export interface MarketDay { open: boolean; answered: number; offers: number; transfers: number; expired: number; signed: number }
 /**
  * O dia do mercado, na transação que fecha o dia do mundo. Primeiro as respostas, depois as conversas novas e por fim os prazos.
  * Fora das janelas custa uma consulta. Nada aqui depende de id: a ordem vem da chave natural e da semente do universo.
  */
-export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }): Promise<MarketDay> {
+export async function marketDay(tx: Tx, u: { id: string; day: string; seed: string }, decide: Decide = unguarded): Promise<MarketDay> {
   const out: MarketDay = { open: false, answered: 0, offers: 0, transfers: 0, expired: 0, signed: 0 };
   const common = await currentWindow(tx, u.id, u.day);
   if (!common) return out;
   const own = await countryWindows(tx, u.id, u.day), opened = [common, ...own.values()].filter((w) => w.open).map((w) => w.opensOn);
-  if (!opened.length) return out;
+  if (!opened.length) { out.signed = await coverShort(tx, u, common); return out; }
   out.open = true;
   const clubs = await marketClubs(tx, u.id, true), started = await openNegotiations(tx, u.id);
   const buying = (c: MarketClub): boolean => { const w = own.get(c.country) ?? common; return w.open && u.day <= shift(w.closesOn, -MARKET.quietDays); };
   const looking = [...clubs.values()].filter((c) => buying(c) && lookingToday(u.seed, c, u.day));
   if (!started.length && !looking.length) return out;
-  const m = await openMarket(tx, u, common, clubs), order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
+  let m = await openMarket(tx, u, common, clubs); const order = (...key: string[]): number => seedOf(u.seed, `market-order-${u.day}`, key.join('/'));
   const nameOf = (id: string): string => clubs.get(id)!.name;
 
   // Várias ofertas pelo mesmo atleta: o vendedor começa pela maior.
@@ -324,26 +352,35 @@ export async function marketDay(tx: Tx, u: { id: string; day: string; seed: stri
     .sort((a, b) => a.first - b.first || (a.n.feeCents === b.n.feeCents ? compareText(a.key, b.key) : a.n.feeCents > b.n.feeCents ? -1 : 1));
   await study(tx, m, [...started.map((n) => (n.awaiting === 'seller' ? n.sellerClubId : n.buyerClubId)), ...looking.map((c) => c.id)]);
   const now: Negotiation[] = [];
+  // Desfeita uma decisão, a fotografia do mercado em memória não vale mais.
+  const reread = async (ids: readonly string[]) => { m = await openMarket(tx, u, common, clubs); await study(tx, m, ids); };
+  const sides = started.flatMap((n) => [n.sellerClubId, n.buyerClubId]);
   for (const { n } of queue) {
-    const after = await reply(tx, m, n);
+    // Conversa de pessoa no último dia não é desfeita: venceria por uma falha que não é dela. O dia espera.
+    const theirs = [n.sellerClubId, n.buyerClubId].some((id) => clubs.get(id)!.control === 'human'), last = n.expiresOn <= u.day || m.windowOf(n.buyerClubId).closesOn <= u.day;
+    let after = n;
+    if (!await decide('market_reply', async () => { after = await reply(tx, m, n); }, { skippable: !(theirs && last) })) { after = n; await reread(sides); }
     if (after !== n) out.answered++;
     if (after.state === 'completed') out.transfers++;
     now.push(after);
   }
 
   if (looking.length) {
-    const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelves = shelve(m.players.values()), asked = new Map<string, number>();
-    // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
-    const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
-    const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
-    for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
-    for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
-      // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
-      if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
-      const n = await shop(tx, m, c, now, shelves, tried, asked);
-      if (n) { now.push(n); out.offers++; }
-    }
-    out.offers += await salesDay(tx, m, u, now, buying, tried);
+    const open = now.length, { offers, transfers, signed } = out;
+    if (!await decide('market', async () => {
+      const tried = await triedSince(tx, u.id, opened.sort()[0]!), shelves = shelve(m.players.values()), asked = new Map<string, number>();
+      // Só os livres acima da média dos profissionais: com todos, que não custam taxa, as compras quase acabavam. Os outros esperam a virada.
+      const pros = [...m.players.values()].filter((p) => p.category === 'men_first'), average = pros.reduce((n, p) => n + p.level, 0) / Math.max(1, pros.length);
+      const free = new Map((await freePlayers(tx, u.id, u.day, {})).filter((p) => !p.released && p.level > average).map((p) => [p.id, p as MarketPlayer]));
+      for (const n of now) if (n.state === 'open') asked.set(n.sellerClubId, (asked.get(n.sellerClubId) ?? 0) + 1);
+      for (const c of looking.map((c) => [c, order(c.name)] as const).sort((a, b) => a[1] - b[1]).map(([c]) => c)) {
+        // Quem está sem contrato não custa nada: o clube olha primeiro ali, e no dia em que contrata não procura outro.
+        if (free.size && c.teams.has('men_first') && await signFree(tx, m, c, free)) { out.signed++; continue; }
+        const n = await shop(tx, m, c, now, shelves, tried, asked);
+        if (n) { now.push(n); out.offers++; }
+      }
+      out.offers += await salesDay(tx, m, u, now, buying, tried);
+    })) { now.length = open; Object.assign(out, { offers, transfers, signed }); await reread(sides); }
   }
   for (const n of now) if (n.state === 'open') {
     const p = m.players.get(n.playerId), gone = !p || p.clubId !== n.sellerClubId, { closesOn } = m.windowOf(n.buyerClubId);

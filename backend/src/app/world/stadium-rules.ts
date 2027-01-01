@@ -24,10 +24,10 @@ export const STADIUM = {
   smallHome: .3, bigVisitor: 72, demandChance: .2, demandGain: 1.3,
   /** Parte das noites que vira receita: algumas propostas são recusadas por causa de jogo. */
   acceptedNights: .85,
-  /** Obra: custo por lugar novo, em reais, antes do tamanho do mercado. Escolhido para um grande clube recuperar o gasto em cerca de 15 anos, o prazo que o Liverpool previa para o Anfield. */
-  seatCost: 10_000,
+  /** Obra: custo por lugar novo, em reais, antes do tamanho do mercado. Escolhido para que, onde a torcida passa bem da casa, a obra se pague em poucas temporadas de jogo (mediana de 5 anos); é bem menos que o custo real. */
+  seatCost: 6000,
   /** Arquibancada simples de estádio pequeno é bem mais barata: o preço por lugar vai do menor ao maior conforme o tamanho da casa. */
-  smallSeatCost: 3000, smallHouse: 8000, bigHouse: 40_000,
+  smallSeatCost: 1200, smallHouse: 8000, bigHouse: 40_000,
   /** Lugares de uma obra: o mínimo, a maior parte da casa e o teto do estádio. */
   minWork: 500, maxWork: .5, maxCapacity: 120_000,
   /** Dias de obra: um tanto fixo e mais um dia a cada tantos lugares. */
@@ -35,14 +35,14 @@ export const STADIUM = {
   /** Lugares fechados durante a obra, sobre os novos, e o máximo da casa. */
   closedPerSeat: .5, maxClosed: .15,
   /** Clube da IA: chance por mês de pensar em obra, parte da casa que amplia, anos em que o gasto precisa voltar, parte da receita anual que fica em caixa e empréstimos, sobre a receita, com que ainda se constrói. */
-  workChance: 1 / 12, aiWork: .25, payback: 18, workReserve: .2, workLoans: .5,
+  workChance: 1 / 12, aiWork: .25, payback: 11, workReserve: .2, workLoans: .5,
   /** A drenagem não rende: a IA só a faz com tantas vezes o preço dela em dinheiro livre. */
   drainageSpare: 10,
   /** Nova divisão dos lugares: custo por lugar que entra em cada setor, em reais; até onde cada setor vai, em milésimos; a maior parte da casa que muda por vez; dias fixos e lugares por dia. */
-  sectorCost: { popular: 1000, standard: 3000, premium: 10_000, box: 40_000 } satisfies Record<Sector, number>,
+  sectorCost: { popular: 400, standard: 1200, premium: 4000, box: 16_000 } satisfies Record<Sector, number>,
   sectorMost: { popular: 600, premium: 250, box: 100 }, sectorChange: .4, sectorDays: 60, sectorSeatsPerDay: 100,
   /** Serviços: custo de um nível por lugar da casa, dias e parte da casa fechada. */
-  serviceCost: 600, smallServiceCost: 100, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
+  serviceCost: 600, smallServiceCost: 60, serviceDays: 90, serviceClosed: .05, serviceLevels: 3,
   /** Gramado e drenagem: uma parte fixa e outra por lugar da casa (campo de estádio grande é mais caro de fazer), em reais, e os dias sem jogo. Conferido com a imprensa: sintético de R$ 4 a 12 milhões, em cerca de dois meses. */
   pitch: { synthetic: SYNTHETIC_PITCH, grass: { fixed: 1_000_000, seat: 40, days: 45 } }, drainage: { fixed: 1_500_000, seat: 60, days: 45 }, drainageLevels: 3,
   /** Noites de show a mais em gramado sintético, que não morre debaixo do palco. */

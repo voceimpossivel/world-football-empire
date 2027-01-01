@@ -78,6 +78,8 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO staff.crew_term (universe_id, club_id, job, name, level, period, wage_cents_month) VALUES ($1,$2,'physio','Pessoa de Teste',3,'[2027-01-11,2027-03-01)',500000)`, [u, game.club]);
     const at = { universeId: u, teamId: game.team, clubId: game.club, playerId: best[0]!.playerId, day: '2027-01-10' };
     await tx.query(`INSERT INTO academy.athlete_plan (universe_id, team_id, player_id, starts_on, load, focus) VALUES ($1,$2,$3,$4::date + 1,'extra','physical')`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO academy.drill VALUES ($2,$1,$3,$4,'freeKick',60)`, [u, at.teamId, at.playerId, at.day]);
+    await tx.query('INSERT INTO academy.set_piece (universe_id, player_id, free_kick) VALUES ($1,$2,500000)', [u, at.playerId]);
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.unrest (universe_id, club_id, player_id, week, heat, stage, causes) VALUES ($1,$2,$3,'2027-01-04',80,'wants_out','{offer,wage}')`, [u, at.clubId, at.playerId]);
     await tx.query(`INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,'2027-05-10')`, [u, at.clubId, at.playerId, at.day]);
@@ -92,6 +94,8 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO squad.talk (universe_id, team_id, player_id, talked_on, topic, reaction, reason, effect) VALUES ($1,$2,$3,$4,'praise','good','fits',8)`, [u, at.teamId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.meeting (universe_id, team_id, held_on, tone, reaction, effect) VALUES ($1,$2,$3,'support','good',10)`, [u, at.teamId, at.day]);
     await tx.query(`INSERT INTO squad.assistant_care (universe_id, team_id) VALUES ($1,$2)`, [u, at.teamId]);
+    await tx.query(`INSERT INTO matches.helper_off (universe_id, team_id) VALUES ($1,$2)`, [u, at.teamId]);
+    await tx.query(`INSERT INTO matches.kept_player (universe_id, team_id, player_id) SELECT $1, $2, player_id FROM academy.squad_member WHERE team_id = $2 LIMIT 1`, [u, at.teamId]);
     await savePreferred(tx, { teamId: game.team, universeId: u, version: 0, playerIds: best.map((c) => c.playerId), orders: { formation: '4-3-3', line: null, width: null, intensity: null }, userId: home });
   });
   await db.query(`INSERT INTO transfers.country_window VALUES ($1,$2,'preseason','01-04','02-10')`, [u, country]);

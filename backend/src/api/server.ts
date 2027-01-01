@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { pushKey, subscribe, unsubscribe } from '../modules/notifications/contract.ts';
 import { dayReport } from '../app/day-report.ts';
 import { trainingResults } from '../app/training-results.ts';
+import { matchReport } from '../app/match-report.ts';
+import { seasonReview } from '../app/season-review.ts';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
@@ -10,7 +12,7 @@ import { counter, histogram, internalErrors, LATENCY, SERVER_NAME } from '../pla
 import { Gate } from '../platform/gate.ts';
 import { addressKey, RateLimiter } from '../platform/rate-limit.ts';
 import * as identity from '../modules/identity/contract.ts';
-import { invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
+import { cleanCode, invitesTo, isOperator, rolesOf } from '../modules/permissions/contract.ts';
 import { beat, clubPresence } from '../modules/multiplayer/contract.ts';
 import { endMessage, getReplay, ReplayPlayer, type Attendance, type CommandInput, type Watcher } from '../modules/matches/contract.ts';
 import * as championships from '../app/championships.ts';
@@ -138,6 +140,8 @@ export function createApi(deps: Deps): Server {
   const userLimit = deps.userLimit ?? new RateLimiter(120, 10);
   const replays = deps.replays ?? new ReplayPlayer(db);
   const strangerLimit = deps.strangerLimit ?? new RateLimiter(100, 5);
+  // O convite aberto sem conta é limitado por endereço e por código.
+  const cardLimit = new RateLimiter(30, 30 / 60), cardCodeLimit = new RateLimiter(30, 30 / 60);
   const peopleLimit = deps.peopleLimit ?? new RateLimiter(20, 20 / 60);
 
   const heavy = deps.heavy ?? new Gate();
@@ -171,9 +175,12 @@ export function createApi(deps: Deps): Server {
     getSuggestedLineup: ({ auth, params }) => management.suggestedLineup(db, auth.userId, params.teamId),
     getLineup: ({ auth, params }) => management.getLineup(db, auth.userId, params.teamId),
     putLineup: ({ auth, params, body }) => management.putLineup(db, auth.userId, params.teamId, body),
+    putMatchHelper: ({ auth, params, body }) => management.putMatchHelper(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
+    getMatchReport: ({ auth, params }) => matchReport(db, auth.userId, params.teamId, params.fixtureId),
     getTrainingResults: ({ auth, params }) => trainingResults(db, auth.userId, params.teamId),
+    getSeasonReview: ({ auth, params, query }) => seasonReview(db, auth.userId, params.teamId, query.season ?? null),
     getDayReport: ({ auth, params }) => dayReport(db, auth.userId, params.teamId),
     getSquadLife: ({ auth, params }) => life.squadLife(db, auth.userId, params.teamId),
     putAthleteTraining: ({ auth, params, body }) => life.putAthleteTraining(db, auth.userId, params.teamId, params.playerId, body),
@@ -298,6 +305,7 @@ export function createApi(deps: Deps): Server {
     putWorldMemberAway: async ({ auth, params, body }) => wire(await worlds.away(db, auth.userId, params.universeId, params.userId, body.away)) as World,
     // Sem o limite, daria para procurar códigos por tentativa.
     getWorldInvite: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return worlds.seeInvite(db, auth.userId, params.code); },
+    getWorldInviteCard: async ({ params }) => { limit(cardCodeLimit, cleanCode(params.code)); return worlds.inviteCard(db, params.code); },
     joinWorld: async ({ auth, params }) => { limit(peopleLimit, auth.userId); return wire(await worlds.joinWorld(db, auth.userId, params.code)) as World; },
     getOperationsAudit: async ({ auth }) => wire({ entries: await auditLog(db, auth.userId) }),
     getOperationsAuditBefore: async ({ auth, params }) => wire({ entries: await auditLog(db, auth.userId, params.auditId) }),
@@ -385,7 +393,7 @@ export function createApi(deps: Deps): Server {
           if (known.size > 20_000) known.delete(known.keys().next().value!);
           limit(userLimit, s.userId);
         }
-      } else limit(loginLimit, clientIp(req));
+      } else limit(name === 'getWorldInviteCard' ? cardLimit : loginLimit, clientIp(req));
       const params = parse(r.params, { ...m.groups });
       const query = parse(r.query, readQuery(req.url ?? ''));
       const body = r.body ? parse(r.body, await readJson(req)) : undefined;
