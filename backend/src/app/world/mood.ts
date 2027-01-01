@@ -20,7 +20,7 @@ export interface Facts {
   /** Há quantos dias a última obra ficou pronta; nulo sem obra recente. */
   workDaysAgo: number | null;
 }
-export interface Mood { total: number; results: number; price: number; idols: number; works: number }
+export interface Mood { total: number; results: number; price: number; idols: number; works: number; /** O que a forma do time já faz no público, em por cento: o jogo já conta isso, aqui só se mostra. */ formPercent: number }
 
 const fade = (days: number): number => Math.max(0, 1 - days / MOOD.memory);
 const clamp = (v: number, low: number, high: number): number => Math.min(high, Math.max(low, v));
@@ -31,7 +31,9 @@ export function moodOf(f: Facts): Mood {
   const price = -Math.min(MOOD.priceMost, Math.round(Math.max(0, f.priceLost) * MOOD.price));
   const idols = -Math.round(f.soldDaysAgo.map((d) => MOOD.idol * fade(d)).sort((a, b) => b - a).slice(0, MOOD.idols).reduce((n, v) => n + v, 0));
   const works = f.workDaysAgo === null ? 0 : Math.round(MOOD.work * fade(f.workDaysAgo));
-  return { total: clamp(50 + results + price + idols + works, 0, 100), results, price: price || 0, idols: idols || 0, works };
+  // A forma entra no público como .35 de peso sobre uma ocupação típica de .6: conta estimada, igual à de attendance, e não soma no público de novo.
+  const formPercent = f.played ? Math.round(((f.points / (3 * f.played)) - .45) * .35 / .6 * 100) : 0;
+  return { total: clamp(50 + results + price + idols + works, 0, 100), results, price: price || 0, idols: idols || 0, works, formPercent };
 }
 
 /** Quanto o humor multiplica o público: sem os resultados. */

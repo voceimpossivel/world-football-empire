@@ -639,6 +639,11 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
+                  },
+                  "formPercent": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -647,7 +652,8 @@
                   "price",
                   "idols",
                   "works",
-                  "crowdPercent"
+                  "crowdPercent",
+                  "formPercent"
                 ],
                 "additionalProperties": false
               },

@@ -505,13 +505,15 @@ function Money({ inside, today }: { inside: Inside; today: string }) {
 }
 
 /** Humor da torcida: o número e só o que mexeu nele. */
-function Mood({ mood }: { mood: { total: number; results: number; price: number; idols: number; works: number; crowdPercent: number } }) {
+function Mood({ mood }: { mood: { total: number; results: number; price: number; idols: number; works: number; crowdPercent: number; formPercent: number } }) {
   const { i18n } = useUi();
   const { t } = i18n;
   // Uma palavra para o número, e a barra vai de 0 a 100 com 50 no meio.
   const word = mood.total < 25 ? 'revolted' : mood.total < 43 ? 'unhappy' : mood.total <= 57 ? 'neutral' : mood.total <= 75 ? 'lively' : 'euphoric';
   const signed = (v: number) => `${v > 0 ? '+' : ''}${v}`;
-  const effect = mood.crowdPercent === 0 ? t('stadium.mood.noEffect') : t(mood.crowdPercent < 0 ? 'stadium.mood.effectLess' : 'stadium.mood.effectMore', { percent: Math.abs(mood.crowdPercent) });
+  // Público por causa do humor: a forma (já contada no jogo) e o resto (preço, venda, obra). A frase soma os dois.
+  const total = mood.formPercent + mood.crowdPercent;
+  const effect = total === 0 ? t('stadium.mood.noEffect') : t(total < 0 ? 'stadium.mood.effectLess' : 'stadium.mood.effectMore', { percent: Math.abs(total) });
   return (
     <Panel title={t('stadium.mood')}>
       <p><strong>{t(`stadium.mood.word.${word}`)}</strong> <span className="num">{t('stadium.mood.total', { total: mood.total })}</span></p>
