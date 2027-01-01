@@ -28,7 +28,7 @@ inline constexpr double kFoulReach = 0.86, kSerious = 1.75;  // carrinho que peg
 
 enum class Formation : int { F442 = 0, F433 = 1, F352 = 2 };
 // Ordem condicional: só vale se, na hora de aplicar, o jogo estiver assim para a equipe.
-enum class When : int { Always = 0, Losing = 1, Drawing = 2, Winning = 3, LosingByTwo = 4, WinningByTwo = 5, FewerPlayers = 6, MorePlayers = 7 };
+enum class When : int { Always = 0, Losing = 1, Drawing = 2, Winning = 3, LosingByTwo = 4, WinningByTwo = 5, FewerPlayers = 6, MorePlayers = 7, OutBooked = 8 };  // OutBooked: só numa troca, se quem sai (a) tem amarelo
 enum class CommandType : int { SetFormation = 0, SetLine = 1, SetWidth = 2, SetIntensity = 3, Substitute = 4 };
 
 struct Command {
@@ -363,7 +363,7 @@ class Match {
   void book(int t, int i);
   void sendOff(int t, int i, const char* reason);
   void showOwed();
-  bool holds(int team, When when) const;
+  bool holds(const Command& c) const;
   double fate(int t, int i) const;
   void injure(int t, int i, const char* kind);
   void strains();

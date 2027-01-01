@@ -822,6 +822,20 @@ static void conditionalOrders() {
   CHECK(run(0, 1, 0, When::Losing) && !run(1, 1, 0, When::Losing) && run(1, 0, 0, When::Winning) && !run(0, 1, 0, When::Winning));
   CHECK(run(0, 2, 0, When::LosingByTwo) && !run(0, 1, 0, When::LosingByTwo) && run(2, 0, 0, When::WinningByTwo) && !run(1, 0, 0, When::WinningByTwo));
   CHECK(run(0, 0, 1, When::FewerPlayers) && !run(0, 0, 0, When::FewerPlayers) && !run(0, 0, 1, When::MorePlayers));
+  CHECK(!run(0, 0, 0, When::OutBooked));  // fora de uma troca não vale
+
+  // Troca por amarelo: só acontece se quem sai está amarelado quando chega a hora.
+  const auto booked = [](int yellows) {
+    MatchTest a;
+    for (int t = 0; t < 2; ++t) for (int i = 0; i < kOnPitch; ++i) a.put(t, i, t ? 10 + i : -10 - i, 3.0 * i - 15);
+    Runner& out = a.put(0, 5, -15, 5);
+    out.yellows = yellows;
+    CHECK(a.m.submit({0, 0, 1, CommandType::Substitute, out.roster, 16, When::OutBooked}));
+    for (int k = 0; k < 10; ++k) a.m.step();
+    CHECK(a.count("command_applied") + a.count("command_skipped") == 1);
+    return a.count("command_applied") == 1;
+  };
+  CHECK(booked(1) && !booked(0));
 }
 
 // Acréscimos, prorrogação e pênaltis em partidas inteiras, e retomadas no meio de cada período.

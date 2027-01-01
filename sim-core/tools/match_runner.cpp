@@ -8,7 +8,8 @@
 //                                             morale: -1 a 1 (padrão 0); condition: fôlego com que entra, 0 a 1 (padrão 1)
 //   CMD receivedTick team seq type a b [when]
 //                                             when: 0 sempre, 1 perdendo, 2 empatando, 3 vencendo, 4 perdendo por 2, 5 vencendo por 2,
-//                                             6 com menos atletas, 7 com mais; se não for o caso, a ordem é pulada (command_skipped)
+//                                             6 com menos atletas, 7 com mais,
+//                                             8 (só troca) se quem sai tem amarelo; se não for o caso, a ordem é pulada (command_skipped)
 //   DUMP fromTick toTick                      (opcional: estado exato, campo a campo, nesses ticks)
 //   RUN
 // Modo ao vivo, no lugar de RUN:
@@ -139,7 +140,7 @@ static Command parseCommand(std::istream& in) {
   c.type = static_cast<CommandType>(type);
   if (int when = 0; in && !(in >> std::ws).eof()) {
     in >> when;
-    if (when < 0 || when > 7) throw std::invalid_argument("bad condition");
+    if (when < 0 || when > 8) throw std::invalid_argument("bad condition");
     c.when = static_cast<When>(when);
   } else if (in.eof()) in.clear();
   return c;
