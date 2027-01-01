@@ -225,3 +225,10 @@
 .payroll-after { display: grid; gap: .375rem; margin: 0; padding: .5rem .625rem; border-left: 3px solid var(--pitch); font-size: .9375rem; }
 .payroll-after.out { border-left-color: currentColor; }
 .quick-why { margin: 0; font-weight: 600; }
+ul.expiring li > span { min-width: 0; overflow-wrap: anywhere; }
+ul.expiring li .btn { flex: none; white-space: nowrap; }
+/* Em 320 px a terceira coluna ficava fora da tela. */
+@media (max-width: 24rem) {
+  table.potential { font-size: .875rem; }
+  table.potential th, table.potential td { padding-inline: .25rem; white-space: normal; min-width: 0; }
+}
