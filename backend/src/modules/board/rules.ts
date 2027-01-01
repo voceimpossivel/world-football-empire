@@ -6,10 +6,12 @@ export const BOARD = {
   /** Faixas: abaixo de `angry` a reunião cobra; de `calm` para cima a cobrança acaba. */
   angry: 30, fired: 25, calm: 40, happy: 75,
   /** A tabela: pontos por lugar de distância da meta, em frações da divisão, e o teto. Só pesa inteiro depois de `settled` jogos. */
-  table: 80, tableMost: 30, settled: 10,
+  table: 120, tableMost: 45, settled: 10,
   /** Os últimos jogos: aproveitamento comum e o peso de cada ponto por jogo acima ou abaixo. */
   usualPoints: 1.35, form: 13,
   late: -5, recovery: -15,
+  /** Cinco jogos sem pontuar: a confiança cai mais que a tabela sozinha mostra. */
+  streak: -10,
   /** Sem cobrança nos primeiros dias no cargo, nem antes de tantos jogos na temporada. */
   honeymoonDays: 90, reviewFrom: 10,
   /** Convite por bom trabalho: dias no cargo. */
@@ -50,7 +52,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export function partsOf(f: Facts): { table: number; form: number; money: number } {
   const table = f.position === null || f.teams < 2 ? 0
     : clamp((f.target - f.position) / f.teams * BOARD.table, -BOARD.tableMost, BOARD.tableMost) * Math.min(1, f.played / BOARD.settled);
-  const form = f.games ? (f.points / f.games - BOARD.usualPoints) * BOARD.form * (f.games / 5) : 0;
+  const form = (f.games ? (f.points / f.games - BOARD.usualPoints) * BOARD.form * (f.games / 5) : 0) + (f.games >= 5 && f.points === 0 ? BOARD.streak : 0);
   const money = f.money === 'recovery' ? BOARD.recovery : f.money === 'late' ? BOARD.late : 0;
   return { table: Math.round(table), form: Math.round(form), money };
 }
@@ -71,4 +73,19 @@ export function judge(before: Verdict, confidence: number, protectedNow: boolean
   // Com o ultimato dado, a demissão só vem abaixo de `fired`: entre `fired` e `angry` a cobrança segue, sem demitir.
   if (before === 'ultimatum') return confidence < BOARD.fired ? 'dismissed' : 'ultimatum';
   return 'warning';
+}
+
+/** Fim de temporada: turno duplo, cada clube joga duas vezes com os outros. */
+export function seasonOver(played: number, teams: number): boolean {
+  return teams > 1 && played >= 2 * (teams - 1);
+}
+
+/** Rebaixado com meta de não cair: demitido no fim da temporada, sempre. */
+export function relegatedNow(goal: Goal, position: number | null, target: number, played: number, teams: number): boolean {
+  return goal === 'survive' && position !== null && seasonOver(played, teams) && position > target;
+}
+
+/** O passo de aviso e ultimato de quem cai: aviso, depois ultimato, depois a demissão. */
+export function fallStep(before: Verdict): Verdict {
+  return before === 'ok' ? 'warning' : before === 'warning' ? 'ultimatum' : 'dismissed';
 }

@@ -5,7 +5,8 @@ import { writeFileSync } from 'node:fs';
  * Uso: WFE_MATCH_RUNNER=... node bench/board-lab.ts --seed=1 --seasons=2 --clubs=20
  */
 import type { TestContext } from 'node:test';
-import { BOARD, judge, type Goal, type Verdict } from '../src/modules/board/contract.ts';
+import { BOARD, fallStep, judge, relegatedNow, type Goal, type Verdict } from '../src/modules/board/contract.ts';
+const hist = new Array<number>(10).fill(0);
 import { defaultUniverse } from '../src/app/universe/generate.ts';
 import { onTarget, standingOf, tooEarly } from '../src/app/world/board.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
@@ -32,7 +33,9 @@ for (let year = 0; year < seasons;) {
     for (const c of clubs) {
       const now = await standingOf(tx, c.id, closedDay);
       if (!now) continue;
+      { const i = Math.min(9, Math.max(0, Math.floor(now.confidence / 10))); hist[i] = (hist[i] ?? 0) + 1; }
       let next = judge(c.verdict, now.confidence, tooEarly(now.played, now.teams) || onTarget(now));
+      if (relegatedNow(now.goal, now.position, now.target, now.played, now.teams)) next = fallStep(c.verdict);
       // As travas da demissão: ninguém da metade de cima, e uma por clube por ano.
       if (next === 'dismissed' && (now.position === null || now.position <= Math.ceil(now.teams / 2) || c.sackYear === closedDay.slice(0, 4))) next = 'ultimatum';
       c.last = { day: closedDay, position: now.position, teams: now.teams, played: now.played, goal: now.goal, target: now.target, confidence: now.confidence, verdict: next };
@@ -49,7 +52,7 @@ for (let year = 0; year < seasons;) {
 const judged = clubs.filter((c) => c.reviews), by = (f: (c: Club) => number) => judged.reduce((n, c) => n + f(c), 0);
 const goals: Goal[] = ['title', 'top', 'promotion', 'upper_half', 'survive'];
 writeFileSync('/tmp/cases.json', JSON.stringify(clubs.map((c) => ({ id: c.id, sacked: c.sacked, last: c.last })), null, 1));
-console.log(JSON.stringify({
+console.log(JSON.stringify({ confidenceHist: hist,
   seed, seasons, clubs: judged.length, warnedPerClubSeason: +(by((c) => c.warned) / judged.length / seasons).toFixed(3), sackedPerClubSeason: +(by((c) => c.sacked) / judged.length / seasons).toFixed(3),
   lowMonths: +(by((c) => c.low) / by((c) => c.reviews)).toFixed(3),
   byGoal: Object.fromEntries(goals.map((g) => { const of = judged.filter((c) => c.goal === g); return [g, { clubs: of.length, sacked: of.reduce((n, c) => n + c.sacked, 0) }]; })),

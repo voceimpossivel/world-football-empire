@@ -1,5 +1,5 @@
 import type { Tx } from '../../platform/db.ts';
-import { BOARD, confidenceOf, partsOf, endSpell, goalFor, judge, makeOffer, offersOf, openSpell, openSpells, recordReview, reviewsOf, type Goal, type Money, type Spell } from '../../modules/board/contract.ts';
+import { BOARD, confidenceOf, partsOf, endSpell, fallStep, goalFor, judge, relegatedNow, makeOffer, offersOf, openSpell, openSpells, recordReview, reviewsOf, type Goal, type Money, type Spell } from '../../modules/board/contract.ts';
 import { stagedProgress, standings } from '../../modules/competitions/contract.ts';
 import { lockClubRoles, ownersIn } from '../../modules/permissions/contract.ts';
 import { recordNews } from '../../modules/press/contract.ts';
@@ -88,7 +88,7 @@ export async function boardDay(tx: Tx, u: { id: string; day: string }): Promise<
     const now = await standingOf(tx, s.clubId, u.day);
     if (!now) continue;
     const before = last.get(s.id), age = daysBetween(s.fromDay, u.day);
-    const decided = judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams) || onTarget(now));
+    const decided = relegatedNow(now.goal, now.position, now.target, now.played, now.teams) ? fallStep(before?.verdict ?? 'ok') : judge(before?.verdict ?? 'ok', now.confidence, age < BOARD.honeymoonDays || tooEarly(now.played, now.teams) || onTarget(now));
     // Com a chave desligada, a demissão fica no ultimato: a diretoria cobra, mas ninguém perde o cargo.
     const verdict = decided === 'dismissed' && (!BOARD.dismissals || !(await mayBeSacked(tx, s.clubId, u.day, now))) ? 'ultimatum' : decided;
     await recordReview(tx, { spellId: s.id, day: u.day, goal: now.goal, target: now.target, teams: now.teams, position: now.position, confidence: now.confidence, verdict });
