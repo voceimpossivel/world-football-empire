@@ -1,10 +1,13 @@
 {"readOn":"2027-01-01",
 "countries":[
 {"code":"AFG","name":"Afeganistão","confederation":"Ásia"},
+{"code":"AND","name":"Andorra","confederation":"Europa"},
+{"code":"ARU","name":"Aruba","confederation":"América do Norte e Central"},
 {"code":"ATG","name":"Antígua e Barbuda","confederation":"América do Norte e Central"},
 {"code":"BER","name":"Bermudas","confederation":"América do Norte e Central"},
 {"code":"BRB","name":"Barbados","confederation":"América do Norte e Central"},
 {"code":"CUB","name":"Cuba","confederation":"América do Norte e Central"},
+{"code":"DJI","name":"Djibuti","confederation":"África"},
 {"code":"DMA","name":"Dominica","confederation":"América do Norte e Central"},
 {"code":"ERI","name":"Eritreia","confederation":"África"},
 {"code":"FRO","name":"Ilhas Faroé","confederation":"Europa"},
@@ -21,11 +24,13 @@
 {"code":"MTQ","name":"Martinica","confederation":"América do Norte e Central"},
 {"code":"MWI","name":"Malaui","confederation":"África"},
 {"code":"PHI","name":"Filipinas","confederation":"Ásia"},
+{"code":"PUR","name":"Porto Rico","confederation":"América do Norte e Central"},
 {"code":"RSA","name":"África do Sul","confederation":"África"},
 {"code":"RWA","name":"Ruanda","confederation":"África"},
 {"code":"SKN","name":"São Cristóvão e Névis","confederation":"América do Norte e Central"},
 {"code":"SLE","name":"Serra Leoa","confederation":"África"},
 {"code":"SMR","name":"San Marino","confederation":"Europa"},
+{"code":"SOM","name":"Somália","confederation":"África"},
 {"code":"SRI","name":"Sri Lanka","confederation":"Ásia"},
 {"code":"TCA","name":"Ilhas Turcas e Caicos","confederation":"América do Norte e Central"},
 {"code":"THA","name":"Tailândia","confederation":"Ásia"},
@@ -1736,7 +1741,8 @@
 {"name":"Manuel Pucciarelli","pos":"FW","country":"ITA","birth":"1991-06-17","wikidata":"Q15950550","height":174},
 {"name":"Manuel Di Paola","pos":"MF","country":"ITA","birth":"1997-10-06","wikidata":"Q28363924"},
 {"name":"Romeo Giovannini","pos":"FW","country":"ITA","birth":"2001-09-28","wikidata":"Q111109051"},
-{"name":"Michele Rigione","pos":"DF","country":"ITA","birth":"1991-03-07","wikidata":"Q6836829","height":185}
+{"name":"Michele Rigione","pos":"DF","country":"ITA","birth":"1991-03-07","wikidata":"Q6836829","height":185},
+{"name":"Alfred Gomis","pos":"GK","country":"SEN","birth":"1993-09-05","wikidata":"Q15984480","height":196}
 ]},
 {"id":"ita-alcione-milano","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Alcione_Milano&oldid=1388183071","players":[
 {"name":"Luca Zamparo","pos":"FW","country":"ITA","birth":"1994-11-19","wikidata":"Q69580896"},
@@ -2296,7 +2302,8 @@
 {"name":"Christophe Diedhiou","pos":"DF","country":"SEN","birth":"1988-01-08","wikidata":"Q18043745","height":191},
 {"name":"Abdelmalek Amara","pos":"FW","country":"ALG","birth":"2000-03-16","wikidata":"Q97577968"},
 {"name":"Jésah Ayessa","pos":"DF","country":"FRA","birth":"2000-01-09","wikidata":"Q135068772"},
-{"name":"Hady Camara","pos":"DF","country":"FRA","birth":"2002-01-17","wikidata":"Q108228024"}
+{"name":"Hady Camara","pos":"DF","country":"FRA","birth":"2002-01-17","wikidata":"Q108228024"},
+{"name":"Wissam Ben Yedder","pos":"FW","country":"FRA","birth":"1990-08-12","wikidata":"Q137128","height":170}
 ]},
 {"id":"fra-amiens","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Amiens_SC&oldid=1388662577","players":[
 {"name":"Thomas Monconduit","pos":"MF","country":"FRA","birth":"1991-02-10","wikidata":"Q15850788","height":184},
@@ -2312,7 +2319,11 @@
 {"name":"Quentin Lacour","pos":"DF","country":"FRA","birth":"1993-08-27","wikidata":"Q23799530"},
 {"name":"Rayan Souici","pos":"MF","country":"FRA","birth":"1998-02-28","wikidata":"Q35020786"},
 {"name":"Grégory Coelho","pos":"DF","country":"FRA","birth":"1999-09-02","wikidata":"Q78410584"},
-{"name":"Tom Gomes","pos":"MF","country":"FRA","birth":"2004-03-03","wikidata":"Q130240683"}
+{"name":"Tom Gomes","pos":"MF","country":"FRA","birth":"2004-03-03","wikidata":"Q130240683"},
+{"name":"Mathéo Bodmer","pos":"MF","country":"FRA","birth":"2004-05-06","wikidata":"Q106860226"},
+{"name":"Mouhamed Kara Seye","pos":"GK","country":"SEN","birth":"2005-03-20","wikidata":"Q135985460"},
+{"name":"Rayan Slimani","pos":"MF","country":"FRA","birth":"2003-08-03","wikidata":"Q136332339"},
+{"name":"Lenny Montfort","pos":"GK","country":"FRA","birth":"2002-01-16","wikidata":"Q140172923"}
 ]},
 {"id":"fra-cannes","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AS_Cannes&oldid=1387968459","players":[
 {"name":"Quentin Beunardeau","pos":"GK","country":"FRA","birth":"1994-02-27","wikidata":"Q4306437","height":185},
@@ -2410,5 +2421,694 @@
 {"name":"Samir Bouzar","pos":"DF","country":"FRA","birth":"1999-08-16","wikidata":"Q59656034"},
 {"name":"Wilfried Bedfian","pos":"GK","country":"CMR","birth":"2001-07-09","wikidata":"Q104152203"},
 {"name":"Lyes Hoël","pos":"GK","country":"SMR","birth":"2007-04-12","wikidata":"Q141319934"}
+]},
+{"id":"por-belenenses","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=C.F._Os_Belenenses&oldid=1394158754","players":[
+{"name":"Nuno Tomás","pos":"DF","country":"POR","birth":"1995-09-15","wikidata":"Q36814500","height":184},
+{"name":"Mário Rui","pos":"DF","country":"POR","birth":"1991-05-27","wikidata":"Q3869208","height":170},
+{"name":"Midana Sambú","pos":"FW","country":"POR","birth":"1998-06-10","wikidata":"Q41553567"},
+{"name":"João Oliveira","pos":"FW","country":"POR","birth":"1998-09-13","wikidata":"Q105453310"},
+{"name":"João Lucas","pos":"DF","country":"POR","birth":"1996-01-15","wikidata":"Q26405010","height":180},
+{"name":"Tiago Morgado","pos":"MF","country":"POR","birth":"1993-07-28","wikidata":"Q28549248"},
+{"name":"Miguel Bandarra","pos":"DF","country":"POR","birth":"1996-01-17","wikidata":"Q66459279","height":180},
+{"name":"Chamito","pos":"FW","country":"MOZ","birth":"2004-01-14","wikidata":"Q137570387","height":184},
+{"name":"Lian","pos":"FW","country":"BRA","birth":"2005-09-20","wikidata":"Q120015677"},
+{"name":"Guilherme Oliveira","pos":"GK","country":"POR","birth":"1995-04-12","wikidata":"Q20641253"}
+]},
+{"id":"por-louletano","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Louletano_D.C.&oldid=1388063150","players":[
+{"name":"Rodrigo Vilela","pos":"FW","country":"POR","birth":"1995-03-15","wikidata":"Q65686605","height":174},
+{"name":"Vítor Gonçalves","pos":"MF","country":"POR","birth":"1992-03-29","wikidata":"Q7944781","height":174},
+{"name":"Elvis Mendes","pos":"DF","country":"CPV","birth":"1997-05-08","wikidata":"Q55433919"}
+]},
+{"id":"por-pacos-de-ferreira","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=F.C._Pa%C3%A7os_de_Ferreira&oldid=1394159251","players":[
+{"name":"Tiago Mesquita","pos":"DF","country":"POR","birth":"1990-11-23","wikidata":"Q7800075","height":177},
+{"name":"Marcão","pos":"DF","country":"BRA","birth":"2001-05-15","wikidata":"Q127923300"},
+{"name":"Tomás Podstawski","pos":"MF","country":"POR","birth":"1995-01-30","wikidata":"Q14655600","height":182},
+{"name":"Jotta","pos":"FW","country":"BRA","birth":"2003-02-02","wikidata":"Q123925141"},
+{"name":"Tomás Castro","pos":"MF","country":"POR","birth":"1999-03-13","wikidata":"Q81879937","height":181},
+{"name":"Bubacar Djaló","pos":"MF","country":"POR","birth":"1997-02-02","wikidata":"Q22004075"},
+{"name":"Tiago Cerveira","pos":"DF","country":"POR","birth":"1992-07-07","wikidata":"Q7800056"},
+{"name":"Cristiano","pos":"GK","country":"POR","birth":"1990-11-29","wikidata":"Q756936","height":192},
+{"name":"Rafael Vieira","pos":"DF","country":"POR","birth":"1992-07-09","wikidata":"Q7282353"},
+{"name":"Miguel Falé","pos":"FW","country":"POR","birth":"2004-01-28","wikidata":"Q110321702","height":178},
+{"name":"Platiny","pos":"FW","country":"BRA","birth":"1990-10-02","wikidata":"Q17916968"}
+]},
+{"id":"por-varzim","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Varzim_S.C.&oldid=1394159467","players":[
+{"name":"Álvaro Milhazes","pos":"DF","country":"POR","birth":"1997-04-26","wikidata":"Q105962475"},
+{"name":"Pedro Matos","pos":"FW","country":"POR","birth":"1997-02-19","wikidata":"Q135562826"},
+{"name":"Rúben Oliveira","pos":"MF","country":"POR","birth":"1994-12-14","wikidata":"Q16236415","height":170},
+{"name":"Jordão Cardoso","pos":"FW","country":"POR","birth":"1996-10-14","wikidata":"Q64748370"},
+{"name":"Rúben Fernandes","pos":"DF","country":"POR","birth":"1986-05-06","wikidata":"Q7386742","height":186},
+{"name":"Momo Mbaye","pos":"GK","country":"SEN","birth":"1997-10-13","wikidata":"Q33528633","height":180}
+]},
+{"id":"por-caldas","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Caldas_S.C.&oldid=1394160135","players":[
+{"name":"Pipo","pos":"MF","country":"POR","birth":"1996-10-26","wikidata":"Q21621290"},
+{"name":"Diogo Izata","pos":"DF","country":"POR","birth":"1997-01-06","wikidata":"Q66480549"},
+{"name":"Diogo Clemente","pos":"MF","country":"POR","birth":"1995-09-29","wikidata":"Q55956320"},
+{"name":"Edson Mucuana","pos":"FW","country":"MOZ","birth":"2003-12-12","wikidata":"Q116886534"},
+{"name":"Filipe Oliveira","pos":"MF","country":"POR","birth":"1994-04-21","wikidata":"Q5448561","height":193},
+{"name":"João Tarzan","pos":"FW","country":"POR","birth":"1994-10-26","wikidata":"Q55956324"},
+{"name":"João Vieira","pos":"FW","country":"POR","birth":"1991-12-19","wikidata":"Q16234291"},
+{"name":"Isaac Monteiro","pos":"DF","country":"POR","birth":"2004-03-04","wikidata":"Q130301465"},
+{"name":"Pepo","pos":"MF","country":"MOZ","birth":"1994-03-24","wikidata":"Q66480595"}
+]},
+{"id":"por-leca","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Le%C3%A7a_F.C.&oldid=1394160061","players":[
+{"name":"Diogo Nunes","pos":"DF","country":"POR","birth":"1996-11-10","wikidata":"Q20641244"},
+{"name":"Nicolas Reis","pos":"FW","country":"BRA","birth":"1999-06-04","wikidata":"Q99470123"},
+{"name":"Rodrigo Ferreira","pos":"MF","country":"POR","birth":"2001-11-04","wikidata":"Q106199931"},
+{"name":"Diogo Pereira","pos":"MF","country":"POR","birth":"1995-12-18","wikidata":"Q106200226"},
+{"name":"Cássio Scheid","pos":"DF","country":"BRA","birth":"1994-01-03","wikidata":"Q98755060","height":186},
+{"name":"Romario Torres","pos":"FW","country":"CUB","birth":"2005-02-09","wikidata":"Q120336711","height":179}
+]},
+{"id":"por-marco-09","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=A.D._Marco_09&oldid=1388189248","players":[
+{"name":"Fábio Pacheco","pos":"MF","country":"POR","birth":"1988-05-26","wikidata":"Q10286867","height":178},
+{"name":"Erivaldo","pos":"FW","country":"POR","birth":"1994-02-08","wikidata":"Q16236119","height":178},
+{"name":"Ká Semedo","pos":"FW","country":"CPV","birth":"1994-09-01","wikidata":"Q23007887"},
+{"name":"Rodrigo Rêgo","pos":"DF","country":"POR","birth":"2002-03-26","wikidata":"Q109536638"},
+{"name":"João Pedro","pos":"MF","country":"POR","birth":"1993-04-03","wikidata":"Q6298327","height":176},
+{"name":"Dudu","pos":"FW","country":"BRA","birth":"2002-09-28","wikidata":"Q115805560","height":182},
+{"name":"Tiago Martins","pos":"GK","country":"POR","birth":"1998-09-28","wikidata":"Q53436879"}
+]},
+{"id":"por-sao-joao-de-ver","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SC_S%C3%A3o_Jo%C3%A3o_de_Ver&oldid=1388172685","players":[
+{"name":"Bruno Morais","pos":"DF","country":"POR","birth":"1998-04-08","wikidata":"Q80973160","height":189},
+{"name":"Luan Capanni","pos":"FW","country":"BRA","birth":"2000-05-20","wikidata":"Q64745735"},
+{"name":"Rodrigo Valente","pos":"MF","country":"POR","birth":"2001-02-15","wikidata":"Q66818463","height":173},
+{"name":"Washington","pos":"DF","country":"BRA","birth":"1989-01-20","wikidata":"Q7972164","height":183},
+{"name":"Zequinha","pos":"FW","country":"POR","birth":"1987-01-07","wikidata":"Q8069355","height":183},
+{"name":"Danny McGrath","pos":"MF","country":"IRL","birth":"2006-01-28","wikidata":"Q133857664"},
+{"name":"Guilherme Azevedo","pos":"FW","country":"BRA","birth":"2001-05-21","wikidata":"Q70051543","height":170}
+]},
+{"id":"por-trofense","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=C.D._Trofense&oldid=1394161104","players":[
+{"name":"Ricardo Moura","pos":"GK","country":"POR","birth":"1988-12-14","wikidata":"Q29034203"},
+{"name":"Kiki","pos":"FW","country":"POR","birth":"1998-02-14","wikidata":"Q37727350"},
+{"name":"Luis Miguel","pos":"FW","country":"BRA","birth":"2005-02-04","wikidata":"Q130214696"},
+{"name":"Feliz","pos":"FW","country":"POR","birth":"1989-04-09","wikidata":"Q5442417"},
+{"name":"Manuel Baldé","pos":"GK","country":"GNB","birth":"2002-11-14","wikidata":"Q111371236","height":194},
+{"name":"Nuninho","pos":"FW","country":"POR","birth":"1998-02-28","wikidata":"Q60675738"}
+]},
+{"id":"por-atletico-cp","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Atl%C3%A9tico_Clube_de_Portugal&oldid=1394159416","players":[
+{"name":"César Sousa","pos":"MF","country":"ANG","birth":"2000-05-20","wikidata":"Q106466428","height":173},
+{"name":"Caleb","pos":"MF","country":"BRA","birth":"1992-11-09","wikidata":"Q29179447"},
+{"name":"Ricardo Dias","pos":"MF","country":"POR","birth":"1991-02-25","wikidata":"Q7322612","height":189},
+{"name":"Edgar Pacheco","pos":"FW","country":"POR","birth":"2000-06-23","wikidata":"Q119916039"},
+{"name":"Bura","pos":"DF","country":"POR","birth":"1988-12-17","wikidata":"Q4998057","height":191}
+]},
+{"id":"por-fafe","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AD_Fafe&oldid=1394160766","players":[
+{"name":"Leandro Teixeira","pos":"DF","country":"POR","birth":"1998-04-26","wikidata":"Q63032682"},
+{"name":"Nuno Sequeira","pos":"DF","country":"POR","birth":"1990-08-19","wikidata":"Q7069894","height":178},
+{"name":"Rafael Martins","pos":"FW","country":"BRA","birth":"1989-03-17","wikidata":"Q7282206","height":177},
+{"name":"Mimito Biai","pos":"MF","country":"GNB","birth":"1997-12-12","wikidata":"Q28595337","height":173},
+{"name":"Breno","pos":"DF","country":"POR","birth":"2000-01-01","wikidata":"Q108313672"},
+{"name":"Filipe Cardoso","pos":"MF","country":"POR","birth":"1994-06-02","wikidata":"Q66688347"}
+]},
+{"id":"por-lusitano-evora","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Lusitano_G.C.&oldid=1394159641","players":[
+{"name":"Marco Baixinho","pos":"DF","country":"POR","birth":"1989-07-11","wikidata":"Q6757457","height":186},
+{"name":"Rui Batalha","pos":"FW","country":"POR","birth":"1996-06-29","wikidata":"Q18921407"},
+{"name":"Bura Nogueira","pos":"MF","country":"GNB","birth":"1995-12-22","wikidata":"Q55956340","height":178},
+{"name":"Luís Mota","pos":"FW","country":"POR","birth":"2003-09-25","wikidata":"Q108743560","height":183},
+{"name":"Sele Davou","pos":"FW","country":"NGA","birth":"1996-10-09","wikidata":"Q108437561"},
+{"name":"Jannick Buyla","pos":"MF","country":"EQG","birth":"1998-10-06","wikidata":"Q64009689","height":172}
+]},
+{"id":"por-sp-covilha","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=S.C._Covilh%C3%A3&oldid=1394159570","players":[
+{"name":"Fábio Duarte","pos":"GK","country":"CPV","birth":"1998-05-11","wikidata":"Q55363726"},
+{"name":"Mohamed Aidara","pos":"DF","country":"CIV","birth":"1996-11-06","wikidata":"Q110972390","height":186}
+]},
+{"id":"por-vianense","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SC_Vianense&oldid=1388113045","players":[
+{"name":"Pedro Soares","pos":"FW","country":"POR","birth":"1999-03-30","wikidata":"Q96398721","height":184},
+{"name":"Reko","pos":"MF","country":"POR","birth":"1999-06-21","wikidata":"Q81744414","height":175},
+{"name":"João Faria","pos":"DF","country":"POR","birth":"1990-07-12","wikidata":"Q6298082"},
+{"name":"Nuno Silva","pos":"GK","country":"POR","birth":"1997-08-03","wikidata":"Q65030058"},
+{"name":"Vítor São Bento","pos":"GK","country":"POR","birth":"1992-08-09","wikidata":"Q16901267"},
+{"name":"Khalid Hachadi","pos":"FW","country":"MAR","birth":"1998-03-03","wikidata":"Q67214497","height":190},
+{"name":"Gabi Faria","pos":"DF","country":"POR","birth":"1994-08-01","wikidata":"Q20974188"},
+{"name":"Henrique Brito","pos":"DF","country":"CPV","birth":"1997-04-21","wikidata":"Q27915008"}
+]},
+{"id":"por-paredes","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=U.S.C._Paredes&oldid=1388092409","players":[
+{"name":"Dénis Duarte","pos":"DF","country":"POR","birth":"1994-05-04","wikidata":"Q18921674","height":190},
+{"name":"João Vigário","pos":"DF","country":"POR","birth":"1995-11-20","wikidata":"Q18129058","height":180},
+{"name":"Vasco Rocha","pos":"MF","country":"POR","birth":"1989-01-29","wikidata":"Q16755925","height":182},
+{"name":"Gustavo Fernandes","pos":"DF","country":"BRA","birth":"1999-07-05","wikidata":"Q138008984"}
+]},
+{"id":"por-uniao-de-santarem","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Uni%C3%A3o_de_Santar%C3%A9m&oldid=1388098593","players":[
+{"name":"Bruno Sousa","pos":"DF","country":"POR","birth":"1996-05-15","wikidata":"Q19973698"},
+{"name":"Mário Júnior","pos":"DF","country":"GNB","birth":"2003-04-09","wikidata":"Q133452207","height":184},
+{"name":"Tiago André","pos":"DF","country":"POR","birth":"1997-01-18","wikidata":"Q23762009"},
+{"name":"Manuel Pami","pos":"MF","country":"GNB","birth":"1999-02-05","wikidata":"Q117087966"},
+{"name":"Stéphane Diarra","pos":"FW","country":"CIV","birth":"1998-12-09","wikidata":"Q23799950","height":173},
+{"name":"André Sousa","pos":"MF","country":"POR","birth":"1990-07-09","wikidata":"Q4760071","height":181},
+{"name":"Diogo Ressurreição","pos":"MF","country":"POR","birth":"2000-08-15","wikidata":"Q99848741"},
+{"name":"Jaime Simões","pos":"DF","country":"POR","birth":"1989-06-11","wikidata":"Q10514697","height":188},
+{"name":"Kelechi John","pos":"DF","country":"NGA","birth":"1998-09-07","wikidata":"Q117454262"},
+{"name":"Isnaba Graça","pos":"FW","country":"GNB","birth":"2002-01-04","wikidata":"Q110064491"},
+{"name":"Kirill Klimov","pos":"FW","country":"RUS","birth":"2001-01-30","wikidata":"Q102226711","height":191},
+{"name":"Hélder Sá","pos":"DF","country":"POR","birth":"2002-11-10","wikidata":"Q106651991","height":187},
+{"name":"Rafael Camacho","pos":"FW","country":"POR","birth":"2000-05-22","wikidata":"Q60484211","height":175}
+]},
+{"id":"por-vitoria-sernache","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=G.D._Vit%C3%B3ria_de_Sernache&oldid=1388171768","players":[
+{"name":"Norbert Haymamba","pos":"GK","country":"CMR","birth":"1999-03-30","wikidata":"Q110155236"},
+{"name":"André Dias","pos":"FW","country":"POR","birth":"2001-06-29","wikidata":"Q106199896"}
+]},
+{"id":"por-oliveirense","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=U.D._Oliveirense&oldid=1394161237","players":[
+{"name":"Rui Dabó","pos":"GK","country":"GNB","birth":"1994-10-05","wikidata":"Q28374244","height":191},
+{"name":"Vasco Braga","pos":"MF","country":"POR","birth":"1993-09-08","wikidata":"Q38200452"},
+{"name":"Kotaro Nagata","pos":"MF","country":"JPN","birth":"2005-06-17","wikidata":"Q114737387"},
+{"name":"Gonçalo Loureiro","pos":"DF","country":"POR","birth":"2000-02-01","wikidata":"Q84143970"},
+{"name":"Ricardo Ribeiro","pos":"GK","country":"POR","birth":"1990-01-27","wikidata":"Q7322520","height":183},
+{"name":"Luís Bastos","pos":"DF","country":"POR","birth":"2001-09-10","wikidata":"Q110965545","height":175},
+{"name":"Théo Fonseca","pos":"FW","country":"POR","birth":"2000-06-11","wikidata":"Q114035040","height":178}
+]},
+{"id":"por-vitoria-sc-b","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Vit%C3%B3ria_S.C._B&oldid=1388701953","players":[
+{"name":"Zeega","pos":"MF","country":"POR","birth":"2008-11-05","wikidata":"Q134725459"},
+{"name":"Umechi Akuazaoku","pos":"FW","country":"CAN","birth":"2003-06-10","wikidata":"Q136266298"},
+{"name":"Lucas Furtado","pos":"GK","country":"BRA","birth":"2005-03-09","wikidata":"Q141321261"}
+]},
+{"id":"ned-ijsselmeervogels","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=IJsselmeervogels&oldid=1388035511","players":[
+{"name":"Matthijs Hardijk","pos":"FW","country":"NED","birth":"1997-12-25","wikidata":"Q40166315"},
+{"name":"Brian Campman","pos":"MF","country":"NED","birth":"1999-12-12","wikidata":"Q28129922"},
+{"name":"Jim Beers","pos":"FW","country":"NED","birth":"2000-05-15","wikidata":"Q106653177"},
+{"name":"Jesse Schuurman","pos":"DF","country":"NED","birth":"1998-03-11","wikidata":"Q51862353"},
+{"name":"Jurgen Mattheij","pos":"DF","country":"NED","birth":"1993-04-01","wikidata":"Q2523081","height":191},
+{"name":"Jarno Janssen","pos":"DF","country":"NED","birth":"2000-09-19","wikidata":"Q56257791"},
+{"name":"Daniël Beukers","pos":"DF","country":"NED","birth":"2004-01-28","wikidata":"Q117191598"}
+]},
+{"id":"ned-quick-boys","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Quick_Boys&oldid=1388050937","players":[
+{"name":"Joël van Kaam","pos":"DF","country":"NED","birth":"2002-03-08","wikidata":"Q101402599"},
+{"name":"Jesse Reinders","pos":"MF","country":"NED","birth":"2002-08-23","wikidata":"Q113679321"},
+{"name":"Gregory Kuisch","pos":"DF","country":"NED","birth":"2000-03-14","wikidata":"Q66817317"},
+{"name":"Kian Slor","pos":"FW","country":"NED","birth":"2002-03-23","wikidata":"Q84501412","height":176},
+{"name":"Tom Noordhoff","pos":"MF","country":"NED","birth":"1995-07-19","wikidata":"Q15882954"}
+]},
+{"id":"ned-spakenburg","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SV_Spakenburg&oldid=1388054540","players":[
+{"name":"Dwayne Green","pos":"DF","country":"BRB","birth":"1996-09-03","wikidata":"Q27837178","height":174},
+{"name":"Sam van Huffel","pos":"MF","country":"NED","birth":"1998-06-24","wikidata":"Q95692444"},
+{"name":"Des Kunst","pos":"FW","country":"NED","birth":"1999-10-12","wikidata":"Q58766804"},
+{"name":"Tim Linthorst","pos":"DF","country":"NED","birth":"1994-07-03","wikidata":"Q20822230","height":191},
+{"name":"Joey Houweling","pos":"GK","country":"NED","birth":"2000-04-07","wikidata":"Q83778946"}
+]},
+{"id":"ned-gvvv","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=GVVV&oldid=1388072769","players":[
+{"name":"Menno Heus","pos":"GK","country":"NED","birth":"1995-12-17","wikidata":"Q27826011"},
+{"name":"Youri Roseboom","pos":"FW","country":"NED","birth":"2000-01-19","wikidata":"Q70329313"},
+{"name":"Morad El Haddouti","pos":"FW","country":"NED","birth":"1998-05-09","wikidata":"Q61653523","height":171}
+]},
+{"id":"ned-hhc","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=HHC_Hardenberg&oldid=1388049335","players":[
+{"name":"Matthew Steenvoorden","pos":"DF","country":"NED","birth":"1993-01-09","wikidata":"Q6791267","height":188},
+{"name":"Ben Scholte","pos":"MF","country":"NED","birth":"2001-08-10","wikidata":"Q104439787","height":185},
+{"name":"Maarten Pouwels","pos":"FW","country":"NED","birth":"1998-08-28","wikidata":"Q56223983"}
+]},
+{"id":"ned-katwijk","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=VV_Katwijk&oldid=1388088298","players":[
+{"name":"Mitchel Michaelis","pos":"GK","country":"NED","birth":"1993-07-01","wikidata":"Q56692779","height":204},
+{"name":"Victor van den Bogert","pos":"DF","country":"NED","birth":"1999-08-12","wikidata":"Q58766999","height":185},
+{"name":"Dalian Maatsen","pos":"DF","country":"NED","birth":"1994-01-02","wikidata":"Q18746601","height":180},
+{"name":"Django Warmerdam","pos":"DF","country":"NED","birth":"1995-09-02","wikidata":"Q18573458","height":180},
+{"name":"Rick van der Meer","pos":"MF","country":"NED","birth":"1997-06-14","wikidata":"Q26232209","height":183},
+{"name":"Giovanni Korte","pos":"FW","country":"NED","birth":"1993-08-01","wikidata":"Q13546793","height":169},
+{"name":"Mike van Duinen","pos":"FW","country":"NED","birth":"1991-11-06","wikidata":"Q182157","height":191},
+{"name":"Mukhtar Suleiman","pos":"FW","country":"SOM","birth":"1998-08-10","wikidata":"Q111383053"},
+{"name":"Bart Sinteur","pos":"DF","country":"NED","birth":"1998-05-31","wikidata":"Q40854277"},
+{"name":"Levi Bouwense","pos":"DF","country":"NED","birth":"2000-06-27","wikidata":"Q63986928"},
+{"name":"Cheick Touré","pos":"DF","country":"NED","birth":"2001-02-07","wikidata":"Q38035067"},
+{"name":"Justin Bakker","pos":"DF","country":"NED","birth":"1998-03-03","wikidata":"Q40166061","height":189},
+{"name":"Stan van Bladeren","pos":"GK","country":"NED","birth":"1997-10-01","wikidata":"Q19280571"}
+]},
+{"id":"ned-rijnsburgse-boys","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Rijnsburgse_Boys&oldid=1388063905","players":[
+{"name":"Wesley Zonneveld","pos":"GK","country":"NED","birth":"1992-06-17","wikidata":"Q14856969","height":195},
+{"name":"Chahine van Bohemen","pos":"DF","country":"MAR","birth":"2004-01-25","wikidata":"Q116194586"}
+]},
+{"id":"ned-rohda-raalte","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Rohda_Raalte&oldid=1388151509","players":[
+{"name":"Teije ten Den","pos":"FW","country":"NED","birth":"1993-04-29","wikidata":"Q18169539","height":191}
+]},
+{"id":"ned-afc","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Amsterdamsche_FC&oldid=1390790952","players":[
+{"name":"Gévero Markiet","pos":"DF","country":"NED","birth":"1991-04-08","wikidata":"Q1559072","height":187},
+{"name":"Cody Claver","pos":"DF","country":"NED","birth":"1996-11-02","wikidata":"Q51544715"},
+{"name":"Floris van der Linden","pos":"FW","country":"NED","birth":"1996-04-10","wikidata":"Q27847756"},
+{"name":"Anwar Bensabouh","pos":"MF","country":"NED","birth":"1999-01-21","wikidata":"Q56275282"},
+{"name":"Delano Gouda","pos":"FW","country":"NED","birth":"2002-01-24","wikidata":"Q105826054"},
+{"name":"Jayden Kruydenhof","pos":"FW","country":"ARU","birth":"2006-12-18","wikidata":"Q130536655"},
+{"name":"Timo Letschert","pos":"DF","country":"NED","birth":"1993-05-25","wikidata":"Q14856204","height":180}
+]},
+{"id":"ned-de-treffers","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=De_Treffers&oldid=1387999454","players":[
+{"name":"Petar Stošković","pos":"GK","country":"NED","birth":"1993-07-25","wikidata":"Q56787712"},
+{"name":"Guus Joppen","pos":"DF","country":"NED","birth":"1989-11-14","wikidata":"Q862777","height":180},
+{"name":"Steven van der Heijden","pos":"MF","country":"NED","birth":"1999-04-26","wikidata":"Q66429806"},
+{"name":"Gavin Vlijter","pos":"FW","country":"NED","birth":"1997-02-12","wikidata":"Q19882842","height":177},
+{"name":"Jorn van Hedel","pos":"DF","country":"NED","birth":"2000-10-20","wikidata":"Q100605541"},
+{"name":"Nouri El Harmazi","pos":"MF","country":"NED","birth":"2002-05-15","wikidata":"Q139785098"},
+{"name":"Coen Maertzdorf","pos":"FW","country":"NED","birth":"1993-08-24","wikidata":"Q5140710","height":188}
+]},
+{"id":"ned-kozakken-boys","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Kozakken_Boys&oldid=1388074728","players":[
+{"name":"Ramón ten Hove","pos":"GK","country":"NED","birth":"1998-03-03","wikidata":"Q66360948"},
+{"name":"Frenk Keukens","pos":"DF","country":"NED","birth":"1995-08-24","wikidata":"Q46708895","height":182},
+{"name":"Mouad Hassan","pos":"FW","country":"DJI","birth":"1999-12-21","wikidata":"Q136222293"},
+{"name":"Damian Timan","pos":"MF","country":"NED","birth":"2001-03-05","wikidata":"Q83778617"},
+{"name":"Marko Maletić","pos":"FW","country":"BIH","birth":"1993-10-25","wikidata":"Q1900834","height":193},
+{"name":"Grad Damen","pos":"MF","country":"NED","birth":"1997-08-14","wikidata":"Q21479704","height":184}
+]},
+{"id":"ned-hoek","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=HSV_Hoek&oldid=1388088400","players":[
+{"name":"Rousseau De Poorter","pos":"DF","country":"HAI","birth":"2001-10-01","wikidata":"Q108032918"},
+{"name":"Sebastiaan Brebels","pos":"MF","country":"BEL","birth":"1995-05-05","wikidata":"Q18907528","height":184},
+{"name":"Tom Boere","pos":"FW","country":"NED","birth":"1992-11-24","wikidata":"Q7815002","height":183},
+{"name":"Noah Aelterman","pos":"FW","country":"BEL","birth":"2001-04-07","wikidata":"Q100587729"},
+{"name":"Gertjan Martens","pos":"DF","country":"BEL","birth":"1988-09-20","wikidata":"Q2259835","height":189},
+{"name":"Dylan Demuynck","pos":"FW","country":"PHI","birth":"2004-05-06","wikidata":"Q113242320","height":166},
+{"name":"Gylermo Siereveld","pos":"DF","country":"NED","birth":"2002-03-13","wikidata":"Q101628143"}
+]},
+{"id":"ned-kloetinge","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=VV_Kloetinge&oldid=1388119519","players":[
+{"name":"Yassine Azzagari","pos":"MF","country":"MAR","birth":"2001-07-24","wikidata":"Q64032992"},
+{"name":"Wout Neelen","pos":"DF","country":"NED","birth":"2000-10-20","wikidata":"Q96654616"},
+{"name":"Julius Bliek","pos":"DF","country":"NED","birth":"1994-06-09","wikidata":"Q42259961"},
+{"name":"Matthew Lentink","pos":"GK","country":"ARU","birth":"1993-08-18","wikidata":"Q60695373"},
+{"name":"Luuk Admiraal","pos":"FW","country":"NED","birth":"2002-03-15","wikidata":"Q113014324"}
+]},
+{"id":"ned-koninklijke-hfc","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Koninklijke_HFC&oldid=1388017792","players":[
+{"name":"Joe van der Sar","pos":"GK","country":"NED","birth":"1998-03-16","wikidata":"Q121097791"},
+{"name":"Robin Lathouwers","pos":"DF","country":"NED","birth":"2000-03-09","wikidata":"Q80091789"},
+{"name":"Fons Gemmel","pos":"DF","country":"NED","birth":"2001-03-21","wikidata":"Q100876780"},
+{"name":"Flip Klomp","pos":"MF","country":"NED","birth":"2001-10-18","wikidata":"Q116509230"},
+{"name":"Delano Ladan","pos":"FW","country":"NED","birth":"2000-02-09","wikidata":"Q36068249","height":177},
+{"name":"Koen Bucker","pos":"GK","country":"NED","birth":"1996-06-18","wikidata":"Q47529381","height":198}
+]},
+{"id":"esp-hercules","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=H%C3%A9rcules_CF&oldid=1393883138","players":[
+{"name":"Carlos Abad","pos":"GK","country":"ESP","birth":"1995-06-28","wikidata":"Q18637230","height":193},
+{"name":"Javier Rentero","pos":"DF","country":"ESP","birth":"2001-03-16","wikidata":"Q112208314"},
+{"name":"Isaac Obeng","pos":"FW","country":"GHA","birth":"2003-05-10","wikidata":"Q135089532"},
+{"name":"Manu Rico","pos":"MF","country":"ESP","birth":"2003-01-11","wikidata":"Q110113385"},
+{"name":"Alberto Toril","pos":"FW","country":"ESP","birth":"1997-06-01","wikidata":"Q107344670","height":189},
+{"name":"Oriol Soldevila","pos":"MF","country":"ESP","birth":"2001-03-26","wikidata":"Q116025471","height":185},
+{"name":"Álex Jiménez","pos":"FW","country":"ESP","birth":"2003-09-21","wikidata":"Q134721790"},
+{"name":"Yago Cantero","pos":"DF","country":"ESP","birth":"2000-01-26","wikidata":"Q107747046","height":185},
+{"name":"Aitor Gismera","pos":"MF","country":"ESP","birth":"2004-02-21","wikidata":"Q131429240"},
+{"name":"Antoñín","pos":"FW","country":"ESP","birth":"2000-04-16","wikidata":"Q72690402","height":179},
+{"name":"Fran Sol","pos":"FW","country":"ESP","birth":"1992-03-13","wikidata":"Q12388969","height":180},
+{"name":"Andy Escudero","pos":"MF","country":"ESP","birth":"1999-07-10","wikidata":"Q121609817"},
+{"name":"Víctor Narro","pos":"FW","country":"ESP","birth":"1999-05-27","wikidata":"Q109575623"},
+{"name":"Javi Jiménez","pos":"DF","country":"ESP","birth":"1996-01-11","wikidata":"Q37509514","height":171},
+{"name":"Miki Bosch","pos":"DF","country":"ESP","birth":"2001-06-09","wikidata":"Q116985306"},
+{"name":"Mehdi Puch","pos":"MF","country":"ALG","birth":"2004-01-20","wikidata":"Q116762364"}
+]},
+{"id":"esp-murcia","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Real_Murcia_CF&oldid=1394268547","players":[
+{"name":"Diego Piñeiro","pos":"GK","country":"ESP","birth":"2004-02-13","wikidata":"Q121422888"},
+{"name":"Jorge Mier","pos":"DF","country":"ESP","birth":"1999-02-04","wikidata":"Q61873018"},
+{"name":"Cristo Romero","pos":"DF","country":"ESP","birth":"2000-04-30","wikidata":"Q70669085"},
+{"name":"Sergio Moyita","pos":"MF","country":"ESP","birth":"1992-09-11","wikidata":"Q55381573"},
+{"name":"Javi Mier","pos":"MF","country":"ESP","birth":"1999-02-04","wikidata":"Q81239380","height":176},
+{"name":"Juanto Ortuño","pos":"FW","country":"ESP","birth":"1992-02-11","wikidata":"Q6301066","height":177},
+{"name":"Álvaro Bustos","pos":"FW","country":"ESP","birth":"1995-06-26","wikidata":"Q18330903"},
+{"name":"Dani Jiménez","pos":"GK","country":"ESP","birth":"1990-03-05","wikidata":"Q5798460","height":179},
+{"name":"João Pedro Palmberg","pos":"MF","country":"BRA","birth":"2003-02-05","wikidata":"Q125446308"},
+{"name":"Óscar Gil","pos":"DF","country":"ESP","birth":"1995-06-14","wikidata":"Q20492615","height":184},
+{"name":"Javi Moreno","pos":"FW","country":"ESP","birth":"1997-06-20","wikidata":"Q108871655"},
+{"name":"Joel Jorquera","pos":"FW","country":"ESP","birth":"2000-08-19","wikidata":"Q117156685","height":171},
+{"name":"Álvaro Giménez","pos":"FW","country":"ESP","birth":"1991-05-19","wikidata":"Q4025163","height":183},
+{"name":"David Flakus Bosilj","pos":"FW","country":"SVN","birth":"2002-02-01","wikidata":"Q77948509"}
+]},
+{"id":"esp-cartagena","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=FC_Cartagena&oldid=1392122762","players":[
+{"name":"Jhafets Reyes","pos":"GK","country":"ECU","birth":"2006-09-16","wikidata":"Q124038753","height":185},
+{"name":"Marc Jurado","pos":"DF","country":"ESP","birth":"2004-04-13","wikidata":"Q110449473"},
+{"name":"Pablo Clavería","pos":"MF","country":"ESP","birth":"1996-04-01","wikidata":"Q27342660","height":180},
+{"name":"Pablo de Blasis","pos":"MF","country":"ARG","birth":"1988-02-04","wikidata":"Q7121609","height":165},
+{"name":"Marcelo Ribeiro","pos":"FW","country":"BRA","birth":"1997-07-27","wikidata":"Q119997576"},
+{"name":"Benito Ramírez","pos":"MF","country":"ESP","birth":"1995-07-11","wikidata":"Q28474402","height":180},
+{"name":"Lucho García","pos":"GK","country":"COL","birth":"1998-03-20","wikidata":"Q28873965"},
+{"name":"Toni Villa","pos":"MF","country":"ESP","birth":"1995-01-07","wikidata":"Q28501370","height":175},
+{"name":"Jean Jules","pos":"MF","country":"CMR","birth":"1998-04-23","wikidata":"Q55829724","height":178},
+{"name":"Marcos Moreno","pos":"FW","country":"ESP","birth":"2004-02-14","wikidata":"Q130974674"},
+{"name":"Nacho Martínez","pos":"DF","country":"ESP","birth":"1989-03-07","wikidata":"Q6292503","height":175},
+{"name":"Boston Billups","pos":"FW","country":"MLT","birth":"2005-08-24","wikidata":"Q130751598"}
+]},
+{"id":"esp-ud-logrones","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=UD_Logro%C3%B1%C3%A9s&oldid=1388082697","players":[
+{"name":"David Amigo","pos":"FW","country":"ESP","birth":"2002-10-22","wikidata":"Q106967483"},
+{"name":"Miguel Marí","pos":"MF","country":"ESP","birth":"1997-06-30","wikidata":"Q96971401"},
+{"name":"Berto Rosas","pos":"FW","country":"AND","birth":"2002-08-19","wikidata":"Q109556096","height":196},
+{"name":"Quique Rivero","pos":"MF","country":"ESP","birth":"1992-04-16","wikidata":"Q2070554","height":176},
+{"name":"Marcos Baselga","pos":"FW","country":"ESP","birth":"1999-02-15","wikidata":"Q97587413"},
+{"name":"Papa Dame Ba","pos":"FW","country":"SEN","birth":"2004-09-12","wikidata":"Q130716964"},
+{"name":"Carlos García-Die","pos":"DF","country":"ESP","birth":"2000-07-07","wikidata":"Q115933350"},
+{"name":"Miguelete","pos":"MF","country":"ESP","birth":"2001-05-09","wikidata":"Q117211985"},
+{"name":"Jaime Vallejo","pos":"DF","country":"ESP","birth":"2002-05-18","wikidata":"Q132192634","height":180}
+]},
+{"id":"esp-zaragoza","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Real_Zaragoza&oldid=1393823899","players":[
+{"name":"Sem Westerveld","pos":"GK","country":"NED","birth":"2002-07-18","wikidata":"Q104685120","height":193},
+{"name":"Jokin Gabilondo","pos":"DF","country":"ESP","birth":"1999-04-09","wikidata":"Q108693214","height":176},
+{"name":"Raúl Pereira","pos":"DF","country":"ESP","birth":"2005-05-10","wikidata":"Q136450440"},
+{"name":"Hugo Barrachina","pos":"DF","country":"ESP","birth":"2006-08-30","wikidata":"Q138548390"},
+{"name":"Tachi","pos":"DF","country":"ESP","birth":"1997-09-10","wikidata":"Q66382628","height":184},
+{"name":"Peter Ademo","pos":"MF","country":"NGA","birth":"2003-01-11","wikidata":"Q117469753","height":184},
+{"name":"Marcos Cuenca","pos":"FW","country":"ESP","birth":"2002-11-07","wikidata":"Q123423487"},
+{"name":"Ander Herrera","pos":"MF","country":"ESP","birth":"1989-08-14","wikidata":"Q1639968","height":182},
+{"name":"Pau Sans","pos":"FW","country":"ESP","birth":"2004-11-24","wikidata":"Q11940570","height":177},
+{"name":"Hugo Pinilla","pos":"FW","country":"ESP","birth":"2006-04-28","wikidata":"Q134695406"},
+{"name":"Jaume Jardí","pos":"FW","country":"ESP","birth":"2002-04-07","wikidata":"Q115094343"},
+{"name":"Rubén Iranzo","pos":"DF","country":"ESP","birth":"2003-03-14","wikidata":"Q110220403","height":182},
+{"name":"Yussif Saidu","pos":"MF","country":"GHA","birth":"2005-06-14","wikidata":"Q135952073"},
+{"name":"Lucas Terrer","pos":"MF","country":"ESP","birth":"2005-06-07","wikidata":"Q124827209"},
+{"name":"Sergio Escudero","pos":"DF","country":"ESP","birth":"1989-09-02","wikidata":"Q714546","height":176},
+{"name":"Rubén Díez","pos":"MF","country":"ESP","birth":"1993-08-18","wikidata":"Q98710574","height":170},
+{"name":"Joaquín Delgado","pos":"FW","country":"ESP","birth":"2002-01-15","wikidata":"Q140537955"},
+{"name":"Diego González","pos":"DF","country":"ESP","birth":"1999-05-07","wikidata":"Q116992480","height":179},
+{"name":"Edu Espiau","pos":"FW","country":"ESP","birth":"1994-12-19","wikidata":"Q98784983","height":185},
+{"name":"Óscar Ureña","pos":"FW","country":"DOM","birth":"2003-05-31","wikidata":"Q108101356","height":171},
+{"name":"Marco Sangalli","pos":"DF","country":"ESP","birth":"1992-02-07","wikidata":"Q15911247","height":179}
+]},
+{"id":"esp-cultural-leonesa","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Cultural_y_Deportiva_Leonesa&oldid=1392123534","players":[
+{"name":"Miquel Parera","pos":"GK","country":"ESP","birth":"1996-05-18","wikidata":"Q56600176"},
+{"name":"Guzmán Ortega","pos":"DF","country":"ESP","birth":"2004-01-12","wikidata":"Q135853406"},
+{"name":"Jaime Vázquez","pos":"DF","country":"ESP","birth":"2006-02-01","wikidata":"Q124478457"},
+{"name":"Rodri","pos":"DF","country":"ESP","birth":"2002-11-14","wikidata":"Q118105376"},
+{"name":"Róber Pier","pos":"DF","country":"ESP","birth":"1995-02-16","wikidata":"Q21622566","height":182},
+{"name":"Sergi Maestre","pos":"MF","country":"ESP","birth":"1990-11-18","wikidata":"Q113631543"},
+{"name":"Pedro Benito","pos":"FW","country":"ESP","birth":"2000-03-27","wikidata":"Q107002058"},
+{"name":"Assane Ndiaye","pos":"MF","country":"ESP","birth":"1999-10-10","wikidata":"Q132130644"},
+{"name":"Jorge Delgado","pos":"FW","country":"ESP","birth":"2002-11-09","wikidata":"Q115056801"},
+{"name":"Álex Cardero","pos":"MF","country":"ESP","birth":"2003-08-25","wikidata":"Q107046836"},
+{"name":"Hugo García","pos":"FW","country":"ESP","birth":"2005-09-08","wikidata":"Q136672791","height":175},
+{"name":"Miguel San Román","pos":"GK","country":"ESP","birth":"1997-07-14","wikidata":"Q68459032"},
+{"name":"Bicho","pos":"MF","country":"ESP","birth":"1996-02-20","wikidata":"Q15519098","height":178},
+{"name":"Antxón Jaso","pos":"DF","country":"ESP","birth":"1997-09-23","wikidata":"Q106827098","height":187},
+{"name":"Carlos Pomares","pos":"DF","country":"ESP","birth":"1992-12-05","wikidata":"Q24827177","height":182},
+{"name":"João Fersura","pos":"FW","country":"BRA","birth":"2005-04-20","wikidata":"Q134517566"},
+{"name":"Antón Escobar","pos":"FW","country":"ESP","birth":"1998-06-16","wikidata":"Q70045456"},
+{"name":"Iago López","pos":"DF","country":"ESP","birth":"1999-04-06","wikidata":"Q66382826","height":177},
+{"name":"Dani Queipo","pos":"FW","country":"ESP","birth":"2002-05-22","wikidata":"Q113519520","height":175},
+{"name":"Ángel Algobia","pos":"MF","country":"ESP","birth":"1999-06-23","wikidata":"Q110453708","height":180},
+{"name":"Bogdan Țîru","pos":"DF","country":"ROU","birth":"1994-03-15","wikidata":"Q16236602","height":188}
+]},
+{"id":"esp-extremadura","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=CD_Extremadura&oldid=1388184398","players":[
+{"name":"Ismael Bekhoucha","pos":"DF","country":"MAR","birth":"2004-11-20","wikidata":"Q131820551","height":176},
+{"name":"Carlos Cordero","pos":"DF","country":"ESP","birth":"1996-09-26","wikidata":"Q59180224"},
+{"name":"Gio Zarfino","pos":"MF","country":"URU","birth":"1991-08-10","wikidata":"Q33126482","height":183},
+{"name":"Rodrigo Escudero","pos":"FW","country":"ESP","birth":"1994-03-31","wikidata":"Q101130462"},
+{"name":"Kike Márquez","pos":"MF","country":"ESP","birth":"1989-07-23","wikidata":"Q16300989"},
+{"name":"Diego Espejo","pos":"DF","country":"ESP","birth":"2002-08-18","wikidata":"Q111653292"},
+{"name":"Alfred Gøthler","pos":"FW","country":"DEN","birth":"2007-06-24","wikidata":"Q138474329"}
+]},
+{"id":"esp-gimnastic","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Gimn%C3%A0stic_de_Tarragona&oldid=1393916086","players":[
+{"name":"Nico Van Rijn","pos":"DF","country":"NED","birth":"2001-03-26","wikidata":"Q140267341"}
+]},
+{"id":"esp-jaen","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Real_Ja%C3%A9n&oldid=1394303357","players":[
+{"name":"Antonio Caballero","pos":"MF","country":"ESP","birth":"1994-01-06","wikidata":"Q29418801"},
+{"name":"Marco Siverio","pos":"FW","country":"ESP","birth":"1994-10-04","wikidata":"Q99484645"},
+{"name":"Mario Martos","pos":"FW","country":"ESP","birth":"1991-11-14","wikidata":"Q16234004"},
+{"name":"Salvi Carrasco","pos":"GK","country":"ESP","birth":"2001-06-25","wikidata":"Q118066520"},
+{"name":"Yanis Senhadji","pos":"FW","country":"ALG","birth":"2005-01-05","wikidata":"Q123478030"},
+{"name":"Diego Fuentes","pos":"FW","country":"ESP","birth":"2003-09-01","wikidata":"Q137823339"},
+{"name":"Javi Moyano","pos":"DF","country":"ESP","birth":"1986-02-23","wikidata":"Q16231461","height":180},
+{"name":"Nacho Castillo","pos":"MF","country":"ESP","birth":"2000-07-03","wikidata":"Q113551289","height":183},
+{"name":"Moha Sanhaji","pos":"FW","country":"MAR","birth":"1999-04-15","wikidata":"Q66604840"},
+{"name":"Óscar Lozano","pos":"MF","country":"ESP","birth":"1996-06-14","wikidata":"Q46668179"}
+]},
+{"id":"esp-merida","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=M%C3%A9rida_AD&oldid=1388958249","players":[
+{"name":"Martín Solar","pos":"MF","country":"ESP","birth":"2000-01-30","wikidata":"Q97057998"},
+{"name":"Carlos Doncel","pos":"MF","country":"ESP","birth":"1996-12-04","wikidata":"Q59914923"},
+{"name":"Sofiane El Ftouhi","pos":"FW","country":"FRA","birth":"2000-01-26","wikidata":"Q135485034"},
+{"name":"Darwin Guagua","pos":"MF","country":"ECU","birth":"2007-11-06","wikidata":"Q133566819","height":174},
+{"name":"Dani Sandoval","pos":"MF","country":"ESP","birth":"1998-02-16","wikidata":"Q107046298"},
+{"name":"Barbu","pos":"DF","country":"ESP","birth":"2001-05-26","wikidata":"Q113514942","height":189}
+]},
+{"id":"esp-pontevedra","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Pontevedra_CF&oldid=1392826836","players":[
+{"name":"Juanra","pos":"DF","country":"ESP","birth":"1995-01-18","wikidata":"Q18637528"},
+{"name":"Yelko Pino","pos":"MF","country":"ESP","birth":"1996-10-30","wikidata":"Q22007438"},
+{"name":"Iñaki Elejalde","pos":"FW","country":"ESP","birth":"1999-01-20","wikidata":"Q105811105","height":176},
+{"name":"David Alba","pos":"DF","country":"ESP","birth":"1999-05-05","wikidata":"Q52735490"},
+{"name":"Ander Vidorreta","pos":"MF","country":"ESP","birth":"1997-07-12","wikidata":"Q77849546","height":188},
+{"name":"Bob Omoregbe","pos":"FW","country":"ITA","birth":"2003-11-05","wikidata":"Q131783272"}
+]},
+{"id":"esp-racing-ferrol","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Racing_de_Ferrol&oldid=1392834639","players":[
+{"name":"Lucas Díaz","pos":"GK","country":"ESP","birth":"1996-05-10","wikidata":"Q66753133"},
+{"name":"Migue Leal","pos":"DF","country":"ESP","birth":"1997-02-01","wikidata":"Q99604823","height":176},
+{"name":"Edgar Climent","pos":"DF","country":"DOM","birth":"2004-08-07","wikidata":"Q116884106","height":179},
+{"name":"Eric Monjonell","pos":"DF","country":"ESP","birth":"2001-12-06","wikidata":"Q101155910"},
+{"name":"Fabio González","pos":"MF","country":"ESP","birth":"1997-02-12","wikidata":"Q38008310","height":176},
+{"name":"Álvaro Juan","pos":"FW","country":"ESP","birth":"1999-10-20","wikidata":"Q100935695"},
+{"name":"Vicente Esquerdo","pos":"MF","country":"ESP","birth":"1999-01-02","wikidata":"Q76933742","height":180},
+{"name":"Unai Ropero","pos":"FW","country":"ESP","birth":"2001-11-20","wikidata":"Q112113592","height":188},
+{"name":"Dani Ojeda","pos":"FW","country":"ESP","birth":"1994-12-03","wikidata":"Q37194418","height":177},
+{"name":"Endika Buján","pos":"FW","country":"ESP","birth":"2003-01-16","wikidata":"Q121294885","height":170},
+{"name":"Jesús Bernal","pos":"MF","country":"ESP","birth":"1996-12-25","wikidata":"Q118395877","height":183},
+{"name":"David Castro","pos":"DF","country":"ESP","birth":"1995-10-09","wikidata":"Q118395673"},
+{"name":"Raúl Blanco","pos":"FW","country":"ESP","birth":"2001-07-31","wikidata":"Q130331696","height":188},
+{"name":"Etienne Eto'o","pos":"FW","country":"CMR","birth":"2002-08-18","wikidata":"Q123203539"},
+{"name":"Roberto Arroyo","pos":"FW","country":"ESP","birth":"2003-08-25","wikidata":"Q113644644"},
+{"name":"Raúl Alcaina","pos":"FW","country":"ESP","birth":"2000-07-19","wikidata":"Q116919553"},
+{"name":"Saúl García","pos":"DF","country":"ESP","birth":"1994-11-09","wikidata":"Q16300486","height":183}
+]},
+{"id":"esp-algeciras","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Algeciras_CF&oldid=1392876772","players":[
+{"name":"Aleix Coch","pos":"DF","country":"ESP","birth":"1991-10-18","wikidata":"Q4714428"},
+{"name":"Raúl Rubio","pos":"FW","country":"ESP","birth":"1999-07-04","wikidata":"Q111950510"},
+{"name":"Dani Garrido","pos":"MF","country":"ESP","birth":"2000-01-19","wikidata":"Q107746964","height":170},
+{"name":"Tao Paradowski","pos":"GK","country":"FRA","birth":"2005-01-15","wikidata":"Q129922082"},
+{"name":"Diego Almeida","pos":"MF","country":"ECU","birth":"2004-02-12","wikidata":"Q109974152"},
+{"name":"Javier Avilés","pos":"MF","country":"ESP","birth":"1997-08-17","wikidata":"Q58010339","height":181},
+{"name":"Pau Martínez","pos":"FW","country":"ESP","birth":"2000-11-10","wikidata":"Q117834423"},
+{"name":"Jony Álamo","pos":"MF","country":"ESP","birth":"2001-09-25","wikidata":"Q96694542"},
+{"name":"Paris Adot","pos":"DF","country":"ESP","birth":"1990-02-26","wikidata":"Q23907864","height":172}
+]},
+{"id":"esp-barakaldo","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Barakaldo_CF&oldid=1392832443","players":[
+{"name":"Sergio Camus","pos":"DF","country":"ESP","birth":"1997-04-19","wikidata":"Q113545950"},
+{"name":"Ander Zoilo","pos":"DF","country":"ESP","birth":"2000-02-14","wikidata":"Q107747119","height":177},
+{"name":"Álvaro Peña","pos":"MF","country":"ESP","birth":"1991-10-24","wikidata":"Q8076736","height":178},
+{"name":"Gaizka Campos","pos":"GK","country":"ESP","birth":"1997-05-16","wikidata":"Q38681459","height":190},
+{"name":"Pablo Trigueros","pos":"DF","country":"ESP","birth":"1993-04-04","wikidata":"Q65716447","height":188},
+{"name":"Ángel Troncho","pos":"FW","country":"ESP","birth":"2002-10-02","wikidata":"Q114669318"},
+{"name":"Xemi Fernández","pos":"MF","country":"ESP","birth":"1995-02-02","wikidata":"Q22082473","height":184}
+]},
+{"id":"esp-cacereno","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=CP_Cacere%C3%B1o&oldid=1388025410","players":[
+{"name":"Sergio Navarro","pos":"FW","country":"ESP","birth":"2001-02-16","wikidata":"Q118215218"},
+{"name":"Juan Artola","pos":"FW","country":"ESP","birth":"2000-04-07","wikidata":"Q106643554","height":176}
+]},
+{"id":"esp-huesca","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SD_Huesca&oldid=1392123284","players":[
+{"name":"Gianfranco Gazzaniga","pos":"GK","country":"ARG","birth":"1993-11-22","wikidata":"Q73634055"},
+{"name":"Mohammed Djetei","pos":"DF","country":"CMR","birth":"1994-08-18","wikidata":"Q25346169","height":185},
+{"name":"Iván Rodríguez","pos":"DF","country":"AND","birth":"2006-06-07","wikidata":"Q135403955"},
+{"name":"Yann Kembo","pos":"DF","country":"FRA","birth":"2002-03-20","wikidata":"Q116689283"},
+{"name":"Quique Fornos","pos":"DF","country":"ESP","birth":"1997-01-01","wikidata":"Q16240032"},
+{"name":"Jimmy Suárez","pos":"MF","country":"ESP","birth":"1996-12-31","wikidata":"Q63005057","height":170},
+{"name":"Rafa Tresaco","pos":"FW","country":"ESP","birth":"2000-08-24","wikidata":"Q81217339"},
+{"name":"Douglas Aurélio","pos":"FW","country":"BRA","birth":"1999-03-27","wikidata":"Q66360812","height":183},
+{"name":"Sergi Enrich","pos":"FW","country":"ESP","birth":"1990-02-26","wikidata":"Q2070654","height":180},
+{"name":"Pascu","pos":"MF","country":"ESP","birth":"2000-04-02","wikidata":"Q102425693","height":184},
+{"name":"Luismi Redondo","pos":"MF","country":"ESP","birth":"1997-09-16","wikidata":"Q126372025"},
+{"name":"Guillem Molina","pos":"DF","country":"ESP","birth":"2000-05-03","wikidata":"Q104424071"},
+{"name":"Salva Ruiz","pos":"DF","country":"ESP","birth":"1995-05-17","wikidata":"Q3470314","height":177},
+{"name":"Diego Collado","pos":"FW","country":"ESP","birth":"2001-01-09","wikidata":"Q112481837","height":183},
+{"name":"Agustín Juárez","pos":"FW","country":"ARG","birth":"2005-05-24","wikidata":"Q131563888","height":173},
+{"name":"Marc Aznar","pos":"DF","country":"ESP","birth":"2006-01-10","wikidata":"Q140033172"},
+{"name":"Diego Gómez","pos":"FW","country":"ESP","birth":"2004-07-31","wikidata":"Q121600478"},
+{"name":"Ander Gorostidi","pos":"MF","country":"ESP","birth":"1996-02-23","wikidata":"Q98539617","height":186},
+{"name":"Óscar Sielva","pos":"MF","country":"ESP","birth":"1991-08-06","wikidata":"Q2629046","height":177},
+{"name":"Víctor García","pos":"DF","country":"VEN","birth":"1994-06-11","wikidata":"Q7944642","height":175},
+{"name":"Diego Aznar","pos":"FW","country":"ESP","birth":"2003-09-20","wikidata":"Q118240390"}
+]},
+{"id":"esp-lugo","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=CD_Lugo&oldid=1388000650","players":[
+{"name":"Marc Martínez","pos":"GK","country":"ESP","birth":"1990-04-04","wikidata":"Q12392871","height":186},
+{"name":"Pere Haro","pos":"DF","country":"ESP","birth":"2004-05-20","wikidata":"Q135926466"},
+{"name":"Pol Moreno","pos":"DF","country":"ESP","birth":"1994-05-09","wikidata":"Q56600157"},
+{"name":"Tornike Morchiladze","pos":"FW","country":"GEO","birth":"2002-01-10","wikidata":"Q134308612","height":171},
+{"name":"Antonio Perera","pos":"MF","country":"ESP","birth":"1997-06-08","wikidata":"Q103790405","height":186},
+{"name":"Alan Godoy","pos":"FW","country":"ESP","birth":"2003-05-04","wikidata":"Q111433876","height":178},
+{"name":"Mo Dauda","pos":"FW","country":"GHA","birth":"1998-02-20","wikidata":"Q50042926","height":174},
+{"name":"Álex Gallar","pos":"MF","country":"ESP","birth":"1992-03-19","wikidata":"Q25917302","height":176},
+{"name":"Arturo Palma","pos":"FW","country":"MEX","birth":"2002-01-16","wikidata":"Q114088669"},
+{"name":"Chiqui","pos":"FW","country":"ESP","birth":"1997-10-07","wikidata":"Q77854595"},
+{"name":"Kike Hermoso","pos":"DF","country":"ESP","birth":"1999-08-10","wikidata":"Q66606318"},
+{"name":"Hugo Pascual","pos":"DF","country":"ESP","birth":"2005-08-17","wikidata":"Q130223208"}
+]},
+{"id":"esp-ponferradina","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=SD_Ponferradina&oldid=1388761190","players":[
+{"name":"Álex Domínguez","pos":"GK","country":"ESP","birth":"1998-07-30","wikidata":"Q59914841"},
+{"name":"David Andújar","pos":"DF","country":"ESP","birth":"1991-08-21","wikidata":"Q55640581","height":189},
+{"name":"Eneko Undabarrena","pos":"DF","country":"ESP","birth":"1993-03-10","wikidata":"Q20492748","height":185},
+{"name":"Fede San Emeterio","pos":"MF","country":"ESP","birth":"1997-03-16","wikidata":"Q17364511","height":174},
+{"name":"Carlos Calderón","pos":"FW","country":"ESP","birth":"1995-04-14","wikidata":"Q42299271"},
+{"name":"Arturo Molina","pos":"MF","country":"ESP","birth":"1996-07-18","wikidata":"Q98167154","height":183},
+{"name":"Slavy","pos":"FW","country":"BUL","birth":"2002-05-05","wikidata":"Q109170705"},
+{"name":"Borja Valle","pos":"FW","country":"ESP","birth":"1992-07-09","wikidata":"Q12384560","height":178},
+{"name":"Ntji Tounkara","pos":"MF","country":"ESP","birth":"2005-01-10","wikidata":"Q134374021"},
+{"name":"Josué Chibozo","pos":"FW","country":"BEN","birth":"2003-07-01","wikidata":"Q111383618"},
+{"name":"José de León","pos":"FW","country":"DOM","birth":"2004-03-02","wikidata":"Q124391532","height":185},
+{"name":"Pablo Muñoz","pos":"FW","country":"ESP","birth":"2003-09-04","wikidata":"Q115010557"},
+{"name":"Lucas Macazaga","pos":"DF","country":"BOL","birth":"2006-08-17","wikidata":"Q133289493"},
+{"name":"Serigne Faye","pos":"FW","country":"SEN","birth":"2004-04-05","wikidata":"Q116607991"},
+{"name":"Koke Iglesias","pos":"MF","country":"ESP","birth":"2005-03-16","wikidata":"Q125930118"},
+{"name":"Amir Abedzadeh","pos":"GK","country":"IRN","birth":"1993-04-26","wikidata":"Q4746512","height":186}
+]},
+{"id":"esp-sant-andreu","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=UE_Sant_Andreu&oldid=1392826933","players":[
+{"name":"Ramón Juan","pos":"GK","country":"ESP","birth":"1999-12-10","wikidata":"Q107585800"},
+{"name":"Félix Garreta","pos":"DF","country":"ESP","birth":"2004-04-21","wikidata":"Q115923122","height":183},
+{"name":"Carlos Blanco","pos":"DF","country":"ESP","birth":"1996-06-01","wikidata":"Q40011314"},
+{"name":"Óscar Carrasco","pos":"MF","country":"ESP","birth":"2002-08-28","wikidata":"Q132927335"},
+{"name":"Albertito","pos":"MF","country":"ESP","birth":"1998-09-11","wikidata":"Q137924198"},
+{"name":"Álex Bermejo","pos":"FW","country":"ESP","birth":"1998-12-11","wikidata":"Q64577761","height":183},
+{"name":"Pablo Agudín","pos":"MF","country":"ESP","birth":"2007-11-08","wikidata":"Q136756888"},
+{"name":"Jeremy de León","pos":"FW","country":"PUR","birth":"2004-03-18","wikidata":"Q113557499","height":173}
+]},
+{"id":"esp-zamora","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Zamora_CF&oldid=1392122873","players":[
+{"name":"Guillem Rodríguez","pos":"DF","country":"ESP","birth":"1998-02-13","wikidata":"Q111353671"},
+{"name":"Unai Dufur","pos":"DF","country":"ESP","birth":"1999-02-21","wikidata":"Q104243570","height":187},
+{"name":"Javier Carbonell","pos":"FW","country":"ESP","birth":"1997-03-23","wikidata":"Q134609644"},
+{"name":"Mario Losada","pos":"FW","country":"ESP","birth":"1997-05-13","wikidata":"Q64746175"},
+{"name":"Diego Moreno","pos":"DF","country":"ESP","birth":"2001-06-21","wikidata":"Q116039585","height":177},
+{"name":"Iago Indias","pos":"DF","country":"ESP","birth":"1996-01-03","wikidata":"Q98636415"},
+{"name":"Izan Yurrieta","pos":"FW","country":"ESP","birth":"2003-01-07","wikidata":"Q131830986"}
+]},
+{"id":"esp-alcorcon","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=AD_Alcorc%C3%B3n&oldid=1394102204","players":[
+{"name":"Pol Domingo","pos":"DF","country":"ESP","birth":"1999-11-04","wikidata":"Q97192080"},
+{"name":"Miguel Bañuz","pos":"GK","country":"ESP","birth":"1993-06-26","wikidata":"Q1573632"},
+{"name":"Fran Manzanara","pos":"MF","country":"ESP","birth":"1996-09-12","wikidata":"Q59191850","height":183},
+{"name":"Gonzalo Melero","pos":"MF","country":"ESP","birth":"1994-01-02","wikidata":"Q19561514","height":183},
+{"name":"Dax Palmer","pos":"MF","country":"CRC","birth":"2007-02-08","wikidata":"Q134514357"},
+{"name":"Fran Sabina","pos":"FW","country":"ESP","birth":"2003-09-22","wikidata":"Q130612621"},
+{"name":"Rober Ibáñez","pos":"FW","country":"ESP","birth":"1993-03-22","wikidata":"Q17708640","height":168}
+]},
+{"id":"esp-aviles-industrial","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Real_Avil%C3%A9s_Industrial_CF&oldid=1387957047","players":[
+{"name":"Álvaro Ratón","pos":"GK","country":"ESP","birth":"1993-01-29","wikidata":"Q25917314","height":192},
+{"name":"Cris Montes","pos":"FW","country":"ESP","birth":"1997-08-10","wikidata":"Q56250386"},
+{"name":"Álvaro Santamaría","pos":"FW","country":"ESP","birth":"2001-11-07","wikidata":"Q109767446"},
+{"name":"Álex Neskes","pos":"MF","country":"ESP","birth":"2001-11-22","wikidata":"Q108121357"},
+{"name":"Berto Cayarga","pos":"FW","country":"ESP","birth":"1996-09-17","wikidata":"Q66499373","height":170},
+{"name":"Iker Aldai","pos":"DF","country":"ESP","birth":"2003-06-23","wikidata":"Q116767651","height":182},
+{"name":"Mangel Prendes","pos":"MF","country":"ESP","birth":"2001-06-28","wikidata":"Q107752139"},
+{"name":"Natalio Lorenzo","pos":"FW","country":"ESP","birth":"1984-09-18","wikidata":"Q2440520","height":176},
+{"name":"Isi Gómez","pos":"MF","country":"ESP","birth":"1995-10-28","wikidata":"Q16236792"},
+{"name":"Santi Franco","pos":"FW","country":"ESP","birth":"2004-04-18","wikidata":"Q136310701"}
+]},
+{"id":"esp-ibiza","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=UD_Ibiza&oldid=1392830212","players":[
+{"name":"Andrés Prieto","pos":"GK","country":"ESP","birth":"1993-10-17","wikidata":"Q16150421","height":193},
+{"name":"Pablo Busto","pos":"DF","country":"ESP","birth":"2005-09-25","wikidata":"Q124296389","height":180},
+{"name":"Víctor García","pos":"DF","country":"ESP","birth":"1994-05-31","wikidata":"Q18808598","height":180},
+{"name":"Jérémy Blasco","pos":"DF","country":"FRA","birth":"1999-02-12","wikidata":"Q106777340","height":185},
+{"name":"Ismael Fadel","pos":"DF","country":"MAR","birth":"2004-03-10","wikidata":"Q138049428"},
+{"name":"Javi Eslava","pos":"FW","country":"ESP","birth":"1996-06-14","wikidata":"Q134609640"},
+{"name":"Manu Justo","pos":"FW","country":"ESP","birth":"1996-02-09","wikidata":"Q108839447","height":174},
+{"name":"Ander Yoldi","pos":"FW","country":"ESP","birth":"2000-09-09","wikidata":"Q118383416","height":187},
+{"name":"Georges Nsukula","pos":"FW","country":"ESP","birth":"2003-02-15","wikidata":"Q131380219"},
+{"name":"Eric Curbelo","pos":"DF","country":"ESP","birth":"1994-01-14","wikidata":"Q60675653","height":173},
+{"name":"Genaro Rodríguez","pos":"MF","country":"ESP","birth":"1998-03-23","wikidata":"Q50936768","height":184},
+{"name":"Théo Valls","pos":"MF","country":"FRA","birth":"1995-12-18","wikidata":"Q19520055","height":179},
+{"name":"David Astals","pos":"DF","country":"ESP","birth":"2001-12-13","wikidata":"Q99485153"},
+{"name":"Iker Varela","pos":"FW","country":"ESP","birth":"2003-03-01","wikidata":"Q115676564","height":188},
+{"name":"Pedro Ortiz","pos":"MF","country":"ESP","birth":"2000-08-19","wikidata":"Q66621961","height":184},
+{"name":"José Carlos Lazo","pos":"FW","country":"ESP","birth":"1996-02-16","wikidata":"Q45299977","height":180},
+{"name":"Hugo San","pos":"DF","country":"ESP","birth":"2005-10-24","wikidata":"Q137779982"},
+{"name":"Gonzalo Almenara","pos":"DF","country":"ESP","birth":"1997-05-15","wikidata":"Q112816987"}
+]},
+{"id":"esp-mirandes","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=CD_Mirand%C3%A9s&oldid=1392122555","players":[
+{"name":"Jesús Ruiz","pos":"GK","country":"ESP","birth":"1997-01-20","wikidata":"Q110820149","height":180},
+{"name":"Hodei Arrillaga","pos":"DF","country":"ESP","birth":"2004-05-21","wikidata":"Q128268559","height":175},
+{"name":"Carlos Navarro","pos":"DF","country":"ESP","birth":"2004-01-30","wikidata":"Q140753339"},
+{"name":"Peru Rodríguez","pos":"DF","country":"ESP","birth":"2002-04-03","wikidata":"Q109557056","height":190},
+{"name":"Iker Unzueta","pos":"FW","country":"ESP","birth":"1998-08-04","wikidata":"Q107120044","height":184},
+{"name":"Aitor Uzkudun","pos":"FW","country":"ESP","birth":"2000-12-13","wikidata":"Q136079603","height":183},
+{"name":"Edgar Badia","pos":"GK","country":"ESP","birth":"1992-02-12","wikidata":"Q10557934","height":181},
+{"name":"Markel Lozano","pos":"MF","country":"ESP","birth":"1996-05-03","wikidata":"Q106786282","height":189},
+{"name":"Pablo Pérez","pos":"DF","country":"ESP","birth":"2001-08-18","wikidata":"Q129176988"},
+{"name":"Rodri Val","pos":"FW","country":"ESP","birth":"2001-01-05","wikidata":"Q140533445"},
+{"name":"Aron Rodrigo","pos":"MF","country":"AND","birth":"2004-10-07","wikidata":"Q133827923"},
+{"name":"Aritz Arambarri","pos":"DF","country":"ESP","birth":"1998-01-31","wikidata":"Q101074194","height":186},
+{"name":"Martín Aguirregabiria","pos":"DF","country":"ESP","birth":"1996-05-10","wikidata":"Q44300675","height":178},
+{"name":"Josué Dorrio","pos":"MF","country":"ESP","birth":"1994-03-03","wikidata":"Q28530109","height":170},
+{"name":"Joaquín Fernández","pos":"DF","country":"ESP","birth":"1996-05-31","wikidata":"Q21621601","height":190},
+{"name":"Julen Martínez","pos":"FW","country":"ESP","birth":"2005-04-20","wikidata":"Q139575728","height":181}
+]},
+{"id":"esp-real-union","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Real_Uni%C3%B3n&oldid=1387968834","players":[
+{"name":"Jordi González-Pola","pos":"DF","country":"ESP","birth":"2000-04-12","wikidata":"Q112176175"},
+{"name":"Aitor Galarza","pos":"FW","country":"ESP","birth":"2002-10-13","wikidata":"Q127188702","height":182},
+{"name":"Yassin Tallal","pos":"MF","country":"ESP","birth":"2005-02-03","wikidata":"Q125675753"},
+{"name":"Martín Merquelanz","pos":"MF","country":"ESP","birth":"1995-06-12","wikidata":"Q19948051","height":176},
+{"name":"Unai Medina","pos":"DF","country":"ESP","birth":"1990-02-16","wikidata":"Q16233387","height":177},
+{"name":"Ander Martín","pos":"MF","country":"ESP","birth":"2000-11-16","wikidata":"Q108413741","height":177},
+{"name":"Luca Sangalli","pos":"MF","country":"ESP","birth":"1995-02-10","wikidata":"Q19948121","height":167}
+]},
+{"id":"esp-teruel","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=CD_Teruel&oldid=1388025521","players":[
+{"name":"Andrés Borge","pos":"DF","country":"ESP","birth":"2001-10-23","wikidata":"Q102280174"},
+{"name":"Sergio Moreno","pos":"FW","country":"ESP","birth":"1999-01-01","wikidata":"Q56283819","height":178},
+{"name":"Panagiotis Moraitis","pos":"FW","country":"GRE","birth":"1997-02-01","wikidata":"Q88406428","height":180},
+{"name":"Hugo Redón","pos":"MF","country":"ESP","birth":"2003-04-19","wikidata":"Q113997669"},
+{"name":"Relu","pos":"MF","country":"ESP","birth":"1998-02-09","wikidata":"Q62391325"},
+{"name":"Haritz Albisua","pos":"MF","country":"ESP","birth":"1992-10-01","wikidata":"Q20492340","height":187},
+{"name":"Christos Belevonis","pos":"MF","country":"GRE","birth":"2002-07-29","wikidata":"Q97486765"},
+{"name":"Mario Sesé","pos":"FW","country":"ESP","birth":"2002-08-30","wikidata":"Q115559781"},
+{"name":"Santi Borikó","pos":"DF","country":"EQG","birth":"2003-05-19","wikidata":"Q119792755","height":186}
+]},
+{"id":"esp-ud-ourense","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=UD_Ourense&oldid=1388147289","players":[
+{"name":"Rufo Sánchez","pos":"FW","country":"ESP","birth":"1986-12-27","wikidata":"Q16626844"},
+{"name":"David Ferreiro","pos":"FW","country":"ESP","birth":"1988-04-01","wikidata":"Q5233624","height":170},
+{"name":"Álvaro Bastida","pos":"MF","country":"ESP","birth":"2004-05-12","wikidata":"Q108577947","height":170},
+{"name":"Romualdas Jansonas","pos":"FW","country":"LTU","birth":"2005-06-23","wikidata":"Q117469734","height":187}
+]},
+{"id":"esp-unionistas","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Unionistas_de_Salamanca_CF&oldid=1388130666","players":[
+{"name":"Dani Morer","pos":"DF","country":"ESP","birth":"1998-02-05","wikidata":"Q37362537","height":169},
+{"name":"Ramiro Mayor","pos":"DF","country":"ESP","birth":"1991-05-09","wikidata":"Q7289621"},
+{"name":"Juanma Lendínez","pos":"MF","country":"ESP","birth":"2003-07-29","wikidata":"Q131108941"},
+{"name":"Álvaro Gómez","pos":"FW","country":"ESP","birth":"1997-06-06","wikidata":"Q52456877"},
+{"name":"Emilio Bernad","pos":"GK","country":"ESP","birth":"1999-09-22","wikidata":"Q120637986"},
+{"name":"Gorka Rivera","pos":"DF","country":"ESP","birth":"2004-08-01","wikidata":"Q121767983"},
+{"name":"Dani González","pos":"FW","country":"ESP","birth":"2002-03-18","wikidata":"Q114080825"},
+{"name":"Arnau Casas","pos":"MF","country":"ESP","birth":"2004-03-15","wikidata":"Q120446008"},
+{"name":"Willy Chatiliez","pos":"FW","country":"CHI","birth":"2005-03-26","wikidata":"Q131288180"},
+{"name":"Diego Caballo","pos":"DF","country":"ESP","birth":"1994-02-17","wikidata":"Q24942197","height":171},
+{"name":"Gonzalo Pastor","pos":"MF","country":"ESP","birth":"2006-03-20","wikidata":"Q131381186"}
+]},
+{"id":"esp-villarreal-b","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Villarreal_CF_B&oldid=1392833599","players":[
+{"name":"Yakiv Kinareykin","pos":"GK","country":"UKR","birth":"2003-10-22","wikidata":"Q120919896","height":191},
+{"name":"Jan Encuentra","pos":"DF","country":"ESP","birth":"2006-05-05","wikidata":"Q135410410"},
+{"name":"Eneko Ortiz","pos":"DF","country":"ESP","birth":"2003-05-26","wikidata":"Q126122230","height":182},
+{"name":"Enric Pujol","pos":"DF","country":"ESP","birth":"2006-05-19","wikidata":"Q136359556"},
+{"name":"Cheikh Thiam","pos":"MF","country":"SEN","birth":"2005-11-07","wikidata":"Q134530769"},
+{"name":"Chukwuma Eze","pos":"DF","country":"NGA","birth":"2003-11-16","wikidata":"Q134285399"},
+{"name":"Nizar El Jmili","pos":"FW","country":"ESP","birth":"2004-11-30","wikidata":"Q141727683"},
+{"name":"Valen Gómez","pos":"FW","country":"ESP","birth":"2004-01-15","wikidata":"Q130271188"},
+{"name":"Ayman Arguigue","pos":"FW","country":"MAR","birth":"2005-05-11","wikidata":"Q124359030"}
+]},
+{"id":"esp-aguilas","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=%C3%81guilas_FC&oldid=1388112787","players":[
+{"name":"Serpeta","pos":"FW","country":"ESP","birth":"2000-04-07","wikidata":"Q135209180"},
+{"name":"Mario Abenza","pos":"MF","country":"ESP","birth":"1996-02-19","wikidata":"Q57585878"},
+{"name":"Chris Martínez","pos":"FW","country":"ESP","birth":"2000-10-13","wikidata":"Q117475247"},
+{"name":"José Salcedo","pos":"GK","country":"ESP","birth":"1990-10-01","wikidata":"Q3118983"},
+{"name":"Jesús Carrillo","pos":"MF","country":"ESP","birth":"1999-05-11","wikidata":"Q100793930"},
+{"name":"Álex Revuelta","pos":"DF","country":"ESP","birth":"2000-04-16","wikidata":"Q114046480"}
+]},
+{"id":"esp-coria","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=CD_Coria&oldid=1388099564","players":[
+{"name":"Rafa Núñez","pos":"FW","country":"DOM","birth":"2002-01-25","wikidata":"Q107481656","height":178},
+{"name":"Álex Blanco","pos":"DF","country":"ESP","birth":"2001-10-15","wikidata":"Q110131238"},
+{"name":"Iñaki León","pos":"DF","country":"ESP","birth":"2000-02-13","wikidata":"Q110445425","height":183},
+{"name":"Benji Núñez","pos":"DF","country":"DOM","birth":"1995-05-15","wikidata":"Q75341459"},
+{"name":"Diego Morcillo","pos":"FW","country":"ESP","birth":"2003-06-18","wikidata":"Q136756941"}
+]},
+{"id":"esp-juventud-torremolinos","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Juventud_de_Torremolinos_CF&oldid=1391194291","players":[
+{"name":"Javier Belman","pos":"GK","country":"ESP","birth":"1998-10-04","wikidata":"Q99641207"},
+{"name":"Martín Krug","pos":"DF","country":"PAN","birth":"2006-07-09","wikidata":"Q126970592"},
+{"name":"Mati Barboza","pos":"DF","country":"ESP","birth":"2002-02-13","wikidata":"Q129256399"},
+{"name":"Dioni","pos":"FW","country":"ESP","birth":"1989-12-21","wikidata":"Q3708534","height":184},
+{"name":"Cristian Rodríguez","pos":"MF","country":"ESP","birth":"1996-03-15","wikidata":"Q66890127","height":180},
+{"name":"Dominique Moubeke","pos":"MF","country":"CMR","birth":"2005-08-11","wikidata":"Q135927630"},
+{"name":"Manu Sánchez","pos":"DF","country":"ESP","birth":"1996-03-24","wikidata":"Q98103991"},
+{"name":"Ifenna Dorgu","pos":"FW","country":"DEN","birth":"2006-08-23","wikidata":"Q139794418"},
+{"name":"Mamadouba Diaby","pos":"DF","country":"CIV","birth":"1997-02-16","wikidata":"Q115429966"},
+{"name":"Julian Brandes","pos":"MF","country":"NED","birth":"2004-05-11","wikidata":"Q117196505"},
+{"name":"Emin Grozdanic","pos":"DF","country":"SWE","birth":"1999-07-05","wikidata":"Q54009945","height":184}
+]},
+{"id":"esp-arenas","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Arenas_Club_de_Getxo&oldid=1391121208","players":[
+{"name":"Manuel Obón","pos":"GK","country":"ESP","birth":"2003-08-28","wikidata":"Q140033170"},
+{"name":"Gael Joel Akogo","pos":"MF","country":"EQG","birth":"2003-11-23","wikidata":"Q111938037"},
+{"name":"Unai Buján","pos":"FW","country":"ESP","birth":"2001-02-08","wikidata":"Q118546285","height":174},
+{"name":"Álex Oyón","pos":"FW","country":"ESP","birth":"2003-01-23","wikidata":"Q109560944"},
+{"name":"Álvaro Arnedo","pos":"MF","country":"ESP","birth":"1996-06-09","wikidata":"Q102795638"}
+]},
+{"id":"esp-deportivo-fabril","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Deportivo_Fabril&oldid=1388082040","players":[
+{"name":"Samu Fernández","pos":"DF","country":"ESP","birth":"2007-03-17","wikidata":"Q137218247"},
+{"name":"Noé Carrillo","pos":"MF","country":"ESP","birth":"2006-12-28","wikidata":"Q137425109"},
+{"name":"Rubén López","pos":"MF","country":"ESP","birth":"2004-08-26","wikidata":"Q124041037"},
+{"name":"Kevin Sánchez","pos":"FW","country":"ESP","birth":"2005-02-20","wikidata":"Q117822385"},
+{"name":"Adrián Guerrero","pos":"FW","country":"ESP","birth":"2006-02-15","wikidata":"Q134573089"},
+{"name":"Yayo González","pos":"MF","country":"ESP","birth":"2004-07-30","wikidata":"Q118242360"},
+{"name":"Jairo Noriega","pos":"MF","country":"ESP","birth":"2003-08-14","wikidata":"Q124032626"}
+]},
+{"id":"esp-bilbao-athletic","squadAsOf":"2027-01-01","source":"https://en.wikipedia.org/w/index.php?title=Athletic_Bilbao_B&oldid=1388286210","players":[
+{"name":"Iker Monreal","pos":"DF","country":"ESP","birth":"2005-07-03","wikidata":"Q133701998","height":185},
+{"name":"Asier Hierro","pos":"FW","country":"ESP","birth":"2005-05-06","wikidata":"Q123738735","height":190},
+{"name":"Johaneko Louis-Jean","pos":"DF","country":"FRA","birth":"2004-06-28","wikidata":"Q110395360","height":175},
+{"name":"Efe Korkut","pos":"MF","country":"TUR","birth":"2006-06-23","wikidata":"Q131403991","height":183},
+{"name":"Selton Sánchez","pos":"MF","country":"ESP","birth":"2007-02-20","wikidata":"Q136718467","height":185},
+{"name":"Igor Oyono","pos":"FW","country":"ESP","birth":"2008-02-07","wikidata":"Q123463830","height":182},
+{"name":"Txus Vizcay","pos":"FW","country":"ESP","birth":"2005-08-05","wikidata":"Q133968745","height":186},
+{"name":"Manex Lozano","pos":"FW","country":"ESP","birth":"2007-02-23","wikidata":"Q137527430","height":191}
 ]}
 ]}
