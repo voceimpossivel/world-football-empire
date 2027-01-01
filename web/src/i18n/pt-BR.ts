@@ -3331,6 +3331,7 @@ export const ptBR = {
   'training.results.benched': 'Média de quem não jogou ({n})',
   'training.results.advice': 'A maioria recuou. Treino mais forte desenvolve mais, mas cansa e lesiona mais; a quem não joga, dê minutos.',
   'training.results.withMatches': 'A conta inclui o efeito dos jogos.',
+  'drill.cost': 'O que sobe sai um pouco dos outros atributos. Rende menos com a idade e com treino leve.',
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

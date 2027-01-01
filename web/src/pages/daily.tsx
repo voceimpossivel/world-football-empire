@@ -64,6 +64,7 @@ function Training({ p, teamId, can, act, busy }: { p: Man; teamId: string; can: 
         <Select label={t('drill.label')} value={drill} disabled={!can} options={[['none', t('drill.none')], ...p.drillOptions.map((x) => [x, t(`attribute.${x}`)] as const)]} onChange={(x) => pick(x === (p.drill?.name ?? 'none') ? null : x)} />
       </div>
       {p.drill && !picked && <DrillProgress drill={p.drill} />}
+      {drill !== 'none' && <p className="drill-cost">{t('drill.cost')}</p>}
       {(drill === 'freeKick' || drill === 'penalty') && <p className="hint">{t('drill.notInMatch')}</p>}
       <p className="hint">{t(`daily.loadHint.${load}`)} {t('daily.tomorrow')}</p>
       {can && changed && <div className="actions"><Button kind="primary" busy={busy} onClick={() => void save()}>{t('daily.saveTraining')}</Button></div>}

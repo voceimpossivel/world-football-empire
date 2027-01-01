@@ -14,6 +14,7 @@ test('treino individual: escolhido na página de Treino e na ficha, gravado no b
   await row.locator('select').selectOption({ index: 1 });
   await toast(page).getByText('Treino salvo.').waitFor();
   await row.locator('.drill-progress').waitFor();
+  await visible(page, 'O que sobe sai um pouco dos outros atributos.');
   const chosen = await row.locator('select').inputValue();
   assert.equal(await s.one('SELECT drill v FROM academy.drill WHERE player_id = $1 ORDER BY starts_on DESC LIMIT 1', [id]), chosen);
   await audit(page, 'treino individual 390');

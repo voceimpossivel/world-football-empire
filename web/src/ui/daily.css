@@ -55,3 +55,4 @@
 .drills li { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; gap: .25rem .5rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
 .drills select { min-height: 2.75rem; width: 100%; background: var(--raised); color: var(--ink); border: 1px solid var(--control); border-radius: .5rem; padding: 0 .5rem; font: inherit; }
 .drills .drill-progress { grid-column: 1 / -1; margin: 0; }
+.drill-cost { margin: .5rem 0; padding: .4rem .6rem; border-left: 3px solid var(--control); font-size: .9rem; }

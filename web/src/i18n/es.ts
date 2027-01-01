@@ -3332,4 +3332,5 @@ export const es: Messages = {
   'training.results.benched': 'Media de quien no jugó ({n})',
   'training.results.advice': 'La mayoría retrocedió. Entrenar más fuerte desarrolla más, pero cansa y lesiona más; a quien no juega, dale minutos.',
   'training.results.withMatches': 'La cuenta incluye los partidos.',
+  'drill.cost': 'Lo que sube sale un poco de los demás atributos. Rinde menos con la edad y con entrenamiento ligero.',
 };

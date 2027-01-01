@@ -110,6 +110,7 @@ function Drills({ teamId }: { teamId: string }) {
         return (
           <Panel title={t('drill.label')}>
             <p className="hint">{t('drill.hint')}</p>
+            <p className="drill-cost">{t('drill.cost')}</p>
             {men.some((p) => p.drill?.name === 'freeKick' || p.drill?.name === 'penalty') && <p className="hint">{t('drill.notInMatch')}</p>}
             <Failure error={error} />
             <ul className="drills">{shown.map((p) => (

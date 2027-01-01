@@ -3332,4 +3332,5 @@ export const en: Messages = {
   'training.results.benched': 'Average, did not play ({n})',
   'training.results.advice': 'Most moved back. Harder training develops more but tires and injures more; give minutes to those not playing.',
   'training.results.withMatches': 'Matches count too.',
+  'drill.cost': 'What goes up comes a little out of the other attributes. It yields less with age and light training.',
 };
