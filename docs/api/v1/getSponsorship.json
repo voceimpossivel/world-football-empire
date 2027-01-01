@@ -1,0 +1,173 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/sponsorship",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "year": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "canChoose": {
+        "type": "boolean"
+      },
+      "open": {
+        "type": "boolean"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "string",
+              "enum": [
+                "safe",
+                "goal",
+                "title"
+              ]
+            },
+            "monthlyCents": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$"
+            },
+            "bonusCents": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$"
+            },
+            "need": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "plan",
+            "monthlyCents",
+            "bonusCents",
+            "need"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "chosen": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "safe",
+                  "goal",
+                  "title"
+                ]
+              },
+              "need": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bonusCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              }
+            },
+            "required": [
+              "plan",
+              "need",
+              "bonusCents"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "last": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "year": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "won": {
+                "type": "boolean"
+              },
+              "bonusCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              }
+            },
+            "required": [
+              "year",
+              "won",
+              "bonusCents"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "clubId",
+      "year",
+      "canChoose",
+      "open",
+      "options",
+      "chosen",
+      "last"
+    ],
+    "additionalProperties": false
+  }
+}

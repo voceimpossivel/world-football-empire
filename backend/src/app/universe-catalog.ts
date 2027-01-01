@@ -13,6 +13,7 @@ const SKIP: Record<string, string> = {
   'permissions.world_departure': 'aviso de quem saiu; fala de pessoas',
   'permissions.departure': 'liga pessoas a clubes; no destino, ninguém largou nada',
   'permissions.operator': 'papel da instalação de origem', 'permissions.role_permission': 'vem das migrações', 'clubs.team_category': 'vem das migrações',
+  'board.spell': 'liga pessoas a clubes', 'board.review': 'da passagem de uma pessoa', 'board.offer': 'convite a uma pessoa', 'finance.sponsor_deal': 'escolha de uma pessoa; sem ela vale o contrato fixo',
   'multiplayer.presence': 'descartável e pessoal',
   'notifications.push': 'aparelhos de pessoas', 'notifications.sent': 'idem', 'notifications.sender': 'chave privada desta instalação; nunca sai dela',
   'matches.preferred_lineup': 'escolha de uma pessoa; sem dono no destino, vale a mesma regra de quando o clube é largado', 'matches.preferred_player': 'idem',

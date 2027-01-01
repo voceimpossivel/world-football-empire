@@ -12,6 +12,7 @@ import { Button, Confirm, Empty, Loaded, PageTitle, Panel } from '../ui/kit.tsx'
 import { AcademySection } from './academy.tsx';
 import { CompetitionsSection } from './competitions.tsx';
 import { ContractsSection } from './contracts.tsx';
+import { BoardPanel } from './board.tsx';
 import { CrewPanel } from './crew.tsx';
 import { DailySection } from './daily.tsx';
 import { DayNews } from './day-report.tsx';
@@ -132,6 +133,7 @@ function Overview({ club, mine, reload }: { club: Club; mine: MyClub | undefined
         {canOpen(mine, 'contracts') && <><LoanAsks club={club} /><PreAsks club={club} /><EndingContracts club={club} /></>}
       </div>
       <Pulse club={club} permissions={mine?.permissions ?? []} />
+      {mine?.permissions.includes('squad.view') && <BoardPanel clubId={club.id} />}
       {!mine && <Roster teams={club.teams} />}
       <NextOf club={club} />
       <div className="dash"><div className="stack"><Matches club={club} /></div><div className="stack"><MiniTable club={club} /><Headlines club={club} /></div></div>
