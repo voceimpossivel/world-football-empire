@@ -98,48 +98,78 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
   );
 }
 
-/** A conta do mês, no alto: quanto entra, quanto sai, o que sobra e por quanto tempo o caixa aguenta nesse ritmo. */
+/** Número curto do jogo: 13,4 mi, 852 mil. */
+const short = (cents: bigint, f: (n: number) => string) => f(Number(cents) / 100);
+
+/** Onde o dinheiro veio e foi no mês: as três maiores entradas e saídas, pelo que de fato mexeu no caixa. */
+function Origins({ list, today }: { list: Finance['transactions']; today: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const since = addDays(today, -30);
+  const byCode = new Map<string, { label: string; cents: bigint }>();
+  for (const x of list) {
+    if (x.worldDay < since || x.worldDay > today || x.code === 'opening_balance' || x.code === 'loan') continue;
+    const cash = x.entries.filter((e) => e.account === 'cash').reduce((n, e) => n + BigInt(e.cents), 0n);
+    if (cash === 0n) continue;
+    const label = i18n.locale === 'pt-BR' ? x.description : i18n.code('transaction', x.code);
+    const cur = byCode.get(x.code) ?? { label, cents: 0n };
+    byCode.set(x.code, { label, cents: cur.cents + cash });
+  }
+  const all = [...byCode.values()];
+  const ins = all.filter((r) => r.cents > 0n).sort((a, b) => (b.cents > a.cents ? 1 : -1)).slice(0, 3);
+  const outs = all.filter((r) => r.cents < 0n).sort((a, b) => (a.cents > b.cents ? 1 : -1)).slice(0, 3);
+  if (!ins.length && !outs.length) return null;
+  const row = (r: { label: string; cents: bigint }) => <li key={r.label}><span>{r.label}</span> <strong>{r.cents > 0n ? '+' : ''}{short(r.cents, (n) => i18n.compact(n))}</strong></li>;
+  return (
+    <div className="origins">
+      <div><h3>{t('finance.from')}</h3>{ins.length ? <ul>{ins.map(row)}</ul> : <p className="hint">{t('finance.noFrom')}</p>}</div>
+      <div><h3>{t('finance.to')}</h3>{outs.length ? <ul>{outs.map(row)}</ul> : <p className="hint">{t('finance.noTo')}</p>}</div>
+    </div>
+  );
+}
+
+/** A conta do mês, no alto: o caixa de hoje em destaque, o que entra e sai numa escala, a sobra e o quanto cabe em reforço. */
 function Month({ cash, list, today, health: h }: { cash: string; list: Finance['transactions']; today: string; health: Finance['health'] }) {
-  const { i18n: { t, money, day } } = useUi();
+  const { i18n: { t, money, day, compact } } = useUi();
   const m = monthlyCash(list, today);
-  if (!m) return <Panel title={t('finance.month')}><p className="hint">{t('finance.monthShort')}</p></Panel>;
-  // O caixa que sobra depois das parcelas que vencem em um ano.
-  const due = BigInt(h.installments.dueYearCents), free = BigInt(cash) > due ? BigInt(cash) - due : 0n;
-  const net = m.in - m.out, months = net < 0n ? free / -net : null;
-  // O fim do ano no ritmo atual, já com a receita que esse ritmo traz; a média é a mesma que dá os meses de fôlego.
-  const end = `${today.slice(0, 4)}-12-31`, left = BigInt(Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000));
-  const at = BigInt(cash) - BigInt(h.installments.dueByDecemberCents) + net * left / 30n;
-  const short = left > 0n && at < 0n;
-  // Um veredito só, que junta o mês com a regra de folha do servidor: senão a tela diz que sobra e, logo abaixo, que a folha não cabe.
-  const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
   const room = BigInt(h.sustainableWagesCentsMonth) - BigInt(h.wagesCentsMonth);
-  // A tendência: a sobra sem premiação nem negócios, por mês, agora contra o trecho de trinta dias antes.
+  const due = BigInt(h.installments.dueYearCents), free = BigInt(cash) > due ? BigInt(cash) - due : 0n;
+  const head = (
+    <div className="cash-now"><span>{t('finance.cashNow')}</span><strong title={money(cash)}>{short(BigInt(cash), (n) => compact(n))}</strong></div>
+  );
+  if (!m) return <Panel title={t('finance.month')}>{head}<p className="hint">{t('finance.monthShort')}</p></Panel>;
+  const net = m.in - m.out, months = net < 0n ? free / -net : null;
+  const regular = net - m.once, over = BigInt(h.wagesCentsMonth) - BigInt(h.sustainableWagesCentsMonth);
   const before = monthlyCash(list, today, addDays(today, -30));
   const nowRate = regular, beforeRate = before ? before.in - before.out - before.once : null;
   const falling = beforeRate !== null && beforeRate > 0n && nowRate >= 0n && nowRate * 2n < beforeRate;
   const why = m.out - (before?.out ?? 0n) > m.in - (before?.in ?? 0n) ? t('finance.why.costs') : t('finance.why.income');
+  // Uma frase só: o veredito e, se falta dinheiro, quanto tempo o caixa aguenta nesse ritmo.
   const verdict = h.status !== 'normal' ? t('finance.verdict.debt')
-    : months !== null ? `${t('finance.verdict.bad', { value: money(String(-net)) })} ${months < 1n ? t('finance.runwayNow') : short ? '' : t('finance.runway', { n: Number(months) })}`
-      : over > 0n ? t(regular < 0n ? 'finance.verdict.wagesLucky' : 'finance.verdict.wages', { value: money(String(over)) })
-        : regular < 0n ? t('finance.verdict.lucky', { value: money(String(-regular)) })
-          : falling ? t('finance.verdict.falling', { from: money(String(beforeRate)), now: money(String(nowRate)), why }) : t('finance.verdict.ok');
-  const year = left <= 0n ? null : at >= 0n ? t('finance.yearCovered', { left: money(String(at)) })
-    : t('finance.yearShort', { day: day(addDays(today, BigInt(cash) > 0n ? Number(BigInt(cash) * 30n / -net) : 0)), gap: money(String(-at)) });
+    : net < 0n ? (months !== null && months >= 1n ? t('finance.verdict.badRun', { value: short(-net, (n) => compact(n)), n: Number(months) }) : t('finance.verdict.badNow', { value: short(-net, (n) => compact(n)) }))
+      : over > 0n ? t(regular < 0n ? 'finance.verdict.wagesLucky' : 'finance.verdict.wages', { value: short(over, (n) => compact(n)) })
+        : regular < 0n ? t('finance.verdict.lucky', { value: short(-regular, (n) => compact(n)) })
+          : falling ? t('finance.verdict.falling', { from: short(beforeRate!, (n) => compact(n)), now: short(nowRate, (n) => compact(n)), why }) : t('finance.verdict.ok');
+  const end = `${today.slice(0, 4)}-12-31`, left = BigInt(Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000));
+  const at = BigInt(cash) - BigInt(h.installments.dueByDecemberCents) + net * left / 30n;
+  // Depois do veredito de falta, o ano não é repetido: o caixa que acaba já diz tudo.
+  const year = net < 0n || left <= 0n ? null : at >= 0n ? t('finance.yearCovered', { left: short(at, (n) => compact(n)) }) : t('finance.yearShort', { day: day(addDays(today, BigInt(cash) > 0n ? Number(BigInt(cash) * 30n / -net) : 0)), gap: short(-at, (n) => compact(n)) });
+  const total = m.in > m.out ? m.in : m.out, pct = (v: bigint) => (total > 0n ? Number((v * 1000n) / total) / 10 : 0);
   return (
     <Panel title={t('finance.month')}>
-      {/* Entra e sai numa mesma escala, para que a diferença se veja antes de ler o número. */}
-      <div className="flow" role="img" aria-label={`${t('finance.monthIn')} ${money(String(m.in))} · ${t('finance.monthOut')} ${money(String(m.out))}`}>
-        {(() => { const top = m.in > m.out ? m.in : m.out, pct = (v: bigint) => (top > 0n ? Number((v * 1000n) / top) / 10 : 0); return (
-          <>
-            <div className="flow-row" data-kind="in"><span>{t('finance.monthIn')}</span><Bar value={pct(m.in)} /><strong>{money(String(m.in))}</strong></div>
-            <div className="flow-row" data-kind="out"><span>{t('finance.monthOut')}</span><Bar value={pct(m.out)} /><strong>{money(String(m.out))}</strong></div>
-          </>
-        ); })()}
+      {head}
+      {/* Entra e sai numa mesma escala; a saída fica vermelha quando passa da entrada. */}
+      <div className="flow" role="img" aria-label={`${t('finance.monthIn')} ${short(m.in, (n) => compact(n))} · ${t('finance.monthOut')} ${short(m.out, (n) => compact(n))}`}>
+        <div className="flow-row" data-kind="in"><span>{t('finance.monthIn')}</span><Bar value={pct(m.in)} /><strong>{short(m.in, (n) => compact(n))}</strong></div>
+        <div className="flow-row" data-kind="out" data-over={m.out > m.in || undefined}><span>{t('finance.monthOut')}</span><Bar value={pct(m.out)} /><strong>{short(m.out, (n) => compact(n))}</strong></div>
       </div>
-      <p className="month-net" data-over={net < 0n || undefined}><span>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</span> <strong>{money(String(net < 0n ? -net : net))}</strong></p>
-      <p className="reinforce"><span>{t('finance.reinforce')}</span> <strong>{money(String(room > 0n ? room : 0n))}</strong></p>
-      <p className="strong">{verdict}</p>
-      {year && <p data-short={short || undefined}>{year}</p>}
+      <p className="month-net" data-over={net < 0n || undefined}><span>{t(net < 0n ? 'finance.monthShortfall' : 'finance.monthLeft')}</span> <strong>{short(net < 0n ? -net : net, (n) => compact(n))}</strong></p>
+      <p className="verdict"><strong>{verdict}</strong>{year && <> {year}</>}</p>
+      <div className="reinforce-box">
+        <p className="reinforce"><span>{t('finance.reinforceBuy')}</span> <strong>{free > 0n ? short(free, (n) => compact(n)) : t('finance.noFreeCash')}</strong></p>
+        <p className="reinforce"><span>{t('finance.reinforceWage')}</span> <strong>{room > 0n ? `${short(room, (n) => compact(n))} ${t('finance.perMonth')}` : t('finance.noRoom')}</strong></p>
+      </div>
+      <Origins list={list} today={today} />
       <p className="hint">{t('finance.monthHint', { n: m.days })}</p>
     </Panel>
   );
