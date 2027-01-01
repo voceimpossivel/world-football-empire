@@ -82,7 +82,7 @@ export function apart(track: Track, m: Moment, near: ReadonlyMap<number, Reach>,
     const p = m.players[i]!, q = m.players[j]!, a = at[i]!, b = at[j]!, rx = b.x - a.x, ry = b.y - a.y;
     // Com a bola parada, o companheiro não fica colado em quem vai cobrar.
     const mate = m.phase === PHASE.restart && (i === m.owner || j === m.owner) && (i < 11) === (j < 11), room = mate ? ASIDE : SHOULDER;
-    if (!p.on || !q.on || down.has(i) || down.has(j) || Math.abs(rx) >= Math.max(BEHIND, room) || Math.abs(ry) >= Math.max(BEHIND, room)) continue;
+    if (!p.on || !q.on || down.has(i) || down.has(j) || Math.abs(rx) >= Math.max(2.5, room) || Math.abs(ry) >= Math.max(2.5, room)) continue;
     // Quem vem de frente é visto um instante antes: o desvio entra aos poucos e não chega atrasado.
     const cx = q.vx - p.vx, cy = q.vy - p.vy, tau = Math.min(0.2, Math.max(0, -(rx * cx + ry * cy) / (cx * cx + cy * cy || 1))), fx = rx + cx * tau, fy = ry + cy * tau, soon = fx * rx + fy * ry > 0 ? Math.hypot(fx, fy) : Math.hypot(rx, ry);
     const vx = p.vx + q.vx, vy = p.vy + q.vy, v = Math.hypot(vx, vy), run = smooth(2, 4, v), d = Math.hypot(rx, ry);
@@ -90,9 +90,13 @@ export function apart(track: Track, m: Moment, near: ReadonlyMap<number, Reach>,
     const ux = v > 0.1 ? vx / v : 1, uy = v > 0.1 ? vy / v : 0, along = rx * ux + ry * uy, side = ry * ux - rx * uy;
     const wide = Math.max(0, SHOULDER * Math.sqrt(Math.max(0, 1 - (along / BEHIND) ** 2)) - Math.abs(side)) * run * (side >= 0 ? 1 : -1), out = Math.max(0, room - Math.min(d, soon)) * (1 - run);
     const dx = -uy * wide + (d > 0.02 ? rx / d : 1) * out, dy = ux * wide + (d > 0.02 ? ry / d : 0) * out;
-    if (!dx && !dy) continue;
+    // Companheiros que se cruzam correndo dão mais espaço um ao outro, e desviam antes de se encostarem.
+    const pass = (i < 11) === (j < 11) ? smooth(2, 4, Math.hypot(cx, cy)) : 0, t2 = Math.min(0.35, Math.max(0, -(rx * cx + ry * cy) / (cx * cx + cy * cy || 1))), gx = rx + cx * t2, gy = ry + cy * t2, g = Math.hypot(gx, gy), miss = pass ? Math.max(0, 0.9 - g) * pass : 0;
+    // Afasta na direção em que vão passar um pelo outro; se vêm em linha, para o lado.
+    const nx = g > 0.05 ? gx / g : -cy / (Math.hypot(cx, cy) || 1), ny = g > 0.05 ? gy / g : cx / (Math.hypot(cx, cy) || 1), mx = miss > Math.hypot(dx, dy) ? nx * miss : dx, my = miss > Math.hypot(dx, dy) ? ny * miss : dy;
+    if (!mx && !my) continue;
     const hi = held(i), hj = held(j), share = hi + hj > 0.01 ? (1 - hj) / (2 - hi - hj || 1) : 0.5;
-    b.x += dx * (1 - share); b.y += dy * (1 - share); a.x -= dx * share; a.y -= dy * share; moved.add(i).add(j);
+    b.x += mx * (1 - share); b.y += my * (1 - share); a.x -= mx * share; a.y -= my * share; moved.add(i).add(j);
   }
   for (const i of moved) out.set(i, { x: at[i]!.x - m.players[i]!.x - (near.get(i)?.x ?? 0) - (aside.get(i)?.x ?? 0), y: at[i]!.y - m.players[i]!.y - (near.get(i)?.y ?? 0) - (aside.get(i)?.y ?? 0) });
   return out;
