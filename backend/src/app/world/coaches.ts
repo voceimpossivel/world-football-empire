@@ -87,14 +87,17 @@ function scoreSwaps(xi: readonly Candidate[], slots: readonly string[], options:
 }
 
 /**
- * As trocas de cansaço e as do placar aos 75 juntas, sem reaproveitar reserva: a do placar vale primeiro, e a de cansaço dos
- * 78' escolhe outro reserva e outro que sai. Assim nenhuma ordem nasce para ser recusada.
+ * As trocas de cansaço e as do placar aos 75. Sem conflito de reserva, é exatamente o plano de sempre. Só quando a troca do placar
+ * usa um reserva, ou tira um titular, que uma troca de cansaço posterior ia usar, essa troca de cansaço é replanejada sem eles: a
+ * ordem não nasce recusada e o resto do plano fica como estava.
  */
 function planTrades(style: Style, xi: readonly Candidate[], slots: readonly string[], options: readonly Swap[], max: number, at: (minute: number) => number): { swaps: Reason[]; score: CoachedSide['commands'] } {
-  const first = planSwaps(style, options, max).slice(0, 2), score = scoreSwaps(xi, slots, options, first, at(75));
-  const outs = new Set([...first.map((s) => s['out'] as number), ...score.map((c) => c.a)]), ins = new Set([...first.map((s) => s['in'] as number), ...score.map((c) => c.b)]);
-  const rest = planSwaps(style, options, max - first.length - score.length, first.length, { outs, ins });
-  return { swaps: [...first, ...rest], score };
+  const swaps = planSwaps(style, options, max), score = scoreSwaps(xi, slots, options, swaps, at(75));
+  const outs = new Set(score.map((c) => c.a)), ins = new Set(score.map((c) => c.b));
+  const later = swaps.slice(2), clash = later.some((s) => outs.has(Number(s['out'])) || ins.has(Number(s['in'])));
+  if (!clash) return { swaps, score };
+  const kept = swaps.slice(0, 2), gone = new Set([...kept.map((s) => Number(s['out'])), ...outs]), used = new Set([...kept.map((s) => Number(s['in'])), ...ins]);
+  return { swaps: [...kept, ...planSwaps(style, options, max - kept.length, kept.length, { outs: gone, ins: used })], score };
 }
 
 /** As trocas que a comissão marca para o clube de pessoa: as mesmas do treinador da IA equilibrado, sem mexer na tática e sem tirar quem a pessoa marcou. */
