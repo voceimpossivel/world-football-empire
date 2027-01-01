@@ -137,6 +137,10 @@ async function rich(t: TestContext, db: Db) {
   await db.query(`INSERT INTO transfers.closed_door (universe_id, seller_club_id, buyer_club_id, negotiation_id, closed_on, reopens_on) SELECT universe_id, seller_club_id, buyer_club_id, id, '2027-01-10', '2027-02-09' FROM transfers.negotiation WHERE universe_id = $1 ORDER BY id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.talk (negotiation_id, universe_id, round, ask_wage_cents, ask_seasons, ask_signing_cents, floor_wage_cents, signing_cents, agent_cents, paid_transaction_id)
     SELECT negotiation_id, universe_id, 1, new_wage_cents_month, 2, 100, new_wage_cents_month, 100, 10, purchase_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.payment_plan (negotiation_id, universe_id, installments, bonus_cents, bonus_games)
+    SELECT negotiation_id, universe_id, 2, 100, 10 FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.installment (universe_id, negotiation_id, player_id, payer_club_id, receiver_club_id, amount_cents, agreed_on, games)
+    SELECT universe_id, negotiation_id, player_id, to_club_id, from_club_id, 100, completed_on, 10 FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   // Uma cláusula de revenda e um repasse dela, sobre a venda feita acima.
   await db.query(`INSERT INTO transfers.sell_on (universe_id, player_id, debtor_club_id, creditor_club_id, pct, negotiation_id, created_on) SELECT universe_id, player_id, to_club_id, from_club_id, 20, negotiation_id, completed_on FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.levy (universe_id, negotiation_id, kind, payer_club_id, receiver_club_id, amount_cents, made_on, payer_transaction_id, receiver_transaction_id)

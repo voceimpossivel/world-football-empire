@@ -382,6 +382,17 @@
               "agentPct": {
                 "type": "number"
               },
+              "currentWageCentsMonth": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "ask": {
                 "anyOf": [
                   {
@@ -442,8 +453,40 @@
             "required": [
               "round",
               "agentPct",
+              "currentWageCentsMonth",
               "ask",
               "signed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "plan": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "installments": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "bonusCents": {
+                "type": "string"
+              },
+              "bonusGames": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "installments",
+              "bonusCents",
+              "bonusGames"
             ],
             "additionalProperties": false
           },
@@ -632,6 +675,7 @@
       "keepTalkingFeeCents",
       "replyBy",
       "talk",
+      "plan",
       "answeredLater",
       "athlete",
       "history"

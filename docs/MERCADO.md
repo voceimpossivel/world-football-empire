@@ -47,13 +47,25 @@ Como é fora do jogo: o negócio entre clubes só vale com o contrato do atleta,
 
 No jogo, só para clube de pessoa como comprador (entre clubes do computador nada muda):
 
+- O salário pedido começa 10% acima do que convence o atleta, mais (reputação do comprador − 65) / 200, entre −5 e +15 pontos, mais 5 pontos por outro clube que fez proposta por ele nos últimos 60 dias, até 15. A tela mostra quanto ele ganha hoje e o que cabe na folha.
 - Acertado o valor entre os clubes, o empresário pede salário, temporadas e luvas. Nada é pago nem muda de clube até o contrato.
 - O comprador oferece os três. O empresário aceita, contrapropõe ou encerra; são três conversas.
 - A contraproposta anda metade do caminho até o oferecido e nunca pede menos salário do que já foi oferecido. Abaixo de 70% do salário que convence o atleta, ele encerra na hora.
 - Luvas acima de metade do pedido compensam salário; contrato mais curto que o pedido encarece 10% por temporada.
 - Comissão: 5% do salário do contrato inteiro, paga com as luvas, à vista, fora da base do percentual de venda futura e da solidariedade.
 
-Os números (margem de 10% no primeiro pedido, meses de luvas, 70%, 90%, três conversas) são escolha de Claude, sem revisão da dona do projeto.
+Os números (margem do primeiro pedido, meses de luvas, 70%, 90%, três conversas) são escolha de Claude, sem revisão da dona do projeto.
+
+## Parcelas e bônus
+
+Fora do jogo é comum pagar a compra em parcelas e prometer um valor a mais se o atleta cumprir metas. No jogo, só o comprador de um clube de pessoa propõe isso, na primeira proposta:
+
+- À vista, em 2 ou em 3 parcelas anuais. A primeira sai na assinatura (nunca menos que o vendedor repassa no mesmo dia); as outras vencem no mesmo dia dos anos seguintes.
+- Bônus pago quando o atleta completar 10, 20 ou 30 jogos pelo comprador.
+- O clube do computador desconta as parcelas em 8% ao ano e conta o bônus pela metade. A contraproposta muda só o valor.
+- Sem caixa no vencimento, a parcela fica devida, e o clube não compra até pagar.
+
+Números: escolha de Claude, sem revisão da dona do projeto.
 
 ## Atleta livre fora da janela
 

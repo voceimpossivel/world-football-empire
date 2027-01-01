@@ -220,6 +220,8 @@ const FinanceHealth = z.strictObject({
   sustainableWagesCentsMonth: cents,
   // Receita de um ano que ampara a folha acima (sem venda de atleta), e quanto dela ainda não entrou desde 1º de janeiro. Estimativa, não promessa.
   expectedRevenueCentsYear: cents, revenueStillDueCents: cents,
+  // Compras e vendas parceladas: o que falta pagar e receber, o que vence em 12 meses e até dezembro. Bônus por jogos fica fora.
+  installments: z.strictObject({ payableCents: cents, receivableCents: cents, dueYearCents: cents, dueByDecemberCents: cents }),
   distress: z.strictObject({ since: day, arrearsCents: cents, interestBp: z.int(), agreementFrom: day.nullable(), agreementAboveCents: cents }).nullable(),
   agreement: z.strictObject({
     startedOn: day, endsOn: day, loansCents: cents, arrearsCents: cents, discountCents: cents, totalCents: cents, graceMonths: z.int(), installments: z.int(), installmentCents: cents, interestBp: z.int(),
@@ -626,9 +628,13 @@ export const Negotiation = z.strictObject({
   /** Clubes acertados, falta o contrato com o atleta: rodada de 1 a 3. ask (o que ele pede agora) e signed (o que foi pago) só para quem compra. */
   talk: z.strictObject({
     round: z.int(), agentPct: z.number(),
+    /** O que o atleta ganhava quando a conversa começou; só quem compra vê. */
+    currentWageCentsMonth: cents.nullable(),
     ask: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), signingCents: cents }).nullable(),
     signed: z.strictObject({ signingCents: cents, agentCents: cents }).nullable(),
   }).nullable(),
+  /** Presente quando o preço é parcelado ou tem bônus por jogos. Quem propõe escolhe; a contraproposta muda só o valor. */
+  plan: z.strictObject({ installments: z.int(), bonusCents: z.string(), bonusGames: z.int() }).nullable(),
   /** O clube do computador respondeu depois, e não na hora: vale avisar quem volta. */
   answeredLater: z.boolean(),
   // Só em conversa aberta entre duas pessoas: o que o atleta diria hoje ao comprador (como em getTransferTargets). O que o empresário deve pedir só o comprador vê.
@@ -651,6 +657,8 @@ export const Transfers = z.strictObject({
       /** Para decidir: idade, faixa de nível dos observadores de quem pergunta e quanto a fatia vale. Nulos: atleta sem contrato. */
       age: z.int().nullable(), level: z.strictObject({ low: z.int(), high: z.int() }).nullable(), worthCents: cents.nullable() })),
     receivable: z.array(clause), payable: z.array(clause),
+    /** Parcelas (com o dia) e bônus (com os jogos que faltam) ainda não pagos. received: é o clube que recebe. */
+    owed: z.array(z.strictObject({ playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean(), dueOn: day.nullable(), games: z.int().nullable(), played: z.int() })),
     paid: z.array(z.strictObject({ day, kind: z.enum(['sell_on', 'solidarity']), playerId: id, player: z.string(), club: z.string(), amountCents: cents, received: z.boolean() })),
   }),
 });
@@ -658,7 +666,8 @@ const price = z.string().regex(/^[1-9][0-9]{0,14}$/);
 const seasons = z.int().min(1).max(MARKET.maxSeasons);
 /** seasons: anos civis de contrato, contando o atual; no máximo três para menor de 18. */
 const sellOnPct = z.int().min(0).max(50);
-export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, sellOnPct: sellOnPct.optional(), sellOnProfit: z.boolean().optional(), seasons, category: z.enum(CATEGORIES).default('men_first') });
+export const NewTransfer = z.strictObject({ playerId: id, feeCents: price, wageCentsMonth: price, sellOnPct: sellOnPct.optional(), sellOnProfit: z.boolean().optional(), seasons, category: z.enum(CATEGORIES).default('men_first'),
+  installments: z.int().min(1).max(3).optional(), bonusCents: price.optional(), bonusGames: z.int().min(1).max(100).optional() });
 /** version: a última lida. O vendedor contrapropõe só o preço; retirar a proposta é só do comprador. */
 export const TransferAnswer = z.discriminatedUnion('action', [
   // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
