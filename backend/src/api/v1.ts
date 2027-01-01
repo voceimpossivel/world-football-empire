@@ -787,7 +787,7 @@ const seeking = z.strictObject({ opensOn: day, closesOn: day, open: z.boolean() 
 export const NewListing = z.strictObject({ playerId: id, listed: z.boolean() });
 /** listed: à venda; os clubes da IA passam a procurar o atleta. */
 export const Listing = z.strictObject({ playerId: id, listed: z.boolean() });
-export const NewWatch = z.strictObject({ playerId: id });
+export const NewWatchPlayer = z.strictObject({ playerId: id });
 /** Atletas que o clube acompanha. levelLow/levelHigh: a faixa que o clube lê, com o erro do observador. changes: do mais novo ao mais antigo, até 10. guideFeeCents: a régua do próprio clube. offer não diz quem nem quanto. */
 export const Watchlist = z.strictObject({
   currentDay: day, most: z.int(),
@@ -1281,7 +1281,7 @@ export const routes = {
   getPreContractTargets: route('GET', '/v1/clubs/{clubId}/pre-contract-targets', 200, ClubParams, null, PreContractTargets, true, PreContractTargetsQuery),
   listPlayer: route('POST', '/v1/clubs/{clubId}/listings', 200, ClubParams, NewListing, Listing),
   getWatchlist: route('GET', '/v1/clubs/{clubId}/watchlist', 200, ClubParams, null, Watchlist),
-  watchPlayer: route('POST', '/v1/clubs/{clubId}/watchlist', 200, ClubParams, NewWatch, Watchlist),
+  watchPlayer: route('POST', '/v1/clubs/{clubId}/watchlist', 200, ClubParams, NewWatchPlayer, Watchlist),
   unwatchPlayer: route('DELETE', '/v1/clubs/{clubId}/watchlist/{playerId}', 200, ClubPlayerParams, null, Watchlist),
   offerPreContract: route('POST', '/v1/clubs/{clubId}/pre-contracts', 200, ClubParams, NewPreContract, PreContractAnswer),
   getUniverseCompetitions: route('GET', '/v1/universes/{universeId}/competitions', 200, z.strictObject({ universeId: id }), null, UniverseCompetitions),
