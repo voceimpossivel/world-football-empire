@@ -126,7 +126,9 @@ export class Motion {
     // No mergulho o goleiro fica de frente para o campo, para onde quer que tenha corrido.
     if (s.action?.kind === 'dive' && s.px !== undefined) want = headingOf(-Math.sign(s.px) || 1, 0);
     const turn = turnBetween(this.heading, want);
-    this.heading += this.#fresh ? turn : clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5);
+    // Ninguém dá meia-volta num instante: sem lance que peça pressa, o corpo vira no máximo 400 graus por segundo.
+    const swing = clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5), most = (s.action || s.aim ? 20 : s.keeper ? 12 : 7) * s.dt;
+    this.heading += this.#fresh ? turn : clamp(swing, -most, most);
     this.#speed += (pace - this.#speed) * ease;
     this.#lead += ((s.action ? 0 : clamp(turnBetween(this.heading, want), -1.2, 1.2) * (1 - smooth(2, 4, speed))) - this.#lead) * ease;
     const off = pace > 0.2 ? turnBetween(this.heading, headingOf(wx, wy)) : 0;
