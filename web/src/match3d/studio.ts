@@ -1,5 +1,5 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
-import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
+import { ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Color, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
@@ -28,6 +28,7 @@ class Studio {
   readonly #model: Model;
   readonly #neck: [number, number][];
   #sheet: Texture | null = null;
+  #suit: Mesh | null = null;
   #tall = 1.8;
   constructor(canvas: HTMLCanvasElement, { heaven, ...model }: Posed) {
     this.#model = model; this.#neck = model.asset.bones.flatMap((b, i): [number, number][] => (b.name === 'neck' ? [[i, -0.16]] : b.name === 'head' ? [[i, -0.2]] : []));
@@ -55,13 +56,15 @@ class Studio {
     return portraitOf(who, p.club.name, portraits) !== null;
   }
   /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
-  sitExecutive(id: string): void {
+  sitExecutive(id: string, suit: BufferGeometry): void {
     const sheet = nameSheet([{ name: '', number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
     const look = executiveOf(id);
     this.#figure.dress(suitOf(id), look, sheet.texture, sheet.cell(0)); this.#figure.suit(true);
     this.#figure.detail('close'); this.#tall = 1.8 * look.height;
     this.#motion.reset();
+    this.#suit ??= new Mesh(suit, new MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 }));
+    this.#figure.wear(this.#suit);
   }
   draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
     const r = this.renderer, c = this.#camera;
@@ -139,6 +142,27 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
   return next;
 }
 
+/** Paletó de dirigente (suit.bin, de build-player-3d.py): malha parada no repouso, com cor por vértice. Baixado só quando aparece um dirigente. */
+let suitGeometry: Promise<BufferGeometry> | null = null;
+function loadSuit(): Promise<BufferGeometry> {
+  suitGeometry ??= fetch('/match3d/suit.bin').then((r) => r.arrayBuffer()).then((buf) => {
+    const size = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size))) as { vertices: number; triangles: number };
+    const at = 4 + size, n = head.vertices;
+    const pos = new Float32Array(buf, at, n * 3), nor = new Float32Array(buf, at + n * 12, n * 3), idx = new Uint16Array(buf, at + n * 24, head.triangles * 3);
+    const col = new Float32Array(n * 3), base = new Color('#1b2029'), shirt = new Color('#ece9e2'), tie = new Color('#4a0f16');
+    for (let i = 0; i < n; i++) {
+      const x = Math.abs(pos[i * 3]!), y = pos[i * 3 + 1]!, front = nor[i * 3 + 2]! > 0.35;
+      // Camisa branca aparece na abertura em V, e a gravata no meio dela.
+      const c = front && y > 1.18 && y < 1.44 && x < 0.02 + (1.42 - y) * 0.18 ? (x < 0.014 && y < 1.41 && y > 1.2 ? tie : shirt) : base;
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(pos.slice(), 3)); g.setAttribute('normal', new BufferAttribute(nor.slice(), 3)); g.setAttribute('color', new BufferAttribute(col, 3));
+    g.setIndex(new BufferAttribute(idx.slice(), 1));
+    return g;
+  });
+  return suitGeometry;
+}
 const executives = new Map<string, string>();
 /** Dirigente em 3D, do joelho para cima, como imagem. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
 export function executive(id: string, wanted: () => boolean, size = SIZE): Promise<string | null> {
@@ -150,7 +174,7 @@ export function executive(id: string, wanted: () => boolean, size = SIZE): Promi
     const model = await posed();
     clearTimeout(rest);
     studio ??= new Studio(document.createElement('canvas'), model);
-    studio.sitExecutive(id); studio.draw('bust', size, size, 1, 0);
+    studio.sitExecutive(id, await loadSuit()); studio.draw('bust', size, size, 1, 0);
     const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
     executives.set(key, url);
     rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);

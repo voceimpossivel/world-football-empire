@@ -622,3 +622,19 @@ for name, most, hit, step in moves:
 head = json.dumps(dict(vertices=total, measures=table), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4)
 (OUT / 'faces.bin').write_bytes(np.uint32(len(head)).tobytes() + head + blob)
 print('faces.bin', (OUT / 'faces.bin').stat().st_size, 'bytes')
+
+# ----- suit.bin: o terno de dirigente, parado na pose de repouso. Só o retrato do estúdio usa: a partida não carrega nada disto. -----
+# Ajustado ao corpo do mesmo jeito que a camiseta (fitted), com o mesmo chão e a mesma escala de shaped().
+suit_ = fitted('clothes', 'male_elegantsuit01')
+suit_['pos'] = (suit_['pos'] - [0, KEPT['floor'], 0]) * KEPT['K']
+hip_ = HEAD[AT['hips'], 1]
+up_ = np.all(suit_['pos'][suit_['quad']][:, :, 1] > hip_ - .06, axis=1) & np.all(suit_['pos'][suit_['quad']][:, :, 1] < 1.5, axis=1)
+quads_ = suit_['quad'][up_]
+used_ = np.unique(quads_); remap_ = -np.ones(len(suit_['pos']), int); remap_[used_] = np.arange(len(used_))
+pos_ = suit_['pos'][used_].astype('<f4')
+part_ = dict(pos=suit_['pos'], quad=quads_); nor_ = normals(part_)[used_].astype('<f4')
+tris_ = np.concatenate([remap_[quads_][:, [0, 1, 2]], remap_[quads_][:, [0, 2, 3]]]).astype('<u2')
+head_ = json.dumps(dict(vertices=len(used_), triangles=len(tris_), box=[pos_.min(0).round(4).tolist(), pos_.max(0).round(4).tolist()]), separators=(',', ':')).encode()
+head_ += b' ' * (-len(head_) % 4)
+(OUT / 'suit.bin').write_bytes(np.uint32(len(head_)).tobytes() + head_ + pos_.tobytes() + nor_.tobytes() + tris_.tobytes())
+print('suit.bin', len(used_), 'vértices', len(tris_), 'triângulos', (OUT / 'suit.bin').stat().st_size, 'bytes')

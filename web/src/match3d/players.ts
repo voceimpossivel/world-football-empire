@@ -409,6 +409,8 @@ export class Figure {
   }
   /** Terno de dirigente: camisa branca, gravata e lapelas, no lugar do uniforme. */
   suit(on: boolean): void { this.#u['uSuit']!.value = on ? 1 : 0; }
+  /** Roupa de peça única, parada na pose de repouso: segue a escala do corpo. */
+  wear(o: Object3D): void { o.scale.copy(this.#mesh.scale); if (o.parent !== this.root) this.root.add(o); }
   /** Só a camisa, sem o corpo, como no cabide. */
   garment(): void {
     const { index, region } = this.#cast.asset, g = this.#geometry.close.clone(), cloth = (v: number) => Math.round(region[v]! / 40) === 1, list: number[] = [];
