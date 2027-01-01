@@ -157,6 +157,6 @@ por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe
 
 - Desliga e marca quem nunca sai em Escalação, "Comissão na partida" (`PUT /v1/teams/{teamId}/match-helper`, `{auto, keep}`).
 - As ordens ficam sem autor e marcadas com `helper` (migração 0190); o banco só aceita assim o tipo 4 em clube de pessoa.
-- Quem assiste pode fazer as próprias trocas: as duas contam no mesmo limite, e a comissão usa no máximo três.
+- Quem assiste e dá qualquer ordem ao vivo assume o banco: as trocas da comissão que ainda não aconteceram são canceladas e não gastam limite. Só assistindo, elas saem normalmente.
 - Não faz: trocar por cartão amarelo nem reagir ao placar (o treinador da IA também não troca por isso). Machucado sai pelo motor, como antes.
 - Medido com o motor real, 120 dias, mesmo mundo: clube de pessoa de 0,43 para 2,86 trocas por jogo (IA: 2,89).

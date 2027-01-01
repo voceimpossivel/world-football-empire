@@ -14,3 +14,6 @@ CREATE TABLE matches.kept_player (
 ALTER TABLE matches.command ADD COLUMN helper boolean NOT NULL DEFAULT false CHECK (NOT helper OR (user_id IS NULL AND type = 4));
 DROP TRIGGER check_coach_order ON matches.command;
 CREATE TRIGGER check_coach_order BEFORE INSERT ON matches.command FOR EACH ROW WHEN (NEW.user_id IS NULL AND NOT NEW.helper) EXECUTE FUNCTION matches.check_coach_order();
+
+-- Quem mexe ao vivo assume o banco: as trocas da comissão que ainda não aconteceram são desfeitas, sem volta no tempo (rollback_id nulo).
+ALTER TABLE matches.command_void ALTER COLUMN rollback_id DROP NOT NULL;
