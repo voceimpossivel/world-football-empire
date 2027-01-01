@@ -80,7 +80,7 @@ No Brasil o clube vende uma fatia dos direitos econômicos sem mexer no contrato
 Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stakes.ts` e `market-rules.ts`.
 - Na venda, a cláusula pode ser sobre o valor todo ou só sobre o lucro (o que passar do preço pago agora). A de lucro vale metade no preço.
 - Até três clubes do computador fazem oferta pela fatia, cada um com o seu preço (cerca de 86% a 97% do que ela vale), e a tela diz o perfil do clube e se é do mesmo país.
-- Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 50% fora, um negócio por atleta por temporada.
+- Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 90% fora (na vida real não há teto para a parte econômica; os 90% deixam o dono com algo), um negócio por atleta por temporada.
 - Comprar custa mais do que vender rende, então ir e voltar não dá lucro.
 - Clube do computador apertado ou formador vende fatia sozinho de vez em quando.
 - Entre dois clubes de pessoas a fatia é uma proposta: um oferece ou pede por um preço entre metade e o dobro do que ela vale, o outro aceita ou recusa, e o dinheiro só anda no aceite. A proposta fica pendente até ele responder ou a janela fechar.
@@ -94,3 +94,8 @@ Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stak
 | Cláusulas de revenda | 163 | 246 (85 de fatia avulsa) |
 
 O clube do computador vende fatia, mas no primeiro ano não recomprou nenhuma.
+
+## Quem escala e quem se formou
+
+- Quem escala é o clube do contrato (direitos federativos, que não se dividem). A fatia (direitos econômicos) só reparte dinheiro, qualquer que seja o tamanho. Fonte: [IBDD](https://ibdd.com.br/direitos-federativos-e-direitos-economicos-a-realidade-pos-extincao-do-passe/).
+- A formação de antes do começo do mundo vem da carreira já gravada dos atletas reais (`real-careers.json`, Wikipédia e Wikidata): só anos conhecidos e clubes que estão no jogo. A ficha do atleta diz de onde veio. Dos 1.111 adultos dos 40 clubes, 517 têm algum clube dos 12 aos 19 anos; quase nenhum tem os anos antes dos 16.
