@@ -337,12 +337,15 @@ const gateSector = z.strictObject({ seats: z.int(), sold: z.int() });
 export const Match = z.strictObject({
   id, fixtureId: id, editionId: id.nullable(), day, status: matchStatus, score, penalties: score, kickoffAt: time.nullable(), halfSeconds: z.int(), finalTick: z.int().nullable(), completedAt: time.nullable(),
   home: MatchSide, away: MatchSide,
+  // Trocas aceitas dos dois lados, com quem saiu e quem entrou (nomes) e o motivo: cansaço, placar ou a pessoa.
+  substitutions: z.array(z.strictObject({ side: z.enum(['home', 'away']), tick: z.int(), out: z.string().nullable(), in: z.string().nullable(), reason: z.enum(['tiredness', 'score', 'manager']) })),
   // Decidido na abertura do dia; nulo antes disso, na base e em estádio desconhecido. attendance: pagantes, conhecidos depois que o dia fecha.
   venue: z.strictObject({ ...ground, plan: shape, reason: z.enum(REASONS),
     // Chuva e campo. stop: campo alagado; at 0 é atraso no começo, depois disso o minuto em que o jogo parou.
     weather: z.strictObject({ rain: z.enum(['none', 'light', 'heavy', 'storm']), pitch: z.enum(['dry', 'wet', 'flooded']), stop: z.strictObject({ at: z.int(), minutes: z.int() }).nullable() }) }).nullable(), attendance: z.int().nullable(),
   // Borderô: só para quem cuida das finanças ou do estádio do mandante, depois que o dia fecha.
-  gate: z.strictObject({ capacity: z.int(), pricePercent: z.int(), priceCents: cents, revenueCents: cents, rentCents: cents, usualSpectators: z.int(), usualRevenueCents: cents,
+  // Público para quem abre a página; aluguel e média do estádio (rentCents, usual*) só para quem cuida das finanças: nulos para os outros.
+  gate: z.strictObject({ capacity: z.int(), pricePercent: z.int(), priceCents: cents, revenueCents: cents, rentCents: cents.nullable(), usualSpectators: z.int().nullable(), usualRevenueCents: cents.nullable(),
     sectors: z.strictObject({ popular: gateSector, standard: gateSector, premium: gateSector, box: gateSector }).nullable() }).nullable(),
   // A súmula só existe depois da partida concluída. Eventos command_* são só os do próprio lado.
   events: z.array(z.strictObject({ tick: z.int().min(0), type: z.string(), side: side.nullable(), commandSeq: z.int().positive().nullable(), detail: z.string() })),

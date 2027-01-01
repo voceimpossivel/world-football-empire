@@ -1,6 +1,6 @@
 import type { Tx } from '../../platform/db.ts';
 import { openingOrders, type NewMatch } from '../../modules/matches/contract.ts';
-import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planReactions, planSwaps, restCount, PLAN_RULES, STYLES, WHEN, type Coach, type Formation, type MatchPlan, type Rival, type Swap } from '../../modules/staff/contract.ts';
+import { clubsWithoutCoach, coachesOf, hireCoaches, planMatch, planReactions, planSwaps, restCount, PLAN_RULES, STYLES, WHEN, type Coach, type Formation, type MatchPlan, type Reason, type Rival, type Style, type Swap } from '../../modules/staff/contract.ts';
 import { geography } from '../universe/generate.ts';
 import { namePool, personName, plain, type NamePool } from '../universe/names.ts';
 import type { Rng } from '../universe/rng.ts';
@@ -86,13 +86,27 @@ function scoreSwaps(xi: readonly Candidate[], slots: readonly string[], options:
   });
 }
 
+/**
+ * As trocas de cansaço e as do placar aos 75. Sem conflito de reserva, é exatamente o plano de sempre. Só quando a troca do placar
+ * usa um reserva, ou tira um titular, que uma troca de cansaço posterior ia usar, essa troca de cansaço é replanejada sem eles: a
+ * ordem não nasce recusada e o resto do plano fica como estava.
+ */
+function planTrades(style: Style, xi: readonly Candidate[], slots: readonly string[], options: readonly Swap[], max: number, at: (minute: number) => number): { swaps: Reason[]; score: CoachedSide['commands'] } {
+  const swaps = planSwaps(style, options, max), score = scoreSwaps(xi, slots, options, swaps, at(75));
+  const outs = new Set(score.map((c) => c.a)), ins = new Set(score.map((c) => c.b));
+  const later = swaps.slice(2), clash = later.some((s) => outs.has(Number(s['out'])) || ins.has(Number(s['in'])));
+  if (!clash) return { swaps, score };
+  const kept = swaps.slice(0, 2), gone = new Set([...kept.map((s) => Number(s['out'])), ...outs]), used = new Set([...kept.map((s) => Number(s['in'])), ...ins]);
+  return { swaps: [...kept, ...planSwaps(style, options, max - kept.length, kept.length, { outs: gone, ins: used })], score };
+}
+
 /** As trocas que a comissão marca para o clube de pessoa: as mesmas do treinador da IA equilibrado, sem mexer na tática e sem tirar quem a pessoa marcou. */
 export function helperSwaps(xi: readonly Candidate[], formation: Formation, rules: { halfSeconds: number; maxSubstitutions: number }, keep: ReadonlySet<string>): CoachedSide['commands'] {
   const at = tickAt(rules.halfSeconds);
-  const slots = FORMATION_SLOTS[formation], options = swapOptions(xi, slots, keep), swaps = planSwaps('balanced', options, rules.maxSubstitutions);
+  const slots = FORMATION_SLOTS[formation], options = swapOptions(xi, slots, keep), { swaps, score } = planTrades('balanced', xi, slots, options, rules.maxSubstitutions, at);
   return [
     ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])) })),
-    ...scoreSwaps(xi, slots, options, swaps, at(75)),
+    ...score,
   ].map((c) => ({ ...c, coach: true }));
 }
 
@@ -109,13 +123,13 @@ export function coachSide(coach: Coach, all: Candidate[], benchSize: number, own
   const usual = picks['4-4-2'].slice(0, 11), condition = Math.round(100 * usual.reduce((n, c) => n + c.condition, 0) / usual.length);
   const plan = planMatch(coach.style, { ...own, fit, condition }, rival), xi = picks[plan.formation], slots = FORMATION_SLOTS[plan.formation];
   const reactions = planReactions(plan), at = tickAt(rules.halfSeconds);
-  const taken = swapOptions(xi, slots), swaps = planSwaps(coach.style, taken, rules.maxSubstitutions);
+  const taken = swapOptions(xi, slots), { swaps, score } = planTrades(coach.style, xi, slots, taken, rules.maxSubstitutions, at);
   return {
     xi, coachId: coach.id, plan: { ...plan, reasons: [...plan.reasons, ...(spared.length ? [{ code: 'rest' as const, count: spared.length, own: own.reputation, rival: rival.reputation }] : []), ...reactions, ...swaps] },
     commands: [
       ...openingOrders(plan),
       ...swaps.map((s) => ({ type: 4, a: Number(s['out']), b: Number(s['in']), tick: at(Number(s['minute'])) })),
-      ...scoreSwaps(xi, slots, taken, swaps, at(75)),
+      ...score,
       ...reactions.flatMap((r) => ([[1, r.line], [3, r.intensity]] as const).flatMap(([type, a]) => (a === undefined ? [] : [{ type, a, b: 0, tick: at(r.minute), when: WHEN[r.when] }]))),
     ],
   };

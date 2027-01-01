@@ -150,3 +150,19 @@ test('ao vivo, com queda e volta no tempo: a troca marcada antes do apito aconte
   assert.deepEqual((await rows(db, `SELECT command_seq seq, type, tick::int FROM matches.match_event WHERE side = 1 AND type LIKE 'command\\_%' ORDER BY ordinal`)), [{ seq: 1, type: 'command_applied', tick: 5 }, { seq: 2, type: 'command_applied', tick: 3005 }]);
   assert.equal((await verifyReplay(db, s.match)).ok, true);
 });
+
+test('trocas de cansaço e de placar nunca reaproveitam reserva nem quem já saiu: nenhuma ordem nasce recusada', async () => {
+  const { helperSwaps } = await import('../src/app/world/coaches.ts');
+  const { ATTRIBUTES: SKILLS } = await import('../src/modules/players/contract.ts');
+  const POS = ['GK', 'CB', 'CB', 'LB', 'RB', 'CM', 'CM', 'AM', 'LW', 'RW', 'ST', 'ST', 'CB', 'CM', 'RB', 'ST', 'LW', 'DM'];
+  for (let seed = 1; seed <= 60; seed++) {
+    const xi = POS.map((position, i) => ({
+      playerId: String(i + 1), position, secondary: [], heightCm: 180, foreign: false, condition: (((seed * 37 + i * 91) % 100) / 100) * .7 + .3,
+      skills: Object.fromEntries(SKILLS.map((k) => [k, 50 + ((seed * 13 + i * 7) % 40)])),
+    })) as unknown as Candidate[];
+    const cmds = helperSwaps(xi, '4-4-2', { halfSeconds: 2700, maxSubstitutions: 5 }, new Set());
+    const outs = cmds.filter((c) => c.type === 4).map((c) => c.a), ins = cmds.filter((c) => c.type === 4).map((c) => c.b);
+    assert.equal(new Set(outs).size, outs.length, `seed ${seed}: um titular sai duas vezes`);
+    assert.equal(new Set(ins).size, ins.length, `seed ${seed}: um reserva entra duas vezes`);
+  }
+});

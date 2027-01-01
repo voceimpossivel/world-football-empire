@@ -111,7 +111,9 @@ export async function presence(db: Db, userId: string, clubId: string) {
 
 export const match = (db: Db, userId: string, matchId: string) => snapshot(db, async (tx) => {
   const m = await matchView(tx, matchId, userId), at = (await venuesOf(tx, [m.fixtureId])).get(m.fixtureId);
-  const may = await permissionsOf(tx, userId, m.home.clubId), gate = may.includes('finance.view') || may.includes('stadium.manage') ? await gateOfMatch(tx, matchId) : null;
+  // O borderô é público, como na vida real: renda e público para quem abre a página; aluguel e média do estádio só para quem cuida das finanças.
+  const may = await permissionsOf(tx, userId, m.home.clubId), full = may.includes('finance.view') || may.includes('stadium.manage'), books = await gateOfMatch(tx, matchId);
+  const gate = books ? (full ? books : { ...books, rentCents: null, usualSpectators: null, usualRevenueCents: null }) : null;
   return { ...m, venue: at ? { ...at.stadium, reason: at.reason, weather: at.weather } : null, attendance: await attendanceOf(tx, matchId), gate };
 });
 
