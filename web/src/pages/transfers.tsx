@@ -328,6 +328,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
       {n.replyBy && <p className="hint">{t('transfers.replyBy', { club: n.counterpart.name, when: i18n.at(n.replyBy) })}</p>}
       {n.state === 'open' && <Steps done={n.talk || (mine(n) && buying) ? 2 : 1} />}
       {talking(n) && <p>{t('transfers.talk.asks', { wage: i18n.price(n.talk!.ask!.wageCentsMonth), n: n.talk!.ask!.seasons, signing: i18n.price(n.talk!.ask!.signingCents) })}</p>}
+      {talking(n) && !!n.talk!.rivals && <p className="hint">{t('transfers.talk.rivals', { n: n.talk!.rivals })}</p>}
       {n.state === 'open' && n.talk && !buying && <p className="hint">{t('transfers.talk.selling', { club: n.counterpart.name })}</p>}
       {n.talk?.signed && <p className="hint">{t('transfers.talk.signed', { signing: i18n.price(n.talk.signed.signingCents), agent: i18n.price(n.talk.signed.agentCents) })}</p>}
       {n.state === 'open' && !mine(n) && !n.replyBy && !n.talk && <p className="hint">{friend ? t('market.waitFriend', { club: n.counterpart.name }) : t('market.waitDay')}</p>}

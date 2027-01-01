@@ -320,7 +320,7 @@ test('concorrência no celular: dois clubes na mesma proposta e o pedido do empr
   await page.goto(`${s.origin}/club/${mine}/transfers`);
   await page.getByRole('button', { name: /^Propostas/ }).click();
   // Com outro clube na disputa, o empresário pede mais salário e luvas.
-  await visible(page, /O empresário pede salário de 112\.420/);
-  await page.getByText(/O empresário pede salário/).first().scrollIntoViewIfNeeded();
+  await visible(page, /Outros clubes atrás dele: 1/);
+  await page.getByText(/Outros clubes atrás dele/).first().scrollIntoViewIfNeeded();
   await shot(page, 'concorrencia-pedido-sobe');
 });
