@@ -1306,6 +1306,7 @@ export const ptBR = {
   'transfers.sent': 'Proposta enviada a {club}.',
   'transfers.athlete.asks': 'O empresário deve pedir perto de {value} por mês.',
   'transfers.athlete.ambition': 'O atleta não vai: quer jogar em um clube maior, e salário nenhum o convence.',
+  'transfers.athlete.veteran': 'O atleta só iria por um salário bem maior do que o atual.',
   'transfers.athlete.money': 'O atleta não vai: pede mais do que um clube pode pagar neste mundo.',
   'transfers.athlete.would': 'O atleta aceita conversar com este clube.',
   'transfers.athlete.hardly': 'O atleta acha o clube pequeno: só vai por um salário bem acima do comum.',

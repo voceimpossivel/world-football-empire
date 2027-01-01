@@ -34,6 +34,7 @@ test('a estrela recusa: o motivo e o que dá para fazer aparecem antes de propor
   await visible(page, /Não joga em clube do seu tamanho agora|Só viria por um salário bem maior|Não viria: quer um clube maior|[Aa]cha o clube pequeno/);
   looks.push(...await audit(page, 'recusa na busca 390'));
   await shot('recusa-contratar', page.getByText(/Não joga em clube do seu tamanho agora|Só viria por um salário bem maior|Não viria: quer um clube maior|[Aa]cha o clube pequeno/));
+  if (await page.getByText(/Não joga em clube do seu tamanho agora/).count()) await shot('recusa-jovem', page.getByText(/Não joga em clube do seu tamanho agora/));
   await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByLabel('Alcance').selectOption('any');
   await shot('recusa-craque', page.getByText(/Não joga em clube do seu tamanho agora|Só viria por um salário bem maior|Não viria: quer um clube maior/));
