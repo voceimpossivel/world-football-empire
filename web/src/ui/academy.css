@@ -216,3 +216,9 @@
 [data-short] { color: var(--danger); }
 .deals td[data-ending] { color: var(--busy); font-weight: 700; }
 .month-sums.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.families { list-style: none; margin: 0; padding: 0; }
+.families li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .625rem 0; border-top: 1px solid var(--line); }
+.families li:first-child { border-top: 0; }
+.family-bill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; margin: 0; font-variant-numeric: tabular-nums; }
+.family-bill dd { margin: 0; text-align: right; }
+.family-total { font-weight: 800; font-size: 1.125rem; padding-top: .375rem; border-top: 1px solid var(--line); }

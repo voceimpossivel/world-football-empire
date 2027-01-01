@@ -13,6 +13,7 @@ import { Fold } from '../ui/fold.tsx';
 import { freshBand } from '../ui/fresh.tsx';
 import { Button, Confirm, Empty, Filters, Loaded, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
+import { FamilyPanel } from './families.tsx';
 import { Score } from './fixtures.tsx';
 import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
@@ -244,7 +245,7 @@ function Friendlies({ list }: { list: Routes['getAcademy']['response']['friendli
   );
 }
 
-const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
+const TABS = ['players', 'loans', 'tryouts', 'families', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
   const squads = useSquads(club.teams), academy = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH), [shown, show] = useState(''), [tab, open] = useState<(typeof TABS)[number]>('players'), [lent, relend] = useState(0);
@@ -254,7 +255,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
     <Loaded query={query}>{({ teams, notes }) => (
       <div className="stack">
         <Ladder clubId={club.id} teams={teams} sizes={notes.teams} shown={shown} show={(c) => { show(c); open('players'); }} />
-        <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => x !== 'loans' || mine?.permissions.includes('contracts.view')).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
+        <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => (x !== 'loans' || mine?.permissions.includes('contracts.view')) && (x !== 'families' || mine?.permissions.includes('academy.scout'))).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
           <YouthResults clubId={club.id} today={club.currentDay} />
@@ -266,6 +267,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
           {mine?.permissions.includes('contracts.view') && <WithDeals clubId={club.id}>{(deals) => <YearEnd clubId={club.id} deals={deals} known={prospects(teams, notes.players)} />}</WithDeals>}
         </>}
         {tab === 'loans' && <><LoanRequests clubId={club.id} onChange={() => { relend((n) => n + 1); return reload(); }} /><LoansPanel key={lent} clubId={club.id} onChange={reload} /></>}
+        {tab === 'families' && <FamilyPanel clubId={club.id} mine={mine} onChange={reload} />}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
         {tab === 'investment' && <>
           {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} seesCash={mine?.permissions.includes('finance.view') ?? false} reload={academy.reload} />}
