@@ -65,21 +65,24 @@ export const LAST_YEAR = {
   core: 18, star: 5, starters: 11,
   /** Folga, em pontos de reputação, entre o que ele merece e o clube: acima de big ele já se vê maior. */
   big: 3, size: -6,
-  /** Parte dos minutos abaixo da qual se sente encostado quem devia ser titular (bench) e qualquer um (idle); salário abaixo desta parte do usual; lugares abaixo do esperado na liga. */
-  bench: .45, idle: .1, under: .88, behind: 8, sour: -.12, sourer: -.45,
+  /** Parte dos minutos abaixo da qual se sente encostado quem devia ser titular (bench) e qualquer um (idle); salário abaixo desta parte do usual; */
+  bench: .45, idle: .1, under: .88, sour: -.12, sourer: -.45,
   /** Pontos de queixa que viram pedido ou recusa: de julho em diante, e antes. */
   demands: 3, leaves: 4, early: 7,
-  /** A campanha pesa nos titulares: brigar pelo título (posição até esta) ou jogar competição continental segura; cair empurra. */
-  title: 3, settled: 2, falling: 2, games: 6,
+  /**
+   * A campanha pesa nos titulares: brigar pelo título (posição até esta) ou jogar competição continental segura; cair empurra, e as estrelas mais.
+   * Quem está no meio não ganha nem perde nada.
+   */
+  title: 3, settled: 2, falling: 2, fallingStar: 3, games: 6,
   /** Quanto pede a mais, sobre o usual, quem cobra para ficar. */
   raise: 1.3,
 } as const;
-export type Gripe = 'bigger' | 'bench' | 'results' | 'wage' | 'unhappy' | 'continental';
+export type Gripe = 'bigger' | 'bench' | 'results' | 'wage' | 'unhappy';
 /** Como vai a temporada do clube: brigando pelo título, na zona de queda ou perto dela, e se joga competição continental. */
 export interface Campaign { title: boolean; falling: boolean; continental: boolean }
 export interface LastYearFacts {
   seasonAge: number; level: number; reputation: number; /** Posição dele no elenco por nível, de 1. */ rank: number;
-  /** Parte dos minutos jogada; null sem jogos que bastem. */ share: number | null; wageRatio: number; morale: number; /** Lugares abaixo do esperado na liga. */ behind: number; calm: number; campaign: Campaign;
+  /** Parte dos minutos jogada; null sem jogos que bastem. */ share: number | null; wageRatio: number; morale: number; calm: number; campaign: Campaign;
 }
 export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[] }
 export function lastYear(f: LastYearFacts, late: boolean): LastYear {
@@ -90,9 +93,7 @@ export function lastYear(f: LastYearFacts, late: boolean): LastYear {
   if (f.rank <= c.core && gap >= c.size) { gripes.push('bigger'); score += gap >= c.big ? 2 : 1; }
   if (f.share !== null && f.share < (f.rank <= c.starters ? c.bench : c.idle)) { gripes.push('bench'); score += 3; }
   const starter = f.rank <= c.starters;
-  if (starter && f.campaign.falling) { gripes.push('results'); score += c.falling; }
-  else if (f.behind >= c.behind) { gripes.push('results'); score += 1; }
-  if (f.rank <= c.star && gap >= c.size && !f.campaign.continental) { gripes.push('continental'); score += 1; }
+  if (starter && f.campaign.falling) { gripes.push('results'); score += f.rank <= c.star ? c.fallingStar : c.falling; }
   if (f.wageRatio < c.under) { gripes.push('wage'); score += 1; }
   if (f.morale <= c.sour) { gripes.push('unhappy'); score += f.morale <= c.sourer ? 2 : 1; }
   score += f.calm < .3 ? 1 : f.calm > .7 ? -1 : 0;

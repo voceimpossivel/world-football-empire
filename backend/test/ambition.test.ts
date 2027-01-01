@@ -42,7 +42,7 @@ test('renovação: quem ficou grande demais recusa, a paciência varia de um par
 });
 
 test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o garoto não', () => {
-  const base: LastYearFacts = { seasonAge: 26, level: 70, reputation: merit(70), rank: 8, share: .8, wageRatio: 1, morale: 0, behind: 0, calm: .5, campaign: { title: false, falling: false, continental: false } };
+  const base: LastYearFacts = { seasonAge: 26, level: 70, reputation: merit(70), rank: 8, share: .8, wageRatio: 1, morale: 0, calm: .5, campaign: { title: false, falling: false, continental: false } };
   // Clube do tamanho dele, jogando e bem pago: nada pesa o bastante.
   assert.equal(lastYear(base, true).state, 'calm');
   // Encostado: o titular cobra com menos da metade dos minutos, o reserva só quando quase não entra.
@@ -60,7 +60,10 @@ test('último ano: o bom jogador cobra o que o clube não entrega; o reserva e o
   assert.equal(lastYear(flat, true).state, 'leaves');
   assert.equal(lastYear({ ...flat, campaign: { ...flat.campaign, title: true } }, true).state, 'calm');
   assert.deepEqual(lastYear({ ...base, level: 60, reputation: 75, campaign: { title: false, falling: true, continental: false } }, true).gripes, ['results']);
-  assert.deepEqual(lastYear({ ...base, rank: 1, campaign: { title: false, falling: false, continental: false } }, true).gripes, ['bigger', 'continental']);
+  // No meio da tabela nada muda; cair pesa mais na estrela do que no titular.
+  assert.equal(lastYear({ ...base, rank: 1 }, true).state, 'calm');
+  assert.equal(lastYear({ ...base, rank: 1, campaign: { ...base.campaign, falling: true } }, true).state, 'leaves');
+  assert.equal(lastYear({ ...base, campaign: { ...base.campaign, falling: true } }, true).state, 'demands');
   // Fora da idade, ou sem queixa nenhuma.
   assert.equal(lastYear({ ...sits, seasonAge: 19 }, true).state, 'calm');
   assert.equal(lastYear({ ...base, reputation: 99, rank: 1, calm: 0 }, true).state, 'calm');
