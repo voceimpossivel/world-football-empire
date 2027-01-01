@@ -6,7 +6,7 @@ import { useAction, useQuery } from '../app/data.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
-import { useClubLook } from '../ui/club.tsx';
+import { Position, useClubLook } from '../ui/club.tsx';
 import { Fresh } from '../ui/fresh.tsx';
 import { Button, Failure, Loaded, Notice, Panel, Range } from '../ui/kit.tsx';
 import '../ui/academy.css';
@@ -110,10 +110,11 @@ function Drills({ teamId }: { teamId: string }) {
         return (
           <Panel title={t('drill.label')}>
             <p className="hint">{t('drill.hint')}</p>
+            {men.some((p) => p.drill?.name === 'freeKick' || p.drill?.name === 'penalty') && <p className="hint">{t('drill.notInMatch')}</p>}
             <Failure error={error} />
             <ul className="drills">{shown.map((p) => (
               <li key={p.playerId}>
-                <label htmlFor={`drill-${p.playerId}`}><Link to={href.player(p.playerId)}>{p.name}</Link> <span>{p.position}</span></label>
+                <label htmlFor={`drill-${p.playerId}`}><Link to={href.player(p.playerId)}>{p.name}</Link> <Position code={p.position} /></label>
                 <select id={`drill-${p.playerId}`} value={p.drill?.name ?? ''} disabled={!life.canTrain || busy} onChange={(e) => void pick(p, p.drillOptions.find((x) => x === e.target.value) ?? null)}>
                   <option value="">{t('drill.none')}</option>
                   {p.drillOptions.map((x) => <option key={x} value={x}>{t(`attribute.${x}`)}</option>)}
