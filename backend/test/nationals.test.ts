@@ -134,3 +134,23 @@ test('seleção com mais de 60 atletas e só dois goleiros: a convocação compl
   assert.equal(called.n, 26);
   assert.equal(called.gk, 3);
 });
+
+test('seleção que completa a convocação reaproveita os inventados na janela seguinte', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t), { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 4, confederations: 1 }, 5);
+  assert.equal(await inTx(db, (tx) => createNationalTeams(tx, u)), 4);
+  const country = (await db.query<{ country: string }>(`SELECT country_id country FROM players.player WHERE universe_id = $1 GROUP BY country_id HAVING count(*) >= 61 ORDER BY country_id LIMIT 1`, [u])).rows[0]!.country;
+  await inTx(db, async (tx) => {
+    await tx.query('SET LOCAL session_replication_role = replica');
+    await tx.query(`UPDATE players.player SET position = 'CB' WHERE universe_id = $1 AND country_id = $2 AND position = 'GK' AND id NOT IN (SELECT id FROM players.player WHERE universe_id = $1 AND country_id = $2 AND position = 'GK' ORDER BY id LIMIT 2)`, [u, country]);
+    await tx.query('SET LOCAL session_replication_role = origin');
+  });
+  const team = (await db.query<{ id: string; other: string }>(`SELECT (SELECT id::text FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' AND club_id IS NULL AND country_id = $2 LIMIT 1) id, (SELECT id::text FROM clubs.team WHERE universe_id = $1 AND category = 'men_first' AND club_id IS NULL AND country_id <> $2 LIMIT 1) other`, [u, country])).rows[0]!;
+  const outside = async () => (await db.query<{ n: number }>(`SELECT count(*)::int n FROM players.player WHERE universe_id = $1 AND country_id = $2 AND outside`, [u, country])).rows[0]!.n;
+  await inTx(db, (tx) => tx.query(`INSERT INTO calendar.fixture (universe_id, home_team_id, away_team_id, world_day) VALUES ($1, $2, $3, '2027-03-26'), ($1, $2, $3, '2027-06-10')`, [u, team.id, team.other]));
+  await runTo(db, u, '2027-03-16');
+  const first = await outside();
+  assert.ok(first > 0, 'a primeira convocação gera os goleiros que faltam');
+  await runTo(db, u, '2027-06-01');
+  assert.equal(await outside(), first, 'a segunda janela usa os mesmos inventados, sem gerar gente nova');
+});
