@@ -3355,7 +3355,7 @@ export const es: Messages = {
   'transfers.openCard': 'Ver la ficha de {player}',
   'daily.groupDo': 'Lo que ayuda: ganar, dar minutos a quien espera jugar y usar las charlas de la semana (botón Cuidar) con los más importantes.',
   'daily.ownWhy': 'También pesa: {why}.',
-  'contracts.risk.noneNow': 'Ninguno de ellos se va al final de este año.',
+  'contracts.risk.noneNow': 'Aún hay tiempo: ningún contrato en riesgo termina este año.',
   'loan.saves': 'El club ahorra {value} al mes en salarios.',
   'transfers.worth': 'Compra: {value}',
   'academy.canReach': 'puede llegar de {low} a {high}',
