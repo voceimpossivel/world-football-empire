@@ -1322,7 +1322,7 @@ export const en: Messages = {
   'transfers.talk.rivals': 'Other clubs after him: {n}. That is why the wage and signing-on fee asked went up.',
   'transfers.talk.from': 'Agent of {player}',
   'transfers.talk.now': 'Earns today',
-  'transfers.talk.over': 'This wage is more than your payroll can still carry.',
+  'transfers.talk.over': 'This wage is more than the club can still carry in the payroll. If you send it like this, the offer does not go out: the talk stays open, and you must lower the wage.',
   'market.due': 'Instalments in 12 months',
   'finance.due': 'Instalments due in 12 months: {value}. The cash runway already takes this off.',
   'finance.dueOver': 'Instalments due in 12 months: {value}, more than the cash in hand. Without cash on the day, the club cannot buy until it pays.',

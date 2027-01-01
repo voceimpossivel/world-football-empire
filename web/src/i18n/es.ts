@@ -1322,7 +1322,7 @@ export const es: Messages = {
   'transfers.talk.rivals': 'Otros clubes detrás de él: {n}. Por eso subió lo que pide de salario y prima.',
   'transfers.talk.from': 'Representante de {player}',
   'transfers.talk.now': 'Gana hoy',
-  'transfers.talk.over': 'Este sueldo supera lo que el club aún puede sostener en la nómina.',
+  'transfers.talk.over': 'Este salario supera lo que el club todavía sostiene en la nómina. Si lo envías así, la oferta no sale: la conversación sigue abierta y hay que bajar el salario.',
   'market.due': 'Plazos en 12 meses',
   'finance.due': 'Plazos que vencen en 12 meses: {value}. El plazo de caja ya lo descuenta.',
   'finance.dueOver': 'Plazos que vencen en 12 meses: {value}, más de lo que hay en caja. Sin caja ese día, el club no compra hasta pagar.',
