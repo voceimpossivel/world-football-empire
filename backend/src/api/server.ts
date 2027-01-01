@@ -3,6 +3,8 @@ import { readyForRestart, timeOut } from '../modules/matches/service.ts';
 import { pushKey, subscribe, unsubscribe } from '../modules/notifications/contract.ts';
 import { dayReport } from '../app/day-report.ts';
 import { trainingResults } from '../app/training-results.ts';
+import { matchReport } from '../app/match-report.ts';
+import { seasonReview } from '../app/season-review.ts';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { Db } from '../platform/db.ts';
@@ -177,7 +179,9 @@ export function createApi(deps: Deps): Server {
     putMatchHelper: ({ auth, params, body }) => management.putMatchHelper(db, auth.userId, params.teamId, body),
     getTraining: ({ auth, params }) => management.getTraining(db, auth.userId, params.teamId),
     putTraining: ({ auth, params, body }) => management.putTraining(db, auth.userId, params.teamId, body),
+    getMatchReport: ({ auth, params }) => matchReport(db, auth.userId, params.teamId, params.fixtureId),
     getTrainingResults: ({ auth, params }) => trainingResults(db, auth.userId, params.teamId),
+    getSeasonReview: ({ auth, params, query }) => seasonReview(db, auth.userId, params.teamId, query.season ?? null),
     getDayReport: ({ auth, params }) => dayReport(db, auth.userId, params.teamId),
     getSquadLife: ({ auth, params }) => life.squadLife(db, auth.userId, params.teamId),
     putAthleteTraining: ({ auth, params, body }) => life.putAthleteTraining(db, auth.userId, params.teamId, params.playerId, body),
