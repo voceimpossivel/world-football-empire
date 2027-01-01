@@ -86,6 +86,7 @@ const DATES: Readonly<Record<string, (clubs: number | undefined) => Record<strin
   // As de três e quatro turnos, e a segunda de cada uma, uma rodada por semana.
   'Segunda Divisão do Catar': () => ({ liga: weekly('2027-01-31', 22) }),
   'Copa do Emir do Catar': () => ({ preliminar: ['2027-03-10'], oitavas: ['2027-04-07'], quartas: ['2027-05-05'], semifinal: ['2027-06-02'], final: ['2027-06-30'] }),
+  'Copa Constitució de Andorra': () => ({ preliminar: ['2027-03-03'], quartas: ['2027-04-07'], semifinal: ['2027-05-05'], final: ['2027-06-02'] }),
   'Copa do Emir do Kuwait': () => ({ preliminar: ['2027-03-10'], oitavas: ['2027-04-07'], quartas: ['2027-05-05'], semifinal: ['2027-06-02'], final: ['2027-06-30'] }),
   'FA Cup de Hong Kong': () => ({ preliminar: ['2027-03-10'], quartas: ['2027-04-07'], semifinal: ['2027-05-05'], final: ['2027-06-02'] }),
   ...Object.fromEntries(Object.values(regulations.NATIONAL_PAIRS).flat().filter((r) => r.stages.length > 1).map((r) => [r.name, () => {

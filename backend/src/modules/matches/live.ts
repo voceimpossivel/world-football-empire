@@ -6,10 +6,12 @@ import { counter, histogram, LATENCY, SERVER_NAME } from '../../platform/metrics
 import { BadCheckpoint, EngineSession, runMatch, type Advance, type EngineCommand } from '../engine/contract.ts';
 import { engineInput, lockMatch, requireCoach, saveResult, submitCommand, TIME_OUTS, type CommandInput } from './service.ts';
 import { Broadcast, type LiveEvent, type Order, type Watcher } from './broadcast.ts';
+import { venuesOf } from '../infrastructure/contract.ts';
 import { decide, POLICIES, type Control, type Mode, type RollbackReason } from './policy.ts';
 
 const SAFE = 5;               // ticks entre pontos seguros
 export const TICK_MS = 20;
+const TICKS_PER_SECOND = 1000 / TICK_MS;
 const orders = counter('wfe_orders_total', 'Ordens recebidas: written, replayed (repetida), refused (regra) ou failed (sem confirmação).');
 const orderLatency = histogram('wfe_order_write_seconds', 'Tempo até a ordem estar gravada no banco, só das gravadas.', LATENCY);
 
@@ -19,6 +21,7 @@ export interface LiveOptions {
   leaseMs?: number;           // sem renovar por este tempo, outro processo pode assumir
   now?: () => number;         // relógio monotônico em ms, só para ausência e ritmo
   halfTimeSeconds?: number;   // parada no intervalo quando os dois lados são de pessoas; 0 não para
+  floodSeconds?: number;      // parada na tela quando o campo alaga e há pessoa no jogo; a parada de verdade dura minutos, aqui é encurtada; 0 não para
   kickoffSeconds?: number;    // teto da espera, antes do apito, pelas telas que ainda estão carregando; o servidor do jogo liga, 0 não espera
 }
 export interface Attendance { tick: number; control: Control; lastSeq: number; snapshot: string | null }
@@ -72,7 +75,9 @@ export class LiveMatch {
   readonly #writes = new Map<Promise<unknown>, number>(); // comandos sendo gravados, com o tick que terão
   #horizon = 0;
   #bothHuman = false;
-  #halt = false;
+  #halt = 0;                  // segundos de parada a gravar ao fim deste trecho
+  #flood: number | null = null; // tick em que o campo alagado para o jogo
+  #floodAfterHalf: number | null = null; // no segundo tempo, ticks depois do apito do intervalo: antes dele não se sabe o tick
   #timeOuts = '';
   #kickoff = '';
   #holding = false;
@@ -93,7 +98,7 @@ export class LiveMatch {
   private constructor(db: Db, matchId: string, o: LiveOptions) {
     this.db = db;
     this.matchId = matchId;
-    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), halfTimeSeconds: 30, kickoffSeconds: 0, ...o };
+    this.#o = { checkpointEvery: 500, horizonTicks: 100, leaseMs: 5000, now: () => performance.now(), halfTimeSeconds: 30, floodSeconds: 15, kickoffSeconds: 0, ...o };
     if (this.#o.checkpointEvery % SAFE || this.#o.horizonTicks % SAFE) throw new Error('intervals must be multiples of a safe point');
   }
   get totalTicks(): number { return this.#session.totalTicks; }
@@ -130,6 +135,12 @@ export class LiveMatch {
         live.#seen[s.side] = s.human ? live.#o.now() - away : null;
       }
       live.#bothHuman = sides.rows.every((s) => s.human);
+      // Campo alagado: o minuto vem do estádio do jogo. Não mexe no motor nem nos ticks, só segura o relógio ali.
+      const stop = sides.rows.some((s) => s.human) && live.#o.floodSeconds > 0 ? (await venuesOf(tx, [m.fixture_id])).get(m.fixture_id)?.weather.stop : null;
+      if (stop) {
+        if (stop.at * 60 <= m.half_seconds) live.#flood = Math.max(2 * SAFE, stop.at * 60 * TICKS_PER_SECOND); // a tela espera o atraso do começo no tick 10
+        else live.#floodAfterHalf = (stop.at * 60 - m.half_seconds) * TICKS_PER_SECOND;
+      }
       // Antes do apito, espera as telas avisarem que o estádio está pronto: um lado sem pessoa já conta como pronto.
       if (live.#horizon === 0 && live.#o.kickoffSeconds > 0 && sides.rows.some((s) => s.human)) {
         const bots = sides.rows.reduce((n, s) => n | (s.human ? 0 : 1 << s.side), 0);
@@ -167,6 +178,7 @@ export class LiveMatch {
       const known = past.filter((e) => e.checkpoint_tick <= live.resumedFrom).map(({ checkpoint_tick: _, ...e }) => e);
       live.#air = new Broadcast(epoch, known, live.#orders);
       live.#told = known.length;
+      for (const e of known) live.#afterHalf(e);
       for (const c of input.commands) if (Number(c.receivedTick) >= live.head - SAFE && !helpers.has(`${c.team}.${c.seq}`)) live.#session.send(c);
       live.#later = live.#later.filter((c) => Number(c.receivedTick) >= live.head - SAFE);
       live.#replayTo = live.#horizon;
@@ -242,34 +254,42 @@ export class LiveMatch {
       // A duração cresce durante o jogo: acréscimos, prorrogação e pênaltis só se conhecem quando chegam.
       for (let goal; this.head < (goal = Math.min(wanted, this.totalTicks));) {
         if (this.head >= this.#horizon) await this.#reserve();
-        const next = Math.min(goal, this.#horizon, floorTo(this.head, this.#o.checkpointEvery) + this.#o.checkpointEvery);
+        const flood = this.#flood !== null && this.#flood > Math.max(this.head, this.#replayTo) ? this.#flood : Infinity;
+        const next = Math.min(goal, this.#horizon, floorTo(this.head, this.#o.checkpointEvery) + this.#o.checkpointEvery, flood);
         // Nenhum tick passa por cima de uma ordem que ainda está sendo gravada.
         const block = [...this.#writes].filter(([, tick]) => tick < next).map(([p]) => p);
         if (block.length) { await Promise.allSettled(block); if (this.#failed) throw this.#failed; continue; }
         this.#later = this.#later.filter((c) => { if (Number(c.receivedTick) >= next) return true; this.#session.send(c); return false; });
         this.head = next; // daqui em diante, novas ordens recebem tick depois deste trecho
         const a = await this.#session.advance(next, this.#air.size > 0);
+        if (next === flood) this.#halt = this.#o.floodSeconds;
         this.#tell(a);
         if (next % this.#o.checkpointEvery === 0 && !a.finished) await this.#checkpoint();
-        if (this.#halt) { await this.#halfTime(); break; }
+        if (this.#halt) { await this.#stopClock(); break; }
       }
     });
   }
 
+  /** O primeiro tempo tem acréscimos: o minuto do segundo só vira tick quando o intervalo chega. */
+  #afterHalf(e: { type: string; tick: number }): void {
+    if (e.type === 'half_time' && this.#floodAfterHalf !== null) this.#flood = e.tick + this.#floodAfterHalf;
+  }
+
   #tell(a: Advance): void {
     this.last = a;
-    for (const e of a.events) this.#unsaved.push({ ...e, ordinal: this.#told++ });
+    for (const e of a.events) { this.#unsaved.push({ ...e, ordinal: this.#told++ }); this.#afterHalf(e); }
     const hold = this.#bothHuman && a.events.some((e) => e.type === 'half_time' && e.tick > this.#replayTo) ? this.#o.halfTimeSeconds : 0;
-    this.#halt ||= hold > 0;
+    this.#halt ||= hold;
     this.#air.push(a, this.control, this.#announce ? { speed: this.speed, times: this.times } : undefined, hold || (this.#released ? 0 : undefined));
     this.#announce = this.#released = false;
   }
 
-  /** Intervalo entre duas pessoas: o relógio para para as duas trocarem com calma, e o prazo anda junto. */
-  async #halfTime(): Promise<void> {
-    this.#halt = false;
+  /** Intervalo entre duas pessoas, ou campo alagado: o relógio para, e o prazo anda junto. */
+  async #stopClock(): Promise<void> {
+    const seconds = this.#halt;
+    this.#halt = 0;
     const r = await this.db.query(`UPDATE matches.live SET paused_until = clock_timestamp() + make_interval(secs => $3::int), paused_seconds = paused_seconds + $3::int, ready = 0, time_out_side = NULL WHERE match_id = $1 AND owner = $2`,
-      [this.matchId, this.owner, this.#o.halfTimeSeconds]);
+      [this.matchId, this.owner, seconds]);
     if (!r.rowCount) throw new LostMatch(`match ${this.matchId} has another owner`);
     this.paused = this.#holding = true;
   }

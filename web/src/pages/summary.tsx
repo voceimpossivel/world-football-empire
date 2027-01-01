@@ -6,6 +6,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { useState } from 'react';
 import { Empty, Icon, Loaded, Panel, Select } from '../ui/kit.tsx';
 import '../ui/summary.css';
+import { SeasonReview } from './season-review.tsx';
 
 type Summary = Routes['getSeasonSummary']['response'];
 type Campaign = Summary['competitions'][number];
@@ -117,7 +118,7 @@ function Body({ s, clubId }: { s: Summary; clubId: string }) {
 }
 
 /** A página do ano: a última temporada que o servidor resume. */
-export function SummarySection({ clubId }: { clubId: string }) {
+export function SummarySection({ clubId, teamId }: { clubId: string; /** O time principal, quando o clube é meu. */ teamId?: string | undefined }) {
   const { i18n: { t } } = useUi();
   const [picked, pick] = useState('');
   const query = useQuery('getSeasonSummary', { params: { clubId }, query: picked ? { season: picked } : {} }, WORLD_REFRESH);
@@ -131,6 +132,7 @@ export function SummarySection({ clubId }: { clubId: string }) {
         <Panel title={t('summary.title', { season: s.season })}>
           {seasons.length > 1 && <Select label={t('history.season')} value={s.season} options={seasons.map((x) => [x, x] as const)} onChange={pick} />}
           {!s.over && <p className="hint">{t('summary.soFar')}</p>}<Body s={s} clubId={clubId} />
+          {teamId && <SeasonReview teamId={teamId} season={s.season} />}
         </Panel>
       );
     }}</Loaded>

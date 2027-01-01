@@ -97,6 +97,41 @@
           "feeCents"
         ],
         "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "action": {
+            "type": "string",
+            "const": "terms"
+          },
+          "wageCentsMonth": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
+          },
+          "seasons": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "signingCents": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})$"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "wageCentsMonth",
+          "seasons",
+          "signingCents"
+        ],
+        "additionalProperties": false
       }
     ]
   },
@@ -334,6 +369,132 @@
           "null"
         ]
       },
+      "talk": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "round": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agentPct": {
+                "type": "number"
+              },
+              "currentWageCentsMonth": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ask": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "wageCentsMonth": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "seasons": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "signingCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    },
+                    "required": [
+                      "wageCentsMonth",
+                      "seasons",
+                      "signingCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signed": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "signingCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "agentCents": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    },
+                    "required": [
+                      "signingCents",
+                      "agentCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "round",
+              "agentPct",
+              "currentWageCentsMonth",
+              "ask",
+              "signed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "plan": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "installments": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "bonusCents": {
+                "type": "string"
+              },
+              "bonusGames": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "installments",
+              "bonusCents",
+              "bonusGames"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "answeredLater": {
         "type": "boolean"
       },
@@ -513,6 +674,8 @@
       "blockedUntil",
       "keepTalkingFeeCents",
       "replyBy",
+      "talk",
+      "plan",
       "answeredLater",
       "athlete",
       "history"

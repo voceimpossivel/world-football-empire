@@ -550,3 +550,42 @@ export function severance(wageCentsMonth: bigint, days: number, injured: boolean
   const due = wageCentsMonth * 12n * BigInt(days) / 365n * BigInt(injured ? DEALS.injuredPct : DEALS.severancePct) / 100n, least = wageCentsMonth > 0n ? wageCentsMonth : 1n;
   return due > least ? due : least;
 }
+
+// ===== conversa com o atleta e o empresário =====
+/**
+ * Depois que os clubes acertam o valor, uma pessoa ainda combina o contrato. O empresário pede margem sobre o salário que convenceria o atleta e luvas em
+ * meses de salário, cede em até três rodadas e leva comissão sobre o contrato todo. Os números são escolha do jogo; a FIFA propôs um teto de 5% para a
+ * comissão de quem representa o atleta, hoje suspenso.
+ */
+/** Dinheiro que vem depois vale menos para quem vende: 8% ao ano, e o bônus pela metade, porque pode não vir. */
+export const DEFER = { yearly: .08, bonus: .5 } as const;
+export const presentFactor = (installments: number): number => Array.from({ length: installments }, (_, i) => (1 + DEFER.yearly) ** -i).reduce((a, b) => a + b, 0) / installments;
+export const TALKS = { margin: 1.1, size: { usual: 65, per: 200, least: -.05, most: .15 }, rival: { each: .05, most: .15 }, agentPct: 5, rounds: 3, walk: .7, least: .9, shorter: .1 } as const;
+const twoDigits = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 2); return Math.ceil(cents / step) * step; };
+/** Para baixo: arredondada para cima, uma diferença pequena nunca andaria. */
+const threeDigitsDown = (value: number): number => { const cents = Math.round(value), step = 10 ** Math.max(0, String(cents).length - 3); return Math.floor(cents / step) * step; };
+export interface Contract { wageCents: number; seasons: number; signingCents: number }
+/** O salário que o empresário começa pedindo num clube comum. É o que a busca e as telas mostram: o mínimo do atleta não sai do servidor. */
+export const agentWage = (minimum: number): number => twoDigits(minimum * TALKS.margin);
+/** Quanto acima do que o convence o empresário começa pedindo: clube maior paga mais, e atleta disputado pede mais. */
+export const agentMargin = (buyerReputation: number, rivals: number): number =>
+  TALKS.margin + clamp((buyerReputation - TALKS.size.usual) / TALKS.size.per, TALKS.size.least, TALKS.size.most) + Math.min(TALKS.rival.most, rivals * TALKS.rival.each);
+/** minimum: o salário que convence o atleta. leaving: contrato no último ano. allowed: prazos possíveis para a idade. */
+export function agentAsk(minimum: number, seasonAge: number, leaving: boolean, allowed: readonly [number, number], margin: number = TALKS.margin): Contract {
+  const wageCents = twoDigits(minimum * margin), months = leaving ? 6 : seasonAge > 30 ? 4 : seasonAge < 24 ? 2 : 3;
+  return { wageCents, seasons: clamp(seasonAge < 24 ? 4 : seasonAge > 30 ? 2 : 3, allowed[0], allowed[1]), signingCents: twoDigits(wageCents * months) };
+}
+/**
+ * A resposta à oferta da rodada `round` (1 a 3). Luvas acima de metade do pedido compensam salário, divididas pelos meses do contrato; contrato mais
+ * curto que o pedido encarece. A contraproposta anda metade do caminho até o que foi oferecido (ou até o mínimo, se a oferta ficou abaixo dele)
+ * e nunca pede menos salário do que o comprador já ofereceu.
+ */
+export function agentAnswer(round: number, minimum: number, ask: Contract, offer: Contract): { kind: 'accept' } | { kind: 'reject' } | { kind: 'counter'; ask: Contract } {
+  if (offer.wageCents < TALKS.walk * minimum) return { kind: 'reject' };
+  const shorter = 1 + TALKS.shorter * Math.max(0, ask.seasons - offer.seasons);
+  const worth = offer.wageCents + (offer.signingCents - ask.signingCents / 2) / (12 * offer.seasons);
+  if (offer.wageCents >= TALKS.least * minimum && worth >= ask.wageCents * shorter) return { kind: 'accept' };
+  if (round >= TALKS.rounds) return { kind: 'reject' };
+  return { kind: 'counter', ask: { ...ask, wageCents: Math.min(ask.wageCents, Math.max(offer.wageCents, threeDigitsDown((ask.wageCents + Math.max(minimum, worth)) / 2))) } };
+}
+export const agentFee = (c: Contract): number => Math.round((c.wageCents * 12 * c.seasons * TALKS.agentPct) / 100);

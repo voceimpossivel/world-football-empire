@@ -135,6 +135,12 @@ async function rich(t: TestContext, db: Db) {
 
   // Um pedido de empréstimo recusado: no mundo inventado pequeno, nenhum clube menor teria lugar para os garotos dela.
   await db.query(`INSERT INTO transfers.closed_door (universe_id, seller_club_id, buyer_club_id, negotiation_id, closed_on, reopens_on) SELECT universe_id, seller_club_id, buyer_club_id, id, '2027-01-10', '2027-02-09' FROM transfers.negotiation WHERE universe_id = $1 ORDER BY id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.talk (negotiation_id, universe_id, round, ask_wage_cents, ask_seasons, ask_signing_cents, floor_wage_cents, signing_cents, agent_cents, paid_transaction_id)
+    SELECT negotiation_id, universe_id, 1, new_wage_cents_month, 2, 100, new_wage_cents_month, 100, 10, purchase_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.payment_plan (negotiation_id, universe_id, installments, bonus_cents, bonus_games)
+    SELECT negotiation_id, universe_id, 2, 100, 10 FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.installment (universe_id, negotiation_id, player_id, payer_club_id, receiver_club_id, amount_cents, agreed_on, games)
+    SELECT universe_id, negotiation_id, player_id, to_club_id, from_club_id, 100, completed_on, 10 FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   // Uma cláusula de revenda e um repasse dela, sobre a venda feita acima.
   await db.query(`INSERT INTO transfers.sell_on (universe_id, player_id, debtor_club_id, creditor_club_id, pct, negotiation_id, created_on) SELECT universe_id, player_id, to_club_id, from_club_id, 20, negotiation_id, completed_on FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.levy (universe_id, negotiation_id, kind, payer_club_id, receiver_club_id, amount_cents, made_on, payer_transaction_id, receiver_transaction_id)
@@ -192,6 +198,7 @@ async function rich(t: TestContext, db: Db) {
   // Um inquilino com a saída marcada.
   await db.query(`INSERT INTO infrastructure.tenancy_end (universe_id, club_id, stadium_id, to_stadium_id, ordered_on, ends_on)
     SELECT h.universe_id, h.club_id, h.stadium_id, (SELECT o.stadium_id FROM infrastructure.home o WHERE o.universe_id = h.universe_id AND o.stadium_id <> h.stadium_id ORDER BY o.stadium_id LIMIT 1), '2028-01-02', '2028-02-01' FROM infrastructure.home h WHERE h.club_id = $1`, [clubIds[1]]);
+  await db.query(`INSERT INTO infrastructure.rent_deal (universe_id, club_id, stadium_id, permille, offer_permille, offer_by, answer_by, accepted, answered_on) SELECT universe_id, club_id, stadium_id, 300, 250, club_id, '2028-02-01', false, '2028-01-03' FROM infrastructure.home WHERE club_id = $1`, [clubIds[1]]);
   await approveStep(db, u, { version: 2, userId: home, note: 'aprovado no teste' }, [STEP]);
   return { universe: u, clubs: clubIds, human: game.club, owner: home, match };
 }
