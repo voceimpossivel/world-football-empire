@@ -206,6 +206,11 @@ export const seasonSummary = (db: Db, userId: string, clubId: string, season: st
   return { currentDay: c.currentDay, ...await seasonSummaryOf(tx, c.universeId, clubId, c.currentDay, season, seesMoney) };
 });
 
+const carriedBy = (reg: Awaited<ReturnType<typeof stagedProgress>>['regulation'], key: string): 'all' | 'half' | 'half_among' | null => {
+  const s = reg.stages.find((x) => x.key === key), carry = s?.kind === 'groups' ? s.carry : undefined;
+  return !carry ? null : !carry.half ? 'all' : carry.among ? 'half_among' : 'half';
+};
+
 export const editionStandings = (db: Db, userId: string, editionId: string) => snapshot(db, async (tx) => {
   const e = (await editionHeads(tx, [editionId]))[0];
   if (!e) throw new AppError('edition_not_found');
@@ -224,7 +229,7 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
   if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
   return {
     edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null, zones: league ? await tableZones(tx, editionId) : null,
-    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map(placed), zones: zones!.stages[x.key] ?? [] })),
+    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map(placed), zones: zones!.stages[x.key] ?? [], carried: carriedBy(staged.regulation, x.key) })),
     annual: staged?.annual ? { table: placed(staged.annual), zones: zones!.annual } : null,
     waitingFor: staged?.waiting ?? null,
     rounds: cup?.rounds ?? null,

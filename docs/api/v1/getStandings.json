@@ -551,6 +551,21 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "carried": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "half",
+                        "half_among"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -560,7 +575,8 @@
                 "rounds",
                 "done",
                 "groups",
-                "zones"
+                "zones",
+                "carried"
               ],
               "additionalProperties": false
             }

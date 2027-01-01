@@ -207,7 +207,7 @@ function Groups({ stage: s, mine, only }: { stage: NonNullable<Standings['stages
   const groups = s.groups.map((rows, i) => ({ rows, n: i + 1, own: rows.some((r) => mine.has(r.team.clubId ?? '')) })).sort((a, b) => Number(b.own) - Number(a.own) || a.n - b.n);
   const many = groups.length > 1;
   return <div className={many ? 'groups' : 'stack'}>{groups.map(({ rows, n, own }) => (
-    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}><LeagueTable rows={rows} mine={mine} zones={s.zones} /></Panel></div>
+    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}>{s.carried && <p className="hint">{t(`competitions.carried.${s.carried}`)}</p>}<LeagueTable rows={rows} mine={mine} zones={s.zones} /></Panel></div>
   ))}</div>;
 }
 
