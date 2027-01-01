@@ -193,6 +193,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
   const finishable = started && live.phase !== 'ended' && live.phase !== 'replaced' && clubs.some((c) => (c.id === match.home.clubId || c.id === match.away.clubId) && c.roles.includes('owner')
     && worlds.some((w) => w.universeId === c.universeId && w.dayMinutes === null && !w.members.some((m) => !m.you && m.club?.owner && (m.club.id === match.home.clubId || m.club.id === match.away.clubId))));
   const solo = worlds.some((w) => w.mode === 'solo' && clubs.some((c) => c.universeId === w.universeId && (c.id === match.home.clubId || c.id === match.away.clubId)));
+  const stop = match.venue?.weather.stop, floodTick = stop ? Math.max(5, stop.at * 60 * TICKS_PER_SECOND) : 0;
   // Não dá para desfazer: o primeiro toque só pergunta.
   const [sure, setSure] = useState(false);
   const finish = useAction();
@@ -244,6 +245,7 @@ function LiveMatch({ match, reload }: { match: Match; reload: () => void }) {
       <Result match={match} score={started ? scoreOf(live.events) : null} events={live.events}>{started && <p className="clock">{live.kickoff ? t('live.kickoff.clock') : paused ? t('live.timeOut.clock') : left > 0 || (call && call.side === null && live.tick - call.tick < KICK_AGAIN) ? t('coach.clock') : clock ? t('live.minute', { n: clockText(clock) }) : t('live.shootout')}</p>}{started && live.speed > 1 && <p className="hint">{t('live.speed', { n: live.speed })}</p>}</Result>
       <Phase live={live} resume={resume} />
       {live.kickoff && live.phase === 'live' && <KickoffCard match={match} wait={live.kickoff} />}
+      {stop && live.phase === 'live' && live.tick >= floodTick && live.tick < floodTick + 5 * TICKS_PER_SECOND && <p className="coach-wait" role="status">{stop.at === 0 ? t('live.flood.late', { n: stop.minutes }) : t('live.flood.stopped', { n: stop.minutes })}</p>}
       {paused && (
         <p className="coach-wait time-out" role="status">{mine.includes(paused) ? t('live.timeOut.mine', { seconds: rest }) : t('live.timeOut.theirs', { team: match[paused].name, seconds: rest })}
           {mine.includes(paused) && <Button kind="primary" busy={asking.busy} onClick={() => timeOut(false)}>{t('live.timeOut.end')}</Button>}</p>

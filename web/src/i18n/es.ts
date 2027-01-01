@@ -772,6 +772,8 @@ export const es: Messages = {
   'live.waiting': 'Esperando a que el servidor de partidos inicie la transmisión.',
   'live.lost': 'La transmisión se cortó. Intentando volver desde donde quedó.',
   'live.ended': 'La transmisión terminó.',
+  'live.flood.late': 'Cancha anegada: el inicio se retrasó {n} minutos. Ya empieza.',
+  'live.flood.stopped': 'Cancha anegada: partido detenido {n} minutos. Se reanuda enseguida.',
   'live.minute': '{n}’ en vivo',
   'live.autopilot': 'Dirigido por la inteligencia artificial: {teams}.',
   'live.noEvents': 'Las jugadas aparecen aquí a medida que ocurren.',

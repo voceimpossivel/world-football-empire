@@ -439,3 +439,21 @@ test('comissão ao vivo: só assistindo as trocas saem; quem mexe assume o banco
   assert.deepEqual(await play(false), [1, 2]);
   assert.deepEqual(await play(true), [1, 3]); // a troca já feita fica; a segunda é cancelada pela ordem da pessoa (3)
 });
+
+test('campo alagado: o relógio para no minuto da chuva, uma vez só, e o jogo é o mesmo', async (t) => {
+  const { db, s } = await setup(t);
+  const st = (await db.query<{ id: string }>(`INSERT INTO infrastructure.stadium (universe_id, country_id, key, name, capacity, content_origin) VALUES ($1, $2, 'x', 'Campo', 1000, 'custom') RETURNING id`, [s.universe, s.country])).rows[0]!.id;
+  await db.query(`INSERT INTO infrastructure.venue (fixture_id, stadium_id, reason, rent_permille, rain, pitch, stopped_at, stopped_minutes) VALUES ($1, $2, 'home', 0, 'storm', 'flooded', 1, 20)`, [s.fixture, st]);
+  const live = await LiveMatch.open(db, s.match, { checkpointEvery: 500, floodSeconds: 60 });
+  await live.advanceTo(5000);
+  assert.deepEqual([live.head, live.paused], [3000, true], 'para no primeiro minuto');
+  assert.equal((await db.query('SELECT 1 FROM matches.live WHERE paused_until > clock_timestamp() AND paused_seconds = 60')).rowCount, 1);
+  await db.query('UPDATE matches.live SET paused_until = NULL');
+  await live.syncSpeed();
+  await live.advanceTo(5000);
+  assert.deepEqual([live.head, live.paused], [5000, false], 'não para de novo');
+  await live.advanceTo(1e9);
+  await live.finish();
+  await live.stop();
+  assert.equal((await verifyReplay(db, s.match)).ok, true);
+});

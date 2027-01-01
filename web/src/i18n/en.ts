@@ -772,6 +772,8 @@ export const en: Messages = {
   'live.waiting': 'Waiting for the match server to start the broadcast.',
   'live.lost': 'The broadcast dropped. Trying to resume where it stopped.',
   'live.ended': 'The broadcast is over.',
+  'live.flood.late': 'Waterlogged pitch: kick-off was delayed {n} minutes. Play is about to start.',
+  'live.flood.stopped': 'Waterlogged pitch: play stopped for {n} minutes. It resumes shortly.',
   'live.minute': '{n}’ live',
   'live.autopilot': 'Run by the artificial intelligence: {teams}.',
   'live.noEvents': 'Events appear here as they happen.',

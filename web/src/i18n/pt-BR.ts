@@ -771,6 +771,8 @@ export const ptBR = {
   'live.waiting': 'Esperando o servidor de partidas começar a transmissão.',
   'live.lost': 'A transmissão caiu. Tentando voltar de onde parou.',
   'live.ended': 'A transmissão terminou.',
+  'live.flood.late': 'Campo alagado: o começo atrasou {n} minutos. A bola vai rolar.',
+  'live.flood.stopped': 'Campo alagado: jogo parado por {n} minutos. A bola volta em instantes.',
   'live.minute': '{n}’ ao vivo',
   'live.autopilot': 'Comandado pela inteligência artificial: {teams}.',
   'live.noEvents': 'Os lances aparecem aqui conforme acontecem.',
