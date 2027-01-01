@@ -3690,7 +3690,6 @@ export const es: Messages = {
   'scout.ask': "Enviar a observar",
   'scout.watching': "En observación. Informe el {day}.",
   'scout.range': "Rango ahora: {low} a {high} (empezó en {initialLow} a {initialHigh}).",
-  'scout.narrows': "El último informe estrechó el rango en {n} puntos.",
   'scout.blocked.money': "No hay dinero en caja para observar.",
   'scout.blocked.permission': "No tienes permiso para observar a este jugador.",
   'scout.blocked.narrowest': "El rango ya está en el mínimo: no hay nada que estrechar.",
@@ -3698,4 +3697,6 @@ export const es: Messages = {
   'scout.attributes': "Atributos, como rangos",
   'scout.news': "Informe de observación de {name}, {day}.",
   'scout.see': "Ver al jugador",
+  'scout.again': "Seguir observando",
+  'scout.narrows': "El último informe estrechó el rango ({n}).",
 };

@@ -3690,7 +3690,6 @@ export const en: Messages = {
   'scout.ask': "Send to scout",
   'scout.watching': "Being scouted. Report on {day}.",
   'scout.range': "Range now: {low} to {high} (started at {initialLow} to {initialHigh}).",
-  'scout.narrows': "The last report narrowed the range by {n} points.",
   'scout.blocked.money': "Not enough cash to scout.",
   'scout.blocked.permission': "You are not allowed to scout this player.",
   'scout.blocked.narrowest': "The range is already at its minimum: nothing to narrow.",
@@ -3698,4 +3697,6 @@ export const en: Messages = {
   'scout.attributes': "Attributes, as ranges",
   'scout.news': "Scouting report on {name}, {day}.",
   'scout.see': "See the player",
+  'scout.again': "Keep scouting",
+  'scout.narrows': "The last report narrowed the range ({n}).",
 };

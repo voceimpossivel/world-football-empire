@@ -3689,7 +3689,6 @@ export const ptBR = {
   'scout.ask': "Mandar observar",
   'scout.watching': "Em observação. Relatório em {day}.",
   'scout.range': "Faixa agora: {low} a {high} (começou em {initialLow} a {initialHigh}).",
-  'scout.narrows': "O último relatório estreitou a faixa em {n} pontos.",
   'scout.blocked.money': "Falta dinheiro no caixa para observar.",
   'scout.blocked.permission': "Sem permissão para mandar observar este atleta.",
   'scout.blocked.narrowest': "A faixa já está no mínimo: não há o que estreitar.",
@@ -3697,6 +3696,8 @@ export const ptBR = {
   'scout.attributes': "Atributos, em faixa",
   'scout.news': "Relatório de observação de {name}, em {day}.",
   'scout.see': "Ver o atleta",
+  'scout.again': "Continuar observando",
+  'scout.narrows': "O último relatório estreitou a faixa ({n}).",
 };
 export type Key = keyof typeof ptBR;
 export type Messages = Record<Key, string>;

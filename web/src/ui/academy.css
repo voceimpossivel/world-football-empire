@@ -246,3 +246,9 @@ ul.expiring li .btn { flex: none; white-space: nowrap; }
 .with-shirt .jersey.face img { position: absolute; height: auto; max-width: none; }
 .with-shirt .jersey.face:not([data-ready]) { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .face-credit { display: none; } div:has(.face[data-ready]) ~ .face-credit { display: block; }
+
+/* Atributos em faixa: rótulo e valor na mesma linha. */
+.scout-attrs { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0.6rem 0 0; }
+.scout-attrs > div { display: contents; }
+.scout-attrs dt { margin: 0; }
+.scout-attrs dd { margin: 0; text-align: right; }
