@@ -280,6 +280,9 @@
             "canPromisePlace": {
               "type": "boolean"
             },
+            "placeHard": {
+              "type": "boolean"
+            },
             "listedOn": {
               "anyOf": [
                 {
@@ -395,6 +398,7 @@
             "gripes",
             "reinforcement",
             "canPromisePlace",
+            "placeHard",
             "listedOn",
             "keepWageCentsMonth",
             "nextClub",
