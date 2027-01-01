@@ -25,7 +25,7 @@ import { strengthOf } from './real-strength.ts';
 import { experience } from './real-career.ts';
 import { NEIGHBOURS, SPANISH } from './real-neighbours.ts';
 import { FAR, MLS_STATE, WORLD } from './real-world.ts';
-import { AFC, CAF, chosen, CONCACAF, wants, type ExtraLeagues } from './leagues.ts';
+import { AFC, CAF, chosen, CONCACAF, FIRST_DIVISIONS, wants, type ExtraLeagues } from './leagues.ts';
 import { regulations } from '../../modules/competitions/contract.ts';
 
 /**
@@ -377,13 +377,11 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
   const confederations = [...new Set([...REAL.countries, ...calendar, ...farther].map((c) => c.confederation))];
   const extra = [...Object.entries(GUESTS).map(([code, g]) => ({ code, name: g.name, confederation: 'Europa' })), ...[...calendar, ...farther].filter((n) => !GUESTS[n.code]).map((n) => ({ code: n.code, name: n.name, confederation: n.confederation })), ...Object.entries(NATION_ONLY).map(([code, name]) => ({ code, name, confederation: 'Europa' })), ...Object.entries(FAR_NATIONS).map(([code, n]) => ({ code, ...n }))];
   const listed = [...REAL.countries, ...extra.filter((x, i) => !REAL.countries.some((c) => c.code === x.code) && extra.findIndex((y) => y.code === x.code) === i)]; // um país pode ter liga escolhida e seleção de fora
-  // O catálogo inteiro traz países que nenhum campeonato do jogo cita.
-  if (leagues === 'catalog') {
-    for (const code of catalogCountries()) if (!listed.some((c) => c.code === code)) {
-      const confederation = code === 'KOS' ? 'Europa' : 'Oceania';
-      if (!confederations.includes(confederation)) confederations.push(confederation);
-      listed.push({ code, name: OTHER_COUNTRIES[code] ?? code, confederation });
-    }
+  // O catálogo inteiro e algumas primeiras divisões a mais trazem países que nenhum campeonato do jogo cita.
+  for (const code of catalogCountries()) if ((leagues === 'catalog' || (code in FIRST_DIVISIONS && wants(leagues, code))) && !listed.some((c) => c.code === code)) {
+    const confederation = code === 'KOS' ? 'Europa' : 'Oceania';
+    if (!confederations.includes(confederation)) confederations.push(confederation);
+    listed.push({ code, name: OTHER_COUNTRIES[code] ?? code, confederation });
   }
   const countries = listed.map((c) => ({ confederation: confederations.indexOf(c.confederation), code: c.code, name: c.name }));
   const country = (code: string): number => {
@@ -661,6 +659,12 @@ export function realUniverse(seed: number | bigint | string, leagues: ExtraLeagu
     const division = divisionsOf(code).filter((e) => Object.values(e.entries).flat().includes(id)).sort((a, b) => b.season - a.season)[0];
     // Sem divisão no catálogo (dois regionais franceses): nada a inventar. Divisão em grupos: só o dele.
     if (division) open(code, at, division.competition, Object.values(division.entries).find((list) => list.includes(id))!);
+  }
+  // As primeiras divisões a mais, quando pedidas: quem já entrou por uma copa não é contado de novo.
+  if (leagues !== 'catalog') for (const [code, competition] of Object.entries(FIRST_DIVISIONS)) {
+    if (!wants(leagues, code)) continue;
+    const latest = divisionsOf(code).filter((e) => e.competition === competition).sort((a, b) => b.season - a.season)[0];
+    for (const list of Object.values(latest?.entries ?? {})) open(code, country(code), competition, list);
   }
   if (leagues === 'catalog') for (const code of catalogCountries()) {
     // A lista mais nova de cada divisão, de cima para baixo.
