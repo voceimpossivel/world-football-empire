@@ -36,6 +36,8 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
   const talked = new Set((await talksOf(tx, teams, u.day, OUTBURST.talked)).map((x) => `${x.teamId}/${x.playerId}`));
   for (const c of clubs) {
     const team = c.teams.get('men_first')!, squad = players.filter((p) => p.clubId === c.id), men = squad.filter((p) => p.category === 'men_first').sort((a, b) => compareText(a.key, b.key)), stages = new Map<string, string>();
+    // Estrela do elenco é relativa ao clube: as três melhores, ou 5 pontos acima da média dos 11 titulares.
+    const ranked = [...men].sort((x, y) => y.level - x.level), XI = ranked.slice(0, 11), avg = XI.reduce((n, p) => n + p.level, 0) / Math.max(1, XI.length), stars = new Set(ranked.filter((p, i) => i < 3 || p.level >= avg + 5).map((p) => p.id));
     const top = men.reduce((n, p) => Math.max(n, p.wage), 0), signings = await reinforcementsOf(tx, c.id, u.day, squad);
     // A oferta de ficar não ocupa o lugar de um pedido do empresário.
     let waiting = asked.filter((r) => r.clubId === c.id && openRaise(r) && r.reason !== 'loyal').length, spoke = bursts.some((b) => b.clubId === c.id && b.kind === 'statement' && b.days < 7);
@@ -54,7 +56,7 @@ export async function unrestDay(tx: Tx, u: { id: string; day: string; seed: stri
         // Reforço prometido e não trazido conta como promessa quebrada.
         play: signings.get(p.id) === 'broken' ? 'broken' : !pledge ? null : pledge.until >= u.day ? 'waiting' : pledge.played < pledge.need && Date.parse(u.day) - Date.parse(pledge.until) < UNREST.play.brokenDays * 86_400_000 ? 'broken' : null,
         finedDays: fined && !fined.worked ? fined.days : null,
-        promiseBreach: place.get(`${team}:${p.id}`)?.breach ?? 0, gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
+        promiseBreach: place.get(`${team}:${p.id}`)?.breach ?? 0, star: stars.has(p.id), gap: mood.expected - mood.share, games: mood.games, promisedDays: promise && ['key', 'regular'].includes(promise.role) ? promise.days : null, offerDays: refused.get(key) ?? null,
         paid, raiseDays: denied && !denied.accepted ? Math.max(0, denied.days - (denied.answeredOn ? 0 : RAISE.answer)) : null, ambition: stance(u.seed, year, p, c).reason === 'ambition', sidelined: aside.has(key),
         exit: exit ? (exit.until > u.day ? 'waiting' : 'broken') : null, calm: patience(u.seed, year, p.key), led,
       });
