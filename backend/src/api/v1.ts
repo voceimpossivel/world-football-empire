@@ -530,6 +530,8 @@ export const Player = z.strictObject({
   }).nullable(),
   // Nulo: o atleta não é de um clube em que você vê o elenco. Do mais novo ao mais antigo, até 200.
   attributeHistory: z.array(attributes).nullable(),
+  /** Mesmo sigilo. Régua de mercado em centavos, a mesma do guideFeeCents da busca; nulo também para quem está sem contrato. */
+  marketValueCents: cents.nullable(),
   // Mesmo sigilo: nulo não diz se o atleta está lesionado. Da mais nova à mais antiga, até 100; returnedOn nulo: ainda está fora.
   injuries: z.array(z.strictObject({ ...injury, matchId: id.nullable(), returnedOn: day.nullable() })).nullable(),
   // Só as avaliações dos seus clubes, da mais nova à mais antiga, até 24.
