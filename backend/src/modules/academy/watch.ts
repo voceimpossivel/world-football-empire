@@ -37,7 +37,8 @@ function rawBand(ceiling: number, done: number, spot: number, level: number): Ba
   const low = Math.min(99 - width, Math.max(end - Math.round(extra * (.3 + .4 * spot)), Math.floor(level)));
   return { low, high: low + width };
 }
-export const widthAfter = (periods: number): number => WATCH.width - (WATCH.width - WATCH.narrowest) * Math.min(periods, WATCH.periods) / WATCH.periods;
+/** Largura depois de n relatórios: 30 antes do primeiro; 20 no primeiro; 10 no décimo segundo, em passos iguais. */
+export const widthAfter = (periods: number): number => periods <= 0 ? WATCH.width : 20 - 10 * (Math.min(periods, WATCH.periods) - 1) / (WATCH.periods - 1);
 export const spotOf = (seed: string, clubName: string, playerKey: string): number => derive(Number(seed), textKey(`watch|${clubName}|${playerKey}`), 0) / 2 ** 53;
 
 export interface Watched { startedOn: string; endsOn: string; firstLow: number | null; firstHigh: number | null }
