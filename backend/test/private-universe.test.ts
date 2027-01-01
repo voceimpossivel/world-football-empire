@@ -8,7 +8,7 @@ import { freshDb, seed } from './support.ts';
 import { RULES } from './rules.ts';
 
 const BODIES: Record<string, unknown> = {
-  watchPlayer: { playerId: '1' },
+  watchPlayer: { playerId: '1' }, putSponsorship: { plan: 'safe' },
   submitCommand: { clientKey: '7b0e2c1e-3f55-4a53-9d0e-0a4a5a0c9d11', side: 'home', type: 'set_line', value: 70 }, setMatchSpeed: { times: 2 }, attendMatch: { side: 'home' }, readyMatch: { side: 'home' }, setTimeOut: { side: 'home', on: true },
   putLineup: { version: 0, starters: Array.from({ length: 11 }, (_, i) => String(i + 1)), bench: [] }, putTraining: { weekStart: '2027-01-11', focus: 'balanced', intensity: 50 },
   appointIdol: { post: 'ambassador', idolId: '1', wageCentsMonth: '100000' }, renewContract: { contractId: '1', seasons: 1, wageCentsMonth: '100000' }, releasePlayer: { contractId: '1', severanceCents: '1' }, movePlayer: { fromTeamId: '1', toTeamId: '2' },
