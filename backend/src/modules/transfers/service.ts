@@ -20,7 +20,7 @@ export interface Negotiation extends Terms {
 }
 /** Por que acabou. Cada motivo é um código estável, traduzido por quem mostra. */
 export const TERMS_REASONS = ['fee_too_low', 'fee_too_high', 'key_player', 'squad_minimum', 'squad_full', 'no_need', 'no_cash', 'payroll_limit', 'no_interest',
-  'wage', 'club_level', 'ambition', 'insulting_offer', 'deadline', 'window_closed', 'player_gone', 'human_decision', 'manager_left'] as const;
+  'wage', 'club_level', 'synthetic_pitch', 'ambition', 'insulting_offer', 'deadline', 'window_closed', 'player_gone', 'human_decision', 'manager_left'] as const;
 export type Reason = (typeof TERMS_REASONS)[number];
 export type Move =
   | { kind: 'counter'; side: 'buyer' | 'seller'; control: Control; actor?: string; terms: Terms }

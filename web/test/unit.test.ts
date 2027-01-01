@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { contract, toType } from '../scripts/generate-api.ts';
 import { START, advance, callKey, coachCall, legs, onPitch, scoreOf } from '../src/app/broadcast.ts';
-import { ApiError, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
+import { ApiError, supportId, createClient, sseParser, type LiveMessage } from '../src/api/client.ts';
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
@@ -439,4 +439,10 @@ test('conta do mês: média do que aconteceu, sem abertura nem empréstimo, e na
   assert.deepEqual(monthlyCash(list, '2027-03-02'), { days: 60, in: 150n, out: 300n, once: 0n });
   assert.equal(monthlyCash([tx('2027-02-20', 'wages', '-600')], '2027-03-02'), null);
   assert.equal(monthlyCash([], '2027-03-02'), null);
+});
+
+test('número para o suporte só quando o jogo falhou, não em recusa comum', () => {
+  assert.equal(supportId(new ApiError('internal', { requestId: 'r1' })), 'r1');
+  assert.equal(supportId(new ApiError('price_out_of_range', { requestId: 'r2' })), null);
+  assert.equal(supportId(new ApiError('window_closed', { requestId: 'r3' })), null);
 });

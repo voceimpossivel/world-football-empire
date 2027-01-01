@@ -59,6 +59,11 @@ test('fatias do passe no celular: quem se interessa, vender ao computador, e pro
   await page.getByText(/recebe quando você vender/).first().scrollIntoViewIfNeeded();
   await shot(page, '3-quadro-de-percentuais');
   looks.push(...await audit(page, 'percentuais com fatia'));
+  await page.goto(`${s.origin}/player/${players[0]}`);
+  await visible(page, /80% do passe/);
+  await page.getByText(/80% do passe/).scrollIntoViewIfNeeded();
+  await shot(page, '6-ficha-parte-do-passe');
+  looks.push(...await audit(page, 'ficha com parte do passe'));
   assert.deepEqual((await s.db.query('SELECT kind, pct FROM transfers.stake ORDER BY id')).rows, [{ kind: 'sold', pct: 20 }, { kind: 'sold', pct: 20 }]);
   if (looks.length) throw new Error(looks.join('\n'));
 });

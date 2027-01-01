@@ -46,3 +46,12 @@ test('o download espera quando o Wikimedia pede, recusa o que não é imagem e r
   assert.deepEqual(asked, ['Q2.jpg']);
   await assert.rejects(download({ photos: [{ file: '../x.png', thumb: 'https://upload.wikimedia.org/x' }], dir, get, log: () => {} }), /inválida/);
 });
+
+test('recorte do rosto: só de foto que existe, e dentro dela', () => {
+  const boxes = JSON.parse(readFileSync(new URL('../src/app/face-boxes.json', import.meta.url), 'utf8')) as Record<string, number[]>;
+  const files = new Set((photos as { file: string }[]).map((p) => p.file));
+  for (const [file, [wide, left, top]] of Object.entries(boxes)) {
+    assert.ok(files.has(file), file);
+    assert.ok(wide! >= 1 && left! >= 0 && left! <= wide! - 1 + 0.002 && top! >= 0, file);
+  }
+});

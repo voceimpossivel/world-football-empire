@@ -2,7 +2,7 @@ import { clubLevel, POSITIONS, squadPositions, WAGE_FLOOR, wageWeight, type Cate
 import { MOST_GAUSS, Rng } from '../universe/rng.ts';
 import type { Reason } from '../../modules/transfers/contract.ts';
 import { patience, PRE_CONTRACT, pull, merit, snubs, stance, waits } from './ambition.ts';
-import { compareText, contractYears, MAX_AGE, SQUAD, TASTE } from './season-plan.ts';
+import { compareText, contractYears, MAX_AGE, PRO_AGE, SQUAD, TASTE } from './season-plan.ts';
 
 /**
  * Decisões do mercado. Puro e só com + - * /: a mesma fotografia dá as mesmas decisões em qualquer máquina, sem olhar ids nem a ordem das linhas.
@@ -51,6 +51,8 @@ export const MARKET = {
   proud: 8,
   /** Ir para um país que não é o dele pesa como descer mais: no mesmo continente e em outro. Voltar para casa não pesa. */
   abroad: 10, overseas: 20,
+  /** Veterano de destaque não quer ir jogar no sintético: conta como descer estes pontos a mais. Estimativa. */
+  synthetic: 10, syntheticAge: 30,
 } as const;
 
 /**
@@ -71,6 +73,8 @@ export interface MarketClub {
   recovering?: boolean;
   /** Caiu de divisão na última temporada encerrada. */
   relegated?: boolean;
+  /** A casa dele tem gramado sintético. */
+  synthetic?: boolean;
 }
 export interface MarketPlayer {
   id: string;
@@ -163,9 +167,9 @@ export function feeRange(rate: number, seed: string, p: MarketPlayer, year: numb
 
 /**
  * Quanto vale hoje, em parte do preço, ficar com 100% da próxima venda: quanto mais novo o atleta, maior a chance de ele ser revendido por bom dinheiro.
- * É escolha nossa, sem fonte de fora.
+ * Ajustada pela medida de três temporadas do mundo padrão (docs/MERCADO.md); sem fonte de fora.
  */
-export const resaleOdds = (age: number): number => (age <= 21 ? .8 : age <= 24 ? .55 : age <= 27 ? .3 : age <= 30 ? .12 : .04);
+export const resaleOdds = (age: number): number => (age <= 21 ? .4 : age <= 24 ? .25 : age <= 27 ? .15 : age <= 30 ? .06 : .02);
 /** Uma proposta com percentual da próxima venda, como se fosse toda à vista: é assim que o clube do computador compara. */
 export const sellOnWorth = (fee: number, pct: number, age: number, profit = false): number => fee * (1 + resaleOdds(age) * pct / 100 * (profit ? PROFIT_WORTH : 1));
 /** A cláusula sobre o lucro rende menos que a sobre o valor todo: para o clube do computador, a metade. */
@@ -193,13 +197,14 @@ export type Unfit = 'under_16' | 'foreign_minor' | 'moved_this_window';
 export const unfit = (p: MarketPlayer, sellerCountry: string, buyerCountry: string): Unfit | null =>
   p.age < 16 ? 'under_16' : p.age < 18 && sellerCountry !== buyerCountry ? 'foreign_minor' : p.moved ? 'moved_this_window' : null;
 
-export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age';
+export type Limit = 'seller.minimum' | 'seller.goalkeepers' | 'buyer.maximum' | 'buyer.over_age' | 'buyer.under_age';
 /** O que a transferência estragaria nos elencos; nulo se cabe. */
 export function limit(p: MarketPlayer, sellerSquad: readonly MarketPlayer[], buyerSquad: readonly MarketPlayer[], to: Category, room = SQUAD[to].max): Limit | null {
   const from = sellerSquad.filter((x) => x.category === p.category), rule = SQUAD[p.category];
   if (from.length <= rule.min) return 'seller.minimum';
   if (p.position === 'GK' && from.filter((x) => x.position === 'GK').length <= rule.keepers) return 'seller.goalkeepers';
   if (p.seasonAge > MAX_AGE[to]) return 'buyer.over_age';
+  if (to === 'men_first' && p.age < PRO_AGE) return 'buyer.under_age';
   return buyerSquad.filter((x) => x.category === to).length >= room ? 'buyer.maximum' : null;
 }
 
@@ -319,9 +324,10 @@ export function appraiser(b: Buyer): Appraiser {
 const drop = (level: number, age: number, to: MarketClub): number =>
   clamp(MARKET.descent - (age > 31 ? 1.5 : 3) * Math.max(0, level - clubLevel(to.reputation, to.profile) - 2), age > 31 ? 2 * MARKET.proud : MARKET.proud, MARKET.descent);
 
-/** O tamanho da descida aos olhos do atleta: a diferença entre os clubes e, se ele deixa o país em que joga por outro que não é o seu, a mudança. */
+/** O tamanho da descida aos olhos do atleta: a diferença entre os clubes, a mudança se ele deixa o país em que joga por outro que não é o seu, e o sintético para o veterano de destaque. */
 export const descent = (p: MarketPlayer, from: MarketClub, to: MarketClub): number =>
-  from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas);
+  from.reputation - to.reputation + (p.country === to.country || from.country === to.country ? 0 : from.confederation === to.confederation ? MARKET.abroad : MARKET.overseas) +
+  (to.synthetic && !from.synthetic && p.age >= MARKET.syntheticAge && p.level >= STAR[0] ? MARKET.synthetic : 0);
 
 /**
  * O livre com nível de titular não aceita a régua de um clube pequeno: pede no mínimo share do salário mediano do nível dele. Sem último clube, ainda
@@ -492,7 +498,8 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
   if (!spare && snubs(p, seller, buyer)) return { ok: false, reason: 'ambition', minimum: Math.ceil(1.5 * minimum) };
   const limit = drop(p.level, p.seasonAge, buyer) + (spare || p.seasonAge > 31 ? MARKET.descentSlack : 0);
-  if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: 'club_level', minimum: Math.ceil(1.5 * minimum) };
+  // Se na grama ele iria, o motivo é o piso, e quem propôs precisa saber.
+  if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: descent(p, seller, { ...buyer, synthetic: false }) > limit ? 'club_level' : 'synthetic_pitch', minimum: Math.ceil(1.5 * minimum) };
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };
 }
 
@@ -500,9 +507,9 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
  * O que o atleta diria a uma sondagem do comprador, pelas contas de answerPlayer. ask: o salário pedido, arredondado para cima em dois algarismos, para que
  * oferecer isso baste. likely: viria por ele; unlikely: acha o clube pequeno demais e só viria por esse salário fora do comum; no: não desceria por salário nenhum, ou pede mais do que `most`, o teto do mundo.
  */
-export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no'; why: 'ambition' | 'club_level' | 'money' | null } {
+export function sound(seed: string, year: number, p: MarketPlayer, seller: MarketClub, sellerSquad: readonly MarketPlayer[], buyer: MarketClub, most: number): { ask: number; interest: 'likely' | 'unlikely' | 'no'; why: 'ambition' | 'club_level' | 'synthetic_pitch' | 'money' | null } {
   const a = answerPlayer(seed, year, p, seller, sellerSquad, buyer, 0), least = a.ok ? 0 : a.minimum, step = 10 ** Math.max(0, String(least).length - 2), ask = Math.ceil(least / step) * step;
-  const why = !a.ok && a.reason === 'ambition' ? 'ambition' as const : least > most ? 'money' as const : !a.ok && a.reason === 'club_level' ? 'club_level' as const : null;
+  const why = !a.ok && a.reason === 'ambition' ? 'ambition' as const : least > most ? 'money' as const : !a.ok && (a.reason === 'club_level' || a.reason === 'synthetic_pitch') ? a.reason as 'club_level' | 'synthetic_pitch' : null;
   return { ask, why, interest: why === 'ambition' || why === 'money' ? 'no' : why ? 'unlikely' : 'likely' };
 }
 

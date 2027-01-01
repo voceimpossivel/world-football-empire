@@ -3,6 +3,10 @@ import { routes, type ErrorCode, type Routes } from './v1.gen.ts';
 /** Códigos do servidor mais os que só o cliente conhece. */
 export type FailureCode = ErrorCode | 'offline' | 'bad_response';
 
+/** Falhas do jogo, em que o número do pedido ajuda o suporte. O resto é recusa normal (valor alto, janela fechada), e o número só parece defeito. */
+const FAULTS: readonly FailureCode[] = ['internal', 'bad_response', 'invalid_request', 'route_not_found', 'login_unavailable', 'match_server_unavailable'];
+export const supportId = (e: unknown): string | null => (e instanceof ApiError && FAULTS.includes(e.code) ? e.requestId : null);
+
 export class ApiError extends Error {
   readonly code: FailureCode;
   readonly requestId: string | null;
