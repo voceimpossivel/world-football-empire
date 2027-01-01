@@ -35,3 +35,10 @@ export const overdue = async (tx: Tx, clubId: string, day: string): Promise<bool
 export async function markPaid(tx: Tx, id: string, day: string, payerTransactionId: string, receiverTransactionId: string): Promise<void> {
   await tx.query('UPDATE transfers.installment SET paid_on = $2, payer_transaction_id = $3, receiver_transaction_id = $4 WHERE id = $1', [id, day, payerTransactionId, receiverTransactionId]);
 }
+/** Parcelas com dia marcado: tudo o que o clube ainda paga e recebe, e o que vence até cada dia. Bônus só conta se for cumprido. */
+export async function installmentTotals(db: Db | Tx, clubId: string, december: string, yearAhead: string): Promise<{ payableCents: string; receivableCents: string; dueYearCents: string; dueByDecemberCents: string }> {
+  return (await db.query<{ payableCents: string; receivableCents: string; dueYearCents: string; dueByDecemberCents: string }>(`SELECT
+    coalesce(sum(amount_cents) FILTER (WHERE payer_club_id = $1), 0)::text "payableCents", coalesce(sum(amount_cents) FILTER (WHERE receiver_club_id = $1), 0)::text "receivableCents",
+    coalesce(sum(amount_cents) FILTER (WHERE payer_club_id = $1 AND due_on <= $3), 0)::text "dueYearCents", coalesce(sum(amount_cents) FILTER (WHERE payer_club_id = $1 AND due_on <= $2), 0)::text "dueByDecemberCents"
+    FROM transfers.installment WHERE paid_on IS NULL AND due_on IS NOT NULL AND (payer_club_id = $1 OR receiver_club_id = $1)`, [clubId, december, yearAhead])).rows[0]!;
+}

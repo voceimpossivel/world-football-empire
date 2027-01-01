@@ -256,6 +256,11 @@ test('parcelas e bônus no celular: a proposta diz como paga, e o que fica deven
   await page.getByText(/você ainda deve ao /).first().scrollIntoViewIfNeeded();
   await shot(page, '22-o-que-falta-pagar');
   looks.push(...await audit(page, 'o que falta pagar'));
+  await page.goto(`${s.origin}/club/${mine}/finance`);
+  await visible(page, /Parcelas a vencer em 12 meses/);
+  await page.getByText(/Parcelas a vencer em 12 meses/).first().scrollIntoViewIfNeeded();
+  await shot(page, '23-financas-com-parcelas');
+  looks.push(...await audit(page, 'finanças com parcelas'));
   assert.deepEqual(looks, []);
   assert.deepEqual(s.problems, []);
 });

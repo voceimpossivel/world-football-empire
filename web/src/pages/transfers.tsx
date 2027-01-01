@@ -90,7 +90,7 @@ function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Ne
   const wageCentsMonth = keep(wage, ask.wageCentsMonth), signingCents = keep(signing, ask.signingCents);
   const agent = wageCentsMonth ? String((BigInt(wageCentsMonth) * BigInt(12 * Number(seasons) * n.talk!.agentPct)) / 100n) : null;
   // Parcelado, hoje sai só a primeira parte.
-  const times = BigInt(n.plan?.installments ?? 1), first = BigInt(n.feeCents) - (BigInt(n.feeCents) / times) * (times - 1n);
+  const times = BigInt(n.plan?.installments ?? 1), first = times === 1n ? BigInt(n.feeCents) : (BigInt(n.feeCents) / times / 100n) * 100n;
   const total = agent && signingCents ? String(first + BigInt(signingCents) + BigInt(agent)) : null;
   return (
     <Dialog title={t('transfers.talk.title', { player: n.player.name })} onClose={onClose}>
@@ -173,7 +173,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
           <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={(v) => { setWage(v); setConfirming(false); }} />
           {target.guide && feeCents && BigInt(feeCents) * 2n < BigInt(target.guide) && <Notice kind="info"><p>{t('transfers.tooLow')}</p></Notice>}
           {cash && feeCents && BigInt(feeCents) / BigInt(times) > BigInt(cash) && <Notice kind="info"><p>{t('transfers.feeOver')}</p></Notice>}
-          <PayrollWarning clubId={clubId} wage={wageCentsMonth} fee={feeCents} />
+          <PayrollWarning clubId={clubId} wage={wageCentsMonth} fee={feeCents && String(BigInt(feeCents) / BigInt(times))} />
           <ShareField value={pct} profit={profit} selling={false} onChange={(v) => { setPct(v); setConfirming(false); }} onProfit={(v) => { setProfit(v); setConfirming(false); }} />
           <Select label={t('transfers.plan.times')} hint={t('transfers.plan.timesHint')} value={times} options={(['1', '2', '3'] as const).map((n) => [n, n === '1' ? t('transfers.plan.cash') : t('transfers.plan.parts', { n })] as const)} onChange={(v) => { setTimes(v); setConfirming(false); }} />
           <Select label={t('transfers.plan.bonus')} value={games} options={(['0', '10', '20', '30'] as const).map((n) => [n, n === '0' ? t('transfers.plan.none') : t('transfers.plan.games', { n })] as const)} onChange={(v) => { setGames(v); setConfirming(false); }} />
@@ -411,12 +411,12 @@ function Targets({ means, home, clubId, universeId, canPropose, closedUntil, rel
 }
 
 /** O que o clube pode gastar hoje: o caixa, o que ainda cabe na folha e a própria folha. Sem permissão de ver o caixa, nada; `ready` evita buscar duas vezes. */
-export interface Means { ready: boolean; cash: string | null; wages: string | null; payroll: string | null; limit: string | null }
+export interface Means { ready: boolean; cash: string | null; wages: string | null; payroll: string | null; limit: string | null; due: string | null }
 export function useMeans(clubId: string): Means {
   const { data, error } = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH);
-  if (!data) return { ready: !!error, cash: null, wages: null, payroll: null, limit: null };
+  if (!data) return { ready: !!error, cash: null, wages: null, payroll: null, limit: null, due: null };
   const cash = BigInt(data.accounts.find((a) => a.code === 'cash')?.balanceCents ?? 0), payroll = BigInt(data.health.wagesCentsMonth), wages = BigInt(data.health.sustainableWagesCentsMonth) - payroll;
-  return { ready: true, cash: cash > 0n ? String(cash) : null, wages: wages > 0n ? String(wages) : null, payroll: payroll > 0n ? String(payroll) : null, limit: data.health.sustainableWagesCentsMonth };
+  return { ready: true, cash: cash > 0n ? String(cash) : null, wages: wages > 0n ? String(wages) : null, payroll: payroll > 0n ? String(payroll) : null, limit: data.health.sustainableWagesCentsMonth, due: data.health.installments.dueYearCents === '0' ? null : data.health.installments.dueYearCents };
 }
 
 /** Antes de confirmar: quanto a folha passa do que o clube sustenta com este salário, e por quantos meses o caixa cobre. Avisa, não impede. */
@@ -440,7 +440,7 @@ function MoneyNow({ means }: { means: Means }) {
   const { i18n } = useUi();
   const { t } = i18n;
   if (!means.cash) return null;
-  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(means.cash)}</dd></div><div><dt>{t(means.wages ? 'market.wages' : 'market.payroll')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.money(means.wages) }) : t('market.noRoom')}</dd></div></dl>;
+  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(means.cash)}</dd></div><div><dt>{t(means.wages ? 'market.wages' : 'market.payroll')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.money(means.wages) }) : t('market.noRoom')}</dd></div>{means.due && <div><dt>{t('market.due')}</dt><dd>{i18n.money(means.due)}</dd></div>}</dl>;
 }
 
 export function TransfersSection({ clubId, countryId, universeId }: { clubId: string; countryId: string; universeId: string }) {
@@ -494,7 +494,7 @@ function Owed({ owed }: { owed: Market['rights']['owed'] }) {
   const { t } = i18n;
   return (
     <Panel title={t('transfers.plan.title')}>
-      <ul className="entries">{owed.map((o, i) => (
+      <ul className="entries owed">{owed.map((o, i) => (
         <li key={i}><span><Link to={href.player(o.playerId)}>{o.player}</Link>: {t(o.received ? 'transfers.plan.toReceive' : 'transfers.plan.toPay', { club: o.club })} {o.dueOn ? t('transfers.plan.on', { day: i18n.day(o.dueOn) }) : t('transfers.plan.after', { n: o.games!, done: o.played })}</span><span className="num">{i18n.price(o.amountCents)}</span></li>
       ))}</ul>
     </Panel>

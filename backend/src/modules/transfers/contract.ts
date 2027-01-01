@@ -9,7 +9,7 @@ export { approachesOf, preContractsFor, recordApproach, postponeDecision, record
 export { listedOf, recordListing } from './listing.ts';
 export { closeDoor, closedDoors, doorsOf } from './door.ts';
 export { AI_REPLY, PERSON_HOLD } from './hold.ts';
-export { CASH_PLAN, dueOwed, markPaid, overdue, pendingOfClub, plansOf, recordOwed, savePlan, type Owed, type Pending, type Plan } from './plan.ts';
+export { CASH_PLAN, dueOwed, markPaid, overdue, pendingOfClub, plansOf, recordOwed, savePlan, type Owed, type Pending, type Plan, installmentTotals } from './plan.ts';
 export { dueReplies, scheduleReply } from './reply.ts';
 export { nextRound, openTalk, rivalsFor, talkingWages, signTalk, talksOf, type Talk } from './talk.ts';
 export { closeStakeOffer, openStakeOffer, recordStakeOffer, stakeOffersOf, type StakeOffer, formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, closeSellOn, recordStake, stakedSince, sellOnsFor, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';

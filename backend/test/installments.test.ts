@@ -1,3 +1,4 @@
+import { installmentTotals } from '../src/modules/transfers/contract.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -42,7 +43,11 @@ test('compra parcelada com bônus: a entrada sai hoje, o resto fica devendo, e o
   assert.deepEqual(parts.map((o) => o.dueOn!.slice(0, 4)), ['2028', '2029']);
   assert.deepEqual(list.filter((o) => o.games).map((o) => [o.games, o.played, o.amountCents, o.received]), [[1, 0, '100000000', false]]);
   const upfront = fee - parts.reduce((sum, o) => sum + BigInt(o.amountCents), 0n);
-  assert.ok(upfront >= fee / 3n && upfront < fee / 2n, `entrada ${upfront} de ${fee}`);
+  assert.ok(upfront >= fee / 3n - 100n && upfront < fee / 2n && upfront % 100n === 0n, `entrada ${upfront} de ${fee}`);
+  const due = fee - upfront;
+  assert.ok(parts.every((o) => BigInt(o.amountCents) % 100n === 0n), 'parcela sem centavos');
+  assert.deepEqual(await installmentTotals(db, mine, '2027-12-31', '2028-01-20'), { payableCents: String(due), receivableCents: '0', dueYearCents: parts[0]!.amountCents, dueByDecemberCents: '0' });
+  assert.equal((await installmentTotals(db, theirs, '2027-12-31', '2028-01-20')).receivableCents, String(due));
   const signed = done.talk!.signed!, extra = BigInt(signed.signingCents) + BigInt(signed.agentCents);
   assert.equal(await cash(mine), before[0]! - upfront - extra);
   assert.equal(await cash(theirs), before[1]! + upfront, 'o vendedor só recebeu a entrada');

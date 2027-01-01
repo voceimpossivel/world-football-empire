@@ -220,6 +220,8 @@ const FinanceHealth = z.strictObject({
   sustainableWagesCentsMonth: cents,
   // Receita de um ano que ampara a folha acima (sem venda de atleta), e quanto dela ainda não entrou desde 1º de janeiro. Estimativa, não promessa.
   expectedRevenueCentsYear: cents, revenueStillDueCents: cents,
+  // Compras e vendas parceladas: o que falta pagar e receber, o que vence em 12 meses e até dezembro. Bônus por jogos fica fora.
+  installments: z.strictObject({ payableCents: cents, receivableCents: cents, dueYearCents: cents, dueByDecemberCents: cents }),
   distress: z.strictObject({ since: day, arrearsCents: cents, interestBp: z.int(), agreementFrom: day.nullable(), agreementAboveCents: cents }).nullable(),
   agreement: z.strictObject({
     startedOn: day, endsOn: day, loansCents: cents, arrearsCents: cents, discountCents: cents, totalCents: cents, graceMonths: z.int(), installments: z.int(), installmentCents: cents, interestBp: z.int(),

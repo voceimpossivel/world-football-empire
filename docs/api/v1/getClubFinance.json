@@ -65,6 +65,34 @@
             "type": "string",
             "pattern": "^(0|-?[1-9][0-9]*)$"
           },
+          "installments": {
+            "type": "object",
+            "properties": {
+              "payableCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "receivableCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "dueYearCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              },
+              "dueByDecemberCents": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]*)$"
+              }
+            },
+            "required": [
+              "payableCents",
+              "receivableCents",
+              "dueYearCents",
+              "dueByDecemberCents"
+            ],
+            "additionalProperties": false
+          },
           "distress": {
             "anyOf": [
               {
@@ -256,6 +284,7 @@
           "sustainableWagesCentsMonth",
           "expectedRevenueCentsYear",
           "revenueStillDueCents",
+          "installments",
           "distress",
           "agreement",
           "pastAgreements"
