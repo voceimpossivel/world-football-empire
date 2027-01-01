@@ -41,6 +41,10 @@ test('depois de virar a temporada: campeão, aposentado, mercado fechado e todas
     await page.goto(`${s.origin}/club/${club}/summary`);
     await visible(page, /^Temporada \d{4}$/);
     await page.locator('main .campaigns > li').first().waitFor();
+    // Quem treina a equipe vê como ela jogou no ano.
+    await page.getByLabel('Temporada', { exact: true }).selectOption('2027');
+    await visible(page, /^Como o time jogou \(\d+ jogos\)$/);
+    if (process.env.SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.locator('.review').evaluate((e) => e.scrollIntoView()); await page.screenshot({ path: process.env.SHOT }); await page.setViewportSize({ width: 1280, height: 800 }); }
     await page.goto(`${s.origin}/edition/${old.id}`);
     await visible(page, `Campeão: ${old.champion}`);
     // Copa: da final para trás, com os jogos de cada confronto.
