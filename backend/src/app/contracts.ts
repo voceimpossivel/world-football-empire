@@ -18,7 +18,7 @@ import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, p
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, answerFree, DEALS, freeFloor, wageScale, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
-import { compareText, MAX_AGE, mayRetire, planSeason, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
+import { compareText, MAX_AGE, mayRetire, planSeason, PRO_AGE, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
 import { load } from './world/season.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { sortedPage, usualPage } from './search-order.ts';
@@ -64,7 +64,7 @@ export const act = async <T>(db: Db, userId: string, clubId: string, playerId: s
 };
 export const manages = (can: string[]): boolean => can.includes('contracts.manage');
 
-const PLACES: Record<Limit, string> = { 'seller.minimum': 'from.minimum', 'seller.goalkeepers': 'from.goalkeepers', 'buyer.maximum': 'to.maximum', 'buyer.over_age': 'to.over_age' };
+const PLACES: Record<Limit, string> = { 'seller.minimum': 'from.minimum', 'seller.goalkeepers': 'from.goalkeepers', 'buyer.maximum': 'to.maximum', 'buyer.over_age': 'to.over_age', 'buyer.under_age': 'to.under_age' };
 /** O atleta do clube e o contrato que ele tem hoje e amanhã. contractId é o que a pessoa leu: se mudou, version_conflict. */
 export async function own(d: Desk, playerId: string, contractId: string): Promise<{ p: MarketPlayer; deal: Deal }> {
   const deal = await dealOn(d.tx, playerId, d.tomorrow);
@@ -150,7 +150,11 @@ function renewalAnswer(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: Mar
   const veteran = p.seasonAge >= (p.position === 'GK' ? VETERAN.keeper : VETERAN.age), fair = Math.max(usual, (usual + p.wage) / 2);
   const base = Math.max((veteran ? Math.min(fair, p.wage) : fair) * (1 - DEALS.morale * morale), mood.rival);
   const longest = veteran ? VETERAN.seasons : (p.age < 18 ? MARKET.maxSeasonsMinor : MARKET.maxSeasons) - 1;
-  return answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), longest);
+  const a = answerDeal(d.seed, d.year, p, d.club, d.squad, d.club, base, wage, seasons - 1, Math.max(0, yearOf(deal.until) - d.year - 1), longest);
+  // Garoto não renova ganhando menos do que já recebe, mesmo que o comum para o nível dele seja menos.
+  if (p.age >= 18) return a;
+  if (a.ok) return wage >= p.wage ? a : { ok: false, reason: 'wage', asks: { wage: p.wage, years: seasons - 1 } };
+  return a.asks ? { ...a, asks: { ...a.asks, wage: Math.max(a.asks.wage, p.wage) } } : a;
 }
 
 /**
@@ -207,6 +211,7 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   if (minor && s.seasons > MARKET.maxSeasonsMinor) throw new AppError('invalid_request', ['seasons']);
   if (!d.club.teams.has(s.category)) throw new AppError('invalid_request', ['category']);
   if (p.seasonAge > MAX_AGE[s.category]) throw new AppError('squad_limit', ['to.over_age']);
+  if (s.category === 'men_first' && p.age < PRO_AGE) throw new AppError('squad_limit', ['to.under_age']);
   if (d.squad.filter((x) => x.category === s.category).length >= squadMax(s.category, d.club.control)) throw new AppError('squad_limit', ['to.maximum']);
   if (d.club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   await affordable(d, 0n, BigInt(s.wageCentsMonth));

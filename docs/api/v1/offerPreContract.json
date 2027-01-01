@@ -71,6 +71,7 @@
               "wage",
               "length",
               "club_level",
+              "synthetic_pitch",
               "ambition"
             ]
           },

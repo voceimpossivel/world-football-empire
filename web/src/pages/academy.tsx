@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Routes } from '../api/v1.gen.ts';
-import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, type Prospect, type Step, type Team } from '../app/academy.ts';
+import { ADVICE, LADDER, type Advice, YOUTH, gap, mean, levelOf, nextStep, prospects, SENIOR_AGE, type Prospect, type Step, type Team } from '../app/academy.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { ApiError } from '../api/client.ts';
 import { refreshAll, useAction, useQuery } from '../app/data.ts';
@@ -13,6 +13,7 @@ import { Fold } from '../ui/fold.tsx';
 import { freshBand } from '../ui/fresh.tsx';
 import { Button, Confirm, Empty, Filters, Loaded, Notice, Panel, Select } from '../ui/kit.tsx';
 import { Counsel, Reach } from '../ui/reach.tsx';
+import { FamilyPanel } from './families.tsx';
 import { Score } from './fixtures.tsx';
 import { GroundPanel } from './ground.tsx';
 import { InvestmentPanel } from './investment.tsx';
@@ -73,7 +74,7 @@ function Decide({ clubId, x, deals, reload }: { clubId: string; x: Prospect; dea
   if (!kind) return null;
   return (
     <>
-      <Button kind="primary" aria-label={t(`contracts.${kind}One`, { player: c.player.name })} onClick={() => ask(true)}>{t(`contracts.${kind}`)}</Button>
+      <Button kind="primary" aria-label={kind === 'renew' && c.player.age < SENIOR_AGE ? `${t('formation.renew')}: ${c.player.name}` : t(`contracts.${kind}One`, { player: c.player.name })} onClick={() => ask(true)}>{t(kind === 'renew' && c.player.age < SENIOR_AGE ? 'formation.renew' : `contracts.${kind}`)}</Button>
       {asking && kind === 'renew' && <Renew clubId={clubId} c={c} today={deals.data.currentDay} reload={after as () => Promise<void>} onClose={() => ask(false)} />}
       {asking && kind === 'lend' && <LendDialog clubId={clubId} who={{ id: c.player.id, name: c.player.name, contractId: c.contractId }} onDone={after} onClose={() => ask(false)} />}
       {asking && kind === 'release' && <Release clubId={clubId} c={c} reload={after as () => Promise<void>} onClose={() => ask(false)} />}
@@ -244,7 +245,7 @@ function Friendlies({ list }: { list: Routes['getAcademy']['response']['friendli
   );
 }
 
-const TABS = ['players', 'loans', 'tryouts', 'investment'] as const;
+const TABS = ['players', 'loans', 'tryouts', 'families', 'investment'] as const;
 function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
   const { i18n: { t } } = useUi();
   const squads = useSquads(club.teams), academy = useQuery('getAcademy', { params: { clubId: club.id } }, WORLD_REFRESH), [shown, show] = useState(''), [tab, open] = useState<(typeof TABS)[number]>('players'), [lent, relend] = useState(0);
@@ -254,7 +255,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
     <Loaded query={query}>{({ teams, notes }) => (
       <div className="stack">
         <Ladder clubId={club.id} teams={teams} sizes={notes.teams} shown={shown} show={(c) => { show(c); open('players'); }} />
-        <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => x !== 'loans' || mine?.permissions.includes('contracts.view')).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
+        <div className="segments" role="group" aria-label={t('section.academy')}>{TABS.filter((x) => (x !== 'loans' || mine?.permissions.includes('contracts.view')) && (x !== 'families' || mine?.permissions.includes('academy.scout'))).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => open(x)}>{t(`academy.tab.${x}`)}</button>)}</div>
         {tab === 'players' && <>
           <p className="hint">{t('academy.invented')}</p>
           <YouthResults clubId={club.id} today={club.currentDay} />
@@ -266,6 +267,7 @@ function Academy({ club, mine }: { club: Club; mine: MyClub | undefined }) {
           {mine?.permissions.includes('contracts.view') && <WithDeals clubId={club.id}>{(deals) => <YearEnd clubId={club.id} deals={deals} known={prospects(teams, notes.players)} />}</WithDeals>}
         </>}
         {tab === 'loans' && <><LoanRequests clubId={club.id} onChange={() => { relend((n) => n + 1); return reload(); }} /><LoansPanel key={lent} clubId={club.id} onChange={reload} /></>}
+        {tab === 'families' && <FamilyPanel clubId={club.id} mine={mine} onChange={reload} />}
         {tab === 'tryouts' && <TryoutsPanel clubId={club.id} onSigned={reload} />}
         {tab === 'investment' && <>
           {notes.ground && <GroundPanel clubId={club.id} ground={notes.ground} canInvest={notes.canInvest} seesCash={mine?.permissions.includes('finance.view') ?? false} reload={academy.reload} />}

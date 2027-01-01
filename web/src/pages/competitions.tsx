@@ -142,14 +142,15 @@ function LeagueTable({ rows, mine, zones }: { zones: Zone[] | null; rows: NonNul
   const { i18n: { t } } = useUi();
   const cols = ['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst'] as const;
   const { known, at } = useZones(zones);
+  const brought = rows.some((r) => r.brought !== undefined);
   return (
     <><TableWrap><table className="league">
-      <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['points', ...cols, 'difference']} /></tr></thead>
+      <thead><tr><th scope="col" className="num">{t('table.position')}</th><th scope="col">{t('club.club')}</th><StandingHeads of={['points']} />{brought && <StandingHeads of={['brought']} />}<StandingHeads of={[...cols, 'difference']} /></tr></thead>
       <tbody>{rows.map((r) => { const own = at(r.position); return (
         <tr key={r.team.teamId} className={mine.has(r.team.clubId ?? '') ? 'mine' : undefined} data-tone={own[0]?.tone}>
           <td className="num">{r.position ?? '–'}{r.position !== null && r.byLot && <abbr title={t('table.byLot')}>*</abbr>}</td>
           <th scope="row"><Link to={href.side(r.team)}><ClubName club={r.team} /></Link>{mine.has(r.team.clubId ?? '') && <span className="hint"> ({t('table.yours')})</span>}{own.length > 0 && <span className="sr">. {own.map((z) => z.name).join(', ')}</span>}</th>
-          <td className="num strong">{r.points}</td>{cols.map((c) => <td key={c} className={c.startsWith('goals') ? 'num goals' : 'num'}>{r[c]}</td>)}<td className="num">{r.goalsFor - r.goalsAgainst}</td>
+          <td className="num strong">{r.points}</td>{brought && <td className="num">{r.brought}</td>}{cols.map((c) => <td key={c} className={c.startsWith('goals') ? 'num goals' : 'num'}>{r[c]}</td>)}<td className="num">{r.goalsFor - r.goalsAgainst}</td>
         </tr>
       ); })}</tbody>
     </table></TableWrap><Legend zones={known} /></>
@@ -207,7 +208,7 @@ function Groups({ stage: s, mine, only }: { stage: NonNullable<Standings['stages
   const groups = s.groups.map((rows, i) => ({ rows, n: i + 1, own: rows.some((r) => mine.has(r.team.clubId ?? '')) })).sort((a, b) => Number(b.own) - Number(a.own) || a.n - b.n);
   const many = groups.length > 1;
   return <div className={many ? 'groups' : 'stack'}>{groups.map(({ rows, n, own }) => (
-    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}><LeagueTable rows={rows} mine={mine} zones={s.zones} /></Panel></div>
+    <div key={n} className={own ? 'own' : undefined}><Panel title={many ? `${i18n.code('stage', s.key)}, ${t('competitions.group', { n })}` : only ? t('competitions.table') : i18n.code('stage', s.key)}>{s.carried && <p className="hint">{t(`competitions.carried.${s.carried}`)}</p>}<LeagueTable rows={rows} mine={mine} zones={s.zones} /></Panel></div>
   ))}</div>;
 }
 

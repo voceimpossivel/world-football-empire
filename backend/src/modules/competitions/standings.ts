@@ -16,6 +16,8 @@ export interface Standing {
   goalsFor: number; goalsAgainst: number; points: number;
   /** Só o sorteio separou esta equipe de outra. */
   byLot: boolean;
+  /** Numa fase que começa com parte dos pontos: os jogos das fases anteriores, que os números acima também somam. */
+  before?: { played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number };
 }
 
 /** mini: só contam jogos entre estas equipes. Sem ela, jogo contra quem é de outro grupo conta para quem está neste. */

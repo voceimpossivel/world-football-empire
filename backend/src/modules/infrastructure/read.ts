@@ -26,6 +26,11 @@ export async function homesOf(db: Db | Tx, universeId: string): Promise<Home[]> 
   return (await db.query<Home>(`SELECT h.club_id "clubId", c.name club, c.control, h.stadium_id "stadiumId", h.tenure, d.permille "rentPermille" FROM infrastructure.home h JOIN clubs.club c ON c.id = h.club_id LEFT JOIN infrastructure.rent_deal d ON d.club_id = h.club_id AND d.stadium_id = h.stadium_id WHERE h.universe_id = $1 ORDER BY c.name COLLATE "C"`, [universeId])).rows;
 }
 
+/** Clubes cuja casa tem gramado sintético. */
+export async function syntheticHomes(db: Db | Tx, universeId: string): Promise<Set<string>> {
+  return new Set((await db.query<{ club: string }>(`SELECT h.club_id club FROM infrastructure.home h JOIN infrastructure.stadium s ON s.id = h.stadium_id WHERE h.universe_id = $1 AND s.surface = 'synthetic'`, [universeId])).rows.map((r) => r.club));
+}
+
 export interface Show { id: string; stadiumId: string; kind: ShowKind; startsOn: string; nights: number; offeredOn: string; answerBy: string; feeCents: string; clubId: string | null; answer: 'accepted' | 'declined' | null }
 const SHOW = `x.id, x.stadium_id "stadiumId", x.kind, x.starts_on::text "startsOn", x.nights, x.offered_on::text "offeredOn", x.answer_by::text "answerBy", x.fee_cents::text "feeCents", x.club_id "clubId", x.answer`;
 /** Shows com alguma noite entre os dois dias. */

@@ -277,6 +277,7 @@
                     "no_interest",
                     "wage",
                     "club_level",
+                    "synthetic_pitch",
                     "ambition",
                     "insulting_offer",
                     "deadline",
@@ -345,6 +346,7 @@
                           "enum": [
                             "ambition",
                             "club_level",
+                            "synthetic_pitch",
                             "money"
                           ]
                         },
@@ -447,6 +449,7 @@
                           "no_interest",
                           "wage",
                           "club_level",
+                          "synthetic_pitch",
                           "ambition",
                           "insulting_offer",
                           "deadline",
