@@ -184,6 +184,8 @@ test('no mundo: papéis, conversas, capitão e plano individual, com limites, mo
   for (const p of [results.week, results.month]) {
     assert.ok(p.players.length >= 11 && p.summary.players === p.players.length && p.plans.length >= 1 && p.since !== null, JSON.stringify(p.summary));
     assert.equal(p.summary.improved, p.players.filter((x) => x.level && x.level.now > x.level.before).length);
+    // Todo mundo que recuou tem um motivo, e quem tem 30 anos ou mais é contado pela idade.
+    assert.equal(Object.values(p.summary.declinedWhy).reduce((a, b) => a + b), p.summary.focusDeclined);
     assert.ok(p.players.some((x) => x.minutes > 0 && x.condition && x.risk));
   }
   assert.ok(results.week.from > results.month.from && results.month.players.some((x) => x.changes.some((c) => c.progress !== 0)));
@@ -208,6 +210,7 @@ test('treino individual: escolher, ver o antes e o hoje, parar; goleiro não tre
   await runTo(db, universe, '2027-08-30');
   const now = (await life()).players.find((p) => p.playerId === other.playerId)!;
   assert.ok(now.drill?.name === 'freeKick' && now.drill.now >= now.drill.before + 1, JSON.stringify(now.drill));
+  assert.ok(now.drill!.toNext >= 0 && now.drill!.toNext < 1 && (now.drill!.weeks === null || now.drill!.weeks >= 1), JSON.stringify(now.drill));
   // Sem o campo, continua; com nulo, para.
   await putAthleteTraining(db, user, team, other.playerId, { load: 'light', focus: null });
   assert.equal((await life()).players.find((p) => p.playerId === other.playerId)!.drill?.since, now.drill!.since);
