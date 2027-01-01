@@ -50,7 +50,16 @@ export const executiveMarket = (db: Db, userId: string, clubId: string) => snaps
   await mustSee(tx, userId, c.universeId, 'club_not_found');
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.view')) throw new AppError('forbidden');
   const { rows } = await tx.query<Row>(`${SELECT} WHERE e.universe_id = $1 AND e.state = 'free' ORDER BY e.id LIMIT ${EXEC.marketSize}`, [c.universeId]);
-  return { clubId, executives: rows.map(presentRow) };
+  const revenue = await clubRevenueThousands(tx, clubId, (await lockUniverse(tx, c.universeId)).day);
+  const latest = await tx.query<{ executive_id: string; finance: number; negotiation: number; youth: number; fans: number }>(
+    `SELECT DISTINCT ON (executive_id) executive_id::text, finance, negotiation, youth, fans FROM executives.evaluation
+     WHERE executive_id = ANY($1::bigint[]) ORDER BY executive_id, day DESC`, [rows.map((r) => r.id)]);
+  const byId = new Map(latest.rows.map((r) => [r.executive_id, r]));
+  const executives = rows.map((r) => {
+    const ev = byId.get(r.id);
+    return presentRow(revenue > 0 && ev ? { ...r, salary: salaryFrom(revenue, ev) } : r);
+  });
+  return { clubId, executives };
 });
 
 /** Contrata um dirigente livre para o cargo. Bônus de assinatura registrado no histórico. */
@@ -61,9 +70,11 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   await mustSee(tx, userId, c.universeId, 'club_not_found');
   if (!(await permissionsOf(tx, userId, clubId)).includes('finance.post')) throw new AppError('forbidden');
   const day = (await lockUniverse(tx, c.universeId)).day;
-  const e = (await tx.query<{ role: Role; salary: number; name: string }>(
+  const found = (await tx.query<{ role: Role; salary: number; name: string }>(
     `SELECT role, salary, name FROM executives.executive WHERE id = $1 AND universe_id = $2 AND state = 'free' FOR UPDATE`, [executiveId, c.universeId])).rows[0];
-  if (!e) throw new AppError('invalid_request');
+  if (!found) throw new AppError('invalid_request');
+  const revenue = await clubRevenueThousands(tx, clubId, day);
+  const e = found;
   const held = await tx.query(`SELECT 1 FROM executives.executive WHERE club_id = $1 AND role = $2 AND state = 'active'`, [clubId, e.role]);
   if (held.rowCount) throw new AppError('role_already_held');
   const tier = (await tx.query<{ tier: number | null }>(`SELECT (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry en ON en.team_id = t.id AND en.league_season IS NOT NULL
@@ -72,10 +83,11 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   const ratings = (await tx.query<{ finance: number; negotiation: number; youth: number; fans: number }>(
     `SELECT finance, negotiation, youth, fans FROM executives.evaluation WHERE executive_id = $1 ORDER BY day DESC LIMIT 1`, [executiveId])).rows[0];
   if (ratings && !willAccept(tier, ratings)) throw new AppError('invalid_request');
-  const fee = signingFee(e.salary);
+  const salary = revenue > 0 && ratings ? salaryFrom(revenue, ratings) : e.salary;
+  const fee = signingFee(salary);
   await tx.query(
-    `UPDATE executives.executive SET club_id = $2, state = 'active', contract_until = ($3::date + interval '24 months')::date WHERE id = $1`,
-    [executiveId, clubId, day]);
+    `UPDATE executives.executive SET club_id = $2, state = 'active', salary = $4, contract_until = ($3::date + interval '24 months')::date WHERE id = $1`,
+    [executiveId, clubId, day, salary]);
   await tx.query(
     `INSERT INTO executives.move (universe_id, club_id, executive_id, kind, day, fee) VALUES ($1, $2, $3, 'hired', $4, $5)`,
     [c.universeId, clubId, executiveId, day, fee]);
