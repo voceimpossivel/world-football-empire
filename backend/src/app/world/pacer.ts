@@ -2,7 +2,7 @@ import { inTx, type Db, type Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { concludeOverdue, scheduleKickOff } from '../../modules/matches/contract.ts';
 import { lockUniverse, markOpened, pacedUniverses, paceFailed, paceHealthy, paceState, skipMissed, type UniverseClock } from '../../modules/world/contract.ts';
-import { lockWorld, moveOn, overdueWorlds, resultOnlyClubs } from '../../modules/permissions/contract.ts';
+import { lockWorld, moveOn, overdueWorlds, privateWorld, resultOnlyClubs } from '../../modules/permissions/contract.ts';
 import { haltOnNews, watchAdvance } from '../happenings.ts';
 import { closeDay, openDay, playDay, playResultsFirst } from './clock.ts';
 
@@ -67,7 +67,9 @@ async function step(db: Db, id: string, o: PacerOptions): Promise<Step> {
  * Com mais de um horário, elas se dividem por igual, para um amigo poder ver o jogo do outro; e clube que joga duas vezes no dia não o faz na mesma hora.
  */
 async function bookLive(tx: Tx, u: UniverseClock, graceSeconds: number): Promise<void> {
-  const { kickoffs, speed } = await markOpened(tx, u);
+  // No solo não há quem esperar: o apito já aguarda a tela carregar, e a espera marcada é só para a partida abrir.
+  const solo = (await privateWorld(tx, u.id))?.mode === 'solo';
+  const { kickoffs, speed } = await markOpened(tx, u, solo ? 3 : undefined);
   const { rows } = await tx.query<{ id: string; clubs: string[] }>(
     `SELECT m.id, array_agg(c.id::text ORDER BY c.id) clubs FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id
      JOIN clubs.team t ON t.id IN (f.home_team_id, f.away_team_id) JOIN clubs.team_category k ON k.code = t.category JOIN clubs.club c ON c.id = t.club_id
