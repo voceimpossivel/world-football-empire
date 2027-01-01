@@ -1,0 +1,113 @@
+{
+  "method": "GET",
+  "path": "/v1/clubs/{clubId}/executive-market",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "clubId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": null,
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "clubId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      },
+      "executives": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "president",
+                "director"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "salary": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "contractUntil": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "finance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "negotiation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "youth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "fans": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "id",
+            "role",
+            "name",
+            "salary",
+            "contractUntil",
+            "finance",
+            "negotiation",
+            "youth",
+            "fans"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "clubId",
+      "executives"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -28,6 +28,7 @@ import * as preContracts from '../app/pre-contracts.ts';
 import { claimClub, releaseClub } from '../app/claims.ts';
 import * as board from '../app/board.ts';
 import * as sponsors from '../app/sponsorship.ts';
+import * as executives from '../app/executives.ts';
 import * as crew from '../app/crew.ts';
 import * as families from '../app/families.ts';
 import * as academy from '../app/academy.ts';
@@ -237,6 +238,10 @@ export function createApi(deps: Deps): Server {
     getSponsorship: ({ auth, params }) => sponsors.sponsorOffers(db, auth.userId, params.clubId),
     putSponsorship: ({ auth, params, body }) => sponsors.chooseSponsor(db, auth.userId, params.clubId, body.plan),
     getClubBoard: ({ auth, params }) => board.clubBoard(db, auth.userId, params.clubId),
+    getClubExecutives: ({ auth, params }) => executives.clubExecutives(db, auth.userId, params.clubId),
+    getExecutiveMarket: ({ auth, params }) => executives.executiveMarket(db, auth.userId, params.clubId),
+    hireExecutive: ({ auth, params }) => executives.hireExecutive(db, auth.userId, params.clubId, params.executiveId),
+    dismissExecutive: ({ auth, params }) => executives.dismissExecutive(db, auth.userId, params.clubId, params.executiveId),
     getMyCareer: ({ auth }) => board.career(db, auth.userId),
     answerJobOffer: ({ auth, params, body }) => board.answerJob(db, auth.userId, params.offerId, body.accept),
     getClubHistory: ({ auth, params }) => reads.clubHistory(db, auth.userId, params.clubId),

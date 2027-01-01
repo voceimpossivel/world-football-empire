@@ -436,6 +436,16 @@ export const Sponsorship = z.strictObject({
   last: z.strictObject({ year: z.int(), won: z.boolean(), bonusCents: cents }).nullable(),
 });
 export const SponsorChoice = z.strictObject({ plan: sponsorPlan });
+/** Dirigentes: presidente e diretor. Traços escondidos (honestidade, competência, ambição) nunca saem daqui. */
+const executiveRole = z.enum(['president', 'director']), ranked = z.int().min(0).max(100);
+export const Executive = z.strictObject({
+  id, role: executiveRole, name: z.string(), /** Salário anual, em milhares. */ salary: z.int(), contractUntil: day.nullable(),
+  finance: ranked, negotiation: ranked, youth: ranked, fans: ranked,
+});
+export const ExecutiveList = z.strictObject({ clubId: id, executives: z.array(Executive) });
+export const ExecutiveParams = z.strictObject({ clubId: id, executiveId: id });
+export const HireResult = z.strictObject({ clubId: id, hired: id, feeThousands: z.int() });
+export const DismissResult = z.strictObject({ clubId: id, dismissed: id, feeThousands: z.int() });
 export const ClubBoard = z.strictObject({
   clubId: id, currentDay: day, /** O da última reunião. */ verdict: boardVerdict,
   /** Nulo para quem não disputa liga na temporada. */ standing: z.strictObject({ competition: z.string(), season: z.string(), played: z.int().min(0), ...boardFacts, parts: z.strictObject({ table: z.int(), form: z.int(), money: z.int() }) }).nullable(),
@@ -1276,6 +1286,10 @@ export const routes = {
   getSponsorship: route('GET', '/v1/clubs/{clubId}/sponsorship', 200, ClubParams, null, Sponsorship),
   putSponsorship: route('PUT', '/v1/clubs/{clubId}/sponsorship', 200, ClubParams, SponsorChoice, Sponsorship),
   getClubBoard: route('GET', '/v1/clubs/{clubId}/board', 200, ClubParams, null, ClubBoard),
+  getClubExecutives: route('GET', '/v1/clubs/{clubId}/executives', 200, ClubParams, null, ExecutiveList),
+  getExecutiveMarket: route('GET', '/v1/clubs/{clubId}/executive-market', 200, ClubParams, null, ExecutiveList),
+  hireExecutive: route('POST', '/v1/clubs/{clubId}/executives/{executiveId}/hire', 200, ExecutiveParams, null, HireResult),
+  dismissExecutive: route('POST', '/v1/clubs/{clubId}/executives/{executiveId}/dismiss', 200, ExecutiveParams, null, DismissResult),
   getMyInvites: route('GET', '/v1/me/invites', 200, none, null, MyInvites),
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
   declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),
