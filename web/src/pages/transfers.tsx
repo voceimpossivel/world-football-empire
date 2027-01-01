@@ -89,7 +89,9 @@ function Talk({ clubId, n, send, busy, error, onClose }: { clubId: string; n: Ne
   const keep = (text: string, now: string) => (text === (whole(now) || '0') ? now : text.trim() === '0' ? '0' : centsOf(text));
   const wageCentsMonth = keep(wage, ask.wageCentsMonth), signingCents = keep(signing, ask.signingCents);
   const agent = wageCentsMonth ? String((BigInt(wageCentsMonth) * BigInt(12 * Number(seasons) * n.talk!.agentPct)) / 100n) : null;
-  const total = agent && signingCents ? String(BigInt(n.feeCents) + BigInt(signingCents) + BigInt(agent)) : null;
+  // Parcelado, hoje sai só a primeira parte.
+  const times = BigInt(n.plan?.installments ?? 1), first = BigInt(n.feeCents) - (BigInt(n.feeCents) / times) * (times - 1n);
+  const total = agent && signingCents ? String(first + BigInt(signingCents) + BigInt(agent)) : null;
   return (
     <Dialog title={t('transfers.talk.title', { player: n.player.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (wageCentsMonth && wageCentsMonth !== '0' && signingCents) send({ version: n.version, action: 'terms', wageCentsMonth, seasons: Number(seasons), signingCents }); }}>
@@ -474,6 +476,7 @@ export function TransfersSection({ clubId, countryId, universeId }: { clubId: st
               {(others.length > 0 || open.next) && <Panel title={t('transfers.openTitle')}>{list(others)}<More list={open} /></Panel>}
               {!all.length && !asks && !open.next && <Panel title={t('transfers.openTitle')}><Empty title={t('market.noOffers')}><p>{t('market.noOffersHint')}</p><div className="actions"><Button kind="primary" onClick={() => pick('search')}>{t('transfers.search')}</Button></div></Empty></Panel>}
               <PreContractDeals quiet clubId={clubId} />
+              {market.rights.owed.length > 0 && <Owed owed={market.rights.owed} />}
               <Rights clubId={clubId} rights={market.rights} reload={reload} />
               <Panel title={t('transfers.closedTitle')}><Loaded query={closed.first}>{() => (past.length ? list(past) : <Empty title={t('transfers.noClosed')}><p>{t('transfers.noClosedHint')}</p></Empty>)}</Loaded><More list={closed} /></Panel>
             </>
@@ -485,6 +488,19 @@ export function TransfersSection({ clubId, countryId, universeId }: { clubId: st
 }
 
 /** Percentuais de revenda vivos e o que já entrou ou saiu por eles e pela solidariedade ao formador. */
+/** Parcelas e bônus que ainda vão trocar de mãos. */
+function Owed({ owed }: { owed: Market['rights']['owed'] }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  return (
+    <Panel title={t('transfers.plan.title')}>
+      <ul className="entries">{owed.map((o, i) => (
+        <li key={i}><span><Link to={href.player(o.playerId)}>{o.player}</Link>: {t(o.received ? 'transfers.plan.toReceive' : 'transfers.plan.toPay', { club: o.club })} {o.dueOn ? t('transfers.plan.on', { day: i18n.day(o.dueOn) }) : t('transfers.plan.after', { n: o.games!, done: o.played })}</span><span className="num">{i18n.price(o.amountCents)}</span></li>
+      ))}</ul>
+    </Panel>
+  );
+}
+
 function Rights({ clubId, rights: r, reload }: { clubId: string; rights: Market['rights']; reload: () => Promise<void> }) {
   const { i18n } = useUi();
   const { t } = i18n;
@@ -492,14 +508,11 @@ function Rights({ clubId, rights: r, reload }: { clubId: string; rights: Market[
     <Panel title={t('transfers.rights.title')}>
       <p className="hint">{t('transfers.rights.hint')}</p>
       {r.offers.length > 0 && <StakeOffers clubId={clubId} offers={r.offers} reload={reload} />}
-      {!r.receivable.length && !r.payable.length && !r.paid.length && !r.offers.length && !r.owed.length && <p>{t('transfers.rights.none')}</p>}
+      {!r.receivable.length && !r.payable.length && !r.paid.length && !r.offers.length && <p>{t('transfers.rights.none')}</p>}
       {(r.receivable.length > 0 || r.payable.length > 0) && <ul className="entries">
         {r.receivable.map((c) => <li key={`r${c.playerId}`}><span><Link to={href.player(c.playerId)}>{c.player}</Link>: {t('transfers.rights.receive', { club: c.club })}</span><span className="num">{c.pct}%{c.profit && ` ${t('transfers.rights.ofProfit')}`}</span><StakesButton clubId={clubId} playerId={c.playerId} name={c.player} onDone={() => void reload()} /></li>)}
         {r.payable.map((c) => <li key={`p${c.playerId}${c.since}`}><span><Link to={href.player(c.playerId)}>{c.player}</Link>: {t('transfers.rights.pay', { club: c.club })}</span><span className="num">{c.pct}%{c.profit && ` ${t('transfers.rights.ofProfit')}`}</span><StakesButton clubId={clubId} playerId={c.playerId} name={c.player} onDone={() => void reload()} /></li>)}
       </ul>}
-      {r.owed.length > 0 && <ul className="entries">{r.owed.map((o, i) => (
-        <li key={`o${i}`}><span><Link to={href.player(o.playerId)}>{o.player}</Link>: {t(o.received ? 'transfers.plan.toReceive' : 'transfers.plan.toPay', { club: o.club })} {o.dueOn ? t('transfers.plan.on', { day: i18n.day(o.dueOn) }) : t('transfers.plan.after', { n: o.games!, done: o.played })}</span><span className="num">{i18n.price(o.amountCents)}</span></li>
-      ))}</ul>}
       {r.paid.length > 0 && <ul className="entries">{r.paid.map((x, i) => (
         <li key={i}><span>{i18n.day(x.day)}: <Link to={href.player(x.playerId)}>{x.player}</Link>, {t(`transfers.rights.${x.kind}`)} ({t(x.received ? 'transfers.rights.from' : 'transfers.rights.to', { club: x.club })})</span><span className="num">{x.received ? '+' : '−'}{i18n.price(x.amountCents)}</span></li>
       ))}</ul>}

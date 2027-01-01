@@ -1296,6 +1296,7 @@ export const ptBR = {
   'transfers.talk.from': 'Empresário de {player}',
   'transfers.talk.now': 'Ganha hoje',
   'transfers.talk.over': 'Este salário passa do que o clube ainda sustenta na folha.',
+  'transfers.plan.title': 'Parcelas e bônus',
   'transfers.plan.times': 'Pagamento',
   'transfers.plan.timesHint': 'Parcelado, o vendedor calcula que vale um pouco menos que à vista.',
   'transfers.plan.cash': 'À vista',

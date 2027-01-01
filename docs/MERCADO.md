@@ -56,6 +56,17 @@ No jogo, só para clube de pessoa como comprador (entre clubes do computador nad
 
 Os números (margem do primeiro pedido, meses de luvas, 70%, 90%, três conversas) são escolha de Claude, sem revisão da dona do projeto.
 
+## Parcelas e bônus
+
+Fora do jogo é comum pagar a compra em parcelas e prometer um valor a mais se o atleta cumprir metas. No jogo, só o comprador de um clube de pessoa propõe isso, na primeira proposta:
+
+- À vista, em 2 ou em 3 parcelas anuais. A primeira sai na assinatura (nunca menos que o vendedor repassa no mesmo dia); as outras vencem no mesmo dia dos anos seguintes.
+- Bônus pago quando o atleta completar 10, 20 ou 30 jogos pelo comprador.
+- O clube do computador desconta as parcelas em 8% ao ano e conta o bônus pela metade. A contraproposta muda só o valor.
+- Sem caixa no vencimento, a parcela fica devida, e o clube não compra até pagar.
+
+Números: escolha de Claude, sem revisão da dona do projeto.
+
 ## Atleta livre fora da janela
 
 Quem já estava sem contrato quando a última janela do país fechou pode assinar depois dela. A regra real é o art. 6.3.b do regulamento de transferências da Fifa (contrato encerrado antes do fim do período de inscrição), e a CBF aplica o mesmo: [ESPN, 2024](https://www.espn.com.br/futebol/mercado-da-bola/artigo/_/id/14123197/clubes-podem-contratar-mesmo-apos-fim-da-janela-entenda-regra-cbf-negocios-de-ultima-hora), [FIFA RSTP, julho de 2025](https://jusmundi.com/en/document/rule/en-fifa-federation-internationale-de-football-association-regulations-on-the-status-and-transfer-of-players-2025-fifa-rstp-2025-tuesday-1st-july-2025).

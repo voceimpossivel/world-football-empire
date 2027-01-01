@@ -14,6 +14,7 @@ import { unrestOf } from '../modules/squad/contract.ts';
 import { approachesOf, currentWindow, freeByClose, lastClose, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { CATEGORIES, type Category, type Position } from './universe/generate.ts';
+import { committedWages } from './club-health.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
@@ -340,7 +341,7 @@ export const clubContracts = (db: Db, userId: string, clubId: string) => snapsho
     return p ? renewalTerms({ seed, year: me.year, club, squad }, p, x, willOf(desk, p, mood.get(p.id)!, approaches, leaving.has(p.id)), mood.get(p.id)!) : null;
   };
   const guests = await hostedBy(tx, clubId, me.day), owners = new Map((await clubHeads(tx, [...new Set(guests.values())])).map((c) => [c.id, { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }]));
-  const total = deals.reduce((n, x) => n + BigInt(x.wageCentsMonth), 0n), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0, ceiling = await payrollLimit(tx, clubId);
+  const total = await committedWages(tx, clubId, me.day), recovering = (await recoveries(tx, [clubId], { open: true })).length > 0, ceiling = await payrollLimit(tx, clubId);
   return {
     currentDay: me.day, canManage: me.canManage, wagesCentsMonth: String(total), wagesLimitCentsMonth: String(ceiling.limit), debtAgreement: recovering,
     wagesLimitBeforeRelegationCentsMonth: ceiling.beforeRelegation === null ? null : String(ceiling.beforeRelegation),

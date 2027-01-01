@@ -1297,6 +1297,7 @@ export const en: Messages = {
   'transfers.talk.from': 'Agent of {player}',
   'transfers.talk.now': 'Earns today',
   'transfers.talk.over': 'This wage is more than your payroll can still carry.',
+  'transfers.plan.title': 'Instalments and bonuses',
   'transfers.plan.times': 'Payment',
   'transfers.plan.timesHint': 'Paid in instalments, the seller counts it as worth a little less than cash.',
   'transfers.plan.cash': 'All up front',

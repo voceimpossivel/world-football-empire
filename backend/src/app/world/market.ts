@@ -128,6 +128,10 @@ export const todayWorth = (feeCents: number, plan: Plan): number => Math.round(f
 /** O contrário de todayWorth: quanto pôr na mesa para a oferta valer isto hoje, nas mesmas parcelas e com o mesmo bônus. */
 export const priceToday = (worth: number, plan: Plan): number => (plan.installments === 1 && !plan.bonusGames ? worth
   : Math.max(100_000, Math.ceil((worth - DEFER.bonus * Number(plan.bonusCents)) / presentFactor(plan.installments) / 100_000) * 100_000));
+/** A parte paga na assinatura; leva os centavos que não dividem. */
+export const firstPayment = (fee: bigint, installments: number): bigint => fee - (fee / BigInt(installments)) * BigInt(installments - 1);
+/** O mesmo dia, anos depois; 29 de fevereiro vira 28. */
+const yearsLater = (day: string, years: number): string => `${Number(day.slice(0, 4)) + years}${day.slice(4) === '-02-29' ? '-02-28' : day.slice(4)}`;
 export const planOf = async (tx: Tx, negotiationId: string): Promise<Plan> => (await plansOf(tx, [negotiationId])).get(negotiationId) ?? CASH_PLAN;
 export async function obstacle(tx: Tx, m: Market, n: { playerId: string; sellerClubId: string; buyerClubId: string; toCategory: string; feeCents: bigint; wageCentsMonth: bigint; sellOnPct?: number; sellOnProfit?: boolean; id?: string; plan?: Plan }): Promise<Obstacle | null> {
   const plan = n.plan ?? (n.id ? await planOf(tx, n.id) : CASH_PLAN);
@@ -216,12 +220,12 @@ export async function settle(tx: Tx, m: Market, n: Negotiation, agreed?: { signi
   // Com o contrato ainda no vendedor: é o que diz se a cláusula dele segue valendo.
   const owed = await dues(tx, { playerId: p.id, day: m.day, feeCents: fee, sellerClubId: seller.id, buyerClubId: buyer.id });
   // A entrada cobre ao menos o que o vendedor repassa no mesmo dia; o resto vence de ano em ano.
-  const plan = await planOf(tx, n.id), levied = owed.reduce((sum, d) => sum + d.cents, 0n), share = fee / BigInt(plan.installments);
-  const first = plan.installments === 1 ? fee : fee - share * BigInt(plan.installments - 1), upfront = first > levied ? first : levied;
+  const plan = await planOf(tx, n.id), levied = owed.reduce((sum, d) => sum + d.cents, 0n);
+  const first = firstPayment(fee, plan.installments), upfront = first > levied ? first : levied;
   if (plan.installments > 1 && (await balance(tx, buyer.id, 'cash')) < upfront) return advance(tx, n, m.day, { kind: 'cancel', side: 'system', reason: CLOSES.no_cash });
   // O que sobra vence em partes iguais, de ano em ano; os centavos que não dividem ficam na última.
   const times = BigInt(plan.installments - 1), rest = fee - upfront;
-  const later = rest > 0n ? Array.from({ length: plan.installments - 1 }, (_, i) => ({ dueOn: shift(m.day, 365 * (i + 1)), cents: i === plan.installments - 2 ? rest - (rest / times) * (times - 1n) : rest / times })) : [];
+  const later = rest > 0n ? Array.from({ length: plan.installments - 1 }, (_, i) => ({ dueOn: yearsLater(m.day, i + 1), cents: i === plan.installments - 2 ? rest - (rest / times) * (times - 1n) : rest / times })) : [];
   const [sale, purchase] = await postMany(tx, [
     { clubId: seller.id, worldDay: m.day, description: `Venda de ${p.name} ao ${buyer.name}`, idempotencyKey, entries: [{ account: 'cash', cents: upfront }, { account: 'player_sales', cents: -upfront }] },
     { clubId: buyer.id, worldDay: m.day, description: `Compra de ${p.name} do ${seller.name}`, idempotencyKey, entries: [{ account: 'player_purchases', cents: upfront }, { account: 'cash', cents: -upfront }] },

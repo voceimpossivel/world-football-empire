@@ -20,6 +20,10 @@ export async function nextRound(tx: Tx, negotiationId: string, ask: Ask): Promis
 export async function rivalsFor(tx: Tx, playerId: string, buyerClubId: string, since: string): Promise<number> {
   return Number((await tx.query<{ n: string }>('SELECT count(DISTINCT buyer_club_id)::text n FROM transfers.negotiation WHERE player_id = $1 AND buyer_club_id <> $2 AND opened_on >= $3', [playerId, buyerClubId, since])).rows[0]!.n);
 }
+/** Salários das conversas em que os clubes já acertaram e o atleta ainda não assinou: o que a folha pode ganhar a qualquer momento. */
+export async function talkingWages(db: Db | Tx, buyerClubId: string): Promise<bigint> {
+  return BigInt((await db.query<{ v: string }>(`SELECT coalesce(sum(n.wage_cents_month), 0)::text v FROM transfers.negotiation n JOIN transfers.talk k ON k.negotiation_id = n.id WHERE n.buyer_club_id = $1 AND n.state = 'open'`, [buyerClubId])).rows[0]!.v);
+}
 export async function signTalk(tx: Tx, negotiationId: string, signingCents: bigint, agentCents: bigint, transactionId: string | null): Promise<void> {
   await tx.query('UPDATE transfers.talk SET signing_cents = $2, agent_cents = $3, paid_transaction_id = $4 WHERE negotiation_id = $1', [negotiationId, signingCents, agentCents, transactionId]);
 }

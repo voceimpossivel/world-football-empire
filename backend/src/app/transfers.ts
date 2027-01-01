@@ -9,7 +9,7 @@ import { lockUniverse } from '../modules/world/contract.ts';
 import { advance, approachesOf, closeDoor, clubNegotiations, currentWindow, doorsOf, leviesOf, movesOf, closeStakeOffer, openStakeOffer, recordStakeOffer, stakeOffersOf, type StakeOffer, negotiation, sellOnsOf, preContractsFor, propose, scheduleReply, spokeFor, talkedOn, type Negotiation, type OpenWindow, type Terms, nextRound, talksOf, savePlan, plansOf, pendingOfClub, CASH_PLAN, type Plan, type Talk } from '../modules/transfers/contract.ts';
 import type { Category, Position } from './universe/generate.ts';
 import { dealStake, stakeOptions, stakeValue, type Option as StakeOption, type StakeAction } from './world/stakes.ts';
-import { askPerson, planOf, priceToday, todayWorth, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
+import { askPerson, firstPayment, planOf, priceToday, todayWorth, contractEnd, marketClubs, marketPlayers, obstacle, openMarket, payrollCeiling, profilesOf, reply, settle, wageCeiling, type Market, type Obstacle } from './world/market.ts';
 import { cashFor, feeRange, guideFee, agentAnswer, agentFee, TALKS, sellOnWorth, MARKET, sound, unfit, wageRate, type MarketPlayer, sighted, leastBid } from './world/market-rules.ts';
 import { ending, nextTurn, seekingOn } from './world/pre-contracts.ts';
 import { compareText } from './world/season-plan.ts';
@@ -230,7 +230,7 @@ async function offerTerms(tx: Tx, m: Market, n: Negotiation, talking: Talk, user
   const terms = { ...n, wageCentsMonth: BigInt(a.wageCentsMonth), contractUntil: until(m, n.playerId, a.seasons) };
   const blocked = await obstacle(tx, m, terms);
   if (blocked && ['payroll', 'wage', 'no_cash', 'recovering'].includes(blocked)) await refuse(tx, m, n.playerId, blocked);
-  if ((await balance(tx, n.buyerClubId, 'cash')) < n.feeCents + extra) throw new AppError('insufficient_funds');
+  if ((await balance(tx, n.buyerClubId, 'cash')) < firstPayment(n.feeCents, (await planOf(tx, n.id)).installments) + extra) throw new AppError('insufficient_funds');
   const asked = await advance(tx, n, m.day, { kind: 'counter', side: 'buyer', control: 'human', actor: userId, terms });
   const ask = { wageCents: Number(talking.askWageCents), seasons: talking.askSeasons, signingCents: Number(talking.askSigningCents) };
   const answer = agentAnswer(talking.round, Number(talking.floorWageCents), ask, offer);

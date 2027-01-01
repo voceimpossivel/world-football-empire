@@ -1297,6 +1297,7 @@ export const es: Messages = {
   'transfers.talk.from': 'Representante de {player}',
   'transfers.talk.now': 'Gana hoy',
   'transfers.talk.over': 'Este sueldo supera lo que el club aún puede sostener en la nómina.',
+  'transfers.plan.title': 'Plazos y primas',
   'transfers.plan.times': 'Forma de pago',
   'transfers.plan.timesHint': 'A plazos, el vendedor calcula que vale un poco menos que al contado.',
   'transfers.plan.cash': 'Al contado',

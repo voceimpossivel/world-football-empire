@@ -57,3 +57,25 @@ test('compra parcelada com bônus: a entrada sai hoje, o resto fica devendo, e o
   assert.deepEqual(await owed(), []);
   assert.deepEqual(await balanceDrift(db), []);
 });
+
+test('a folha conta na hora quem foi contratado hoje e quem está com o preço acertado', async (t) => {
+  const x = await start(t), { db } = x, { universeId: u } = await foundUniverse(db, CONFIG, 7);
+  const token = await x.login('dono'), user = (await x.call('GET', '/v1/me', { token })).body['id'] as string;
+  const clubs = (await db.query<{ id: string }>('SELECT id FROM clubs.club ORDER BY reputation DESC, id')).rows.map((r) => r.id), [mine, theirs] = [clubs[1]!, clubs[2]!];
+  assert.equal((await x.call('POST', `/v1/clubs/${mine}/claim`, { token })).status, 200);
+  await inTx(db, (tx) => postTransaction(tx, { clubId: mine, worldDay: '2027-01-01', description: 'aporte', idempotencyKey: 'aporte', entries: [{ account: 'cash', cents: 50_000_000_000n }, { account: 'equity', cents: -50_000_000_000n }] }));
+  const target = await inTx(db, async (tx) => {
+    const c = await lockUniverse(tx, u), m = await openMarket(tx, c, (await currentWindow(tx, u, c.day))!);
+    await study(tx, m, [theirs]);
+    const seller = { club: m.clubs.get(theirs)!, squad: m.squads.get(theirs)!, money: m.money.get(theirs)!, rate: m.rate, seed: m.seed, year: m.year, day: m.day };
+    const p = m.squads.get(theirs)!.filter((y) => y.category === 'men_first' && y.position !== 'GK' && y.age >= 20).sort((a, b) => b.level - a.level)[1]!;
+    return { id: p.id, wage: p.wage * 3, fee: Math.ceil(askingPrice(seller, p) * 1.3 / 100_000) * 100_000 };
+  });
+  const wages = async () => BigInt((await x.call('GET', `/v1/clubs/${mine}/finance?limit=1`, { token })).body['health'].wagesCentsMonth);
+  const before = await wages();
+  const n = await proposeTransfer(db, user, mine, { playerId: target.id, feeCents: String(target.fee), wageCentsMonth: String(target.wage), seasons: 3, category: 'men_first' });
+  assert.equal(await wages(), before + BigInt(n.wageCentsMonth!), 'preço acertado já pesa');
+  const done = await seal(db, user, mine, n.id);
+  assert.equal(done.state, 'completed', done.closeReason ?? '');
+  assert.equal(await wages(), before + BigInt(done.wageCentsMonth!), 'e continua pesando antes de o dia virar');
+});
