@@ -20,6 +20,7 @@ import { AppError } from '../src/platform/errors.ts';
 import { decisions } from '../src/app/world/aside.ts';
 import { start } from './api-support.ts';
 import { turn } from './season-support.ts';
+import { happenings } from '../src/app/happenings.ts';
 import { freshDb, walkTo } from './support.ts';
 
 const CONFIG = { ...smallUniverse, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
@@ -681,6 +682,10 @@ test('janela por país: vale a de quem compra, na IA, na pessoa e no banco', asy
   const [mine, others] = [await clubsOf(true), await clubsOf(false)];
   assert.deepEqual([(await currentWindow(db, u, '2027-02-15', mine[0]))!.open, (await currentWindow(db, u, '2027-02-15', others[0]))!.open], [true, false]);
   assert.deepEqual(await currentWindow(db, u, '2027-03-03', mine[0]), { code: 'midseason', opensOn: '2027-07-19', closesOn: '2027-09-10', open: false });
+  // O aviso de janela fechando segue o país do clube, como o mercado.
+  const warned = async (club: string) => (await happenings(db, u, [club], '2027-01-29')).filter((h) => h.kind === 'window').map((h) => h.day);
+  await liveTo(db, u, '2027-01-29');
+  assert.deepEqual([await warned(mine[0]!), await warned(others[0]!)], [[], ['2027-01-31']]);
   await liveTo(db, u, '2027-02-25');
   // Fevereiro: só o país com a janela aberta procura atleta.
   const february = (await db.query<{ buyer: string }>(`SELECT buyer_club_id buyer FROM transfers.negotiation WHERE opened_on >= '2027-02-01'`)).rows;
