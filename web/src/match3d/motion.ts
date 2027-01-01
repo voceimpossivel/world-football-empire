@@ -26,6 +26,7 @@ export interface Step {
   /** De 0 a 1: braço erguido, o sinal de quem vai bater o escanteio. */ raise?: number;
   /** Rotina de quem vai bater falta ou pênalti, de 0 a 1: agachar para ajeitar a bola e depois respirar, olhando do gol para a bola. */
   stoop?: number; breathe?: number; gaze?: number;
+  /** De 0 a 1: as luvas batem uma na outra à frente do peito. */ clap?: number;
   keeper: boolean; action: Action | null;
   /** Para onde o corpo se vira durante o chute, se importa. */ aim: { x: number; y: number } | null;
   /** Passo a mais para alcançar a bola: mexe as pernas, não o rumo. */ sx?: number; sy?: number;
@@ -140,7 +141,10 @@ export class Motion {
     this.#weigh(s, ease);
     this.#move(s); this.#tire(s);
     this.#ritual(s);
-    if (s.raise) this.#arm('R', [0.3, 0.95, 0.12], [0.02, 1, 0.08], s.raise); this.#gait(s); this.#alert(s); this.#shield(s); this.#fresh = false;
+    if (s.raise) this.#arm('R', [0.3, 0.95, 0.12], [0.02, 1, 0.08], s.raise); this.#gait(s); this.#alert(s);
+    // Depois da espera do goleiro, que também posiciona os braços.
+    if (s.clap) for (const n of ['L', 'R'] as const) this.#arm(n, [0.2, -0.55, 0.8], [-0.75, 0.3, 0.6], s.clap);
+    this.#shield(s); this.#fresh = false;
     if (this.#drive > 0.05) this.#over('sprint', this.#phase, this.#drive * 0.7, true);
     this.#plant(s); this.#hop(s);
     // Giro parado: cintura e peito vão à frente das pernas.
