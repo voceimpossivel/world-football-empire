@@ -260,3 +260,5 @@ São escolhas do jogo, inspiradas na Lei Geral do Esporte (14.597/2023, art. 99)
 
 ### Prêmio do garoto que se destaca (escolha do jogo)
 - A indenização segue a regra de 20 vezes o salário por ano, com teto de 200 vezes. Sobre ela soma-se 10% por ponto de nível visto acima de 68, e a observação usada é a mesma que a pessoa lê. Os números são supostos.
+- Concorrência (escolha do jogo): um garoto de nível visto 72 ou mais pode receber propostas de dois clubes da IA no ano; 78 ou mais, de três. A lista da pessoa mostra `rivals`, quantos outros clubes já propuseram.
+- Ajudas à família que mexem na moral do garoto: **não feitas** nesta entrega.

@@ -41,9 +41,13 @@ export const familyTargets = (db: Db, userId: string, clubId: string) => snapsho
   const known = await tx.query<{ id: string; name: string; position: MarketPlayer['position']; age: number }>(
     'SELECT id, full_name name, position, extract(year FROM age($2::date, birth_date))::int age FROM players.player WHERE id = ANY($1)', [offers.map((o) => o.playerId), u.day]);
   const person = new Map(known.rows.map((r) => [r.id, r])), named = (id: string) => ({ id, name: clubs.get(id)!.name });
+  // Quantos outros clubes já fizeram proposta por cada garoto da lista neste ano: a pessoa vê que há disputa.
+  const rivals = new Map((await tx.query<{ p: string; n: number }>(
+    'SELECT player_id p, count(DISTINCT club_id)::int n FROM academy.family_offer WHERE universe_id = $1 AND season = $2 AND club_id <> $3 AND player_id = ANY($4) GROUP BY player_id',
+    [head.universeId, year, clubId, found.map((x) => x.p.id)])).rows.map((r) => [r.p, r.n]));
   return {
     currentDay: u.day, packages: FAMILY_ITEMS.map((item) => ({ item, yearCostCents: String(FAMILY.yearCents[item]) })),
-    targets: found.map(({ p, low, high }) => ({ player: athlete(p), club: named(p.clubId), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, compensationCents: String(formationDue(BigInt(p.wage), years.get(p.id) ?? 1, premiumOf(low, high))) })),
+    targets: found.map(({ p, low, high }) => ({ player: athlete(p), club: named(p.clubId), levelLow: low, levelHigh: high, rivals: rivals.get(p.id) ?? 0, yearsToPay: FAMILY.adult - p.age, compensationCents: String(formationDue(BigInt(p.wage), years.get(p.id) ?? 1, premiumOf(low, high))) })),
     own: own.map(({ p, low, high }) => ({ player: athlete(p), levelLow: low, levelHigh: high, yearsToPay: FAMILY.adult - p.age, kept: care.get(p.id)?.clubId === clubId ? care.get(p.id)!.items : [] })),
     offers: offers.filter((o) => o.outcome !== 'kept').map((o) => ({
       player: athlete(mine.get(o.playerId) ?? (person.get(o.playerId) as MarketPlayer)), from: named(o.fromClubId), to: named(o.clubId), received: o.fromClubId === clubId,

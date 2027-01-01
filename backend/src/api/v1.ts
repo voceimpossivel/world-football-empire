@@ -1079,7 +1079,7 @@ const familyKid = { player: athlete, levelLow: z.int(), levelHigh: z.int(), year
 /** packages: o que se pode dar à família e quanto custa por ano; o total é pago de uma vez até os 18, mais a indenização ao clube que formou. */
 export const FamilyTargets = z.strictObject({
   currentDay: day, packages: z.array(z.strictObject({ item: familyItem, yearCostCents: cents })),
-  targets: z.array(z.strictObject({ ...familyKid, club: z.strictObject({ id, name: z.string() }), compensationCents: cents })),
+  targets: z.array(z.strictObject({ ...familyKid, club: z.strictObject({ id, name: z.string() }), compensationCents: cents, /** Outros clubes que já propuseram a este garoto neste ano. */ rivals: count })),
   own: z.array(z.strictObject({ ...familyKid, kept: z.array(familyItem) })),
   offers: z.array(z.strictObject({ player: athlete, from: z.strictObject({ id, name: z.string() }), to: z.strictObject({ id, name: z.string() }), received: z.boolean(), madeOn: day, decideOn: day, outcome: familyOutcome, reason: familyReason })),
 });

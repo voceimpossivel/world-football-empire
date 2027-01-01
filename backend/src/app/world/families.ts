@@ -60,6 +60,8 @@ export async function bring(tx: Tx, universeId: string, day: string, p: MarketPl
 }
 
 /** Os clubes da IA olham a base dos outros uma vez por ano, numa segunda entre junho e agosto. */
+/** Quantos clubes da IA podem disputar o mesmo garoto numa janela: quanto mais ele se destaca, mais propostas chegam (escolha do jogo). */
+export const contestants = (p: Pick<MarketPlayer, 'level'>): number => 1 + (p.level >= 72 ? 1 : 0) + (p.level >= 78 ? 1 : 0);
 export const AI_FAMILY = { month: 6, weeks: 13, above: 2, cushion: 3n, weaker: 5, investing: 3 } as const;
 
 export async function familyDay(tx: Tx, u: { id: string; seed: string; day: string }): Promise<number> {
@@ -97,7 +99,7 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     await closeFamilyOffer(tx, o.id, r.outcome, r.reason, r);
   }
 
-  const year = yearOf(u.day), approached = new Set<string>();
+  const year = yearOf(u.day), approached = new Map<string, number>();
   for (const to of mine) {
     const squad = squads.get(to.id)!;
     // Só quem melhora a equipe, de um clube menor do mesmo país. O olheiro vê o nível de hoje, com a mesma margem para todos.
@@ -106,7 +108,7 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     for (const from of clubs.values()) {
       if (from.country !== to.country || from.id === to.id || from.reputation > to.reputation - AI_FAMILY.weaker) continue;
       for (const p of squads.get(from.id)!) {
-        if (!forming(p) || approached.has(p.id) || p.level < bar(p) || barred(p, from, to, squads.get(from.id)!, squad)) continue;
+        if (!forming(p) || (approached.get(p.id) ?? 0) >= contestants(p) || p.level < bar(p) || barred(p, from, to, squads.get(from.id)!, squad)) continue;
         if (!best || p.level > best.p.level || (p.level === best.p.level && compareText(p.key, best.p.key) < 0)) best = { p, from };
       }
     }
@@ -118,7 +120,7 @@ export async function familyDay(tx: Tx, u: { id: string; seed: string; day: stri
     await openAccounts(tx, [to.id]);
     if ((await balance(tx, to.id, 'cash')) < cost * AI_FAMILY.cushion) continue;
     if ((await familyOffersOf(tx, to.id, year)).some((o) => o.playerId === p.id && o.clubId === to.id)) continue;
-    approached.add(p.id);
+    approached.set(p.id, (approached.get(p.id) ?? 0) + 1);
     const offer = { playerId: p.id, clubId: to.id, fromClubId: from.id, madeOn: u.day, season: year, items };
     // A pessoa tem duas semanas para cuidar da família antes de perder o garoto.
     if (from.control === 'human') await addFamilyOffer(tx, u.id, { ...offer, decideOn: shift(u.day, FAMILY.answerDays), outcome: 'pending', reason: null, compensationCents: '0', benefitsCents: '0' });

@@ -126,6 +126,11 @@
             "compensationCents": {
               "type": "string",
               "pattern": "^(0|-?[1-9][0-9]*)$"
+            },
+            "rivals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -134,7 +139,8 @@
             "levelHigh",
             "yearsToPay",
             "club",
-            "compensationCents"
+            "compensationCents",
+            "rivals"
           ],
           "additionalProperties": false
         }
