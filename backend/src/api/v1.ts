@@ -263,6 +263,8 @@ const showDates = { id, kind: z.enum(SHOWS), startsOn: day, nights: z.int().posi
  * Estádio onde o clube joga. home nulo: nenhum estádio conhecido. tenure: owner, dele; concession, administra o de outro; tenant, paga rentPercent da bilheteria.
  * owner nulo: nenhuma fonte diz de quem é. inside: só para quem vê as finanças do clube. netCents: bilheteria de um jogo comum, já sem o aluguel; compara estádios, não prevê jogo.
  */
+/** Aluguel de um inquilino, em por cento da bilheteria, e a proposta que espera resposta. mine: foi quem olha que propôs. */
+const rentTalk = z.strictObject({ percent: z.number(), offer: z.strictObject({ percent: z.number(), mine: z.boolean(), answerBy: day }).nullable(), /** Bilheteria de um jogo comum do inquilino. */ gateCents: cents }).nullable();
 const sectorCounts = z.strictObject({ popular: z.int(), standard: z.int(), premium: z.int(), box: z.int() });
 export const ClubStadium = z.strictObject({
   currentDay: day, canManage: z.boolean(),
@@ -287,7 +289,9 @@ export const ClubStadium = z.strictObject({
     // Jogos de quem joga aqui de aluguel, com a parte que cabe a este clube. wornDays: dias em que o gramado natural segue gasto depois de um show.
     guests: z.array(z.strictObject({ day, club: z.string(), opponent: z.string(), rentCents: cents })), wornDays: z.int(),
     // Quem joga aqui de aluguel. rentCents: o que cada jogo dele deixa para este clube. endsOn: saída já marcada. blocked: por que não dá para encerrar.
-    tenants: z.array(z.strictObject({ clubId: id, name: z.string(), rentCents: cents, endsOn: day.nullable(), movesTo: z.string().nullable(), blocked: z.enum(['human', 'shared', 'nowhere']).nullable() })), noticeDays: z.int(),
+    tenants: z.array(z.strictObject({ clubId: id, name: z.string(), rentCents: cents, endsOn: day.nullable(), movesTo: z.string().nullable(), blocked: z.enum(['human', 'shared', 'nowhere']).nullable(), talk: rentTalk })), noticeDays: z.int(),
+    // O aluguel deste clube, quando joga na casa de outro.
+    rent: rentTalk,
     // busy: estádios de options tomados por show naquele dia.
     games: z.array(z.strictObject({ fixtureId: id, day, opponent: z.string(), competition: z.string().nullable(), neutral: z.boolean(), blockedByShow: z.boolean(), blockedByWorks: z.boolean(), chosen: z.strictObject(ground).nullable(), busy: z.array(id) })),
     // Preço do ingresso em cada tipo de jogo, em por cento do de costume, e o que cada preço dá num jogo típico contra um time do mesmo porte.
@@ -302,6 +306,11 @@ export const ClubStadium = z.strictObject({
 const ticketPercent = z.int().min(50).max(200).multipleOf(10);
 const sectorPercents = z.strictObject({ popular: ticketPercent, standard: ticketPercent, premium: ticketPercent, box: ticketPercent });
 export const TicketPrices = z.strictObject({ sectors: sectorPercents.optional(), prices: z.strictObject({ regional: ticketPercent, league: ticketPercent, cup: ticketPercent, continental: ticketPercent, decisive: ticketPercent }) });
+export const RentProposal = z.strictObject({ percent: z.int().min(15).max(50) });
+export const RentAnswer = z.strictObject({ accept: z.boolean() });
+export const RentTalked = z.strictObject({ status: z.enum(['agreed', 'refused', 'pending']), percent: z.number() });
+/** asked: espera a resposta deste clube; waiting: a dele espera o outro. day: prazo, ou quando foi respondida. other nulo: dono sem clube. */
+export const RentNews = z.strictObject({ news: z.array(z.strictObject({ tenantId: id, other: z.string().nullable(), state: z.enum(['asked', 'waiting', 'agreed', 'refused', 'expired']), percent: z.number(), day })) });
 export const TenancyEnded = z.strictObject({ endsOn: day, movesTo: z.string(), replayed: z.boolean() });
 export const ShowAnswer = z.strictObject({ accept: z.boolean() });
 export const ShowAnswered = z.strictObject({ answer: z.enum(['accepted', 'declined']), replayed: z.boolean() });
@@ -1196,6 +1205,9 @@ export const routes = {
   getClubCallUps: route('GET', '/v1/clubs/{clubId}/call-ups', 200, ClubParams, null, ClubCallUps),
   getClubStadium: route('GET', '/v1/clubs/{clubId}/stadium', 200, ClubParams, null, ClubStadium),
   answerShow: route('POST', '/v1/clubs/{clubId}/shows/{showId}/answer', 200, z.strictObject({ clubId: id, showId: id }), ShowAnswer, ShowAnswered),
+  getRentNews: route('GET', '/v1/clubs/{clubId}/rent', 200, z.strictObject({ clubId: id }), null, RentNews),
+  proposeRent: route('POST', '/v1/clubs/{clubId}/stadium/rent/{tenantId}', 200, z.strictObject({ clubId: id, tenantId: id }), RentProposal, RentTalked),
+  answerRent: route('POST', '/v1/clubs/{clubId}/stadium/rent/{tenantId}/answer', 200, z.strictObject({ clubId: id, tenantId: id }), RentAnswer, RentTalked),
   endTenancy: route('POST', '/v1/clubs/{clubId}/stadium/tenants/{tenantId}/end', 200, z.strictObject({ clubId: id, tenantId: id }), null, TenancyEnded),
   putTicketPrices: route('PUT', '/v1/clubs/{clubId}/stadium/tickets', 200, ClubParams, TicketPrices, TicketPrices),
   quoteSectors: route('GET', '/v1/clubs/{clubId}/stadium/sectors', 200, ClubParams, null, SectorQuote, true, SectorsQuery),

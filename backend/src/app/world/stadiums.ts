@@ -62,7 +62,7 @@ export function groundOf(g: Grounds, clubId: string): Ground {
   const h = g.homes.get(clubId);
   if (!h) return { upkeep: 1, rent: 0, nights: 0 };
   const n = g.keepers.get(h.stadiumId)?.length ?? 0;
-  return h.tenure === 'tenant' ? { upkeep: 0, rent: STADIUM.rentPermille / 1000, nights: 0 } : { upkeep: 1 / n, rent: 0, nights: (g.nights.get(h.stadiumId) ?? 0) / n };
+  return h.tenure === 'tenant' ? { upkeep: 0, rent: (h.rentPermille ?? STADIUM.rentPermille) / 1000, nights: 0 } : { upkeep: 1 / n, rent: 0, nights: (g.nights.get(h.stadiumId) ?? 0) / n };
 }
 /** Receita anual de shows que o clube pode esperar, em reais. */
 export const showIncome = (g: Grounds, clubId: string, market: number): number => {
@@ -91,7 +91,12 @@ export function substitutes(g: Grounds, clubId: string, reputation: number, take
       || Number(a.stadium.capacity < wanted) - Number(b.stadium.capacity < wanted) || (a.stadium.capacity < wanted ? b.stadium.capacity - a.stadium.capacity : a.stadium.capacity - b.stadium.capacity) || (a.stadium.key < b.stadium.key ? -1 : 1));
 }
 /** O que este clube paga por jogar ali, em milésimos da bilheteria. */
-export const rentFor = (g: Grounds, clubId: string, stadiumId: string): number => (g.keepers.get(stadiumId)?.some((k) => k.clubId === clubId) ? 0 : STADIUM.rentPermille);
+export const rentFor = (g: Grounds, clubId: string, stadiumId: string): number => {
+  if (g.keepers.get(stadiumId)?.some((k) => k.clubId === clubId)) return 0;
+  // O que foi combinado vale só na própria casa; jogo levado a outro estádio paga o de costume.
+  const home = g.homes.get(clubId);
+  return (home?.stadiumId === stadiumId ? home.rentPermille : null) ?? STADIUM.rentPermille;
+};
 
 interface Game { id: string; home: string; away: string; name: string; reputation: number; visitor: number; friendly: boolean; stage: string | null; regulation: Regulation | null }
 /** Decide onde cada jogo profissional do dia é jogado. Chamar na abertura do dia; repetir não tem efeito. */
