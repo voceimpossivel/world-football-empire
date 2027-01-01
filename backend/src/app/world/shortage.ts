@@ -22,7 +22,7 @@ const best = (c: Candidate): number => Math.max(...(c.position === 'GK' ? ['GK']
  * bench: quantos reservas o campeonato aceita; com vagas no banco, sobem garotos da base, sem desfalcar o jogo deles.
  * playing(t): quem a equipe t ainda tem para o jogo dela, ou nulo se ela não joga mais hoje.
  */
-export async function reinforce(tx: Tx, u: UniverseClock, teamId: string, own: Candidate[], bench: number, busy: ReadonlySet<string>, playing: (teamId: string) => Candidate[] | null): Promise<Candidate[]> {
+export async function reinforce(tx: Tx, u: UniverseClock, teamId: string, own: Candidate[], bench: number, busy: Pick<ReadonlySet<string>, 'has'>, playing: (teamId: string) => Candidate[] | null): Promise<Candidate[]> {
   const keeper = (c: Candidate): boolean => c.position === 'GK';
   const full = MINIMUM + bench, keepers = (n: number) => (): boolean => squad.filter(keeper).length >= n;
   if (own.length >= Math.max(WANTED, full) && own.filter(keeper).length > 1) return own;
