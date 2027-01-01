@@ -17,6 +17,8 @@ export const MARKET = {
   quietDays: 3,
   /** Propostas da IA esperando resposta: por comprador e por clube humano. */
   openPerBuyer: 2, openPerHumanSeller: 3,
+  /** Oferta abaixo desta parte do valor de referência, e do que o vendedor pede, ofende: o clube da IA não ouve mais o comprador por doorDays. */
+  insult: .5, doorDays: 30,
   /** Anos civis de contrato, contando o atual. Menor de 18: no máximo três. */
   maxSeasons: 5, maxSeasonsMinor: 3,
   /** Preço que uma pessoa paga, sobre a avaliação do mercado: a outra pessoa e, só o máximo, à IA, que pede no máximo perto disso por um titular. */
@@ -114,11 +116,19 @@ export function worth(profile: Profile, level: number, age: number, position: Po
 }
 
 /** Anos de folha que valem um atleta, pela idade. */
-const CURVE: readonly (readonly [number, number])[] = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .7], [33, .18], [35, .08], [39, .03]];
-function horizon(age: number): number {
-  if (age <= CURVE[0]![0]) return CURVE[0]![1];
-  for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1]!, [b, y] = CURVE[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
-  return CURVE.at(-1)![1];
+type Curve = readonly (readonly [number, number])[];
+const CURVE: Curve = [[16, 2.8], [21, 2.6], [24, 2.4], [27, 2], [29, 1.5], [31, .7], [33, .18], [35, .08], [39, .03]];
+/** Quem ainda é craque depois dos 30 perde preço mais devagar: a partir do nível de baixo a curva passa, aos poucos, para a de craque, inteira no de cima. */
+const STAR_CURVE: Curve = [...CURVE.slice(0, 5), [31, 1.1], [33, .28], [35, .1], [39, .045]];
+const STAR = [70, 78] as const;
+function along(curve: Curve, age: number): number {
+  if (age <= curve[0]![0]) return curve[0]![1];
+  for (let i = 1; i < curve.length; i++) { const [a, x] = curve[i - 1]!, [b, y] = curve[i]!; if (age <= b) return x + (y - x) * (age - a) / (b - a); }
+  return curve.at(-1)![1];
+}
+function horizon(age: number, level: number): number {
+  const base = along(CURVE, age), star = Math.min(1, Math.max(0, (level - STAR[0]) / (STAR[1] - STAR[0])));
+  return star ? base + star * (along(STAR_CURVE, age) - base) : base;
 }
 /**
  * Salário mensal médio pago na categoria por unidade de wageWeight: no profissional do universo, a régua de preços. Preço acompanha salário, não caixa.
@@ -138,7 +148,7 @@ const PIVOT = 60;
 export function value(rate: number, level: number, age: number, position: Position, potential: number | null = null): number {
   const promise = age < 24 ? .4 * Math.max(0, future(level, age, potential) - level) : 0;
   const q = Math.max(level + promise, 10) / PIVOT, q5 = q * q * q * q * q;
-  return 12 * rate * wageWeight(level + promise, 25) * q5 * horizon(age - (position === 'GK' ? 3 : 0));
+  return 12 * rate * wageWeight(level + promise, 25) * q5 * horizon(age - (position === 'GK' ? 3 : 0), level);
 }
 /**
  * Entre dois clubes de pessoas o preço fica numa faixa ao redor da avaliação do mercado: sem ela, dois amigos passariam todo o caixa de um clube
@@ -150,6 +160,18 @@ export function feeRange(rate: number, seed: string, p: MarketPlayer, year: numb
   const { low, high } = observe(seed, { name: '', country: p.country }, p, year), fair = value(rate, (low + high) / 2, p.seasonAge, p.position);
   return seller === 'human' ? { min: round(fair * MARKET.humanFee.min), max: round(fair * MARKET.humanFee.max) } : { min: 1, max: round(fair * MARKET.humanFee.maxToAi) };
 }
+
+/**
+ * Quanto vale hoje, em parte do preço, ficar com 100% da próxima venda: quanto mais novo o atleta, maior a chance de ele ser revendido por bom dinheiro.
+ * É escolha nossa, sem fonte de fora.
+ */
+export const resaleOdds = (age: number): number => (age <= 21 ? .8 : age <= 24 ? .55 : age <= 27 ? .3 : age <= 30 ? .12 : .04);
+/** Uma proposta com percentual da próxima venda, como se fosse toda à vista: é assim que o clube do computador compara. */
+export const sellOnWorth = (fee: number, pct: number, age: number): number => fee * (1 + resaleOdds(age) * pct / 100);
+/** O caminho de volta: o preço à vista que, somado ao percentual, vale `worth`. Sobe ao mil seguinte, para nunca faltar um centavo. */
+export const cashFor = (worth: number, pct: number, age: number): number => (pct ? Math.max(100_000, Math.ceil(worth / (1 + resaleOdds(age) * pct / 100) / 100_000) * 100_000) : worth);
+/** Idade até a qual o clube do computador pensa na revenda, e quem costuma guardar parte dela ao vender. */
+export const SELL_ON = { maxAge: 23, keeps: ['developer', 'seller', 'indebted', 'rebuilding'] as readonly Profile[], ask: 20, offers: [10, 20] as const, offerChance: .5 } as const;
 
 // ===== elenco =====
 const demand = new Map<number, Map<Position, number>>();
@@ -401,10 +423,13 @@ export const pullOf = (seed: string, year: number, p: MarketPlayer, from: Market
 
 export const compareInterest = (a: Interest, b: Interest): number => b.score - a.score || compareText(a.player.key, b.player.key);
 /** Primeira oferta, com margem para negociar, e a duração do contrato oferecido. */
-export function firstOffer(b: Buyer, i: Interest): { fee: number; seasons: number } {
+export function firstOffer(b: Buyer, i: Interest): { fee: number; seasons: number; sellOnPct: number } {
   const r = new Rng(`${b.seed}/offer/${b.year}/${b.club.name}/${i.player.key}`), age = i.player.seasonAge;
   const seasons = (age <= 22 ? r.int(3, 5) : age <= 28 ? r.int(3, 4) : age <= 31 ? r.int(2, 3) : age <= 33 ? r.int(1, 2) : 1) - (['conservative', 'indebted'].includes(b.club.profile) && age <= 31 ? 1 : 0);
-  return { fee: round(i.max * r.range(.8, 1)), seasons };
+  const fee = round(i.max * r.range(.8, 1));
+  // Por um jovem, parte do preço pode ir em percentual da próxima venda: sai menos dinheiro hoje e o vendedor ganha se ele estourar.
+  const sellOnPct = age <= SELL_ON.maxAge && r.chance(SELL_ON.offerChance) ? SELL_ON.offers[r.int(0, SELL_ON.offers.length - 1)]! : 0;
+  return { fee: cashFor(fee, sellOnPct, age), seasons, sellOnPct };
 }
 
 // ===== vendedor =====
@@ -417,16 +442,42 @@ export function askingPrice(s: Seller, p: MarketPlayer): number {
   const star = p.level > clubLevel(club.reputation, club.profile) + 8 ? 1.25 : 1;
   const pressure = club.recovering || money.payables > 0 ? .65 : money.loans > 0 && money.cash < 2 * money.payroll ? .85 : 1;
   const mood = new Rng(`${s.seed}/ask/${s.year}/${club.name}/${p.key}`).range(.9, 1.1);
-  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood);
+  // Quem não quer ficar sai mais barato, além do desconto do contrato curto.
+  const goes = leaving(s.seed, s.year, p, club) ? .9 : 1;
+  return round(value(s.rate, p.level, p.seasonAge, p.position, p.potential) * STYLE[club.profile].ask * contract * role * star * pressure * mood * goes);
 }
 export type SaleAnswer = { kind: 'accept' } | { kind: 'counter'; fee: number } | { kind: 'reject'; reason: Reason };
-/** final: o vendedor já fez a sua contraproposta e agora só diz sim ou não. */
-export function answerOffer(s: Seller, p: MarketPlayer, fee: number, final: boolean): SaleAnswer {
+/** O valor de referência que a busca do mercado mostra a este clube, em centavos. rate: a régua de salários da posição do atleta. */
+export function guideFee(rate: number, seed: string, club: Pick<MarketClub, 'name' | 'country'>, p: MarketPlayer, year: number): number {
+  const { low, high } = observe(seed, club, p, year), worth = value(rate, (low + high) / 2, p.seasonAge, p.position);
+  // Passos de 100 mil. Quem vale menos que isso vai em passos de 10 mil: régua zero deixaria a proposta sem poder ser enviada.
+  return Math.round(worth / 1e7) * 1e7 || Math.max(1, Math.round(worth / 1e6)) * 1e6;
+}
+/** Quanto do preço pedido o vendedor aceita depois de cada contraproposta que já fez: cede 6% na segunda, mais 4% na terceira, e acabou. */
+export const PATIENCE = [1, .94, .9] as const;
+/** Parte do último pedido abaixo da qual a paciência acaba, depois de 1, 2 e 3 contrapropostas do vendedor. */
+const WALK = [0, .7, .8, .98] as const;
+/** O que a próxima oferta precisa alcançar para o clube não encerrar a conversa: a tela diz antes. Sobe em passos de mil, sem passar do pedido. */
+export function leastBid(countered: number, asked: number, previous: number): number {
+  const least = Math.ceil(asked * WALK[Math.min(countered, 3)]! / 1e5) * 1e5;
+  // Até a última palavra também é preciso subir o que já se ofereceu.
+  return Math.min(asked, countered < 3 ? Math.max(least, previous + 1e5) : least);
+}
+/**
+ * countered: quantas contrapropostas o vendedor já fez nesta conversa; asked: o valor da última; raised: o comprador subiu desde a oferta anterior.
+ * A primeira pede o preço; cada uma das duas seguintes cede menos que a anterior, até a última palavra. A paciência acaba antes com quem não sobe a
+ * oferta ou fica longe demais do que foi pedido.
+ */
+export function answerOffer(s: Seller, p: MarketPlayer, fee: number, countered = 0, asked = 0, raised = true): SaleAnswer {
   const ask = askingPrice(s, p), left = s.squad.filter((x) => x.category === p.category && x.position === p.position).length - 1;
   // Ficar sem cobertura na posição só por uma oferta fora do comum, para pagar um acordo de dívida, ou por quem sairia de graça no fim do ano.
   if (p.category === 'men_first' && !s.club.recovering && !leaving(s.seed, s.year, p, s.club) && left < need(wantedSize(s.club), p.position) - 1 && fee < 1.5 * ask) return { kind: 'reject', reason: 'key_player' };
-  if (fee >= ask * (final ? .95 : 1)) return { kind: 'accept' };
-  return final || fee < .5 * ask ? { kind: 'reject', reason: 'fee_too_low' } : { kind: 'counter', fee: ask };
+  const no = { kind: 'reject', reason: 'fee_too_low' } as const;
+  if (!countered) return fee >= ask ? { kind: 'accept' } : fee < .5 * ask ? no : { kind: 'counter', fee: ask };
+  const floor = PATIENCE[countered];
+  if (floor === undefined) return fee >= WALK[3] * asked ? { kind: 'accept' } : no;
+  if (fee >= floor * ask) return { kind: 'accept' };
+  return !raised || fee < WALK[countered]! * asked ? no : { kind: 'counter', fee: Math.min(asked, round(Math.max(floor * ask, (asked + fee) / 2))) };
 }
 
 // ===== atleta =====

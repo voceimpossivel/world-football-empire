@@ -4,7 +4,7 @@ import { AppError } from '../platform/errors.ts';
 import { clubHeads } from '../modules/clubs/contract.ts';
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { approachesOf, preContractsFor, recordApproach, type Approach } from '../modules/transfers/contract.ts';
+import { doorsOf, approachesOf, preContractsFor, recordApproach, type Approach } from '../modules/transfers/contract.ts';
 import { act, manages, type DealTerms, type FreeAgentFilter } from './contracts.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { PRE_CONTRACT } from './world/ambition.ts';
@@ -42,6 +42,9 @@ export const offerPreContract = (db: Db, userId: string, clubId: string, s: Deal
   if (!p) throw new AppError('player_not_transferable', ['no_contract']);
   if (p.clubId === clubId) throw new AppError('player_not_transferable', ['own_player']);
   if (!ending(p, d.day)) throw new AppError('player_not_transferable', ['not_ending']);
+  // Porta fechada vale também para acertar de graça com o atleta.
+  const reopens = (await doorsOf(d.tx, clubId, d.day)).get(`${clubId}/${p.clubId}`);
+  if (reopens) throw new AppError('offers_blocked', [`until:${reopens}`]);
   if (d.club.recovering) throw new AppError('insufficient_funds', ['debt_agreement']);
   const attempt = past.filter((a) => a.madeOn.slice(0, 7) === d.day.slice(0, 7)).length + 1, wage = BigInt(s.wageCentsMonth);
   if (attempt > DEALS.offersPerMonth) throw new AppError('offer_limit', [`retry_on:${shift(`${d.day.slice(0, 7)}-28`, 4).slice(0, 7)}-01`]);

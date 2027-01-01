@@ -29,11 +29,13 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
     assert.ok(await buyer.getByRole('button', { name: 'Enviar proposta' }).isDisabled());
     await buyer.getByLabel('Salário por mês').fill(wage);
     await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
+    await buyer.getByRole('button', { name: /^Confirmar compra por/ }).click();
     // Dez mil é pouco para uma pessoa vender: a recusa diz os limites, e a proposta seguinte usa o menor.
     const [, min] = /Ofereça entre ([\d.,]+) e /.exec((await buyer.getByText(/Ofereça entre/).textContent())!)!;
     fee = whole(min!);
     await buyer.getByLabel('Valor pago ao clube').fill(text(fee));
     await buyer.getByRole('button', { name: 'Enviar proposta' }).click();
+    await buyer.getByRole('button', { name: /^Confirmar compra por/ }).click();
     await toast(buyer).getByText(`Proposta enviada a ${names[1]}.`).waitFor();
   };
   // Pelo celular: o motivo do botão apagado está escrito, "Fechar" cabe em uma linha e o aviso não cobre os atalhos de baixo.
@@ -79,7 +81,7 @@ test('mercado: proposta, contraproposta, aceite e recusa do atleta, com contrato
   await buyer.goto(`${s.origin}/club/${mine}/transfers`);
   await buyer.getByRole('button', { name: `Aceitar a proposta por ${targets[0].name}` }).click();
   await buyer.getByRole('dialog').getByRole('button', { name: 'Aceitar', exact: true }).click();
-  await toast(buyer).getByText('Concluída: transferência feita.').waitFor();
+  await toast(buyer).getByText(/Negócio fechado: .* é seu a partir de amanhã\./).waitFor();
   const paid = BigInt(fee + 10_000) * 100n;
   assert.deepEqual([BigInt(await cash(mine)), BigInt(await cash(theirs))], [before[0] - paid, before[1] + paid]);
   assert.equal(await s.one(`SELECT club_id v FROM contracts.contract WHERE player_id = $1 AND period @> '2027-01-12'::date`, [targets[0].id]), mine);

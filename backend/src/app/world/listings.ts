@@ -33,7 +33,7 @@ function bargain(b: Buyer, p: MarketPlayer, seller: MarketClub): { fee: number; 
   return { fee, wage, score: seen - (there.length ? Math.max(...there.map((x) => x.level)) : 0) };
 }
 
-export async function salesDay(tx: Tx, m: Market, u: { id: string; day: string; seed: string }, open: Negotiation[], buying: (c: MarketClub) => boolean, tried: Set<string>): Promise<number> {
+export async function salesDay(tx: Tx, m: Market, u: { id: string; day: string; seed: string }, open: Negotiation[], buying: (c: MarketClub) => boolean, tried: Set<string>, shut: ReadonlyMap<string, string>): Promise<number> {
   const people = [...m.clubs.values()].filter((c) => c.control === 'human' && c.teams.has('men_first'));
   if (!people.length) return 0;
   const shop = [...m.clubs.values()].filter((c) => c.control === 'ai' && !c.recovering && c.teams.has('men_first') && buying(c));
@@ -51,9 +51,9 @@ export async function salesDay(tx: Tx, m: Market, u: { id: string; day: string; 
       if (room <= 0) break;
       const order = (c: MarketClub): number => seedOf(u.seed, `lookers-${u.day}`, `${seller.name}/${wanted[0]!.key}/${c.name}`);
       const lookers = shop.map((c) => [c, order(c)] as const).sort((a, b) => a[1] - b[1] || compareText(a[0].name, b[0].name)).slice(0, SALES.lookers).map(([c]) => c)
-        .filter((c) => open.filter((n) => n.buyerClubId === c.id && n.state === 'open').length < MARKET.openPerBuyer);
+        .filter((c) => !shut.has(`${c.id}/${seller.id}`) && open.filter((n) => n.buyerClubId === c.id && n.state === 'open').length < MARKET.openPerBuyer);
       await study(tx, m, lookers.map((c) => c.id));
-      let best: { club: MarketClub; player: MarketPlayer; fee: number; wage: number; seasons: number; score: number; full: boolean } | null = null;
+      let best: { club: MarketClub; player: MarketPlayer; fee: number; wage: number; seasons: number; sellOnPct: number; score: number; full: boolean } | null = null;
       for (const c of lookers) {
         const b: Buyer = { club: c, squad: m.squads.get(c.id)!, money: m.money.get(c.id)!, rate: m.rate, seed: m.seed, year: m.year }, appraise = appraiser(b);
         for (const p of wanted) {
@@ -61,13 +61,13 @@ export async function salesDay(tx: Tx, m: Market, u: { id: string; day: string; 
           const i: Interest | null = appraise(p, seller);
           // Quem está à venda também sai para quem só quer a pechincha; a proposta cheia vem na frente.
           const low = i || !listed.get(seller.id)?.has(p.id) ? null : bargain(b, p, seller);
-          const found = i ? { ...firstOffer(b, i), wage: i.wage, score: i.score, full: true } : low ? { ...low, seasons: 3, full: false } : null;
+          const found = i ? { ...firstOffer(b, i), wage: i.wage, score: i.score, full: true } : low ? { ...low, seasons: 3, sellOnPct: 0, full: false } : null;
           if (found && (!best || (found.full && !best.full) || (found.full === best.full && found.score > best.score))) best = { club: c, player: p, ...found };
         }
       }
       if (!best) continue;
       const window = m.windowOf(best.club.id), end = shift(u.day, MARKET.answerDays);
-      const terms: Terms = { feeCents: BigInt(best.fee), wageCentsMonth: BigInt(best.wage), contractUntil: contractEnd(m.year, best.seasons) };
+      const terms: Terms = { feeCents: BigInt(best.fee), wageCentsMonth: BigInt(best.wage), contractUntil: contractEnd(m.year, best.seasons), sellOnPct: best.sellOnPct };
       const n = await propose(tx, {
         universeId: u.id, playerId: best.player.id, sellerClubId: seller.id, buyerClubId: best.club.id, windowCode: window.code, openedOn: u.day,
         expiresOn: end < window.closesOn ? end : window.closesOn, toCategory: 'men_first', control: 'ai', ...terms,
