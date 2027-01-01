@@ -426,6 +426,21 @@ export const SeasonReview = z.strictObject({
 export const SeasonReviewQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 export const SeasonSummaryQuery = z.strictObject({ season: z.string().regex(/^[0-9]{4}$/).optional() });
 /** A temporada da equipe principal: campanha, destaques, premiação, meta e o ano seguinte. */
+const boardGoal = z.enum(['title', 'top', 'promotion', 'upper_half', 'survive']), boardVerdict = z.enum(['ok', 'warning', 'ultimatum', 'dismissed']);
+const boardFacts = { goal: boardGoal, target: z.int().min(1), teams: z.int().min(2), /** Nulo antes do primeiro jogo da liga. */ position: z.int().min(1).nullable(), confidence: z.int().min(0).max(100) };
+export const ClubBoard = z.strictObject({
+  clubId: id, currentDay: day, /** O da última reunião. */ verdict: boardVerdict,
+  /** Nulo para quem não disputa liga na temporada. */ standing: z.strictObject({ competition: z.string(), season: z.string(), played: z.int().min(0), ...boardFacts }).nullable(),
+  /** As reuniões de fim de mês, da mais nova para a mais antiga. */ reviews: z.array(z.strictObject({ day, verdict: boardVerdict, ...boardFacts })),
+});
+const jobClub = z.strictObject({ id, name: z.string(), reputation: z.int() });
+export const Career = z.strictObject({
+  spells: z.array(z.strictObject({ universeId: id, club: jobClub, from: day, /** Nulo: é o clube atual. */ to: day.nullable(), ended: z.enum(['left', 'moved', 'dismissed']).nullable(), won: z.int().min(0), drawn: z.int().min(0), lost: z.int().min(0) })),
+  offers: z.array(z.strictObject({ id, universeId: id, club: jobClub, reason: z.enum(['dismissed', 'performance']), madeOn: day, expiresOn: day })),
+});
+export const JobAnswer = z.strictObject({ accept: z.boolean() });
+export const JobResult = z.strictObject({ accepted: z.boolean(), clubId: id.nullable() });
+
 export const SeasonSummary = z.strictObject({
   currentDay: day, season: z.string().nullable(),
   /** Não há mais jogo desta temporada para o clube. */
@@ -1221,6 +1236,9 @@ export const routes = {
   searchPeople: route('GET', '/v1/clubs/{clubId}/people', 200, ClubParams, null, People, true, PeopleQuery),
   inviteMember: route('POST', '/v1/clubs/{clubId}/invites', 200, ClubParams, NewInvite, InviteResult),
   cancelInvite: route('DELETE', '/v1/clubs/{clubId}/invites/{inviteId}', 204, z.strictObject({ clubId: id, inviteId: id }), null, null),
+  getMyCareer: route('GET', '/v1/me/career', 200, none, null, Career),
+  answerJobOffer: route('POST', '/v1/career/offers/{offerId}', 200, z.strictObject({ offerId: id }), JobAnswer, JobResult),
+  getClubBoard: route('GET', '/v1/clubs/{clubId}/board', 200, ClubParams, null, ClubBoard),
   getMyInvites: route('GET', '/v1/me/invites', 200, none, null, MyInvites),
   acceptInvite: route('POST', '/v1/invites/{inviteId}/accept', 200, InviteParams, null, Accepted),
   declineInvite: route('POST', '/v1/invites/{inviteId}/decline', 204, InviteParams, null, null),

@@ -133,6 +133,10 @@
       "status": 409,
       "retry": false
     },
+    "job_offer_not_found": {
+      "status": 404,
+      "retry": false
+    },
     "already_has_club": {
       "status": 409,
       "retry": false

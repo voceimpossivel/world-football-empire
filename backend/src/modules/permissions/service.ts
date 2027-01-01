@@ -46,6 +46,10 @@ export async function permissionsOf(db: Db | Tx, userId: string, clubId: string)
 }
 
 /** O gatilho do banco audita cada cargo mudado; isto diz a ele quem pediu e por quê. */
+/** Quem é o dono de cada clube de pessoa do universo. */
+export async function ownersIn(db: Db | Tx, universeId: string): Promise<{ userId: string; clubId: string }[]> {
+  return (await db.query<{ userId: string; clubId: string }>(`SELECT user_id "userId", club_id "clubId" FROM permissions.club_role WHERE universe_id = $1 AND role = 'owner' ORDER BY club_id`, [universeId])).rows;
+}
 export async function actingAs(tx: Tx, userId: string, reason: string): Promise<void> {
   await tx.query(`SELECT set_config('wfe.actor_user_id', $1, true), set_config('wfe.reason', $2, true)`, [userId, reason]);
 }

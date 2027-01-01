@@ -7,6 +7,7 @@ import { actingAs, cancelInvites, dropMember, dropRoles, grantRole, isWorldMembe
 import { forgetLineups } from '../modules/matches/contract.ts';
 import { dropNegotiations } from '../modules/transfers/contract.ts';
 import { investmentOf, setInvestment, USUAL_LEVEL } from '../modules/academy/contract.ts';
+import { endSpell, openSpell, forgetManager, sackedFrom } from '../modules/board/contract.ts';
 import { endCrew, endTerms } from '../modules/staff/contract.ts';
 import { lockDay } from '../modules/world/contract.ts';
 import { closeAcademy } from './world/academy-founding.ts';
@@ -28,15 +29,23 @@ export function claimClub(db: Db, userId: string, clubId: string): Promise<{ clu
     if (c.universeKind !== 'official' && !(await isWorldMember(tx, userId, c.universeId))) throw new AppError(roles.length ? 'club_not_claimable' : 'club_not_found');
     if (roles.length) throw new AppError('already_has_club');
     if (c.control !== 'ai') throw new AppError('club_taken');
-    await mayJoin(tx, userId, clubId);
-    await setControl(tx, clubId, 'human');
-    await actingAs(tx, userId, 'claimed');
-    await grantRole(tx, c.universeId, clubId, userId, 'owner');
-    await setReady(tx, c.universeId, userId, null); // quem acabou de chegar ainda não disse que está pronto, e tem o prazo inteiro para dizer
-    await moveOn(tx, c.universeId);
-    await audit(tx, userId, 'clubs.claim', `club:${clubId}`, { universeId: c.universeId });
+    await take(tx, userId, c.universeId, clubId);
     return { clubId, replayed: false };
   });
+}
+
+/** A pessoa passa a dirigir o clube. Quem chama já travou a pessoa e o clube e conferiu que ele está livre. */
+export async function take(tx: Tx, userId: string, universeId: string, clubId: string): Promise<void> {
+  if (await sackedFrom(tx, userId, clubId)) throw new AppError('club_not_claimable'); // a diretoria que demitiu não chama de volta tão cedo
+  await mayJoin(tx, userId, clubId);
+  await setControl(tx, clubId, 'human');
+  await actingAs(tx, userId, 'claimed');
+  await grantRole(tx, universeId, clubId, userId, 'owner');
+  await setReady(tx, universeId, userId, null); // quem acabou de chegar ainda não disse que está pronto, e tem o prazo inteiro para dizer
+  await moveOn(tx, universeId);
+  const { day } = (await tx.query<{ day: string }>('SELECT current_day::text "day" FROM world.universe WHERE id = $1', [universeId])).rows[0]!;
+  await openSpell(tx, { universeId, userId, clubId, fromDay: day });
+  await audit(tx, userId, 'clubs.claim', `club:${clubId}`, { universeId });
 }
 
 /** Quem largou outro clube deste universo espera alguns dias dele: senão bastava propor por um, largá-lo e aceitar pelo outro. */
@@ -46,7 +55,7 @@ export async function mayJoin(tx: Tx, userId: string, clubId: string): Promise<v
 }
 
 /** O clube volta à IA e ninguém mais decide por ele: saem todos os papéis, os convites e as escalações preferidas, e as negociações abertas acabam. */
-async function release(tx: Tx, userId: string, clubId: string, reason: 'released' | 'account_deleted'): Promise<void> {
+export async function release(tx: Tx, userId: string, clubId: string, reason: 'released' | 'account_deleted' | 'dismissed' | 'moved'): Promise<void> {
   const { universeId } = (await clubControl(tx, clubId))!;
   await actingAs(tx, userId, reason);
   const removed = await dropRoles(tx, universeId, clubId);
@@ -61,6 +70,7 @@ async function release(tx: Tx, userId: string, clubId: string, reason: 'released
   if (base.level !== USUAL_LEVEL || base.next) await setInvestment(tx, { universeId, clubId, startsOn: monthAfter(day), level: USUAL_LEVEL }); // nem investimento que ninguém decidiu
   await closeAcademy(tx, { id: universeId, day }, clubId); // a base enxuta só existe enquanto uma pessoa a quer
   if (reason === 'released') await recordDeparture(tx, userId, universeId, clubId);
+  await endSpell(tx, clubId, day, reason === 'dismissed' || reason === 'moved' ? reason : 'left');
   await setControl(tx, clubId, 'ai');
   await moveOn(tx, universeId);
   await audit(tx, userId, 'clubs.release', `club:${clubId}`, { universeId, reason, removed });
@@ -122,5 +132,6 @@ export async function retireUser(tx: Tx, userId: string): Promise<void> {
     if ((await ownedClubs(tx, userId)).includes(clubId)) await release(tx, userId, clubId, 'account_deleted');
   }
   for (const w of await worldsOf(tx, userId)) { const now = await lockWorld(tx, w.universeId); if (now) await dropMember(tx, now, userId); }
+  await forgetManager(tx, userId);
   await removeUser(tx, userId);
 }
