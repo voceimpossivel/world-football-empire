@@ -256,6 +256,8 @@ export class Motion {
     const stands = v < 0.6 && !a, spun = turnBetween(this.#faced, h); this.#faced = h;
     const feet = { L: this.#chain('L').ats[3]![1], R: this.#chain('R').ats[3]![1] };
     this.hips[1]! -= sink;
+    // O pé mais baixo é o de apoio, e segura mais firme: ao arrancar ou andar de lado, o gesto o arrastava pela grama.
+    const low = feet.L < feet.R ? 'L' : 'R';
     for (const n of ['L', 'R'] as const) {
       const leg = this.#chain(n), at = leg.ats[3]!, hip = leg.ats[0]!, f = this.#soles[n], far = ((at[0] - hip[0]) * tl + (at[2] - hip[2]) * tf) * long + ahead, l = at[0] + tl * far, z = at[2] + tf * far;
       const x = s.px! + z * sin + l * cos, y = s.py! - z * cos + l * sin, pace = f.set ? Math.hypot(x - f.x, y - f.y) / s.game : 0;
@@ -269,7 +271,7 @@ export class Motion {
         f.ox += f.x - x; f.oy += f.y - y; f.yaw -= spun; const o = Math.hypot(f.ox, f.oy), other = this.#soles[n === 'L' ? 'R' : 'L'];
         if ((o > 0.13 || Math.abs(f.yaw) > 0.45) && other.go === 0) f.go = 1e-3;
         if (o > 0.3) { f.ox *= 0.3 / o; f.oy *= 0.3 / o; } f.yaw = clamp(f.yaw, -0.9, 0.9);
-      } else if (feet[n] < 0.17 && pace < 0.45 * v + 0.45) {
+      } else if (n === low ? feet[n] < 0.17 && pace < 0.9 * v + 1.6 : feet[n] < 0.11 && pace < 0.45 * v + 0.45) {
         // No chão: fica onde pisou, até a perna não alcançar mais.
         f.ox += f.x - x; f.oy += f.y - y; const o = Math.hypot(f.ox, f.oy), most = 0.3; if (o > most) { f.ox *= most / o; f.oy *= most / o; }
       } else { const k = Math.exp(-s.game * 11); f.ox *= k; f.oy *= k; }
