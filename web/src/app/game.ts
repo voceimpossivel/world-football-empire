@@ -366,3 +366,10 @@ export function capsOf(m: { cash: string | null; wages: string | null; payroll: 
   const cash = BigInt(m.cash), room = m.wages && BigInt(m.wages), part = m.payroll && BigInt(m.payroll) / 10n;
   return { fee: String(cash * 3n / 10n || 1n), wage: room ? String((part && part < room ? part : room) || 1n) : null };
 }
+
+/** Quanto a folha passa do que o clube sustenta (por mês) com um salário a mais, e quantos meses inteiros o caixa cobre a sobra depois do que se paga agora. Nulo: cabe, ou não se sabe. */
+export function payrollOver(means: { cash: string | null; payroll: string | null; limit: string | null }, wage: string | null, replaces = '0', fee: string | null = null): { excess: string; months: number } | null {
+  if (!wage || means.limit === null) return null;
+  const excess = BigInt(means.payroll ?? '0') - BigInt(replaces) + BigInt(wage) - BigInt(means.limit), left = BigInt(means.cash ?? '0') - BigInt(fee ?? '0');
+  return excess > 0n ? { excess: String(excess), months: left > 0n ? Number(left / excess) : 0 } : null;
+}

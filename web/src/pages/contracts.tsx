@@ -43,7 +43,7 @@ export function Renew({ clubId, c, today, reload, onClose }: { clubId: string; c
   const { i18n, say } = useUi();
   const { t } = i18n, close = () => { onClose(); void reload(); };
   return (
-    <Deal title={t('contracts.renewTitle', { player: c.player.name })} wage={c.wageCentsMonth} seasons={Math.min(5, Number(c.endsOn.slice(0, 4)) - Number(today.slice(0, 4)) + 2)} offersLeft={c.offersLeft} onClose={close}
+    <Deal title={t('contracts.renewTitle', { player: c.player.name })} wage={c.wageCentsMonth} seasons={Math.min(5, Number(c.endsOn.slice(0, 4)) - Number(today.slice(0, 4)) + 2)} offersLeft={c.offersLeft} payroll={{ clubId, replaces: c.wageCentsMonth }} onClose={close}
       extra={<p className="hint">{t('contracts.renewHint', { day: i18n.day(c.endsOn) })}</p>}
       send={(call, terms) => call('renewContract', { params: { clubId, playerId: c.player.id }, body: { contractId: c.contractId, ...terms } })}
       onSigned={(a) => { say(t('contracts.renewed', { player: c.player.name, day: i18n.day(a.contractEndsOn) })); close(); }} />

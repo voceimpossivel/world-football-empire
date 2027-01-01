@@ -104,7 +104,10 @@ test('a tática salva pela pessoa não muda o plano do rival; sem nada salvo, o 
     const { formation, line, width, intensity, reasons } = saved[0]!, sent = await rows<{ type: number; a: number; b: number; tick: number; when: number }>(db, 'SELECT type, a, b, received_tick::int tick, only_when "when" FROM matches.command WHERE match_id = $1 AND side = 1 AND user_id IS NULL ORDER BY seq', [match]);
     const swaps = reasons.filter((r) => r.code === 'substitution');
     assert.ok(swaps.length > 0);
-    assert.deepEqual(sent, [...[['4-4-2', '4-3-3', '3-5-2'].indexOf(formation), line, width, intensity].map((a, type) => ({ type, a, b: 0, tick: 0, when: 0 })),
+    // As duas trocas por placar vêm depois das de cansaço: perdendo (1) entra um atacante, vencendo (3) um defensor.
+    const byScore = sent.filter((o) => o.type === 4 && o.when !== 0);
+    assert.ok(byScore.every((o) => (o.when === 1 || o.when === 3) && o.tick === 75 * 3000), JSON.stringify(byScore));
+    assert.deepEqual(sent.filter((o) => !byScore.includes(o)), [...[['4-4-2', '4-3-3', '3-5-2'].indexOf(formation), line, width, intensity].map((a, type) => ({ type, a, b: 0, tick: 0, when: 0 })),
       ...swaps.map((s) => ({ type: 4, a: s['out'], b: s['in'], tick: Number(s['minute']) * 3000, when: 0 })),
       ...planReactions({ line, width, intensity }).flatMap((r) => [[1, r.line], [3, r.intensity]].flatMap(([type, a]) => (a === undefined ? [] : [{ type, a, b: 0, tick: r.minute * 3000, when: WHEN[r.when] }])))]);
     assert.deepEqual(new Set(sent.map((o) => o.when)), new Set([0, 1, 2, 3, 5, 6]));

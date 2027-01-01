@@ -1,0 +1,56 @@
+{
+  "method": "POST",
+  "path": "/v1/matches/{matchId}/ready",
+  "status": 200,
+  "auth": true,
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "matchId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,17}$"
+      }
+    },
+    "required": [
+      "matchId"
+    ],
+    "additionalProperties": false
+  },
+  "query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "side": {
+        "type": "string",
+        "enum": [
+          "home",
+          "away"
+        ]
+      }
+    },
+    "required": [
+      "side"
+    ],
+    "additionalProperties": false
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "resumed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "resumed"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -39,7 +39,7 @@ function Table({ match, sides }: { match: Match & { editionId: string }; sides: 
   return (
     <>
       {waiting ? <p className="hint" role="status">{t('full.updating')}</p> : rows.map(({ s, now, points }) => (
-        <p key={s} className="moved"><strong>{match[s].name}</strong>: {before[s]?.position && before[s]!.position !== now ? t('full.moved', { from: before[s]!.position!, to: now }) : t('full.place', { n: now })}, {t('full.points', { n: points })}</p>
+        <p key={s} className="moved"><strong>{match[s].name}</strong>: {before[s]?.position && before[s]!.position !== now ? t('full.moved', { from: before[s]!.position!, to: now }) : t('full.place', { n: now })}, {t(points === 1 ? 'full.point' : 'full.points', { n: points })}</p>
       ))}
       <p><Link to={href.edition(match.editionId)}>{t('dash.fullTable')}</Link></p>
     </>

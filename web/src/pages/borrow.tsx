@@ -12,6 +12,7 @@ import '../ui/stats.css';
 import { href } from '../app/paths.ts';
 import { Jersey } from '../ui/athlete.tsx';
 import { MarketCard } from './market-card.tsx';
+import { PayrollWarning } from './transfers.tsx';
 
 type Market = Routes['getLoanMarket']['response'];
 type Guest = Market['athletes'][number];
@@ -91,6 +92,7 @@ function Take({ clubId, x, d, reload, onDone, onClose }: { clubId: string; x: Gu
       <p>{t('borrow.dates', { from: i18n.day(d.startsOn), to: i18n.day(d.endsOn) })}</p>
       <p>{t('borrow.wage', { value: i18n.money(x.wageCentsMonth) })}{terms && ` ${terms}`}</p>
       <p>{t('borrow.recall')}</p>
+      <PayrollWarning clubId={clubId} wage={x.wePayCentsMonth} />
     </Confirm>
   );
 }

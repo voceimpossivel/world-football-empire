@@ -7,6 +7,7 @@ export interface Spot { x: number; y: number; z: number; miss: boolean }
 export type Action =
   | { kind: 'kick'; /** Segundos de jogo desde o toque; negativo antes dele. */ at: number; power: number; left: boolean }
   | { kind: 'fall'; at: number; /** Segundos no chão, quando o motor diz. */ long?: number }
+  | { kind: 'sling'; at: number }
   | { kind: 'head' | 'catch' | 'dive'; at: number; /** Mergulho: -1 para a direita do goleiro, 1 para a esquerda. */ side?: number; /** Altura da bola na defesa. */ high?: number; /** Onde a bola estava quando o goleiro chegou nela, no campo. */ ball?: Spot }
   | { kind: 'raise'; at: number; /** Segundos que faltam para baixar o braço. */ left: number }
   | { kind: 'slide'; /** Negativo antes de ir ao chão. */ at: number; /** Segundos no chão. */ long: number; left: boolean }
@@ -125,7 +126,9 @@ export class Motion {
     // No mergulho o goleiro fica de frente para o campo, para onde quer que tenha corrido.
     if (s.action?.kind === 'dive' && s.px !== undefined) want = headingOf(-Math.sign(s.px) || 1, 0);
     const turn = turnBetween(this.heading, want);
-    this.heading += this.#fresh ? turn : clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5);
+    // Ninguém dá meia-volta num instante: sem lance que peça pressa, o corpo vira no máximo 400 graus por segundo.
+    const swing = clamp(turn, -1, 1) * Math.min(1, s.dt * 9) + (Math.abs(turn) > 1 ? turn - clamp(turn, -1, 1) : 0) * Math.min(1, s.dt * 5), most = (s.action || s.aim ? 20 : s.keeper ? 12 : 7) * s.dt;
+    this.heading += this.#fresh ? turn : clamp(swing, -most, most);
     this.#speed += (pace - this.#speed) * ease;
     this.#lead += ((s.action ? 0 : clamp(turnBetween(this.heading, want), -1.2, 1.2) * (1 - smooth(2, 4, speed))) - this.#lead) * ease;
     const off = pace > 0.2 ? turnBetween(this.heading, headingOf(wx, wy)) : 0;
@@ -253,6 +256,8 @@ export class Motion {
     const stands = v < 0.6 && !a, spun = turnBetween(this.#faced, h); this.#faced = h;
     const feet = { L: this.#chain('L').ats[3]![1], R: this.#chain('R').ats[3]![1] };
     this.hips[1]! -= sink;
+    // O pé mais baixo é o de apoio, e segura mais firme: ao arrancar ou andar de lado, o gesto o arrastava pela grama.
+    const low = feet.L < feet.R ? 'L' : 'R';
     for (const n of ['L', 'R'] as const) {
       const leg = this.#chain(n), at = leg.ats[3]!, hip = leg.ats[0]!, f = this.#soles[n], far = ((at[0] - hip[0]) * tl + (at[2] - hip[2]) * tf) * long + ahead, l = at[0] + tl * far, z = at[2] + tf * far;
       const x = s.px! + z * sin + l * cos, y = s.py! - z * cos + l * sin, pace = f.set ? Math.hypot(x - f.x, y - f.y) / s.game : 0;
@@ -266,10 +271,13 @@ export class Motion {
         f.ox += f.x - x; f.oy += f.y - y; f.yaw -= spun; const o = Math.hypot(f.ox, f.oy), other = this.#soles[n === 'L' ? 'R' : 'L'];
         if ((o > 0.13 || Math.abs(f.yaw) > 0.45) && other.go === 0) f.go = 1e-3;
         if (o > 0.3) { f.ox *= 0.3 / o; f.oy *= 0.3 / o; } f.yaw = clamp(f.yaw, -0.9, 0.9);
-      } else if (feet[n] < 0.17 && pace < 0.45 * v + 0.45) {
+      } else if (n === low ? feet[n] < 0.17 && pace < 0.9 * v + 1.6 : feet[n] < 0.11 && pace < 0.45 * v + 0.45) {
         // No chão: fica onde pisou, até a perna não alcançar mais.
         f.ox += f.x - x; f.oy += f.y - y; const o = Math.hypot(f.ox, f.oy), most = 0.3; if (o > most) { f.ox *= most / o; f.oy *= most / o; }
       } else { const k = Math.exp(-s.game * 11); f.ox *= k; f.oy *= k; }
+      // O pé que vai no ar desvia do de apoio, que ficou para trás onde pisou.
+      const mate = this.#soles[n === 'L' ? 'R' : 'L'];
+      if (n !== low && mate.set) { const gx = x + f.ox - mate.x - mate.ox, gy = y + f.oy - mate.y - mate.oy, g = Math.hypot(gx, gy), room = 0.17; if (g < room && g > 0.01) { f.ox += (gx / g) * (room - g); f.oy += (gy / g) * (room - g); } }
       if (!stands && f.go === 0) f.yaw *= Math.exp(-s.game * 11);
       if (Math.abs(f.yaw) > 0.01) leg.turns[3] = times([0, Math.sin(f.yaw / 2), 0, Math.cos(f.yaw / 2)], leg.turns[3]!);
       f.x = x; f.y = y; f.set = true;
@@ -292,7 +300,8 @@ export class Motion {
     this.#set(`forearm${side}`, times(low, twist(turn * 0.55)), w); this.#set(`hand${side}`, twist(turn * 0.45), w);
   }
   /** Bola recolhida: cotovelos junto do corpo, antebraços fechados em volta dela na altura do peito. */
-  #hug(w: number): void { if (w <= 0) return; this.#relax(w); for (const n of ['L', 'R'] as const) this.#arm(n, [0.16, -0.86, 0.3], [-0.36, 0.42, 0.78], w); }
+  // Bola no peito: cotovelos junto do corpo, um antebraço por cima dela e o outro por baixo.
+  #hug(w: number): void { if (w <= 0) return; this.#relax(w); this.#arm('L', [0.2, -0.96, 0.06], [-0.5, 0.42, 0.5], w); this.#arm('R', [0.24, -0.9, 0.2], [-0.62, 0.66, 0.34], w); for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.07 * w); this.#lift(this.#neck, 0.1 * w); }
   /** Em pé, à vontade: pernas firmes, peso em uma delas, braços soltos, respirando. No trecho gravado os joelhos ficavam dobrados e as mãos abertas para os lados. */
   #relax(w: number, legs = w): void {
     const breath = Math.sin(this.#idle * 1.5 + this.#own * 9) * 0.015, bend = (x: number, y = 0): Q => { const l = Math.hypot(x, y) || 1, s = Math.sin(l / 2); return [(x / l) * s, (y / l) * s, 0, Math.cos(l / 2)]; }, close = (x: number, z: number, y: number): Q => times([0, 0, Math.sin(z / 2), Math.cos(z / 2)], bend(x, y)), lazy = this.#own > 0.5 ? 'L' : 'R', loose = 0.1 + 0.12 * ((this.#own * 7) % 1);
@@ -379,13 +388,22 @@ export class Motion {
   /** Goleiro com a bola perto: joelhos dobrados, tronco à frente e luvas abertas, também enquanto se ajeita com passos curtos. */
   #watch = 0;
   #alert(s: Step): void {
-    const w = !s.keeper || s.action ? 0 : (1 - smooth(16, 28, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
-    this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * 4));
+    // Em posição de espera sempre que a bola está no terço dele, também nos instantes antes de mergulhar ou encaixar.
+    const act = s.action, ready = !act ? 1 : act.kind === 'dive' || act.kind === 'catch' ? 1 - smooth(-0.75, -0.5, act.at) : 0;
+    const w = !s.keeper ? 0 : ready * (1 - smooth(28, 36, Math.hypot(s.bx, s.by))) * (1 - smooth(3, 4.5, this.#speed));
+    // Saindo do gol em cima da bola: braços abertos e baixos para fechar o ângulo, em vez de correr como jogador de linha.
+    const rush = !s.keeper || s.action ? 0 : smooth(3, 4.5, this.#speed) * (1 - smooth(7, 11, Math.hypot(s.bx, s.by)));
+    if (rush > 0.01) for (const n of ['L', 'R'] as const) this.#arm(n, [0.75, -0.62, 0.22], [0.62, -0.5, 0.6], rush * 0.8);
+    this.#watch += (w - this.#watch) * (this.#fresh ? 1 : 1 - Math.exp(-s.dt * (ready < 1 ? 14 : 4))); // a defesa tem pressa
     const k = this.#watch, bob = Math.sin(this.#idle * 5 + this.#own * 6) * 0.015; if (k < 0.02) return;
     for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.055 * k);
     this.#lift(this.#neck, 0.13 * k); this.#lift(this.#head, 0.2 * k); // olhos na bola, não no chão this.hips[1]! -= (0.075 + bob) * k;
-    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.42 * k); this.#bend(this.#at(`shin${n}`), 0.72 * k); this.#bend(this.#at(`foot${n}`), -0.3 * k); const free = n === 'L' ? this.#own : 1 - this.#own; this.#arm(n, [0.5 + 0.2 * free, -0.8, 0.22 + bob], [0.1 + 0.15 * free, 0.5 + 0.2 * free + bob * 3, 0.8], k * 0.9); }
+    for (const n of ['L', 'R'] as const) { this.#bend(this.#at(`thigh${n}`), -0.55 * k); this.#bend(this.#at(`shin${n}`), 0.95 * k); this.#bend(this.#at(`foot${n}`), -0.4 * k); const free = n === 'L' ? this.#own : 1 - this.#own; this.#arm(n, [0.7 + 0.15 * free, -0.66, 0.28 + bob], [0.34 + 0.15 * free, 0.22 + 0.2 * free + bob * 3, 0.9], k); }
     this.hips[1]! -= this.lowest() * k;
+    // Parado, abre a base e dá toques curtos com um pé e depois o outro, pronto para sair para qualquer lado.
+    const still = k * (1 - smooth(0.3, 1, this.#speed)); if (still < 0.02) return;
+    const feet = this.ankles(), beat = Math.sin(this.#idle * 8 + this.#own * 6), busy = smooth(0.2, 0.7, Math.sin(this.#idle * 1.7 + this.#own * 9));
+    for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [out * 0.25, feet[n][1] + Math.max(0, beat * out) * 0.05 * busy, feet[n][2]], still, undefined, [out * 0.15, 0, 1]); }
   }
   /** Barreira: mãos juntas à frente do corpo enquanto espera, e salto com a cobrança. */
   #cover = 0;
@@ -479,6 +497,16 @@ export class Motion {
     if (part) { for (let j = 0; j < this.#n; j++) if (!part[j]) for (let i = 0; i < 4; i++) this.quat[j * 4 + i] = before[j * 4 + i]!; this.hips.set(hips); }
   }
 
+  /** A cabeça segue a bola mesmo com o corpo deitado: desfaz a inclinação e vira o pescoço o que o rosto ainda falta. */
+  #eyes(s: Step, height: number, w: number): void {
+    const h = this.heading, c = Math.cos(this.roll), r = Math.sin(this.roll);
+    const left = s.bx * Math.cos(h) + s.by * Math.sin(h) - this.shift[0] - 0.85 * r, up = height - this.lift - 0.16 * Math.abs(r), ahead = s.bx * Math.sin(h) - s.by * Math.cos(h) - this.shift[1];
+    const { turns, ats } = this.#stand(), neck = this.#at('neck'), head = this.#at('head'), from = ats[head]!, above = turns[this.#a.bones[neck]!.parent]!;
+    const to = unit([left * c + up * r - from[0], up * c - left * r - from[1], ahead - from[2]]), face = rotate(turns[head]!, [0, 0, 1]);
+    const full = between(face, to), angle = 2 * Math.acos(clamp(Math.abs(full[3]), 0, 1)), inverse: Q = [-above[0], -above[1], -above[2], above[3]];
+    // Pescoço tem limite: além disso, só vira até onde dá.
+    this.#set('neck', times(inverse, times(full, turns[neck]!)), w * Math.min(1, 1.1 / Math.max(angle, 1e-3)));
+  }
   #act(s: Step): void {
     const a = s.action;
     this.roll = this.lift = 0; this.shift[0] = this.shift[1] = 0; if (a?.kind !== 'dive' && a?.kind !== 'catch') this.#save = null;
@@ -522,14 +550,19 @@ export class Motion {
           for (const n of ['hips', 'waist', 'spine', 'chest']) this.#set(n, [0, 0, 0, 1], w);
           const deep = smooth(0.55, 1, low); this.hips[1]! -= (0.17 * low + 0.24 * deep) * w; this.hips[2]! -= 0.12 * low * w;
           for (const n of ['hips', 'waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.32 * low * w);
+          // Bola em cima dele, da cintura ao peito: afunda e curva o corpo por cima dela para encaixar, em vez de esperar em pé.
+          const belly = (1 - low) * clamp((1.75 - z) / 0.5, 0, 1), curl = belly * w * (0.6 + 0.4 * smooth(0, 0.18, a.at));
+          this.hips[1]! -= 0.2 * curl; this.hips[2]! -= 0.1 * curl;
+          for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.16 * curl);
+          this.#lift(this.#neck, 0.18 * curl);
           // Pés embaixo do corpo, um pouco separados: sem isso ele parecia sentado no ar.
-          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * 0.13, feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 + 0.1 * deep : -0.05 - 0.3 * deep)], w, undefined, [0, 0, 1]);
+          for (const n of ['L', 'R'] as const) this.#leg(n, [(n === 'L' ? 1 : -1) * (0.13 + 0.11 * belly), feet[n][1], this.hips[2]! + 0.12 * low + (n === 'L' ? 0.05 + 0.1 * deep : -0.05 - 0.3 * deep)], w, undefined, [0, 0, 1]);
           const { ats: was, turns } = this.#stand(), chest = turns[this.#at('chest')]!, up = z - was[this.#at('armL')]![1], reach = 0.5, ahead = Math.sqrt(Math.max(0.05, reach * reach - Math.min(reach * reach, up * up))), [, dy, dz] = rotate([-chest[0], -chest[1], -chest[2], chest[3]], [0, clamp(up, -reach, reach), ahead]) as V3;
           for (const n of ['L', 'R'] as const) this.#arm(n, [0.1, dy / reach - 0.25, dz / reach], [-0.42, dy / reach + 0.25, dz / reach], w);
           const { ats } = this.#stand(), glove = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3;
           this.shift[0] = clamp(l - glove[0], -0.9, 0.9) * w; this.shift[1] = clamp(f - glove[2] - 0.1, -1.3, 1.3) * w;
           if (z > 1.7) this.lift = clamp(z - glove[1], 0, 0.5) * w;
-          this.#hug(smooth(0.22, 0.7, a.at));
+          this.#hug(smooth(0.1, 0.42, a.at));
           return;
         }
         const clip = c['catch']!; this.#over('catch', (1.35 + a.at * 1.5) / clip.seconds, smooth(-0.5, -0.25, a.at) * (1 - smooth(0.4, 0.9, a.at))); return; }
@@ -543,11 +576,27 @@ export class Motion {
           const h = this.heading, x = a.ball.x - s.px, y = a.ball.y - s.py, side = a.side ?? 1;
           // Até a bola chegar ele mira nela; depois o corpo cai onde estava indo.
           if (a.at <= 0.03 || !this.#save) this.#save = [x * Math.cos(h) + y * Math.sin(h), clamp(a.ball.z, 0.12, 2.5), x * Math.sin(h) - y * Math.cos(h)];
+          // Queda rasteira não é tábua: o corpo fecha um pouco por cima da bola, a perna de baixo recolhe e a de cima cruza à frente.
+          const bent = clamp((0.95 - this.#save[1]) / 0.65, 0, 1) * w * smooth(-0.3, 0.05, a.at);
+          if (bent > 0) {
+            for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.13 * bent);
+            const hip = this.#stand().ats[this.#at('hips')]!, under = side > 0 ? 'L' : 'R';
+            for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1; this.#leg(n, [hip[0] + out * 0.12, hip[1] - (n === under ? 0.6 : 0.68), hip[2] + (n === under ? -0.34 : 0.3)], bent, undefined, [0, 0, 1]); }
+          }
           for (const n of ['L', 'R'] as const) this.#arm(n, [0.12, 1, 0.3], [-0.16, 1, 0.12], w);
+          // Antes do voo: passo para o lado da bola, quadril baixo, e a perna de apoio empurrando do chão.
+          const push = smooth(-0.62, -0.4, a.at) * (1 - smooth(-0.22, -0.02, a.at));
+          if (push > 0) {
+            const feet = this.ankles(), drive = smooth(-0.34, -0.14, a.at);
+            this.hips[0]! += side * (0.1 + 0.16 * drive) * push; this.hips[1]! -= (0.24 - 0.12 * drive) * push;
+            for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.12 * push);
+            for (const n of ['L', 'R'] as const) { const out = n === 'L' ? 1 : -1, lead = out === side; this.#leg(n, [out * (lead ? 0.5 : 0.24), feet[n][1] + (lead ? 0.06 * (1 - drive) : 0), lead ? 0.08 : 0], push, undefined, [out * 0.3, 0, 1]); }
+          }
           const [l, z, f] = this.#save, { ats } = this.#stand(), hands = [0, 1, 2].map((k) => (ats[this.#at('handL')]![k]! + ats[this.#at('handR')]![k]!) / 2) as V3, long = Math.max(1, hands[1] + 0.08), tilt = Math.acos(clamp((z - 0.45) / long, 0.14, 0.95)), most = a.ball.miss ? 0.5 : 1.7;
           const jump = clamp(z - 0.16 * Math.sin(tilt) - long * Math.cos(tilt), 0.02, 0.8), stay = smooth(-0.4, 0, a.at) * (1 - smooth(1.2, 2.8, a.at));
-          this.roll = -side * tilt * w; this.lift = (Math.sin(Math.PI * up) / 0.95) * jump;
+          this.roll = -side * tilt * smooth(-0.26, 0.02, a.at) * (1 - smooth(1.05, 1.75, a.at)); this.lift = (Math.sin(Math.PI * up) / 0.95) * jump;
           this.shift[0] = clamp(l - side * (long - 0.85) * Math.sin(tilt), -most, most) * stay; this.shift[1] = clamp(f - hands[2] - 0.06, -most, most) * stay;
+          this.#eyes(s, a.at < 0 ? z : 0.15, w);
           return;
         }
         this.roll = (a.side ?? 1) * -1.42 * w; this.lift = Math.sin(Math.PI * up) * clamp(0.18 + (a.high ?? 0.6) * 0.42, 0.2, 0.95);
@@ -570,6 +619,20 @@ export class Motion {
       }
       case 'throw': { const gone = a.gone ?? 0; this.#over('reach', 0.5 - 0.36 * smooth(0, 0.25, gone), smooth(0, 0.2, a.at) * (1 - smooth(0.15, 0.5, gone)), true); return; }
       case 'hold': this.#hug(smooth(0, 0.2, a.at)); return;
+      case 'sling': {
+        // Passada com a perna esquerda, tronco inclinado e o braço direito solto para a frente, como quem rola a bola.
+        const gone = smooth(-0.04, 0.12, a.at), w = smooth(-0.2, -0.06, a.at) * (1 - smooth(0.35, 0.6, a.at));
+        if (a.at < 0) this.#hug(1 - smooth(-0.14, -0.02, a.at));
+        const feet = this.ankles();
+        this.hips[1]! -= 0.14 * w;
+        for (const n of ['waist', 'spine', 'chest']) this.#lift(this.#at(n), -0.2 * w);
+        this.#lift(this.#neck, 0.3 * w);
+        this.#leg('L', [0.14, feet.L[1], this.hips[2]! + 0.42], w);
+        this.#leg('R', [-0.14, feet.R[1] + 0.06, this.hips[2]! - 0.3], w);
+        this.#arm('R', [0.22, -0.95 + 0.5 * gone, -0.35 + 1.25 * gone], [0, -0.6 + 0.55 * gone, -0.2 + 1.2 * gone], w);
+        this.#arm('L', [0.7, -0.55, 0.45], [0.2, -0.3, 0.9], w);
+        return;
+      }
       case 'raise': this.#over('reach', 0.5, smooth(0, 0.35, a.at) * smooth(0, 0.4, a.left), this.#right); return;
       case 'sit': return;
       case 'wings': this.#joy(a.at, smooth(0.3, 0.8, a.at) * (1 - smooth(7, 8, a.at)), true); return;

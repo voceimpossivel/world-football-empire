@@ -216,3 +216,8 @@ Só anúncios dos sites oficiais dos clubes.
 Datas de nascimento completas acrescentadas em 31/12/2026: Renan Henrique (Santa Cruz, [fonte](https://www.santacruzpe.com.br/noticias/renan-henrique-e-do-mais-querido-23-12-26)), Ricardo Silva (Santa Cruz, [fonte](https://www.santacruzpe.com.br/noticias/ricardo-silva-e-o-novo-zagueiro-do-santa-cruz-para-a-temporada-2027-27-12-26)), Lucas Buchecha (Inter de Limeira, [fonte](https://interdelimeira.com/player/lucas-buchecha/)), Denis Marfo (Internacional, [fonte](https://internacional.com.br/equipes/sub-20-masculino/denis-1)).
 
 Também de 31/12/2026: Kleiton Pego (Náutico, [fonte](https://en.wikipedia.org/wiki/Kleiton_Pego)) e Sidney (Bahia, [fonte](https://www.wikidata.org/wiki/Q123440258)).
+
+## Divisões de baixo de fora
+
+`real-filled-squads.json` traz o elenco atual de clubes das divisões de baixo: nome, posição e país pela Wikipédia em inglês (CC BY-SA, link da revisão em cada clube) e nascimento completo pela Wikidata (CC0), só maiores de 18. Em 01/01/2027: 48 clubes (League One e League Two da Inglaterra), 1121 atletas reais. Atleta sem artigo próprio ou sem data completa fica de fora e a vaga é de um inventado. Não há fato de força para eles, então o clube mantém o nível que teria com o elenco inventado.
+

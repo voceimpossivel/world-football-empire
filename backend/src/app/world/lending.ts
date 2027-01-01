@@ -108,7 +108,7 @@ export async function arrange(tx: Tx, a: { universeId: string; day: string; owne
 }
 
 /** oldest: idade que completa no ano; out e into: quantos um clube tem fora e recebe ao mesmo tempo; look: quantos garotos o clube oferece por semana. asks: pedidos à espera no clube de uma pessoa; answer: dias para responder; again: dias até alguém pedir o mesmo atleta outra vez. */
-export const LENDING = { oldest: 22, out: 2, into: 2, look: 4, asks: 2, /** Pedidos de uma pessoa a outras, à espera ao mesmo tempo. */ asking: 4, /** Para uma pessoa, o dono também cede reservas mais velhos, até esta idade, e até esta quantidade. */ reserve: 31, reserves: 2, answer: 6, again: 28, /** Quanto a reputação do clube de uma pessoa pode ficar abaixo da do melhor destino do garoto. */ below: 5 } as const;
+export const LENDING = { oldest: 22, out: 2, into: 2, look: 4, asks: 2, /** Pedidos de uma pessoa a outras, à espera ao mesmo tempo. */ asking: 4, /** Para uma pessoa, o dono também cede reservas mais velhos, até esta idade, e até esta quantidade. */ reserve: 31, reserves: 2, answer: 6, /** O pedido vale seis dias; trinta depois do não (ou do prazo), pode voltar. */ again: 36, /** Quanto a reputação do clube de uma pessoa pode ficar abaixo da do melhor destino do garoto. */ below: 5 } as const;
 const largest = (cs: MarketClub[]): MarketClub[] => cs.sort((a, b) => b.reputation - a.reputation || compareText(a.name, b.name));
 /** Quem sairia e quem receberia hoje, entre os clubes dados. Todos têm profissional e janela aberta. */
 async function board(tx: Tx, universeId: string, day: string, clubs: readonly MarketClub[]) {
