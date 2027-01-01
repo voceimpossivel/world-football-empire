@@ -19,6 +19,8 @@ export async function notifyAway(db: Db, send?: Post): Promise<number> {
      UNION ALL SELECT c.user_id, 'rent:' || d.club_id || ':' || d.offer_permille || ':' || d.answer_by FROM c JOIN infrastructure.rent_deal d ON d.universe_id = c.universe_id AND d.accepted IS NULL AND d.offer_by <> c.club_id
        JOIN infrastructure.home h ON h.club_id = d.club_id AND h.stadium_id = d.stadium_id AND h.tenure = 'tenant' JOIN world.universe u ON u.id = c.universe_id
        WHERE d.answer_by >= u.current_day AND (d.club_id = c.club_id OR EXISTS (SELECT 1 FROM infrastructure.home k WHERE k.stadium_id = d.stadium_id AND k.club_id = c.club_id AND k.tenure <> 'tenant'))
+     UNION ALL SELECT c.user_id, 'watch:' || w.id FROM c JOIN transfers.watch_change w ON w.universe_id = c.universe_id AND w.club_id = c.club_id
+       JOIN world.universe u ON u.id = c.universe_id WHERE w.day >= u.current_day - 1
      -- Mundo à mão em que um amigo já pediu para andar e só falta a pessoa.
      UNION ALL SELECT m.user_id, 'turn:' || m.universe_id || ':' || u.current_day FROM permissions.world_member m
        JOIN permissions.private_world w ON w.universe_id = m.universe_id AND w.closed_at IS NULL JOIN world.universe u ON u.id = m.universe_id

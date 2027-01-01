@@ -24,6 +24,7 @@ import { lendingDay, giveTurn, owedTurns } from './lending.ts';
 import { familyDay } from './families.ts';
 import { tryoutDay } from './tryout.ts';
 import { marketDay } from './market.ts';
+import { watchDay } from '../watchlist.ts';
 import { renewalDay } from './early-renewals.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { benchedByClub, unrestDay } from './unrest.ts';
@@ -157,6 +158,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await decide('families', () => familyDay(tx, u)); // depois do mercado: quem foi vendido hoje já não é procurado
     await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
+    await part(tx, 'news', o, () => watchDay(tx, u.id, u.day)); // o que mudou com os atletas acompanhados
     await part(tx, 'news', o, () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     const day = await nextDay(tx, u.id, u.day);

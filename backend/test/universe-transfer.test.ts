@@ -135,6 +135,8 @@ async function rich(t: TestContext, db: Db) {
   });
 
   // Um pedido de empréstimo recusado: no mundo inventado pequeno, nenhum clube menor teria lugar para os garotos dela.
+  await db.query(`INSERT INTO transfers.watch (universe_id, club_id, player_id, added_on, listed, last_year, offered, guide_cents) SELECT universe_id, club_id, player_id, '2027-01-10', true, false, false, 100000000 FROM transfers.listing WHERE universe_id = $1 ORDER BY id LIMIT 1`, [u]);
+  await db.query(`INSERT INTO transfers.watch_change (universe_id, club_id, player_id, day, kind, from_cents, to_cents) SELECT universe_id, club_id, player_id, '2027-01-11', 'price', 100000000, 120000000 FROM transfers.watch WHERE universe_id = $1`, [u]);
   await db.query(`INSERT INTO transfers.closed_door (universe_id, seller_club_id, buyer_club_id, negotiation_id, closed_on, reopens_on) SELECT universe_id, seller_club_id, buyer_club_id, id, '2027-01-10', '2027-02-09' FROM transfers.negotiation WHERE universe_id = $1 ORDER BY id LIMIT 1`, [u]);
   await db.query(`INSERT INTO transfers.talk (negotiation_id, universe_id, round, ask_wage_cents, ask_seasons, ask_signing_cents, floor_wage_cents, signing_cents, agent_cents, paid_transaction_id)
     SELECT negotiation_id, universe_id, 1, new_wage_cents_month, 2, 100, new_wage_cents_month, 100, 10, purchase_transaction_id FROM transfers.transfer WHERE universe_id = $1 ORDER BY negotiation_id LIMIT 1`, [u]);
