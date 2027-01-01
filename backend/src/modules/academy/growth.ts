@@ -261,3 +261,15 @@ export function roomLeft(level: number, ceiling: number, observer: number): Room
 }
 
 export const constant = (x: number): AttributeValues => Object.fromEntries(ATTRIBUTES.map((a) => [a, x])) as AttributeValues;
+
+/** Treino e jogo normais: o que sustenta o piso da faixa observada. */
+export const NORMAL_CARE = { focus: 'balanced', intensity: 55, minutes: 45 } as const;
+/** Aonde ele chega se a semana dada se repetir até o auge, sem sorteio. */
+export function paceReach(a: Athlete, values: AttributeValues, care: Pick<Week, 'focus' | 'intensity' | 'minutes'>, ageDays: number): number {
+  let v = values, carry = constant(0), best = rating(values, a.goalkeeper);
+  for (let w = 0, age = ageDays; age < 28 * 365; w++, age += 7) {
+    const r = advanceWeek(a, { ...care, ageDays: age, week: w, environment: 1, motivation: 1, senior: age >= 18 * 365 }, v, carry, 0);
+    v = r.values; carry = r.carry; best = Math.max(best, rating(v, a.goalkeeper));
+  }
+  return best;
+}
