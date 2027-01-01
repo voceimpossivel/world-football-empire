@@ -1,4 +1,5 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
+import { dimOf, soak, Weather } from './rain.ts';
 import { apart, asides, holder, keeperNear, Lean, reaches, runup, skirt, tuck } from './touch.ts';
 import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
@@ -137,6 +138,9 @@ export class Viewer {
   readonly #plain: HemisphereLight | null;
   readonly #around: Partial<Record<Mood, Texture>> = {};
   #mood: Mood = 'day';
+  /** Chuva e poças do jogo, se houver. */
+  #weather: Weather | null = null;
+  #dim = 1;
   /** O tamanho de quem está no meio da imagem, em pontos da tela: decide a malha. */
   readonly #nets: [IUniform<number[]>, IUniform<number[]>];
   readonly #ball: Object3D;
@@ -350,6 +354,8 @@ export class Viewer {
     const kits = kitsFor(o.home, o.away), s = this.#scene;
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
+    const air = o.venue?.weather;
+    if (air) { soak(turf, air); soak(this.#tufts, air); if (air.rain !== 'none' || air.pitch === 'flooded') { this.#weather = new Weather(air, o.pitch, weak); s.add(this.#weather.root); } this.#dim = dimOf(air); this.#sun.intensity = MOODS[this.#mood].power * this.#dim; }
     this.#contacts = contacts(PLAYERS + 5 + MOST + 1);
     this.#ball = makeBall(BALL * SEEN); this.#ring = marker(); this.#lines = [offsideLine(o.pitch, '#4cc9ff'), offsideLine(o.pitch, '#ff3b4e')];
     const posts = [goal(o.pitch, 1, roof), goal(o.pitch, -1, roof)] as const; this.#nets = [posts[0].userData['push'] as IUniform<number[]>, posts[1].userData['push'] as IUniform<number[]>];
@@ -395,7 +401,7 @@ export class Viewer {
   set night(yes: boolean) {
     const mood = this.#mood = yes ? 'night' : 'day', m = MOODS[mood], s = this.#scene, u = this.#sky.material.uniforms;
     this.#roof.night.value = yes ? 1 : 0; this.#halo.visible = this.#streaks.visible = yes; this.#dressTown();
-    this.#sun.color.set(m.colour); this.#sun.intensity = m.power; (s.fog as Fog).color.set(m.fog); this.#tone();
+    this.#sun.color.set(m.colour); this.#sun.intensity = m.power * this.#dim; (s.fog as Fog).color.set(m.fog); this.#tone();
     (u['top']!.value as Color).set(m.sky.top); (u['low']!.value as Color).set(m.sky.low); u['glow']!.value = m.sky.glow;
     if (this.#plain) this.#plain.intensity = m.plain; else { s.environment = this.#around[mood] ??= surroundings(this.#renderer, this.#photo, mood); s.environmentIntensity = m.around; }
   }
@@ -561,6 +567,7 @@ export class Viewer {
       man.figure.pose(man.motion, r?.x ?? p.x + dx, r?.y ?? p.y + dy + (line?.y ?? 0));
     });
     if (!still) skirt(this.track, m, this.#men.map((x) => x.lean));
+    this.#weather?.step(still ? 0 : game);
     this.#officials.step(m, this.#list, still ? 0 : game, this.#pitch.length / 2, this.#pitch.width / 2);
     this.#officials.men.forEach((o, i) => {
       const j = this.#judges[i]!;
