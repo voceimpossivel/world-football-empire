@@ -7,6 +7,10 @@ import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
 import { releaseFee, signingFee, EXEC, type Role } from '../modules/executives/rules.ts';
+import { postMany } from '../modules/finance/contract.ts';
+
+/** Milhares de reais para centavos. */
+const cents = (thousands: number): bigint => BigInt(thousands) * 100_000n;
 
 /** Uma linha de dirigente com a última avaliação do mês. Traços escondidos nunca entram aqui. */
 interface Row {
@@ -64,6 +68,8 @@ export const hireExecutive = (db: Db, userId: string, clubId: string, executiveI
   await tx.query(
     `INSERT INTO executives.move (universe_id, club_id, executive_id, kind, day, fee) VALUES ($1, $2, $3, 'hired', $4, $5)`,
     [c.universeId, clubId, executiveId, day, fee]);
+  if (fee > 0) await postMany(tx, [{ clubId, worldDay: day, description: `Bônus de assinatura: ${e.name}`, idempotencyKey: `executive:hired:${executiveId}`,
+    entries: [{ account: 'operations', cents: cents(fee) }, { account: 'cash', cents: -cents(fee) }] }]);
   await audit(tx, userId, 'executives.hire', `club:${clubId}`, { executiveId, role: e.role, fee });
   return { clubId, hired: executiveId, feeThousands: fee };
 });
@@ -85,6 +91,8 @@ export const dismissExecutive = (db: Db, userId: string, clubId: string, executi
   await tx.query(
     `INSERT INTO executives.move (universe_id, club_id, executive_id, kind, day, fee) VALUES ($1, $2, $3, 'dismissed', $4, $5)`,
     [c.universeId, clubId, executiveId, day, fee]);
+  if (fee > 0) await postMany(tx, [{ clubId, worldDay: day, description: `Multa de rescisão: dirigente`, idempotencyKey: `executive:dismissed:${executiveId}`,
+    entries: [{ account: 'operations', cents: cents(fee) }, { account: 'cash', cents: -cents(fee) }] }]);
   await audit(tx, userId, 'executives.dismiss', `club:${clubId}`, { executiveId, role: e.role, fee });
   return { clubId, dismissed: executiveId, feeThousands: fee };
 });
