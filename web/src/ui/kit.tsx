@@ -51,7 +51,7 @@ export function TableWrap({ children }: { children: ReactNode }) {
 }
 
 /** Cabeçalhos de número de uma classificação: por extenso, ou em sigla quando a tela é estreita. */
-export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference')[] }) {
+export function StandingHeads({ of }: { of: readonly ('points' | 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'difference' | 'brought')[] }) {
   const { i18n: { t } } = useUi();
   return of.map((c) => <th key={c} scope="col" className={c.startsWith('goals') ? 'num goals' : 'num'}><span className="sr">{t(`table.${c}`)}</span><span className="wide" aria-hidden="true">{t(`table.${c}`)}</span><span className="tight" aria-hidden="true">{t(`table.short.${c}`)}</span></th>);
 }

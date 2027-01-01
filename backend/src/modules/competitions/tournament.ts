@@ -569,13 +569,14 @@ export function progress(reg: Regulation, entrants: readonly Entrant[], drawSeed
         const { carry } = stage, prior = new Map<string, number>(), less = new Map<string, number>();
         const entries = members.map((teamId) => ({ teamId, seed: who.get(teamId)!.seed })), inside = new Set(members);
         const carried = (carry?.stages.flatMap((k) => scoresOf.get(k)!) ?? []).filter((g) => !carry?.among || (inside.has(g.homeTeamId) && inside.has(g.awayTeamId)));
-        const own = carry?.among ? new Map(rank(entries, carried, stage.table, seed).map((r) => [r.teamId, r.points])) : null;
+        const old = carry?.half ? new Map(rank(entries, carried, stage.table, seed).map((r) => [r.teamId, r])) : null;
         if (carry) for (const t of members) {
-          const had = own ? own.get(t)! : carry.stages.reduce((sum, k) => sum + (state.get(k)!.groups.flat().find((r) => r.teamId === t)?.points ?? 0), 0);
+          const had = carry.among ? old!.get(t)!.points : carry.stages.reduce((sum, k) => sum + (state.get(k)!.groups.flat().find((r) => r.teamId === t)?.points ?? 0), 0);
           prior.set(t, had);
           less.set(t, (docked.get(t) ?? 0) + (carry.half === 'down' ? Math.ceil(had / 2) : carry.half ? Math.floor(had / 2) : 0));
         }
-        st.groups.push(rank(entries, [...carried, ...scores], stage.table, seed, less, prior));
+        const ranked = rank(entries, [...carried, ...scores], stage.table, seed, less, prior);
+        st.groups.push(old ? ranked.map((r) => { const { played, won, drawn, lost, goalsFor, goalsAgainst } = old.get(r.teamId)!; return { ...r, before: { played, won, drawn, lost, goalsFor, goalsAgainst } }; }) : ranked);
         scoresOf.set(stage.key, [...(scoresOf.get(stage.key) ?? []), ...scores]);
         if (reg.annual?.includes(stage.key)) yearly.push(...scores);
       }

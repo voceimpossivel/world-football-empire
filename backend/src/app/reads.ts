@@ -206,6 +206,15 @@ export const seasonSummary = (db: Db, userId: string, clubId: string, season: st
   return { currentDay: c.currentDay, ...await seasonSummaryOf(tx, c.universeId, clubId, c.currentDay, season, seesMoney) };
 });
 
+/** Como nas tabelas de verdade: quem começa a fase com metade dos pontos vê os trazidos à parte e, no resto, só os jogos dela. */
+const phaseOnly = <T extends Omit<Standing, 'teamId' | 'position'>>({ before, ...r }: T, reg: Awaited<ReturnType<typeof stagedProgress>>['regulation'], key: string) => {
+  if (!before) return r;
+  const stage = reg.stages.find((x) => x.key === key)!, rule = stage.kind === 'groups' ? stage.table : undefined;
+  const won = r.won - before.won, drawn = r.drawn - before.drawn;
+  return { ...r, played: r.played - before.played, won, drawn, lost: r.lost - before.lost, goalsFor: r.goalsFor - before.goalsFor, goalsAgainst: r.goalsAgainst - before.goalsAgainst,
+    brought: r.points - (rule!.pointsWin * won + rule!.pointsDraw * drawn) };
+};
+
 const carriedBy = (reg: Awaited<ReturnType<typeof stagedProgress>>['regulation'], key: string): 'all' | 'half' | 'half_among' | null => {
   const s = reg.stages.find((x) => x.key === key), carry = s?.kind === 'groups' ? s.carry : undefined;
   return !carry ? null : !carry.half ? 'all' : carry.among ? 'half_among' : 'half';
@@ -229,7 +238,7 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
   if (table[0]?.position === null) table.sort((a, b) => (a.team.name < b.team.name ? -1 : 1));
   return {
     edition: publicEdition(e), matchesWithoutScore: (await scorelessByEdition(tx, [editionId])).get(editionId) ?? 0, table: league ? table : null, zones: league ? await tableZones(tx, editionId) : null,
-    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map(placed), zones: zones!.stages[x.key] ?? [], carried: carriedBy(staged.regulation, x.key) })),
+    stages: staged && staged.stages.map(({ ties: _, groups, ...x }) => ({ ...x, groups: groups.map((g) => placed(g).map((r) => phaseOnly(r, staged.regulation, x.key))), zones: zones!.stages[x.key] ?? [], carried: carriedBy(staged.regulation, x.key) })),
     annual: staged?.annual ? { table: placed(staged.annual), zones: zones!.annual } : null,
     waitingFor: staged?.waiting ?? null,
     rounds: cup?.rounds ?? null,
