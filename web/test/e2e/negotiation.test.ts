@@ -1,4 +1,5 @@
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
@@ -45,7 +46,13 @@ test('negociação com o clube do computador no celular: responde na hora, três
   await visible(page, /pede /);
   await shot(page, '1-contraproposta-do-clube');
   const looks = await audit(page, 'resposta do clube');
-  await page.getByRole('button', { name: 'Entendi' }).click();
+  // Dá para contrapropor na própria resposta, sem procurar a aba.
+  await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
+  await page.getByLabel('Valor pago ao clube').fill(String(Math.round(.87 * target.ask / 100_000) * 1_000));
+  await page.getByRole('button', { name: 'Contrapropor', exact: true }).click();
+  await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
+  await page.getByRole('button', { name: /^Aceitar por/ }).waitFor();
+  await page.getByRole('button', { name: 'Decidir depois' }).click();
 
   await page.goto(`${s.origin}/club/${mine}/transfers`);
   await page.getByRole('button', { name: /^Propostas/ }).click();
@@ -56,7 +63,6 @@ test('negociação com o clube do computador no celular: responde na hora, três
     await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   };
   const card = async (name: string) => { await page.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(page, name); };
-  await again(.87);
   await visible(page, /Contraproposta 2 de 3 do clube\. Para ele seguir conversando, ofereça pelo menos/);
   await card('2-segunda-rodada');
   await again(.885);
@@ -99,8 +105,9 @@ test('negociação com o clube do computador no celular: responde na hora, três
   const theirCard = async (name: string) => { await other.locator('.offers > li').first().scrollIntoViewIfNeeded(); await shot(other, name); };
   await theirCard('8-quem-recebe');
   await other.getByRole('button', { name: /^Recusar/ }).first().click();
-  await other.getByLabel(/Não receber propostas de/).check();
+  assert.equal(await other.getByLabel(/Não receber propostas de/).isChecked(), false, 'a caixa vem desmarcada');
   await shot(other, '9-recusar-e-bloquear');
+  await other.getByLabel(/Não receber propostas de/).check();
   looks.push(...await audit(other, 'recusar e bloquear'));
   await other.getByRole('dialog').getByRole('button', { name: 'Recusar', exact: true }).click();
   await visible(other, /Você não recebe propostas/);

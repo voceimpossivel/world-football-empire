@@ -64,7 +64,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
   const [seasons, setSeasons] = useState<(typeof SEASONS)[number]>('3');
   const [category, setCategory] = useState<Proposal['category']>('men_first');
   const { busy, error, run } = useAction();
-  const [reply, setReply] = useState<string | null>(null), [confirming, setConfirming] = useState(false), outcome = useOutcome();
+  const [reply, setReply] = useState<Negotiation | null>(null), [confirming, setConfirming] = useState(false), outcome = useOutcome();
   const feeCents = centsOf(fee), wageCentsMonth = centsOf(wage), { wages: room, cash, ready } = useMeans(clubId);
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -72,23 +72,18 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
     if (!confirming) return setConfirming(true);
     let after: Negotiation | null = null;
     if (!await run(async (call) => { after = await call('proposeTransfer', { params: { clubId }, body: { playerId: target.id, feeCents, wageCentsMonth, seasons: Number(seasons), category: category ?? 'men_first' } }); }) || !after) return;
-    const said = outcome(after);
     // Clube do computador responde na hora: a resposta fica na tela até a pessoa fechar.
-    if (said) return setReply(said);
+    if (outcome(after)) return setReply(after);
     say(t('transfers.sent', { club: target.club })); onDone();
   };
-  if (reply) return (
-    <Dialog title={t('transfers.reply.title', { club: target.club })} onClose={onDone}>
-      <div className="stack"><p role="status">{reply}</p><div className="actions"><Button kind="primary" onClick={onDone}>{t('transfers.reply.ok')}</Button></div></div>
-    </Dialog>
-  );
+  if (reply) return <Reply clubId={clubId} first={reply} onDone={onDone} />;
   return (
     <Dialog title={t('transfers.proposeFor', { player: target.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => void send(e)}>
         <p>{t('transfers.proposeHint', { club: target.club })}</p>
         {target.refuses ? <><Notice kind="info"><p>{t(`transfers.athlete.${target.refuses}`)}</p></Notice><div className="actions"><Button onClick={onClose}>{t('app.close')}</Button></div></> : <>
           {/* O que o clube tem, antes de digitar: sem isto a pessoa só descobria errando. */}
-          {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t('market.wages')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
+          {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
           <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={(v) => { setFee(v); setConfirming(false); }} />
           <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={(v) => { setWage(v); setConfirming(false); }} />
           {target.guide && feeCents && BigInt(feeCents) * 2n < BigInt(target.guide) && <Notice kind="info"><p>{t('transfers.tooLow')}</p></Notice>}
@@ -102,6 +97,38 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
             : <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!feeCents || !wageCentsMonth}>{t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>}
         </>}
       </form>
+    </Dialog>
+  );
+}
+
+/** A resposta do clube, com o que dá para fazer ali mesmo: aceitar, contrapropor ou decidir depois na aba Propostas. */
+function Reply({ clubId, first, onDone }: { clubId: string; first: Negotiation; onDone: () => void }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const [n, setN] = useState(first), [countering, setCountering] = useState(false), outcome = useOutcome();
+  const { busy, error, run, clear } = useAction();
+  const send = async (a: Answer) => {
+    let after: Negotiation | null = null;
+    if (!await run(async (call) => { after = await call('answerTransfer', { params: { clubId, negotiationId: n.id }, body: a }); }) || !after) return;
+    setN(after);
+    setCountering(false);
+  };
+  if (countering) return <Counter clubId={clubId} n={n} busy={busy} error={error} send={(a) => void send(a)} onClose={() => setCountering(false)} />;
+  const open = n.state === 'open' && mine(n);
+  return (
+    <Dialog title={t('transfers.reply.title', { club: n.counterpart.name })} onClose={onDone}>
+      <div className="stack">
+        <p role="status">{outcome(n) ?? t('transfers.answered')}</p>
+        {open && n.keepTalkingFeeCents && <Notice kind="info"><p>{t('transfers.acceptBuying', { value: i18n.price(n.feeCents), club: n.counterpart.name })}</p></Notice>}
+        <Failure error={error} />
+        <div className="actions">
+          {open ? <>
+            <Button kind="primary" busy={busy} onClick={() => void send({ version: n.version, action: 'accept' })}>{t('transfers.acceptFor', { value: i18n.price(n.feeCents) })}</Button>
+            <Button onClick={() => { clear(); setCountering(true); }}>{t('transfers.counter')}</Button>
+            <Button onClick={onDone}>{t('transfers.reply.later')}</Button>
+          </> : <Button kind="primary" onClick={onDone}>{t('transfers.reply.ok')}</Button>}
+        </div>
+      </div>
     </Dialog>
   );
 }
@@ -185,7 +212,7 @@ function Offer({ clubId, n, canAct, reload }: { clubId: string; n: Negotiation; 
     return a.wageCentsMonth ? t('transfers.athlete.asks', { value: i18n.price(a.wageCentsMonth) }) : t(a.interest === 'likely' ? 'transfers.athlete.would' : 'transfers.athlete.hardly');
   };
   const lastChance = useLastChance();
-  const club = useClubLook(), buying = n.role === 'buyer', act = (k: Doing) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); set(k); }}>{t(`transfers.${k}`)}</Button>;
+  const club = useClubLook(), buying = n.role === 'buyer', act = (k: Doing) => <Button key={k} kind={k === 'accept' ? 'primary' : 'plain'} aria-label={t(`transfers.${k}One`, { player: n.player.name })} onClick={() => { clear(); setBlock(false); set(k); }}>{t(`transfers.${k}`)}</Button>;
   return (
     <li>
       <Jersey id={n.player.id} name={n.player.name} club={buying ? n.counterpart : club} keeper={n.player.position === 'GK'} />
@@ -295,7 +322,7 @@ function MoneyNow({ means }: { means: Means }) {
   const { i18n } = useUi();
   const { t } = i18n;
   if (!means.cash) return null;
-  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(means.cash)}</dd></div><div><dt>{t('market.wages')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.money(means.wages) }) : t('market.noRoom')}</dd></div></dl>;
+  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(means.cash)}</dd></div><div><dt>{t(means.wages ? 'market.wages' : 'market.payroll')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.money(means.wages) }) : t('market.noRoom')}</dd></div></dl>;
 }
 
 export function TransfersSection({ clubId, countryId, universeId }: { clubId: string; countryId: string; universeId: string }) {
