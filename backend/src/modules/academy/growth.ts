@@ -262,7 +262,7 @@ export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays:
   return raw > TOP.above && level < TOP.genius ? Math.round(100 * (TOP.above + (raw - TOP.above) * TOP.keep)) / 100 : raw;
 }
 /** Quem entra com nível de gênio (o sorteio raro dá salto grande) não passa pelo corte do teto. */
-export const TOP = { above: 85, keep: 0.4, genius: 62 } as const;
+export const TOP = { above: 85, keep: 0.4, genius: 85 } as const;
 
 export type Room = 'wide' | 'some' | 'little';
 /** Quanto a comissão acha que ainda dá para crescer. É vago e erra de propósito: o teto exato nunca sai daqui. */
