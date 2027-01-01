@@ -187,8 +187,8 @@ td.end { text-align: right; padding-right: 0; }
 .clubs a.on-stage > span:not(.on-stage-go) { flex: 1; min-width: 0; }
 .clubs a.on-stage > span:not(.on-stage-go) > strong { font-size: clamp(1.25rem, 6.2vw, 2rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .clubs a.on-stage { border-left: 0; border-right: 0; border-radius: 0; }
-.clubs a.on-stage + a.on-stage { border-top: 1px solid var(--side-line); }
-.on-stage-go { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 1rem; border-radius: var(--radius); background: var(--cta); color: var(--on-cta); font-weight: 720; }
+.clubs li + li > a.on-stage { border-top: 1px solid var(--side-line); }
+.on-stage-go { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 .75rem; border-radius: var(--radius); background: var(--cta); color: var(--on-cta); font-weight: 720; }
 .clubs a > span { display: grid; }
 .clubs strong { font-size: 1.625rem; font-stretch: 80%; font-weight: 820; line-height: 1.1; }
 .clubs a span span { color: var(--side-soft); }
@@ -974,3 +974,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 ul.expiring { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 ul.expiring li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 main > .notice { margin-bottom: 1.25rem; }
+.clubs a.on-stage .on-stage-line { display: block; color: var(--side-soft); }
+.clubs a.on-stage { padding: 1rem .75rem; gap: .75rem; }
+.clubs a.on-stage .on-stage-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; max-width: 100%; }

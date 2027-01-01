@@ -114,7 +114,20 @@ function OnStage({ club: c }: { club: MyClub }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const league = mainLeague(useCompetitions(c.id)), at = league?.league?.position ?? null;
-  return <Link to={href.club(c.id)} className="on-stage"><Crest club={c} size="xl" /><span><strong>{c.name}</strong>{league ? <span>{league.edition.competition.name}{at !== null && `, ${t('dash.place', { n: at })}`}</span> : <span>{t('home.preseason')}</span>}{!c.roles.includes('owner') && <span>{c.roles.map((r) => i18n.code('role', r)).join(', ')}</span>}<span>{i18n.day(c.currentDay)}</span><span>{c.worldName}, {t('home.people', { n: c.people })}</span></span><span className="on-stage-go">{t('time.enter')}</span></Link>;
+  const [, date, month] = i18n.dayParts(c.currentDay);
+  const place = league && at !== null ? ` · ${t('dash.place', { n: at })}` : '';
+  const line2 = league ? `${league.edition.competition.name}${place}` : t('home.preseason');
+  return (
+    <Link to={href.club(c.id)} className="on-stage">
+      <Crest club={c} size="l" />
+      <span>
+        <strong>{c.name}</strong>
+        <span className="on-stage-line">{c.worldName} · {t('home.people', { n: c.people })}</span>
+        <span className="on-stage-line">{line2} · {date} {month}</span>
+      </span>
+      <span className="on-stage-go">{t('time.enter')}</span>
+    </Link>
+  );
 }
 
 /** Os três atletas de linha mais fortes, cada um na sua posição: é o time da pessoa que abre o jogo, e não uma cena qualquer. */
