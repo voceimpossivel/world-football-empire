@@ -405,7 +405,8 @@ test('os atalhos do comprador não mudam nenhuma avaliação, e quem fica fora d
   assert.ok(wanted > 2000 && looked < all / 2, `${wanted} interessam, ${looked} de ${all} olhados`);
   // Calculado com o avaliador que sorteava para cada atleta do mundo, antes dos atalhos. Refeito quando mudar de país passou a pesar: sem esse peso, volta a dar 41298b55640705632d24a1079ec1ca82.
   // E de novo com preço que cresce com o nível, orçamento do ano e craque que não desce, o teto por atleta em 0,4 da folha do ano e a recusa por ambição. Sem a recusa (snubs), volta a dar e19419e948550b628626a022d29b58fa.
-  assert.equal(sum.digest('hex'), 'd64f3064317a277cfaea4bad8b791cc2');
+  // Refeito com a curva do craque veterano (o mesmo sem os atalhos). Sem ela (STAR acima de qualquer nível), volta a dar d64f3064317a277cfaea4bad8b791cc2.
+  assert.equal(sum.digest('hex'), '389ae78d65e0db3df8a3bba216fb23f7');
 });
 
 test('diante da mesma situação, cada perfil de clube decide de um jeito', () => {
