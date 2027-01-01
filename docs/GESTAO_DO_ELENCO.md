@@ -163,3 +163,10 @@ por ela. Sem escalação salva, também poupa titulares nos estaduais. Não mexe
   Medido (dois mundos pequenos, 534 jogos): gols 2,73 para 2,78, empates 22,7% para 22,1%, trocas 2,50 para 2,53.
 - Ainda não faz: trocar por cartão amarelo (condição do motor no PR 449). Machucado sai pelo motor, como antes.
 - Medido com o motor real, 120 dias, mesmo mundo: clube de pessoa de 0,43 para 2,86 trocas por jogo (IA: 2,89).
+
+## Leitura por partida e quem voltou do descanso
+
+- GET /v1/teams/{teamId}/match-report/{fixtureId}: por relacionado, minutos, condição e ânimo no dia do jogo e no seguinte, lesão daquele jogo com
+  previsão e `daysToFit` (dias até a condição voltar a 90%; estimativa com treino padrão quando o dia ainda não chegou). Jogo de mais de um mês vem
+  sem antes e depois.
+- getDayReport.rested traz também `days` (dias parado) e a condição no começo do descanso e agora.

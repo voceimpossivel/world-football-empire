@@ -73,7 +73,18 @@ export const dayReport = (db: Db, userId: string, teamId: string) => snapshot(db
   const banned = next ? (await suspendedNext(tx, [team.id], day)).get(team.id) : undefined;
   const suspended = [...(banned ?? [])].flatMap((id) => (people.has(id) ? [{ playerId: id, name: people.get(id)!.name }] : []));
   // Quem o jogo tirou do descanso no fim de ontem.
-  const rested = (await restsEnded(tx, team.id, day)).flatMap((id) => (people.has(id) ? [{ playerId: id, name: people.get(id)!.name }] : []));
+  const back = await restsEnded(tx, team.id, day);
+  // Há quantos dias descansava, e a condição quando começou (se o retrato ainda existe) e agora.
+  const began = new Map((await tx.query<{ player: string; since: string; condition: number | null }>(
+    `SELECT w.player_id player, w.starts_on::text since, n.condition FROM (
+       SELECT DISTINCT ON (player_id) player_id, starts_on FROM academy.athlete_plan WHERE team_id = $1 AND player_id = ANY($2::bigint[]) AND load = 'rest' AND starts_on < $3::date ORDER BY player_id, starts_on DESC) w
+     LEFT JOIN squad.day_note n ON n.team_id = $1 AND n.player_id = w.player_id AND n.day = w.starts_on`, [team.id, back, day])).rows.map((r) => [r.player, r]));
+  const condition = new Map(now.map((s) => [s.playerId, s.condition]));
+  const rested = back.flatMap((id) => {
+    const from = began.get(id);
+    return people.has(id) ? [{ playerId: id, name: people.get(id)!.name, days: from ? (Date.parse(day) - Date.parse(from.since)) / 86_400_000 : null,
+      condition: { before: from?.condition == null ? null : two(from.condition), now: condition.get(id) == null ? null : two(condition.get(id)!) } }] : [];
+  });
   const decided = await assistantPlansFrom(tx, team.id, day);
   const named = (load: string) => decided.flatMap((d) => (d.load === load && people.has(d.playerId) ? [{ playerId: d.playerId, name: people.get(d.playerId)!.name }] : []));
   const assistant = { on: (await tx.query('SELECT 1 FROM squad.assistant_care WHERE team_id = $1', [team.id])).rowCount! > 0, rest: named('rest'), light: named('light'), back: named('auto') };

@@ -814,6 +814,17 @@ export const NewMeeting = z.strictObject({ tone: z.enum(TONES) });
 const meetingSaid = { tone: z.enum(TONES), reaction: z.enum(['good', 'neutral', 'bad']) };
 export const NewCaptain = z.strictObject({ playerId: id });
 const talkResult = { topic: z.enum(TOPICS), reaction: z.enum(['good', 'neutral', 'bad']), reason: z.enum(['fits', 'not_now', 'too_low', 'going_well', 'bad_day']) };
+/** O que um jogo deixou em cada atleta. before: o retrato do dia do jogo; after: o do dia seguinte. Nulos em jogo de mais de um mês. */
+const beforeAfter = z.strictObject({ before: z.number().nullable(), after: z.number().nullable() });
+export const MatchReport = z.strictObject({
+  teamId: id, fixtureId: id, day,
+  players: z.array(z.strictObject({
+    playerId: id, name: z.string(), position: z.string(), minutes: z.int().min(0), condition: beforeAfter, morale: beforeAfter,
+    hurt: z.strictObject({ type: z.enum(['muscle_strain', 'bruise', 'ankle_sprain', 'tendon_overload', 'back_pain', 'knee_ligament', 'fracture', 'head_knock']), severity: z.enum(['mild', 'moderate', 'severe', 'long_term']), expectedFrom: day, expectedTo: day }).nullable(),
+    // Dias, a contar do jogo, até a condição voltar a 90%; nulo se já está bem ou machucado. Depois do que já se sabe, é estimativa com treino padrão.
+    daysToFit: z.int().min(1).nullable(),
+  })),
+});
 /** O que mudou no elenco desde ontem, e por quê. Condição, moral e nota: antes é o retrato de ontem à noite. */
 const change = z.strictObject({ before: z.number(), now: z.number() });
 export const DayReport = z.strictObject({
@@ -827,7 +838,7 @@ export const DayReport = z.strictObject({
   // Suspensos para o próximo jogo: a escalação troca sozinha.
   suspended: z.array(z.strictObject({ playerId: id, name: z.string() })),
   // Quem o jogo tirou do descanso: volta a treinar hoje.
-  rested: z.array(z.strictObject({ playerId: id, name: z.string() })),
+  rested: z.array(z.strictObject({ playerId: id, name: z.string(), days: z.int().min(1).nullable(), condition: z.strictObject({ before: z.number().nullable(), now: z.number().nullable() }) })),
   match: z.strictObject({ fixtureId: id, opponent: z.string(), home: z.boolean(), goalsFor: z.int().min(0), goalsAgainst: z.int().min(0) }).nullable(),
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), condition: change.nullable(),
@@ -1039,6 +1050,7 @@ const none = z.strictObject({});
 const InviteParams = z.strictObject({ inviteId: id });
 const TeamParams = z.strictObject({ teamId: id });
 const TeamPlayerParams = z.strictObject({ teamId: id, playerId: id });
+const TeamFixtureParams = z.strictObject({ teamId: id, fixtureId: id });
 const ClubParams = z.strictObject({ clubId: id });
 const ClubPlayerParams = z.strictObject({ clubId: id, playerId: id });
 const route = <M extends string, P extends z.ZodType, B extends z.ZodType | null, R extends z.ZodType | null, Q extends z.ZodType = typeof none>(
@@ -1068,6 +1080,7 @@ export const routes = {
   getTraining: route('GET', '/v1/teams/{teamId}/training', 200, TeamParams, null, Training),
   putTraining: route('PUT', '/v1/teams/{teamId}/training', 200, TeamParams, NewTraining, Training),
   getTrainingResults: route('GET', '/v1/teams/{teamId}/training/results', 200, TeamParams, null, TrainingResults),
+  getMatchReport: route('GET', '/v1/teams/{teamId}/match-report/{fixtureId}', 200, TeamFixtureParams, null, MatchReport),
   getDayReport: route('GET', '/v1/teams/{teamId}/day-report', 200, TeamParams, null, DayReport),
   getSquadLife: route('GET', '/v1/teams/{teamId}/squad-life', 200, TeamParams, null, SquadLife),
   putAthleteTraining: route('PUT', '/v1/teams/{teamId}/players/{playerId}/training', 200, TeamPlayerParams, NewAthleteTraining, SquadLife),

@@ -1,4 +1,4 @@
-export { LOADS, type Load } from './condition.ts';
+export { conditionOf, LOADS, nextFatigue, recoveryOf, type Load } from './condition.ts';
 export { PREPARATION, preparation, conditionCost, type DayPlan, type Preparation } from './preparation.ts';
 export { assistantPlansFrom, athletePlansOn, plansWithOwner, recentLoad, restsEnded, setAssistantPlan, setAthletePlan, type AthletePlan, type RecentLoad } from './individual.ts';
 export { estimatesBy, planDays, plansOn, playedBetween, squadOn, squadsOn, teamOn, type OwnEstimate, type PlanOn } from './read.ts';
