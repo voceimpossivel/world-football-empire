@@ -1003,3 +1003,6 @@ ul.expiring li { display: flex; justify-content: space-between; align-items: cen
 .month-group > summary::-webkit-details-marker { color: var(--soft); }
 .month-group > summary .hint { font-weight: 400; }
 .month-group[open] > summary { margin-bottom: .5rem; }
+
+/* Finanças no celular: os cartões de dívida e folha empilhados, cada um na largura inteira, sem célula vazia. */
+@media (max-width: 40rem) { .pulse.sums { grid-template-columns: 1fr; } .pulse.sums > [data-wide] { grid-column: auto; } }
