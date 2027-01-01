@@ -17,3 +17,12 @@ export function countryName(code: string, locale: string): string {
   const iso = ISO[code];
   return (iso && new Intl.DisplayNames(locale, { type: 'region' }).of(iso)) || code;
 }
+
+const CONTINENT: Record<string, string> = {
+  europe: 'AUT BEL BLR BUL CRO CYP CZE DEN EST FIN FRO GEO GRE HUN IRL ISL ISR KAZ LVA POL ROU RUS SCO SRB SUI SVK SVN TUR UKR',
+  africa: 'ALG ANG BDI BEN BFA CIV CPV EGY ETH GAB GAM GUI LBR MLI MWI NIG SEN SLE SSD SWZ TAN TOG TUN',
+  asia: 'CAM CHN IDN IND IRN JPN KSA LBN MAC OMA THA',
+  america: 'CAN MEX',
+};
+/** Continente do país, pela sigla da FIFA, para agrupar as listas; o que faltar aqui cai em "outros". */
+export const continentOf = (code: string): string => Object.keys(CONTINENT).find((k) => CONTINENT[k]!.split(' ').includes(code)) ?? 'other';
