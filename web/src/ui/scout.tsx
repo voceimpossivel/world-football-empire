@@ -45,11 +45,9 @@ export function Scout({ playerId, name, universeId, keeper, watch, reload }: { p
         </>
       ) : (
         <>
-          {watch.lastReportOn
-            ? <p className="hint">{t('scout.renew', { value: i18n.money(watch.costCents) })}</p>
-            : <p className="hint">{t('scout.cost', { value: i18n.money(watch.costCents) })}</p>}
+          <p className="hint">{t('scout.cost', { value: i18n.money(watch.costCents) })}</p>
           {blocked && <p className="hint">{t(`scout.blocked.${blocked}`)}</p>}
-          <Button kind={watch.lastReportOn ? 'plain' : 'primary'} disabled={!mine || blocked !== null || act.busy} onClick={() => void ask()}>{t(watch.lastReportOn ? 'scout.again' : 'scout.ask')}</Button>
+          <Button kind="primary" disabled={!mine || blocked !== null || act.busy} onClick={() => void ask()}>{t('scout.ask')}</Button>
         </>
       )}
       {act.error !== null && act.error !== undefined && <Notice kind="error">{errorText(act.error)}</Notice>}
