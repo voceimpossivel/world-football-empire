@@ -244,6 +244,8 @@ test('parcelas e bônus no celular: a proposta diz como paga, e o que fica deven
   await page.getByRole('button', { name: 'Enviar proposta' }).click();
   await page.getByRole('button', { name: /^Confirmar compra por/ }).click();
   await page.getByRole('button', { name: 'Negociar contrato' }).click();
+  // O que a pessoa olha antes de oferecer.
+  await page.getByRole('dialog').getByText(/^(Folha|Cabe na folha)/).first().waitFor();
   await shot(page, '21-contrato-com-folha');
   await page.getByRole('button', { name: 'Oferecer contrato' }).click();
   await visible(page, /Negócio fechado/);
