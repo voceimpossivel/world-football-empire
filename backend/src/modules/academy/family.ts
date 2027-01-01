@@ -33,7 +33,7 @@ export const formationDue = (wageCentsMonth: bigint, years: number, premium = 0)
 export const FAMILY_MORALE = { perItem: .03, cap: .12 } as const;
 export const familyMorale = (items: readonly FamilyItem[]): number => Math.min(FAMILY_MORALE.cap, new Set(items).size * FAMILY_MORALE.perItem);
 
-export type FamilyReason = 'home' | 'smaller_club' | 'little_playing' | 'current_club_care';
+export type FamilyReason = 'home' | 'smaller_club' | 'little_playing' | 'current_club_care' | 'rival';
 export interface FamilyCase {
   /** Reputação de quem propõe menos a do clube atual. */
   reputationGap: number;
@@ -74,6 +74,11 @@ export async function addFamilyOffer(tx: Tx, universeId: string, o: Omit<FamilyO
 }
 export async function closeFamilyOffer(tx: Tx, id: string, outcome: Exclude<FamilyOutcome, 'pending' | 'kept'>, reason: FamilyReason | null, paid: { compensationCents: string; benefitsCents: string }): Promise<void> {
   await tx.query('UPDATE academy.family_offer SET outcome = $2, reason = $3, compensation_cents = $4, benefits_cents = $5 WHERE id = $1', [id, outcome, reason, paid.compensationCents, paid.benefitsCents]);
+}
+/** Garotos com proposta aberta (pessoa ou IA) e o dia em que a família responde. Um rival que entra agora espera essa mesma data. */
+export async function pendingDecisions(tx: Tx, universeId: string): Promise<Map<string, string>> {
+  const { rows } = await tx.query<{ p: string; d: string }>(`SELECT player_id p, min(decide_on)::text d FROM academy.family_offer WHERE universe_id = $1 AND outcome = 'pending' GROUP BY player_id`, [universeId]);
+  return new Map(rows.map((r) => [r.p, r.d]));
 }
 export async function dueFamilyOffers(tx: Tx, universeId: string, day: string): Promise<FamilyOffer[]> {
   return (await tx.query<FamilyOffer>(`SELECT ${COLUMNS} FROM academy.family_offer WHERE universe_id = $1 AND outcome = 'pending' AND decide_on <= $2::date ORDER BY decide_on, made_on, id`, [universeId, day])).rows;

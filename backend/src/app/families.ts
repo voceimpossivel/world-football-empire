@@ -9,7 +9,7 @@ import { balance, lockAccounts, openAccounts, postTransaction } from '../modules
 import { permissionsOf } from '../modules/permissions/contract.ts';
 import { manage, shift, yearOf } from './academy.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { answerOf, barred, bring, forming } from './world/families.ts';
+import { barred, forming } from './world/families.ts';
 import { marketClubs, marketPlayers } from './world/market.ts';
 import { sighted, type MarketPlayer } from './world/market-rules.ts';
 import { compareText } from './world/season-plan.ts';
@@ -93,15 +93,9 @@ export const offerFamily = (db: Db, userId: string, clubId: string, playerId: st
     const paid = await postTransaction(tx, { clubId, worldDay: day, description: `Apoio à família de ${p.name}`, idempotencyKey: `family:${day}:${p.key}`, entries: [{ account: 'academy', cents: benefits }, { account: 'cash', cents: -benefits }] });
     if (paid.replayed) throw new Error(`family support of ${p.name} was already paid`);
     Object.assign(record, { outcome: 'kept', benefitsCents: String(benefits) });
-  } else if (from.control === 'human') {
-    Object.assign(record, { outcome: 'pending', decideOn: shift(day, FAMILY.answerDays) });
   } else {
-    const answer = await answerOf(tx, { universeId, seed, day, p, from, to: club, buyerSquad: own, items });
-    if (!answer.accepts) record.reason = answer.reason;
-    else {
-      if (!await bring(tx, universeId, day, p, from, club, compensation, benefits)) throw new AppError('insufficient_funds');
-      Object.assign(record, { outcome: 'accepted', compensationCents: String(compensation), benefitsCents: String(benefits) });
-    }
+    // A proposta fica aberta por duas semanas: clubes da IA podem cobrir, e a família compara os pacotes na data.
+    Object.assign(record, { outcome: 'pending', decideOn: shift(day, FAMILY.answerDays) });
   }
   await addFamilyOffer(tx, universeId, { ...offer, ...record });
   await audit(tx, userId, 'academy.family_offer', `player:${playerId}`, { clubId, fromClubId: owner, items, outcome: record.outcome });

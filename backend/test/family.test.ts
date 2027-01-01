@@ -55,13 +55,14 @@ test('propostas à família: trazer de outro clube, segurar o da casa e o comput
     const r = await offer(k.player.id, total(k));
     if (r.status === 409 && moved) break; // a equipe encheu
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const came = r.body['outcome'] === 'accepted';
-    assert.equal(await clubOf(k.player.id) === mine, came);
-    assert.equal(r.body['paidCents'], came ? total(k) : '0');
+    // Clube da IA dono do garoto: a proposta fica aberta duas semanas, e clubes da IA podem cobrir até a família decidir.
+    assert.equal(r.body['outcome'], 'pending', JSON.stringify(r.body));
+    assert.equal(r.body['paidCents'], '0');
+    assert.equal(await clubOf(k.player.id) === mine, false);
     assert.equal((await offer(k.player.id, total(k))).body['replayed'], true);
-    if (came) moved++;
+    moved++;
   }
-  assert.ok(moved > 0, 'com o pacote completo e o clube de maior reputação, alguma família aceita');
+  assert.ok(moved > 0, 'com o pacote completo, as propostas ficam abertas para a família decidir');
   const kid = before.own[0]!, kept = await offer(kid.player.id, total(kid, '0'));
   assert.equal(kept.body['outcome'], 'kept', JSON.stringify(kept.body));
   assert.equal((await list()).own.find((k) => k.player.id === kid.player.id)!.kept.length, 4);
