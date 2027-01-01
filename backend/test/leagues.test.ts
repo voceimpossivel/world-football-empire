@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { NATIONAL_PAIRS } from '../src/modules/competitions/national-pairs.ts';
+import { NATIONAL_PAIRS, LOWER_ONLY } from '../src/modules/competitions/national-pairs.ts';
 import { NATIONAL_CUPS, NATIONAL_CUP_ENTRANTS } from '../src/modules/competitions/national-cups.ts';
 import { test } from 'node:test';
 import { DEFAULT_CLUBS, EXTRA_LEAGUES, EXTRA_OPTIONS, FIRST_DIVISIONS, SECOND_DIVISIONS, parseLeagues } from '../src/app/universe/leagues.ts';
@@ -34,7 +34,7 @@ test('países um a um: cada um liga a sua primeira divisão com os clubes anunci
     // A copa escrita é marcada com todos os clubes da primeira divisão, cada um uma vez.
     if (NATIONAL_CUPS[code]) assert.deepEqual(p.cups!.filter((c) => p.countries[c.country]!.code === code).map((c) => Object.values(c.pools).flat().sort()), [NATIONAL_CUP_ENTRANTS[code] ? p.cups!.find((c) => p.countries[c.country]!.code === code)!.pools && Object.values(p.cups!.find((c) => p.countries[c.country]!.code === code)!.pools).flat().sort() : [...league[0]!.clubs].sort()], code);
     if (NATIONAL_CUP_ENTRANTS[code]) assert.equal(new Set(p.cups!.filter((c) => p.countries[c.country]!.code === code).flatMap((c) => Object.values(c.pools).flat())).size, NATIONAL_CUP_ENTRANTS[code]!.length, code);
-    assert.deepEqual(league.map((l) => l.slots), NATIONAL_PAIRS[code] ? [0, 0] : second ? [second[1], second[1]] : [0], code);
+    assert.deepEqual(league.map((l) => l.slots ?? 0), NATIONAL_PAIRS[code] || LOWER_ONLY[code] ? [0, 0] : second ? [second[1], second[1]] : [0], code);
     // Com regulamento, é ele que diz quem sobe e quem cai: os mesmos nomes e o mesmo número da lista.
     if (NATIONAL_PAIRS[code]) {
       // Caem tantos quantos a lista diz, e são os últimos: da fase regular ou, onde a tabela se divide, do grupo de baixo.
@@ -42,7 +42,7 @@ test('países um a um: cada um liga a sua primeira divisão com os clubes anunci
       const size = down.stage === 'liga' ? top.pools['clubes']! : top.pools['clubes']! / 2;
       assert.deepEqual([top.name.startsWith(name), under.name.startsWith(second![0]), down.to - down.from + 1, down.to], [true, true, second![1], size], code);
     }
-    assert.deepEqual(league.map((l) => l.regulation?.name), NATIONAL_PAIRS[code]?.map((r) => r.name) ?? league.map(() => undefined), code);
+    assert.deepEqual(league.map((l) => l.regulation?.name), NATIONAL_PAIRS[code]?.map((r) => r.name) ?? (LOWER_ONLY[code] ? [league[0]!.regulation!.name, LOWER_ONLY[code]!.name] : league.map(() => undefined)), code);
   }
 });
 
