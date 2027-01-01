@@ -278,7 +278,7 @@ class Cast {
     this.#shared = [['rest', new BufferAttribute(asset.position, 3)], ['atlas', new BufferAttribute(asset.uv, 2, true)], ['region', new BufferAttribute(asset.region, 1)], ['skinIndex', new BufferAttribute(asset.bone, 4)], ['skinWeight', new BufferAttribute(asset.weight, 4, true)]];
     // No celular (ponteiro grosso, tela pequena) a malha de longe é mais grossa: a câmera de TV e a do alto mostram o atleta pequeno.
     const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
-    this.#thin = { play: lighter(asset, 0.011), far: lighter(asset, phone ? 0.05 : 0.026) };
+    this.#thin = { play: lighter(asset, 0.011), far: lighter(asset, phone ? 0.08 : 0.026) };
   }
   #triangles(detail: Detail, hair: boolean, beard: boolean): BufferAttribute {
     const key = `${detail},${hair},${beard}`, old = this.#index.get(key);
