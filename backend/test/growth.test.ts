@@ -8,7 +8,7 @@ import { normal } from '../src/modules/academy/random.ts';
 /** Nível geral que esta suíte chama de profissional. É uma régua do teste, não uma regra do jogo. */
 const PRO = 60;
 const BASE: Omit<Week, 'ageDays' | 'week'> = { focus: 'balanced', intensity: 60, minutes: 60, environment: 1, motivation: 1 };
-const GOLDEN = [63, 63, 62, 62, 70, 69, 71, 68, 61, 17, 61];
+const GOLDEN = [51, 50, 50, 49, 66, 64, 66, 63, 60, 15, 60];
 const mean = (a: number[]): number => a.reduce((s, x) => s + x, 0) / a.length;
 const share = (a: boolean[]): number => a.filter(Boolean).length / a.length;
 

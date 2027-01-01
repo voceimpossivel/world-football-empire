@@ -55,9 +55,9 @@ const GROUP: Record<Attribute, Group> = {
 };
 type Curve = readonly (readonly [age: number, value: number])[];
 const GROWTH: Record<Group, Curve> = {
-  physical: [[10, 0.3], [12, 0.6], [14, 1.0], [18, 1.0], [22, 0.8], [26, 0.3], [28, 0]],
-  technical: [[10, 1], [13, 1.1], [17, 1.0], [22, 0.85], [26, 0.6], [30, 0.25], [32, 0]],
-  mental: [[10, 0.5], [14, 0.7], [18, 1], [24, 0.95], [30, 0.6], [34, 0.2], [37, 0]],
+  physical: [[10, 0.3], [12, 0.6], [14, 1.2], [16, 1.05], [18, 0.65], [21, 0.3], [24, 0.08], [26, 0]],
+  technical: [[10, 1], [13, 1.1], [17, 0.9], [20, 0.6], [24, 0.6], [28, 0.35], [31, 0.1], [32, 0]],
+  mental: [[10, 0.5], [14, 0.7], [18, 1], [22, 0.85], [27, 0.6], [32, 0.3], [36, 0]],
 };
 /** Pontos perdidos por ano, para quem está em 60. */
 const DECLINE: Record<Group, Curve> = {
