@@ -2471,6 +2471,7 @@ export const en: Messages = {
   'finance.noFrom': 'Nothing in the last 30 days.',
   'finance.to': 'Where it went',
   'finance.noTo': 'Nothing in the last 30 days.',
+  'finance.movesWord': 'entries',
   'finance.monthIn': 'In',
   'finance.monthOut': 'Out',
   'finance.monthLeft': 'Left over',

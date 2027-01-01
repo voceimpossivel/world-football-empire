@@ -2470,6 +2470,7 @@ export const ptBR = {
   'finance.noFrom': 'Nada nos últimos 30 dias.',
   'finance.to': 'Para onde foi',
   'finance.noTo': 'Nada nos últimos 30 dias.',
+  'finance.movesWord': 'movimentos',
   'finance.monthIn': 'Entra',
   'finance.monthOut': 'Sai',
   'finance.monthLeft': 'Sobra',

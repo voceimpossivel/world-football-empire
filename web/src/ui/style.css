@@ -995,3 +995,11 @@ ul.expiring li { display: flex; justify-content: space-between; align-items: cen
 .origins li { display: grid; gap: 0; }
 .origins li span { color: var(--soft); overflow-wrap: anywhere; }
 .origins li strong { font-variant-numeric: tabular-nums; }
+
+/* Movimentações: um bloco por mês, recolhido, com o total no título. */
+.months { display: grid; gap: .5rem; }
+.month-group { border: 1px solid var(--line); border-radius: 10px; padding: .5rem .75rem; }
+.month-group > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; cursor: pointer; font-weight: 600; }
+.month-group > summary::-webkit-details-marker { color: var(--soft); }
+.month-group > summary .hint { font-weight: 400; }
+.month-group[open] > summary { margin-bottom: .5rem; }
