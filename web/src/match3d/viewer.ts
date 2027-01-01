@@ -670,6 +670,18 @@ export class Viewer {
     el.style.transform = `translate(${(((at.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - at.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
   }
 
+  #closed = false;
+  /** Quem a câmera mostra de perto agora: só com a bola parada, o cobrador já nela e folga antes do chute. */
+  #closeUp(): number | null {
+    const { phase, restart, tick } = this.#now;
+    if ((this.camera !== 'tv' && this.camera !== 'near') || this.#hold || this.#still || this.#recap || this.speed > CALM || phase !== PHASE.restart) return null;
+    if (restart !== RESTART.corner && restart !== RESTART.direct && restart !== RESTART.penalty) return null;
+    const since = this.track.settled(tick); if (since === null || kicksAt(this.#list, tick)) return null;
+    // Quando já se sabe a hora do chute, o plano vem nos últimos segundos antes dele; ao vivo sem saber, logo que o cobrador chega.
+    const back = this.track.resumes(tick), left = back === null ? null : (back - tick) / TICKS, age = (tick - since) / TICKS;
+    return age < 0.3 || (left === null ? age > 3.5 : left < 1.2 || left > 3.2) ? null : this.track.taker(tick);
+  }
+
   #shoot(dt: number): void {
     const { ball: b } = this.#now, L = this.#pitch.length / 2, W = this.#pitch.width / 2, v = this.#view, limit = (x: number, m: number) => Math.min(m, Math.max(-m, x));
     // Um pouco à frente da bola, para onde a jogada vai.
@@ -699,6 +711,13 @@ export class Viewer {
     // O autor do gol de frente, com a torcida atrás.
     const star = this.camera === 'tv' && this.#hold && !this.#hold.kick && this.#hold.for > CLOSE ? this.#revel?.get(this.#scorer()) : undefined;
     if (star) { const near = 10.5; const h = this.#men[this.#scorer()]!.motion.heading + 0.35; eye.set(star.x + Math.sin(h) * near, 0.95, -star.y + Math.cos(h) * near); look.set(star.x, 1.15, -star.y); wide = 6.6;
+    }
+    // Falta direta, escanteio e pênalti: como na transmissão, um plano de perto de quem vai cobrar, e volta antes do chute.
+    const taker = this.#closeUp();
+    if ((taker !== null) !== this.#closed) { this.#closed = taker !== null; this.#cut = true; }
+    if (taker !== null) {
+      const { figure, motion } = this.#men[taker]!, at = figure.root.position, h = motion.heading + 0.55;
+      eye.set(at.x + Math.sin(h) * 7, 1.5, at.z + Math.cos(h) * 7); look.set(at.x, 1.15, at.z); wide = 4.4;
     }
     // De lado e na altura da linha: ela aparece reta na imagem, e ninguém fica à frente ou atrás por ilusão.
     const marks = this.#still?.of;
