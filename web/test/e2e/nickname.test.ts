@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stack, visible } from './stack.ts';
+import { foundUniverse } from '../../../backend/src/app/world/found.ts';
+import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { paceFor } from '../../../backend/src/app/universe/requests.ts';
+import { registerWorld } from '../../../backend/src/modules/permissions/contract.ts';
+import { setPace } from '../../../backend/src/modules/world/contract.ts';
+import { inTx } from '../../../backend/src/platform/db.ts';
 
 test('quem ainda tem o apelido automático é chamado a escolher um nome ao entrar', async (t) => {
   const s = await stack(t);
@@ -33,5 +39,17 @@ test('no clube de uma pessoa o treinador é ela, para quem comanda e para quem v
     await visible(page, `Treinador: ${name}.`);
     assert.equal(await page.getByText(/Estilo:/).count(), 0);
   }
+  assert.deepEqual(s.problems, []);
+});
+
+test('no mundo solo o pedido de nome é só um lembrete: nada cobre a primeira tela nem fala em amigos', async (t) => {
+  const s = await stack(t);
+  await s.db.query(`UPDATE identity.app_user SET handle = 'treinador-0a1b2c3d4e' WHERE id = $1`, [s.s.users[0]]);
+  const u = (await foundUniverse(s.db, { ...smallUniverse, countries: 1, confederations: 1 }, 5, { name: 'Só meu', kind: 'custom' })).universeId;
+  await inTx(s.db, async (tx) => { await registerWorld(tx, { universeId: u, mode: 'solo', hostUserId: s.s.users[0]!, maxMembers: 1 }); await setPace(tx, u, paceFor(null)); });
+  const page = await s.signedIn('coach0');
+  await visible(page, 'Seu treinador ainda não tem nome.');
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await page.getByText(/amigos vão ver/).count(), 0);
   assert.deepEqual(s.problems, []);
 });

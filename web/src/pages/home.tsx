@@ -171,12 +171,14 @@ const ASKED = 'wfe.nameAsked';
 function NameAsk() {
   const { i18n: { t } } = useUi();
   const { profile, clubs } = useMe();
-  const playing = (useWorlds().data?.worlds.length ?? 0) > 0 || clubs.length > 0;
-  if (!playing || !autoHandle(profile.handle)) return null;
+  const worlds = useWorlds().data?.worlds;
+  if (!worlds || !(worlds.length || clubs.length) || !autoHandle(profile.handle)) return null;
+  // No solo não há quem veja o nome: um lembrete basta, sem caixa por cima da primeira tela.
+  const solo = worlds.length > 0 && worlds.every((w) => w.mode === 'solo');
   return (
     <>
-      <Notice kind="info"><p>{t('home.noName')} <Link to={href.account()}>{t('home.chooseName')}</Link></p></Notice>
-      <NameDialog />
+      <Notice kind="info"><p>{t(solo ? 'home.noNameSolo' : 'home.noName')} <Link to={href.account()}>{t('home.chooseName')}</Link></p></Notice>
+      {!solo && <NameDialog />}
     </>
   );
 }

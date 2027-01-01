@@ -242,6 +242,7 @@ export const es: Messages = {
   'club.noRecent': 'Ningún partido en los últimos {n} días.',
   'club.taken': 'Este club lo dirige otra persona.',
   'home.chooseName': 'Elegir mi nombre',
+  'home.noNameSolo': 'Tu entrenador todavía no tiene nombre.',
   'home.noName': 'Los demás todavía no ven tu nombre.',
   'person.unnamed': 'Persona sin nombre',
   'club.takenBy': 'Dirigido por {name} ({status}).',

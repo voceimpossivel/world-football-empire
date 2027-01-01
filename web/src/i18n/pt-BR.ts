@@ -241,6 +241,7 @@ export const ptBR = {
   'club.noRecent': 'Nenhuma partida nos últimos {n} dias.',
   'club.taken': 'Este clube é comandado por outra pessoa.',
   'home.chooseName': 'Escolher meu nome',
+  'home.noNameSolo': 'Seu treinador ainda não tem nome.',
   'home.noName': 'Os outros ainda não veem o seu nome.',
   'person.unnamed': 'Pessoa sem nome',
   'club.takenBy': 'Comandado por {name} ({status}).',

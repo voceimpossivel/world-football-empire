@@ -242,6 +242,7 @@ export const en: Messages = {
   'club.noRecent': 'No matches in the last {n} days.',
   'club.taken': 'This club is run by someone else.',
   'home.chooseName': 'Choose my name',
+  'home.noNameSolo': 'Your manager has no name yet.',
   'home.noName': 'Others can’t see your name yet.',
   'person.unnamed': 'Unnamed manager',
   'club.takenBy': 'Managed by {name} ({status}).',
