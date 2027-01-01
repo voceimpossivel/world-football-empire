@@ -66,7 +66,7 @@ export function asides(track: Track, m: Moment, near: ReadonlyMap<number, Reach>
 }
 
 /** Entre dois corpos de pé: de lado, ombro com ombro; um atrás do outro, sobra o tronco inclinado de quem corre. */
-const SHOULDER = 0.55, BEHIND = 0.8;
+const SHOULDER = 0.68, BEHIND = 0.86;
 /**
  * Ninguém passa por dentro de ninguém. O motor deixa dois atletas quase no mesmo ponto; no desenho, quem marca sai
  * para o lado em que já estava. Quem está tocando na bola fica onde está, para o pé chegar nela. Devolve o que somar ao que `aside` já pede.
