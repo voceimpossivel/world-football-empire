@@ -1,3 +1,4 @@
+import { backfillExecutives } from '../executives.ts';
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
 import { assistantDay } from './assistant.ts';
 import { noteDay } from './day-note.ts';
@@ -65,6 +66,7 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T00
  * aproveita as partidas já jogadas e refaz só o que falta. O dia só vira na última transação, junto com seus efeitos.
  */
 export async function advanceDay(db: Db, universeId: string, o: ClockOptions = {}): Promise<DayReport> {
+  await backfillExecutives(db, universeId);
   const u = await openDay(db, universeId);
   await o.checkpoint?.('created');
   await playDay(db, u, o.parallel, o.order);

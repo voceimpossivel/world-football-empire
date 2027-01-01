@@ -1,12 +1,12 @@
-import type { Db } from '../platform/db.ts';
+import type { Db, Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
-import { inShortTx } from '../platform/db.ts';
+import { inShortTx, inTx } from '../platform/db.ts';
 import { clubControl, clubHeads } from '../modules/clubs/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { lockUniverse } from '../modules/world/contract.ts';
 import { mustSee, snapshot } from './reads.ts';
-import { releaseFee, signingFee, EXEC, type Role } from '../modules/executives/rules.ts';
+import { releaseFee, salaryOf, signingFee, startEvaluations, traitsOf, unitOf, EXEC, type Role } from '../modules/executives/rules.ts';
 import { postMany } from '../modules/finance/contract.ts';
 
 /** Milhares de reais para centavos. */
@@ -103,3 +103,52 @@ function monthsBetween(from: string, until: string | null): number {
   const [fy, fm] = from.split('-').map(Number), [uy, um] = until.split('-').map(Number);
   return Math.max(0, (uy! - fy!) * 12 + (um! - fm!));
 }
+
+const FIRST = ['Antônio', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fábio', 'Gustavo', 'Helena', 'Igor', 'Juliana', 'Kleber', 'Lúcia', 'Marcos', 'Nádia', 'Otávio', 'Paula', 'Renato', 'Sílvia', 'Tiago', 'Vera'];
+const LAST = ['Almeida', 'Barbosa', 'Cardoso', 'Dias', 'Esteves', 'Freitas', 'Gomes', 'Horta', 'Lima', 'Moura', 'Nunes', 'Oliveira', 'Pires', 'Queiroz', 'Ramos', 'Souza', 'Teixeira', 'Vieira', 'Xavier', 'Zulian'];
+/** Nome inventado, sorteado do nome do universo e de um rótulo (nunca do id). */
+const nameOf = (universe: string, label: string): string =>
+  `${FIRST[Math.floor(unitOf(`${universe}|first|${label}`) * FIRST.length)]} ${LAST[Math.floor(unitOf(`${universe}|last|${label}`) * LAST.length)]}`;
+
+/**
+ * Mundo que já existe: todo clube ganha presidente e diretor, e o mercado ganha candidatos. Sem bônus de assinatura, porque quem
+ * já estava no cargo não foi contratado. Idempotente: rodar de novo não cria ninguém.
+ */
+export async function ensureExecutives(tx: Tx, universeId: string): Promise<void> {
+  const u = (await tx.query<{ name: string; day: string }>(`SELECT name, current_day::text AS day FROM world.universe WHERE id = $1`, [universeId])).rows[0];
+  if (!u) return;
+  const until = (await tx.query<{ d: string }>(`SELECT (($1::date) + interval '24 months')::date::text d`, [u.day])).rows[0]!.d;
+  const clubs = (await tx.query<{ id: string; tier: number | null }>(
+    `SELECT c.id::text id, (SELECT min(k.tier) FROM clubs.team t JOIN competitions.entry e ON e.team_id = t.id AND e.league_season IS NOT NULL
+        JOIN competitions.edition d ON d.id = e.edition_id JOIN competitions.competition k ON k.id = d.competition_id
+        WHERE t.club_id = c.id AND t.category = 'men_first') tier
+     FROM clubs.club c WHERE c.universe_id = $1 ORDER BY c.id`, [universeId])).rows;
+  for (const club of clubs) {
+    const have = new Set((await tx.query<{ role: Role }>(`SELECT role FROM executives.executive WHERE club_id = $1 AND state = 'active'`, [club.id])).rows.map((r) => r.role));
+    for (const role of ['president', 'director'] as const) {
+      if (have.has(role)) continue;
+      const label = `club|${club.id}|${role}`, name = nameOf(u.name, label), traits = traitsOf(u.name, role, name);
+      const ev = startEvaluations(traits), salary = salaryOf(club.tier ?? 4, traits, ev);
+      const e = (await tx.query<{ id: string }>(
+        `INSERT INTO executives.executive (universe_id, club_id, role, name, salary, contract_until, state, honesty, competence, ambition)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8, $9) RETURNING id::text id`,
+        [universeId, club.id, role, name, salary, until, traits.honesty, traits.competence, traits.ambition])).rows[0]!;
+      await tx.query(`INSERT INTO executives.evaluation (executive_id, day, finance, negotiation, youth, fans) VALUES ($1, $2, $3, $4, $5, $6)`,
+        [e.id, u.day, ev.finance, ev.negotiation, ev.youth, ev.fans]);
+    }
+  }
+  const free = (await tx.query<{ n: number }>(`SELECT count(*)::int n FROM executives.executive WHERE universe_id = $1 AND state = 'free'`, [universeId])).rows[0]!.n;
+  for (let i = free; i < EXEC.marketSize; i++) {
+    const role: Role = i % 2 ? 'director' : 'president', label = `market|${i}`, name = nameOf(u.name, label), traits = traitsOf(u.name, role, name);
+    const ev = startEvaluations(traits), salary = salaryOf(2, traits, ev);
+    const e = (await tx.query<{ id: string }>(
+      `INSERT INTO executives.executive (universe_id, club_id, role, name, salary, state, honesty, competence, ambition)
+       VALUES ($1, NULL, $2, $3, $4, 'free', $5, $6, $7) RETURNING id::text id`,
+      [universeId, role, name, salary, traits.honesty, traits.competence, traits.ambition])).rows[0]!;
+    await tx.query(`INSERT INTO executives.evaluation (executive_id, day, finance, negotiation, youth, fans) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [e.id, u.day, ev.finance, ev.negotiation, ev.youth, ev.fans]);
+  }
+}
+
+/** Chamado ao abrir o dia: cobre mundo antigo e mundo novo. */
+export const backfillExecutives = (db: Db, universeId: string) => inTx(db, (tx) => ensureExecutives(tx, universeId));

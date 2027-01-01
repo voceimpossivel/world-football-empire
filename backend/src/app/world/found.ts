@@ -1,3 +1,4 @@
+import { ensureExecutives } from '../executives.ts';
 import { inTx, type Db } from '../../platform/db.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { circles, createEdition, createTableRule, markUnderway, regulations, remainingRounds, singleTurn, type Opening } from '../../modules/competitions/contract.ts';
@@ -45,6 +46,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     await openClock(tx, u.universeId);
     if (world === 'real') await addFreeAgents(tx, u.universeId);
     await appointCoaches(tx, u.universeId, plan.seed, plan.names, new Map(plan.clubs.flatMap((c) => (c.coach ? [[c.name, c.coach]] : []))), plan.abroad);
+    await ensureExecutives(tx, u.universeId);
     await createGrowthProfiles(tx, u.universeId, config.startDay, plan.players.map((p, i) => ({ playerId: u.playerIds[i]!, seed: seedOf(plan.seed, 'growth', i), goalkeeper: p.position === 'GK' })));
     if (plan.recopa) {
       const [a, b] = await Promise.all(plan.recopa.map(async (c) => (await tx.query<{ id: string }>(`SELECT id FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [u.clubIds[c]!])).rows[0]!.id));
