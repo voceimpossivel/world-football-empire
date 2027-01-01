@@ -69,3 +69,26 @@ Fontes: textos de apoio sobre o [mecanismo de solidariedade](https://marcelloben
 - Por atleta de até 23 anos, o clube do computador oferece 10% ou 20% em metade das propostas; os perfis formador, vendedor, endividado e em reconstrução pedem 20% na contraproposta.
 - A solidariedade sai do valor que o vendedor recebe e conta o clube em que o atleta estava em 1º de julho de cada idade, só do início do mundo em diante. Vendedor e comprador não pagam a si mesmos.
 - A chance de revenda e os percentuais do computador são escolha nossa, sem fonte de fora.
+
+## Fatias do passe sem o atleta sair
+
+### Como é na vida real
+No Brasil o clube vende uma fatia dos direitos econômicos sem mexer no contrato do atleta (pode ficar com 60% e outro com 40%), e a parte guardada numa venda pode incidir sobre o valor todo ou só sobre a mais-valia. A FIFA proíbe que empresário ou fundo tenha parte (RSTP, art. 18ter): só clube. Fontes: [Bahia e venda futura](https://www.ecbahia.com/mercado/bahia-estrategia-olho-venda-futura/), [percentagem do passe](https://maisfutebol.iol.pt/a-lei-da-bola/opiniao/percentagem-do-passe-um-conceito-que-nao-existe), [Fluminense e Riquelme](https://jornalopiniao.net/veja-quanto-o-fluminense-recebera-pela-venda-de-riquelme-ao-bragantino).
+
+### No jogo
+Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stakes.ts` e `market-rules.ts`.
+- Na venda, a cláusula pode ser sobre o valor todo ou só sobre o lucro (o que passar do preço pago agora). A de lucro vale metade no preço.
+- Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 50% fora, um negócio por atleta por temporada.
+- Comprar custa mais do que vender rende, então ir e voltar não dá lucro.
+- Clube do computador apertado ou formador vende fatia sozinho de vez em quando.
+- Entre dois clubes de pessoas não há fatia avulsa: só dentro de uma transferência.
+
+### Medida (mundo real, semente 7, até 01/08/2027)
+| | antes | com fatias |
+|---|---|---|
+| Vendas entre clubes | 1.787 | 1.777 |
+| Mediana (milhões) | 1,74 | 1,76 |
+| Total gasto (bilhões) | 6,76 | 6,74 |
+| Cláusulas de revenda | 163 | 246 (84 de fatia avulsa) |
+
+O clube do computador vende fatia, mas no primeiro ano não recomprou nenhuma.
