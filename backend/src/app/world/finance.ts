@@ -106,7 +106,8 @@ export async function matchdayRevenue(tx: Tx, universeId: string, day: string): 
     const sectorPrices = own?.control === 'ai' && what ? aiSectorPrices(appealOf(what)) : home.sectorPrices;
     const gateOf: Gate = {
       home: { ...home, sectorPrices }, awayReputation: away.reputation, friendly: g.friendly,
-      homeForm: form({ points: g.hPoints, played: g.hPlayed }, { points: g.hRecent, played: g.hLast }),
+      // A forma já está no humor (moodCrowd): aqui não entra de novo.
+      homeForm: null,
       awayForm: form({ points: g.aPoints, played: g.aPlayed }, { points: g.aRecent, played: g.aLast }),
       // O nome do clube é único no universo e a equipe joga no máximo uma vez por dia.
       luck: draw(`${seed}:publico:${day}:${home.name}`),

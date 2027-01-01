@@ -512,13 +512,15 @@ function Mood({ mood }: { mood: { total: number; results: number; price: number;
   const word = mood.total < 25 ? 'revolted' : mood.total < 43 ? 'unhappy' : mood.total <= 57 ? 'neutral' : mood.total <= 75 ? 'lively' : 'euphoric';
   const signed = (v: number) => `${v > 0 ? '+' : ''}${v}`;
   // Público por causa do humor: a forma (já contada no jogo) e o resto (preço, venda, obra). A frase soma os dois.
-  const total = mood.formPercent + mood.crowdPercent;
+  const total = mood.crowdPercent;
   const effect = total === 0 ? t('stadium.mood.noEffect') : t(total < 0 ? 'stadium.mood.effectLess' : 'stadium.mood.effectMore', { percent: Math.abs(total) });
+  // A cor segue o estado: vermelho e laranja quando a torcida está contra, verde quando a favor.
+  const color = mood.total < 25 ? '#d9534f' : mood.total < 43 ? '#e8923a' : mood.total <= 57 ? '#8a94a6' : mood.total <= 75 ? '#6cc070' : '#2fbf71';
   return (
     <Panel title={t('stadium.mood')}>
       <p><strong>{t(`stadium.mood.word.${word}`)}</strong> <span className="num">{t('stadium.mood.total', { total: mood.total })}</span></p>
       <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={mood.total} aria-label={t('stadium.mood')} style={{ height: 8, background: 'var(--line, #334)', borderRadius: 4, overflow: 'hidden' }}>
-        <div style={{ width: `${mood.total}%`, height: '100%', background: 'var(--accent, #6c8)' }} />
+        <div style={{ width: `${mood.total}%`, height: '100%', background: color }} />
       </div>
       <ul className="tenants">
         {(['results', 'price', 'idols', 'works'] as const).map((k) => <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{signed(mood[k])}</strong></li>)}

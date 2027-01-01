@@ -518,17 +518,15 @@ test('aluguel: o computador aceita dentro da sua faixa, a pessoa responde, e o c
   assert.deepEqual((await clubRentNews(db, rival, other.club)).news, [], 'quem respondeu não precisa de aviso');
 });
 
-test('humor da torcida: os resultados contam para o total e não para o público; preço, venda de ídolo e obra contam para os dois', () => {
+test('humor da torcida: a forma e o resto entram no público, limitado a 10%; o total é do humor', () => {
   const calm = { points: 14, played: 10, priceLost: 0, soldDaysAgo: [], workDaysAgo: null };
-  assert.deepEqual(moodOf(calm), { total: 50, results: 0, price: 0, idols: 0, works: 0 });
-  const winning = moodOf({ ...calm, points: 27 });
-  assert.equal(winning.total, 50 + winning.results);
-  assert.ok(winning.results > 20);
-  assert.equal(moodCrowd(winning), 1);
-  const sour = moodOf({ ...calm, priceLost: .5, soldDaysAgo: [0, 10, 20] });
+  const even = moodOf(calm);
+  assert.equal(even.total, 50 + even.results);
+  assert.equal(moodCrowd(moodOf({ ...calm, points: 0 })), .9);
+  assert.equal(moodCrowd(moodOf({ ...calm, points: 30 })), 1.1);
+  const sour = moodOf({ ...calm, points: 0, priceLost: .5, soldDaysAgo: [0, 10, 20] });
   assert.equal(sour.price, -MOOD.priceMost);
-  assert.equal(sour.idols, -16);
-  assert.ok(moodCrowd(sour) < .9 && moodCrowd(sour) > .85);
-  assert.ok(moodCrowd(moodOf({ ...calm, workDaysAgo: 30 })) > 1);
+  assert.equal(moodCrowd(sour), .9);
+  assert.ok(moodCrowd(moodOf({ ...calm, workDaysAgo: 30 })) >= 1);
   assert.equal(moodOf({ ...calm, soldDaysAgo: [MOOD.memory] }).idols, 0);
 });

@@ -2009,7 +2009,7 @@ export const en: Messages = {
   'stadium.mood.idols': 'Star player sold',
   'stadium.mood.works': 'Work just delivered',
   'stadium.mood.none': 'Nothing unusual has moved the fans.',
-  'stadium.mood.hint': 'The bar starts at 50. Results count in the mood; crowds already take them in through form. The sentence adds that effect to price, sales and works.',
+  'stadium.mood.hint': 'The bar starts at 50 and runs from 0 to 100. Results, price, star sales and works feed the mood; team form reaches crowds through here, and crowds do not count it twice. Limit: 10% up or down.',
   'stadium.mood.word.revolted': 'revolted',
   'stadium.mood.word.unhappy': 'unhappy',
   'stadium.mood.word.neutral': 'neutral',

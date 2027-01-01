@@ -8,7 +8,7 @@ import type { Db, Tx } from '../../platform/db.ts';
 export const MOOD = {
   games: 15, usualPoints: 1.4, result: 20, // cada ponto por jogo acima ou abaixo do comum
   priceGames: 6, price: 60, priceMost: 15, // a fatia do público perdida para o preço
-  memory: 180, idol: 8, idols: 2, work: 6, crowd: .004,
+  memory: 180, idol: 8, idols: 2, work: 6,
 } as const;
 
 export interface Facts {
@@ -36,8 +36,12 @@ export function moodOf(f: Facts): Mood {
   return { total: clamp(50 + results + price + idols + works, 0, 100), results, price: price || 0, idols: idols || 0, works, formPercent };
 }
 
-/** Quanto o humor multiplica o público: sem os resultados. */
-export const moodCrowd = (m: Mood): number => 1 + (m.price + m.idols + m.works) * MOOD.crowd;
+/**
+ * Quanto o humor multiplica o público, em por cento somados: a forma (que antes entrava só pela ocupação) mais preço, venda e obra, com um ponto de
+ * humor valendo 0,4%. Limitado a 10% para cima ou para baixo. Quem usa isto não passa mais homeForm ao cálculo do público: senão contaria duas vezes.
+ */
+export const moodPercent = (m: Mood): number => m.formPercent + Math.round(.4 * (m.price + m.idols + m.works));
+export const moodCrowd = (m: Mood): number => clamp(1 + moodPercent(m) / 100, .9, 1.1);
 
 export async function moodsOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<Map<string, Mood>> {
   const { rows } = await db.query<{ club: string } & Facts>(

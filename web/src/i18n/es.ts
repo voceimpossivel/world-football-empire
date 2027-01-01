@@ -2009,7 +2009,7 @@ export const es: Messages = {
   'stadium.mood.idols': 'Venta de una figura',
   'stadium.mood.works': 'Obra recién entregada',
   'stadium.mood.none': 'Nada fuera de lo común movió a la afición.',
-  'stadium.mood.hint': 'La barra parte de 50. Los resultados entran en el ánimo; el público ya los recoge por la forma. La frase suma ese efecto al de precio, ventas y obras.',
+  'stadium.mood.hint': 'La barra parte de 50 y va de 0 a 100. Resultados, precio, venta de figuras y obras entran en el ánimo; la forma del equipo llega al público por aquí, sin contarse dos veces. Límite: 10% arriba o abajo.',
   'stadium.mood.word.revolted': 'indignada',
   'stadium.mood.word.unhappy': 'descontenta',
   'stadium.mood.word.neutral': 'neutral',
