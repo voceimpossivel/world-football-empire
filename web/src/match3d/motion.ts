@@ -24,6 +24,7 @@ export interface Step {
   vx: number; vy: number;
   /** Direção até a bola. */ bx: number; by: number;
   /** De 0 a 1: braço erguido, o sinal de quem vai bater o escanteio. */ raise?: number;
+  /** Aponta para um rumo do campo, com o braço do lado dele. */ point?: { x: number; y: number; w: number };
   /** Rotina de quem vai bater falta ou pênalti, de 0 a 1: agachar para ajeitar a bola e depois respirar, olhando do gol para a bola. */
   stoop?: number; breathe?: number; gaze?: number;
   /** De 0 a 1: as luvas batem uma na outra à frente do peito. */ clap?: number;
@@ -114,6 +115,9 @@ export class Motion {
   constructor(asset: PlayerAsset) { this.#at = ((map) => (n: string) => map.get(n)!)(new Map(asset.bones.map((b, i) => [b.name, i]))); this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
 
   #backing = false;
+  #asking = 0;
+  #pointing = 0;
+  #towards = 0;
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
 
@@ -145,7 +149,14 @@ export class Motion {
     this.#weigh(s, ease);
     this.#move(s); this.#tire(s);
     this.#ritual(s);
-    if (s.raise) this.#arm('R', [0.3, 0.95, 0.12], [0.02, 1, 0.08], s.raise); this.#gait(s); this.#alert(s);
+    const rise = Math.min(1, s.dt * 8);
+    this.#pointing += ((s.point && this.#speed < 3 ? s.point.w * (1 - smooth(2, 3, this.#speed)) : 0) - this.#pointing) * rise; if (s.point) this.#towards = headingOf(s.point.x, s.point.y);
+    this.#asking += ((s.raise ?? 0) - this.#asking) * rise;
+    if (this.#pointing > 0.02) {
+      const to = turnBetween(this.heading, this.#towards), n = to > 0 ? 'L' : 'R', way: V3 = [Math.abs(Math.sin(to)), 0.08, Math.max(-0.2, Math.cos(to))];
+      this.#arm(n, way, way, this.#pointing);
+    }
+    if (this.#asking > 0.02) this.#arm('R', [0.3, 0.95, 0.12], [0.02, 1, 0.08], this.#asking); this.#gait(s); this.#alert(s);
     // Depois da espera do goleiro, que também posiciona os braços.
     if (s.clap) for (const n of ['L', 'R'] as const) this.#arm(n, [0.2, -0.55, 0.8], [-0.75, 0.3, 0.6], s.clap);
     this.#shield(s); this.#fresh = false;
