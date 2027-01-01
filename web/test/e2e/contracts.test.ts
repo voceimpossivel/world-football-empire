@@ -214,6 +214,12 @@ test('contratos acabando: o início avisa quem sai sem custo na virada, titulare
   await page.keyboard.press('Escape');
   await notice.getByRole('link', { name: /^Ver (contratos|os )/ }).click();
   await visible(page, 'Contratos do clube');
+  // O painel de risco diz por que cada um pode sair.
+  const urgent = page.locator('.risk .urgent');
+  await urgent.waitFor();
+  assert.ok(await urgent.locator('.why').count() > 0);
+  assert.match((await urgent.textContent())!, /O que pesa: |Quem o quer: /);
+  if (process.env['WFE_SHOTS']) await urgent.screenshot({ path: `${process.env['WFE_SHOTS']}/por-que-sai.png` });
   // Quem não pode renovar não recebe o aviso.
   const reader = await s.signedIn('coach1');
   await reader.locator('.doors strong').first().waitFor();
