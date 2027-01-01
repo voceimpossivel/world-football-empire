@@ -3230,6 +3230,7 @@ export const ptBR = {
   'worlds.reopen': 'Reabrir mundo',
   'worlds.reopened': 'Mundo reaberto.',
   'worlds.limit': 'Com alguém pronto, o dia espera os outros por no máximo {time}.',
+  'worlds.askedWait': 'Pediu mais tempo: {names}.',
   'worlds.readyCount': '{r} de {n} prontos.',
   'worlds.waitHour': "1 hora",
   'worlds.waitHours': "{n} horas",

@@ -3231,6 +3231,7 @@ export const en: Messages = {
   'worlds.reopen': 'Reopen world',
   'worlds.reopened': 'World reopened.',
   'worlds.limit': 'Once someone is ready, the day waits for the others for at most {time}.',
+  'worlds.askedWait': 'Asked for more time: {names}.',
   'worlds.readyCount': '{r} of {n} ready.',
   'worlds.waitHour': "1 hour",
   'worlds.waitHours': "{n} hours",

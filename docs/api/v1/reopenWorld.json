@@ -198,6 +198,9 @@
             "absent": {
               "type": "boolean"
             },
+            "askedWait": {
+              "type": "boolean"
+            },
             "lastSeenAt": {
               "anyOf": [
                 {
@@ -291,6 +294,7 @@
             "club",
             "readyUntil",
             "absent",
+            "askedWait",
             "lastSeenAt",
             "match"
           ],

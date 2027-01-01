@@ -237,7 +237,9 @@ export function WorldControls({ w, reload, compact = false }: { w: World; reload
   const shared = w.mode === 'shared' && waited.length > 1;
   const count = shared ? t('worlds.readyCount', { r: waited.filter((m) => m.readyUntil).length, n: waited.length }) : null;
   // Antes de alguém ficar pronto não há relógio correndo: diz-se de quanto ele é.
-  const limit = shared && !going && !w.movesAt ? t('worlds.limit', { time: waitLabel(t, w.waitMinutes) }) : null;
+  const askers = waited.filter((m) => m.askedWait).map((m) => m.handle);
+  const limit = shared && !going && !w.movesAt ? t('worlds.limit', { time: waitLabel(t, w.waitMinutes) })
+    : shared && !going && askers.length ? t('worlds.askedWait', { names: askers.join(', ') }) : null;
   const ask = asking && me.club && <Confirm title={t('worlds.openTalks')} action={t('worlds.goAnyway')} busy={busy} error={error} onClose={() => setAsking(null)}
         onConfirm={() => { localStorage.setItem(`wfe.asked.${w.universeId}`, JSON.stringify(asking.keys)); setAsking(null); asking.go(); }}>
         <p>{t(asking.n === 1 ? 'worlds.openTalksOne' : 'worlds.openTalksMany', { n: asking.n, day: i18n.day(asking.day) })}</p>
