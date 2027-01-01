@@ -2,11 +2,14 @@
   "country": "BLR",
   "readOn": "2026-12-30",
   "sources": [
+    "https://en.wikipedia.org/w/index.php?oldid=1393087345",
+    "https://en.wikipedia.org/w/index.php?oldid=1393866739",
     "https://en.wikipedia.org/w/index.php?oldid=1392309779",
     "https://en.wikipedia.org/w/index.php?oldid=1391306054",
     "https://football.by/news/227849"
   ],
   "competitions": [
+    {"competition": "Primeira Liga", "season": 2027, "tier": 2, "partial": true, "inferred": "Rebaixados em 2026: a divisão é deduzida do rebaixamento, que o artigo do clube registra. Lista incompleta.", "entries": {"clubes": ["blr-bate", "blr-naftan"]}},
     {"competition": "Premier Liga", "season": 2027, "tier": 1, "inferred": "lista após as repescagens; falta o licenciamento", "entries": {"clubes": ["blr-dinamo-minsk", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal", "blr-niva-dolbizno", "blr-lida"]}},
     {"competition": "Premier Liga", "season": 2026, "entries": {"clubes": ["blr-dinamo-minsk", "blr-bate", "blr-dinamo-brest", "blr-gomel", "blr-dnepr-mogilev", "blr-maxline-vitebsk", "blr-neman", "blr-torpedo-belaz", "blr-vitebsk", "blr-minsk", "blr-naftan", "blr-slavia", "blr-baranovichi", "blr-belshina-bobruisk", "blr-isloch", "blr-arsenal"]}},
     {"competition": "Primeira Liga", "season": 2025, "tier": 2, "entries": {"clubes": ["blr-dnepr-mogilev", "blr-baranovichi", "blr-belshina-bobruisk", "blr-lokomotiv-gomel", "blr-abff-u-19", "blr-bumprom-gomel", "blr-niva-dolbizno", "blr-unixlabs-minsk", "blr-lida", "blr-orsha", "blr-volna-pinsk", "blr-slonim-2017", "blr-osipovichi", "blr-ostrovets", "blr-bate-2-borisov", "blr-dinamo-2-minsk", "blr-gomel-2", "blr-minsk-2"]}}

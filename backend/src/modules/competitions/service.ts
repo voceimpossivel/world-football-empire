@@ -56,7 +56,7 @@ export async function createEdition(tx: Tx, n: NewEdition): Promise<{ editionId:
     const r = (await tx.query<{ p: number; r: number }>('SELECT promotion_slots p, relegation_slots r FROM competitions.table_rule WHERE id = $1', [n.tableRuleId])).rows[0];
     const { above, below } = await neighbours(tx, { ...c, season: n.season });
     // Quem desce de uma divisão ocupa a vaga de quem sobe da outra: os números precisam ser iguais.
-    if (!r || r.p + r.r > n.teamIds.length || (above && above.relegation_slots !== r.p) || (below && below.promotion_slots !== r.r)) throw new AppError('invalid_request', ['tableRuleId']);
+    if (!r || r.p + r.r > n.teamIds.length || (above && (above.relegation_slots ?? 0) !== r.p) || (below && (below.promotion_slots ?? 0) !== r.r)) throw new AppError('invalid_request', ['tableRuleId']);
     // Uma vizinha encerrada já decidiu suas vagas sem contar com esta divisão.
     if (above?.state === 'finished' || below?.state === 'finished') throw new AppError('invalid_request', ['season']);
   }

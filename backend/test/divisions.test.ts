@@ -9,6 +9,7 @@ import { closeMonth } from '../src/app/world/finance.ts';
 import { editionStandings } from '../src/app/reads.ts';
 import { Standings } from '../src/api/v1.ts';
 import { inTx } from '../src/platform/db.ts';
+import { turnSeason } from '../src/app/world/season.ts';
 import { freshDb } from './support.ts';
 
 /** Os torneios de seleções têm os testes deles (nations.test.ts). */
@@ -45,7 +46,7 @@ test('as quatro divisões do Brasil: um ano de resultados, acesso e queda, e o a
   const { rows: ends } = await db.query<{ tier: number; state: string; teams: number; up: number; down: number }>(
     `SELECT c.tier, e.state, count(s.*)::int teams, count(*) FILTER (WHERE s.outcome = 'promoted')::int up, count(*) FILTER (WHERE s.outcome = 'relegated')::int down
      FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id LEFT JOIN competitions.final_standing s ON s.edition_id = e.id
-     WHERE c.country_id = (SELECT id FROM world.country WHERE universe_id = c.universe_id AND code = 'BRA') AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = '2027' GROUP BY 1, 2 ORDER BY 1`);
+     WHERE c.country_id = (SELECT id FROM world.country WHERE universe_id = c.universe_id AND code = 'BRA') AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = '2027' AND e.regulation_id IS NOT NULL GROUP BY 1, 2 ORDER BY 1`);
   assert.deepEqual(ends, [[1, 20, 0, 4], [2, 20, 4, 4], [3, 24, 4, 2], [4, 96, 6, 0]].map(([tier, teams, up, down]) => ({ tier, state: 'finished', teams, up, down })));
   const country = u.leagues[0]!.countryId, ask = { universeId: u.universeId, countryId: country, code: 'BRA', season: '2027', nextSeason: '2028', seed: '7' };
   assert.deepEqual([await inTx(db, (tx) => openNextDivisions(tx, ask)), await inTx(db, (tx) => openNextDivisions(tx, ask))], [4, 0]);
@@ -205,4 +206,26 @@ test('estaduais no calendário de 2027: cabem entre janeiro e março, e ninguém
   // O Amapá só começa no fim de janeiro, como na tabela real, e por isso a primeira fase entra em março.
   // As copas do 2º semestre são de outra época: a última acaba em 5 de dezembro.
   for (const r of rows) if (r.region) assert.ok(r.late <= (r.name.startsWith('Copa') ? '2027-12-05' : r.region === 'AP' ? '2027-03-10' : '2027-02-28'), `${r.name}: ${r.late}`);
+});
+
+for (const [code, sizes, moved, what] of [['SEN', [16, 16], 2, 'país ligado um a um com duas divisões'], ['CIV', [16, 28], 2, 'segunda divisão em dois grupos, o vencedor de cada um sobe']] as const) test(`${what}: sobe e cai o que a fonte diz, e a virada não inventa copa`, async (t) => {
+  const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: code, leagues: [code] });
+  const divisions = async (season: string): Promise<string[][]> => (await db.query<{ teams: string[] }>(
+    `SELECT (SELECT array_agg(n.team_id::text ORDER BY n.team_id) FROM competitions.entry n WHERE n.edition_id = e.id) teams FROM competitions.edition e JOIN competitions.competition c ON c.id = e.competition_id
+     JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $3 AND c.category = 'men_first' AND c.tier IS NOT NULL AND e.season = $2 ORDER BY c.tier`, [u.universeId, season, code])).rows.map((r) => r.teams);
+  await inTx(db, async (tx) => {
+    const { rows } = await tx.query<Omit<GameResult, 'homeScore' | 'awayScore'>>(
+      `SELECT f.edition_id "editionId", f.round, f.slot, f.attempt, f.home_team_id "homeTeamId", f.away_team_id "awayTeamId" FROM calendar.fixture f JOIN competitions.edition e ON e.id = f.edition_id
+       JOIN competitions.competition c ON c.id = e.competition_id JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.category = 'men_first' AND c.tier IS NOT NULL ORDER BY f.world_day, f.id`, [u.universeId, code]);
+    for (const [i, g] of rows.entries()) await recordResult(tx, { ...g, homeScore: (i + 1) * 7919 % 4, awayScore: ((i + 1) * 7919 >> 3) % 3 });
+    // O relógio só anda um dia por vez; para a virada sozinha, pula-se o ano.
+    await tx.query('SET LOCAL session_replication_role = replica');
+    await tx.query(`UPDATE world.universe SET current_day = '2027-12-31' WHERE id = $1`, [u.universeId]);
+    await tx.query('SET LOCAL session_replication_role = origin');
+    await turnSeason(tx, u.universeId, '2027-12-31');
+  });
+  const [was, now] = [await divisions('2027'), await divisions('2028')];
+  assert.deepEqual(now.map((d) => d.length), sizes);
+  assert.deepEqual([now[0]!.filter((x) => was[1]!.includes(x)).length, now[1]!.filter((x) => was[0]!.includes(x)).length], [moved, moved]);
+  assert.equal((await db.query(`SELECT 1 FROM competitions.competition c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 AND k.code = $2 AND c.format = 'cup' AND c.category = 'men_first'`, [u.universeId, code])).rowCount, 0);
 });

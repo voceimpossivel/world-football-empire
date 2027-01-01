@@ -32,7 +32,8 @@ Regra em `reply` (`backend/src/app/world/market.ts`) e `answerOffer` (`market-ru
 - **Contrapropostas.** O vendedor faz até três. A primeira pede o preço dele; a segunda cede até 6%; a terceira, a última palavra, até mais 4%. A paciência acaba antes se a pessoa não sobe a oferta ou fica longe do pedido (menos de 70% dele na primeira insistência, 80% na segunda).
 - **Preço pedido.** Titular e destaque custam mais, reserva menos; contrato longo encarece e último ano barateia; quem não quer renovar sai mais 10% barato; clube em acordo de dívida vende por menos.
 - **Porta fechada.** Oferta abaixo da metade do valor de referência, e da metade do que o vendedor pede, é recusada e o clube não ouve o comprador por 30 dias, por nenhum atleta.
-- **Prazo de verdade entre pessoas.** Proposta, contraproposta, pedido de empréstimo e porta fechada não vencem antes de 24 horas de relógio (vale o que for mais tarde entre isso e o prazo do mundo). O fim da janela continua encerrando a conversa para todos. O número está em `PERSON_HOLD`.
+- **Quando vem a resposta.** O clube do computador responde a uma pessoa em 1 a 5 minutos de relógio (`WFE_REPLY_SECONDS`, padrão 300; `0` responde na hora). Se o dia do mundo virar antes, responde no fechamento do dia.
+- **Entre pessoas.** Proposta e pedido de empréstimo ficam pendentes até o outro responder ou a janela fechar: ninguém responde no lugar de ninguém. A porta fechada dura ao menos 24 horas de relógio (`PERSON_HOLD`).
 - **A porta vale para qualquer pedido.** Proposta, empréstimo (pedir, pegar, pedido pendente) e pré-contrato do clube barrado.
 - **Antes de acabar, a tela avisa.** Na conversa com o clube do computador, o cartão e a contraproposta dizem o valor abaixo do qual ele pode encerrar.
 - **Compra na hora pede confirmação.** Toda proposta e contraproposta de compra passa por "Confirmar compra por X", com o salário.
@@ -69,3 +70,27 @@ Fontes: textos de apoio sobre o [mecanismo de solidariedade](https://marcelloben
 - Por atleta de até 23 anos, o clube do computador oferece 10% ou 20% em metade das propostas; os perfis formador, vendedor, endividado e em reconstrução pedem 20% na contraproposta.
 - A solidariedade sai do valor que o vendedor recebe e conta o clube em que o atleta estava em 1º de julho de cada idade, só do início do mundo em diante. Vendedor e comprador não pagam a si mesmos.
 - A chance de revenda e os percentuais do computador são escolha nossa, sem fonte de fora.
+
+## Fatias do passe sem o atleta sair
+
+### Como é na vida real
+No Brasil o clube vende uma fatia dos direitos econômicos sem mexer no contrato do atleta (pode ficar com 60% e outro com 40%), e a parte guardada numa venda pode incidir sobre o valor todo ou só sobre a mais-valia. A FIFA proíbe que empresário ou fundo tenha parte (RSTP, art. 18ter): só clube. Fontes: [Bahia e venda futura](https://www.ecbahia.com/mercado/bahia-estrategia-olho-venda-futura/), [percentagem do passe](https://maisfutebol.iol.pt/a-lei-da-bola/opiniao/percentagem-do-passe-um-conceito-que-nao-existe), [Fluminense e Riquelme](https://jornalopiniao.net/veja-quanto-o-fluminense-recebera-pela-venda-de-riquelme-ao-bragantino).
+
+### No jogo
+Os números abaixo são escolha de Claude e mudam em `backend/src/app/world/stakes.ts` e `market-rules.ts`.
+- Na venda, a cláusula pode ser sobre o valor todo ou só sobre o lucro (o que passar do preço pago agora). A de lucro vale metade no preço.
+- Até três clubes do computador fazem oferta pela fatia, cada um com o seu preço (cerca de 86% a 97% do que ela vale), e a tela diz o perfil do clube e se é do mesmo país.
+- Com a janela aberta, o dono vende 10%, 20% ou 30% a um clube do computador, recompra, e um clube compra fatia ou devolve a que tem. Até 30 anos de idade, no máximo 50% fora, um negócio por atleta por temporada.
+- Comprar custa mais do que vender rende, então ir e voltar não dá lucro.
+- Clube do computador apertado ou formador vende fatia sozinho de vez em quando.
+- Entre dois clubes de pessoas a fatia é uma proposta: um oferece ou pede por um preço entre metade e o dobro do que ela vale, o outro aceita ou recusa, e o dinheiro só anda no aceite. A proposta fica pendente até ele responder ou a janela fechar.
+
+### Medida (mundo real, semente 7, até 01/08/2027)
+| | antes | com fatias |
+|---|---|---|
+| Vendas entre clubes | 1.787 | 1.797 |
+| Mediana (milhões) | 1,74 | 1,76 |
+| Total gasto (bilhões) | 6,76 | 6,78 |
+| Cláusulas de revenda | 163 | 246 (85 de fatia avulsa) |
+
+O clube do computador vende fatia, mas no primeiro ano não recomprou nenhuma.

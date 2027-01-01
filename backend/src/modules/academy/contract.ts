@@ -1,4 +1,4 @@
-export { LOADS, type Load } from './condition.ts';
+export { conditionOf, LOADS, nextFatigue, recoveryOf, type Load } from './condition.ts';
 export { PREPARATION, preparation, conditionCost, type DayPlan, type Preparation } from './preparation.ts';
 export { assistantPlansFrom, athletePlansOn, plansWithOwner, recentLoad, restsEnded, setAssistantPlan, setAthletePlan, type AthletePlan, type RecentLoad } from './individual.ts';
 export { estimatesBy, planDays, plansOn, playedBetween, squadOn, squadsOn, teamOn, type OwnEstimate, type PlanOn } from './read.ts';
@@ -11,6 +11,8 @@ export { GROUND, groundGrowth, groundOf, orderPitch, pitchesOn, usualPitches, wo
 export { rating, roomLeft, type Focus, type Room } from './growth.ts';
 export { seenPotential } from './estimate.ts';
 export {
-  INVESTMENT, USUAL_LEVEL, investmentAt, investmentOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, TRYOUT_REACH, tryoutsOf, recordTryout, markSigned, tryoutNames,
+  INVESTMENT, USUAL_LEVEL, CEILING_GAIN, ceilingGainAt, investmentAt, investmentOf, investmentHistory, scoutedOf, investmentsOn, intakeOf, setInvestment, TRYOUT_FOCUS, TRYOUT_REACH, tryoutsOf, recordTryout, markSigned, tryoutNames,
   type Tryout, type TryoutDraft, type TryoutFocus, type TryoutReach, type Candidate as TryoutCandidate,
 } from './program.ts';
+export { DRILLS, drillsFor, drillsOn, drillValues, setDrill, type Drill } from './drill.ts';
+export { DEFAULT_PLAN } from './service.ts';

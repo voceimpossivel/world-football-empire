@@ -8,5 +8,6 @@ export { arrivedAt, askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsB
 export { approachesOf, preContractsFor, recordApproach, postponeDecision, recordPreContract, type Approach, type ApproachReason, type PreContract } from './ending.ts';
 export { listedOf, recordListing } from './listing.ts';
 export { closeDoor, closedDoors, doorsOf } from './door.ts';
-export { holdOf, PERSON_HOLD } from './hold.ts';
-export { formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';
+export { AI_REPLY, PERSON_HOLD } from './hold.ts';
+export { dueReplies, scheduleReply } from './reply.ts';
+export { closeStakeOffer, openStakeOffer, recordStakeOffer, stakeOffersOf, type StakeOffer, formationOf, leviesOf, owedOnSale, recordLevy, recordSellOn, closeSellOn, recordStake, stakedSince, sellOnsFor, sellOnsOf, type Levy, type LevyKind, type SellOn } from './rights.ts';

@@ -57,6 +57,14 @@
             "type": "string",
             "pattern": "^(0|-?[1-9][0-9]*)$"
           },
+          "expectedRevenueCentsYear": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
+          "revenueStillDueCents": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$"
+          },
           "distress": {
             "anyOf": [
               {
@@ -246,6 +254,8 @@
           "status",
           "wagesCentsMonth",
           "sustainableWagesCentsMonth",
+          "expectedRevenueCentsYear",
+          "revenueStillDueCents",
           "distress",
           "agreement",
           "pastAgreements"

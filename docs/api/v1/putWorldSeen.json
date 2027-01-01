@@ -500,6 +500,7 @@
                       "enum": [
                         "offer",
                         "counter",
+                        "stake",
                         "loan",
                         "approach",
                         "raise",

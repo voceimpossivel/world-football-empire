@@ -95,7 +95,7 @@ test('Libertadores e Sul-Americana de 2027: caminhos completos, com clubes de ca
 });
 
 test('estaduais do Brasil: clubes do próprio estado e uma lista por divisão', () => {
-  const state = catalog('BRA').competitions.filter((c) => c.level !== undefined);
+  const state = catalog('BRA').competitions.filter((c) => c.level !== undefined && !c.partial);
   assert.equal(new Set(state.map((c) => c.region)).size, 27);
   assert.equal(new Set(state.map((c) => `${c.region}/${c.level}`)).size, state.length, 'duas listas para a mesma divisão');
   for (const c of state) {
