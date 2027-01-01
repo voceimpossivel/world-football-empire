@@ -620,6 +620,8 @@ export const TransferAnswer = z.discriminatedUnion('action', [
   // block: só quem vende, ao recusar, para deixar de ouvir o comprador por um tempo.
   z.strictObject({ version: z.int().positive(), action: z.enum(['accept', 'reject', 'withdraw']), block: z.boolean().optional() }),
   z.strictObject({ version: z.int().positive(), action: z.literal('counter'), feeCents: price, wageCentsMonth: price.optional(), seasons: seasons.optional(), sellOnPct: sellOnPct.optional() }),
+  // Com os clubes acertados: a oferta de contrato ao atleta e ao empresário.
+  z.strictObject({ version: z.int().positive(), action: z.literal('terms'), wageCentsMonth: price, seasons, signingCents: z.string().regex(/^(0|[1-9][0-9]{0,15})$/) }),
 ]);
 const small = z.string().regex(/^[1-9][0-9]?$/).transform(Number);
 const ceiling = price.transform(Number);
