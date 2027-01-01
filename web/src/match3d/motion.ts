@@ -113,6 +113,7 @@ export class Motion {
   get #own(): number { return this.manner.own; }
   constructor(asset: PlayerAsset) { this.#at = ((map) => (n: string) => map.get(n)!)(new Map(asset.bones.map((b, i) => [b.name, i]))); this.#a = asset; this.#n = asset.bones.length; this.quat = new Float32Array(this.#n * 4); this.#upper = asset.bones.map((b) => UPPER.has(b.name)); this.#right = asset.bones.map((b) => RIGHT.has(b.name)); this.#neck = asset.bones.findIndex((b) => b.name === 'neck'); this.#head = asset.bones.findIndex((b) => b.name === 'head'); }
 
+  #backing = false;
   /** Depois de um salto no tempo: nada de girar ou frear devagar até a situação nova. */
   reset(): void { this.#fresh = true; }
 
@@ -124,8 +125,11 @@ export class Motion {
       ...(f ? { foot: { ...f, x: f.x / k, y: f.y / k, z: f.z / k } } : {}) };
     const speed = Math.hypot(s.vx, s.vy), wx = s.vx + (s.sx ?? 0), wy = s.vy + (s.sy ?? 0), pace = Math.hypot(wx, wy), ease = this.#fresh ? 1 : 1 - Math.exp(-s.dt * 10);
     // Correndo, olha para onde vai; devagar, para a bola.
+    // Sem a bola, quem teria de lhe dar as costas recua de frente para ela, e só vira quando aperta. Decide de uma vez,
+    // com folga entre entrar e sair: a meio caminho o boneco corria de lado, que é onde o pé mais escorrega.
     const travel = headingOf(s.vx, s.vy), ball = headingOf(s.bx, s.by), runs = smooth(s.keeper ? 3 : 0.9, s.keeper ? 4.5 : 1.8, speed);
-    let want = runs > 0 ? ball + turnBetween(ball, travel) * runs : ball;
+    this.#backing = !s.keeper && !s.action && Math.hypot(s.bx, s.by) > 2.5 && speed < (this.#backing ? 2.2 : 1.7) && Math.abs(turnBetween(ball, travel)) > (this.#backing ? 1.8 : 2.2);
+    let want = runs > 0 && !this.#backing ? ball + turnBetween(ball, travel) * runs : ball;
     if (s.aim) { const aim = headingOf(s.aim.x, s.aim.y); want = speed > 2 ? travel + clamp(turnBetween(travel, aim), -0.9, 0.9) : aim; }
     // No mergulho o goleiro fica de frente para o campo, para onde quer que tenha corrido.
     if (s.action?.kind === 'dive' && s.px !== undefined) want = headingOf(-Math.sign(s.px) || 1, 0);
@@ -365,7 +369,7 @@ export class Motion {
     // Passada: quantos metros cabem em um ciclo da mistura.
     let stride = 0, cycle = 0, sum = 0;
     for (const [clip, w] of set) { stride += clip.speed * clip.seconds * w; cycle += clip.seconds * w; sum += w; }
-    if (sum > 0) { stride /= sum; cycle /= sum; const real = s.dt > 0 ? s.game / s.dt : 1; const slow = Math.max(0, 1 - ahead / all), own = 1 + 0.07 * this.manner.quick, pace = Math.min((1.45 + 0.75 * slow + 0.4 * this.#drive) / cycle, (v / Math.max(0.3, stride)) * (1 + 0.4 * this.#drive)) * own, steps = Math.min(FASTEST, pace * real); this.#reach = moving > 0.3 ? v / Math.max(0.2, stride * pace) : 1; this.#phase = (this.#phase + steps * s.dt) % 1; }
+    if (sum > 0) { stride /= sum; cycle /= sum; const real = s.dt > 0 ? s.game / s.dt : 1; const slow = Math.max(0, 1 - ahead / all), own = 1 + 0.07 * this.manner.quick, pace = Math.min((1.45 + 0.75 * slow + 0.9 * back / all + 0.4 * this.#drive) / cycle, (v / Math.max(0.3, stride)) * (1 + 0.4 * this.#drive)) * own, steps = Math.min(FASTEST, pace * real); this.#reach = moving > 0.3 ? v / Math.max(0.2, stride * pace) : 1; this.#phase = (this.#phase + steps * s.dt) % 1; }
     this.#idle += s.dt;
     set.push([still, 1 - moving]);
     this.quat.fill(0); this.hips.fill(0);
