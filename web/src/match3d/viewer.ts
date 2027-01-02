@@ -576,18 +576,18 @@ export class Viewer {
       const p = m.players[i], sp = this.#dots[i]!, side = i < 11 ? 0 : 1;
       sp.visible = tactical && !!p?.on;
       if (!p || !p.on) continue;
-      const fill = this.#shirts[side]!, ink = '#ffffff';
-      sp.material.map = tag(String(p.roster), fill, ink);
+      const fill = this.#shirts[side]!, ink = '#101418';
+      sp.material.map = tag(String(p.roster + 1), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
-      sp.scale.set(5.2, 5.2, 1);
+      sp.scale.set(5.6, 5.6, 1);
     }
     const ball = this.#dots[22]!;
     ball.visible = tactical;
-    ball.material.map = tag('', '#ffe14d', '#1a1a1a');
+    ball.material.map = tag('', '#ffe14d', '#101418');
     ball.material.needsUpdate = true;
     ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
-    ball.scale.set(3.4, 3.4, 1);
+    ball.scale.set(2.6, 2.6, 1);
   }
 
   #defense(): void {
@@ -809,7 +809,7 @@ export class Viewer {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
         eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press - 1.6 * deep; break;
       }
-      case 'tactical': eye.set(x * 0.45, 74, W + 36); look.set(x * 0.5, 0, 1); wide = 96; break;
+      case 'tactical': { const back = limit(1.3 - v.aspect, 0.9); eye.set(x * 0.45, 74 + 90 * back, W + 36 + 170 * back); look.set(x * 0.5, 0, 1); wide = 96; break; }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
       case 'air': {
