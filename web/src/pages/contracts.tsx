@@ -40,11 +40,11 @@ export function Release({ clubId, c, reload, onClose }: { clubId: string; c: Con
   );
 }
 
-export function Renew({ clubId, c, today, reload, onClose }: { clubId: string; c: Contract; today: string; reload: () => Promise<void>; onClose: () => void }) {
+export function Renew({ clubId, c, today, reload, onClose, sell }: { clubId: string; c: Contract; today: string; reload: () => Promise<void>; onClose: () => void; sell?: () => void }) {
   const { i18n, say } = useUi();
   const { t } = i18n, close = () => { onClose(); void reload(); };
   return (
-    <Deal title={t(c.player.age < SENIOR_AGE ? 'formation.renewTitle' : 'contracts.renewTitle', { player: c.player.name })} wage={c.wageCentsMonth} seasons={Math.min(5, Number(c.endsOn.slice(0, 4)) - Number(today.slice(0, 4)) + 2)} offersLeft={c.offersLeft} payroll={{ clubId, replaces: c.wageCentsMonth }} onClose={close}
+    <Deal {...(sell && { sell: () => { onClose(); sell(); } })} title={t(c.player.age < SENIOR_AGE ? 'formation.renewTitle' : 'contracts.renewTitle', { player: c.player.name })} wage={c.wageCentsMonth} seasons={Math.min(5, Number(c.endsOn.slice(0, 4)) - Number(today.slice(0, 4)) + 2)} offersLeft={c.offersLeft} payroll={{ clubId, replaces: c.wageCentsMonth }} onClose={close}
       extra={<p className="hint">{t('contracts.renewHint', { day: i18n.day(c.endsOn) })}</p>}
       opening={c.renewal && Number(c.renewal.wageCentsMonth) < Number(c.wageCentsMonth) ? <p className="hint">{t('contracts.renewLess')}</p> : null}
       send={(call, terms) => call('renewContract', { params: { clubId, playerId: c.player.id }, body: { contractId: c.contractId, ...terms } })}
@@ -282,7 +282,7 @@ export function ContractsSection({ clubId, teams, canMove }: { clubId: string; t
             )}
           </Panel>
           <Preview clubId={clubId} />
-          {now && doing.what === 'renew' && <Renew clubId={clubId} c={now} today={d.currentDay} reload={query.reload} onClose={close} />}
+          {now && doing.what === 'renew' && <Renew clubId={clubId} c={now} today={d.currentDay} reload={query.reload} onClose={close} sell={() => void list(now)} />}
           {now && doing.what === 'lend' && <LendDialog clubId={clubId} who={{ id: now.player.id, name: now.player.name, contractId: now.contractId }} onDone={query.reload} onClose={close} />}
           {now && doing.what === 'release' && now.severanceCents !== null && <Release clubId={clubId} c={now} reload={query.reload} onClose={close} />}
           {now && doing.what === 'move' && now.category && <Move clubId={clubId} c={now} teams={teams} reload={query.reload} onClose={close} />}
