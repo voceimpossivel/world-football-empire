@@ -2153,6 +2153,8 @@ export const en: Messages = {
   'contracts.signing.broken': 'You promised a signing and nobody came.',
   'dash.more': '{n} more',
   'dash.endingSee': 'See contracts',
+  'day.stripOne': "One decision is waiting for you",
+  'day.strip': "{n} decisions are waiting for you",
   'day.title': 'Since yesterday in the squad',
   'day.won': 'Win against {opponent}, {score}.',
   'day.lost': 'Loss to {opponent}, {score}.',

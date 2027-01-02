@@ -112,7 +112,11 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   assert.deepEqual(s.problems, []);
   // Captura do Início com o relatório do dia aberto (390 px), para conferir a ordem.
   if (process.env['WFE_SHOTS']) {
+    // Um titular machucado: o dia tem pendência, e a linha de decisões aparece no alto.
+    const team = await s.one(`SELECT id v FROM clubs.team WHERE club_id = $1 AND category = 'men_first'`, [club]);
+    const starter = (await s.db.query<{ id: string }>(`SELECT m.player_id::text id FROM academy.squad_member m JOIN clubs.team t ON t.id = m.team_id WHERE t.id = $1 LIMIT 1`, [team])).rows[0]!.id;
     await advanceDay(s.db, s.u.universeId);
+    await s.db.query(`INSERT INTO medical.injury (universe_id, player_id, origin, type, severity, recurrence, injured_on, expected_from, expected_to, heals_on) VALUES ($1, $2, 'training', 'muscle_strain', 'moderate', false, '2027-02-04', '2027-02-06', '2027-03-05', '2027-03-01')`, [s.u.universeId, starter]);
     await page.goto(`${s.origin}/`);
     await page.getByRole('heading', { name: 'Desde ontem no elenco' }).scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);

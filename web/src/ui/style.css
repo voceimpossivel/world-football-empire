@@ -1068,3 +1068,7 @@ main > .notice { margin-bottom: 1.25rem; }
 .pills button[aria-pressed='true'] { background: var(--pitch); color: #0b1a10; border-color: transparent; font-weight: 600; }
 .picked-room { height: 5.5rem; }
 .picked-bar { position: sticky; bottom: 0; z-index: 2; margin-top: .75rem; padding: .5rem .75rem; background: var(--surface); border-top: 1px solid var(--line); border-radius: .75rem .75rem 0 0; font-variant-numeric: tabular-nums; font-size: .9rem; }
+
+/* Linha de decisões logo abaixo da faixa ao vivo: fica acima do que vem depois e se lê de uma vez. */
+.decision-strip { position: relative; z-index: 2; margin: .75rem 1rem .25rem; padding: .5rem .75rem; border-radius: 6px; background: var(--panel, #13233a); border: 1px solid var(--accent, #4ade80); }
+.decision-strip a { color: var(--accent, #4ade80); font-weight: 600; text-decoration: none; }
