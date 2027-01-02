@@ -18,6 +18,8 @@ export const BOARD = {
   courtedAfterDays: 180,
   /** Desligada até a régua de demissão ser medida (ver docs/DIRETORIA.md): o aviso e o ultimato continuam, a demissão não acontece. */
   dismissals: false,
+  /** Verba: com ultimato em aberto, o patrocínio do ano cai esta fração (1 não muda nada). Sem dado real por trás. */
+  ultimatumSponsor: 0.95,
 } as const;
 
 export type Goal = 'title' | 'top' | 'promotion' | 'upper_half' | 'survive';
@@ -89,3 +91,6 @@ export function relegatedNow(goal: Goal, position: number | null, target: number
 export function fallStep(before: Verdict): Verdict {
   return before === 'ok' ? 'warning' : before === 'warning' ? 'ultimatum' : 'dismissed';
 }
+
+/** Fração do patrocínio pela última reunião: só o ultimato corta a verba. */
+export const sponsorFactorOf = (verdict: Verdict | null): number => verdict === 'ultimatum' ? BOARD.ultimatumSponsor : 1;
