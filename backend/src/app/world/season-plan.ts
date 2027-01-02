@@ -197,7 +197,23 @@ export function planSeason(w: World): SeasonPlan {
     m.at = s.club; m.in = c; m.deal = stays ? null : offer(s, c, m);
     s.roster[c].push(m);
   };
-  const outcomes = (): Outcome[] => members.map((m) => ({ athlete: m, retired: m.retired, club: m.at, category: m.in, deal: m.deal, decisions: decide(m) }));
+  // Garoto da base com contrato em vigor: se o nível subiu, o salário acompanha. Só clube da IA; o de pessoa pede pelo vestiário.
+  const revisionOf = (m: Member): Deal | null => {
+    if (!m.at || !m.in || m.in === 'men_first' || m.until === null || m.deal !== null || m.retired || m.age < 17) return null;
+    const s = byClub.get(m.at)!;
+    if (s.club.control !== 'ai') return null;
+    const target = wageOf(s, m.in, m);
+    return target > m.wage ? { until: m.until, wage: target } : null;
+  };
+  // Revisão entra como renovação: contrato novo a partir do próximo dia, com a decisão registrada, como qualquer outro.
+  const outcomes = (): Outcome[] => members.map((m) => {
+    const revision = revisionOf(m), decisions = decide(m);
+    if (!revision || !m.at) return { athlete: m, retired: m.retired, club: m.at, category: m.in, deal: m.deal, decisions };
+    // Uma decisão por clube e temporada: a que já existe leva o contrato novo; se não há, a revisão é a decisão.
+    const has = decisions.some((d) => d.club === m.at);
+    const merged = has ? decisions.map((d) => (d.club === m.at ? { ...d, deal: revision } : d)) : [...decisions, { club: m.at, kind: 'renewed' as Kind, reason: 'level' as Reason, from: m.in, to: m.in, deal: revision, cut: null }];
+    return { athlete: m, retired: m.retired, club: m.at, category: m.in, deal: revision, decisions: merged };
+  });
   const promising = (m: Member): boolean => m.age < 24 && (m.potential ?? 0) > m.level + 6;
 
   // 1. Aposentadoria: idade, posição, nível diante do mundo e queda no último ano.
