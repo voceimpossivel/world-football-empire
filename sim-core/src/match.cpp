@@ -246,6 +246,11 @@ std::string Match::apply(const Command& c) {
         return "player_in_unavailable";
       for (Runner& r : field_[c.team]) {
         if (r.roster != c.a || !r.active) continue;
+        // O goleiro só sai por outro goleiro: sem ele, um jogador de linha iria ao gol.
+        if (&r == &field_[c.team][0]) {
+          const PlayerSpec& in = roster[static_cast<std::size_t>(c.b)];
+          if (!(in.goalkeeping > 0.3 && in.goalkeeping > in.passing)) return "goalkeeper_needed";
+        }
         if (r.nextRoster >= 0) return "substitution_pending";
         r.nextRoster = c.b;  // acontece na próxima bola parada
         used_[c.team][static_cast<std::size_t>(c.b)] = true;
