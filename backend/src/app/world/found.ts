@@ -122,7 +122,7 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
     // Depois das ligas e copas: quem passa mais de dez dias sem partida ganha amistosos de pré-temporada.
-    await schedulePreseason(tx, u.universeId, config.startDay);
+    if (world === 'real') await schedulePreseason(tx, u.universeId, config.startDay);
     return u;
   });
 }
