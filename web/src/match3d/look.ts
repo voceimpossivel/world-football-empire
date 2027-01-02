@@ -26,6 +26,10 @@ export const CUTS = {
   cornrows: { ...cut(0.006, 0.005, 0.005, 0.7, 0), rows: true }, dreads: { ...cut(0.013, 0.012, 0.015, 0.8, 0), rows: true, drop: 0.085 },
 } as const satisfies Record<string, Cut>;
 export type CutName = keyof typeof CUTS;
+/** Cabelo de mulher: comprimento e volume atrás (cai sobre os ombros), sem usar os cortes de atleta. */
+export const CUTS_F = {
+  longLoose: cut(0.022, 0.03, 0.06, 0.08, 0), longTied: cut(0.016, 0.02, 0.05, 0.04, 0.0), mediumWave: cut(0.02, 0.022, 0.035, 0.3, 0),
+} as const;
 export const BEARDS = {
   none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },
   /** Aparada rente. */ trim: { density: 1, length: 0, goatee: false, moustache: 0.62 },
@@ -71,7 +75,7 @@ export function executiveOf(id: string, sex: Sex = 'm'): Look {
   const shape = Object.fromEntries(Object.entries(base.shape).map(([k, v]) => [k, k === 'eyeOpen' || k === 'mouthCorners' || k === 'eyeSlant' ? 0 : v * 0.5]));
   if (sex === 'f') {
     // Mulher: cabelo médio ou longo, preso ou solto, sem barba; mandíbula, sobrancelha, pescoço e ombros mais suaves.
-    const cutF = roll() < 0.4 ? CUTS.long : roll() < 0.7 ? CUTS.bun : { ...CUTS.full, curl: 0.2 };
+    const cutF = roll() < 0.4 ? CUTS_F.longLoose : roll() < 0.7 ? CUTS_F.longTied : CUTS_F.mediumWave;
     const soft = Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, /jaw|chin|cheekB/i.test(k) ? v * 0.7 : k === 'shoulders' || k === 'neckWide' ? v * 0.75 : v]));
     return { ...base, shape: soft, hair, brows: greyOf(roll() * 0.35), cut: cutF, beard: BEARDS.none, brow: 0.25 + roll() * 0.2, age: 0.8 + roll() * 0.2 };
   }
