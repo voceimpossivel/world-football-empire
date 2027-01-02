@@ -3,7 +3,7 @@ import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLine
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
-import { executiveOf, lookFor, portraitOf } from './look.ts';
+import { executiveOf, lookFor, portraitOf, type Sex } from './look.ts';
 import { image, load, type Model } from './model.ts';
 import { Motion } from './motion.ts';
 import { nameSheet, Squad, type Figure, type PlayerMaps } from './players.ts';
@@ -55,10 +55,10 @@ class Studio {
     return portraitOf(who, p.club.name, portraits) !== null;
   }
   /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
-  sitExecutive(id: string): void {
+  sitExecutive(id: string, sex: Sex = 'm'): void {
     const sheet = nameSheet([{ name: '', number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
-    const look = executiveOf(id);
+    const look = executiveOf(id, sex);
     this.#figure.dress(suitOf(id), look, sheet.texture, sheet.cell(0)); this.#figure.suit(true);
     this.#figure.detail('close'); this.#tall = 1.8 * look.height;
     this.#motion.reset();
@@ -141,8 +141,8 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
 
 const executives = new Map<string, string>();
 /** Dirigente em 3D, só cabeça e pescoço, como imagem com fundo transparente. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
-export function executive(id: string, wanted: () => boolean, size = SIZE): Promise<string | null> {
-  const key = `${id}|${size}`, ready = executives.get(key);
+export function executive(id: string, wanted: () => boolean, size = SIZE, sex: Sex = 'm'): Promise<string | null> {
+  const key = `${id}|${sex}|${size}`, ready = executives.get(key);
   if (ready) return Promise.resolve(ready);
   const next = line.then(async () => {
     if (executives.has(key)) return executives.get(key)!;
@@ -150,7 +150,7 @@ export function executive(id: string, wanted: () => boolean, size = SIZE): Promi
     const model = await posed();
     clearTimeout(rest);
     studio ??= new Studio(document.createElement('canvas'), model);
-    studio.sitExecutive(id); studio.draw('bust', size, size, 1, 0);
+    studio.sitExecutive(id, sex); studio.draw('bust', size, size, 1, 0);
     const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
     executives.set(key, url);
     rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);

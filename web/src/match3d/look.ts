@@ -63,13 +63,20 @@ export function lookOf(playerId: string): Look {
 /** Grisalho de escuro a branco: quanto mais velho, mais claro, com alguns ainda escuros. */
 const greyOf = (t: number): string => { const v = Math.round(44 + t * 150).toString(16).padStart(2, '0'); return `#${v}${v}${v}`; };
 /** Dirigente (presidente, diretor): rosto inventado de 40 a 70 anos, sempre igual para o mesmo código. Nunca usa a foto de ninguém. */
-export function executiveOf(id: string): Look {
-  const roll = drawer(`dirigente|${id}`), base = lookOf(`dirigente|${id}`);
+export type Sex = 'm' | 'f';
+export function executiveOf(id: string, sex: Sex = 'm'): Look {
+  const roll = drawer(`dirigente|${sex}|${id}`), base = lookOf(`dirigente|${id}`);
   const hair = greyOf(0.05 + roll() * 0.55);
-  // Corte social: curto e penteado para o lado, sem fios espetados.
-  const cut = roll() < 0.3 ? CUTS[roll() < 0.5 ? 'bald' : 'shaved'] : { ...(roll() < 0.6 ? CUTS.receding : CUTS.crop), curl: 0, lift: 0 };
   // Rosto em repouso: olhar firme e boca fechada, sem as medidas que abrem os olhos ou sorriem.
   const shape = Object.fromEntries(Object.entries(base.shape).map(([k, v]) => [k, k === 'eyeOpen' || k === 'mouthCorners' || k === 'eyeSlant' ? 0 : v * 0.5]));
+  if (sex === 'f') {
+    // Mulher: cabelo médio ou longo, preso ou solto, sem barba; mandíbula, sobrancelha, pescoço e ombros mais suaves.
+    const cutF = roll() < 0.4 ? CUTS.long : roll() < 0.7 ? CUTS.bun : { ...CUTS.full, curl: 0.2 };
+    const soft = Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, /jaw|chin|cheekB/i.test(k) ? v * 0.7 : k === 'shoulders' || k === 'neckWide' ? v * 0.75 : v]));
+    return { ...base, shape: soft, hair, brows: greyOf(roll() * 0.35), cut: cutF, beard: BEARDS.none, brow: 0.25 + roll() * 0.2, age: 0.8 + roll() * 0.2 };
+  }
+  // Corte social: curto e penteado para o lado, sem fios espetados.
+  const cut = roll() < 0.3 ? CUTS[roll() < 0.5 ? 'bald' : 'shaved'] : { ...(roll() < 0.6 ? CUTS.receding : CUTS.crop), curl: 0, lift: 0 };
   return { ...base, shape, hair, brows: greyOf(roll() * 0.45), cut, beard: roll() < 0.35 ? BEARDS.trim : BEARDS.none, brow: 0.35 + roll() * 0.3, age: 0.8 + roll() * 0.2 };
 }
 
