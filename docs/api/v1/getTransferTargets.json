@@ -306,6 +306,9 @@
                 }
               ]
             },
+            "listed": {
+              "type": "boolean"
+            },
             "secondaryPositions": {
               "type": "array",
               "items": {
@@ -370,6 +373,7 @@
             "releaseClauseCents",
             "preContract",
             "blockedUntil",
+            "listed",
             "secondaryPositions",
             "preferredFoot",
             "heightCm",

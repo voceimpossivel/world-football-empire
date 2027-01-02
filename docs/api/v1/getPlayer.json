@@ -63,6 +63,9 @@
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "listed": {
+        "type": "boolean"
+      },
       "estimated": {
         "type": "array",
         "items": {
@@ -1066,6 +1069,7 @@
       "secondaryPositions",
       "birthDate",
       "age",
+      "listed",
       "estimated",
       "realPlayer",
       "preferredFoot",
