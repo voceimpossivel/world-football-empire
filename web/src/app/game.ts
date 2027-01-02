@@ -269,7 +269,9 @@ export function cashHistory(balance: string, transactions: Routes['getClubFinanc
 const ONE_OFF = new Set(['prize', 'transfer', 'release']);
 /** Quanto entrou e saiu do caixa por mês, na média do que aconteceu nos últimos 90 dias (ou no trecho carregado, se for menor).
  * Saldo de abertura e empréstimos não são receita. Com menos de quatro semanas de movimentos não há média: devolve nulo. */
-export function monthlyCash(transactions: Routes['getClubFinance']['response']['transactions'], today: string, upTo = today): { days: number; in: bigint; out: bigint; once: bigint } | null {
+export type CashByCode = Map<string, { in: bigint; out: bigint }>;
+/** O mês de caixa com o quanto veio e foi por código de lançamento; os mesmos números de monthlyCash, em uma só conta. */
+export function monthlyFlows(transactions: Routes['getClubFinance']['response']['transactions'], today: string, upTo = today): { days: number; in: bigint; out: bigint; once: bigint; byCode: CashByCode } | null {
   const oldest = transactions.at(-1)?.worldDay;
   if (!oldest) return null;
   // upTo: a mesma conta, num trecho mais antigo, para ver para onde a sobra andou.
@@ -279,11 +281,28 @@ export function monthlyCash(transactions: Routes['getClubFinance']['response']['
   if (days < 28) return null;
   // once: o que veio (ou foi) de premiação e de negócios de atletas, que não se repetem todo mês.
   let into = 0n, out = 0n, once = 0n;
+  const raw: Map<string, { in: bigint; out: bigint }> = new Map();
   for (const x of transactions) {
     if (x.worldDay < since || x.worldDay > upTo || x.code === 'opening_balance' || x.code === 'loan') continue;
-    for (const e of x.entries) if (e.account === 'cash') { const v = BigInt(e.cents); if (v > 0n) into += v; else out -= v; if (ONE_OFF.has(x.code)) once += v; }
+    for (const e of x.entries) if (e.account === 'cash') {
+      const v = BigInt(e.cents), cur = raw.get(x.code) ?? { in: 0n, out: 0n };
+      if (v > 0n) { into += v; cur.in += v; } else { out -= v; cur.out -= v; }
+      if (ONE_OFF.has(x.code)) once += v;
+      raw.set(x.code, cur);
+    }
   }
-  return { days, in: into * 30n / BigInt(days), out: out * 30n / BigInt(days), once: once * 30n / BigInt(days) };
+  const d = BigInt(days), byCode: CashByCode = new Map([...raw].map(([code, v]) => [code, { in: v.in * 30n / d, out: v.out * 30n / d }]));
+  return { days, in: into * 30n / d, out: out * 30n / d, once: once * 30n / d, byCode };
+}
+export function monthlyCash(transactions: Routes['getClubFinance']['response']['transactions'], today: string, upTo = today): { days: number; in: bigint; out: bigint; once: bigint } | null {
+  const f = monthlyFlows(transactions, today, upTo);
+  return f && { days: f.days, in: f.in, out: f.out, once: f.once };
+}
+/** As maiores parcelas de um lado do caixa, e o resto em uma linha (code nulo), para que as linhas somem exatamente o total. */
+export function sharesOf(byCode: CashByCode, side: 'in' | 'out', total: bigint, top = 3): { code: string | null; cents: bigint }[] {
+  const rows = [...byCode].filter(([, v]) => v[side] > 0n).map(([code, v]) => ({ code, cents: v[side] })).sort((a, b) => (a.cents > b.cents ? -1 : a.cents < b.cents ? 1 : 0));
+  const shown = rows.slice(0, top), rest = total - shown.reduce((n, r) => n + r.cents, 0n);
+  return rest > 0n ? [...shown, { code: null, cents: rest }] : shown;
 }
 /** De três a sete marcas redondas que cobrem a faixa inteira. least: faixa mínima, para uma mudança pequena não parecer um salto. */
 export function niceTicks(min: number, max: number, least = 0): number[] {

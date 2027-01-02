@@ -7,7 +7,7 @@ import { ApiError, supportId, createClient, sseParser, type LiveMessage } from '
 import { LoginError, parseConfig, readEmailReturn, supabaseLogin } from '../src/api/login.ts';
 import { ahead, chance, gains, known, nextStep, overall, prospects, room } from '../src/app/academy.ts';
 import { rating as academyRating } from '../../backend/src/modules/academy/growth.ts';
-import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, lineupState, meanCondition, redReason, scorersOf, weeksOf, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague, monthlyCash } from '../src/app/game.ts';
+import { ATTRIBUTES, formOf, FORMATION_SLOTS, FORMATIONS, addDays, byCountry, centsOf, cashHistory, duration, monthlyFlows, sharesOf, lineupState, meanCondition, redReason, scorersOf, weeksOf, niceTicks, decimal, fillByPosition, lineupProblems, matchMinute, monthStart, natural, countEvents, parseDetail, place, rated, reshape, seasonName, spotsOf, strongest, sum, tableOf, type Draft, clockAt, clockText, clocksOf, shootoutOf, capsOf, mainLeague, monthlyCash } from '../src/app/game.ts';
 import { FORMATION_SLOTS as SERVER_SLOTS, rating } from '../../backend/src/app/world/lineup.ts';
 import { contrast, CRESTS, crestOf, identityOf, initialsOf, shirtName } from '../src/app/identity.ts';
 import { matchPath } from '../src/app/paths.ts';
@@ -439,6 +439,17 @@ test('conta do mês: média do que aconteceu, sem abertura nem empréstimo, e na
   assert.deepEqual(monthlyCash(list, '2027-03-02'), { days: 60, in: 150n, out: 300n, once: 0n });
   assert.equal(monthlyCash([tx('2027-02-20', 'wages', '-600')], '2027-03-02'), null);
   assert.equal(monthlyCash([], '2027-03-02'), null);
+});
+test('linhas de onde veio e foi somam exatamente o total do mês, com o resto em uma linha', () => {
+  const tx = (worldDay: string, code: string, cents: string) => ({ id: code + worldDay, code, worldDay, description: '', postedAt: '', entries: [{ account: 'cash', cents }] });
+  const list = [tx('2027-03-01', 'gate', '700'), tx('2027-02-25', 'sponsor', '333'), tx('2027-02-20', 'tv', '111'), tx('2027-02-10', 'gate', '501'), tx('2027-02-05', 'prize', '999'), tx('2027-02-03', 'ticket_refund', '41'), tx('2027-03-01', 'wages', '-600'), tx('2027-02-12', 'transport', '-77'), tx('2027-02-20', 'loan', '5000'), tx('2027-01-31', 'utilities', '-13')];
+  const f = monthlyFlows(list, '2027-03-02');
+  assert.ok(f);
+  const sum = (rows: { cents: bigint }[]) => rows.reduce((n, r) => n + r.cents, 0n);
+  assert.equal(sum(sharesOf(f.byCode, 'in', f.in)), f.in);
+  assert.equal(sum(sharesOf(f.byCode, 'out', f.out)), f.out);
+  assert.equal(sharesOf(f.byCode, 'in', f.in).length, 4);
+  assert.equal(monthlyCash(list, '2027-03-02')?.in, f.in);
 });
 
 test('transmissão: o tick sem arredondar fica em dia onde o campo alagado para o jogo', () => {
