@@ -13,10 +13,11 @@ const R: Record<string, ReturnType<typeof mk>> = { out: mk(), gk: mk() };
 const grp: Record<string, number[]> = { fisico: new Array(ages).fill(0), tecnico: new Array(ages).fill(0), mental: new Array(ages).fill(0) };
 let prod80 = 0, prod85 = 0;
 for (let i = 0; i < N; i++) {
-  const gk = rnd() < 0.08, aim = 45 + 30 * rnd(), s = Math.floor(rnd() * 2 ** 31);
+  const gk = rnd() < 0.08, aim = 45 + 30 * rnd() - (gk ? Number(process.env.GKD ?? 0) : 0), s = Math.floor(rnd() * 2 ** 31);
   const u = rnd(); const minutes = u < MIX[0][1] ? MIX[0][0] : u < MIX[0][1] + MIX[1][1] ? MIX[1][0] : MIX[2][0];
-  const level = rookieLevel(aim, FROM) + 1.5 * gauss() + 5.5 * gauss() + (rnd() < PRODIGY.chance ? PRODIGY.from + PRODIGY.extra * rnd() : 0) + (rnd() < TQ ? TB0 + TB1 * rnd() : 0) + (rnd() < GENIUS.chance ? GENIUS.boost : 0);
-  const me: any = { seed: s, goalkeeper: gk, ...drawTraits(s) }; me.ceiling = drawCeiling(me, level, FROM * 365.25);
+  const tail = rnd() < TQ ? TB0 + TB1 * rnd() : 0;
+  const level = rookieLevel(aim, FROM) + 1.5 * gauss() + 5.5 * gauss() + (rnd() < Number(process.env.PC ?? PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * rnd() : 0) + (rnd() < GENIUS.chance ? GENIUS.boost : 0);
+  const me: any = { seed: s, goalkeeper: gk, ...drawTraits(s) }; me.ceiling = Math.min(100, drawCeiling(me, level, FROM * 365.25) + tail);
   let values: any = constant(Math.round(level)), carry: any = constant(0), early80 = false, early85 = false; const Rg = R[gk ? 'gk' : 'out']!;
   for (let y = 0; y < ages; y++) {
     const r = rating(values, gk); Rg.sum[y]! += r; Rg.n[y]! += 1;
