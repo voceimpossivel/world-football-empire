@@ -1,7 +1,7 @@
 /** A aparência de cada jogador: medidas do corpo e do rosto, pele, cabelo, barba e olhos. */
 
 /** Corte de cabelo, em metros de comprimento a partir do couro cabeludo. */
-export interface Cut { top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number; /** Metros que o cabelo desce pela nuca. */ drop?: number; /** Metros do coque. */ bun?: number; /** 0 a 1: topete em pé na testa. */ lift?: number; /** 0 a 1: franja penteada para a frente. */ fringe?: number; /** Trançado rente, em fileiras da testa para trás. */ rows?: boolean }
+export interface Cut { top: number; side: number; back: number; /** 0 liso, 1 crespo. */ curl: number; /** Quanto a linha da testa recua, em metros. */ recede: number; /** 0 a 1: lados raspados até a pele, em degradê. */ fade: number; /** 0 a 1: quanto do couro cabeludo tem cabelo no alto. */ cover: number; /** Metros que o cabelo desce pela nuca. */ drop?: number; /** Metros do coque. */ bun?: number; /** 0 a 1: topete em pé na testa. */ lift?: number; /** 0 a 1: franja penteada para a frente. */ fringe?: number; /** Trançado rente, em fileiras da testa para trás. */ rows?: boolean; /** Só para dirigente mulher: alto liso, sem espetar. */ sleek?: boolean }
 export interface Beard { /** 0 a 1. */ density: number; /** Metros. */ length: number; /** Só em volta da boca. */ goatee: boolean; moustache: number }
 /** Ajuste fino do rosto pela foto: alças na metade direita do rosto (x, y, z) e quanto cada uma anda para o lado e para cima, em décimos de milímetro. A outra metade é o espelho. */
 export interface Mould { at: readonly number[]; by: readonly number[] }
@@ -29,7 +29,7 @@ export type CutName = keyof typeof CUTS;
 /** Cabelo de mulher: comprimento e volume atrás (cai sobre os ombros), sem usar os cortes de atleta. */
 /** Mulher: o volume de cima é do próprio Figure (casca de fios, sem entradas); a parte de trás e o coque são peças próprias (studio.ts). */
 export const CUTS_F = {
-  longLoose: { ...cut(0.02, 0.012, 0.016, 0, 0.6, 0, 1), mesh: 'curtain' }, longTied: { ...cut(0.02, 0.012, 0.016, 0, 0.6, 0, 1), mesh: 'bun' }, mediumWave: { ...cut(0.02, 0.012, 0.016, 0, 0.5, 0, 1), mesh: 'none' },
+  longLoose: { ...cut(0.02, 0.012, 0.016, 0, 0.6, 0, 1), sleek: true, fringe: 0.5, mesh: 'curtain' }, longTied: { ...cut(0.02, 0.012, 0.016, 0, 0.6, 0, 1), sleek: true, fringe: 0.3, mesh: 'bun' }, mediumWave: { ...cut(0.02, 0.012, 0.016, 0, 0.5, 0, 1), sleek: true, fringe: 0.6, mesh: 'none' },
 } as const;
 export const BEARDS = {
   none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },

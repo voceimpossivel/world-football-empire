@@ -152,14 +152,15 @@ function womanHair(kind: string, colour: string, head: { min: number[]; max: num
   const mat = new MeshStandardMaterial({ color: colour, roughness: 0.75, metalness: 0, side: DoubleSide });
   const top = head.max[1]!, ox = (head.max[0]! + head.min[0]!) / 2, hw = (head.max[0]! - head.min[0]!) / 2 + 0.02, zb = head.min[2]! + 0.01;
   if (kind === 'bun') {
-    const bun = new Mesh(new SphereGeometry(0.036, 24, 16), mat); bun.position.set(ox, top - 0.07, zb - 0.01); bun.scale.set(1, 1.05, 0.9); return bun;
+    const bun = new Mesh(new SphereGeometry(0.048, 24, 16), mat); bun.position.set(ox, top - 0.11, zb - 0.02); bun.scale.set(1.1, 1, 0.95); return bun;
   }
   if (kind !== 'curtain') return null;
-  const U = 16, V = 14, drop = 0.36, pos: number[] = [], idx: number[] = [];
+  const U = 16, V = 14, drop = 0.34, pos: number[] = [], idx: number[] = [];
   for (let j = 0; j <= V; j++) {
     const v = j / V;
     for (let i = 0; i <= U; i++) {
-      const u = (i / U) * 2 - 1, x = ox + hw * u * (1 + 0.04 * v), y = top - 0.1 - drop * v, z = zb - 0.006 * Math.sqrt(1 - u * u) * v;
+      // Borda arredondada: a cortina afina para baixo e sobe nas laterais, como o fim do cabelo num pescoço.
+      const u = (i / U) * 2 - 1, taper = 1 - 0.55 * v * v * v, x = ox + hw * u * taper, y = top - 0.1 - drop * v - 0.05 * u * u * v, z = zb - 0.006 * Math.sqrt(1 - u * u) * v;
       pos.push(x, y, z);
     }
   }
