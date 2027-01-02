@@ -224,6 +224,8 @@ export function createApi(deps: Deps): Server {
     getFamilyTargets: ({ auth, params }) => families.familyTargets(db, auth.userId, params.clubId),
     offerFamily: ({ auth, params, body }) => families.offerFamily(db, auth.userId, params.clubId, params.playerId, body),
     watchPotential: ({ auth, params, body }) => watches.watchPotential(db, auth.userId, params.clubId, params.playerId, body),
+    potentialWatches: ({ auth, params }) => watches.potentialWatches(db, auth.userId, params.clubId),
+    stopPotentialWatch: ({ auth, params }) => watches.stopWatch(db, auth.userId, params.clubId, params.playerId),
     signCandidate: ({ auth, params }) => academy.signCandidate(db, auth.userId, params.clubId, params.tryoutId, Number(params.number)),
     getDressingRoom: ({ auth, params }) => room.dressingRoom(db, auth.userId, params.clubId),
     promiseGames: ({ auth, params }) => room.promiseGames(db, auth.userId, params.clubId, params.playerId),

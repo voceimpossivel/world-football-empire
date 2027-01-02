@@ -19,6 +19,7 @@ import { PlayerPhoto } from '../ui/photo.tsx';
 import { Stats } from './stats.tsx';
 import { ProposeFor } from './transfers.tsx';
 import { StakesFor } from './stakes.tsx';
+import { Scout } from '../ui/scout.tsx';
 
 type History = NonNullable<Routes['getPlayer']['response']['attributeHistory']>;
 function Evolution({ history, today, position }: { history: History; today: string; position: string }) {
@@ -87,6 +88,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
             <dl className="facts bio">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {best && now && <dl className="best" aria-label={t('player.best')}>{best.map((a) => <div key={a}><dt>{t(`attribute.${a}`)}</dt><dd>{now[a]}</dd></div>)}</dl>}</>}>{p.name}</PageTitle>
           {p.club && <Deal p={p} club={p.club} reload={query.reload} />}
+          {p.watch && <Scout playerId={p.id} name={p.name} universeId={p.universeId} keeper={p.position === 'GK'} watch={p.watch} reload={query.reload} />}
           {!p.retired && <div className="actions"><CompareWith playerId={p.id} name={p.name} universeId={p.universeId} /></div>}
           {p.pass && !p.retired && <Panel title={t('pass.title')}>
             <ul className="formation">
