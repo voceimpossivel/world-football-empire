@@ -260,3 +260,6 @@ ul.expiring li .btn { flex: none; white-space: nowrap; }
 .scout-row .scout-track { grid-column: 1 / -1; position: relative; height: 0.35rem; border-radius: 0.2rem; background: rgba(255, 255, 255, 0.12); }
 .scout-row .scout-track > span { position: absolute; top: 0; bottom: 0; border-radius: 0.2rem; background: #7fd0a5; }
 .scout-row .num { text-align: right; }
+
+/* Base: com cinco abas em duas colunas, a última ímpar ocupa a linha toda (sem órfã). */
+@container page (max-width: 30rem) { .segments:has(:nth-child(4)) > button:last-child:nth-child(odd) { grid-column: 1 / -1; } }
