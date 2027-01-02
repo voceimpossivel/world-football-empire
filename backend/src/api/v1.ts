@@ -806,6 +806,10 @@ export const OfferResult = z.strictObject({
   playerId: id, kind: z.enum(['renewal', 'free_agent']), outcome: z.enum(['accepted', 'refused']), reason: z.enum(['wage', 'length', 'club_level', 'long_contract', 'ambition', 'unhappy', 'outside_offer']).nullable(),
   category: z.string(), wageCentsMonth: cents, contractEndsOn: day, asks: z.strictObject({ wageCentsMonth: cents, seasons: z.int(), contractEndsOn: day }).nullable(),
   contractId: id.nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
+  /** Na renovação recusada: todos os motivos reais, do mais pesado ao mais leve. Vazio nas outras respostas. */
+  reasons: z.array(z.enum(['ambition', 'wage', 'minutes'])),
+  /** O que mudaria a recusa: o salário mínimo (asks) e contrato mais curto, quando a causa é ambição. */
+  levers: z.array(z.enum(['wage', 'shorter_contract'])),
 });
 /** severanceCents: a multa que a pessoa viu e aceitou. Se hoje for maior, version_conflict com severance:<centavos>. */
 export const NewRelease = z.strictObject({ contractId: id, severanceCents: price });

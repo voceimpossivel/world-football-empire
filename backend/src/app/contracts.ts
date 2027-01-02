@@ -90,8 +90,8 @@ export async function own(d: Desk, playerId: string, contractId: string): Promis
 
 // ===== propostas ao atleta =====
 export interface DealTerms { wageCentsMonth: string; /** Anos civis de contrato, contando o atual. */ seasons: number }
-const offerView = (o: Offer, contractId: string | null, replayed: boolean) => ({
-  playerId: o.playerId, kind: o.kind, outcome: o.outcome, reason: o.reason, category: o.category, wageCentsMonth: o.wageCentsMonth, contractEndsOn: shift(o.contractUntil, -1),
+const offerView = (o: Offer, contractId: string | null, replayed: boolean, reasons: RenewalReason[] = [], levers: Lever[] = []) => ({
+  playerId: o.playerId, kind: o.kind, outcome: o.outcome, reason: o.reason, reasons, levers, category: o.category, wageCentsMonth: o.wageCentsMonth, contractEndsOn: shift(o.contractUntil, -1),
   // asks: o que ele assinaria hoje. Nulo quando, por ora, ele não assinaria nada.
   asks: o.askedWageCentsMonth && o.askedUntil ? { wageCentsMonth: o.askedWageCentsMonth, seasons: yearOf(o.askedUntil) - yearOf(o.madeOn), contractEndsOn: shift(o.askedUntil, -1) } : null,
   contractId, offersLeft: DEALS.offersPerMonth - o.attempt, replayed,
@@ -204,8 +204,21 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
   const a = renewalAnswer(d, p, deal, mood, morale, usual, Number(r.wageCentsMonth), r.seasons);
   const offer = await answer(d, userId, o, past, a);
   if (a.ok && !(await replaceContract(d.tx, { universeId: d.universeId, playerId, from: clubId, to: clubId, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth }))) throw new AppError('version_conflict');
-  return offerView(offer, a.ok ? (await dealOn(d.tx, playerId, d.tomorrow))!.id : null, false);
+  // Todos os motivos reais da recusa, do mais pesado ao mais leve. Ambição manda mesmo quando o salário também falta.
+  const reasons: RenewalReason[] = [];
+  if (!a.ok) {
+    if (mood.will !== 'stays' && mood.reason === 'ambition') reasons.push('ambition');
+    if (a.reason === 'wage' || (a.asks && Number(r.wageCentsMonth) < a.asks.wage)) reasons.push('wage');
+    if ((await unrestOf(d.tx, [clubId], d.day)).some((x) => x.playerId === playerId && x.causes.includes('minutes'))) reasons.push('minutes');
+  }
+  // O que mudaria a resposta, com o que o jogo já tem: o salário mínimo que ele aceita, e contrato mais curto quando o motivo é ambição (ele fica menos tempo e volta a ser pedido mais tarde).
+  const levers: Lever[] = [];
+  if (!a.ok && a.asks) levers.push('wage');
+  if (!a.ok && reasons.includes('ambition')) levers.push('shorter_contract');
+  return offerView(offer, a.ok ? (await dealOn(d.tx, playerId, d.tomorrow))!.id : null, false, reasons, levers);
 });
+export type Lever = 'wage' | 'shorter_contract';
+export type RenewalReason = 'ambition' | 'wage' | 'minutes';
 
 /** Contrata quem está sem clube, na janela aberta. Dois clubes ao mesmo tempo: o universo é travado, e o segundo já o encontra com contrato. */
 export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTerms & { playerId: string; category: Category }): Promise<OfferView> => act(db, userId, clubId, s.playerId, manages, async (d) => {

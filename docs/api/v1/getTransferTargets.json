@@ -309,6 +309,21 @@
             "listed": {
               "type": "boolean"
             },
+            "listedWhy": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "ambition",
+                    "minutes",
+                    "sale"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "secondaryPositions": {
               "type": "array",
               "items": {
@@ -374,6 +389,7 @@
             "preContract",
             "blockedUntil",
             "listed",
+            "listedWhy",
             "secondaryPositions",
             "preferredFoot",
             "heightCm",
