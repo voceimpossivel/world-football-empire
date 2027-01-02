@@ -18,6 +18,10 @@ export const BOARD = {
   dismissals: false,
   /** Verba: com ultimato em aberto, o patrocínio do ano cai esta fração (1 não muda nada). Sem dado real por trás. */
   ultimatumSponsor: 0.95,
+  /** Treinador da IA: demissão abaixo deste nível, depois do ultimato (o clube de pessoa segue em `fired`). Calibrado com board-lab. */
+  coachFired: 25,
+  /** Treinador recém-contratado: dias sem cobrança de demissão. */
+  coachTenureDays: 90,
 } as const;
 
 export type Goal = 'title' | 'top' | 'promotion' | 'upper_half' | 'survive';
@@ -66,12 +70,12 @@ export function confidenceOf(f: Facts): number {
  * A reunião do mês. Demitir pede três reuniões seguidas de cobrança: aviso, ultimato e o fim. Entre `angry` e `calm` nada anda nem volta.
  * protectedNow: começo de trabalho ou de temporada.
  */
-export function judge(before: Verdict, confidence: number, protectedNow: boolean): Verdict {
+export function judge(before: Verdict, confidence: number, protectedNow: boolean, fired: number = BOARD.fired): Verdict {
   if (protectedNow || confidence >= BOARD.calm) return 'ok';
   if (confidence >= BOARD.angry) return before === 'dismissed' ? 'ok' : before;
   if (before === 'warning') return 'ultimatum';
   // Com o ultimato dado, a demissão só vem abaixo de `fired`: entre `fired` e `angry` a cobrança segue, sem demitir.
-  if (before === 'ultimatum') return confidence < BOARD.fired ? 'dismissed' : 'ultimatum';
+  if (before === 'ultimatum') return confidence < fired ? 'dismissed' : 'ultimatum';
   return 'warning';
 }
 
@@ -83,5 +87,9 @@ export const sponsorFactorOf = (verdict: Verdict | null): number => verdict === 
  * pessoa, que a dona ainda não decidiu; o treinador da IA não tem dona para perguntar.
  */
 export function coachJudge(before: Verdict, confidence: number, protectedNow: boolean): Verdict {
-  return judge(before, confidence, protectedNow);
+  if (protectedNow || confidence >= BOARD.calm) return 'ok';
+  if (confidence >= BOARD.angry) return before === 'dismissed' ? 'ok' : before;
+  if (before === 'warning') return 'ultimatum';
+  if (before === 'ultimatum') return confidence < BOARD.coachFired ? 'dismissed' : 'ultimatum';
+  return 'warning';
 }

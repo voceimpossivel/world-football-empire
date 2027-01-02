@@ -1,5 +1,5 @@
 import type { Tx } from '../platform/db.ts';
-import { coachJudge, type Verdict } from '../modules/board/rules.ts';
+import { BOARD, coachJudge, type Verdict } from '../modules/board/rules.ts';
 import { STYLES } from '../modules/staff/contract.ts';
 import { recordNews } from '../modules/press/service.ts';
 import { geography } from './universe/generate.ts';
@@ -35,10 +35,12 @@ export async function aiCoachMonth(tx: Tx, u: { id: string; day: string; seed: s
   for (const c of clubs) {
     const now = await standingOf(tx, c.id, u.day);
     if (!now) continue;
-    const before = (await tx.query<{ verdict: Verdict }>('SELECT verdict FROM board.coach_review WHERE club_id = $1', [c.id])).rows[0]?.verdict ?? 'ok';
-    const verdict = coachJudge(before, now.confidence, tooEarly(now.played, now.teams) || onTarget(now));
+    const row = (await tx.query<{ verdict: Verdict; hired: string | null }>(`SELECT verdict, hired_on::text hired FROM board.coach_review WHERE club_id = $1`, [c.id])).rows[0];
+    const before = row?.verdict ?? 'ok', tenure = row?.hired ? daysBetween(row.hired, u.day) < BOARD.coachTenureDays : false;
+    const verdict = coachJudge(before, now.confidence, tenure || tooEarly(now.played, now.teams) || onTarget(now));
     if (verdict === 'dismissed') {
-      await tx.query(`UPDATE board.coach_review SET verdict = 'ok', day = $2 WHERE club_id = $1`, [c.id, u.day]);
+      await tx.query(`INSERT INTO board.coach_review (club_id, universe_id, day, verdict, hired_on) VALUES ($1, $2, $3, 'ok', $3)
+        ON CONFLICT (club_id) DO UPDATE SET day = EXCLUDED.day, verdict = 'ok', hired_on = EXCLUDED.hired_on`, [c.id, u.id, u.day]);
       await replaceCoach(tx, u.id, u.seed, { id: c.id, name: c.name, countryId: c.country_id, reputation: c.reputation }, u.day);
       await recordNews(tx, u.id, u.day, [{ code: 'manager_dismissed', importance: 2, category: 'men_first', clubId: c.id, params: { club: c.name } }]);
     } else {
@@ -47,3 +49,5 @@ export async function aiCoachMonth(tx: Tx, u: { id: string; day: string; seed: s
     }
   }
 }
+
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
