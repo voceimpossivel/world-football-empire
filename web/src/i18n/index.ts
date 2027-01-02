@@ -38,6 +38,7 @@ export function createI18n(locale: Locale) {
   const plain = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
   const compact = [1, 2, 3].map((digits) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: digits }));
+  const shortNum = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
   const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -53,6 +54,8 @@ export function createI18n(locale: Locale) {
     month: (d: string) => month.format(new Date(d)),
     /** Centavos em texto. O jogo não usa moeda real, por isso não há símbolo. */
     money: (cents: string) => money.format(decimal(cents) as Intl.StringNumericLiteral),
+    /** Forma curta para leitura rápida: 13,4 mi. O valor cheio fica no título. */
+    short: (cents: string | bigint) => shortNum.format(Number(cents) / 100),
     /** Valor cheio, sem os centavos quando são zero: para fichas e destaques. */
     price: (cents: string) => price.format(decimal(cents) as Intl.StringNumericLiteral),
     names: (all: readonly string[]) => list.format(all),
