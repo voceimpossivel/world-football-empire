@@ -105,7 +105,9 @@ export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 
 /** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
 export const PRODIGY = { chance: .08, from: 8, extra: 12 };
 /** Cauda na entrada: 0,2% dos jovens ganham de 15 a 30 de nível a mais. */
-export const TAIL = { chance: .02, from: 15, extra: 20 };
+export const TAIL = { chance: .003, from: 15, extra: 10 };
+// Goleiro entra com 0,75 ponto a menos de nível (medido: 1,5 cortou demais, zero dava 16% do 85+).
+export const KEEPER_INTAKE_DROP = .75;
 /** Gênio à parte: 1 em 12.000 jovens (com 1.200 por ano, média de um por década), com salto de 50 de nível: só ele chega a 85 de entrada. */
 export const GENIUS = { chance: 1 / 20000, boost: 50 };
 
@@ -378,7 +380,7 @@ export function planSeason(w: World): SeasonPlan {
       if (l.length + mine.length >= max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need(c, target, b) - have(b) - (need(c, target, a) - have(a)))[0]!;
       const age = c === 'men_u15' ? 15 : has(s, 'men_u15') ? 16 : r.weighted([[15, 6], [16, 4]] as const);
-      const level = rookieLevel(s.aim, age) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0)
+      const level = rookieLevel(s.aim, age) - (position === 'GK' ? KEEPER_INTAKE_DROP : 0) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0)
         + (r.chance(TAIL.chance) ? TAIL.from + TAIL.extra * r.unit() : 0) + (r.chance(GENIUS.chance) ? GENIUS.boost : 0);
       const draft = draftPlayer(r, { country: 0, club: 0, category: c, position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
       mine.push(born(s, c, r, draft, r.int(2, 3)));
