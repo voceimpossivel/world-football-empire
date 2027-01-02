@@ -187,6 +187,21 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
+              "drilled": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillImproved": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillDeclined": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
               "declinedWhy": {
                 "type": "object",
                 "properties": {
@@ -267,6 +282,9 @@
               "declined",
               "focusImproved",
               "focusDeclined",
+              "drilled",
+              "drillImproved",
+              "drillDeclined",
               "declinedWhy",
               "attributes"
             ],
@@ -415,6 +433,29 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "drill": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "pace",
+                        "acceleration",
+                        "stamina",
+                        "strength",
+                        "passing",
+                        "dribbling",
+                        "finishing",
+                        "tackling",
+                        "positioning",
+                        "goalkeeping",
+                        "composure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -426,7 +467,8 @@
                 "level",
                 "condition",
                 "risk",
-                "minutes"
+                "minutes",
+                "drill"
               ],
               "additionalProperties": false
             }
@@ -572,6 +614,21 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
+              "drilled": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillImproved": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillDeclined": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
               "declinedWhy": {
                 "type": "object",
                 "properties": {
@@ -652,6 +709,9 @@
               "declined",
               "focusImproved",
               "focusDeclined",
+              "drilled",
+              "drillImproved",
+              "drillDeclined",
               "declinedWhy",
               "attributes"
             ],
@@ -800,6 +860,29 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "drill": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "pace",
+                        "acceleration",
+                        "stamina",
+                        "strength",
+                        "passing",
+                        "dribbling",
+                        "finishing",
+                        "tackling",
+                        "positioning",
+                        "goalkeeping",
+                        "composure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -811,7 +894,8 @@
                 "level",
                 "condition",
                 "risk",
-                "minutes"
+                "minutes",
+                "drill"
               ],
               "additionalProperties": false
             }
