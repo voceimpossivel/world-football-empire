@@ -581,7 +581,7 @@ export const PlayerStats = z.strictObject({
 export const TeamStats = z.strictObject({ teamId: id, currentDay: day, year: z.int(), players: z.array(z.strictObject({ playerId: id, name: z.string(), position: z.string(), ...totals })) });
 export const Player = z.strictObject({
   id, universeId: id, currentDay: day, name: z.string(), position: z.string(), secondaryPositions: z.array(z.string()), birthDate: day, age: z.int(),
-  /** À venda no clube dele agora: um clube da IA que quer sair, ou um clube de pessoa que pôs à venda. */ listed: z.boolean(),
+  /** À venda no clube dele agora: um clube da IA que quer sair, ou um clube de pessoa que pôs à venda. */ listed: z.boolean(), listedWhy: z.enum(['ambition', 'minutes', 'sale']).nullable(),
   /** Do atleta real, o que nenhuma fonte dá e o jogo sorteou. Vazio no inventado, que é todo do jogo. */ estimated: z.array(z.enum(['position', 'foot', 'height', 'birth', 'secondary'])),
   /** Pessoa real (o mundo pode misturar com inventados). */ realPlayer: z.boolean(),
   preferredFoot: z.enum(['left', 'right', 'both']), heightCm: z.int(), country, retired: z.boolean(),
@@ -763,6 +763,8 @@ export const Targets = z.strictObject({
     blockedUntil: day.nullable(),
     /** À venda: um clube da IA que quer sair (dois critérios, um por clube) ou um clube de pessoa que pôs à venda. Sem motivo nem pedida menor ainda. */
     listed: z.boolean(),
+    /** Por que está à venda: ambição e pouco jogo (clube da IA), ou a própria pessoa pôs à venda. */
+    listedWhy: z.enum(['ambition', 'minutes', 'sale']).nullable(),
     ...profile,
   })),
   nextCursor: z.string().nullable(),

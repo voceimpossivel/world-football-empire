@@ -51,8 +51,8 @@ try {
       const looks: unknown[] = [];
       const day = (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [u])).rows[0]!.d;
       for (const position of ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST'] as const) {
-        const page = await transferTargets(db, mid[0], mid[1], { position });
-        for (const p of page.players) if (p.why === 'ambition' || p.listed) looks.push({ salario_atual: (await db.query<{ w: string }>('SELECT c.wage_cents_month::text w FROM contracts.contract c JOIN players.player pl ON pl.id = c.player_id WHERE c.universe_id = $1 AND pl.full_name = $2 AND c.period @> ($3::date + 1) LIMIT 1', [u, p.name, day])).rows[0]?.w ?? null, nome: p.name, idade: p.age, posicao: p.position, nivel: p.level, clube: p.club.name, motivo: p.why, a_venda: p.listed, pedida: p.guideWageCentsMonth, taxa: p.guideFeeCents, interesse: p.interest });
+        const page = await transferTargets(db, mid[0], mid[1], { position } as never);
+        for (const p of page.players) if (p.why === 'ambition' || p.listed) looks.push({ salario_atual: (await db.query<{ w: string }>('SELECT c.wage_cents_month::text w FROM contracts.contract c JOIN players.player pl ON pl.id = c.player_id WHERE c.universe_id = $1 AND pl.full_name = $2 AND c.period @> ($3::date + 1) LIMIT 1', [u, p.name, day])).rows[0]?.w ?? null, nome: p.name, idade: p.age, posicao: p.position, nivel: p.level, clube: p.club.name, motivo: p.why, a_venda: p.listed, por_que_a_venda: p.listedWhy, pedida: p.guideWageCentsMonth, taxa: p.guideFeeCents, interesse: p.interest });
       }
       console.log('JANELA ' + JSON.stringify(looks));
     }

@@ -6,7 +6,7 @@ export {
 } from './read.ts';
 export { arrivedAt, askLoan, declineLoanRequest, hostedBy, lentBy, loanRequestsBy, loanRequestsOf, loansOf, loansOn, recallLoan, recordLoan, type Loan, type LoanRequest, type LoanRole } from './loan.ts';
 export { approachesOf, preContractsFor, recordApproach, postponeDecision, recordPreContract, type Approach, type ApproachReason, type PreContract } from './ending.ts';
-export { listedOf, recordListing } from './listing.ts';
+export { listedOf, listedReasonOf, recordListing, type ListingReason } from './listing.ts';
 export { closeDoor, closedDoors, doorsOf } from './door.ts';
 export { AI_REPLY, PERSON_HOLD } from './hold.ts';
 export { CASH_PLAN, dueOwed, markPaid, overdue, pendingOfClub, plansOf, recordOwed, savePlan, type Owed, type Pending, type Plan, installmentTotals } from './plan.ts';
