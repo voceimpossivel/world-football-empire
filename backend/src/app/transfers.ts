@@ -1,4 +1,5 @@
 import { balance } from '../modules/finance/contract.ts';
+import { listedOf } from '../modules/transfers/contract.ts';
 import { inShortTx, type Db, type Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
@@ -433,6 +434,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
   const ids = page.map((x) => x.p.id), doors = await doorsOf(tx, clubId, me.day);
   const profiles = await profilesOf(tx, ids, me.day);
   const heads = new Map((await clubHeads(tx, [...new Set(page.map((x) => x.p.clubId))])).map((c) => [c.id, c]));
+  const listed = await listedOf(tx, [...new Set(page.map((x) => x.p.clubId))]);
   return {
     currentDay: me.day, window: window satisfies OpenWindow | null,
     players: page.map(({ p, low, high, guide, ask, interest, why, fits }) => {
@@ -441,6 +443,7 @@ export const transferTargets = (db: Db, userId: string, clubId: string, f: Targe
         id: p.id, name: p.name, birthDate: p.key.slice(p.key.lastIndexOf('|') + 1), age: p.age, position: p.position, countryId: p.country, category: p.category, club: { id: c.id, name: c.name, shortName: c.shortName, colours: c.colours }, level: { low, high },
         guideFeeCents: String(guide), guideWageCentsMonth: String(ask), interest, why, fitsPayroll: fits, preContract: before(p, why),
         blockedUntil: doors.get(`${clubId}/${p.clubId}`) ?? null,
+        listed: listed.get(p.clubId)?.has(p.id) ?? false,
         releaseClauseCents: clubs.get(p.clubId)!.control === 'ai' ? String(releaseClause(p.wage, guideFee(rates.get(p.position)!, seed, clubs.get(p.clubId)!, p, year))) : null,
         ...profiles.get(p.id)!,
       };
