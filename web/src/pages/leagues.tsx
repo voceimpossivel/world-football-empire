@@ -31,7 +31,17 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
     return [divisions, o.adds.includes('cup') ? i18n.code('ops.adds', 'cup') : null].filter(Boolean).join(', ');
   };
   const countries = options.filter((o) => !o.adds.includes('continental'));
+  // Atalhos: o padrão já traz as ligas grandes; aqui se escolhe só o que se soma a elas.
+  const regionOf = (g: string) => countries.filter((o) => continentOf(o.code) === g).map((o) => o.code);
+  const presets: { label: string; codes: string[] }[] = [
+    { label: t('ops.preset.none'), codes: [] },
+    { label: t('ops.preset.all'), codes: options.map((o) => o.code) },
+    ...CONTINENTS.filter((g) => regionOf(g).length).map((g) => ({ label: t('ops.preset.only', { name: i18n.code('ops.continent', g) }), codes: regionOf(g) })),
+  ];
   return <>
+    <div className="presets" role="group" aria-label={t('ops.preset.label')}>
+      {presets.map((p) => <Button key={p.label} kind="quiet" onClick={() => onPick(new Set(p.codes))}>{p.label}</Button>)}
+    </div>
     <fieldset className="choices">
       <legend>{t('ops.group.continental')}</legend>
       {list(options.filter((o) => o.adds.includes('continental')), () => [])}
@@ -61,5 +71,9 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
 export function LeagueTotal({ w, picked }: { w: Choice; picked: ReadonlySet<string> }) {
   const { i18n } = useUi();
   const more = w.options.filter((o) => picked.has(o.code)).reduce((n, o) => n + o.clubs, 0);
-  return <><p role="status">{i18n.t(more ? 'ops.upTo' : 'ops.exactly', { n: i18n.number(w.defaultClubs + more) })}</p><p className="hint">{i18n.t('ops.heavier')}</p></>;
+  const leagues = picked.size;
+  return <div className="picked-bar" role="status">
+    <p><strong>{i18n.t(more ? 'ops.upTo' : 'ops.exactly', { n: i18n.number(w.defaultClubs + more) })}</strong> <span>{i18n.t('ops.leaguesPicked', { n: leagues })}</span></p>
+    <p className="hint">{i18n.t('ops.heavier')}</p>
+  </div>;
 }
