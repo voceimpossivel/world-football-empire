@@ -118,6 +118,7 @@ export class Viewer {
   #markEls: HTMLDivElement[] = [];
   #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined; roster?: number | undefined; side?: 'home' | 'away' | undefined }[] = [];
   #tapTimer: number | undefined;
+  #tapHandler: ((ev: PointerEvent) => void) | undefined;
   #tapEl?: HTMLDivElement;
   #tags = new Map<string, CanvasTexture>();
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
@@ -614,7 +615,7 @@ export class Viewer {
       this.#tapEl.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 8px;border-radius:4px;background:rgb(0 12 24 / .85);color:#fff;font:600 13px/1.3 system-ui,sans-serif;white-space:nowrap;display:none;';
       this.#marks.appendChild(this.#tapEl);
       // Toque num disco (câmera tática): mostra o nome do atleta por 2 segundos.
-      document.addEventListener('pointerdown', (ev) => {
+      this.#tapHandler = (ev: PointerEvent) => {
         if (this.camera !== 'tactical') return;
         const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
         if (x < 0 || y < 0 || x > r.width || y > r.height) return;
@@ -634,7 +635,8 @@ export class Viewer {
           te.textContent = `${best.name!} · ${goals} gol${goals === 1 ? '' : 's'} · ${yel} amarelo · ${red} vermelho`; te.style.transform = `translate(${best.sx}px, ${best.sy - 16}px) translate(-50%, -100%)`; te.style.display = 'block';
           clearTimeout(this.#tapTimer); this.#tapTimer = window.setTimeout(() => { te.style.display = 'none'; }, 2000);
         }
-      });
+      };
+      document.addEventListener('pointerdown', this.#tapHandler);
     }
     const w = el.clientWidth, h = el.clientHeight, v = this.#view, q = new Vector3();
     const pts: { sx: number; sy: number; d: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined; roster?: number | undefined; side?: 'home' | 'away' | undefined } }[] = [];
@@ -976,6 +978,7 @@ export class Viewer {
 
   dispose(): void {
     this.#gone = true; this.sound = false; cancelAnimationFrame(this.#request); this.#watch.disconnect(); this.#sight.disconnect();
+    this.#marks?.remove(); if (this.#tapHandler) document.removeEventListener('pointerdown', this.#tapHandler);
     for (const m of [...this.#men, ...this.#extras]) m.figure.dispose();
     this.#squad.dispose(); for (const t of this.#sheets) t.dispose();
     disposeAll(this.#scene); this.#crowd.dispose(); this.#bench.dispose(); for (const t of Object.values(this.#around)) t.dispose(); this.#sun.dispose(); this.#lens?.dispose(); this.#renderer.dispose(); this.#renderer.forceContextLoss();
