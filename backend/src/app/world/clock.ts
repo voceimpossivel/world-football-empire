@@ -1,3 +1,4 @@
+import { sideDealMonth } from '../../modules/transfers/side-deal.ts';
 import { inTxAgain, type Db, type Tx } from '../../platform/db.ts';
 import { assistantDay } from './assistant.ts';
 import { noteDay } from './day-note.ts';
@@ -149,7 +150,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await openEuro(tx, u);
     await part(tx, 'money', o, async () => { await matchdayRevenue(tx, u.id, u.day); await showRevenue(tx, u.id, u.day); });
     await finishWorks(tx, u.id, u.day);
-    if (shift(u.day, 1).endsWith('-01')) { await part(tx, 'money', o, () => closeMonth(tx, u.id, u.day)); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
+    if (shift(u.day, 1).endsWith('-01')) { await part(tx, 'money', o, () => closeMonth(tx, u.id, u.day)); await part(tx, 'money', o, () => sideDealMonth(tx, u.id, shift(u.day, 1))); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
     await part(tx, 'money', o, () => payDay(tx, u.id, u.day)); // parcelas e bônus que venceram
     await marketDay(tx, u, decide); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     await decide('renewals', () => renewalDay(tx, u));

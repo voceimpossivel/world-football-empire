@@ -17,6 +17,7 @@ import { CATEGORIES, type Category, type Position } from './universe/generate.ts
 import { committedWages } from './club-health.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
+import { assertNoSideDealBan, proposeSideDeal, sideDealAccepted } from '../modules/transfers/side-deal.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, answerFree, DEALS, freeFloor, wageScale, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, PRO_AGE, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
@@ -119,6 +120,8 @@ async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[],
     askedWageCentsMonth: asks && String(asks.wage), askedUntil: asks && contractEnd(d.year, asks.years + renewal),
   };
   await recordOffer(d.tx, offer);
+  // Recusa por preço ou proposta de fora numa contratação: o empresário pode oferecer comissão por fora.
+  if (!a.ok && (a.reason === 'unhappy' || a.reason === 'outside_offer') && o.kind !== 'renewal') await proposeSideDeal(d.tx, d.universeId, d.club.id, o.playerId, d.day, BigInt(o.wageCentsMonth) * 12n);
   await audit(d.tx, userId, `contracts.${o.kind === 'renewal' ? 'renew' : 'sign'}`, `player:${o.playerId}`, { clubId: d.club.id, wageCentsMonth: o.wageCentsMonth, contractUntil: o.contractUntil, outcome: offer.outcome, ...(offer.reason ? { reason: offer.reason } : {}) });
   return offer;
 }
@@ -218,9 +221,12 @@ export const signFreeAgent = (db: Db, userId: string, clubId: string, s: DealTer
   await affordable(d, 0n, BigInt(s.wageCentsMonth));
   // O nível verdadeiro de quem não é do clube é segredo, e o salário pedido o contaria: vale o que um observador neutro vê, como nos limites de preço.
   const { low, high } = observe(d.seed, { name: '', country: p.country }, p, d.year), seen = (low + high) / 2, scale = wageScale(await marketPlayers(d.tx, d.universeId, d.day));
-  const a = answerFree(d.seed, d.year, p, d.clubs.get(p.clubId), d.club, scale, usualWage(d.squad, s.category, seen, p.seasonAge), Number(s.wageCentsMonth), s.seasons, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
+  const a0 = answerFree(d.seed, d.year, p, d.clubs.get(p.clubId), d.club, scale, usualWage(d.squad, s.category, seen, p.seasonAge), Number(s.wageCentsMonth), s.seasons, minor ? MARKET.maxSeasonsMinor : MARKET.maxSeasons);
+  // Comissão por fora aceita libera o fechamento nos termos do clube; o empresário banido não fecha.
+  const a: DealAnswer = a0.ok || !(await sideDealAccepted(d.tx, clubId, p.id)) ? a0 : { ok: true };
   const offer = await answer(d, userId, o, past, a);
   if (!a.ok) return offerView(offer, null, false);
+  await assertNoSideDealBan(d.tx, clubId, d.day);
   const id = await signContract(d.tx, { universeId: d.universeId, clubId, playerId: p.id, on: d.tomorrow, until: o.contractUntil, wageCentsMonth: o.wageCentsMonth });
   await movePlayer(d.tx, { universeId: d.universeId, playerId: p.id, teamId: d.club.teams.get(s.category)!, on: d.tomorrow });
   return offerView(offer, id, false);
