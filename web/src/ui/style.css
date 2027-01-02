@@ -1058,3 +1058,10 @@ main > .notice { margin-bottom: 1.25rem; }
 @media (max-width: 40rem) { .pulse.sums { grid-template-columns: 1fr; } .pulse.sums > [data-wide] { grid-column: auto; } }
 
 .places { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; } .places li { padding-left: .75rem; border-left: .25rem solid var(--line); } .places .place-ok { border-color: var(--pitch); } .places .place-risk { border-color: #b7791f; } .places .place-broken { border-color: var(--danger); color: var(--danger); }
+/* Seleção de ligas no celular: atalhos em linha, e o total fica fixo embaixo do formulário enquanto se marca. */
+.pills { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.pills button { min-height: 2.5rem; border-radius: 999px; padding: .25rem .875rem; border: 1px solid var(--line); text-decoration: none; background: transparent; color: var(--soft); }
+.pills button, .pills button:hover, .pills button:focus-visible { text-decoration: none !important; }
+.pills button[aria-pressed='true'] { background: var(--pitch); color: #0b1a10; border-color: transparent; font-weight: 600; }
+.picked-room { height: 5.5rem; }
+.picked-bar { position: sticky; bottom: 0; z-index: 2; margin-top: .75rem; padding: .5rem .75rem; background: var(--surface); border-top: 1px solid var(--line); border-radius: .75rem .75rem 0 0; font-variant-numeric: tabular-nums; font-size: .9rem; }
