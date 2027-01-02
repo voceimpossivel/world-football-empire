@@ -378,7 +378,7 @@ function useReply(payroll: string | null): (p: Found) => { good: boolean; text: 
   const { i18n } = useUi();
   const { t } = i18n;
   return (p) => {
-    if (p.interest === 'no') return p.why === 'money' ? { good: false, text: t('transfers.reply.no') } : p.age >= 27 ? { good: false, text: t('why.ambition.veteran'), more: t('why.ambition.veteran.more') } : { good: false, text: t('why.ambition.young'), more: t('why.ambition.more') };
+    if (p.interest === 'no') return p.why === 'money' ? { good: false, text: t('transfers.reply.no') } : p.age >= 30 ? { good: false, text: t('why.ambition.veteran'), more: t('why.ambition.veteran.more') } : p.age >= 27 ? { good: false, text: t('why.ambition'), more: t('why.ambition.more') } : { good: false, text: t('why.ambition.young'), more: t('why.ambition.more') };
     if (p.why === 'synthetic_pitch') return { good: false, text: t('why.synthetic_pitch'), more: t('why.synthetic_pitch.more') };
     const value = i18n.price(p.guideWageCentsMonth), key = p.interest !== 'likely' ? 'unlikely' : p.preContract === 'offer' ? 'ahead' : 'likely';
     // Uma linha com a resposta; quanto isso é da folha abre ao tocar.

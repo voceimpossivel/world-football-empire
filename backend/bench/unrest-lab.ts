@@ -32,8 +32,34 @@ try {
       await db.query(`INSERT INTO permissions.club_role (user_id, club_id, role) VALUES ($1,$2,'owner')`, [who, c.id]);
       bosses.push([who, c.id]);
     }
+    const WIN = process.argv.includes('--window') && w === 0 && bosses.length > 0;
+    // Clube do meio: o de reputação mais perto de 60, um clube médio de pessoa.
+    const mid = WIN ? (await db.query<{ u: string; c: string; r: number }>(`SELECT c.id c, c.id::text u, c.reputation::int r FROM clubs.club c WHERE c.id = ANY($1::bigint[]) ORDER BY abs(c.reputation - 60), c.id LIMIT 1`, [bosses.map((b) => b[1])])).rows[0] : undefined;
+    const bossOf = mid ? bosses.find((b) => b[1] === mid.c) : undefined;
+    let probed = false;
+    const probe = async (): Promise<void> => {
+      const { transferTargets, proposeTransfer } = await import('../src/app/transfers.ts');
+      const who = bossOf![0], club = mid!.c, mine = mid!.r;
+      const looks: unknown[] = [], stars: unknown[] = [];
+      for (const position of ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST'] as const) {
+        const page = await transferTargets(db, who, club, { position } as never);
+        for (const p of page.players) {
+          if (p.why === 'ambition' || p.listed) looks.push({ nome: p.name, idade: p.age, posicao: p.position, nivel: p.level, clube: p.club.name, motivo: p.why, a_venda: p.listed, por_que_a_venda: p.listedWhy, pedida: p.guideWageCentsMonth, taxa: p.guideFeeCents, interesse: p.interest });
+          const rep = (await db.query<{ r: number }>('SELECT reputation::int r FROM clubs.club WHERE id = $1', [p.club.id])).rows[0]!.r;
+          if (p.level.high >= 80 && rep > mine + 5 && !stars.some((x) => (x as { posicao: string }).posicao === p.position) && stars.length < 5) {
+            let resposta: unknown;
+            try { const view = await proposeTransfer(db, who, club, { playerId: p.id, feeCents: p.guideFeeCents, wageCentsMonth: p.guideWageCentsMonth, seasons: 3, category: 'men_first' } as never); resposta = { estado: view.state, atleta: view.athlete }; }
+            catch (e) { resposta = { erro: String((e as Error).message).slice(0, 120) }; }
+            stars.push({ nome: p.name, idade: p.age, posicao: p.position, nivel: p.level, clube: p.club.name, reputacao_clube: rep, reputacao_meu: mine, interesse: p.interest, motivo: p.why, cabe_na_folha: p.fitsPayroll, pedida: p.guideWageCentsMonth, taxa: p.guideFeeCents, proposta: resposta });
+          }
+        }
+      }
+      console.log('ESTRELAS ' + JSON.stringify(stars));
+      console.log('JANELA ' + JSON.stringify(looks));
+    };
     for (let closed = ''; closed !== `${year + seasons - 1}-12-31`;) {
       closed = (await advanceDay(db, u, { parallel: 1 })).closedDay;
+      if (WIN && !probed && bossOf) { const { transferTargets } = await import('../src/app/transfers.ts'); if ((await transferTargets(db, bossOf[0], mid!.c, { position: 'ST' } as never)).window) { probed = true; await probe(); } }
       if (new Date(`${closed}T00:00:00Z`).getUTCDay() !== 1) continue;
       if (false) console.error('dia', closed, 'pedidos', (await db.query(`SELECT r.club_id, r.player_id, r.made_on::text, u.stage, u.week::text FROM squad.raise_request r LEFT JOIN squad.unrest u ON u.club_id=r.club_id AND u.player_id=r.player_id WHERE r.universe_id=$1 LIMIT 5`, [u])).rows.length, bosses.length);
       for (const [who, club] of bosses) {
@@ -43,18 +69,6 @@ try {
           await room.promiseRaiseFor(db, who, club, r.pid, 60).catch((e: unknown) => { if (process.env.WFE_DBG) console.error("promessa:", String((e as Error).message).slice(0, 160)); });
         if (press) for (const o of view.outbursts) if (o.fineCents) await room.fineOutburst(db, who, club, o.player.id, o.on, o.fineCents).catch(() => {});
       }
-    }
-    if (process.argv.includes('--window') && w === 0 && bosses.length) {
-      // A janela do lado da pessoa: o clube do meio da lista de clubes de pessoa, busca por posição, só o que parece ambição.
-      const mid = bosses[Math.floor(bosses.length / 2)]!;
-      const { transferTargets } = await import('../src/app/transfers.ts');
-      const looks: unknown[] = [];
-      const day = (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [u])).rows[0]!.d;
-      for (const position of ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST'] as const) {
-        const page = await transferTargets(db, mid[0], mid[1], { position } as never);
-        for (const p of page.players) if (p.why === 'ambition' || p.listed) looks.push({ salario_atual: (await db.query<{ w: string }>('SELECT c.wage_cents_month::text w FROM contracts.contract c JOIN players.player pl ON pl.id = c.player_id WHERE c.universe_id = $1 AND pl.full_name = $2 AND c.period @> ($3::date + 1) LIMIT 1', [u, p.name, day])).rows[0]?.w ?? null, nome: p.name, idade: p.age, posicao: p.position, nivel: p.level, clube: p.club.name, motivo: p.why, a_venda: p.listed, por_que_a_venda: p.listedWhy, pedida: p.guideWageCentsMonth, taxa: p.guideFeeCents, interesse: p.interest });
-      }
-      console.log('JANELA ' + JSON.stringify(looks));
     }
     return u;
   }));
