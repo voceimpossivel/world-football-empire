@@ -27,9 +27,9 @@ export const CUTS = {
 } as const satisfies Record<string, Cut>;
 export type CutName = keyof typeof CUTS;
 /** Cabelo de mulher: comprimento e volume atrás (cai sobre os ombros), sem usar os cortes de atleta. */
-/** Mulher: o cabelo é uma malha do MakeHuman (studio.ts); o desenho do Figure fica sem cabelo próprio (top 0). */
+/** Mulher: o volume de cima é do próprio Figure (casca de fios, sem entradas); a parte de trás e o coque são peças próprias (studio.ts). */
 export const CUTS_F = {
-  longLoose: { ...cut(0, 0, 0, 0, 0), mesh: 'long01' }, longTied: { ...cut(0, 0, 0, 0, 0), mesh: 'ponytail01' }, mediumWave: { ...cut(0, 0, 0, 0, 0), mesh: 'bob02' },
+  longLoose: { ...cut(0.02, 0.012, 0.016, 0, 0.6, 0, 1), mesh: 'curtain' }, longTied: { ...cut(0.02, 0.012, 0.016, 0, 0.6, 0, 1), mesh: 'bun' }, mediumWave: { ...cut(0.02, 0.012, 0.016, 0, 0.5, 0, 1), mesh: 'none' },
 } as const;
 export const BEARDS = {
   none: { density: 0, length: 0, goatee: false, moustache: 0 }, stubble: { density: 0.45, length: 0, goatee: false, moustache: 0.45 }, short: { density: 0.85, length: 0.003, goatee: false, moustache: 0.8 }, full: { density: 1, length: 0.008, goatee: false, moustache: 1 },

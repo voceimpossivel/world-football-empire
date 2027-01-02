@@ -1,5 +1,5 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
-import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, CanvasTexture, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, TextureLoader, WebGLRenderer, type Texture } from 'three';
+import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
@@ -20,7 +20,6 @@ class Studio {
   readonly renderer: WebGLRenderer;
   readonly #scene = new Scene();
   #hood: Mesh | null = null;
-  #hoodJob: Promise<void> | null = null;
   readonly #camera = new PerspectiveCamera(20, 1, 0.1, 60);
   readonly #figure: Figure;
   readonly #squad: Squad;
@@ -60,7 +59,7 @@ class Studio {
   /** Espera o cabelo de mulher (malha e textura) carregar, antes de desenhar. */
   /** Caixa da cabeça esculpida, para conferir o cabelo. */
   headBox(): { min: number[]; max: number[] } { return this.#figure.headBox(); }
-  ready(): Promise<void> { return this.#hoodJob ?? Promise.resolve(); }
+  ready(): Promise<void> { return Promise.resolve(); }
   sitExecutive(id: string, sex: Sex = 'm'): void {
     const sheet = nameSheet([{ name: '', number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
@@ -69,7 +68,7 @@ class Studio {
     this.#figure.detail('close'); this.#tall = 1.8 * look.height;
     if (this.#hood) { this.#scene.remove(this.#hood); this.#hood = null; }
     const kind = (look.cut as { mesh?: string }).mesh;
-    if (sex === 'f' && kind) this.#hoodJob = womanHair(kind, look.hair, this.#figure.headBox()).then((m) => { this.#hood = m; this.#scene.add(m); });
+    const hood = sex === 'f' && kind ? womanHair(kind, look.hair, this.#figure.headBox()) : null; if (hood) { this.#hood = hood; this.#scene.add(hood); }
     this.#motion.reset();
   }
   draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
@@ -148,40 +147,25 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
   return next;
 }
 
-/** Cabelo de mulher: malha do MakeHuman (long01 solto, ponytail01 preso, bob02 médio), ajustada à cabeça do Figure, com a textura do próprio MakeHuman. */
-const hairs = new Map<string, Promise<{ geo: BufferGeometry; map: Texture }>>();
-function hairMesh(kind: string): Promise<{ geo: BufferGeometry; map: Texture }> {
-  let job = hairs.get(kind);
-  if (!job) {
-    job = (async () => {
-      const j = await (await fetch(`/match3d/hair/${kind}.json`)).json();
-      const geo = new BufferGeometry();
-      geo.setAttribute('position', new Float32BufferAttribute(j.pos, 3)); geo.setAttribute('uv', new Float32BufferAttribute(j.uv, 2));
-      geo.setIndex(j.idx); geo.computeVertexNormals();
-      // O alfa do fio vira o canal verde (alphaMap); a cor vem do material, então o grisalho aparece.
-      const img = await new TextureLoader().loadAsync(`/match3d/hair/${kind}.webp`);
-      const cv = document.createElement('canvas'); cv.width = img.image.width; cv.height = img.image.height;
-      const cx = cv.getContext('2d')!; cx.drawImage(img.image, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height);
-      for (let i = 0; i < d.data.length; i += 4) { const a = d.data[i + 3]!; d.data[i] = 255; d.data[i + 1] = a; d.data[i + 2] = 255; d.data[i + 3] = 255; }
-      cx.putImageData(d, 0, 0);
-      const map = new CanvasTexture(cv);
-      return { geo, map };
-    })();
-    hairs.set(kind, job);
+/** Cabelo de mulher, peça própria e simples: uma cortina lisa atrás, do couro cabeludo até o ombro (solta), ou um coque atrás (preso). O volume de cima é o do Figure. */
+function womanHair(kind: string, colour: string, head: { min: number[]; max: number[] }): Mesh | null {
+  const mat = new MeshStandardMaterial({ color: colour, roughness: 0.75, metalness: 0, side: DoubleSide });
+  const top = head.max[1]!, ox = (head.max[0]! + head.min[0]!) / 2, hw = (head.max[0]! - head.min[0]!) / 2 + 0.02, zb = head.min[2]! + 0.01;
+  if (kind === 'bun') {
+    const bun = new Mesh(new SphereGeometry(0.036, 24, 16), mat); bun.position.set(ox, top - 0.07, zb - 0.01); bun.scale.set(1, 1.05, 0.9); return bun;
   }
-  return job;
-}
-async function womanHair(kind: string, colour: string, head: { min: number[]; max: number[] }): Promise<Mesh> {
-  const { geo, map } = await hairMesh(kind);
-  // Cabelo alinhado à cabeça esculpida do Figure: mesmo topo, centro igual, 5% mais largo que o crânio.
-  const p = geo.getAttribute('position') as Float32BufferAttribute;
-  let hx = 0, hz = 0, hy = -9, hmin = 9, n = 0;
-  for (let i = 0; i < p.count; i++) { hy = Math.max(hy, p.getY(i)); hmin = Math.min(hmin, p.getY(i)); hx = Math.max(hx, Math.abs(p.getX(i))); }
-  void hz; void n;
-  const s = (1.05 * (head.max[0]! - head.min[0]!) / 2) / hx, ox = (head.max[0]! + head.min[0]!) / 2, oz = (head.max[2]! + head.min[2]!) / 2;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, ox + p.getX(i) * s, head.max[1]! + (p.getY(i) - hy) * s + 0.01, oz + p.getZ(i) * s);
-  p.needsUpdate = true; geo.computeVertexNormals(); void hmin;
-  return new Mesh(geo, new MeshStandardMaterial({ alphaMap: map, alphaTest: 0.15, color: colour, roughness: 0.85, metalness: 0, side: DoubleSide }));
+  if (kind !== 'curtain') return null;
+  const U = 16, V = 14, drop = 0.36, pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= V; j++) {
+    const v = j / V;
+    for (let i = 0; i <= U; i++) {
+      const u = (i / U) * 2 - 1, x = ox + hw * u * (1 + 0.04 * v), y = top - 0.1 - drop * v, z = zb - 0.006 * Math.sqrt(1 - u * u) * v;
+      pos.push(x, y, z);
+    }
+  }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + U + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new Mesh(g, mat);
 }
 
 const executives = new Map<string, string>();
