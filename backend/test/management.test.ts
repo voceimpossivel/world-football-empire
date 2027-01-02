@@ -245,6 +245,8 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
     // À venda é informação de mercado, pública como a busca de transferências: vale para todos.
     listed: false, listedWhy: null,
     pass: { clubId: s.clubs[0], name: 'Atlético Farol', pct: 100, others: [] },
+    // Sem observação, o ritmo é desconhecido; o auge é a faixa da posição, igual para todos.
+    growth: { pace: 'unknown', paceSpread: null, peakFrom: 28, peakTo: 30 },
   });
   assert.deepEqual(injuries, []);
   assert.deepEqual(attributeHistory.map((a: any) => [a.effectiveOn, a.pace]), [['2027-01-04', 41], ['2026-12-01', 40]]);
