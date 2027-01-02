@@ -56,8 +56,8 @@ const GROUP: Record<Attribute, Group> = {
 type Curve = readonly (readonly [age: number, value: number])[];
 const GROWTH: Record<Group, Curve> = {
   physical: [[10, 0.3], [12, 0.6], [14, 1.2], [16, 1.05], [18, 0.65], [21, 0.3], [24, 0.08], [26, 0]],
-  technical: [[10, 1], [13, 1.1], [17, 0.9], [20, 0.6], [24, 0.6], [28, 0.35], [31, 0.1], [32, 0]],
-  mental: [[10, 0.5], [14, 0.7], [18, 1], [22, 0.85], [27, 0.6], [32, 0.3], [36, 0]],
+  technical: [[10, 1], [13, 1.1], [17, 0.9], [20, 0.6], [24, 0.45], [27, 0.2], [29, 0.05], [31, 0]],
+  mental: [[10, 0.5], [14, 0.7], [18, 1], [22, 0.85], [26, 0.4], [29, 0.1], [31, 0]],
 };
 /** Pontos perdidos por ano, para quem está em 60. */
 const DECLINE: Record<Group, Curve> = {
@@ -68,7 +68,7 @@ const DECLINE: Record<Group, Curve> = {
 /** Anos a mais até o declínio: velocidade cai primeiro, força por último. */
 const LATER: Partial<Record<Attribute, number>> = { stamina: 1, strength: 3 };
 /** Anos de atraso da curva dos goleiros. */
-const KEEPER_DELAY: Record<Group, number> = { physical: 1, technical: 3, mental: 2 };
+const KEEPER_DELAY: Record<Group, number> = { physical: 0, technical: 0, mental: 0 };
 /** O treino sozinho forma um garoto, mas não um adulto: dali em diante quem ensina é o jogo. */
 const TRAINING: Curve = [[17, 1], [22, 0.75]], MATCH: Curve = [[17, 1], [22, 1.5]];
 /** Quanto 90 minutos de jogo valem perto de uma semana de treino no máximo. */
