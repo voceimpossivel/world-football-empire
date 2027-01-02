@@ -155,6 +155,7 @@ export function LiveView({ match, live, feed, pace, drawn }: { match: Match; liv
   const moment = live.events.findLast((e) => MOMENTS.has(e.type));
   const back = useCallback(() => { if (viewer) { viewer.live = true; viewer.speed = feed.speed; viewer.cut(); } setUntil(null); }, [viewer, feed]);
   useEffect(() => { if (viewer && until === null) viewer.speed = live.speed; }, [viewer, live.speed, until]);
+  useEffect(() => { if (viewer) viewer.orders = live.orders; }, [viewer, live.orders]);
   // Visto o gol, volta sozinho para o que está acontecendo. Também se o servidor desfez esse trecho.
   // Logo depois do salto, `status` ainda mostra o tique ao vivo, já passado do fim: só vale depois que a cena chega ao trecho revisto.
   const arrived = useRef(false);

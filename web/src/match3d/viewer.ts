@@ -1,7 +1,7 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
 import { dimOf, soak, Weather } from './rain.ts';
 import { apart, asides, holder, keeperNear, Lean, reaches, runup, skirt, tuck } from './touch.ts';
-import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material } from 'three';
+import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material, PlaneGeometry, MeshBasicMaterial } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { image, load, type Model } from './model.ts';
@@ -106,6 +106,10 @@ export class Viewer {
   readonly track: Track;
   readonly clock = new Clock();
   camera: CameraMode = 'tv';
+  /** Ordem vigente de cada lado (linha, vinda da transmissão); só a câmera tática desenha a linha. */
+  orders: { home?: { line: number } | null; away?: { line: number } | null } | null | undefined = null;
+  #line: Mesh[] = [];
+  #order: number[] = [];
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
   live = false;
   playing = true;
@@ -545,9 +549,38 @@ export class Viewer {
     }
     return r && this.track.reach(at) === null ? tick : at;
   }
+  /** Faixa fina no gramado na linha média dos jogadores de linha de cada lado (câmera tática). */
+  #defense(): void {
+    const m = this.#now;
+    if (!this.#line.length) {
+      for (const color of [0x4aa8ff, 0xff5a4a]) {
+        const mesh = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false }));
+        mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 5; mesh.visible = false;
+        this.#scene.add(mesh); this.#line.push(mesh);
+      }
+    }
+    for (let side = 0; side < 2; side++) {
+      const mesh = this.#line[side]!, order = side ? this.orders?.away : this.orders?.home, base = side * 11;
+      // Última linha: entre os quatro de linha mais perto do próprio gol, o mais avançado. Gol próprio = lado do goleiro.
+      const keeper = m.players[base];
+      const goal = keeper && keeper.x > 0 ? this.#pitch.length / 2 : -this.#pitch.length / 2;
+      const back = [];
+      for (let i = base + 1; i < base + 11; i++) { const p = m.players[i]; if (p?.on) back.push(p); }
+      back.sort((a, b) => Math.abs(a.x - goal) - Math.abs(b.x - goal));
+      const line = back.slice(0, 4).reduce<typeof back[number] | null>((best, p) => (!best || Math.abs(p.x - goal) > Math.abs(best.x - goal) ? p : best), null);
+      const show = this.camera === 'tactical' && !!order && !!keeper?.on && !!line;
+      mesh.visible = show;
+      if (!show) continue;
+      mesh.position.set(line.x, 0.08, 0);
+      this.#order[side] = order.line;
+      mesh.scale.set(0.35, this.#pitch.width, 1);
+    }
+  }
+
   #draw(dt: number, game: number): void {
     const m = this.#now, b = m.ball, again = this.#hold?.again ?? null, still = (this.#hold !== null && (again === null || again >= this.#hold.tick - FRAME)) || this.#still !== null, acts = this.#actions.read(m, again !== null ? 1 : Math.min(4, Math.max(1, this.speed / 1.5)), again === null ? this.#hold : null);
     this.#gauge();
+    this.#defense();
     const inHands = m.phase === PHASE.keeperHolds || (m.phase === PHASE.restart && m.restart === RESTART.throwIn);
     const hold = m.phase === PHASE.keeperHolds ? keeperNear(m) : nearest(m, 2.2), near = still ? null : reaches(this.track, m.tick), spread = near && asides(this.track, m, near), taker = near && runup(this.track, m);
     // O goleiro que defende a cobrança: o do outro lado de quem cobra.
