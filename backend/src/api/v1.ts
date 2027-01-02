@@ -589,6 +589,8 @@ export const Player = z.strictObject({
     costCents: cents, /** Pontos que o próximo período tira da largura; nulo enquanto não há faixa. */ narrowsBy: count.nullable(), periodsToNarrowest: count, watchingUntil: day.nullable(), blocked: z.enum(['money', 'permission', 'narrowest']).nullable(), onPace: rating.nullable(),
     /** Mundo criado antes da regra nova: a faixa é a que o teto antigo cumpre, e pode ficar mais larga que 10 no primeiro ano. */ legacy: z.boolean(),
   }).nullable(),
+  /** Estimativa do clube, sem teto: ritmo (prodigy, normal, late; unknown sem observação e sem nível visível) e faixa de idade do auge, igual para a posição. */
+  growth: z.strictObject({ pace: z.enum(['prodigy', 'normal', 'late', 'unknown']), paceSpread: rating.nullable(), peakFrom: z.int(), peakTo: z.int() }),
 });
 export const Claim = z.strictObject({ clubId: id, replayed: z.boolean() });
 export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, /** continent: a confederação; clubs: quantos clubes do país há no mundo (há países só com seleção). */ countries: z.array(country.extend({ continent: z.string().nullable(), clubs: count })), pace: Pace, /** official: de todos. solo e shared: mundo de que a pessoa faz parte. */ access: z.enum(['official', 'solo', 'shared']) })) });
