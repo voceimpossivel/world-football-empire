@@ -44,6 +44,17 @@ try {
         if (press) for (const o of view.outbursts) if (o.fineCents) await room.fineOutburst(db, who, club, o.player.id, o.on, o.fineCents).catch(() => {});
       }
     }
+    if (process.argv.includes('--window') && w === 0 && bosses.length) {
+      // A janela do lado da pessoa: o clube do meio da lista de clubes de pessoa, busca por posição, só o que parece ambição.
+      const mid = bosses[Math.floor(bosses.length / 2)]!;
+      const { transferTargets } = await import('../src/app/transfers.ts');
+      const looks: unknown[] = [];
+      for (const position of ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST'] as const) {
+        const page = await transferTargets(db, mid[0], mid[1], { position });
+        for (const p of page.players) if (p.why === 'ambition' || p.listed) looks.push({ nome: p.name, idade: p.age, posicao: p.position, nivel: p.level, clube: p.club.name, motivo: p.why, a_venda: p.listed, pedida: p.guideWageCentsMonth, taxa: p.guideFeeCents, interesse: p.interest });
+      }
+      console.log('JANELA ' + JSON.stringify(looks));
+    }
     return u;
   }));
   const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql, [us])).rows;
