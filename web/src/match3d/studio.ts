@@ -1,5 +1,5 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
-import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, Color, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, TextureLoader, WebGLRenderer, type Texture } from 'three';
+import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, CanvasTexture, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, TextureLoader, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
@@ -158,8 +158,13 @@ function hairMesh(kind: string): Promise<{ geo: BufferGeometry; map: Texture }> 
       const geo = new BufferGeometry();
       geo.setAttribute('position', new Float32BufferAttribute(j.pos, 3)); geo.setAttribute('uv', new Float32BufferAttribute(j.uv, 2));
       geo.setIndex(j.idx); geo.computeVertexNormals();
-      const map = await new TextureLoader().loadAsync(`/match3d/hair/${kind}.webp`);
-      map.colorSpace = SRGBColorSpace;
+      // O alfa do fio vira o canal verde (alphaMap); a cor vem do material, então o grisalho aparece.
+      const img = await new TextureLoader().loadAsync(`/match3d/hair/${kind}.webp`);
+      const cv = document.createElement('canvas'); cv.width = img.image.width; cv.height = img.image.height;
+      const cx = cv.getContext('2d')!; cx.drawImage(img.image, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height);
+      for (let i = 0; i < d.data.length; i += 4) { const a = d.data[i + 3]!; d.data[i] = 255; d.data[i + 1] = a; d.data[i + 2] = 255; d.data[i + 3] = 255; }
+      cx.putImageData(d, 0, 0);
+      const map = new CanvasTexture(cv);
       return { geo, map };
     })();
     hairs.set(kind, job);
@@ -176,8 +181,7 @@ async function womanHair(kind: string, colour: string, head: { min: number[]; ma
   const s = (1.05 * (head.max[0]! - head.min[0]!) / 2) / hx, ox = (head.max[0]! + head.min[0]!) / 2, oz = (head.max[2]! + head.min[2]!) / 2;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, ox + p.getX(i) * s, head.max[1]! + (p.getY(i) - hy) * s + 0.01, oz + p.getZ(i) * s);
   p.needsUpdate = true; geo.computeVertexNormals(); void hmin;
-  // A textura do MakeHuman é castanha escura: a cor de cabelo grisalho é clareada para não sair preto.
-  return new Mesh(geo, new MeshStandardMaterial({ map, color: new Color(colour).multiplyScalar(2.4), roughness: 0.7, transparent: true, opacity: 1, side: DoubleSide }));
+  return new Mesh(geo, new MeshStandardMaterial({ alphaMap: map, alphaTest: 0.35, color: colour, roughness: 0.7, side: DoubleSide }));
 }
 
 const executives = new Map<string, string>();
