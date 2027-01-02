@@ -107,6 +107,23 @@ function Now({ club, teamId, ...rest }: { club: DashClub; teamId: string; list: 
   // A tabela vem primeiro: a posição e o que ela vale são o que se procura aqui.
   return <><MiniTable club={club} /><Entries {...rest} games={d?.fixtures ?? []} /></>;
 }
+/** Uma linha por categoria de base: campeonato, posição e o próximo jogo, sem abrir a lista. */
+function BaseSummary({ club, own, category }: { club: DashClub; own: readonly Entry[]; category: string }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  const teamId = own[0]!.teamId;
+  const d = useQuery('getClubFixtures', { params: { clubId: club.id }, query: { from: club.currentDay, to: addDays(club.currentDay, AHEAD), limit: '20', teamId } }, WORLD_REFRESH).data;
+  const next = [...(d?.fixtures ?? [])].sort((a, b) => a.day.localeCompare(b.day))[0];
+  const league = own.find((c) => c.league)?.league;
+  return (
+    <summary>
+      <h2>{i18n.code('category', category)}</h2>
+      <span className="hint">{own[0]!.edition.competition.name}{league?.position ? ` · ${t('competitions.position', { n: league.position })}` : ''}</span>
+      {next && <span className="hint">{t('fixtures.nextMark')}: {i18n.day(next.day)}, {next.venue === 'home' ? t('fixtures.home') : t('fixtures.away')} {next.opponent.name}</span>}
+    </summary>
+  );
+}
+
 export function CompetitionsSection({ club }: { club: DashClub }) {
   const clubId = club.id;
   const { i18n } = useUi();
@@ -127,7 +144,7 @@ export function CompetitionsSection({ club }: { club: DashClub }) {
           ) : (
             // A base fica a um toque: três equipes abertas empurravam tudo para baixo.
             <details key={category} className="comps-team fold">
-              <summary><h2>{i18n.code('category', category)}</h2><span className="hint">{own.map((c) => (c.league?.position ? t('competitions.position', { n: c.league.position }) : null)).find(Boolean)}</span></summary>
+              <BaseSummary club={club} own={own} category={category} />
               <Entries list={own} under games={[]} />
             </details>
           )

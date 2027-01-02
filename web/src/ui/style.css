@@ -849,6 +849,9 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; min-he
 .world-bar.compact .btn { flex: none; }
 /* Com o texto curto cabe em uma linha a 390 px; em tela menor ou com letra grande, quebra em vez de alargar a página. */
 .notice:has(.oneline) { padding-block: .375rem; } .notice:has(.oneline) > div { min-width: 0; }
+.notice p.oneline { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; margin: 0; }
+.notice p.oneline > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice p.oneline .live-go { min-height: 2.25rem; padding-inline: .7rem; }
 .world-now { display: grid; } .world-say { flex: 1 1 14rem; } .world-bar .notice { flex-basis: 100%; }
 @media (max-width: 40rem) { .world-members li { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; } .world-bar .actions, .world-bar .actions .btn { width: 100%; } .invite-code strong { font-size: 1.375rem; } .world-members li > button { grid-column: 1 / -1; justify-self: start; } }
 
