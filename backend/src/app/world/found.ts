@@ -19,6 +19,7 @@ import { createNationalTeams } from './nationals.ts';
 import { openNations } from './nations.ts';
 import { writeUniverse, type SavedUniverse } from '../universe/save.ts';
 import { addFreeAgents } from '../universe/free-agents.ts';
+import { schedulePreseason } from './preseason-friendlies.ts';
 
 /** O campeonato em andamento, com cada clube pela força nele: a posição na lista. Sem placares conhecidos, um turno só, do zero. Com placares, cada grupo tem a tabela dele, lado a lado com as outras. */
 function openingOf(clubs: readonly number[], u: NonNullable<LeaguePlan['underway']>, seed: bigint, legs = 2, groups = 1): Opening {
@@ -120,6 +121,8 @@ export async function foundUniverse(db: Db, world: UniverseConfig | 'real', seed
     }
     // Antes de alguém mandar em algum clube: o tamanho do mercado de cada país sai da folha com que ele nasceu, e nunca mais muda.
     await measureMarkets(tx, u.universeId, config.startDay);
+    // Depois das ligas e copas: quem passa mais de dez dias sem partida ganha amistosos de pré-temporada.
+    if (world === 'real') await schedulePreseason(tx, u.universeId, config.startDay);
     return u;
   });
 }

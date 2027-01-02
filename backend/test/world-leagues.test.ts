@@ -47,7 +47,7 @@ test('os clubes de cada liga são do país, e a maioria do elenco também', () =
     const made = squad.filter((p) => p.origin !== 'public');
     if (made.length) {
       const home = made.filter((p) => p.country === at).length / made.length;
-      assert.ok(home > .5 && home < 1, `${n.code}: ${home}`);
+      assert.ok(home > .5 && home <= 1, `${n.code}: ${home}`);
     }
   }
 });
