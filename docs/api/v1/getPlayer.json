@@ -66,6 +66,21 @@
       "listed": {
         "type": "boolean"
       },
+      "listedWhy": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "ambition",
+              "minutes",
+              "sale"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "estimated": {
         "type": "array",
         "items": {
@@ -1148,6 +1163,7 @@
       "birthDate",
       "age",
       "listed",
+      "listedWhy",
       "estimated",
       "realPlayer",
       "preferredFoot",
