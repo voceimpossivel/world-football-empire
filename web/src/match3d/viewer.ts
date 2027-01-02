@@ -809,7 +809,7 @@ export class Viewer {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
         eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press - 1.6 * deep; break;
       }
-      case 'tactical': { const back = limit(1.3 - v.aspect, 0.9); eye.set(x * 0.45, 74 + 90 * back, W + 36 + 170 * back); look.set(x * 0.5, 0, 1); wide = 96; break; }
+      case 'tactical': { const back = Math.max(0, Math.min(0.9, 1.3 - v.aspect)); eye.set(x * 0.45, 74 + 150 * back, W + 36 + 260 * back); look.set(x * 0.5, 0, 1); wide = 96; break; }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
       case 'air': {
@@ -867,6 +867,9 @@ export class Viewer {
       if (push) this.#looking.x = this.#eyeing.x = b.vx * this.speed;
     }
     this.#cut = false;
+    // Tática em pé: o campo gira para o comprimento ficar na vertical da tela.
+    const upright = this.camera === 'tactical' && v.aspect < 1;
+    v.up.set(upright ? 1 : 0, upright ? 0 : 1, 0);
     v.position.copy(this.#eye); v.lookAt(this.#look); v.fov = this.#fov; v.updateProjectionMatrix(); v.updateMatrixWorld(); this.#hide();
     // Câmera próxima: juiz entre a lente e a bola não é desenhado, como quem sai da frente do câmera.
     this.#officials.men.forEach((o, i) => { this.#judges[i]!.figure.root.visible = !(this.camera === 'near' && blocks(v.position, this.#ball.position, o.x, -o.y)); });
