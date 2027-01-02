@@ -383,6 +383,8 @@ const focus = z.enum(['balanced', 'physical', 'technical', 'tactical', 'goalkeep
 const plan = z.strictObject({ weekStart: day, focus, intensity: pct, source: z.enum(['plan', 'inherited', 'default']) });
 export const Training = z.strictObject({
   ...teamHead, current: plan, next: plan,
+  // Última semana de treino encerrada, e a condição média do elenco (em %) antes dela e ao fim dela.
+  trainedWeek: day.nullable(), conditionBefore: z.int().min(0).max(100).nullable(), conditionAfter: z.int().min(0).max(100).nullable(),
   players: z.array(z.strictObject({ playerId: id, name: z.string(), condition: z.number().min(0).max(1).nullable() })),
 });
 export const NewTraining = z.strictObject({ weekStart: day, focus, intensity: pct });

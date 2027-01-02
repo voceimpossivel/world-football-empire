@@ -162,6 +162,7 @@ export function LoanRequests({ clubId, onChange }: { clubId: string; onChange?: 
           </div>
           <p className="loan-at"><ClubName club={x.host} /> <span className="hint">{t(`loan.role.${x.role}`)}</span></p>
           <p className="prospect-say">{t('loan.wants', { from: i18n.day(x.startsOn), to: i18n.day(x.endsOn) })} {x.subsidyCents === '0' ? t('loan.free') : `${t('loan.saves', { value: i18n.money(x.hostPaysCentsMonth) })} ${t('loan.pays', { value: i18n.money(x.subsidyCents) })}`}</p>
+          <p className="hint">{t('loan.ends', { to: i18n.day(x.endsOn) })}</p>
           <p className="hint">{t('loan.answerBy', { day: i18n.day(x.answerUntil) })}</p>
           {d.canManage && <div className="actions"><Button kind="primary" aria-label={`${t('loan.accept')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: true })}>{t('loan.accept')}</Button><Button aria-label={`${t('loan.decline')}: ${x.player.name}, ${x.host.name}`} onClick={() => set({ x, yes: false })}>{t('loan.decline')}</Button></div>}
         </li>
