@@ -808,8 +808,8 @@ export const OfferResult = z.strictObject({
   contractId: id.nullable(), offersLeft: z.int().min(0), replayed: z.boolean(),
   /** Na renovação recusada: todos os motivos reais, do mais pesado ao mais leve. Vazio nas outras respostas. */
   reasons: z.array(z.enum(['ambition', 'wage', 'minutes'])),
-  /** O que mudaria a recusa: o salário mínimo (asks) e contrato mais curto, quando a causa é ambição. */
-  levers: z.array(z.enum(['wage', 'shorter_contract'])),
+  /** O que mudaria a recusa: o salário mínimo (asks), contrato mais curto (ambição), promessa de titular e promessa de aumento (as que o jogo já faz). */
+  levers: z.array(z.enum(['wage', 'shorter_contract', 'place_promise', 'raise_promise'])),
 });
 /** severanceCents: a multa que a pessoa viu e aceitou. Se hoje for maior, version_conflict com severance:<centavos>. */
 export const NewRelease = z.strictObject({ contractId: id, severanceCents: price });

@@ -179,7 +179,9 @@
           "type": "string",
           "enum": [
             "wage",
-            "shorter_contract"
+            "shorter_contract",
+            "place_promise",
+            "raise_promise"
           ]
         }
       }
