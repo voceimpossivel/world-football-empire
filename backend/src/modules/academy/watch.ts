@@ -24,6 +24,11 @@ export function watchBand(ceiling: number, done: number, spot: number, level = 0
   const end = Math.round(ceiling + WATCH.over) - WATCH.narrowest, low = Math.min(99 - widthAfter(periods), Math.max(end - Math.round(extra * (.3 + .4 * spot)), Math.floor(level)));
   return { low, high: low + widthAfter(periods) };
 }
+/** Nível atual do atleta em faixa, para quem observa: centrada fora do meio (sem revelar o valor), e estreita a cada período, como o potencial. */
+export function levelBand(level: number, done: number, spot: number): Band {
+  const w = widthAfter(Math.min(done, WATCH.periods)), low = Math.round(level - w * (.2 + .6 * spot));
+  return { low: Math.max(0, low), high: Math.min(100, Math.round(low + w)) };
+}
 export const widthAfter = (periods: number): number => WATCH.width - (WATCH.width - WATCH.narrowest) * Math.min(periods, WATCH.periods) / WATCH.periods;
 export const spotOf = (seed: string, clubName: string, playerKey: string): number => derive(Number(seed), textKey(`watch|${clubName}|${playerKey}`), 0) / 2 ** 53;
 

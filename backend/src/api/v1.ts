@@ -588,6 +588,8 @@ export const Player = z.strictObject({
     clubId: id, low: rating.nullable(), high: rating.nullable(), initialLow: rating.nullable(), initialHigh: rating.nullable(), daysWatched: count, periodDays: count,
     costCents: cents, /** Pontos que o próximo período tira da largura; nulo enquanto não há faixa. */ narrowsBy: count.nullable(), periodsToNarrowest: count, watchingUntil: day.nullable(), blocked: z.enum(['money', 'permission', 'narrowest']).nullable(), onPace: rating.nullable(),
     /** Mundo criado antes da regra nova: a faixa é a que o teto antigo cumpre, e pode ficar mais larga que 10 no primeiro ano. */ legacy: z.boolean(),
+  /** Nível atual em faixa para quem observa; nulo sem observação concluída ou para atleta do próprio clube. */
+    observedLevel: z.strictObject({ low: rating, high: rating }).nullable(),
   }).nullable(),
   /** Estimativa do clube, sem teto: ritmo (prodigy, normal, late; unknown sem observação e sem nível visível) e faixa de idade do auge, igual para a posição. */
   growth: z.strictObject({ pace: z.enum(['prodigy', 'normal', 'late', 'unknown']), paceSpread: rating.nullable(), peakFrom: z.int(), peakTo: z.int() }),
