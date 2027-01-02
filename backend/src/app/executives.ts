@@ -59,7 +59,9 @@ export const executiveMarket = (db: Db, userId: string, clubId: string) => snaps
   const byId = new Map(latest.rows.map((r) => [r.executive_id, r]));
   const executives = rows.map((r) => {
     const ev = byId.get(r.id);
-    return { ...presentRow(ev ? { ...r, salary: salaryFrom(reference, ev) } : r), integrityHint: integrityHintOf(r.honesty, r.name) };
+    const row = ev ? { ...r, salary: salaryFrom(reference, ev) } : r;
+    // A mesma conta do ato de contratar (hireExecutive): salário pela última avaliação, e a taxa é metade dele.
+    return { ...presentRow(row), hireFeeThousands: signingFee(row.salary), integrityHint: integrityHintOf(r.honesty, r.name) };
   });
   return { clubId, executives };
 });

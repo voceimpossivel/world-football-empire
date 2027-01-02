@@ -441,6 +441,7 @@ const executiveRole = z.enum(['president', 'director']), ranked = z.int().min(0)
 export const Executive = z.strictObject({
   id, role: executiveRole, name: z.string(), /** Para o rosto na tela. */ sex: z.enum(['f', 'm']), age: z.int().min(40).max(70),
   /** Salário anual, em milhares. */ salary: z.int(), contractUntil: day.nullable(), /** Multa para demitir hoje, em milhares. */ fineThousands: z.int(),
+  /** Taxa de contratação, em milhares: a mesma que o ato cobra. Só aparece na lista de disponíveis. */ hireFeeThousands: z.int().optional(),
   finance: ranked, negotiation: ranked, youth: ranked, fans: ranked,
   /** Semente do rosto na tela: a mesma pessoa tem sempre o mesmo rosto. */ faceSeed: z.int().min(0),
   integrityHint: z.enum(['boa', 'duvidosa']).optional(),
