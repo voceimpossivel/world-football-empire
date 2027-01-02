@@ -27,7 +27,7 @@ for (let i = 0; i < N; i++) {
   }
   if (early80) prod80++; if (early85) prod85++;
 }
-const peakOf = (sum: number[], n: number[], off = 0) => { let p = 0, v = -1; for (let y = 0; y < ages; y++) { const m = sum[y]! / Math.max(1, n[y]!); if (m > v) { v = m; p = FROM + y; } } return `${p} (${v.toFixed(1)})`; };
+const peakOf = (sum: number[], n: number[]) => { const m = sum.map((x, y) => x / Math.max(1, n[y]!)); const mx = Math.max(...m); const p = m.findIndex((x) => x >= mx - 0.2); return `${FROM + p} (${mx.toFixed(1)})`; };
 for (const g of ['out', 'gk']) { const X = R[g]!; const st = (arr: number[]) => (arr.reduce((x, y) => x + y, 0) / N * 1200).toFixed(0); console.log(`${g}: auge ${peakOf(X.sum, X.n)} | anos-atleta por safra de 1.200: 85+ ${st(X.t85)}, 90+ ${st(X.t90)}, 94+ ${st(X.t94)}`); }
 const all = { sum: R.out!.sum.map((x, i) => x + R.gk!.sum[i]!), n: R.out!.n.map((x, i) => x + R.gk!.n[i]!) };
 console.log(`geral: auge ${peakOf(all.sum, all.n)}`);
