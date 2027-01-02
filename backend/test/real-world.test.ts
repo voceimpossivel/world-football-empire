@@ -19,7 +19,7 @@ import { fakeEngine, runTo } from './world-support.ts';
 test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treinadores e primeira rodada', async (t) => {
   fakeEngine(t);
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Brasil' }), one = async (sql: string) => (await db.query<{ n: string }>(sql)).rows.map((r) => r.n);
-  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1959, 110]);
+  assert.deepEqual([u.totals.clubs, u.totals.leagues], [1994, 112]);
   assert.deepEqual(await one(`SELECT DISTINCT content_origin n FROM clubs.club`), ['public']);
   // Mundo novo já tem quem contratar de graça: sem estes, a lista de atletas sem clube nascia vazia.
   assert.equal((await one(`SELECT count(*) n FROM players.player p WHERE NOT p.outside AND p.birth_date < '2009-01-01' AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = p.id)`))[0], '320');
