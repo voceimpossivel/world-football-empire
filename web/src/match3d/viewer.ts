@@ -113,6 +113,9 @@ export class Viewer {
   #shirts: string[] = ['#ffffff', '#000000'];
   #tacticalFov = 45;
   #dots: Sprite[] = [];
+  #marks?: HTMLDivElement;
+  #markEls: HTMLDivElement[] = [];
+  #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string }[] = [];
   #tags = new Map<string, CanvasTexture>();
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
   live = false;
@@ -558,6 +561,7 @@ export class Viewer {
   /** Na câmera tática: cada atleta é um disco na cor do time, com o número; a bola fica em destaque. */
   #discs(): void {
     const m = this.#now, tactical = this.camera === 'tactical';
+    this.#pending = [];
     if (!this.#dots.length) {
       for (let i = 0; i < 23; i++) { const sp = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true, sizeAttenuation: false })); sp.renderOrder = 9; sp.visible = false; this.#scene.add(sp); this.#dots.push(sp); }
     }
@@ -576,20 +580,52 @@ export class Viewer {
     };
     for (let i = 0; i < 22; i++) {
       const p = m.players[i], sp = this.#dots[i]!, side = i < 11 ? 0 : 1;
-      sp.visible = tactical && !!p?.on;
+      sp.visible = false;
       if (!p || !p.on) continue;
       const fill = this.#shirts[side]!, ink = '#101418';
+      const lum = (parseInt(fill.slice(1, 3), 16) * 0.3 + parseInt(fill.slice(3, 5), 16) * 0.59 + parseInt(fill.slice(5, 7), 16) * 0.11) / 255;
+      if (tactical) this.#pending.push({ x: p.x, y: 2.2, z: -p.y, r: 13, fill, text: String(shirtOf(p.roster)), ink: lum > 0.6 ? '#111111' : '#ffffff', ring: ink });
       sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
       const k = (19 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.height); sp.scale.set(k, k, 1);
     }
     const ball = this.#dots[22]!;
-    ball.visible = tactical;
+    ball.visible = false;
+    if (tactical) this.#pending.push({ x: m.ball.x, y: m.ball.z + 0.4, z: -m.ball.y, r: 7, fill: '#ffe14d', text: '', ink: '#111111', ring: '#101418' });
     ball.material.map = tag('', '#ffe14d', '#101418');
     ball.material.needsUpdate = true;
     ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
     const kb = (9.5 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.height); ball.scale.set(kb, kb, 1);
+  }
+
+  /** Discos e números numa camada de divs por cima da cena, na posição projetada de cada atleta: 26 px de diâmetro em CSS, em qualquer tela. */
+  #marksDraw(): void {
+    const el = this.#renderer.domElement, host = el.parentElement;
+    if (!host) return;
+    if (!this.#marks) {
+      this.#marks = document.createElement('div');
+      this.#marks.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;';
+      host.appendChild(this.#marks);
+    }
+    const w = el.clientWidth, h = el.clientHeight, v = this.#view, q = new Vector3();
+    let n = 0;
+    for (const d of this.#pending) {
+      q.set(d.x, d.y, d.z).project(v);
+      if (q.z > 1 || q.z < -1) continue;
+      let e = this.#markEls[n];
+      if (!e) {
+        e = document.createElement('div');
+        e.style.cssText = 'position:absolute;left:0;top:0;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 14px/1 system-ui,sans-serif;';
+        this.#marks.appendChild(e); this.#markEls.push(e);
+      }
+      n++;
+      const sx = ((q.x + 1) / 2) * w, sy = ((1 - q.y) / 2) * h;
+      e.style.display = 'flex'; e.style.width = e.style.height = `${d.r * 2}px`;
+      e.style.transform = `translate(${sx - d.r}px, ${sy - d.r}px)`;
+      e.style.background = d.fill; e.style.border = `2px solid ${d.ring}`; e.style.color = d.ink; e.textContent = d.text;
+    }
+    for (let i = n; i < this.#markEls.length; i++) this.#markEls[i]!.style.display = 'none';
   }
 
   #defense(): void {
@@ -708,6 +744,7 @@ export class Viewer {
     this.#tufts.visible = this.#lens !== null && lens.y < 4 && this.#view.fov < 80; this.#tufts.position.set(lens.x - ahead.x * 12, 0, lens.z - ahead.z * 12);
     if (this.#lens) this.#lens.render(this.#renderer, this.#scene, this.#view, this.#eye.distanceTo(this.#look) * (close ? 1.15 : 1.45), close ? 1.6 : 0.8, dt);
     else this.#renderer.render(this.#scene, this.#view);
+    this.#marksDraw();
     this.#tag();
   }
 
