@@ -12,7 +12,7 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Button, Dialog, Failure, Icon, Notice, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-import { DayNews } from './day-report.tsx';
+import { DayNews, DecisionStrip } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NEXT_SEARCH, NextUp, nextGame, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
@@ -263,4 +263,12 @@ export function HomePage() {
       {clubs.length > 0 && <details className="elsewhere"><summary>{t('home.elsewhere')}</summary>{home}</details>}
     </>
   );
+}
+
+/** A linha de decisões do clube mostrado, logo abaixo da faixa ao vivo (o mesmo clube que o Início mostra). */
+export function HomeDecisions() {
+  const { clubs } = useMe();
+  const lastId = localStorage.getItem('wfe.lastClub');
+  const shown = clubs.find((c) => c.id === lastId) ?? clubs[0];
+  return shown && shown.permissions.includes('lineup.edit') ? <DecisionStrip club={shown} /> : null;
 }

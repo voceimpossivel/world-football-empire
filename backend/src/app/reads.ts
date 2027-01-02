@@ -258,6 +258,19 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
   };
 });
 
+import { levelBand } from '../modules/academy/watch.ts';
+/** Ritmo e auge provável, só com o que o clube vê: o nível atual (se for dele) contra a idade, e a faixa observada. Auge: faixa da posição, da curva medida. */
+/** Faixa pública de potencial (não é o teto de ninguém): o dono usa para ver o ritmo dos seus garotos sem observação. */
+export const PRIOR_BAND = { low: 37, high: 67 } as const;
+
+export function growthView(card: { age: number; position: string }, level: number | null, watch: { low: number | null; high: number | null } | null): { pace: 'prodigy' | 'normal' | 'late' | 'unknown'; paceSpread: number | null; peakFrom: number; peakTo: number } {
+  const gk = card.position === 'GK', peakFrom = gk ? 29 : 28, peakTo = gk ? 31 : 30;
+  if (level === null || watch === null || watch.low === null || watch.high === null) return { pace: 'unknown', paceSpread: null, peakFrom, peakTo };
+  const mid = (watch.low + watch.high) / 2, progress = Math.min(1, Math.max(0, (card.age - 16) / 13)), expected = 35 + (mid - 35) * progress;
+  const gap = level - expected, pace = gap >= 5 ? 'prodigy' : gap <= -5 ? 'late' : 'normal';
+  return { pace, paceSpread: Math.round((watch.high - watch.low) / 2), peakFrom, peakTo };
+}
+
 /** A observação do clube de quem pergunta: o que tem o atleta, se for um deles, ou o primeiro desse mundo. */
 async function watchOf(tx: Tx, card: { universeId: string; currentDay: string; name: string; birthDate: string; age: number }, mine: readonly { clubId: string; permissions: readonly string[] }[], clubId: string | null, playerId: string) {
   const heads = mine.length ? await clubHeads(tx, mine.map((a) => a.clubId)) : [], here = heads.filter((h) => h.universeId === card.universeId).map((h) => h.id);
@@ -278,7 +291,10 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
   const mine = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')), viewer = mine.map((a) => a.clubId);
   // Emprestado, o atleta continua sendo do dono, que acompanha a evolução dele.
-  const owner = await lentBy(tx, playerId, currentDay), ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner));
+  const owner = await lentBy(tx, playerId, currentDay);
+  // O garoto da própria base não tem contrato: é do clube que o tem na academia.
+  const inOwnAcademy = viewer.length > 0 && (await tx.query(`SELECT 1 FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE s.player_id = $1 AND t.club_id::text = ANY($2::text[]) AND upper_inf(s.period) AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = $1 AND c.period @> $3::date) LIMIT 1`, [playerId, viewer, currentDay])).rowCount! > 0;
+  const ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner)) || inOwnAcademy;
   const history = ours ? await attributeHistory(tx, playerId, currentDay, 200) : null, estimates = await estimatesBy(tx, playerId, viewer, currentDay, 24);
   const levelOn = (day: string): number => { const a = history?.find((x) => x.effectiveOn <= day); return a ? rating(a, card.position === 'GK') : 0; };
   const past = real && card.age >= 18 ? careerOf(card.name, card.birthDate) : null;
@@ -293,6 +309,11 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     others: owed.map((x) => ({ clubId: x.creditorClubId, name: heads.get(x.creditorClubId)!, pct: x.pct, profitOverCents: x.baseCents })),
   } : null;
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
+  const watch = await watchOf(tx, card, mine, clubId ?? null, playerId);
+  // Nível atual em faixa para quem observa; o valor exato nunca sai. A posição na faixa vem do id do atleta: igual para todos os observadores.
+  const last = watch && watch.low !== null && !ours ? (await attributeHistory(tx, playerId, currentDay, 1))[0] : undefined;
+  const spot = (Number(BigInt('0x' + Buffer.from(playerId).toString('hex').slice(0, 12)) % 1000n)) / 1000;
+  const observedLevel = last && watch ? levelBand(rating(last, card.position === 'GK'), Math.max(1, Math.floor(watch.daysWatched / watch.periodDays)), spot) : null;
   return {
     ...open, realPlayer: real, career, formation: spells.map((x) => ({ ...x, name: formers.get(x.clubId)! })), pass, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
     careerEstimate: real && card.age >= 18 && !past?.clubs.some((x) => x.matches !== null) ? estimatedMatches(card.name, card.birthDate, card.position) : null,
@@ -303,9 +324,10 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     marketValueCents: ours && clubId !== undefined ? await marketValueOf(tx, card.universeId, currentDay, owner !== null && viewer.includes(owner) ? owner : clubId, playerId, card.position as Position) : null,
     injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
     potentialEstimates: estimates.map((e) => ({ ...e, ...seenPotential(e, levelOn(e.estimatedOn)) })),
-    watch: await watchOf(tx, card, mine, clubId ?? null, playerId),
+    watch: watch && { ...watch, observedLevel },
     listed: clubId ? ((await listedReasonOf(tx, [clubId])).get(clubId)?.has(playerId) ?? false) : false,
     listedWhy: clubId ? ((await listedReasonOf(tx, [clubId])).get(clubId)?.get(playerId) ?? null) : null,
+    growth: growthView(card, ours ? levelOn(currentDay) : observedLevel && (observedLevel.low + observedLevel.high) / 2, ours ? (watch && watch.low !== null ? watch : PRIOR_BAND) : watch),
   };
 });
 

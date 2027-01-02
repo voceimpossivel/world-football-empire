@@ -69,7 +69,7 @@ async function save(last: number): Promise<void> {
       avg((home_score > away_score)::int)::float8 home, avg((home_score = away_score)::int)::float8 draw
     FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.status = 'completed' GROUP BY 1 ORDER BY 1`)).rows;
   // Atletas no auge: a média do mundo esconde se ainda nascem craques.
-  prime.push({ year: last, ...(await db.query(`SELECT count(*)::int players, avg(level) mean, stddev(level) deviation, count(*) FILTER (WHERE level >= 80)::int over80, count(*) FILTER (WHERE level >= 75)::int over75
+  prime.push({ year: last, ...(await db.query(`SELECT count(*)::int players, avg(level) mean, stddev(level) deviation, count(*) FILTER (WHERE level >= 80)::int over80, count(*) FILTER (WHERE level >= 75)::int over75, count(*) FILTER (WHERE level >= 85)::int over85, count(*) FILTER (WHERE level >= 90)::int over90, count(*) FILTER (WHERE level >= 94)::int over94, avg(level) FILTER (WHERE age_years BETWEEN 25 AND 30) mean_25_30
     FROM players.player p CROSS JOIN LATERAL (SELECT greatest(goalkeeping, (pace + acceleration + stamina + strength + passing + dribbling + finishing + tackling + positioning + composure) / 10.0)::float8 level
       FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= make_date($2, 12, 31) ORDER BY effective_on DESC LIMIT 1) h
     WHERE p.universe_id = $1 AND $2 - extract(year FROM p.birth_date) BETWEEN 23 AND 30 AND (p.retired_on IS NULL OR p.retired_on > make_date($2, 12, 31))`, [u, last])).rows[0] });

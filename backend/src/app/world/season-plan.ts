@@ -104,6 +104,12 @@ const RETIREMENT = [.02, .03, .05, .08, .12, .18, .25, .33, .43, .55, .7];
 export const rookieLevel = (aim: number, age: number): number => aim - 18 - (17 - age) * 3 + (aim > 60 ? .6 : .3) * (aim - 60);
 /** Um em cada doze jovens nasce bem acima da safra, em qualquer clube. Sem eles, as novas gerações não repunham os craques do começo. */
 export const PRODIGY = { chance: .08, from: 8, extra: 12 };
+/** Cauda na entrada: 0,2% dos jovens ganham de 15 a 30 de nível a mais. */
+export const TAIL = { chance: .003, from: 15, extra: 10 };
+// Goleiro entra com 0,75 ponto a menos de nível (medido: 1,5 cortou demais, zero dava 16% do 85+).
+export const KEEPER_INTAKE_DROP = .75;
+/** Gênio à parte: 1 em 12.000 jovens (com 1.200 por ano, média de um por década), com salto de 50 de nível: só ele chega a 85 de entrada. */
+export const GENIUS = { chance: 1 / 20000, boost: 50 };
 
 const digest = (seed: string, topic: string, key: string): Buffer => createHash('sha256').update(`${seed}:${topic}:${key}`).digest();
 export const rngOf = (seed: string, topic: string, key: string): Rng => new Rng(digest(seed, topic, key).toString('hex'));
@@ -191,7 +197,23 @@ export function planSeason(w: World): SeasonPlan {
     m.at = s.club; m.in = c; m.deal = stays ? null : offer(s, c, m);
     s.roster[c].push(m);
   };
-  const outcomes = (): Outcome[] => members.map((m) => ({ athlete: m, retired: m.retired, club: m.at, category: m.in, deal: m.deal, decisions: decide(m) }));
+  // Garoto da base com contrato em vigor: se o nível subiu, o salário acompanha. Só clube da IA; o de pessoa pede pelo vestiário.
+  const revisionOf = (m: Member): Deal | null => {
+    if (!m.at || !m.in || m.in === 'men_first' || m.until === null || m.deal !== null || m.retired || m.age < 17) return null;
+    const s = byClub.get(m.at)!;
+    if (s.club.control !== 'ai') return null;
+    const target = wageOf(s, m.in, m);
+    return target > m.wage ? { until: m.until, wage: target } : null;
+  };
+  // Revisão entra como renovação: contrato novo a partir do próximo dia, com a decisão registrada, como qualquer outro.
+  const outcomes = (): Outcome[] => members.map((m) => {
+    const revision = revisionOf(m), decisions = decide(m);
+    if (!revision || !m.at) return { athlete: m, retired: m.retired, club: m.at, category: m.in, deal: m.deal, decisions };
+    // Uma decisão por clube e temporada: a que já existe leva o contrato novo; se não há, a revisão é a decisão.
+    const has = decisions.some((d) => d.club === m.at);
+    const merged = has ? decisions.map((d) => (d.club === m.at ? { ...d, deal: revision } : d)) : [...decisions, { club: m.at, kind: 'renewed' as Kind, reason: 'level' as Reason, from: m.in, to: m.in, deal: revision, cut: null }];
+    return { athlete: m, retired: m.retired, club: m.at, category: m.in, deal: revision, decisions: merged };
+  });
   const promising = (m: Member): boolean => m.age < 24 && (m.potential ?? 0) > m.level + 6;
 
   // 1. Aposentadoria: idade, posição, nível diante do mundo e queda no último ano.
@@ -374,7 +396,8 @@ export function planSeason(w: World): SeasonPlan {
       if (l.length + mine.length >= max) leave(best(s, l.filter((m) => m.position !== 'GK')).at(-1)!, 'squad_limit');
       const position = goalkeepers < keepers ? 'GK' : [...POSITIONS].sort((a, b) => need(c, target, b) - have(b) - (need(c, target, a) - have(a)))[0]!;
       const age = c === 'men_u15' ? 15 : has(s, 'men_u15') ? 16 : r.weighted([[15, 6], [16, 4]] as const);
-      const level = rookieLevel(s.aim, age) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0);
+      const level = rookieLevel(s.aim, age) - (position === 'GK' ? KEEPER_INTAKE_DROP : 0) + academy + invested + crop + 5.5 * r.gauss() + (r.chance(PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * r.unit() : 0)
+        + (r.chance(TAIL.chance) ? TAIL.from + TAIL.extra * r.unit() : 0) + (r.chance(GENIUS.chance) ? GENIUS.boost : 0);
       const draft = draftPlayer(r, { country: 0, club: 0, category: c, position, age, level, academy }, nextYear, poolOf(s.club), w.usedNames);
       mine.push(born(s, c, r, draft, r.int(2, 3)));
     }

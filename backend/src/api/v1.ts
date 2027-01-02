@@ -624,7 +624,11 @@ export const Player = z.strictObject({
     /** Faixa de cada atributo, que estreita a cada relatório; nula antes do primeiro. */ attributes: z.array(z.strictObject({ attribute: z.enum(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure']), low: rating, high: rating })).nullable(),
     /** Data do relatório mais recente, para avisar que chegou um novo. */ lastReportOn: day.nullable(),
     /** Segue sozinha, cobrando cada período, até parar: a tela mostra "Parar de observar". nextReportOn: quando sai o próximo relatório. */ watching: z.boolean(), nextReportOn: day.nullable(),
+  /** Nível atual em faixa para quem observa; nulo sem observação concluída ou para atleta do próprio clube. */
+    observedLevel: z.strictObject({ low: rating, high: rating }).nullable(),
   }).nullable(),
+  /** Estimativa do clube, sem teto: ritmo (prodigy, normal, late; unknown sem observação e sem nível visível) e faixa de idade do auge, igual para a posição. */
+  growth: z.strictObject({ pace: z.enum(['prodigy', 'normal', 'late', 'unknown']), paceSpread: rating.nullable(), peakFrom: z.int(), peakTo: z.int() }),
 });
 export const Claim = z.strictObject({ clubId: id, replayed: z.boolean() });
 export const Universes = z.strictObject({ universes: z.array(z.strictObject({ id, name: z.string(), currentDay: day, /** continent: a confederação; clubs: quantos clubes do país há no mundo (há países só com seleção). */ countries: z.array(country.extend({ continent: z.string().nullable(), clubs: count })), pace: Pace, /** official: de todos. solo e shared: mundo de que a pessoa faz parte. */ access: z.enum(['official', 'solo', 'shared']) })) });
@@ -1033,6 +1037,7 @@ const trainingPeriod = z.strictObject({
   // focus: o que mais semanas teve. focusImproved e focusDeclined: quantos andaram 0,1 ponto ou mais nos atributos que ele puxa. improved e declined: pelo nível geral.
   summary: z.strictObject({
     focus, players: z.int().min(0), improved: z.int().min(0), declined: z.int().min(0), focusImproved: z.int().min(0), focusDeclined: z.int().min(0),
+    drilled: z.int().min(0), drillImproved: z.int().min(0), drillDeclined: z.int().min(0),
     // De quem recuou (focusDeclined), por quê: 30 anos ou mais, treino individual, pouco jogo, ou oscilação normal.
     declinedWhy: z.strictObject({ age: z.int().min(0), drill: z.int().min(0), bench: z.int().min(0), swing: z.int().min(0) }),
     attributes: z.array(z.strictObject({ attribute: attributeName, up: z.int().min(0), down: z.int().min(0) })),
@@ -1041,6 +1046,8 @@ const trainingPeriod = z.strictObject({
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), age: z.int(), changes: z.array(z.strictObject({ attribute: attributeName, delta: z.int(), progress: z.number() })),
     level: change.nullable(), condition: change.nullable(), risk: z.strictObject({ before: riskLevel, now: riskLevel }).nullable(), minutes: z.int().min(0),
+    // O atributo do treino individual agora, se há um (falta e pênalti ficam de fora).
+    drill: attributeName.nullable(),
   })),
 });
 /** O resultado do treino na última semana (week) e nos últimos 28 dias (month). Os atributos mudam às segundas-feiras. */
