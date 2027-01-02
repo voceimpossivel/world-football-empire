@@ -582,14 +582,14 @@ export class Viewer {
       sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
-      const k = (28 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.clientHeight); sp.scale.set(k, k, 1);
+      const k = (19 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.height); sp.scale.set(k, k, 1);
     }
     const ball = this.#dots[22]!;
     ball.visible = tactical;
     ball.material.map = tag('', '#ffe14d', '#101418');
     ball.material.needsUpdate = true;
     ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
-    const kb = (14 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.clientHeight); ball.scale.set(kb, kb, 1);
+    const kb = (9.5 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.height); ball.scale.set(kb, kb, 1);
   }
 
   #defense(): void {
