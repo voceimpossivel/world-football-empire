@@ -157,10 +157,22 @@ export async function chosenLineups(tx: Tx, teamIds: readonly string[], day: str
   return out;
 }
 
+/** A última semana de treino já encerrada e a condição média do elenco antes dela e ao fim dela, em porcentagem. */
+async function lastTrained(tx: Tx, team: TeamHead): Promise<{ trainedWeek: string | null; conditionBefore: number | null; conditionAfter: number | null }> {
+  const week = (await tx.query<{ w: string | null }>(`SELECT max(week_start)::text w FROM academy.training_plan WHERE team_id = $1 AND week_start < date_trunc('week', $2::date)::date`, [team.id, team.currentDay])).rows[0]!.w;
+  if (!week) return { trainedWeek: null, conditionBefore: null, conditionAfter: null };
+  const mean = async (before: string): Promise<number | null> => {
+    const r = await tx.query<{ m: number | null }>(`SELECT avg(condition)::float8 m FROM (SELECT DISTINCT ON (player_id) condition FROM squad.day_note WHERE team_id = $1 AND day < $2::date AND condition IS NOT NULL ORDER BY player_id, day DESC) x`, [team.id, before]);
+    return r.rows[0]!.m === null ? null : Math.round(100 * r.rows[0]!.m);
+  };
+  const weekEnd = new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
+  return { trainedWeek: week, conditionBefore: await mean(week), conditionAfter: await mean(weekEnd) };
+}
+
 async function trainingView(tx: Tx, team: TeamHead, canEdit: boolean) {
   const ids = await squadOn(tx, team.id, team.currentDay), names = await traitsOf(tx, ids), condition = await conditionsOf(tx, ids);
   return {
-    teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, ...(await plansOn(tx, team.id, team.currentDay)),
+    teamId: team.id, clubId: team.clubId, category: team.category, currentDay: team.currentDay, canEdit, ...(await plansOn(tx, team.id, team.currentDay)), ...(await lastTrained(tx, team)),
     players: ids.map((id) => ({ playerId: id, name: names.get(id)!.name, condition: condition.get(id) ?? null })),
   };
 }
