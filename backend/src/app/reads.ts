@@ -1,4 +1,4 @@
-import { listedOf } from '../modules/transfers/contract.ts';
+import { listedReasonOf } from '../modules/transfers/contract.ts';
 import { inTx, type Db, type Tx } from '../platform/db.ts';
 import { marketValueOf } from './transfers.ts';
 import type { Position } from './universe/generate.ts';
@@ -304,7 +304,8 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     injuries: ours ? await injuryHistory(tx, playerId, currentDay, 100) : null,
     potentialEstimates: estimates.map((e) => ({ ...e, ...seenPotential(e, levelOn(e.estimatedOn)) })),
     watch: await watchOf(tx, card, mine, clubId ?? null, playerId),
-    listed: clubId ? ((await listedOf(tx, [clubId])).get(clubId)?.has(playerId) ?? false) : false,
+    listed: clubId ? ((await listedReasonOf(tx, [clubId])).get(clubId)?.has(playerId) ?? false) : false,
+    listedWhy: clubId ? ((await listedReasonOf(tx, [clubId])).get(clubId)?.get(playerId) ?? null) : null,
   };
 });
 

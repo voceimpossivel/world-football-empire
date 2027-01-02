@@ -457,7 +457,7 @@ export const seasonPreview = (db: Db, userId: string, clubId: string) => snapsho
 /** Pôr ou tirar da lista de venda. Só quem negocia pelo clube, e só atleta que é dele. */
 export const listPlayer = (db: Db, userId: string, clubId: string, b: { playerId: string; listed: boolean }) => act(db, userId, clubId, b.playerId, (can) => can.includes('transfers.negotiate'), async (d) => {
   if (!d.squad.some((p) => p.id === b.playerId && p.category === 'men_first')) throw new AppError('player_not_transferable', ['no_contract']);
-  await recordListing(d.tx, { universeId: d.universeId, clubId, playerId: b.playerId, on: d.day, listed: b.listed });
+  await recordListing(d.tx, { universeId: d.universeId, clubId, playerId: b.playerId, on: d.day, listed: b.listed, reason: b.listed ? 'sale' : null });
   await audit(d.tx, userId, 'transfers.listing', `player:${b.playerId}`, { clubId, listed: b.listed });
   return { playerId: b.playerId, listed: b.listed };
 });

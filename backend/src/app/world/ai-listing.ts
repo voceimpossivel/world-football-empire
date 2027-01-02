@@ -1,27 +1,27 @@
 import type { Tx } from '../../platform/db.ts';
 import type { Position } from '../universe/generate.ts';
-import { listedOf, recordListing } from '../../modules/transfers/listing.ts';
+import { listedReasonOf, recordListing, type ListingReason } from '../../modules/transfers/contract.ts';
 import { compareText } from './season-plan.ts';
 import { AMBITION, merit } from './ambition.ts';
 import { marketClubs, marketPlayers } from './market.ts';
 
 /**
- * Regra leve dos clubes da IA, uma vez por mês: o atleta que quer sair aparece como "à venda" (transfers.listing), e a pessoa vê o sinal na watchlist.
- * (a) ambição: está bem acima do que o clube merece (merit do nível menos a reputação do clube passa de AI_LISTING.reach) e é dos melhores do elenco;
- * (b) pouco jogo: nos últimos dois meses jogou como titular em pouco dos jogos, sendo dos melhores do elenco.
- * Poucos por clube, e sai da lista quando deixa de valer. Sem vestiário, sem motivo e sem pedida menor: isso fica para depois.
+ * Regra leve dos clubes da IA, uma vez por mês: o atleta que quer sair aparece como "à venda" (transfers.listing), com o motivo, e a pessoa vê o sinal na watchlist e na busca.
+ * ambition: bem acima do que o clube merece (merit do nível menos a reputação passa de reach) e entre os melhores do elenco, acima da média do elenco;
+ * minutes: entre os melhores do elenco, com pelo menos 8 jogos nos últimos 60 dias, e somou menos de 180 minutos neles (dois jogos inteiros). Jogo perdido por lesão não conta.
+ * Poucos por clube, e sai da lista quando deixa de valer. Sem motivo em palavras e sem pedida menor: isso fica para depois.
  */
-export const AI_LISTING = { perClub: 1, reach: 22, lookback: 60, minGames: 8, starts: 1, topRank: 3, above: 5 } as const;
+export const AI_LISTING = { perClub: 1, reach: 22, lookback: 60, minGames: 8, minutes: 180, topRank: 3, above: 5 } as const;
 
-export type AiReason = 'ambition' | 'minutes';
 export interface AiPerson { level: number; seasonAge: number; position: Position }
-export interface AiForm { games: number; starts: number; rank: number; meanLevel: number; reputation: number }
+/** games e minutes: jogos do período e minutos somados neles, sem os dias de lesão. */
+export interface AiForm { games: number; minutes: number; rank: number; meanLevel: number; reputation: number }
 
-/** Quem está nesta regra hoje, e por qual motivo; null se não está. Função pura: o mesmo resultado para o mesmo atleta e clube. */
-export function aiListingReason(p: AiPerson, f: AiForm): AiReason | null {
+/** Por que está nesta regra hoje; null se não está. Função pura. */
+export function aiListingReason(p: AiPerson, f: AiForm): ListingReason | null {
   const prime = p.seasonAge >= AMBITION.youngest && p.seasonAge <= AMBITION.prime + (p.position === 'GK' ? 3 : 0);
   if (prime && f.rank <= AI_LISTING.topRank && p.level >= f.meanLevel + AI_LISTING.above && merit(p.level) - f.reputation > AI_LISTING.reach) return 'ambition';
-  if (f.rank <= AI_LISTING.topRank && f.games >= AI_LISTING.minGames && f.starts <= AI_LISTING.starts) return 'minutes';
+  if (f.rank <= AI_LISTING.topRank && f.games >= AI_LISTING.minGames && f.minutes < AI_LISTING.minutes) return 'minutes';
   return null;
 }
 
@@ -34,32 +34,34 @@ export async function aiListingDay(tx: Tx, u: { id: string; day: string }): Prom
   if (!clubs.length) return out;
   const ids = clubs.map((c) => c.id), teams = clubs.map((c) => c.teams.get('men_first')!);
   const players = (await marketPlayers(tx, u.id, u.day, null, ids)).filter((p) => p.category === 'men_first' && p.age >= 18);
-  const form = new Map((await tx.query<{ team: string; player: string; games: number; starts: number }>(
-    `SELECT p.team, s.player_id player, count(*)::int games, count(*) FILTER (WHERE coalesce(n.minutes, 0) >= 45)::int starts
+  const form = new Map((await tx.query<{ team: string; player: string; games: number; minutes: number }>(
+    `SELECT p.team, s.player_id player, count(*)::int games, sum(coalesce(n.minutes, 0))::int minutes
      FROM unnest($1::bigint[]) p (team) JOIN calendar.team_day d ON d.team_id = p.team AND d.world_day >= $2::date - $3::int AND d.world_day < $2::date
      JOIN calendar.fixture f ON f.id = d.fixture_id JOIN matches.match m ON m.fixture_id = f.id AND m.status = 'completed'
      JOIN academy.squad_member s ON s.team_id = p.team AND s.player_id = ANY($4::bigint[]) AND (s.period @> f.world_day) IS TRUE
      JOIN academy.match_minutes n ON n.match_id = m.id AND n.player_id = s.player_id
+     WHERE NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = s.player_id AND i.injured_on < f.world_day AND (i.returned_on IS NULL OR i.returned_on > f.world_day))
      GROUP BY p.team, s.player_id`, [teams, u.day, AI_LISTING.lookback, players.map((x) => x.id)])).rows.map((r) => [`${r.team}:${r.player}`, r] as const));
-  const listed = await listedOf(tx, ids);
+  const listed = await listedReasonOf(tx, ids);
   for (const c of clubs) {
     const squad = players.filter((p) => p.clubId === c.id).sort((a, b) => b.level - a.level || compareText(a.key, b.key));
     if (!squad.length) continue;
     const meanLevel = squad.reduce((s, p) => s + p.level, 0) / squad.length, team = c.teams.get('men_first')!;
-    const formOf = (p: (typeof squad)[number], rank: number): AiForm => { const r = form.get(`${team}:${p.id}`); return { games: r?.games ?? 0, starts: r?.starts ?? 0, rank, meanLevel, reputation: c.reputation }; };
-    const now = listed.get(c.id) ?? new Map<string, string>();
+    const formOf = (p: (typeof squad)[number], rank: number): AiForm => { const r = form.get(`${team}:${p.id}`); return { games: r?.games ?? 0, minutes: r?.minutes ?? 0, rank, meanLevel, reputation: c.reputation }; };
+    const now = listed.get(c.id) ?? new Map<string, ListingReason | null>();
     let count = 0;
+    // Quem já está à venda continua enquanto a regra valer (até o limite); o resto sai da lista.
     for (const [i, p] of squad.entries()) {
+      if (!now.has(p.id)) continue;
       const why = aiListingReason(p, formOf(p, i + 1));
-      if (now.has(p.id)) {
-        if (why && count < AI_LISTING.perClub) { count++; continue; }
-        await recordListing(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, listed: false }); out.unlisted++;
-      }
+      if (why && count < AI_LISTING.perClub) { count++; continue; }
+      await recordListing(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, listed: false, reason: null }); out.unlisted++;
     }
     for (const [i, p] of squad.entries()) {
       if (count >= AI_LISTING.perClub || now.has(p.id)) continue;
-      if (!aiListingReason(p, formOf(p, i + 1))) continue;
-      await recordListing(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, listed: true }); out.listed++; count++;
+      const why = aiListingReason(p, formOf(p, i + 1));
+      if (!why) continue;
+      await recordListing(tx, { universeId: u.id, clubId: c.id, playerId: p.id, on: u.day, listed: true, reason: why }); out.listed++; count++;
     }
   }
   return out;
