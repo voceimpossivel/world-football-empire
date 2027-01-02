@@ -115,7 +115,10 @@ export class Viewer {
   #dots: Sprite[] = [];
   #marks?: HTMLDivElement;
   #markEls: HTMLDivElement[] = [];
-  #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string }[] = [];
+  #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined }[] = [];
+  #tap: { name: string; sx: number; sy: number; until: number } | undefined;
+  #tapEl?: HTMLDivElement;
+  #lastPts: { sx: number; sy: number; name?: string | undefined }[] = [];
   #tags = new Map<string, CanvasTexture>();
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
   live = false;
@@ -584,7 +587,7 @@ export class Viewer {
       if (!p || !p.on) continue;
       const fill = this.#shirts[side]!, ink = '#101418';
       const lum = (parseInt(fill.slice(1, 3), 16) * 0.3 + parseInt(fill.slice(3, 5), 16) * 0.59 + parseInt(fill.slice(5, 7), 16) * 0.11) / 255;
-      if (tactical) this.#pending.push({ x: p.x, y: 2.2, z: -p.y, r: 13, fill, text: String(shirtOf(p.roster)), ink: lum > 0.6 ? '#111111' : '#ffffff', ring: ink });
+      if (tactical) this.#pending.push({ x: p.x, y: 2.2, z: -p.y, r: 13, fill, text: String(shirtOf(p.roster)), ink: lum > 0.6 ? '#111111' : '#ffffff', ring: ink, name: this.#sides[side]!.lineup.find((e) => e.rosterIndex === p.roster)?.name });
       sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
@@ -607,9 +610,20 @@ export class Viewer {
       this.#marks = document.createElement('div');
       this.#marks.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;';
       host.appendChild(this.#marks);
+      this.#tapEl = document.createElement('div');
+      this.#tapEl.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 8px;border-radius:4px;background:rgb(0 12 24 / .85);color:#fff;font:600 13px/1.3 system-ui,sans-serif;white-space:nowrap;display:none;';
+      this.#marks.appendChild(this.#tapEl);
+      // Toque num disco (câmera tática): mostra o nome do atleta por 2 segundos.
+      host.addEventListener('pointerdown', (ev) => {
+        if (this.camera !== 'tactical') return;
+        const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+        let best: { sx: number; sy: number; name?: string | undefined } | undefined, bd = 24;
+        for (const p of this.#lastPts) { const dd = Math.hypot(p.sx - x, p.sy - y); if (dd < bd && p.name) { bd = dd; best = p; } }
+        this.#tap = best ? { name: best.name!, sx: best.sx, sy: best.sy, until: performance.now() + 2000 } : undefined;
+      });
     }
     const w = el.clientWidth, h = el.clientHeight, v = this.#view, q = new Vector3();
-    const pts: { sx: number; sy: number; d: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string } }[] = [];
+    const pts: { sx: number; sy: number; d: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined } }[] = [];
     for (const d of this.#pending) {
       q.set(d.x, d.y, d.z).project(v);
       if (q.z > 1 || q.z < -1) continue;
@@ -624,6 +638,7 @@ export class Viewer {
         a.sx -= ux * push; a.sy -= uy * push; b.sx += ux * push; b.sy += uy * push;
       }
     }
+    this.#lastPts = pts.map((p) => ({ sx: p.sx, sy: p.sy, name: p.d.name }));
     let n = 0;
     for (const { sx, sy, d } of pts) {
       let e = this.#markEls[n];
@@ -638,6 +653,10 @@ export class Viewer {
       e.style.background = d.fill; e.style.border = `2px solid ${d.ring}`; e.style.color = d.ink; e.textContent = d.text;
     }
     for (let i = n; i < this.#markEls.length; i++) this.#markEls[i]!.style.display = 'none';
+    const tap = this.#tap, te = this.#tapEl!;
+    if (tap && performance.now() < tap.until && this.camera === 'tactical') {
+      te.style.display = 'block'; te.textContent = tap.name; te.style.transform = `translate(${tap.sx}px, ${tap.sy - 16}px) translate(-50%, -100%)`;
+    } else { te.style.display = 'none'; this.#tap = undefined; }
   }
 
   #defense(): void {
