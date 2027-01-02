@@ -56,7 +56,7 @@ export const watchPotential = (db: Db, userId: string, clubId: string, playerId:
        (SELECT c.club_id FROM contracts.contract c WHERE c.universe_id = $1 AND c.player_id = p.id AND c.period @> $3::date + 1 LIMIT 1) "clubId"
      FROM players.player p JOIN academy.growth_profile g ON g.player_id = p.id WHERE g.universe_id = $1 AND p.id = $2 AND (p.retired_on IS NULL OR p.retired_on > $3::date)`, [universeId, playerId, day])).rows[0];
   if (!kid) throw new AppError('player_not_found');
-  if (kid.age > WATCH.oldest) throw new AppError('invalid_request', ['age']);
+  if (kid.age > WATCH.oldest) throw new AppError('invalid_request', ['over_20']);
   const clubName = (await tx.query<{ name: string }>('SELECT name FROM clubs.club WHERE id = $1', [clubId])).rows[0]!.name;
   const list = await watchesOf(tx, clubId, playerId), running = list.find((w) => w.endsOn > day);
   if (running) { await setStanding(tx, universeId, clubId, playerId, true, day); return { watchingUntil: running.endsOn, paidCents: '0', replayed: true }; }
