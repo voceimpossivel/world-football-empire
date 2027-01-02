@@ -18,6 +18,7 @@ const BODIES: Record<string, unknown> = {
   putAcademyInvestment: { level: 3, costCentsMonth: '1' }, buildPitch: { pitches: 3, costCents: '1' }, openAcademy: { costCentsYear: '1' }, watchPotential: { costCents: '1' }, holdTryout: { focus: 'any', costCents: '1' }, offerFamily: { items: ['job'], costCents: '1' },
   updateWorld: { maxMembers: 3 }, putWorldReady: { to: 'day' }, putWorldSeen: {}, putWorldMemberAway: { away: true }, putPush: { endpoint: 'https://fcm.googleapis.com/x', origin: 'https://jogo.example', on: true },
   proposeRent: { percent: 20 }, answerRent: { accept: true },
+  promiseRaise: { days: 30 },
   proposeTransfer: { playerId: '1', feeCents: '1', wageCentsMonth: '100000', seasons: 1 }, answerTransfer: { version: 1, action: 'accept' }, dealPlayerStake: { action: 'sell', pct: 10, priceCents: '1', club: 'x' }, answerStakeOffer: { action: 'accept' },
   putAthleteTraining: { load: 'rest', focus: null }, putAssistant: { on: true }, putMatchHelper: { auto: true }, putSquadRole: { role: 'key' }, talkToPlayer: { topic: 'praise' }, holdSquadMeeting: { tone: 'support' }, putMentor: { mentorId: '1' }, putCaptain: { playerId: '1' }, hireCrewMember: { job: 'physio', name: 'Ana Lima', wageCentsMonth: '100000' },
 };
