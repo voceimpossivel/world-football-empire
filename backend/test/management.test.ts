@@ -256,7 +256,7 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
   assert.deepEqual(potentialEstimates.map((e: any) => [e.clubId, e.estimatedOn, e.low, e.high]), [[s.clubs[0], '2027-01-01', 60, 70], [s.clubs[0], '2026-12-01', 55, 75]]);
   const rival = (await get(path, 'rival')).body;
   assert.deepEqual([rival['marketValueCents'], rival['attributeHistory'], rival['potentialEstimates'].map((e: any) => [e.clubId, e.low])], [null, null, [[s.clubs[1], 10]]]);
-  for (const who of ['nobody', 'finance_director']) { const { watch: w, ...rest } = (await get(path, who)).body; assert.deepEqual(rest, { ...common, attributeHistory: null, potentialEstimates: [], injuries: null, marketValueCents: null }); assert.equal(w?.low ?? null, null); }
+  for (const who of ['nobody', 'finance_director']) { const { watch: w, ...rest } = (await get(path, who)).body; assert.deepEqual(rest, { ...common, growth: { pace: 'unknown', paceSpread: null, peakFrom: 28, peakTo: 30 }, attributeHistory: null, potentialEstimates: [], injuries: null, marketValueCents: null }); assert.equal(w?.low ?? null, null); }
   // Trocou de clube: o antigo deixa de ver os atributos.
   await db.query(`UPDATE contracts.contract SET period = '[2026-07-01,2027-01-10)' WHERE player_id = $1`, [id]);
   await db.query(`INSERT INTO contracts.contract (universe_id, club_id, player_id, period, wage_cents_month) VALUES ($1,$2,$3,'[2027-01-10,2028-01-01)',1)`, [s.universe, s.clubs[1], id]);

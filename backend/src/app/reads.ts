@@ -293,7 +293,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   // Emprestado, o atleta continua sendo do dono, que acompanha a evolução dele.
   const owner = await lentBy(tx, playerId, currentDay);
   // O garoto da própria base não tem contrato: é do clube que o tem na academia.
-  const inOwnAcademy = viewer.length > 0 && (await tx.query(`SELECT 1 FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE s.player_id = $1 AND t.club_id::text = ANY($2::text[]) AND upper_inf(s.period) LIMIT 1`, [playerId, viewer])).rowCount! > 0;
+  const inOwnAcademy = viewer.length > 0 && (await tx.query(`SELECT 1 FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE s.player_id = $1 AND t.club_id::text = ANY($2::text[]) AND upper_inf(s.period) AND NOT EXISTS (SELECT 1 FROM contracts.contract c WHERE c.player_id = $1 AND c.period @> $3::date) LIMIT 1`, [playerId, viewer, currentDay])).rowCount! > 0;
   const ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner)) || inOwnAcademy;
   const history = ours ? await attributeHistory(tx, playerId, currentDay, 200) : null, estimates = await estimatesBy(tx, playerId, viewer, currentDay, 24);
   const levelOn = (day: string): number => { const a = history?.find((x) => x.effectiveOn <= day); return a ? rating(a, card.position === 'GK') : 0; };
