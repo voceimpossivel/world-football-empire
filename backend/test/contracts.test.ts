@@ -18,6 +18,7 @@ import { turn } from './season-support.ts';
 import { walkTo } from './support.ts';
 import { pressDay } from '../src/app/world/press.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
+import { decideSideDealFor } from '../src/app/side-deals.ts';
 
 const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
 const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
@@ -341,4 +342,28 @@ test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-lo
     if (typeof got === 'string') assert.match(got, /payroll_limit|wage_limit/, `${d.player.name} ${got}`);
     else assert.equal(got?.outcome, 'accepted', `${d.player.name} ${d.category} ${JSON.stringify([d.renewal, got?.reason, got?.asks, d.will, d.endsOn])}`);
   }
+});
+
+// Propina na contratação real de um livre: recusa por salário abre a propina; aceitar libera a assinatura; renovação não abre propina.
+test('propina na contratação real de um livre: recusa, aceite libera', async (t) => {
+  const x = await setup(t), { db, u, mine, me } = x;
+  await walkTo(db, u, '2027-12-31');
+  await turn(db, u, '2027-12-31');
+  await walkTo(db, u, '2028-01-06');
+  const found = (await Promise.all((['CB', 'CM', 'ST', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { position, limit: 100 })))).flatMap((r) => r.players);
+  assert.ok(found.length >= 1, `${found.length} livres`);
+  const p = found.find((q) => q.position !== 'GK')!;
+  const sign = (wage: string, seasons = 1) => signFreeAgent(db, me, mine, { playerId: p.id, wageCentsMonth: wage, seasons, category: 'men_first' });
+  const first = await sign('100000');
+  assert.equal(first.outcome, 'refused');
+  assert.equal(first.contractId, null);
+  const rows = (await db.query<{ id: string; state: string }>(`SELECT id::text, state FROM transfers.side_deal WHERE club_id = $1 AND player_id = $2`, [mine, p.id])).rows;
+  assert.deepEqual(rows.map((r) => r.state), ['open']);
+  assert.equal((await sign('100000')).outcome, 'refused', 'sem decisão, continua recusado');
+  await decideSideDealFor(db, me, mine, rows[0]!.id, 'accept');
+  // Outros termos: a mesma tentativa do dia devolveria a recusa gravada.
+  const signed = await sign('100100');
+  assert.equal(signed.outcome, 'accepted');
+  assert.notEqual(signed.contractId, null);
+  assert.equal((await db.query(`SELECT state FROM transfers.side_deal WHERE id = $1`, [rows[0]!.id])).rows[0]!.state, 'accepted');
 });

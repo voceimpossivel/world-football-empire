@@ -120,8 +120,8 @@ async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[],
     askedWageCentsMonth: asks && String(asks.wage), askedUntil: asks && contractEnd(d.year, asks.years + renewal),
   };
   await recordOffer(d.tx, offer);
-  // Recusa por preço ou proposta de fora numa contratação: o empresário pode oferecer comissão por fora.
-  if (!a.ok && (a.reason === 'unhappy' || a.reason === 'outside_offer') && o.kind !== 'renewal') await proposeSideDeal(d.tx, d.universeId, d.club.id, o.playerId, d.day, BigInt(o.wageCentsMonth) * 12n);
+  // Recusa numa contratação de livre (preço ou ambição, ou proposta de fora): o empresário pode oferecer comissão por fora. Renovação fica fora.
+  if (!a.ok && o.kind !== 'renewal') await proposeSideDeal(d.tx, d.universeId, d.club.id, o.playerId, d.day, BigInt(o.wageCentsMonth) * 12n);
   await audit(d.tx, userId, `contracts.${o.kind === 'renewal' ? 'renew' : 'sign'}`, `player:${o.playerId}`, { clubId: d.club.id, wageCentsMonth: o.wageCentsMonth, contractUntil: o.contractUntil, outcome: offer.outcome, ...(offer.reason ? { reason: offer.reason } : {}) });
   return offer;
 }
