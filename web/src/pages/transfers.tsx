@@ -175,7 +175,7 @@ export function Propose({ clubId, target, onClose, onDone }: { clubId: string; t
         {target.refuses ? <><Notice kind="info"><p>{t(`transfers.athlete.${target.refuses}`)}</p></Notice><div className="actions"><Button onClick={onClose}>{t('app.close')}</Button></div></> : <>
           {target.position && target.level && <Starter clubId={clubId} position={target.position} level={target.level} />}
           {/* O que o clube tem, antes de digitar: sem isto a pessoa só descobria errando. */}
-          {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(cash ?? '0')}</dd></div><div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.money(room) }) : t('market.noRoom')}</dd></div></dl>}
+          {ready && <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.short(cash ?? '0')}</dd></div><div><dt>{t(room ? 'market.wages' : 'market.payroll')}</dt><dd>{room ? t('market.perMonth', { value: i18n.short(room) }) : t('market.noRoom')}</dd></div></dl>}
           <MoneyField label={t('transfers.fee')} {...(target.guide && { hint: t('transfers.guideHint', { value: i18n.price(target.guide) }) })} value={fee} onChange={(v) => { setFee(v); setConfirming(false); }} />
           {target.clause && <div className="stack"><p className="hint">{t('transfers.clause', { value: i18n.price(target.clause) })}</p><div className="actions"><Button onClick={() => { setFee(String(BigInt(target.clause!) / 100n)); setTimes('1'); setPct('0'); setConfirming(false); }}>{t('transfers.clause.use')}</Button></div></div>}
           <MoneyField label={t('transfers.wage')} hint={`${t('transfers.wageHint')}${target.wage ? ` ${t('transfers.wageEnough', { value: i18n.price(target.wage) })}` : ''}${room ? ` ${t('transfers.wageRoom', { value: i18n.money(room) })}` : ''}`} value={wage} onChange={(v) => { setWage(v); setConfirming(false); }} />
@@ -465,7 +465,7 @@ function MoneyNow({ means }: { means: Means }) {
   const { i18n } = useUi();
   const { t } = i18n;
   if (!means.cash) return null;
-  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.money(means.cash)}</dd></div><div><dt>{t(means.wages ? 'market.wages' : 'market.payroll')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.money(means.wages) }) : t('market.noRoom')}</dd></div>{means.due && <div><dt>{t('market.due')}</dt><dd>{i18n.money(means.due)}</dd></div>}</dl>;
+  return <dl className="money-now"><div><dt>{t('market.cash')}</dt><dd>{i18n.short(means.cash)}</dd></div><div><dt>{t(means.wages ? 'market.wages' : 'market.payroll')}</dt><dd>{means.wages ? t('market.perMonth', { value: i18n.short(means.wages) }) : t('market.noRoom')}</dd></div>{means.due && <div><dt>{t('market.due')}</dt><dd>{i18n.short(means.due)}</dd></div>}</dl>;
 }
 
 export function TransfersSection({ clubId, countryId, universeId }: { clubId: string; countryId: string; universeId: string }) {
