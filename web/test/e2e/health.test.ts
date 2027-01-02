@@ -33,7 +33,7 @@ test('situação financeira: em dia, em atraso com data do acordo, e acordo que 
     }
   };
   await until('Contas em atraso\n\n');
-  assert.match(body, /o clube deve [\d.,]+ em contas atrasadas, que pagam juros de \d+% ao ano/);
+  assert.match(body, /o clube deve [\d.,]+(\s(mil|mi|bi))? em contas atrasadas, que pagam juros de \d+% ao ano/);
   assert.match(body, /Se continuar assim até .* começa um acordo de recuperação/);
   assert.match(body, /A folha está acima/);
   await until('Em acordo de recuperação');

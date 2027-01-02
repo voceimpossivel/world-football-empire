@@ -65,7 +65,7 @@ function Transactions({ list }: { list: Finance['transactions'] }) {
   for (const x of list) { const k = x.worldDay.slice(0, 7); months.set(k, [...(months.get(k) ?? []), x]); }
   return (
     <div className="months">{[...months].map(([key, rows]) => {
-      const total = rows.reduce((n, x) => n + x.entries.filter((e) => e.account === 'cash').reduce((m, e) => m + BigInt(e.cents), 0n), 0n);
+      const total = rows.filter((x) => x.code !== 'opening_balance').reduce((n, x) => n + x.entries.filter((e) => e.account === 'cash').reduce((m, e) => m + BigInt(e.cents), 0n), 0n);
       return (
         <details key={key} className="month-group">
           <summary><span>{i18n.month(`${key}-01`)}</span> <strong className="num">{total === 0n ? '–' : `${total > 0n ? '+' : ''}${i18n.short(total)}`}</strong> <span className="hint">{rows.length} {t('finance.movesWord')}</span></summary>
@@ -103,7 +103,7 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
       {/* Caixa e sobra já estão no alto da tela; aqui só o que é novo: dívida, folha e o que ainda vai entrar. */}
       <div><dt>{t('finance.kind.liability')}</dt><dd>{i18n.short(String(total('liability') + BigInt(payable)))}</dd><dd className="hint" data-is={h.status}>{owed.length ? owed.join(', ') : t('finance.noDebt')}</dd></div>
       {receivable !== '0' && <div><dt>{t('finance.receivable')}</dt><dd>{i18n.short(receivable)}</dd><dd className="hint">{t('finance.receivableHint')}</dd></div>}
-      {used !== null && <div data-over={used > 1 || undefined}><dt>{t('finance.payroll')}</dt><dd>{i18n.percent(used)}<Bar value={Math.min(100, used * 100)} /></dd><dd className="hint">{t('finance.payrollHint')}</dd></div>}
+      {used !== null && <div data-wide data-over={used > 1 || undefined}><dt>{t('finance.payroll')}</dt><dd>{i18n.percent(used)}<Bar value={Math.min(100, used * 100)} /></dd><dd className="hint">{t('finance.payrollHint')}</dd></div>}
     </dl>
   );
 }
@@ -198,7 +198,7 @@ export function FinanceSection({ clubId, today }: { clubId: string; today: strin
           <p className="hint">{t('finance.unit')}</p>
           <SponsorPanel clubId={clubId} />
           <Decide clubId={clubId} health={health} losing={losing(list.pages.flatMap((p) => p.transactions), today)} />
-          <HealthPanel health={health} />
+          <HealthPanel health={health} inFinance />
           {history.length > 1 && <Panel title={t('finance.history')}><Timeline label={t('finance.history')} points={history} until={today} text={(p) => i18n.short(p.cents!)} />{list.next && <p className="hint">{t('finance.historyHint')}</p>}</Panel>}
           <details className="more"><summary>{t('finance.books')}</summary><div className="books">{KINDS.map((k) => { const of = accounts.filter((a) => a.kind === k); return of.length > 0 && <Accounts key={k} kind={k} list={of} />; })}</div></details>
           <Panel title={t('finance.transactions')}>
