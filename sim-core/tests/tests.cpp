@@ -198,6 +198,17 @@ int main(int argc, char** argv) {
     CHECK(m.submit({2, 0, 4, static_cast<CommandType>(77), 0, 0}));
     CHECK(m.submit({2, 0, 5, CommandType::Substitute, 15, 12}));       // quem sai não está em campo
     CHECK(m.submit({2, 0, 6, CommandType::Substitute, 9, 10}));        // quem entra já joga
+    {  // goleiro não sai por jogador de linha: a ordem é recusada quando chega ao campo
+      Match g(shortCfg(), sheets());
+      CHECK(g.submit({1, 0, 1, CommandType::Substitute, 0, 12}));      // goleiro sai por jogador de linha: recusado
+      CHECK(g.submit({1, 0, 2, CommandType::Substitute, 1, 12}));      // jogador de linha sai normalmente
+      while (g.tick() < 400) g.step();
+      CHECK(g.player(0, 0).roster == 0 && g.player(0, 0).nextRoster < 0);
+      CHECK(g.player(0, 1).nextRoster == 12);
+      bool refused = false;
+      for (const auto& e : g.events()) if (e.type == "command_rejected" && e.detail.find("goalkeeper_needed") != std::string::npos) refused = true;
+      CHECK(refused);
+    }
     for (int i = 0; i < 5; ++i) CHECK(m.submit({10, 0, 10u + static_cast<unsigned>(i), CommandType::Substitute, i + 1, 11 + i}));
     CHECK(m.submit({20, 0, 20, CommandType::Substitute, 8, 16}));      // sexta troca
     CHECK(m.submit({30, 0, 21, CommandType::Substitute, 11, 1}));      // quem saiu não volta

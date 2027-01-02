@@ -880,6 +880,7 @@ export const es: Messages = {
   'orders.swapHint': 'El cambio ocurre en la próxima pelota parada.',
   'refused.no_substitutions_left': 'sin sustituciones restantes',
   'refused.player_in_unavailable': 'quien entraría no está disponible',
+  'refused.goalkeeper_needed': 'Solo puedes sacar al portero si entra otro portero',
   'refused.player_out_not_on_pitch': 'quien saldría no está en el campo',
   'refused.skipped': 'el marcador no lo pedía',
   'refused.substitution_pending': 'ese jugador ya va a salir',
