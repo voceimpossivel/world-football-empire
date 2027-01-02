@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import { aiListingReason, AI_LISTING } from '../src/app/world/ai-listing.ts';
 
 const star = { level: 80, seasonAge: 26, position: 'ST' as const };
-const base = { games: 20, minutes: 1500, rank: 1, meanLevel: 60, reputation: 40 };
+const base = { games: 20, minutes: 1500, rank: 1, tierLevel: 75, reputation: 40 };
 
 test('ambição: craque bem acima do clube e dos melhores do elenco entra, e com um clube grande não', () => {
   assert.equal(aiListingReason(star, base), 'ambition');
   assert.equal(aiListingReason(star, { ...base, reputation: 85 }), null);
+  assert.equal(aiListingReason(star, { ...base, tierLevel: 85 }), null);
+  assert.equal(aiListingReason(star, { ...base, tierLevel: null }), null);
 });
 
 test('ambição: fora do auge ou fora dos melhores não entra', () => {
   assert.equal(aiListingReason({ ...star, seasonAge: 34 }, base), null);
   assert.equal(aiListingReason(star, { ...base, rank: AI_LISTING.topRank + 1 }), null);
-  assert.equal(aiListingReason({ level: 62, seasonAge: 26, position: 'ST' }, { ...base, meanLevel: 60 }), null);
+  assert.equal(aiListingReason({ level: 70, seasonAge: 26, position: 'ST' }, base), null);
 });
 
 test('pouco jogo: melhor do elenco com jogo cheio e poucos minutos entra; titular não', () => {
