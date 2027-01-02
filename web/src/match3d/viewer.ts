@@ -107,7 +107,7 @@ export class Viewer {
   readonly clock = new Clock();
   camera: CameraMode = 'tv';
   /** Ordem vigente de cada lado (linha, vinda da transmissão); só a câmera tática desenha a linha. */
-  orders: { home?: { line: number } | null; away?: { line: number } | null } | null | undefined = null;
+  orders: { home?: { line: number; width?: number } | null; away?: { line: number; width?: number } | null } | null | undefined = null;
   #line: Mesh[] = [];
   #order: number[] = [];
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */

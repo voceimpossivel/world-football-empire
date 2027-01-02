@@ -77,6 +77,7 @@ function Stage({ match, view, events, speed, badge, unstarted, corner, controls 
           {kicks && <p className="kicks">{(['home', 'away'] as const).map((s) => <span key={s}><Crest club={match[s]} size="s" />{Array.from({ length: Math.max(5, kicks.home.length, kicks.away.length) }, (_, i) => <i key={i} data-in={kicks[s][i]} />)}<b>{kicks[s].filter(Boolean).length}</b></span>)}</p>}
           {(badge || again) && <p className="badge">{again ? t('pitch.slow') : badge}</p>}
           {call && !(again && call.type === 'goal') && <p className="call" data-type={call.type} key={`${call.type}${call.tick}`}>{call.type.startsWith('var_') ? <em>{t('var.mark')}</em> : call.type.endsWith('_card') ? <i /> : null}{side && !call.type.startsWith('var_') && !call.type.endsWith('_card') && <Crest club={match[side]} size="m" />}{added && <em>{added}</em>}<span><strong>{ruling ? t(ruling) : i18n.code('event', call.type)}</strong>{by ?? (side && match[side].name)}{d('own') === 1 && ` (${t('match.own')})`}</span></p>}
+          {camera === 'tactical' && view.viewer?.orders && <p className="tags">{(['home', 'away'] as const).map((s) => { const o = view.viewer?.orders?.[s]; return o ? <span key={s} data-side={s}>{match[s].name}: {lineWord(o.line)}{o.width !== undefined && ` · ${widthWord(o.width)}`}</span> : null; })}</p>}
           {still && <p className="legend"><span><i data-line="last" />{t('pitch.line.last')}</span><span><i data-line="ahead" />{t('pitch.line.ahead')}</span></p>}
           {viewer && camera === 'air' && match.venue && <p className="place"><b>{match.venue.name}</b>{match.venue.city && <span>{match.venue.city}</span>}<span>{match.attendance !== null ? t('match.attendance', { n: i18n.number(match.attendance) }) : t('pitch.capacity', { n: i18n.number(match.venue.capacity) })}</span></p>}
           {(!viewer || waiting) && <p className="wait">{t('pitch.loading')}</p>}
@@ -133,6 +134,10 @@ function OrderNote({ match, events, tick }: { match: Match; events: readonly Pla
 const HIGHLIGHT = new Set(['goal']), AUTO_BEFORE = 4 * TICKS, AUTO_AFTER = TICKS, CHEERED = 4000;
 /** Lances que vale a pena rever durante a partida. */
 const MOMENTS = new Set(['goal', 'save', 'woodwork', 'yellow_card', 'red_card']);
+/** Rótulo da ordem de linha e largura, em palavras de treinador. */
+const lineWord = (n: number) => (n <= 1 ? 'linha baixa' : n === 2 ? 'linha média' : 'linha alta');
+const widthWord = (n: number) => (n <= 1 ? 'time estreito' : n === 2 ? 'largura média' : 'time aberto');
+
 export function LiveView({ match, live, feed, pace, drawn }: { match: Match; live: Live; feed: LiveFeed; pace: boolean; /** O estádio acabou de ficar pronto na tela. */ drawn?: () => void }) {
   const { i18n } = useUi();
   const { t } = i18n;
