@@ -2,7 +2,7 @@ import type { Routes } from '../api/v1.gen.ts';
 import { Link, useUi } from '../app/context.tsx';
 import { href } from '../app/paths.ts';
 import { usePages } from '../app/data.ts';
-import { addDays, cashHistory, monthlyCash, natural, sum } from '../app/game.ts';
+import { addDays, cashHistory, monthlyCash, monthlyFlows, natural, sharesOf, sum } from '../app/game.ts';
 import { WORLD_REFRESH } from '../app/me.tsx';
 import { Timeline } from '../ui/timeline.tsx';
 import { HealthPanel } from './health.tsx';
@@ -108,29 +108,22 @@ function Summary({ cash, accounts, health: h }: { cash: Account | undefined; acc
   );
 }
 
-/** Onde o dinheiro veio e foi no mês: as três maiores entradas e saídas, pelo que de fato mexeu no caixa. */
+/** Onde o dinheiro veio e foi no mês: as três maiores entradas e saídas, e o resto em uma linha, com a mesma conta do total. */
 function Origins({ list, today }: { list: Finance['transactions']; today: string }) {
   const { i18n } = useUi();
   const { t } = i18n;
-  const since = addDays(today, -30);
-  const byCode = new Map<string, { label: string; cents: bigint }>();
-  for (const x of list) {
-    if (x.worldDay < since || x.worldDay > today || x.code === 'opening_balance' || x.code === 'loan') continue;
-    const cash = x.entries.filter((e) => e.account === 'cash').reduce((n, e) => n + BigInt(e.cents), 0n);
-    if (cash === 0n) continue;
-    const label = i18n.locale === 'pt-BR' ? x.description : i18n.code('transaction', x.code);
-    const cur = byCode.get(x.code) ?? { label, cents: 0n };
-    byCode.set(x.code, { label, cents: cur.cents + cash });
-  }
-  const all = [...byCode.values()];
-  const ins = all.filter((r) => r.cents > 0n).sort((a, b) => (b.cents > a.cents ? 1 : -1)).slice(0, 3);
-  const outs = all.filter((r) => r.cents < 0n).sort((a, b) => (a.cents > b.cents ? 1 : -1)).slice(0, 3);
+  const flows = monthlyFlows(list, today);
+  if (!flows) return null;
+  const labels = new Map<string, string>();
+  for (const x of list) if (!labels.has(x.code)) labels.set(x.code, i18n.locale === 'pt-BR' ? x.description : i18n.code('transaction', x.code));
+  const rowsOf = (side: 'in' | 'out', total: bigint) => sharesOf(flows.byCode, side, total).map((r) => ({ label: r.code === null ? t(side === 'in' ? 'finance.otherIn' : 'finance.otherOut') : labels.get(r.code) ?? r.code, cents: r.cents }));
+  const ins = rowsOf('in', flows.in), outs = rowsOf('out', flows.out);
   if (!ins.length && !outs.length) return null;
-  const row = (r: { label: string; cents: bigint }) => <li key={r.label}><span>{r.label}</span> <strong>{r.cents > 0n ? '+' : ''}{i18n.short(r.cents)}</strong></li>;
+  const row = (r: { label: string; cents: bigint }, sign: string) => <li key={r.label}><span>{r.label}</span> <strong>{sign}{i18n.short(r.cents)}</strong></li>;
   return (
     <div className="origins">
-      <div><h3>{t('finance.from')}</h3>{ins.length ? <ul>{ins.map(row)}</ul> : <p className="hint">{t('finance.noFrom')}</p>}</div>
-      <div><h3>{t('finance.to')}</h3>{outs.length ? <ul>{outs.map(row)}</ul> : <p className="hint">{t('finance.noTo')}</p>}</div>
+      <div><h3>{t('finance.from')}</h3>{ins.length ? <ul>{ins.map((r) => row(r, '+'))}</ul> : <p className="hint">{t('finance.noFrom')}</p>}</div>
+      <div><h3>{t('finance.to')}</h3>{outs.length ? <ul>{outs.map((r) => row(r, '-'))}</ul> : <p className="hint">{t('finance.noTo')}</p>}</div>
     </div>
   );
 }

@@ -532,7 +532,7 @@ function Mood({ mood }: { mood: { total: number; results: number; price: number;
         <div style={{ width: `${mood.total}%`, height: '100%', background: color }} />
       </div>
       <ul className="tenants">
-        {(['results', 'price', 'idols', 'works'] as const).map((k) => <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{signed(mood[k])}</strong></li>)}
+        {(['results', 'price', 'idols', 'works'] as const).map((k) => k === 'price' ? <li key={k}>{t(mood.price === 0 ? 'stadium.mood.price.neutral' : mood.price < 0 ? 'stadium.mood.price.down' : 'stadium.mood.price.up', { value: signed(mood.price) })}</li> : <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{signed(mood[k])}</strong></li>)}
       </ul>
       <p>{effect}</p>
       <p className="hint">{t('stadium.mood.hint')}</p>
