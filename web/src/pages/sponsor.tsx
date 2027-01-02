@@ -17,20 +17,20 @@ export function SponsorPanel({ clubId }: { clubId: string }) {
   const d = query.data;
   if (!d || (!d.open && !d.chosen && !d.last)) return null;
   const terms = (o: { need: number | null; bonusCents: string }): string =>
-    o.need === null ? t('sponsor.noBonus') : t(o.need === 1 ? 'sponsor.bonusTitle' : 'sponsor.bonus', { money: i18n.money(o.bonusCents), n: o.need });
+    o.need === null ? t('sponsor.noBonus') : t(o.need === 1 ? 'sponsor.bonusTitle' : 'sponsor.bonus', { money: i18n.short(o.bonusCents), n: o.need });
   const sign = async () => {
     const ok = await run(async (call) => { try { await call('putSponsorship', { params: { clubId }, body: { plan: asking!.plan } }); } finally { await query.reload(); } });
     if (ok) { say(t('sponsor.signed')); ask(null); }
   };
   return (
     <Panel title={t('sponsor.title')}>
-      {d.last && <Notice kind="info"><p>{t(d.last.won ? 'sponsor.won' : 'sponsor.lost', { year: d.last.year, money: i18n.money(d.last.bonusCents) })}</p></Notice>}
+      {d.last && <Notice kind="info"><p>{t(d.last.won ? 'sponsor.won' : 'sponsor.lost', { year: d.last.year, money: i18n.short(d.last.bonusCents) })}</p></Notice>}
       {d.chosen && <p><strong>{t(`sponsor.plan.${d.chosen.plan}`)}</strong> <span className="hint">{terms(d.chosen)}</span></p>}
       {d.open && <>
         <p className="hint">{t(d.canChoose ? 'sponsor.choose' : 'sponsor.wait')}</p>
         <ul className="campaigns">{d.options.map((o) => (
           <li key={o.plan}>
-            <strong>{t(`sponsor.plan.${o.plan}`)}</strong> <span className="hint">{t('sponsor.monthly', { money: i18n.money(o.monthlyCents) })} {terms(o)}</span>
+            <strong>{t(`sponsor.plan.${o.plan}`)}</strong> <span className="hint">{t('sponsor.monthly', { money: i18n.short(o.monthlyCents) })} {terms(o)}</span>
             {d.canChoose && <div className="actions"><Button aria-label={t('sponsor.signOne', { plan: t(`sponsor.plan.${o.plan}`) })} onClick={() => { clear(); ask(o); }}>{t('sponsor.sign')}</Button></div>}
           </li>
         ))}</ul>

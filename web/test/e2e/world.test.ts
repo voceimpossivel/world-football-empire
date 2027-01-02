@@ -128,14 +128,16 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await page.getByText(/^Sem movimento: /).first().waitFor();
   assert.deepEqual((await page.locator('.books tbody td').allTextContents()).filter((v) => v === '0'), []);
   const cash = await s.one(`SELECT sum(e.amount_cents)::text v FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [clubId]);
-  assert.equal(await page.locator('.figure strong').textContent(), i18n.money(cash));
+  assert.equal(await page.locator('.cash-now strong').textContent(), i18n.short(cash));
   const chart = page.getByRole('img', { name: /Caixa ao longo do tempo/ });
   await chart.press('Home');
   await page.locator('.timeline-now').getByText('10 de jan. de 2027').waitFor();
   const opening = await s.one(`SELECT sum(e.amount_cents)::text v FROM finance.entry e JOIN finance.account a ON a.id = e.account_id JOIN finance.transaction x ON x.id = e.transaction_id WHERE a.club_id = $1 AND a.code = 'cash' AND x.world_day = '2027-01-10'`, [clubId]);
-  assert.equal(await page.locator('.timeline-now strong').textContent(), i18n.money(opening), 'o saldo refeito para trás bate com o da abertura');
-  await page.getByText('Folha salarial').first().click();
-  await page.locator('details[open]').getByText(/^débito/).first().waitFor();
+  assert.equal(await page.locator('.timeline-now strong').textContent(), i18n.short(opening), 'o saldo refeito para trás bate com o da abertura');
+  // As movimentações estão recolhidas por mês: abre o mês, depois a folha.
+  await page.locator('details.month-group > summary').first().click();
+  await page.locator('details.month-group[open]').getByText('Folha salarial').first().click();
+  await page.locator('details.month-group[open] tr details[open]').first().getByText(/^débito/).first().waitFor();
 
   // Deixar o clube.
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Visão geral' }).click();
