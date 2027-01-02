@@ -128,7 +128,7 @@ test('do primeiro acesso a comandar um clube em um universo que anda', async (t)
   await page.getByText(/^Sem movimento: /).first().waitFor();
   assert.deepEqual((await page.locator('.books tbody td').allTextContents()).filter((v) => v === '0'), []);
   const cash = await s.one(`SELECT sum(e.amount_cents)::text v FROM finance.entry e JOIN finance.account a ON a.id = e.account_id WHERE a.club_id = $1 AND a.code = 'cash'`, [clubId]);
-  assert.equal(await page.locator('.cash-now strong').textContent(), i18n.short(cash));
+  assert.equal(await page.locator('.cash-now strong').textContent(), i18n.money(cash));
   const chart = page.getByRole('img', { name: /Caixa ao longo do tempo/ });
   await chart.press('Home');
   await page.locator('.timeline-now').getByText('10 de jan. de 2027').waitFor();
