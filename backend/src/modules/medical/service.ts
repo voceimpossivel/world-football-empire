@@ -2,7 +2,7 @@ import type { Tx } from '../../platform/db.ts';
 import { publishMany } from '../../platform/events.ts';
 import { seedOf } from '../../platform/seed.ts';
 import { loadsOn } from '../academy/contract.ts';
-import { baseRisk, diagnose, FLOODED, SYNTHETIC, MAX_PAST_FACTOR, maxRisk, outlook, pastFactor, type InjuryType, type Outlook, type Past, ENGINE } from './risk.ts';
+import { baseRisk, diagnose, FLOODED, SYNTHETIC, MAX_PAST_FACTOR, maxRisk, outlook, pastFactor, type InjuryType, type Outlook, type Past, ENGINE, FRIENDLY } from './risk.ts';
 import { OUT } from './read.ts';
 
 const uniform = (...key: string[]): number => seedOf(...key) / 2 ** 53;
@@ -20,20 +20,21 @@ export interface InjuryDay {
  * Chamar dentro da transação que fecha o dia, com os minutos já registrados e antes de academy.processDay, que muda o cansaço usado aqui.
  * O sorteio sai da semente do universo, do dia e do nome com a data de nascimento: ids não entram. Repetir não muda nada.
  */
-export async function processInjuries(tx: Tx, u: { id: string; day: string; seed: string }, inMatch: readonly string[] = [], careOf: (playerIds: readonly string[]) => Promise<ReadonlyMap<string, number>> = async () => new Map(), flooded: readonly string[] = [], synthetic: readonly string[] = []): Promise<InjuryDay> {
+export async function processInjuries(tx: Tx, u: { id: string; day: string; seed: string }, inMatch: readonly string[] = [], careOf: (playerIds: readonly string[]) => Promise<ReadonlyMap<string, number>> = async () => new Map(), flooded: readonly string[] = [], synthetic: readonly string[] = [], friendly: readonly string[] = []): Promise<InjuryDay> {
   const absent = (await tx.query<{ id: string }>(`SELECT i.player_id id FROM medical.injury i WHERE i.universe_id = $1 AND ${OUT('$2::date')} ORDER BY 1`, [u.id, u.day])).rows.map((r) => r.id);
   const away = new Set(absent);
   // O sorteio vem primeiro: só quem se machucaria no pior caso precisa ter carga, cansaço e passado consultados.
   const luckOf = (key: string): number => uniform(u.seed, 'injury', u.day, key);
   const seen = new Set(inMatch), soaked = new Set(flooded), plastic = new Set(synthetic), worst = (soaked.size ? FLOODED : 1) * (plastic.size ? SYNTHETIC : 1);
+  const friend = new Set(friendly), friendOf = (matchId: string | null): number => (matchId !== null && friend.has(matchId) ? FRIENDLY.risk : 1);
   const pitchOf = (matchId: string | null): number => matchId === null ? 1 : (soaked.has(matchId) ? FLOODED : 1) * (plastic.has(matchId) ? SYNTHETIC : 1);
   const hurtOnPitch = (key: string, id: string): boolean => seen.has(id) && luckOf(`${key}|knock`) < ENGINE;
   const near = (await loadsOn(tx, u.id, u.day, (key, minutes, id) => hurtOnPitch(key, id) || luckOf(key) < maxRisk(minutes) * worst * MAX_PAST_FACTOR))
-    .filter((l) => !away.has(l.playerId)).map((l) => ({ ...l, risk: baseRisk(l) * pitchOf(l.matchId), luck: luckOf(l.key) })).filter((l) => hurtOnPitch(l.key, l.playerId) || l.luck < l.risk * MAX_PAST_FACTOR);
+    .filter((l) => !away.has(l.playerId)).map((l) => ({ ...l, risk: baseRisk(l) * pitchOf(l.matchId) * friendOf(l.matchId), luck: luckOf(l.key) })).filter((l) => hurtOnPitch(l.key, l.playerId) || l.luck < l.risk * MAX_PAST_FACTOR);
   const past = await pastOf(tx, near.map((n) => n.playerId), u.day), care = await careOf(near.map((n) => n.playerId));
   const hurt = near.flatMap((n) => {
     const before = past.get(n.playerId) ?? NEVER, origin = n.minutes > 0 || hurtOnPitch(n.key, n.playerId) ? 'match' as const : 'training' as const;
-    return hurtOnPitch(n.key, n.playerId) || n.luck < n.risk * pastFactor(before, care.get(n.playerId)) ? [{ ...n, origin, ...diagnose(origin, before, (k) => uniform(u.seed, 'injury', u.day, n.key, k), care.get(n.playerId)) }] : [];
+    return hurtOnPitch(n.key, n.playerId) || n.luck < n.risk * pastFactor(before, care.get(n.playerId)) ? [{ ...n, origin, ...diagnose(origin, before, (k) => uniform(u.seed, 'injury', u.day, n.key, k), care.get(n.playerId), friendOf(n.matchId) < 1 ? FRIENDLY.maxSeverity : undefined) }] : [];
   });
   const made = !hurt.length ? [] : (await tx.query<{ id: string; player_id: string; origin: string; type: string; severity: string; from: string; to: string }>(
     `INSERT INTO medical.injury (universe_id, player_id, origin, match_id, type, severity, recurrence, injured_on, expected_from, expected_to, heals_on)

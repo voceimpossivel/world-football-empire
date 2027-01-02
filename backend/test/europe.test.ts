@@ -73,7 +73,7 @@ test('copas da Europa: quem falta é real, e as chaves conhecidas saem como fora
 });
 
 /** O mundo padrão e o de todas as ligas: inscritos nas copas nacionais, edições que reabrem em junho e mata-matas entre divisões. */
-for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 162, reopened: 56, deciders: 10 }, { leagues: 'all', entered: 474, reopened: 106, deciders: 25 }] as const)
+for (const { leagues, entered, reopened, deciders } of [{ leagues: [], entered: 178, reopened: 61, deciders: 12 }, { leagues: 'all', entered: 474, reopened: 106, deciders: 25 }] as const)
 test(`Europa no mundo ${leagues === 'all' ? 'com todas as ligas' : 'padrão'}: começa no meio da temporada, termina com acesso, queda e mata-mata, e reabre em junho`, async (t) => {
   const db = await freshDb(t), u = await foundUniverse(db, 'real', 7, { name: 'Mundo', leagues }), cups = regulations.EUROPE_CUPS.filter((c) => leagues === 'all' || EUROPE.some((e) => e.code === c.code));
   // A tabela do primeiro dia é a real de 30/12/2026, com a punição de pontos.

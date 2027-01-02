@@ -141,7 +141,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const { hurt, ...games } = await closeMatches(tx, u, stuck).catch((e: unknown) => part(tx, 'games', o, () => Promise.reject(e)) as never);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day));
+    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day), (await tx.query<{ id: string }>(`SELECT m.id::text id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND f.edition_id IS NULL`, [u.id, u.day])).rows.map((r) => r.id));
     await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
     await assistantDay(tx, u.id, u.day); // com o cansaço do fim do dia, decide a carga de amanhã
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { ceilingByTeam: await youthCeiling(tx, u), daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });

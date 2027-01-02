@@ -31,7 +31,7 @@ test('começar um solo: cria o mundo pela tela, escolhe o clube e manda no tempo
   await page.getByText('Somar mais ligas (opcional)').click();
   await page.getByLabel('Buscar país').fill('croa');
   await page.getByLabel('Croácia', { exact: true }).check();
-  await visible(page, '1.975 clubes · 1 ligas extras');
+  await visible(page, '2.010 clubes · 1 ligas extras');
   await page.getByText('Somar mais ligas (opcional)').click();
   looks.push(...await audit(page, 'novo mundo'));
   await shot(page, 'novo');
