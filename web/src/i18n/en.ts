@@ -880,6 +880,7 @@ export const en: Messages = {
   'orders.swapHint': 'The change happens at the next stoppage.',
   'refused.no_substitutions_left': 'no substitutions left',
   'refused.player_in_unavailable': 'the player coming on is not available',
+  'refused.goalkeeper_needed': 'You can only take the goalkeeper off if another goalkeeper comes on',
   'refused.player_out_not_on_pitch': 'the player going off is not on the pitch',
   'refused.skipped': 'the score did not call for it',
   'refused.substitution_pending': 'that player is already going off',

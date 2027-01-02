@@ -879,6 +879,7 @@ export const ptBR = {
   'orders.swapHint': 'A troca acontece na próxima bola parada.',
   'refused.no_substitutions_left': 'sem substituições restantes',
   'refused.player_in_unavailable': 'quem entraria não está disponível',
+  'refused.goalkeeper_needed': 'Você só pode tirar o goleiro se entrar outro goleiro',
   'refused.player_out_not_on_pitch': 'quem sairia não está em campo',
   'refused.skipped': 'o placar não pedia',
   'refused.substitution_pending': 'esse atleta já vai sair',
