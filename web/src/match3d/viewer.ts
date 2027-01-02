@@ -109,7 +109,6 @@ export class Viewer {
   /** Ordem vigente de cada lado (linha, vinda da transmissão); só a câmera tática desenha a linha. */
   orders: { home?: { line: number; width?: number } | null; away?: { line: number; width?: number } | null } | null | undefined = null;
   #line: Mesh[] = [];
-  #order: number[] = [];
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
   live = false;
   playing = true;
@@ -560,7 +559,7 @@ export class Viewer {
       }
     }
     for (let side = 0; side < 2; side++) {
-      const mesh = this.#line[side]!, order = side ? this.orders?.away : this.orders?.home, base = side * 11;
+      const mesh = this.#line[side]!, base = side * 11;
       // Última linha: entre os quatro de linha mais perto do próprio gol, o mais avançado. Gol próprio = lado do goleiro.
       const keeper = m.players[base];
       const goal = keeper && keeper.x > 0 ? this.#pitch.length / 2 : -this.#pitch.length / 2;
@@ -568,11 +567,10 @@ export class Viewer {
       for (let i = base + 1; i < base + 11; i++) { const p = m.players[i]; if (p?.on) back.push(p); }
       back.sort((a, b) => Math.abs(a.x - goal) - Math.abs(b.x - goal));
       const line = back.slice(0, 4).reduce<typeof back[number] | null>((best, p) => (!best || Math.abs(p.x - goal) > Math.abs(best.x - goal) ? p : best), null);
-      const show = this.camera === 'tactical' && !!order && !!keeper?.on && !!line;
+      const show = this.camera === 'tactical' && !!keeper?.on && !!line;
       mesh.visible = show;
       if (!show) continue;
       mesh.position.set(line.x, 0.08, 0);
-      this.#order[side] = order.line;
       mesh.scale.set(0.35, this.#pitch.width, 1);
     }
   }
