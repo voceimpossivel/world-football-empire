@@ -559,7 +559,7 @@ export class Viewer {
   #discs(): void {
     const m = this.#now, tactical = this.camera === 'tactical';
     if (!this.#dots.length) {
-      for (let i = 0; i < 23; i++) { const sp = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true })); sp.renderOrder = 9; sp.visible = false; this.#scene.add(sp); this.#dots.push(sp); }
+      for (let i = 0; i < 23; i++) { const sp = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true, sizeAttenuation: false })); sp.renderOrder = 9; sp.visible = false; this.#scene.add(sp); this.#dots.push(sp); }
     }
     const tag = (text: string, fill: string, ring: string) => {
       const key = `${fill}|${text}|${ring}`, rgb = [1, 3, 5].map((k) => parseInt(fill.slice(k, k + 2), 16) || 0), light = (rgb[0]! * 0.3 + rgb[1]! * 0.59 + rgb[2]! * 0.11) / 255 > 0.6;
@@ -582,14 +582,14 @@ export class Viewer {
       sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
-      const k = sp.position.distanceTo(this.#eye) * 2 * Math.tan((this.#fov * Math.PI) / 360) * (28 / Math.max(1, this.#renderer.domElement.clientHeight)); sp.scale.set(k, k, 1);
+      const k = (28 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.clientHeight); sp.scale.set(k, k, 1);
     }
     const ball = this.#dots[22]!;
     ball.visible = tactical;
     ball.material.map = tag('', '#ffe14d', '#101418');
     ball.material.needsUpdate = true;
     ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
-    const kb = ball.position.distanceTo(this.#eye) * 2 * Math.tan((this.#fov * Math.PI) / 360) * (14 / Math.max(1, this.#renderer.domElement.clientHeight)); ball.scale.set(kb, kb, 1);
+    const kb = (14 * 2 * Math.tan((this.#fov * Math.PI) / 360)) / Math.max(1, this.#renderer.domElement.clientHeight); ball.scale.set(kb, kb, 1);
   }
 
   #defense(): void {
