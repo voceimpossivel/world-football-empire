@@ -609,10 +609,23 @@ export class Viewer {
       host.appendChild(this.#marks);
     }
     const w = el.clientWidth, h = el.clientHeight, v = this.#view, q = new Vector3();
-    let n = 0;
+    const pts: { sx: number; sy: number; d: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string } }[] = [];
     for (const d of this.#pending) {
       q.set(d.x, d.y, d.z).project(v);
       if (q.z > 1 || q.z < -1) continue;
+      pts.push({ sx: ((q.x + 1) / 2) * w, sy: ((1 - q.y) / 2) * h, d });
+    }
+    // Discos que se encostam se afastam alguns pixels, para o número de baixo continuar visível.
+    for (let it = 0; it < 4; it++) {
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const a = pts[i]!, b = pts[j]!, need = a.d.r + b.d.r + 2, dx = b.sx - a.sx, dy = b.sy - a.sy, dist = Math.hypot(dx, dy) || 0.01;
+        if (dist >= need) continue;
+        const push = (need - dist) / 2, ux = dx / dist, uy = dy / dist;
+        a.sx -= ux * push; a.sy -= uy * push; b.sx += ux * push; b.sy += uy * push;
+      }
+    }
+    let n = 0;
+    for (const { sx, sy, d } of pts) {
       let e = this.#markEls[n];
       if (!e) {
         e = document.createElement('div');
@@ -620,7 +633,6 @@ export class Viewer {
         this.#marks.appendChild(e); this.#markEls.push(e);
       }
       n++;
-      const sx = ((q.x + 1) / 2) * w, sy = ((1 - q.y) / 2) * h;
       e.style.display = 'flex'; e.style.width = e.style.height = `${d.r * 2}px`;
       e.style.transform = `translate(${sx - d.r}px, ${sy - d.r}px)`;
       e.style.background = d.fill; e.style.border = `2px solid ${d.ring}`; e.style.color = d.ink; e.textContent = d.text;
@@ -852,7 +864,7 @@ export class Viewer {
         // Enquadra o campo inteiro pelos limites do campo e pela proporção da tela (fov 45°, margem de 8 m).
         const t = Math.tan(Math.PI / 8), up = v.aspect < 1, vExt = up ? this.#pitch.length : this.#pitch.width, hExt = up ? this.#pitch.width : this.#pitch.length;
         const m = up ? 16 : 8, D = Math.max((vExt / 2 + m) / t, (hExt / 2 + m) / (t * v.aspect));
-        const sh = up ? 0.14 * D * t : 0; eye.set(sh, D * 0.9, D * 0.45); look.set(sh, 0, 0); wide = 96; this.#tacticalFov = 45; break;
+        const sh = up ? 0.14 * D * t : 0, zc = up ? 3.3 : 0; eye.set(sh, D * 0.9, D * 0.45 + zc); look.set(sh, 0, zc); wide = 96; this.#tacticalFov = 45; break;
       }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
