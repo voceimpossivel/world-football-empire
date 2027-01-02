@@ -14,3 +14,13 @@ test('ritmo: acima da idade é prodígio, abaixo é tardio, e a incerteza é met
   assert.equal(prodigy.paceSpread, 5);
   assert.equal(growthView({ age: 18, position: 'MF' }, 20, { low: 70, high: 80 }).pace, 'late');
 });
+
+test('nível em faixa: a faixa contém o nível e estreita a cada período', async () => {
+  const { levelBand } = await import('../src/modules/academy/watch.ts');
+  for (const spot of [0, .5, .99]) {
+    const one = levelBand(60, 1, spot), twelve = levelBand(60, 12, spot);
+    assert.ok(one.low <= 60 && 60 <= one.high, 'a faixa do primeiro período cobre o nível');
+    assert.ok(twelve.high - twelve.low <= 10, 'depois de um ano, no máximo 10 pontos');
+    assert.ok(twelve.high - twelve.low < one.high - one.low, 'estreita com a observação');
+  }
+});

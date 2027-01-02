@@ -622,6 +622,8 @@ export const Player = z.strictObject({
     /** Faixa de cada atributo, que estreita a cada relatório; nula antes do primeiro. */ attributes: z.array(z.strictObject({ attribute: z.enum(['pace', 'acceleration', 'stamina', 'strength', 'passing', 'dribbling', 'finishing', 'tackling', 'positioning', 'goalkeeping', 'composure']), low: rating, high: rating })).nullable(),
     /** Data do relatório mais recente, para avisar que chegou um novo. */ lastReportOn: day.nullable(),
     /** Segue sozinha, cobrando cada período, até parar: a tela mostra "Parar de observar". nextReportOn: quando sai o próximo relatório. */ watching: z.boolean(), nextReportOn: day.nullable(),
+  /** Nível atual em faixa para quem observa; nulo sem observação concluída ou para atleta do próprio clube. */
+    observedLevel: z.strictObject({ low: rating, high: rating }).nullable(),
   }).nullable(),
   /** Estimativa do clube, sem teto: ritmo (prodigy, normal, late; unknown sem observação e sem nível visível) e faixa de idade do auge, igual para a posição. */
   growth: z.strictObject({ pace: z.enum(['prodigy', 'normal', 'late', 'unknown']), paceSpread: rating.nullable(), peakFrom: z.int(), peakTo: z.int() }),
