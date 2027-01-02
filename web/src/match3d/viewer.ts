@@ -648,6 +648,15 @@ export class Viewer {
         a.sx -= ux * push; a.sy -= uy * push; b.sx += ux * push; b.sy += uy * push;
       }
     }
+    // O afastamento não tira ninguém do gramado: cada disco fica dentro da caixa projetada do campo.
+    const L = this.#pitch.length / 2, W = this.#pitch.width / 2;
+    const cs = [[-L, 0, -W], [L, 0, -W], [-L, 0, W], [L, 0, W]].map(([x, y, z]) => new Vector3(x, y, z).project(v));
+    const x0 = Math.min(...cs.map((c) => ((c.x + 1) / 2) * w)), x1 = Math.max(...cs.map((c) => ((c.x + 1) / 2) * w));
+    const y0 = Math.min(...cs.map((c) => ((1 - c.y) / 2) * h)), y1 = Math.max(...cs.map((c) => ((1 - c.y) / 2) * h));
+    for (const p of pts) {
+      p.sx = Math.min(Math.max(p.sx, x0 + p.d.r), x1 - p.d.r);
+      p.sy = Math.min(Math.max(p.sy, y0 + p.d.r), y1 - p.d.r);
+    }
     let n = 0;
     for (const { sx, sy, d } of pts) {
       let e = this.#markEls[n];
@@ -888,7 +897,7 @@ export class Viewer {
         // Enquadra o campo inteiro pelos limites do campo e pela proporção da tela (fov 45°, margem de 8 m).
         const t = Math.tan(Math.PI / 8), up = v.aspect < 1, vExt = up ? this.#pitch.length : this.#pitch.width, hExt = up ? this.#pitch.width : this.#pitch.length;
         const m = up ? 16 : 8, D = Math.max((vExt / 2 + m) / t, (hExt / 2 + m) / (t * v.aspect));
-        const sh = up ? 0.14 * D * t : 0, zc = up ? 3.3 : 0; eye.set(sh, D * 0.9, D * 0.45 + zc); look.set(sh, 0, zc); wide = 96; this.#tacticalFov = 45; break;
+        const sh = up ? 0.14 * D * t : 0, zc = up ? 1.5 : 0; eye.set(sh, D * 0.9, D * 0.45 + zc); look.set(sh, 0, zc); wide = 96; this.#tacticalFov = 45; break;
       }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
