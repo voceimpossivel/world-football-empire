@@ -2934,7 +2934,7 @@ export const ptBR = {
   'academy.advice.loan': 'Emprestar para jogar.',
   'loan.action': 'Emprestar',
   'loan.title': 'Emprestar {player}',
-  'loan.ends': 'Ao fim, em {to}, ele volta ao seu clube. O jogo não tem opção de compra.',
+  'loan.ends': 'Ao fim, em {to}, ele volta ao seu clube.',
   'loan.explain': 'Joga lá de {from} a {to} e depois volta. O contrato com o seu clube continua.',
   'loan.where': 'Quem o receberia',
   'loan.role.starter': 'Titular',
