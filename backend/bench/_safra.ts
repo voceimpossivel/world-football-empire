@@ -15,12 +15,12 @@ let prod80 = 0, prod85 = 0;
 for (let i = 0; i < N; i++) {
   const gk = rnd() < 0.08, aim = 45 + 30 * rnd() - (gk ? Number(process.env.GKD ?? 0) : 0), s = Math.floor(rnd() * 2 ** 31);
   const u = rnd(); const minutes = u < MIX[0][1] ? MIX[0][0] : u < MIX[0][1] + MIX[1][1] ? MIX[1][0] : MIX[2][0];
-  const tail = rnd() < TQ ? TB0 + TB1 * rnd() : 0;
   const level = rookieLevel(aim, FROM) + 1.5 * gauss() + 5.5 * gauss() + (rnd() < Number(process.env.PC ?? PRODIGY.chance) ? PRODIGY.from + PRODIGY.extra * rnd() : 0) + (rnd() < GENIUS.chance ? GENIUS.boost : 0);
-  const me: any = { seed: s, goalkeeper: gk, ...drawTraits(s) }; me.ceiling = Math.min(100, drawCeiling(me, level, FROM * 365.25) + tail);
+  const me: any = { seed: s, goalkeeper: gk, ...drawTraits(s) }; me.ceiling = drawCeiling(me, level, FROM * 365.25);
+  const tail = rnd() < TQ ? TB0 + TB1 * rnd() : 0;
   let values: any = constant(Math.round(level)), carry: any = constant(0), early80 = false, early85 = false; const Rg = R[gk ? 'gk' : 'out']!;
   for (let y = 0; y < ages; y++) {
-    const r = rating(values, gk); Rg.sum[y]! += r; Rg.n[y]! += 1;
+    const ramp = Math.min(1, 0.4 + 0.6 * (FROM + y - 15) / 7); const r = rating(values, gk) + tail * ramp; Rg.sum[y]! += r; Rg.n[y]! += 1;
     if (r >= 85) Rg.t85[y]!++; if (r >= 90) Rg.t90[y]!++; if (r >= 94) Rg.t94[y]!++;
     for (const [g, names] of Object.entries(GROUPS)) { const m = names.reduce((x, n) => x + (values[n] ?? 50), 0) / names.length; grp[g]![y]! += m; }
     if (y <= 5 && r >= 80) early80 = true; if (y <= 6 && r >= 85) early85 = true;
