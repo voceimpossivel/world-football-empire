@@ -68,7 +68,7 @@ function Stage({ match, view, events, speed, badge, unstarted, corner, controls 
   const added = call?.type === 'stoppage_time' ? `+${Math.max(1, Math.round((d('seconds') ?? 0) / 60))}` : null;
   const ruling = call && varKey(call.type, call.detail);
   return (
-    <div className="pitch3d" ref={box}>
+    <div className="pitch3d" ref={box} data-camera={camera}>
       <div className="scene">
         <canvas ref={view.canvas} role="img" aria-label={t('pitch.scene', { home: match.home.name, away: match.away.name })} />
         <div className="overlay" aria-hidden="true">

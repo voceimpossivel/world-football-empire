@@ -136,11 +136,13 @@
 .kickoff-wait li { display: inline; } .kickoff-wait li + li::before { content: ' · '; }
 .coach-wait { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin: 0; }
 
-.pitch3d .tags { animation: tags-out .6s 5s forwards; position: absolute; right: .5rem; top: 3.4rem; margin: 0; display: grid; gap: .25rem; font: 600 .8rem/1.2 system-ui, sans-serif; pointer-events: none; }
+.pitch3d .tags { animation: tags-out .6s 5s forwards; position: absolute; left: .5rem; top: 3rem; margin: 0; display: grid; gap: .25rem; font: 600 .8rem/1.2 system-ui, sans-serif; pointer-events: none; }
 .pitch3d .tags span { background: rgb(0 12 24 / .7); padding: .2rem .45rem; border-radius: 4px; color: #fff; }
 .pitch3d .tags span[data-side='home'] { box-shadow: inset 3px 0 #4aa8ff; }
 .pitch3d .tags span[data-side='away'] { box-shadow: inset 3px 0 #ff5a4a; }
 
-@media (orientation: landscape) { .pitch3d .tags { top: .4rem; right: .4rem; flex-direction: row; gap: .35rem; font-size: .7rem; } .pitch3d .tags span { white-space: nowrap; } }
+@media (orientation: landscape) { .pitch3d .tags { top: 2.8rem; left: .5rem; flex-direction: row; gap: .35rem; font-size: .7rem; } .pitch3d .tags span { white-space: nowrap; } }
 
 @keyframes tags-out { to { opacity: 0; } }
+
+.pitch3d[data-camera='tactical'] .who { display: none !important; }

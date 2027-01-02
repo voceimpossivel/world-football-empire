@@ -111,6 +111,7 @@ export class Viewer {
   orders: { home?: { line: number; width?: number } | null; away?: { line: number; width?: number } | null } | null | undefined = null;
   #line: Mesh[] = [];
   #shirts: string[] = ['#ffffff', '#000000'];
+  #tacticalFov = 45;
   #dots: Sprite[] = [];
   #tags = new Map<string, CanvasTexture>();
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
@@ -810,7 +811,12 @@ export class Viewer {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
         eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press - 1.6 * deep; break;
       }
-      case 'tactical': { const back = Math.max(0, Math.min(0.9, 1.3 - v.aspect)); eye.set(x * 0.45, 74 + (v.aspect < 1 ? 260 : 150) * back, W + 36 + (v.aspect < 1 ? 420 : 260) * back); look.set(x * 0.5, 0, 1); wide = 96; break; }
+      case 'tactical': {
+        // Enquadra o campo inteiro pelos limites do campo e pela proporção da tela (fov 45°, margem de 8 m).
+        const t = Math.tan(Math.PI / 8), up = v.aspect < 1, vExt = up ? this.#pitch.length : this.#pitch.width, hExt = up ? this.#pitch.width : this.#pitch.length;
+        const D = Math.max((vExt / 2 + 8) / t, (hExt / 2 + 8) / (t * v.aspect));
+        eye.set(0, D * 0.9, D * 0.45); look.set(0, 0, 0); wide = 96; this.#tacticalFov = 45; break;
+      }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
       case 'air': {
@@ -852,7 +858,7 @@ export class Viewer {
       eye.set(at, 13, Math.min(W + 20, deep + 40)); look.set(at, 0.6, deep); wide = Math.min(34, 13 + Math.abs(marks.line - marks.x) * 5);
     }
     // Em tela em pé cabe menos campo de lado: abre a lente, mas não a ponto de sumirem os jogadores.
-    const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
+    const dist = eye.distanceTo(look), narrow = Math.min(1, v.aspect / 1.6), fov = this.camera === 'tactical' ? this.#tacticalFov : Math.min(62, (2 * Math.atan(Math.min((wide * (0.45 + 0.55 * narrow)) / v.aspect, /* tela em pé: jogador maior, e menos arquibancada embaixo */ wide * 0.86) / 2 / dist) * 180) / Math.PI);
     // Tela em pé: a borda de baixo do quadro não passa da beira do campo, senão a arquibancada deste lado tapa o jogo.
     if (this.camera === 'tv' && tall > 0 && !star && eye.z > W + 20) { const low = Math.atan2(eye.y, eye.z - W - 4) - (fov * Math.PI) / 360; if (low > 0.05) look.z = Math.min(look.z, eye.z - (eye.y - look.y) / Math.tan(low)); }
     const rate = (star ? 14 : this.camera === 'near' ? 4.5 : 3.2) * Math.min(3, Math.max(1, this.speed / 2));
