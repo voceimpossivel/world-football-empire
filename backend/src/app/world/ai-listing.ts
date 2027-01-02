@@ -7,11 +7,11 @@ import { marketClubs, marketPlayers } from './market.ts';
 
 /**
  * Regra leve dos clubes da IA, uma vez por mês: o atleta que quer sair aparece como "à venda" (transfers.listing), e a pessoa vê o sinal na watchlist.
- * (a) ambição: está bem acima do que o clube merece (merit do nível menos a reputação do clube passa de AMBITION.reach) e é dos melhores do elenco;
+ * (a) ambição: está bem acima do que o clube merece (merit do nível menos a reputação do clube passa de AI_LISTING.reach) e é dos melhores do elenco;
  * (b) pouco jogo: nos últimos dois meses jogou como titular em pouco dos jogos, sendo dos melhores do elenco.
  * Poucos por clube, e sai da lista quando deixa de valer. Sem vestiário, sem motivo e sem pedida menor: isso fica para depois.
  */
-export const AI_LISTING = { perClub: 2, lookback: 60, minGames: 8, starts: 2, topRank: 3, above: 5 } as const;
+export const AI_LISTING = { perClub: 1, reach: 22, lookback: 60, minGames: 8, starts: 1, topRank: 3, above: 5 } as const;
 
 export type AiReason = 'ambition' | 'minutes';
 export interface AiPerson { level: number; seasonAge: number; position: Position }
@@ -20,7 +20,7 @@ export interface AiForm { games: number; starts: number; rank: number; meanLevel
 /** Quem está nesta regra hoje, e por qual motivo; null se não está. Função pura: o mesmo resultado para o mesmo atleta e clube. */
 export function aiListingReason(p: AiPerson, f: AiForm): AiReason | null {
   const prime = p.seasonAge >= AMBITION.youngest && p.seasonAge <= AMBITION.prime + (p.position === 'GK' ? 3 : 0);
-  if (prime && f.rank <= AI_LISTING.topRank && p.level >= f.meanLevel + AI_LISTING.above && merit(p.level) - f.reputation > AMBITION.reach) return 'ambition';
+  if (prime && f.rank <= AI_LISTING.topRank && p.level >= f.meanLevel + AI_LISTING.above && merit(p.level) - f.reputation > AI_LISTING.reach) return 'ambition';
   if (f.rank <= AI_LISTING.topRank && f.games >= AI_LISTING.minGames && f.starts <= AI_LISTING.starts) return 'minutes';
   return null;
 }
@@ -28,7 +28,8 @@ export function aiListingReason(p: AiPerson, f: AiForm): AiReason | null {
 /** Roda no primeiro dia de cada mês, depois das vendas do dia. Devolve quantos entraram e quantos saíram da lista. */
 export async function aiListingDay(tx: Tx, u: { id: string; day: string }): Promise<{ listed: number; unlisted: number }> {
   const out = { listed: 0, unlisted: 0 };
-  if (!u.day.endsWith('-01')) return out;
+  // Só para medir o antes: WFE_AI_LISTING=off desliga a regra no bench, sem mudar o resto do mundo.
+  if (!u.day.endsWith('-01') || process.env.WFE_AI_LISTING === 'off') return out;
   const clubs = [...(await marketClubs(tx, u.id, false)).values()].filter((c) => c.control === 'ai' && c.teams.has('men_first') && !c.recovering);
   if (!clubs.length) return out;
   const ids = clubs.map((c) => c.id), teams = clubs.map((c) => c.teams.get('men_first')!);
