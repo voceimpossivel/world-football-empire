@@ -17,7 +17,7 @@ export const BOARD = {
   /** Convite por bom trabalho: dias no cargo. */
   courtedAfterDays: 180,
   /** Desligada até a régua de demissão ser medida (ver docs/DIRETORIA.md): o aviso e o ultimato continuam, a demissão não acontece. */
-  dismissals: true,
+  dismissals: false,
 } as const;
 
 export type Goal = 'title' | 'top' | 'promotion' | 'upper_half' | 'survive';
