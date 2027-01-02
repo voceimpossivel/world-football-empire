@@ -181,7 +181,7 @@ async function womanHair(kind: string, colour: string, head: { min: number[]; ma
   const s = (1.05 * (head.max[0]! - head.min[0]!) / 2) / hx, ox = (head.max[0]! + head.min[0]!) / 2, oz = (head.max[2]! + head.min[2]!) / 2;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, ox + p.getX(i) * s, head.max[1]! + (p.getY(i) - hy) * s + 0.01, oz + p.getZ(i) * s);
   p.needsUpdate = true; geo.computeVertexNormals(); void hmin;
-  return new Mesh(geo, new MeshStandardMaterial({ alphaMap: map, alphaTest: 0.35, color: colour, roughness: 0.7, side: DoubleSide }));
+  return new Mesh(geo, new MeshStandardMaterial({ alphaMap: map, alphaTest: 0.15, color: colour, roughness: 0.85, metalness: 0, side: DoubleSide }));
 }
 
 const executives = new Map<string, string>();
