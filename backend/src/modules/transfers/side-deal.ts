@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 
 /** Propina de fora numa contratação difícil. Números são escolha de Claude, a ajustar. */
 export const SIDE_DEAL = {
+  offerShare: 0.08,
   /** Comissão por fora, em fração do salário do primeiro ano que o atleta pediu. */
   share: 0.15,
   /** Proposta aberta expira sem decisão depois de tantos meses. */
@@ -25,6 +26,9 @@ export const SIDE_DEAL = {
 
 /** Número em [0, 1) para uma chave: a mesma semente dá o mesmo resultado em qualquer máquina. */
 const unitOf = (key: string): number => createHash('sha256').update(key).digest().readUInt32BE(0) / 0x1_0000_0000;
+
+/** Só uma parte das recusas de contratação tem um empresário disposto a oferecer comissão por fora. Sorteio fixo por universo, clube, atleta e dia. */
+export const sideDealOffered = (universeId: string, clubId: string, playerId: string, day: string): boolean => unitOf(`side-deal|offer|${universeId}|${clubId}|${playerId}|${day}`) < SIDE_DEAL.offerShare;
 
 const centsOf = (reais: number): bigint => BigInt(Math.round(reais * 100));
 const cashOf = async (tx: Tx, clubId: string): Promise<bigint> =>

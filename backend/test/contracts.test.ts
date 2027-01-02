@@ -19,6 +19,7 @@ import { walkTo } from './support.ts';
 import { pressDay } from '../src/app/world/press.ts';
 import { lockUniverse } from '../src/modules/world/contract.ts';
 import { decideSideDealFor } from '../src/app/side-deals.ts';
+import { sideDealOffered } from '../src/modules/transfers/side-deal.ts';
 
 const CONFIG: UniverseConfig = { ...smallUniverse, countries: 1, confederations: 1, clubsPerDivision: 4, squads: { men_first: 24, men_u20: 20, men_u17: 20 } };
 const code = (c: string, ...fields: string[]) => (e: unknown) => { assert.ok(e instanceof AppError, String(e)); assert.deepEqual([e.code, e.fields], [c, fields]); return true; };
@@ -352,7 +353,8 @@ test('propina na contratação real de um livre: recusa, aceite libera', async (
   await walkTo(db, u, '2028-01-06');
   const found = (await Promise.all((['CB', 'CM', 'ST', 'RB', 'LB', 'LW', 'RW'] as const).map((position) => freeAgents(db, me, mine, { position, limit: 100 })))).flatMap((r) => r.players);
   assert.ok(found.length >= 1, `${found.length} livres`);
-  const p = found.find((q) => q.position !== 'GK')!;
+  // Só um empresário disposto a isso oferece a comissão: o sorteio é fixo, então o teste escolhe um atleta que cai nele.
+  const p = found.find((q) => q.position !== 'GK' && sideDealOffered(u, mine, q.id, '2028-01-06'))!;
   const sign = (wage: string, seasons = 1) => signFreeAgent(db, me, mine, { playerId: p.id, wageCentsMonth: wage, seasons, category: 'men_first' });
   const first = await sign('100000');
   assert.equal(first.outcome, 'refused');

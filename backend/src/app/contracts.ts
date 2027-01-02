@@ -17,7 +17,7 @@ import { CATEGORIES, type Category, type Position } from './universe/generate.ts
 import { committedWages } from './club-health.ts';
 import { contractEnd, freePlayers, marketClubs, marketPlayers, payrollCeiling, payrollLimit, profilesOf, wageCeiling } from './world/market.ts';
 import { PRE_CONTRACT, stance, type Stance } from './world/ambition.ts';
-import { assertNoSideDealBan, proposeSideDeal, sideDealAccepted } from '../modules/transfers/side-deal.ts';
+import { assertNoSideDealBan, proposeSideDeal, sideDealAccepted, sideDealOffered } from '../modules/transfers/side-deal.ts';
 import { moraleIn, nextTurn } from './world/pre-contracts.ts';
 import { answerDeal, answerFree, DEALS, freeFloor, wageScale, limit, MARKET, observe, pullOf, severance, unfit, usualWage, type DealAnswer, type Limit, type MarketClub, type MarketPlayer, sighted } from './world/market-rules.ts';
 import { compareText, MAX_AGE, mayRetire, planSeason, PRO_AGE, SQUAD, type Kind, type Reason, squadMax } from './world/season-plan.ts';
@@ -121,7 +121,7 @@ async function answer(d: Desk, userId: string, o: Draft, past: readonly Offer[],
   };
   await recordOffer(d.tx, offer);
   // Recusa numa contratação de livre (preço ou ambição, ou proposta de fora): o empresário pode oferecer comissão por fora. Renovação fica fora.
-  if (!a.ok && o.kind !== 'renewal') await proposeSideDeal(d.tx, d.universeId, d.club.id, o.playerId, d.day, BigInt(o.wageCentsMonth) * 12n);
+  if (!a.ok && o.kind !== 'renewal' && sideDealOffered(d.universeId, d.club.id, o.playerId, d.day)) await proposeSideDeal(d.tx, d.universeId, d.club.id, o.playerId, d.day, BigInt(o.wageCentsMonth) * 12n);
   await audit(d.tx, userId, `contracts.${o.kind === 'renewal' ? 'renew' : 'sign'}`, `player:${o.playerId}`, { clubId: d.club.id, wageCentsMonth: o.wageCentsMonth, contractUntil: o.contractUntil, outcome: offer.outcome, ...(offer.reason ? { reason: offer.reason } : {}) });
   return offer;
 }
