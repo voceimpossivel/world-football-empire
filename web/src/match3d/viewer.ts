@@ -580,14 +580,14 @@ export class Viewer {
       sp.material.map = tag(String(p.roster), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
-      sp.scale.set(3.4, 3.4, 1);
+      sp.scale.set(5.2, 5.2, 1);
     }
     const ball = this.#dots[22]!;
     ball.visible = tactical;
     ball.material.map = tag('', '#ffe14d', '#1a1a1a');
     ball.material.needsUpdate = true;
     ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
-    ball.scale.set(1.1, 1.1, 1);
+    ball.scale.set(3.4, 3.4, 1);
   }
 
   #defense(): void {
