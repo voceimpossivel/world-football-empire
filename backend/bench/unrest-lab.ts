@@ -57,8 +57,35 @@ try {
       console.log('ESTRELAS ' + JSON.stringify(stars));
       console.log('JANELA ' + JSON.stringify(looks));
     };
+    // Renovação: três atletas de contrato quase no fim, um com interesse de clube maior; a resposta e o que mudaria.
+    const RENEW = process.argv.includes('--renew') && w === 0 && bosses.length > 0;
+    const renewMid = RENEW ? bosses[0]![1] : '';
+    const renewWho = RENEW ? bosses[0]![0] : '';
+    let renewed = false;
+    const renewIds: string[] = [];
+    const renewProbe = async (): Promise<void> => {
+      const { clubContracts, renewContract } = await import('../src/app/contracts.ts');
+      let club = renewMid, who = renewWho;
+      for (const [b, cl] of bosses) { const t = await clubContracts(db, b, cl) as unknown as { contracts: { suitors: unknown[]; endsOn: string; renewal: unknown }[] }; if (t.contracts.some((c) => c.suitors.length > 0 && c.renewal !== null && c.endsOn <= `${year + 1}-04-01`)) { club = cl; who = b; break; } }
+      const cc = await clubContracts(db, who, club) as unknown as { contracts: { contractId: string; player: { id: string; name: string }; endsOn: string; wageCentsMonth: string; renewal: { wageCentsMonth: string; seasons: number } | null; will: string | null; willReason: string | null; suitors: { name: string }[] }[] };
+      const soon = cc.contracts.filter((c) => c.renewal !== null && c.endsOn <= `${year + 1}-04-01`);
+      const pick = [soon.find((c) => c.suitors.length > 0), soon.find((c) => c.will === 'stays' && c !== undefined), soon.find((c) => c.will !== 'stays' && c.will !== null)].filter((x): x is NonNullable<typeof x> => !!x && x !== undefined);
+      const uniq = [...new Map(pick.map((c) => [c.contractId, c])).values()].slice(0, 3);
+      const out: unknown[] = [];
+      for (const c of uniq) {
+        renewIds.push(c.player.id);
+        const why = { nome: c.player.name, termina: c.endsOn, salario_atual: c.wageCentsMonth, pedida_min: c.renewal!.wageCentsMonth, temporadas: c.renewal!.seasons, disposicao: c.will, motivo_disposicao: c.willReason, interesse_de: c.suitors.map((x) => x.name) };
+        let resposta: unknown;
+        const abaixo = String(Math.floor(Number(c.renewal!.wageCentsMonth) * 0.8));
+        try { const r = await renewContract(db, who, club, c.player.id, { contractId: c.contractId, wageCentsMonth: abaixo, seasons: c.renewal!.seasons } as never); resposta = { oferta: abaixo, ...r }; }
+        catch (e) { resposta = { erro: String((e as Error).message).slice(0, 120) }; }
+        out.push({ ...why, clube: club, resposta, player_id: c.player.id });
+      }
+      console.log('RENOVA ' + JSON.stringify(out));
+    };
     for (let closed = ''; closed !== `${year + seasons - 1}-12-31`;) {
       closed = (await advanceDay(db, u, { parallel: 1 })).closedDay;
+      if (RENEW && !renewed && closed >= `${year}-04-01`) { renewed = true; await renewProbe(); }
       if (WIN && !probed && bossOf) { const { transferTargets } = await import('../src/app/transfers.ts'); if ((await transferTargets(db, bossOf[0], mid!.c, { position: 'ST' } as never)).window) { probed = true; await probe(); } }
       if (new Date(`${closed}T00:00:00Z`).getUTCDay() !== 1) continue;
       if (false) console.error('dia', closed, 'pedidos', (await db.query(`SELECT r.club_id, r.player_id, r.made_on::text, u.stage, u.week::text FROM squad.raise_request r LEFT JOIN squad.unrest u ON u.club_id=r.club_id AND u.player_id=r.player_id WHERE r.universe_id=$1 LIMIT 5`, [u])).rows.length, bosses.length);
@@ -69,6 +96,11 @@ try {
           await room.promiseRaiseFor(db, who, club, r.pid, 60).catch((e: unknown) => { if (process.env.WFE_DBG) console.error("promessa:", String((e as Error).message).slice(0, 160)); });
         if (press) for (const o of view.outbursts) if (o.fineCents) await room.fineOutburst(db, who, club, o.player.id, o.on, o.fineCents).catch(() => {});
       }
+    }
+    if (RENEW && renewIds.length) {
+      const fim = (await db.query<{ d: string }>('SELECT current_day::text d FROM world.universe WHERE id = $1', [u])).rows[0]!.d;
+      const depois = (await db.query(`SELECT pl.full_name nome, c.club_id clube, lower(c.period)::text desde, upper(c.period)::text ate, (SELECT count(*)::int FROM transfers.negotiation n WHERE n.player_id = pl.id AND n.state = 'open') negociacoes_abertas FROM players.player pl LEFT JOIN contracts.contract c ON c.player_id = pl.id AND c.universe_id = $1 AND c.period @> $3::date WHERE pl.id = ANY($2::bigint[])`, [u, renewIds, fim])).rows;
+      console.log('SAIDA ' + JSON.stringify({ fim, depois }));
     }
     return u;
   }));
