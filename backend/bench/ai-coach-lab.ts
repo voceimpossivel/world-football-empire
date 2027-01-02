@@ -4,7 +4,8 @@
  * Treinador da IA (coachJudge, com proteção de contratação recente). Uso: WFE_MATCH_RUNNER=... WFE_PG_BIN=... node bench/ai-coach-lab.ts --seed=1 --seasons=1 --clubs=20
  */
 import type { TestContext } from 'node:test';
-import { BOARD, coachJudge, type Goal, type Verdict } from '../src/modules/board/contract.ts';
+import { BOARD, coachJudge, coachRoll, type Goal, type Verdict } from '../src/modules/board/contract.ts';
+import { coachForm } from '../src/app/coach-form.ts';
 import { defaultUniverse } from '../src/app/universe/generate.ts';
 import { onTarget, standingOf, tooEarly } from '../src/app/world/board.ts';
 import { advanceDay } from '../src/app/world/clock.ts';
@@ -33,7 +34,8 @@ for (let year = 0; year < seasons;) {
       const now = await standingOf(tx, c.id, closedDay);
       if (!now) continue;
       const tenure = c.hired !== undefined && daysBetween(c.hired, closedDay) < BOARD.coachTenureDays;
-      const next = coachJudge(c.verdict, now.confidence, tenure || tooEarly(now.played, now.teams) || onTarget(now));
+      const form = await coachForm(tx, c.id, closedDay), distance = now.position === null ? 0 : now.position - now.target;
+      const next = coachJudge(c.verdict, now.confidence, tenure || tooEarly(now.played, now.teams) || onTarget(now), coachRoll(`coach|${u}|${c.id}|${closedDay}`), distance, form.noWin);
       c.goal = now.goal; c.reviews++; if (now.confidence < BOARD.angry) c.low++;
       if (next === 'warning' && c.verdict === 'ok') c.warned++;
       if (next === 'dismissed') c.sacked++;

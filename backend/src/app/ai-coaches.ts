@@ -1,5 +1,6 @@
 import type { Tx } from '../platform/db.ts';
-import { BOARD, coachJudge, type Verdict } from '../modules/board/rules.ts';
+import { BOARD, coachJudge, coachRoll, type Verdict } from '../modules/board/rules.ts';
+import { coachForm } from './coach-form.ts';
 import { STYLES } from '../modules/staff/contract.ts';
 import { recordNews } from '../modules/press/service.ts';
 import { geography } from './universe/generate.ts';
@@ -37,7 +38,8 @@ export async function aiCoachMonth(tx: Tx, u: { id: string; day: string; seed: s
     if (!now) continue;
     const row = (await tx.query<{ verdict: Verdict; hired: string | null }>(`SELECT verdict, hired_on::text hired FROM board.coach_review WHERE club_id = $1`, [c.id])).rows[0];
     const before = row?.verdict ?? 'ok', tenure = row?.hired ? daysBetween(row.hired, u.day) < BOARD.coachTenureDays : false;
-    const verdict = coachJudge(before, now.confidence, tenure || tooEarly(now.played, now.teams) || onTarget(now));
+    const form = await coachForm(tx, c.id, u.day), distance = now.position === null ? 0 : now.position - now.target;
+    const verdict = coachJudge(before, now.confidence, tenure || tooEarly(now.played, now.teams) || onTarget(now), coachRoll(`coach|${u.id}|${c.id}|${u.day}`), distance, form.noWin);
     if (verdict === 'dismissed') {
       await tx.query(`INSERT INTO board.coach_review (club_id, universe_id, day, verdict, hired_on) VALUES ($1, $2, $3, 'ok', $3)
         ON CONFLICT (club_id) DO UPDATE SET day = EXCLUDED.day, verdict = 'ok', hired_on = EXCLUDED.hired_on`, [c.id, u.id, u.day]);
