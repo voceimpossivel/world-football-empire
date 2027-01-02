@@ -77,3 +77,11 @@ export function judge(before: Verdict, confidence: number, protectedNow: boolean
 
 /** Fração do patrocínio pela última reunião: só o ultimato corta a verba. */
 export const sponsorFactorOf = (verdict: Verdict | null): number => verdict === 'ultimatum' ? BOARD.ultimatumSponsor : 1;
+
+/**
+ * Treinador da IA: a mesma régua de confiança da diretoria, mas com a demissão ligada. A chave `dismissals` só vale para o clube de
+ * pessoa, que a dona ainda não decidiu; o treinador da IA não tem dona para perguntar.
+ */
+export function coachJudge(before: Verdict, confidence: number, protectedNow: boolean): Verdict {
+  return judge(before, confidence, protectedNow);
+}
