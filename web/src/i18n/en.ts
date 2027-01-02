@@ -2935,6 +2935,7 @@ export const en: Messages = {
   'academy.advice.loan': 'Loan out to play.',
   'loan.action': 'Loan out',
   'loan.title': 'Loan out {player}',
+  'loan.ends': 'At the end, on {to}, he returns to your club. The game has no purchase option.',
   'loan.explain': 'He plays there from {from} to {to} and then returns. His contract with your club continues.',
   'loan.where': 'Who would take him',
   'loan.role.starter': 'Starter',

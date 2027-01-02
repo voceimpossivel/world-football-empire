@@ -2935,6 +2935,7 @@ export const es: Messages = {
   'academy.advice.loan': 'Ceder para que juegue.',
   'loan.action': 'Ceder',
   'loan.title': 'Ceder a {player}',
+  'loan.ends': 'Al final, el {to}, vuelve a tu club. El juego no tiene opción de compra.',
   'loan.explain': 'Juega allí del {from} al {to} y después vuelve. Su contrato con tu club continúa.',
   'loan.where': 'Quién lo recibiría',
   'loan.role.starter': 'Titular',
