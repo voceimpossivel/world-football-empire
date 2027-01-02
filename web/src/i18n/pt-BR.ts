@@ -3833,6 +3833,7 @@ export const ptBR = {
   'payroll.fits': 'Teto da folha (regra do jogo, impede assinar): {limit}. Sobram {room}.',
   'payroll.blocked': 'Teto da folha (regra do jogo, impede assinar): {limit}. Passa {over}.',
   'payroll.stillOver': 'A folha segue acima do teto de {limit}, mas reduzir um salário é permitido.',
+  'payroll.fitsRefused': 'Cabe na folha, mas ele não aceita esse valor.',
   'payroll.can': 'Dá para assinar.',
   'payroll.cannot': 'Não dá para assinar.',
   'payroll.sustain': 'Receita do clube (é só aviso, não impede): a folha passa {value} por mês do que ela sustenta.',

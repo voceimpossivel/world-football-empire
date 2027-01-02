@@ -37,9 +37,10 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHin
       <form className="stack" onSubmit={(e) => void submit(e)}>
         {answer && <Notice kind="info">
           {answer.reasons?.length ? <>
-            <p>{t('deal.refused', { reason: answer.reason ? i18n.code('deal.reason', answer.reason) : '–' })}</p>
-            {/* Uma causa só, em palavras; o que muda a resposta vem como botões. */}
-            <p><strong>{t((answer.reasons[0] === 'ambition' && !answer.levers?.includes('place_promise') ? 'deal.why.ambitionOut' : answer.reasons[0] === 'minutes' ? 'deal.why.minutes' : answer.reasons[0] === 'wage' ? 'deal.why.wage' : 'deal.why.ambition') as 'deal.why.ambitionOut')}</strong> {answer.asks ? t('deal.asks', { wage: i18n.price(answer.asks.wageCentsMonth), day: i18n.day(answer.asks.contractEndsOn) }) : t('deal.noAsks')}</p>
+            {/* A causa é dita uma vez: na linha da recusa, ou só o prazo do prestígio quando é ambição sem alavanca. */}
+            <p>{t('deal.refused', { reason: answer.reason ? i18n.code('deal.reason', answer.reason) : '–' })}{answer.reasons[0] === 'ambition' && !answer.levers?.includes('place_promise') ? <> {t('deal.why.ambitionOut')}</> : null}</p>
+            {answer.asks && <p>{t('deal.asks', { wage: i18n.compact(Number(answer.asks.wageCentsMonth) / 100), day: i18n.day(answer.asks.contractEndsOn) })}</p>}
+            {!answer.asks && <p>{t('deal.noAsks')}</p>}
             {answer.asks && answer.levers && answer.levers.length > 0 && <div className="actions levers">{answer.levers.map((l) => <Button key={l} onClick={() => { setExact(answer.asks!.wageCentsMonth); setWage(whole(answer.asks!.wageCentsMonth)); setSeasons(String(answer.asks!.seasons) as typeof seasons); }}>{t((`deal.lever.${l}`) as 'deal.lever.wage')}</Button>)}</div>}
             {sell && answer.reasons[0] === 'ambition' && !answer.levers?.includes('place_promise') && <Button onClick={sell}>{t('deal.sellNow')}</Button>}
           </> : <>
@@ -51,7 +52,7 @@ export function Deal({ title, wage: first, seasons: from, offersLeft, seasonsHin
         <Select label={t('transfers.seasons')} hint={seasonsHint ?? t('transfers.seasonsHint')} value={seasons} options={SEASONS.map((n) => [n, n] as const)} onChange={setSeasons} />
         {extra}
         {!answer && opening}
-        {payroll && <PayrollAfter clubId={payroll.clubId} oldWage={payroll.replaces ?? '0'} newWage={wageCentsMonth} />}
+        {payroll && <PayrollAfter clubId={payroll.clubId} oldWage={payroll.replaces ?? '0'} newWage={wageCentsMonth} refused={!!answer && !!answer.asks && BigInt(wageCentsMonth || '0') < BigInt(answer.asks.wageCentsMonth)} />}
         {left !== null && <p className="hint">{t('deal.left', { n: left })}</p>}
         <Failure error={error} />
         <div className="actions"><Button type="submit" kind="primary" busy={busy} disabled={!wageCentsMonth || left === 0}>{submitLabel ?? t('transfers.send')}</Button><Button onClick={onClose}>{t('app.cancel')}</Button></div>

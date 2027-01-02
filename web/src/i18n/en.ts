@@ -3834,6 +3834,7 @@ export const en: Messages = {
   'payroll.fits': 'Wage cap (game rule, blocks signing): {limit}. {room} left.',
   'payroll.blocked': 'Wage cap (game rule, blocks signing): {limit}. {over} over.',
   'payroll.stillOver': 'The wage bill stays above the {limit} cap, but lowering a wage is allowed.',
+  'payroll.fitsRefused': 'It fits the payroll, but he does not accept this wage.',
   'payroll.can': 'You can sign.',
   'payroll.cannot': 'You cannot sign.',
   'payroll.sustain': 'Club income (a warning only, does not block): the wage bill is {value} a month above what it sustains.',

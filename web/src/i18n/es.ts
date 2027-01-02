@@ -3834,6 +3834,7 @@ export const es: Messages = {
   'payroll.fits': 'Tope salarial (regla del juego, impide firmar): {limit}. Sobran {room}.',
   'payroll.blocked': 'Tope salarial (regla del juego, impide firmar): {limit}. Supera en {over}.',
   'payroll.stillOver': 'La nómina sigue por encima del tope de {limit}, pero bajar un salario está permitido.',
+  'payroll.fitsRefused': 'Cabe en la plantilla, pero él no acepta este salario.',
   'payroll.can': 'Se puede firmar.',
   'payroll.cannot': 'No se puede firmar.',
   'payroll.sustain': 'Ingresos del club (solo aviso, no impide): la nómina supera en {value} al mes lo que sostienen.',
