@@ -12,6 +12,7 @@ test('ficha do profissional: quanto ganha e que parte da folha ocupa, igual ao b
   await page.goto(`${s.origin}/player/${id}`);
   await openCards(page);
   await visible(page, /O salário dele é \d+% da folha de [\d.]+ por mês\./);
+  await page.getByText(/O salário dele é/).first().waitFor();
   assert.equal(await page.getByText(/O salário dele é/).count(), 2);
   await audit(page, 'ficha com a folha 390');
   if (process.env['WFE_SHOTS']) {
