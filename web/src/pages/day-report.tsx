@@ -28,7 +28,8 @@ export function DecisionStrip({ club }: { club: DashClub }) {
   if (!teamId || !d || (!d.compared && !d.match)) return null;
   const n = decisionsOf(club, teamId, d, i18n).length;
   if (!n) return null;
-  return <p className="decision-strip"><a href={`#desde-ontem-${club.id}`}>{n === 1 ? i18n.t('day.stripOne') : i18n.t('day.strip', { n })}</a></p>;
+  const text = n === 1 ? i18n.t('day.stripOne', { club: club.name }) : i18n.t('day.strip', { club: club.name, n });
+  return <p className="decision-strip"><a href={`#desde-ontem-${club.id}`}>{text} <span aria-hidden="true">›</span></a></p>;
 }
 
 const middle = (l: number[]): number => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]!;
