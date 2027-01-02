@@ -6,7 +6,9 @@ import { chosenLineups } from '../src/app/management.ts';
 import { candidates, pickLineup } from '../src/app/world/lineup.ts';
 import { HUMAN_ROOM, SQUAD, squadMax } from '../src/app/world/season-plan.ts';
 import { answerDeal, severance, type MarketClub, type MarketPlayer } from '../src/app/world/market-rules.ts';
-import { clubContracts, freeAgents, reassignPlayer, dismissPlayer, renewContract, seasonPreview, signFreeAgent } from '../src/app/contracts.ts';
+import { clubContracts, freeAgents, reassignPlayer, dismissPlayer, renewContract, seasonPreview, signFreeAgent, promiseReinforcement } from '../src/app/contracts.ts';
+import { promiseSigning, reinforcementsOf } from '../src/app/world/reinforcement.ts';
+import { replaceContract } from '../src/modules/contracts/contract.ts';
 import { turnReputation } from '../src/app/world/health.ts';
 import { closeEdition, recordResult } from '../src/modules/competitions/contract.ts';
 import { savePreferred } from '../src/modules/matches/contract.ts';
@@ -48,8 +50,8 @@ test('resposta do atleta: o que ele pede ele aceita, e contrato curto custa mais
     assert.deepEqual(ask(a.asks!.wage, a.asks!.years), { ok: true }, `${seasonAge} ${years}`);
     assert.equal(ask(a.asks!.wage - 1000, a.asks!.years).ok, false, 'pede o mínimo, sem folga');
     const small = { ...club, reputation: 20, name: 'B' }, b = ask(100_000, years, small);
-    // No auge e bom demais para o clube pequeno, salário nenhum o convence.
-    if (!b.ok && b.reason === 'ambition') { assert.equal(b.asks, null); assert.equal(ask(9e12, years, small).ok, false); }
+    // No auge e bom demais para o clube pequeno, salário nenhum o convence até 26 anos. De 27 em diante, salário bem acima pode abrir (ver market-rules.ts).
+    if (!b.ok && b.reason === 'ambition') { assert.equal(b.asks, null); if (seasonAge <= 26) assert.equal(ask(9e12, years, small).ok, false); }
     else if (!b.ok) assert.deepEqual(ask(b.asks!.wage, b.asks!.years, small), { ok: true });
   }
   assert.equal(refused, 1200);
@@ -193,7 +195,7 @@ test('livres e virada: dois clubes disputam um atleta, e a prévia diz o que a v
   const x = await setup(t), { db, mine, theirs, me, u } = x;
   // Gente sem clube de verdade só existe depois de uma virada.
   await walkTo(db, u, '2027-12-29');
-  const list = await x.deals(), ending = list.filter((d) => d.endsThisSeason && d.category === 'men_first'), saved = ending.find((d) => d.player.age < 31)!;
+  const list = await x.deals(), ending = list.filter((d) => d.endsThisSeason && d.category === 'men_first'), saved = ending.find((d) => d.player.age < 31 && d.will !== 'refuses')!;
   assert.ok(ending.length > 2 && saved, `${ending.length} contratos vencem`);
   const no = await renewContract(db, me, mine, saved.player.id, { contractId: saved.contractId, wageCentsMonth: '100000', seasons: 4 });
   assert.equal((await renewContract(db, me, mine, saved.player.id, { contractId: saved.contractId, ...no.asks! })).outcome, 'accepted');
@@ -341,4 +343,54 @@ test('os termos da renovação vêm na lista, sem gastar proposta, e oferecê-lo
     if (typeof got === 'string') assert.match(got, /payroll_limit|wage_limit/, `${d.player.name} ${got}`);
     else assert.equal(got?.outcome, 'accepted', `${d.player.name} ${d.category} ${JSON.stringify([d.renewal, got?.reason, got?.asks, d.will, d.endsOn])}`);
   }
+});
+
+test('reforço prometido: só a quem cobra time melhor, um por atleta, dois no clube; chega alguém do nível ou o prazo vence', async (t) => {
+  const x = await setup(t), { db, mine, theirs, me } = x;
+  // O clube encolhe, e os melhores passam a achá-lo pequeno. A trava da reputação fica de fora só neste teste.
+  // De julho em diante a queixa já vira recusa; antes disso a promessa nem teria o que baixar.
+  await walkTo(db, x.u, '2027-07-05');
+  await db.query('ALTER TABLE clubs.club DISABLE TRIGGER USER');
+  await db.query('UPDATE clubs.club SET reputation = reputation - 8 WHERE id = $1', [mine]);
+  const list = await x.deals(), open = list.filter((d) => d.reinforcement === 'can');
+  assert.ok(open.length >= 1 && open.every((d) => d.gripes.includes('bigger')), `${open.length}`);
+  // Quem recusa por se achar grande demais, ou sem queixa nenhuma, não ouve promessa.
+  const no = list.find((d) => d.reinforcement === null && d.gripes.length === 0)!;
+  await assert.rejects(promiseReinforcement(db, me, mine, no.player.id), { code: 'invalid_request' });
+  await assert.rejects(promiseReinforcement(db, x.rival.id, mine, open[0]!.player.id), { code: 'forbidden' });
+  const a = open[0]!.player.id, others = list.filter((d) => d.player.id !== a && d.category === 'men_first').slice(0, 2);
+  // Duas em aberto é o teto do clube.
+  for (const o of others) await inTx(db, (tx) => promiseSigning(tx, { universeId: x.u, clubId: mine, playerId: o.player.id, on: '2027-07-01', until: '2027-07-06', bar: 100 }));
+  await assert.rejects(promiseReinforcement(db, me, mine, a), { code: 'invalid_request' });
+  await walkTo(db, x.u, '2027-07-08');
+  for (const id of [a, a]) await promiseReinforcement(db, me, mine, id);
+  assert.equal(await one(db, 'SELECT count(*)::int FROM squad.signing_promise WHERE player_id = $1', [a]), 1);
+  assert.equal((await x.deals()).find((d) => d.player.id === a)!.reinforcement, 'waiting');
+
+  const { day, until } = (await db.query<{ day: string; until: string }>('SELECT made_on::text AS "day", until::text AS "until" FROM squad.signing_promise WHERE player_id = $1', [a])).rows[0]!;
+  const later = new Date(Date.parse(until) + 86_400_000).toISOString().slice(0, 10);
+  assert.equal((await inTx(db, (tx) => reinforcementsOf(tx, mine, later, []))).get(a), 'broken');
+  // Um titular de outro clube chega antes do prazo.
+  const newcomer = (await x.deals(theirs, x.rival.id)).find((d) => d.category === 'men_first')!;
+  assert.ok(await inTx(db, (tx) => replaceContract(tx, { universeId: x.u, playerId: newcomer.player.id, from: theirs, to: mine, on: '2027-08-01', until: '2029-01-01', wageCentsMonth: '100000' })), 'mudou de clube');
+  const came = (level: number) => inTx(db, (tx) => reinforcementsOf(tx, mine, '2027-09-01', [{ id: newcomer.player.id, level } as never]));
+  assert.equal((await came(100)).get(a), 'done', day);
+  assert.equal((await came(0)).get(a), 'waiting', 'abaixo do nível dos titulares não conta');
+});
+
+test('promessa de vaga quebrada: na virada a renovação pelo mesmo salário é recusada; a promessa em curso não', async (t) => {
+  const x = await setup(t), { db, mine, u } = x;
+  const [broken, running] = (await x.deals()).filter((d) => d.category === 'men_first' && d.player.age >= 20 && d.player.age <= 28);
+  assert.ok(broken && running);
+  // Contratos que acabam em 2028; a promessa feita em 2 de janeiro vence em abril. Sem partidas, o titular prometido não cumpriu nada.
+  for (const d of [broken, running]) await db.query(`UPDATE contracts.contract SET period = daterange(lower(period), '2028-01-01') WHERE id = $1`, [d.contractId]);
+  await db.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,'2027-01-02','regular','regular')`, [u, mine, broken.player.id]);
+  await db.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,'2027-06-20','regular','regular')`, [u, mine, running.player.id]);
+  await walkTo(db, u, '2027-07-05');
+  const now = await x.deals(), same = (id: string) => now.find((d) => d.player.id === id)!;
+  const ask = (id: string) => x.call('POST', `/v1/clubs/${mine}/players/${id}/renewal`, { token: x.owner.token, body: { contractId: same(id).contractId, wageCentsMonth: same(id).wageCentsMonth, seasons: 4 } });
+  const r = await ask(broken.player.id);
+  assert.deepEqual([r.body['outcome'], r.body['reason']], ['refused', 'unhappy'], 'quebrou a promessa: não renova pelo mesmo salário');
+  const k = await ask(running.player.id);
+  assert.notEqual(k.body['reason'], 'unhappy', 'promessa ainda em curso não pesa');
 });

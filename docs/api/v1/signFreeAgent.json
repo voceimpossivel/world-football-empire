@@ -161,6 +161,29 @@
       },
       "replayed": {
         "type": "boolean"
+      },
+      "reasons": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "ambition",
+            "wage",
+            "minutes"
+          ]
+        }
+      },
+      "levers": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "wage",
+            "shorter_contract",
+            "place_promise",
+            "raise_promise"
+          ]
+        }
       }
     },
     "required": [
@@ -174,7 +197,9 @@
       "asks",
       "contractId",
       "offersLeft",
-      "replayed"
+      "replayed",
+      "reasons",
+      "levers"
     ],
     "additionalProperties": false
   }

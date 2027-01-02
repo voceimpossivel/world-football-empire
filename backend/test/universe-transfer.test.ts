@@ -72,7 +72,7 @@ async function rich(t: TestContext, db: Db) {
     await linkAward(tx, staged[0]!, 'caidos', staged[1]!, 'vindos');
     await setTrainingPlan(tx, { teamId: game.team, weekStart: '2027-01-18', focus: 'physical', intensity: 70 });
     const best = pickLineup((await candidates(tx, [game.team], '2027-01-10')).get(game.team)!, 7)!;
-    for (const sql of [`INSERT INTO squad.play_promise SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-03-10'`, `INSERT INTO squad.outburst_fine SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-01-10', 100, true`])
+    for (const sql of [`INSERT INTO squad.play_promise SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-03-10'`, `INSERT INTO squad.signing_promise SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-09-07', 60`, `INSERT INTO squad.outburst_fine SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', '2027-01-10', 100, true`])
       await tx.query(`${sql} FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1`, [game.club]);
     await tx.query(`INSERT INTO transfers.listing (universe_id, club_id, player_id, made_on, listed) SELECT c.universe_id, c.club_id, c.player_id, '2027-01-10', true FROM contracts.contract c WHERE c.club_id = $1 ORDER BY c.player_id LIMIT 1`, [game.club]);
     await tx.query(`INSERT INTO staff.crew_term (universe_id, club_id, job, name, level, period, wage_cents_month) VALUES ($1,$2,'physio','Pessoa de Teste',3,'[2027-01-11,2027-03-01)',500000)`, [u, game.club]);
@@ -87,6 +87,7 @@ async function rich(t: TestContext, db: Db) {
     await tx.query(`INSERT INTO squad.role_promise (universe_id, club_id, player_id, made_on, role, own_role) VALUES ($1,$2,$3,$4,'key','regular')`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.unrest (universe_id, club_id, player_id, week, heat, stage, causes) VALUES ($1,$2,$3,'2027-01-04',80,'wants_out','{offer,wage}')`, [u, at.clubId, at.playerId]);
     await tx.query(`INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,'2027-05-10')`, [u, at.clubId, at.playerId, at.day]);
+    await tx.query(`INSERT INTO squad.raise_promise (universe_id, club_id, player_id, made_on, until, wage_cents_month) VALUES ($1,$2,$3,$4,'2027-05-10',500000)`, [u, at.clubId, at.playerId, at.day]);
     await tx.query(`INSERT INTO squad.sideline (universe_id, club_id, player_id, period) VALUES ($1,$2,$3,'[2027-01-11,2027-01-13)')`, [u, at.clubId, at.playerId]);
     await tx.query(`WITH q AS (INSERT INTO squad.quarrel (universe_id, club_id, player_id, other_id, happened_on) VALUES ($1,$2,$3,$4,$5) RETURNING *)
       INSERT INTO squad.quarrel_ruling (quarrel_id, ruled_on, kind, blamed_id, fine_cents) SELECT id, happened_on, 'fine', player_id, 5000 FROM q`, [u, at.clubId, at.playerId, best[1]!.playerId, at.day]);
@@ -121,7 +122,8 @@ async function rich(t: TestContext, db: Db) {
   for (const c of (await clubContracts(db, home, game.club)).contracts.filter((x) => x.player.age >= 18 && !x.injured)) {
     if (!(await loanOptions(db, home, game.club, c.player.id)).clubs.length) continue;
     await db.query('UPDATE contracts.contract SET wage_cents_month = 9000000 WHERE id = $1', [c.contractId]);
-    const host = (await loanOptions(db, home, game.club, c.player.id)).clubs[0]!;
+    // O clube que paga a diferença: com a escalação que prefere quem tem promessa, o primeiro host pode pagar o salário inteiro.
+    const host = (await loanOptions(db, home, game.club, c.player.id)).clubs.find((h) => h.subsidyCents !== '0') ?? (await loanOptions(db, home, game.club, c.player.id)).clubs[0]!;
     assert.notEqual(host.subsidyCents, '0');
     await lend(db, home, game.club, c.player.id, { contractId: c.contractId, hostClubId: host.club.id, subsidyCents: host.subsidyCents });
     break;

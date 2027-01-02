@@ -29,6 +29,7 @@ import { watchDay } from '../watchlist.ts';
 import { renewalDay } from './early-renewals.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { benchedByClub, unrestDay } from './unrest.ts';
+import { aiListingDay } from './ai-listing.ts';
 import { turnReputation } from './health.ts';
 import { boardDay } from './board.ts';
 import { pressDay } from './press.ts';
@@ -157,6 +158,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await decide('renewals', () => renewalDay(tx, u));
     await preContractDay(tx, u, decide); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
     await part(tx, 'unrest', o, () => unrestDay(tx, u)); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
+    await part(tx, 'unrest', o, () => aiListingDay(tx, u)); // mensal: atleta de clube da IA que quer sair aparece como à venda
     await decide('tryouts', () => tryoutDay(tx, u)); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
     await decide('families', () => familyDay(tx, u)); // depois do mercado: quem foi vendido hoje já não é procurado
     await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado

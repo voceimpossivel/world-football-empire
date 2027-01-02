@@ -63,6 +63,24 @@
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "listed": {
+        "type": "boolean"
+      },
+      "listedWhy": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "ambition",
+              "minutes",
+              "sale"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "estimated": {
         "type": "array",
         "items": {
@@ -1144,6 +1162,8 @@
       "secondaryPositions",
       "birthDate",
       "age",
+      "listed",
+      "listedWhy",
       "estimated",
       "realPlayer",
       "preferredFoot",

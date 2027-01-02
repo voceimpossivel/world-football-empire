@@ -502,6 +502,14 @@ export function answerPlayer(seed: string, year: number, p: MarketPlayer, seller
   const minimum = Math.max(WAGE_FLOOR[p.category] * 100, Math.ceil(p.wage * factor / 1000) * 1000);
   if (!spare && snubs(p, seller, buyer)) return { ok: false, reason: 'ambition', minimum: Math.ceil(1.5 * minimum) };
   const limit = drop(p.level, p.seasonAge, buyer) + (spare || p.seasonAge > 31 ? MARKET.descentSlack : 0);
+  // Clube menor fechado para quem tem 27 anos ou mais e fora da reserva: aceita só com salário bem acima do atual, por sorteio que cresce com a idade e com a oferta; menos quando a ambição dele é alta.
+  if (!spare && p.seasonAge >= 27 && buyer.reputation < seller.reputation && (snubs(p, seller, buyer) || descent(p, seller, buyer) > limit)) {
+    const need = p.seasonAge >= 30 ? 2 : 3, ratio = wage / p.wage, gap = merit(p.level) - buyer.reputation;
+    const damp = clamp(1 - gap / 100, .3, 1);
+    const chance = (p.seasonAge >= 30 ? clamp(.3 + .05 * (p.seasonAge - 30) + .15 * (ratio - 2), 0, .9) : clamp(.1 + .1 * (ratio - 3), 0, .3)) * damp;
+    if (ratio < need || new Rng(`${seed}/player/${year}/${buyer.name}/${p.key}/pay`).range(0, 1) >= chance) return { ok: false, reason: 'ambition', minimum: Math.ceil(need * p.wage / 1000) * 1000 };
+    return { ok: true };
+  }
   // Se na grama ele iria, o motivo é o piso, e quem propôs precisa saber.
   if (descent(p, seller, buyer) > limit && wage < 1.5 * minimum) return { ok: false, reason: descent(p, seller, { ...buyer, synthetic: false }) > limit ? 'club_level' : 'synthetic_pitch', minimum: Math.ceil(1.5 * minimum) };
   return wage >= minimum ? { ok: true } : { ok: false, reason: 'wage', minimum };

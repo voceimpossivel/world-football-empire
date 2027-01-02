@@ -55,6 +55,61 @@ export function stance(seed: string, year: number, p: Person, club: Pick<Place, 
 export const WAITS = .5;
 export const waits = (seed: string, year: number, p: Person, club: Pick<Place, 'reputation'>): boolean => inPrime(p.seasonAge, p.position) && merit(p.level) >= club.reputation && patience(seed, year, p.key) < WAITS;
 
+/**
+ * A disputa do último ano de quem é de uma pessoa: o bom jogador, e quem quase não joga, em fim de contrato cobra o que o clube não entrega. Antes de julho só recusa quem acumulou
+ * muita queixa; de julho em diante, com outros clubes podendo oferecer pré-contrato, basta menos. Suposições nossas, calibradas em temporadas jogadas.
+ */
+export const LAST_YEAR = {
+  from: '07-01', ages: [20, 34],
+  /** Só os melhores do elenco se acham grandes demais; os cinco primeiros se sentem estrelas, e os onze primeiros esperam ser titulares. */
+  core: 18, star: 5, starters: 11,
+  /** Folga, em pontos de reputação, entre o que ele merece e o clube: acima de big ele já se vê maior. */
+  big: 3, size: -6,
+  /** Parte dos minutos abaixo da qual se sente encostado quem devia ser titular (bench) e qualquer um (idle); salário abaixo desta parte do usual; */
+  bench: .45, idle: .1, under: .88, sour: -.12, sourer: -.45,
+  /** Pontos de queixa que viram pedido ou recusa: de julho em diante, e antes. */
+  demands: 3, leaves: 4, early: 7,
+  /**
+   * A campanha pesa nos titulares: brigar pelo título (posição até esta) ou jogar competição continental segura; cair empurra, e as estrelas mais.
+   * Quem está no meio não ganha nem perde nada.
+   */
+  title: 3, settled: 2, falling: 2, fallingStar: 3, games: 6,
+  /** Quanto pede a mais, sobre o usual, quem cobra para ficar. */
+  raise: 1.3,
+} as const;
+export type Gripe = 'bigger' | 'bench' | 'results' | 'wage' | 'unhappy' | 'promise';
+/** Como vai a temporada do clube: brigando pelo título, na zona de queda ou perto dela, e se joga competição continental. */
+export interface Campaign { title: boolean; falling: boolean; continental: boolean }
+export interface LastYearFacts {
+  seasonAge: number; level: number; reputation: number; /** Posição dele no elenco por nível, de 1. */ rank: number;
+  /** Parte dos minutos jogada; null sem jogos que bastem. */ share: number | null; wageRatio: number; morale: number; calm: number; campaign: Campaign;
+  /** Reforço prometido a ele; e se o dono acabou de lhe prometer lugar no time. */
+  reinforcement?: 'waiting' | 'done' | 'broken' | null; placePromised?: boolean; /** A vaga prometida foi quebrada: o titular prometido não jogou o que combinou. */ placeBroken?: boolean;
+}
+export interface LastYear { state: 'calm' | 'demands' | 'leaves'; gripes: Gripe[]; /** O que uma promessa faria baixar o tom dele: reforço, ou lugar no time. */ eases?: ('signing' | 'place')[] }
+export function lastYear(f: LastYearFacts, late: boolean): LastYear {
+  const c = LAST_YEAR, gripes: Gripe[] = [];
+  if (f.seasonAge < c.ages[0] || f.seasonAge > c.ages[1]) return { state: 'calm', gripes };
+  const gap = merit(f.level) - f.reputation;
+  let score = f.rank <= c.star ? 1 : 0;
+  // A promessa segura a cobrança por time melhor; o lugar prometido, a do banco. O que foi prometido continua dito na tela.
+  const held = f.reinforcement === 'waiting' || f.reinforcement === 'done';
+  if (f.rank <= c.core && gap >= c.size) { gripes.push('bigger'); score += held ? 0 : gap >= c.big ? 2 : 1; }
+  if (f.share !== null && f.share < (f.rank <= c.starters ? c.bench : c.idle)) { gripes.push('bench'); score += f.placePromised ? 0 : 3; }
+  const starter = f.rank <= c.starters;
+  if (starter && f.campaign.falling) { gripes.push('results'); score += held ? 0 : f.rank <= c.star ? c.fallingStar : c.falling; }
+  if (f.reinforcement === 'broken' || f.placeBroken) { gripes.push('promise'); score += 3; }
+  if (f.wageRatio < c.under) { gripes.push('wage'); score += 1; }
+  if (f.morale <= c.sour) { gripes.push('unhappy'); score += f.morale <= c.sourer ? 2 : 1; }
+  score += f.calm < .3 ? 1 : f.calm > .7 ? -1 : 0;
+  // Quem é titular num time que briga por título ou joga o continente releva parte das queixas.
+  if (starter && !f.campaign.falling && (f.campaign.title || f.campaign.continental)) score -= c.settled;
+  // Sem queixa nenhuma, só o temperamento e a fama não bastam.
+  if (!gripes.length) return { state: 'calm', gripes };
+  if (!late) return { state: score >= c.early ? 'leaves' : 'calm', gripes };
+  return { state: score >= c.leaves ? 'leaves' : score >= c.demands ? 'demands' : 'calm', gripes };
+}
+
 /** Pré-contrato: quem está nos últimos seis meses de contrato pode assinar com outro clube, sem taxa, para começar quando o atual acabar. */
 export const PRE_CONTRACT = {
   /** Quantos dos melhores do mundo são procurados mesmo sem serem o alvo número um de ninguém. */
