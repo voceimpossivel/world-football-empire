@@ -10,7 +10,7 @@ import { preferredLineups } from '../modules/matches/contract.ts';
 import { injuriesOn } from '../modules/medical/contract.ts';
 import { lockClubRoles, permissionsOf } from '../modules/permissions/contract.ts';
 import { playersOn } from '../modules/players/contract.ts';
-import { promisesOf, unrestOf } from '../modules/squad/contract.ts';
+import { promisesOf, unrestOf, raisesOf, openRaise, RAISE } from '../modules/squad/contract.ts';
 import { mayPromisePlace } from '../modules/squad/place.ts';
 import { PROMISED } from './world/lineup.ts';
 import { approachesOf, currentWindow, freeByClose, lastClose, hostedBy, preContractsFor, type Approach , listedOf, recordListing } from '../modules/transfers/contract.ts';
@@ -185,7 +185,18 @@ function renewalTerms(d: Pick<Desk, 'seed' | 'year' | 'club' | 'squad'>, p: Mark
 }
 
 /** Contrato novo no lugar do atual, a partir de amanhã. Precisa ir além do que ele já tem. */
-export const renewContract = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, playerId, manages, async (d) => {
+export const renewContract = async (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => {
+  const out = await renewDeal(db, userId, clubId, playerId, r);
+  if (out.outcome !== 'refused') return out;
+  // As promessas que o jogo já faz, com a mesma regra da tela de contratos: titular (canPromisePlace) e aumento (pedido de aumento aberto).
+  const extra: Lever[] = [];
+  const cc = await clubContracts(db, userId, clubId) as unknown as { contracts: { player: { id: string }; canPromisePlace: boolean }[] };
+  if (cc.contracts.find((c) => c.player.id === playerId)?.canPromisePlace) extra.push('place_promise');
+  const today = (await db.query<{ d: string }>('SELECT u.current_day::text d FROM clubs.club c JOIN world.universe u ON u.id = c.universe_id WHERE c.id = $1', [clubId])).rows[0]!.d;
+  if ((await raisesOf(db, [clubId], today, RAISE.answer)).some((x) => x.playerId === playerId && openRaise(x))) extra.push('raise_promise');
+  return { ...out, levers: [...out.levers, ...extra] };
+};
+const renewDeal = (db: Db, userId: string, clubId: string, playerId: string, r: DealTerms & { contractId: string }): Promise<OfferView> => act(db, userId, clubId, playerId, manages, async (d) => {
   const draft = { playerId, kind: 'renewal' as const, contractId: r.contractId, wageCentsMonth: r.wageCentsMonth, contractUntil: contractEnd(d.year, r.seasons) };
   const known = (await offersOf(d.tx, clubId, [playerId], d.day)).find((x) => x.kind === 'renewal' && x.outcome === 'accepted' && x.contractId === r.contractId);
   if (known) {
@@ -217,7 +228,7 @@ export const renewContract = (db: Db, userId: string, clubId: string, playerId: 
   if (!a.ok && reasons.includes('ambition')) levers.push('shorter_contract');
   return offerView(offer, a.ok ? (await dealOn(d.tx, playerId, d.tomorrow))!.id : null, false, reasons, levers);
 });
-export type Lever = 'wage' | 'shorter_contract';
+export type Lever = 'wage' | 'shorter_contract' | 'place_promise' | 'raise_promise';
 export type RenewalReason = 'ambition' | 'wage' | 'minutes';
 
 /** Contrata quem está sem clube, na janela aberta. Dois clubes ao mesmo tempo: o universo é travado, e o segundo já o encontra com contrato. */
