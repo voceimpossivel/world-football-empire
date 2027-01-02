@@ -527,7 +527,7 @@ img.crest { object-fit: contain; filter: drop-shadow(0 0 1px rgb(200 212 228 / .
 .field-map .slot:nth-of-type(1) { grid-column: 1 / -1; }
 /* Com o texto muito ampliado, os onze viram cartões sobre a grama. */
 @container (min-width: 15rem) {
-  .field-map { --near: .5; --far: .4; --foot: 4%; --reach: 67%; display: block; width: calc(100% + 2rem); max-width: 40rem; height: 42rem; margin-inline: max(-1rem, (100% - 40rem) / 2); padding: 0; background: var(--grass) url('../art/pitch-tall.webp') 50% 100% / 100% 100% no-repeat; }
+  .field-map { --near: .5; --far: .4; --foot: 4%; --reach: 67%; display: block; width: calc(100% + 2rem); max-width: 40rem; height: min(34rem, calc(100svh - 27rem)); margin-inline: max(-1rem, (100% - 40rem) / 2); padding: 0; background: var(--grass) url('../art/pitch-tall.webp') 50% 100% / 100% 100% no-repeat; }
   .field-map .slot { position: absolute; width: 20%; min-width: 3.25rem; left: calc(50% + (var(--across) - .5) * 200% * (var(--near) - (var(--near) - var(--far)) * var(--up))); bottom: calc(var(--foot) + var(--up) * var(--reach)); transform: translateX(-50%); transition: left .35s ease-out, bottom .35s ease-out; }
 }
 @container (min-width: 15rem) and (max-width: 51.99rem) {
@@ -978,6 +978,45 @@ main > .notice { margin-bottom: 1.25rem; }
 .clubs a.on-stage .on-stage-line { display: block; color: var(--side-soft); }
 .clubs a.on-stage { padding: 1rem .75rem; gap: .75rem; }
 .clubs a.on-stage .on-stage-line { font-size: .9rem; overflow-wrap: anywhere; }
+/* Elenco no celular: posições em uma linha, legenda num "i", contratos que acabam recolhidos. */
+.depth-fold > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: .125rem .75rem; align-items: baseline; padding: .5rem .875rem; display: block; font-weight: 680; list-style: none; }
+.depth-fold > summary .depth-line { display: block; width: 0; min-width: 100%; color: var(--soft); font-weight: 400; font-size: .9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.depth-fold[open] > summary { border-bottom: var(--border) solid var(--line); }
+.depth-fold { background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); margin-bottom: .75rem; }
+.depth-fold > :not(summary) { margin-inline: 1rem; }
+.count-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.count-row .hint { margin: 0; }
+.info-fold { position: relative; }
+.info-fold > summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border: max(1px, var(--border)) solid var(--line); border-radius: 50%; font-weight: 700; }
+.info-fold > p { position: absolute; right: 0; top: 2.5rem; z-index: 5; width: min(20rem, 80vw); margin: 0; padding: .75rem; background: var(--surface); border: max(1px, var(--border)) solid var(--line); border-radius: var(--radius); }
+.expiring-fold > summary { cursor: pointer; list-style: none; }
+.squad.stacked td.level .bar { display: block; margin: .125rem 0 0; width: 80%; }
+
+.squad.stacked tbody tr { padding: .4375rem 0; }
+/* Elenco no celular: a condição tem a mesma barra do nível; âmbar abaixo de 80%, vermelha abaixo de 60%. */
+.squad.stacked td.fresh .freshness .bar { display: block !important; margin: .125rem 0 0; width: 80% !important; height: .375rem; }
+
+/* Escalação no celular: o título da escalação vira um selo pequeno, e o campo sobe. */
+@media (max-width: 40rem) {
+  .panel:has(> .field-map) { display: flex; flex-direction: column; gap: .5rem; padding-top: .5rem; }
+  .panel:has(> .field-map) > header { order: 2; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: 0 .75rem; border: 0; background: none; }
+  .panel:has(> .field-map) > header h2 { font-size: .8125rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--soft); }
+  .panel:has(> .field-map) > header .hint { margin: 0; font-size: .8125rem; }
+  .panel:has(> .field-map) > .tactics { order: 1; margin-inline: .75rem; }
+  .panel:has(> .field-map) > .field-map { order: 3; }
+  .panel:has(> .field-map) > :not(.field-map):not(.tactics):not(header) { order: 4; }
+  /* Escalação: o banner do clube some (o título está no selo), e a formação divide a linha com "Titulares". */
+  main:has(> .panel .field-map) .hero, main:has(.field-map) .hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .panel:has(> .field-map) { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .panel:has(> .field-map) > header { order: 1; width: auto; }
+  .panel:has(> .field-map) > .tactics { order: 2; flex: 1 1 12rem; margin-inline: 0; }
+  .panel:has(> .field-map) > .tactics .field { width: 100%; }
+  .panel:has(> .field-map) > .field-map { order: 3; flex: 0 0 calc(100% + 2.5rem); width: calc(100% + 2.5rem); max-width: none; margin-inline: -1.25rem; }
+  /* Campo sem a faixa de arquibancada do alto: a imagem começa pelo gramado. */
+  .field-map { background-size: 100% auto; background-position: 50% 100%; }
+  .field-map .slot-card .jersey, .field-map .slot-card svg { width: 2.25rem; height: 2.25rem; }
+  .field-map .slot-name { font-size: .75rem; }
+}
 
 /* Finanças no celular: entra e sai numa escala só, saldo e orçamento de reforço em uma linha cada. */
 .flow { display: grid; gap: .5rem; margin: .25rem 0 .5rem; }
