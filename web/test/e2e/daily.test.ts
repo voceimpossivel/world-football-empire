@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../../../backend/src/app/universe/generate.ts';
+import { advanceDay } from '../../../backend/src/app/world/clock.ts';
 import { audit, toast, visible, world } from './stack.ts';
 
 test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no banco, prazos e o que cada cargo pode', async (t) => {
@@ -109,4 +110,12 @@ test('dia a dia: conversa, treino próprio, papel e braçadeira conferidos no ba
   assert.equal(await seen.getByLabel('Carga').isDisabled(), true);
   assert.deepEqual([...looks, ...await audit(reader, 'cuidar 320')], []);
   assert.deepEqual(s.problems, []);
+  // Captura do Início com o relatório do dia aberto (390 px), para conferir a ordem.
+  if (process.env['WFE_SHOTS']) {
+    await advanceDay(s.db, s.u.universeId);
+    await page.goto(`${s.origin}/`);
+    await page.getByRole('heading', { name: 'Desde ontem no elenco' }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${process.env['WFE_SHOTS']}/inicio-relatorio-390.png` });
+  }
 });
