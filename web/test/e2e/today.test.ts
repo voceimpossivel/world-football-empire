@@ -10,7 +10,7 @@ test('Início: o que fazer agora a um toque, e os primeiros passos de quem assum
   const page = await s.signedIn('coach1', { viewport: { width: 390, height: 844 } });
   const guide = page.locator('.panel', { has: page.getByRole('heading', { name: 'Primeiros passos' }) });
   await guide.getByRole('link', { name: 'Escolha a escalação' }).waitFor();
-  assert.equal(await guide.locator('li').count(), 4);
+  assert.equal(await guide.locator('li').count(), 5);
   assert.equal(await guide.locator('li[data-done]').count(), 0);
   // Antes do próximo jogo, e o quarto passo diz o que vale neste mundo.
   const top = async (l: import('playwright-core').Locator) => (await l.boundingBox())!.y;

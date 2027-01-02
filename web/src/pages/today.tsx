@@ -92,7 +92,7 @@ export function Today({ club, teamId, next, several }: { club: MyClub; teamId: s
 }
 
 const KEY = 'wfe.guide';
-const FIRST = [['squad', 'squad'], ['lineup', 'lineup'], ['training', 'training'], ['play', 'fixtures']] as const;
+const FIRST = [['squad', 'squad'], ['lineup', 'lineup'], ['training', 'training'], ['box', 'home'], ['play', 'fixtures']] as const;
 const STEPS = [['lineup', 'lineup'], ['training', 'training'], ['fixtures', 'fixtures'], ['daily', 'daily'], ['transfers', 'transfers']] as const;
 
 /** O ciclo do jogo em cinco passos, para consultar depois do começo. */
@@ -129,6 +129,7 @@ function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: 
     squad: was('squad'),
     lineup: was('lineup') || (lineup?.version ?? 0) > 0,
     training: was('training') || (plan !== undefined && [plan.current.source, plan.next.source].includes('plan')),
+    box: was('box'),
     play: was('play') || (games?.fixtures.some((f) => f.match?.status === 'completed') ?? false),
   };
   for (const [step, ok] of Object.entries(done)) if (ok && !was(step)) localStorage.setItem(`${KEY}.${step}.${club.id}`, '1');
@@ -140,10 +141,10 @@ function FirstSteps({ club, teamId, onHide, children }: { club: MyClub; teamId: 
   return (
     <>
     <Panel title={t('first.title')}>
-      <p>{t('first.intro', { done: Object.values(done).filter(Boolean).length })}</p>
+      <p>{t('first.intro', { done: Object.values(done).filter(Boolean).length, total: FIRST.length })}</p>
       <ol className="guide first">{FIRST.map(([step, section]) => (
         <li key={step} data-done={done[step] || undefined} data-next={step === next || undefined}>
-          <Link to={href.club(club.id, section)}><strong>{t(`first.${step}`)}</strong></Link>{done[step] && <span className="tick">{t('first.done')}</span>}
+          <Link to={section === 'home' ? href.home() : href.club(club.id, section)} onClick={step === 'box' ? () => localStorage.setItem(`${KEY}.box.${club.id}`, '1') : undefined}><strong>{t(`first.${step}`)}</strong></Link>{done[step] && <span className="tick">{t('first.done')}</span>}
           {!done[step] && <span className="hint">{t(step === 'play' ? playHint : `first.${step}Hint`)}</span>}
         </li>
       ))}</ol>
