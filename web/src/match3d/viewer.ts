@@ -1,7 +1,7 @@
 /** A cena da partida: recebe quadros, desenha. Não sabe nada de React nem decide nada do jogo. */
 import { dimOf, soak, Weather } from './rain.ts';
 import { apart, asides, holder, keeperNear, Lean, reaches, runup, skirt, tuck } from './touch.ts';
-import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material, PlaneGeometry, MeshBasicMaterial } from 'three';
+import { DoubleSide, SRGBColorSpace, CustomToneMapping, Color, Euler, Fog, type Group, InstancedMesh, Light, Matrix4, Mesh, LinearFilter, LinearMipmapLinearFilter, PCFShadowMap, PerspectiveCamera, Quaternion, RepeatWrapping, Scene, Source, HemisphereLight, type IUniform, Vector3, WebGLRenderer, type Object3D, Texture, type Material, PlaneGeometry, MeshBasicMaterial, Sprite, SpriteMaterial, CanvasTexture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { Actions, nearest, type PlayEvent } from './actions.ts';
 import { image, load, type Model } from './model.ts';
@@ -22,7 +22,7 @@ import { Crowd, heatOf } from './crowd.ts';
 import { town, walkers } from './town.ts';
 import { MOODS, plainSky, reveal, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import { LATER, bytes, picture } from './files.ts';
-import type { Pitch } from './paint.ts';
+import { canvasOf, type Pitch } from './paint.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
 import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
 import { grass, tufts } from './turf.ts';
@@ -109,6 +109,9 @@ export class Viewer {
   /** Ordem vigente de cada lado (linha, vinda da transmissão); só a câmera tática desenha a linha. */
   orders: { home?: { line: number; width?: number } | null; away?: { line: number; width?: number } | null } | null | undefined = null;
   #line: Mesh[] = [];
+  #shirts: string[] = ['#ffffff', '#000000'];
+  #dots: Sprite[] = [];
+  #tags = new Map<string, CanvasTexture>();
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
   live = false;
   playing = true;
@@ -355,6 +358,7 @@ export class Viewer {
     // As texturas morrem com a cena; as imagens ficam guardadas.
     const mine = Object.fromEntries(Object.entries(maps).map(([k, x]: [string, Texture]) => { const t = x.clone(); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return [k, t]; })) as unknown as PlayerMaps;
     const kits = kitsFor(o.home, o.away), s = this.#scene;
+    this.#shirts = [kits.home.shirt, kits.away.shirt];
     s.fog = new Fog('#b9c9d6', 170, 820); this.#weak = weak; this.#plain = weak ? plainSky() : null; if (this.#plain) s.add(this.#plain);
     const land = this.#land = layoutOf(o.pitch, o.venue ?? null), roof = this.#roof = land.opening, lawn = field.clone(), turf = (lawn.colorSpace = SRGBColorSpace, lawn.needsUpdate = true, grass(o.pitch, roof, land.lawn, lawn)); this.#tufts = tufts(o.pitch, roof, land.lawn, turf);
     const air = o.venue?.weather;
@@ -549,8 +553,46 @@ export class Viewer {
     return r && this.track.reach(at) === null ? tick : at;
   }
   /** Faixa fina no gramado na linha média dos jogadores de linha de cada lado (câmera tática). */
+  /** Na câmera tática: cada atleta é um disco na cor do time, com o número; a bola fica em destaque. */
+  #discs(): void {
+    const m = this.#now, tactical = this.camera === 'tactical';
+    if (!this.#dots.length) {
+      for (let i = 0; i < 23; i++) { const sp = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true })); sp.renderOrder = 9; sp.visible = false; this.#scene.add(sp); this.#dots.push(sp); }
+    }
+    const tag = (text: string, fill: string, ring: string) => {
+      const key = `${fill}|${text}|${ring}`, rgb = [1, 3, 5].map((k) => parseInt(fill.slice(k, k + 2), 16) || 0), light = (rgb[0]! * 0.3 + rgb[1]! * 0.59 + rgb[2]! * 0.11) / 255 > 0.6;
+      let t = this.#tags.get(key);
+      if (!t) {
+        t = canvasOf(128, 128, (c) => {
+          c.beginPath(); c.arc(64, 64, 58, 0, Math.PI * 2); c.fillStyle = fill; c.fill();
+          c.lineWidth = 10; c.strokeStyle = ring; c.stroke();
+          c.fillStyle = light ? '#111111' : '#ffffff'; c.font = 'bold 64px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 64, 68);
+        });
+        this.#tags.set(key, t);
+      }
+      return t;
+    };
+    for (let i = 0; i < 22; i++) {
+      const p = m.players[i], sp = this.#dots[i]!, side = i < 11 ? 0 : 1;
+      sp.visible = tactical && !!p?.on;
+      if (!p || !p.on) continue;
+      const fill = this.#shirts[side]!, ink = '#ffffff';
+      sp.material.map = tag(String(p.roster), fill, ink);
+      sp.material.needsUpdate = true;
+      sp.position.set(p.x, 2.2, -p.y);
+      sp.scale.set(3.4, 3.4, 1);
+    }
+    const ball = this.#dots[22]!;
+    ball.visible = tactical;
+    ball.material.map = tag('', '#ffe14d', '#1a1a1a');
+    ball.material.needsUpdate = true;
+    ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
+    ball.scale.set(1.1, 1.1, 1);
+  }
+
   #defense(): void {
     const m = this.#now;
+    this.#discs();
     if (!this.#line.length) {
       for (const color of [0x4aa8ff, 0xff5a4a]) {
         const mesh = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false }));
