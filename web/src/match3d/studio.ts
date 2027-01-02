@@ -1,5 +1,5 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
-import { ACESFilmicToneMapping, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, Scene, WebGLRenderer, type Texture } from 'three';
+import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, TextureLoader, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
@@ -19,6 +19,8 @@ const posed = async (): Promise<Posed> => { const [model, heaven] = await Promis
 class Studio {
   readonly renderer: WebGLRenderer;
   readonly #scene = new Scene();
+  #hood: Mesh | null = null;
+  #hoodJob: Promise<void> | null = null;
   readonly #camera = new PerspectiveCamera(20, 1, 0.1, 60);
   readonly #figure: Figure;
   readonly #squad: Squad;
@@ -55,12 +57,17 @@ class Studio {
     return portraitOf(who, p.club.name, portraits) !== null;
   }
   /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
+  /** Espera o cabelo de mulher (malha e textura) carregar, antes de desenhar. */
+  ready(): Promise<void> { return this.#hoodJob ?? Promise.resolve(); }
   sitExecutive(id: string, sex: Sex = 'm'): void {
     const sheet = nameSheet([{ name: '', number: null }]);
     this.#sheet?.dispose(); this.#sheet = sheet.texture;
     const look = executiveOf(id, sex);
     this.#figure.dress(suitOf(id), look, sheet.texture, sheet.cell(0)); this.#figure.suit(true);
     this.#figure.detail('close'); this.#tall = 1.8 * look.height;
+    if (this.#hood) { this.#scene.remove(this.#hood); this.#hood = null; }
+    const kind = (look.cut as { mesh?: string }).mesh;
+    if (sex === 'f' && kind) this.#hoodJob = womanHair(kind, look.hair).then((m) => { this.#hood = m; this.#scene.add(m); });
     this.#motion.reset();
   }
   draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
@@ -81,7 +88,7 @@ class Studio {
     const { quat } = this.#motion;
     for (const [i, a] of this.#neck) { const o = i * 4, s = Math.sin(a / 2), c = Math.cos(a / 2), [x, y, z, w] = [quat[o]!, quat[o + 1]!, quat[o + 2]!, quat[o + 3]!]; quat.set([x * c + w * s, y * c + z * s, z * c - y * s, w * c - x * s], o); }
   }
-  dispose(): void { this.#figure.dispose(); this.#squad.dispose(); this.#sheet?.dispose(); this.#scene.environment?.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose(): void { this.#hood?.geometry.dispose(); this.#figure.dispose(); this.#squad.dispose(); this.#sheet?.dispose(); this.#scene.environment?.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
 }
 
 /** Atleta que gira com o dedo ou o mouse. Desenha só quando algo muda, ou respirando se `alive`. */
@@ -139,6 +146,29 @@ export function jersey(p: Sitter, wanted: () => boolean, /** Lado da imagem, em 
   return next;
 }
 
+/** Cabelo de mulher: malha do MakeHuman (long01 solto, ponytail01 preso, bob02 médio), ajustada à cabeça do Figure, com a textura do próprio MakeHuman. */
+const hairs = new Map<string, Promise<{ geo: BufferGeometry; map: Texture }>>();
+function hairMesh(kind: string): Promise<{ geo: BufferGeometry; map: Texture }> {
+  let job = hairs.get(kind);
+  if (!job) {
+    job = (async () => {
+      const j = await (await fetch(`/match3d/hair/${kind}.json`)).json();
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new Float32BufferAttribute(j.pos, 3)); geo.setAttribute('uv', new Float32BufferAttribute(j.uv, 2));
+      geo.setIndex(j.idx); geo.computeVertexNormals();
+      const map = await new TextureLoader().loadAsync(`/match3d/hair/${kind}.webp`);
+      map.colorSpace = SRGBColorSpace;
+      return { geo, map };
+    })();
+    hairs.set(kind, job);
+  }
+  return job;
+}
+async function womanHair(kind: string, colour: string): Promise<Mesh> {
+  const { geo, map } = await hairMesh(kind);
+  return new Mesh(geo, new MeshStandardMaterial({ map, color: colour, roughness: 0.7, transparent: true, opacity: 1, side: DoubleSide }));
+}
+
 const executives = new Map<string, string>();
 /** Dirigente em 3D, só cabeça e pescoço, como imagem com fundo transparente. Inventado: nenhum rosto de pessoa real. Mesma fila dos outros desenhos. */
 export function executive(id: string, wanted: () => boolean, size = SIZE, sex: Sex = 'm'): Promise<string | null> {
@@ -150,7 +180,7 @@ export function executive(id: string, wanted: () => boolean, size = SIZE, sex: S
     const model = await posed();
     clearTimeout(rest);
     studio ??= new Studio(document.createElement('canvas'), model);
-    studio.sitExecutive(id, sex); studio.draw('bust', size, size, 1, 0);
+    studio.sitExecutive(id, sex); await studio.ready(); studio.draw('bust', size, size, 1, 0);
     const url = studio.renderer.domElement.toDataURL('image/webp', 0.88);
     executives.set(key, url);
     rest = window.setTimeout(() => { studio?.dispose(); studio = null; }, REST);
