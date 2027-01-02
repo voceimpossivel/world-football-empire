@@ -142,7 +142,7 @@ function Month({ cash, list, today, health: h }: { cash: string; list: Finance['
   const room = BigInt(h.sustainableWagesCentsMonth) - BigInt(h.wagesCentsMonth);
   const due = BigInt(h.installments.dueYearCents), free = BigInt(cash) > due ? BigInt(cash) - due : 0n;
   const head = (
-    <div className="cash-now"><span>{t('finance.cashNow')}</span><strong title={i18n.money(cash)}>{curto(BigInt(cash))}</strong><span className="hint" data-is={h.status}>{t(`dash.health.${h.status}`)}</span></div>
+    <div className="cash-now"><span>{t('finance.cashNow')}</span><strong>{i18n.money(cash)}</strong><span className="hint" data-is={h.status}>{t(`dash.health.${h.status}`)}</span></div>
   );
   if (!m) return <Panel title={t('finance.month')}>{head}<p className="hint">{t('finance.monthShort')}</p></Panel>;
   const net = m.in - m.out, months = net < 0n ? free / -net : null;

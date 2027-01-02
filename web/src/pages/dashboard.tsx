@@ -32,7 +32,7 @@ export function Form({ fixtures }: { fixtures: Fixture[] }) {
 function CashTile({ clubId }: { clubId: string }) {
   const { i18n } = useUi();
   const d = useQuery('getClubFinance', { params: { clubId }, query: { limit: '1' } }, WORLD_REFRESH).data, cash = d?.accounts.find((a) => a.code === 'cash');
-  return d && cash ? <div><dt>{i18n.t('dash.cash')}</dt><dd><Link to={href.club(clubId, 'finance')}>{i18n.compact(Number(cash.balanceCents) / 100)}</Link></dd><dd className="hint">{i18n.t(`dash.health.${d.health.status}`)}</dd></div> : null;
+  return d && cash ? <div><dt>{i18n.t('dash.cash')}</dt><dd><Link to={href.club(clubId, 'finance')}>{i18n.money(cash.balanceCents)}</Link></dd><dd className="hint">{i18n.t(`dash.health.${d.health.status}`)}</dd></div> : null;
 }
 
 function SquadTile({ clubId, teamId }: { clubId: string; teamId: string }) {
