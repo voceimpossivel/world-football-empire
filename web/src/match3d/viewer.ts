@@ -116,9 +116,8 @@ export class Viewer {
   #marks?: HTMLDivElement;
   #markEls: HTMLDivElement[] = [];
   #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined }[] = [];
-  #tap: { name: string; sx: number; sy: number; until: number } | undefined;
+  #tapTimer: number | undefined;
   #tapEl?: HTMLDivElement;
-  #lastPts: { sx: number; sy: number; name?: string | undefined }[] = [];
   #tags = new Map<string, CanvasTexture>();
   /** Ao vivo segue a transmissão; senão, toca o que há na memória. */
   live = false;
@@ -614,12 +613,23 @@ export class Viewer {
       this.#tapEl.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 8px;border-radius:4px;background:rgb(0 12 24 / .85);color:#fff;font:600 13px/1.3 system-ui,sans-serif;white-space:nowrap;display:none;';
       this.#marks.appendChild(this.#tapEl);
       // Toque num disco (câmera tática): mostra o nome do atleta por 2 segundos.
-      host.addEventListener('pointerdown', (ev) => {
+      document.addEventListener('pointerdown', (ev) => {
         if (this.camera !== 'tactical') return;
         const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+        if (x < 0 || y < 0 || x > r.width || y > r.height) return;
         let best: { sx: number; sy: number; name?: string | undefined } | undefined, bd = 24;
-        for (const p of this.#lastPts) { const dd = Math.hypot(p.sx - x, p.sy - y); if (dd < bd && p.name) { bd = dd; best = p; } }
-        this.#tap = best ? { name: best.name!, sx: best.sx, sy: best.sy, until: performance.now() + 2000 } : undefined;
+        const q = new Vector3();
+        for (const d of this.#pending) {
+          if (!d.name) continue;
+          q.set(d.x, d.y, d.z).project(this.#view);
+          const sx = ((q.x + 1) / 2) * r.width, sy = ((1 - q.y) / 2) * r.height, dd = Math.hypot(sx - x, sy - y);
+          if (dd < bd) { bd = dd; best = { sx, sy, name: d.name }; }
+        }
+        const te = this.#tapEl;
+        if (best && te) {
+          te.textContent = best.name!; te.style.transform = `translate(${best.sx}px, ${best.sy - 16}px) translate(-50%, -100%)`; te.style.display = 'block';
+          clearTimeout(this.#tapTimer); this.#tapTimer = window.setTimeout(() => { te.style.display = 'none'; }, 2000);
+        }
       });
     }
     const w = el.clientWidth, h = el.clientHeight, v = this.#view, q = new Vector3();
@@ -638,7 +648,6 @@ export class Viewer {
         a.sx -= ux * push; a.sy -= uy * push; b.sx += ux * push; b.sy += uy * push;
       }
     }
-    this.#lastPts = pts.map((p) => ({ sx: p.sx, sy: p.sy, name: p.d.name }));
     let n = 0;
     for (const { sx, sy, d } of pts) {
       let e = this.#markEls[n];
@@ -653,10 +662,6 @@ export class Viewer {
       e.style.background = d.fill; e.style.border = `2px solid ${d.ring}`; e.style.color = d.ink; e.textContent = d.text;
     }
     for (let i = n; i < this.#markEls.length; i++) this.#markEls[i]!.style.display = 'none';
-    const tap = this.#tap, te = this.#tapEl!;
-    if (tap && performance.now() < tap.until && this.camera === 'tactical') {
-      te.style.display = 'block'; te.textContent = tap.name; te.style.transform = `translate(${tap.sx}px, ${tap.sy - 16}px) translate(-50%, -100%)`;
-    } else { te.style.display = 'none'; this.#tap = undefined; }
   }
 
   #defense(): void {
