@@ -23,6 +23,7 @@ import { town, walkers } from './town.ts';
 import { MOODS, plainSky, reveal, softwareOnly, sky, sun, surroundings, type Mood, type Opening } from './light.ts';
 import { LATER, bytes, picture } from './files.ts';
 import { canvasOf, type Pitch } from './paint.ts';
+import { shirtOf } from './shirt.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
 import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
 import { grass, tufts } from './turf.ts';
@@ -390,7 +391,7 @@ export class Viewer {
     });
     this.#leaving = Array.from({ length: MOST }, () => ({ figure: this.#squad.create(), motion: new Motion(asset), who: '' }));
     this.#extras = [...this.#judges, ...this.#coaches, ...this.#leaving];
-    const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: p.rosterIndex + 1 }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
+    const sheets = this.#sides.map((side) => { const list = [...side.lineup], sheet = nameSheet(list.map((p) => ({ name: shirtName(p.name), number: shirtOf(p.rosterIndex) }))); this.#sheets.push(sheet.texture); return { list, sheet }; });
     this.#dress = (figure, i, roster) => {
       const home = i < 11, { list, sheet } = sheets[home ? 0 : 1]!, at = list.findIndex((p) => p.rosterIndex === roster), keeper = i % 11 === 0;
       figure.dress(keeper ? (home ? kits.homeKeeper : kits.awayKeeper) : home ? kits.home : kits.away, lookFor(list[at] ?? { playerId: `${i}`, name: '' }, this.#sides[home ? 0 : 1].name, portraits), sheet.texture, at < 0 ? [0, 0, 0, 0] : sheet.cell(at), keeper);
@@ -577,7 +578,7 @@ export class Viewer {
       sp.visible = tactical && !!p?.on;
       if (!p || !p.on) continue;
       const fill = this.#shirts[side]!, ink = '#101418';
-      sp.material.map = tag(String(p.roster + 1), fill, ink);
+      sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
       sp.scale.set(5.6, 5.6, 1);
@@ -809,7 +810,7 @@ export class Viewer {
         // Em pé sobra altura: a câmera sobe e olha para além da bola, e a tela mostra a jogada em vez de grama vazia aqui na frente.
         eye.set(x * 0.97, 4.4 + 5.2 * tall, Math.min(W + 7, z + 19 - 2 * tall)); look.set(x, 1.1, z - 3.6 * tall); wide = 15 - 2.5 * press - 1.6 * deep; break;
       }
-      case 'tactical': { const back = Math.max(0, Math.min(0.9, 1.3 - v.aspect)); eye.set(x * 0.45, 74 + 150 * back, W + 36 + 260 * back); look.set(x * 0.5, 0, 1); wide = 96; break; }
+      case 'tactical': { const back = Math.max(0, Math.min(0.9, 1.3 - v.aspect)); eye.set(x * 0.45, 74 + (v.aspect < 1 ? 260 : 150) * back, W + 36 + (v.aspect < 1 ? 420 : 260) * back); look.set(x * 0.5, 0, 1); wide = 96; break; }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
       case 'air': {
