@@ -582,14 +582,14 @@ export class Viewer {
       sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
-      sp.scale.set(5.6, 5.6, 1);
+      const k = sp.position.distanceTo(this.#eye) * 2 * Math.tan((this.#fov * Math.PI) / 360) * (28 / Math.max(1, this.#renderer.domElement.clientHeight)); sp.scale.set(k, k, 1);
     }
     const ball = this.#dots[22]!;
     ball.visible = tactical;
     ball.material.map = tag('', '#ffe14d', '#101418');
     ball.material.needsUpdate = true;
     ball.position.set(m.ball.x, m.ball.z + 0.4, -m.ball.y);
-    ball.scale.set(2.6, 2.6, 1);
+    const kb = ball.position.distanceTo(this.#eye) * 2 * Math.tan((this.#fov * Math.PI) / 360) * (14 / Math.max(1, this.#renderer.domElement.clientHeight)); ball.scale.set(kb, kb, 1);
   }
 
   #defense(): void {
@@ -814,8 +814,8 @@ export class Viewer {
       case 'tactical': {
         // Enquadra o campo inteiro pelos limites do campo e pela proporção da tela (fov 45°, margem de 8 m).
         const t = Math.tan(Math.PI / 8), up = v.aspect < 1, vExt = up ? this.#pitch.length : this.#pitch.width, hExt = up ? this.#pitch.width : this.#pitch.length;
-        const D = Math.max((vExt / 2 + 8) / t, (hExt / 2 + 8) / (t * v.aspect));
-        eye.set(0, D * 0.9, D * 0.45); look.set(0, 0, 0); wide = 96; this.#tacticalFov = 45; break;
+        const m = up ? 16 : 8, D = Math.max((vExt / 2 + m) / t, (hExt / 2 + m) / (t * v.aspect));
+        const sh = up ? 0.14 * D * t : 0; eye.set(sh, D * 0.9, D * 0.45); look.set(sh, 0, 0); wide = 96; this.#tacticalFov = 45; break;
       }
       case 'goal': if (Math.abs(b.x) > 14) this.#end = b.x > 0 ? 1 : -1; eye.set(this.#end * (L + 7.5), 7.5, z * 0.35); look.set(b.x, 0.8, -b.y); wide = 40; break;
       // Do alto e de fora, dando a volta devagar: é onde se vê que estádio é este.
