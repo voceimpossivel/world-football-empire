@@ -7,6 +7,7 @@ import { openEuropeanSeasons } from './europe-season.ts';
 import { AppError } from '../../platform/errors.ts';
 import { decisions, part } from './aside.ts';
 import { seedOf } from '../../platform/seed.ts';
+import { aiCoachMonth } from '../ai-coaches.ts';
 import { lockUniverse, lockDayStart, nextDay, startNextDay, type UniverseClock } from '../../modules/world/contract.ts';
 import { completeMatch, createMatches, FORMATIONS, helpers, hurtInMatches, minutesPlayed, type NewMatch, type Orders } from '../../modules/matches/contract.ts';
 import { closeEdition, conductOf, deciderOf, hasVar, isNeutral, type Conduct, type Regulation } from '../../modules/competitions/contract.ts';
@@ -159,6 +160,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
     await decide('board', () => boardDay(tx, u)); // com os jogos, o dinheiro e a virada já gravados
+    await decide('ai-coach', () => aiCoachMonth(tx, u)); // treinador da IA: mesma régua, com demissão e notícia
     await part(tx, 'news', o, () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');
     const day = await nextDay(tx, u.id, u.day);
