@@ -33,14 +33,20 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
   const countries = options.filter((o) => !o.adds.includes('continental'));
   // Atalhos: o padrão já traz as ligas grandes; aqui se escolhe só o que se soma a elas.
   const regionOf = (g: string) => countries.filter((o) => continentOf(o.code) === g).map((o) => o.code);
-  const presets: { label: string; codes: string[] }[] = [
-    { label: t('ops.preset.none'), codes: [] },
-    { label: t('ops.preset.all'), codes: options.map((o) => o.code) },
-    ...CONTINENTS.filter((g) => regionOf(g).length).map((g) => ({ label: t('ops.preset.only', { name: i18n.code('ops.continent', g) }), codes: regionOf(g) })),
-  ];
+  const regions = CONTINENTS.filter((g) => regionOf(g).length);
+  // Cada continente liga ou desliga o seu grupo; os outros marcados ficam como estão.
+  const toggleRegion = (g: string) => {
+    const codes = regionOf(g), on = codes.every((c) => picked.has(c));
+    set(codes, !on);
+  };
   return <>
-    <div className="presets" role="group" aria-label={t('ops.preset.label')}>
-      {presets.map((p) => <Button key={p.label} kind="quiet" onClick={() => onPick(new Set(p.codes))}>{p.label}</Button>)}
+    <div className="pills" role="group" aria-label={t('ops.preset.label')}>
+      <Button kind="quiet" aria-pressed={picked.size === 0} onClick={() => onPick(new Set())}>{t('ops.preset.none')}</Button>
+      <Button kind="quiet" aria-pressed={picked.size === options.length} onClick={() => onPick(new Set(options.map((o) => o.code)))}>{t('ops.preset.all')}</Button>
+      {regions.map((g) => {
+        const codes = regionOf(g), n = codes.filter((c) => picked.has(c)).length;
+        return <Button key={g} kind="quiet" aria-pressed={n === codes.length} onClick={() => toggleRegion(g)}>{`${i18n.code('ops.continent', g)} ${n} ${t('ops.of')} ${codes.length}`}</Button>;
+      })}
     </div>
     <fieldset className="choices">
       <legend>{t('ops.group.continental')}</legend>
@@ -64,6 +70,7 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
         );
       })}
     </fieldset>
+    <div aria-hidden="true" className="picked-room" />
   </>;
 }
 
@@ -71,9 +78,5 @@ export function LeaguePicker({ w, picked, onPick }: { w: Choice; picked: Readonl
 export function LeagueTotal({ w, picked }: { w: Choice; picked: ReadonlySet<string> }) {
   const { i18n } = useUi();
   const more = w.options.filter((o) => picked.has(o.code)).reduce((n, o) => n + o.clubs, 0);
-  const leagues = picked.size;
-  return <div className="picked-bar" role="status">
-    <p><strong>{i18n.t(more ? 'ops.upTo' : 'ops.exactly', { n: i18n.number(w.defaultClubs + more) })}</strong> <span>{i18n.t('ops.leaguesPicked', { n: leagues })}</span></p>
-    <p className="hint">{i18n.t('ops.heavier')}</p>
-  </div>;
+  return <div className="picked-bar" role="status">{i18n.t('ops.barLine', { clubs: i18n.number(w.defaultClubs + more), leagues: picked.size })}</div>;
 }

@@ -1018,8 +1018,8 @@ main > .notice { margin-bottom: 1.25rem; }
 @media (max-width: 40rem) { .pulse.sums { grid-template-columns: 1fr; } .pulse.sums > [data-wide] { grid-column: auto; } }
 
 /* Seleção de ligas no celular: atalhos em linha, e o total fica fixo embaixo do formulário enquanto se marca. */
-.presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0; }
-.presets button { width: 100%; min-height: 2.75rem; white-space: normal; text-align: center; }
-.picked-bar { position: sticky; bottom: 0; z-index: 2; margin-top: .75rem; padding: .625rem .75rem; background: var(--surface); border-top: 1px solid var(--line); border-radius: .75rem .75rem 0 0; }
-.picked-bar p { margin: 0 0 .25rem; }
-.picked-bar span { color: var(--soft); }
+.pills { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.pills button { min-height: 2.5rem; border-radius: 999px; padding: .25rem .875rem; border: 1px solid var(--line); text-decoration: none; }
+.pills button[aria-pressed='true'] { background: var(--pitch); color: #0b1a10; border-color: transparent; font-weight: 600; }
+.picked-room { height: 5.5rem; }
+.picked-bar { position: sticky; bottom: 0; z-index: 2; margin-top: .75rem; padding: .5rem .75rem; background: var(--surface); border-top: 1px solid var(--line); border-radius: .75rem .75rem 0 0; font-variant-numeric: tabular-nums; font-size: .9rem; }
