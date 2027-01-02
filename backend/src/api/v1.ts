@@ -1033,6 +1033,7 @@ const trainingPeriod = z.strictObject({
   // focus: o que mais semanas teve. focusImproved e focusDeclined: quantos andaram 0,1 ponto ou mais nos atributos que ele puxa. improved e declined: pelo nível geral.
   summary: z.strictObject({
     focus, players: z.int().min(0), improved: z.int().min(0), declined: z.int().min(0), focusImproved: z.int().min(0), focusDeclined: z.int().min(0),
+    drilled: z.int().min(0), drillImproved: z.int().min(0), drillDeclined: z.int().min(0),
     // De quem recuou (focusDeclined), por quê: 30 anos ou mais, treino individual, pouco jogo, ou oscilação normal.
     declinedWhy: z.strictObject({ age: z.int().min(0), drill: z.int().min(0), bench: z.int().min(0), swing: z.int().min(0) }),
     attributes: z.array(z.strictObject({ attribute: attributeName, up: z.int().min(0), down: z.int().min(0) })),
@@ -1041,6 +1042,8 @@ const trainingPeriod = z.strictObject({
   players: z.array(z.strictObject({
     playerId: id, name: z.string(), position: z.string(), age: z.int(), changes: z.array(z.strictObject({ attribute: attributeName, delta: z.int(), progress: z.number() })),
     level: change.nullable(), condition: change.nullable(), risk: z.strictObject({ before: riskLevel, now: riskLevel }).nullable(), minutes: z.int().min(0),
+    // O atributo do treino individual agora, se há um (falta e pênalti ficam de fora).
+    drill: attributeName.nullable(),
   })),
 });
 /** O resultado do treino na última semana (week) e nos últimos 28 dias (month). Os atributos mudam às segundas-feiras. */

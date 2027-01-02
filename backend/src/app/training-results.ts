@@ -91,6 +91,7 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
         condition: was?.condition != null && c !== null ? { before: two(was.condition), now: two(c) } : null,
         risk: was?.risk && r ? { before: was.risk, now: r } : null,
         minutes: usual.reduce((sum, m) => sum + (m.player === p.id && m.day > from ? m.minutes : 0), 0),
+        drill: (drills.get(p.id)?.drill && ATTRIBUTES.includes(drills.get(p.id)!.drill as Attribute) ? drills.get(p.id)!.drill as Attribute : null),
       };
     });
     const count = (test: (x: (typeof players)[number]) => boolean): number => players.filter(test).length;
@@ -106,6 +107,8 @@ export const trainingResults = (db: Db, userId: string, teamId: string) => snaps
         focus, players: players.length,
         improved: count((x) => !!x.level && x.level.now > x.level.before), declined: count((x) => !!x.level && x.level.now < x.level.before),
         focusImproved: count((x) => moved(x, FOCUSED[focus]) >= NOTICED), focusDeclined: down.length,
+        // Treino individual: quantos têm um atributo escolhido e quantos o viram subir ou cair ao menos 0,1 no período. Falta e pênalti não são atributo.
+        drilled: count((x) => !!x.drill), drillImproved: count((x) => !!x.drill && moved(x, [x.drill]) >= NOTICED), drillDeclined: count((x) => !!x.drill && moved(x, [x.drill]) <= -NOTICED),
         declinedWhy: Object.fromEntries(WHY.map((w) => [w, down.filter((x) => why(x) === w).length])) as Record<(typeof WHY)[number], number>,
         attributes: ATTRIBUTES.map((attribute) => ({
           attribute, up: count((x) => x.changes.some((c) => c.attribute === attribute && c.delta > 0)), down: count((x) => x.changes.some((c) => c.attribute === attribute && c.delta < 0)),
