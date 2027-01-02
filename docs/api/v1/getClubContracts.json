@@ -36,6 +36,17 @@
       "canManage": {
         "type": "boolean"
       },
+      "teamId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "wagesCentsMonth": {
         "type": "string",
         "pattern": "^(0|-?[1-9][0-9]*)$"
@@ -232,6 +243,46 @@
             "listed": {
               "type": "boolean"
             },
+            "starter": {
+              "type": "boolean"
+            },
+            "gripes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "bigger",
+                  "bench",
+                  "results",
+                  "wage",
+                  "unhappy",
+                  "continental",
+                  "promise"
+                ]
+              }
+            },
+            "reinforcement": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "can",
+                    "waiting",
+                    "done",
+                    "broken"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "canPromisePlace": {
+              "type": "boolean"
+            },
+            "placeHard": {
+              "type": "boolean"
+            },
             "listedOn": {
               "anyOf": [
                 {
@@ -343,6 +394,11 @@
             "willReason",
             "suitors",
             "listed",
+            "starter",
+            "gripes",
+            "reinforcement",
+            "canPromisePlace",
+            "placeHard",
             "listedOn",
             "keepWageCentsMonth",
             "nextClub",
@@ -355,6 +411,7 @@
     "required": [
       "currentDay",
       "canManage",
+      "teamId",
       "wagesCentsMonth",
       "wagesLimitCentsMonth",
       "debtAgreement",

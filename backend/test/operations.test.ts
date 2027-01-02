@@ -115,7 +115,7 @@ test('operador cria um mundo com as ligas que escolheu: um por vez, em outro pro
   assert.deepEqual([(await call('GET', path, { token })).status, (await ask({})).status], [403, 403]);
   assert.equal(cli(db, 'grant', 'coach0', 'plantão').status, 0);
   const before = (await call('GET', path, { token })).body;
-  assert.deepEqual([before['latest'], before['defaultClubs'], before['options'].find((o: any) => o.code === 'BEL')], [null, 1959, { code: 'BEL', clubs: 43, adds: ['second', 'cup'] }]);
+  assert.deepEqual([before['latest'], before['defaultClubs'], before['options'].find((o: any) => o.code === 'BEL')], [null, 1994, { code: 'BEL', clubs: 43, adds: ['second', 'cup'] }]);
   for (const bad of [{ leagues: ['XXX'] }, { name: ' a ' }, { dayMinutes: 5 }]) assert.deepEqual([(await ask(bad)).status, (await ask(bad)).body['fields']], [400, Object.keys(bad)]);
 
   // Dois cliques ao mesmo tempo: só um vale.
@@ -127,7 +127,7 @@ test('operador cria um mundo com as ligas que escolheu: um por vez, em outro pro
   for (const until = Date.now() + 90_000; w['status'] === 'creating' && Date.now() < until;) { await new Promise((ok) => setTimeout(ok, 500)); w = (await call('GET', path, { token })).body['latest']; }
   assert.deepEqual([w['status'], w['error']], ['created', null]);
   const u = (await db.query(`SELECT u.name, u.kind, (SELECT count(*)::int FROM clubs.club c WHERE c.universe_id = u.id) clubs, p.day_seconds, p.paused FROM world.universe u JOIN world.pace p ON p.universe_id = u.id WHERE u.id = $1`, [w['universeId']])).rows[0];
-  assert.deepEqual(u, { name: 'Mundo do Leste', kind: 'official', clubs: 1975, day_seconds: 3600, paused: false });
+  assert.deepEqual(u, { name: 'Mundo do Leste', kind: 'official', clubs: 2010, day_seconds: 3600, paused: false });
   assert.deepEqual([(await audited(db, 'operations.world_requested')).length, (await audited(db, 'operations.world_created'))[0].detail], [1, { universeId: w['universeId'] }]);
 
   // Processo que morreu sem dizer nada: depois do prazo o pedido conta como falho e dá para pedir outro.

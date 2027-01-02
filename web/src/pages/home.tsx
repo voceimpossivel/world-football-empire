@@ -12,11 +12,13 @@ import { Crest, colours } from '../ui/club.tsx';
 import { CountrySelect, DivisionPicker, homeCountry, useDivisions } from '../ui/divisions.tsx';
 import { Button, Dialog, Failure, Icon, Notice, PageTitle, type IconName } from '../ui/kit.tsx';
 import { canOpen } from './club.tsx';
-import { DayNews } from './day-report.tsx';
+import { DayNews, DecisionStrip } from './day-report.tsx';
 import { Headlines, MiniTable, useCompetitions } from './dashboard.tsx';
 import { NEXT_SEARCH, NextUp, nextGame, type Fixture } from './fixtures.tsx';
 import { MyInvites } from './members.tsx';
+import { ScoutNotices } from '../ui/scout.tsx';
 import { SeasonCard } from './summary.tsx';
+import { CareerPanel } from './board.tsx';
 import { Guide, Today } from './today.tsx';
 
 const SPAN = 60;
@@ -114,7 +116,20 @@ function OnStage({ club: c }: { club: MyClub }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const league = mainLeague(useCompetitions(c.id)), at = league?.league?.position ?? null;
-  return <Link to={href.club(c.id)}><Crest club={c} size="xl" /><span><strong>{c.name}</strong>{league && <span>{league.edition.competition.name}{at !== null && `, ${t('dash.place', { n: at })}`}</span>}{!c.roles.includes('owner') && <span>{c.roles.map((r) => i18n.code('role', r)).join(', ')}</span>}<span>{i18n.day(c.currentDay)}</span></span></Link>;
+  const [, date, month] = i18n.dayParts(c.currentDay);
+  const place = league && at !== null ? ` · ${t('dash.place', { n: at })}` : '';
+  const line2 = league ? `${league.edition.competition.name}${place}` : t('home.preseason');
+  return (
+    <Link to={href.club(c.id)} className="on-stage">
+      <Crest club={c} size="l" />
+      <span>
+        <strong>{c.name}</strong>
+        <span className="on-stage-line">{c.worldName} · {t(c.people === 1 ? 'home.person' : 'home.people', { n: c.people })}</span>
+        <span className="on-stage-line">{line2} · {date} {month}</span>
+      </span>
+      <span className="on-stage-go">{t('time.enter')}</span>
+    </Link>
+  );
 }
 
 /** Os três atletas de linha mais fortes, cada um na sua posição: é o time da pessoa que abre o jogo, e não uma cena qualquer. */
@@ -224,6 +239,8 @@ export function HomePage() {
       </div>
       <NameAsk />
       <MyInvites />
+      <CareerPanel />
+      <ScoutNotices />
       {clubs.filter((c) => c.permissions.includes('lineup.edit')).map((c) => <DayNews key={c.id} club={c} />)}
       {clubs.map((c, i) => <ClubMenu key={c.id} club={c} several={clubs.length > 1} guide={i === 0} />)}
       {clubs.length ? <p><Link to={href.universes()}>{t('home.others')}</Link> · <Link to={href.worlds()}>{t('worlds.title')}</Link></p> : <Wall />}
@@ -242,7 +259,16 @@ export function HomePage() {
         </Fragment>
       ))}
       <MyInvites />
+      <CareerPanel />
       {clubs.length > 0 && <details className="elsewhere"><summary>{t('home.elsewhere')}</summary>{home}</details>}
     </>
   );
+}
+
+/** A linha de decisões do clube mostrado, logo abaixo da faixa ao vivo (o mesmo clube que o Início mostra). */
+export function HomeDecisions() {
+  const { clubs } = useMe();
+  const lastId = localStorage.getItem('wfe.lastClub');
+  const shown = clubs.find((c) => c.id === lastId) ?? clubs[0];
+  return shown && shown.permissions.includes('lineup.edit') ? <DecisionStrip club={shown} /> : null;
 }

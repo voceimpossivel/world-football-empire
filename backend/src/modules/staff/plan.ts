@@ -109,13 +109,14 @@ export const planReactions = (plan: Orders): Reaction[] => (RULES.reactions as r
  * Trocas marcadas antes do apito: saem os de menos fôlego que tenham um reserva à altura.
  * O plano não muda se alguém se machucar ou for expulso: o motor recusa a troca que não couber mais.
  */
-export function planSwaps(style: Style, options: readonly Swap[], max: number): Reason[] {
-  const gone = new Set<number>(), used = new Set<number>(), out: Reason[] = [], minutes = style === 'pressing' ? RULES.earlySwaps : RULES.swaps;
+/** start: trocas já marcadas antes (o minuto segue a ordem); blocked: quem já não pode sair ou entrar por outra ordem. */
+export function planSwaps(style: Style, options: readonly Swap[], max: number, start = 0, blocked: { outs?: ReadonlySet<number>; ins?: ReadonlySet<number> } = {}): Reason[] {
+  const gone = new Set<number>(blocked.outs), used = new Set<number>(blocked.ins), out: Reason[] = [], minutes = style === 'pressing' ? RULES.earlySwaps : RULES.swaps;
   for (const s of [...options].sort((a, b) => a.stamina - b.stamina || a.out - b.out || b.inRating - a.inRating || a.in - b.in)) {
-    if (out.length >= Math.min(max, minutes.length)) break;
+    if (start + out.length >= Math.min(max, minutes.length)) break;
     if (gone.has(s.out) || used.has(s.in) || s.inRating * 100 < s.outRating * RULES.worth) continue;
     gone.add(s.out); used.add(s.in);
-    out.push({ code: 'substitution', minute: minutes[out.length]!, ...s });
+    out.push({ code: 'substitution', minute: minutes[start + out.length]!, ...s });
   }
   return out;
 }

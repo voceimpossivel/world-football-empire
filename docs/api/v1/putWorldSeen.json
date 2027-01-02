@@ -207,6 +207,9 @@
             "absent": {
               "type": "boolean"
             },
+            "askedWait": {
+              "type": "boolean"
+            },
             "lastSeenAt": {
               "anyOf": [
                 {
@@ -300,6 +303,7 @@
             "club",
             "readyUntil",
             "absent",
+            "askedWait",
             "lastSeenAt",
             "match"
           ],
@@ -418,11 +422,45 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "inTop": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "account": {
+                                        "type": "string",
+                                        "enum": [
+                                          "tickets",
+                                          "broadcasting",
+                                          "sponsorship",
+                                          "prizes",
+                                          "player_sales",
+                                          "events",
+                                          "stadium_rental"
+                                        ]
+                                      },
+                                      "cents": {
+                                        "type": "string",
+                                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "account",
+                                      "cents"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
                               "netCents",
-                              "top"
+                              "top",
+                              "inTop"
                             ],
                             "additionalProperties": false
                           },
@@ -517,6 +555,18 @@
                       "type": "string",
                       "format": "date",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "player": {
                       "anyOf": [
@@ -643,6 +693,7 @@
                   "required": [
                     "kind",
                     "day",
+                    "expiresOn",
                     "player",
                     "match",
                     "feeCents",

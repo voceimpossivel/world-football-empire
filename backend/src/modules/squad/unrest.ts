@@ -13,15 +13,24 @@ export const UNREST = {
   keeps: .75,
   /** Queixa a partir da qual ele reclama e pede para sair, e abaixo da qual desiste de sair. */
   complains: 40, out: 75, settles: 50,
+  /** Estrela do elenco (entre as três melhores, ou 5 pontos acima da média dos titulares): basta menos queixa para pedir para sair. */
+  starOut: 65,
+  /** Promessa de aumento que não se cumpriu no prazo: pesa como promessa quebrada, até o fim desta medida em dias. */
+  raisePromise: 12, raisePromiseDays: 120,
+  /** Quem é mais paciente precisa de mais queixa para pedir para sair: até este tanto a mais. */
+  calmOut: 10,
   /** Falta de minutos: por parte dos minutos que esperava e não jogou, acima da folga. */
-  minutes: 30, slack: .2, games: 3,
+  minutes: 36, slack: .2, games: 3,
   /** Papel prometido há um mês ou mais e não cumprido. */
-  promise: 8, promiseDays: 30,
+  promise: 12, promiseDays: 30,
   /** Proposta de clube maior que o clube recusou, e em quantos dias ele esquece. */
   offer: 12, offerDays: 56,
   /** Ganha menos do que esta parte do que o clube costuma pagar por alguém como ele. */
-  wage: 10, underpaid: .6,
-  ambition: 8, sidelined: 10,
+  wage: 14, underpaid: .6,
+  /** Salário abaixo de 80% do usual já pesa, em proporção: um pouco de queixa a cada semana, cheio abaixo de underpaid. */
+  underpaidSoft: .8,
+  /** Sonho de clube maior: o pressure se repete toda semana, e com o que sobra de uma semana para outra chega a queixa só se for forte. */
+  ambition: 15, ambitionRest: 3, sidelined: 10,
   /** Prometeram deixá-lo sair e não deixaram. */
   exit: 15, exitDays: 120,
   /** Aumento pedido e negado, ou sem resposta: pesa menos a cada dia. */
@@ -42,6 +51,12 @@ export const UNREST = {
 export interface Pressures {
   /** expected - share dos últimos jogos. */
   gap: number; games: number; promisedDays: number | null;
+  /** Quanto a promessa de vaga foi quebrada, de 0 a 1; zero enquanto espera ou se cumpriu. Sente-se só ele. */
+  promiseBreach?: number;
+  /** Promessa de aumento quebrada (ver raisePromiseBroken). */
+  raiseBroken?: boolean;
+  /** Estrela do elenco, relativa ao clube: entra em "quer sair" com menos queixa. */
+  star?: boolean;
   /** Dias desde a última proposta de clube maior recusada; nulo: nenhuma. */
   offerDays: number | null;
   /** Salário sobre o usual para ele. */
@@ -62,20 +77,24 @@ export interface Pressures {
 export function grow(before: { heat: number; stage: Stage; causes: readonly Cause[] } | null, p: Pressures): { heat: number; stage: Stage; causes: Cause[] } {
   const short = p.games >= UNREST.games && p.gap > UNREST.slack, wait = p.play === 'waiting' ? UNREST.play.eased : 1;
   const broken = p.play === 'broken' ? UNREST.play.broken : 0, why: [Cause, number][] = [
-    ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (short && p.promisedDays !== null && p.promisedDays >= UNREST.promiseDays ? wait * UNREST.promise : 0)],
+    ['minutes', short ? wait * UNREST.minutes * p.gap : 0], ['promise', broken + (p.promiseBreach ?? 0) * UNREST.promise + (p.raiseBroken ? UNREST.raisePromise : 0)],
     ['fined', p.finedDays == null ? 0 : UNREST.fined * Math.max(0, 1 - p.finedDays / UNREST.finedDays)],
-    ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaid ? UNREST.wage : 0],
-    ['ambition', p.ambition ? UNREST.ambition : 0], ['exit', p.exit === 'broken' ? UNREST.exit : 0], ['sidelined', p.sidelined ? UNREST.sidelined : 0],
+    ['offer', p.offerDays === null ? 0 : UNREST.offer * Math.max(0, 1 - p.offerDays / UNREST.offerDays)], ['wage', p.paid < UNREST.underpaidSoft ? UNREST.wage * Math.min(1, (UNREST.underpaidSoft - p.paid) / (UNREST.underpaidSoft - UNREST.underpaid)) : 0],
+    ['ambition', p.ambition ? (p.star ? UNREST.ambition : UNREST.ambitionRest) : 0], ['exit', p.exit === 'broken' ? UNREST.exit : 0], ['sidelined', p.sidelined ? UNREST.sidelined : 0],
     ['raise', p.raiseDays == null ? 0 : UNREST.raise * Math.max(0, 1 - p.raiseDays / UNREST.raiseDays)],
   ];
   // Enquanto espera a saída prometida, só o afastamento ainda o irrita.
   const felt = why.filter(([c, n]) => n > 0 && (p.exit !== 'waiting' || c === 'sidelined')).sort((a, b) => b[1] - a[1]);
   const [hot, cold] = UNREST.temper, sum = felt.reduce((n, [, x]) => n + x, 0) * (hot + (cold - hot) * p.calm);
   const heat = Math.min(100, Math.floor((before?.heat ?? 0) * UNREST.keeps + sum * (p.led ? LEADER.eases : 1)));
-  const stage: Stage = heat >= UNREST.out || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
+  const stage: Stage = heat >= (p.star ? UNREST.starOut : UNREST.out) + UNREST.calmOut * p.calm || (before?.stage === 'wants_out' && heat >= UNREST.settles) ? 'wants_out' : heat >= UNREST.complains ? 'complains' : 'calm';
   // O motivo passou, mas a mágoa não: continua valendo o último, para a pessoa saber do que ele reclama.
   return { heat, stage, causes: felt.length || stage === 'calm' || p.exit === 'waiting' ? felt.map(([c]) => c) : [...before!.causes] };
 }
+/** A promessa de aumento está quebrada: passou o prazo e o salário ainda é menor que o prometido. */
+export const raisePromiseBroken = (promise: { until: string; wage: number }, wage: number, day: string): boolean =>
+  day > promise.until && wage < promise.wage && Date.parse(day) - Date.parse(promise.until) < UNREST.raisePromiseDays * 86_400_000;
+
 export const unrestEffect = (heat: number): number => (heat < UNREST.complains ? 0 : -UNREST.morale * (heat - UNREST.complains) / (100 - UNREST.complains));
 
 export const QUARREL = {
@@ -113,6 +132,13 @@ export async function exitPromisesOf(db: Db | Tx, clubIds: readonly string[], da
   return (await db.query<ExitPromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text FROM squad.exit_promise
     WHERE club_id = ANY($1::bigint[]) AND made_on <= $2::date AND until > $2::date - 90 ORDER BY club_id, player_id, made_on DESC`, [clubIds, day])).rows;
 }
+export interface RaisePromise { clubId: string; playerId: string; madeOn: string; until: string; wage: number }
+/** A promessa de aumento mais recente de cada atleta que ainda conta (até o prazo da medida depois do vencimento). */
+export async function raisePromisesOf(db: Db | Tx, clubIds: readonly string[], day: string): Promise<RaisePromise[]> {
+  return (await db.query<RaisePromise>(`SELECT DISTINCT ON (club_id, player_id) club_id "clubId", player_id "playerId", made_on::text "madeOn", until::text, wage_cents_month::float8 wage FROM squad.raise_promise
+    WHERE club_id = ANY($1::bigint[]) AND made_on <= $2::date AND until > $2::date - ${UNREST.raisePromiseDays} ORDER BY club_id, player_id, made_on DESC`, [clubIds, day])).rows;
+}
+export const promiseRaise = (tx: Tx, p: RaisePromise & { universeId: string }) => tx.query('INSERT INTO squad.raise_promise (universe_id, club_id, player_id, made_on, until, wage_cents_month) VALUES ($1,$2,$3,$4,$5,$6)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until, p.wage]);
 export const promiseExit = (tx: Tx, p: ExitPromise & { universeId: string }) => tx.query('INSERT INTO squad.exit_promise (universe_id, club_id, player_id, made_on, until) VALUES ($1,$2,$3,$4,$5)', [p.universeId, p.clubId, p.playerId, p.madeOn, p.until]);
 
 /** Brigas dos últimos dias, da mais nova para a mais antiga. */

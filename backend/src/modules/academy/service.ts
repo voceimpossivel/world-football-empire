@@ -2,8 +2,8 @@ import { CEILING_GAIN } from './program.ts';
 import type { Tx } from '../../platform/db.ts';
 import { AppError } from '../../platform/errors.ts';
 import { ATTRIBUTES, recordAttributes, type AttributeChange, type AttributeValues } from '../players/contract.ts';
-import { coachDrill, isSetPiece, type Drill } from './drill.ts';
-import { advanceWeek, setPieceGain, drawCeiling, drawTraits, MODIFIER, NORMAL_CARE, paceReach, rating, type Athlete, type Focus } from './growth.ts';
+import { coachDrill, isSetPiece, setPieceRaw, setPieceValue, type Drill } from './drill.ts';
+import { advanceWeek, setPieceGain, drawCeiling, drawTraits, MODIFIER, NORMAL_CARE, paceReach, rating, type Athlete, type Focus, type Week } from './growth.ts';
 import { conditionOf, FATIGUE, RECOVERY } from './condition.ts';
 import { endRests, MINE, OWN_PLANS, OWN_WEEK } from './individual.ts';
 import { estimatePotential } from './estimate.ts';
@@ -217,6 +217,80 @@ function modifier(map: ReadonlyMap<string, number> | undefined, key: string | nu
 }
 const pick = (r: Record<string, unknown>, prefix: string): AttributeValues => Object.fromEntries(ATTRIBUTES.map((a) => [a, r[prefix + a]])) as AttributeValues;
 
+/** O que cada atleta leva para a semana: o mesmo que a virada usa, para a previsão não contar outra história. */
+async function weekRows(tx: Tx, universeId: string, p: { weekStart: string; sunday: string; playedUntil: string; effectiveOn: string; after: string; batch: number; players?: readonly string[] }): Promise<WeekRow[]> {
+return (await tx.query<WeekRow>(
+    `WITH b AS MATERIALIZED (
+       SELECT g.*, pl.position, $3::date - pl.birth_date age_days FROM academy.growth_profile g JOIN players.player pl ON pl.id = g.player_id
+       WHERE g.universe_id = $1 AND g.player_id > $5 AND ($8::bigint[] IS NULL OR g.player_id = ANY($8)) AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date)
+       ORDER BY g.player_id LIMIT $6),
+     plan AS (${PLANS('$1', '$2::date')}), own AS (${OWN_WEEK('$1', '$2::date')}),
+     drills AS (SELECT DISTINCT ON (team_id, player_id) team_id, player_id, drill FROM academy.drill WHERE universe_id = $1 AND starts_on <= $3::date ORDER BY team_id, player_id, starts_on DESC),
+     played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on BETWEEN $7::date - 6 AND $7::date GROUP BY 1)
+     SELECT b.player_id, b.age_days, b.seed::float8 seed, b.goalkeeper, b.maturation_days "maturationDays", b.learning_days "learningDays",
+       b.physical, b.technical, b.mental, b.longevity, top.ceiling::float8 ceiling, coalesce(up.points, 0)::float8 gained, t.team_id, coalesce(own.focus, plan.focus) focus, plan.intensity, coalesce(own.share, 1)::float8 share, coalesce(played.minutes, 0) minutes, b.position, drills.drill, drills.player_id IS NOT NULL chosen,
+       coalesce(sp.free_kick, 0) free_kick, coalesce(sp.penalty, 0) penalty,
+       coalesce((SELECT c.control = 'ai' FROM clubs.team ct JOIN clubs.club c ON c.id = ct.club_id WHERE ct.id = t.team_id), false) ai, (SELECT category FROM clubs.team WHERE id = t.team_id) = 'men_first' senior,
+       ${ATTRIBUTES.map((a) => `h.${a} v_${a}, r.${a} r_${a}`).join(', ')}
+     FROM b JOIN academy.progress r ON r.player_id = b.player_id LEFT JOIN academy.growth_ceiling top ON top.player_id = b.player_id LEFT JOIN academy.ceiling_gain up ON up.player_id = b.player_id
+     LEFT JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = b.player_id AND h.effective_on < $4::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
+     LEFT JOIN LATERAL (${TEAM_ON('b.player_id', '$3::date')}) t ON true
+     LEFT JOIN plan ON plan.team_id = t.team_id LEFT JOIN own ON own.team_id = t.team_id AND own.player_id = b.player_id LEFT JOIN played ON played.player_id = b.player_id
+     LEFT JOIN drills ON drills.team_id = t.team_id AND drills.player_id = b.player_id LEFT JOIN academy.set_piece sp ON sp.player_id = b.player_id
+     ORDER BY b.player_id`, [universeId, p.weekStart, p.sunday, p.effectiveOn, p.after, p.batch, p.playedUntil, p.players ?? null])).rows;
+}
+
+function weekOf(r: WeekRow, p: { drill: Drill | null; week: number; missed: number; modifiers: WeekModifiers }): Week {
+  return {
+    drill: p.drill,
+    ageDays: r.age_days, week: p.week, minutes: r.minutes, senior: r['senior'] === true,
+    focus: r.focus ?? DEFAULT_PLAN.focus, // Semana toda parado e sem jogo: o modelo já tira um pouco do físico, e é por aí que a lesão longa cobra.
+    // Garoto sem clube treina por conta própria, mais leve; do adulto sem clube o modelo continua tirando.
+    intensity: r.team_id === null ? (r.age_days < SOLO.until ? SOLO.intensity : 0) : (Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share) * (7 - p.missed)) / 7,
+    environment: modifier(p.modifiers.environmentByTeam, r.team_id), motivation: modifier(p.modifiers.motivationByPlayer, r.player_id),
+  };
+}
+
+/** Semanas que a previsão olha à frente. */
+export const FORECAST_WEEKS = 26;
+/** Quanto do próximo ponto o treino individual já juntou (0 a 1) e em quantas semanas ele vem no ritmo de hoje (null: não vem em meio ano). */
+export interface DrillForecast { toNext: number; weeks: number | null }
+
+export async function drillForecasts(tx: Tx, universeId: string, day: string, drills: ReadonlyMap<string, Drill>): Promise<Map<string, DrillForecast>> {
+  const out = new Map<string, DrillForecast>();
+  if (!drills.size) return out;
+  const monday = addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7)), ids = [...drills.keys()];
+  const rows = await weekRows(tx, universeId, { weekStart: monday, sunday: addDays(monday, 6), playedUntil: day, effectiveOn: addDays(day, 1), after: '0', batch: ids.length, players: ids });
+  const week = weekNumber(monday);
+  for (const r of rows) {
+    if (r['v_pace'] === null) continue;
+    const drill = drills.get(r.player_id)!;
+    let values = pick(r, 'v_'), carry = pick(r, 'r_');
+    if (isSetPiece(drill)) {
+      let bonus = drill === 'freeKick' ? r.free_kick : r.penalty;
+      const at = (b: number): number => setPieceValue(drill, values, b), now = at(bonus);
+      const intensity = Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share);
+      let weeks: number | null = null;
+      for (let k = 1; k <= FORECAST_WEEKS && weeks === null; k++) {
+        bonus += setPieceGain(r.age_days + 7 * k, intensity, bonus);
+        if (at(bonus) > now) weeks = k;
+      }
+      out.set(r.player_id, { toNext: (setPieceRaw(drill, values, drill === 'freeKick' ? r.free_kick : r.penalty) + .5) % 1, weeks });
+      continue;
+    }
+    const athlete = r as unknown as Athlete, now = values[drill], toNext = Math.max(0, carry[drill]) / 1_000_000;
+    athlete.ceiling = Math.min(100, (r['ceiling'] === null ? drawCeiling(athlete, rating(values, athlete.goalkeeper), r.age_days) : athlete.ceiling) + r.gained);
+    let weeks: number | null = null;
+    for (let k = 0; k < FORECAST_WEEKS && weeks === null; k++) {
+      // Sem a sorte da semana: é o ritmo, não uma promessa.
+      ({ values, carry } = advanceWeek(athlete, { ...weekOf(r, { drill, week: week + k, missed: 0, modifiers: {} }), ageDays: r.age_days + 7 * k }, values, carry, 0));
+      if (values[drill] > now) weeks = k + 1;
+    }
+    out.set(r.player_id, { toNext, weeks });
+  }
+  return out;
+}
+
 /**
  * Aplica a semana de weekStart (segunda-feira) a domingo; os sete dias já precisam ter passado por processDay.
  * Os novos atributos valem a partir da segunda seguinte. Repetir uma semana já feita não muda nada; pular uma é erro.
@@ -229,25 +303,7 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
   const sunday = addDays(weekStart, 6), effectiveOn = addDays(weekStart, 7);
   if (last_day === null || last_day < sunday) throw new Error(`universe ${universeId}: week ${weekStart} is not over (last day ${last_day})`);
   for (let after = '0'; ;) {
-    const { rows } = await tx.query<WeekRow>(
-      `WITH b AS MATERIALIZED (
-         SELECT g.*, pl.position, $3::date - pl.birth_date age_days FROM academy.growth_profile g JOIN players.player pl ON pl.id = g.player_id
-         WHERE g.universe_id = $1 AND g.player_id > $5 AND g.starts_on <= $2::date AND (pl.retired_on IS NULL OR pl.retired_on > $2::date)
-         ORDER BY g.player_id LIMIT $6),
-       plan AS (${PLANS('$1', '$2::date')}), own AS (${OWN_WEEK('$1', '$2::date')}),
-       drills AS (SELECT DISTINCT ON (team_id, player_id) team_id, player_id, drill FROM academy.drill WHERE universe_id = $1 AND starts_on <= $3::date ORDER BY team_id, player_id, starts_on DESC),
-       played AS (SELECT player_id, sum(minutes)::int minutes FROM academy.match_minutes WHERE universe_id = $1 AND counts_on BETWEEN $2::date AND $3::date GROUP BY 1)
-       SELECT b.player_id, b.age_days, b.seed::float8 seed, b.goalkeeper, b.maturation_days "maturationDays", b.learning_days "learningDays",
-         b.physical, b.technical, b.mental, b.longevity, top.ceiling::float8 ceiling, coalesce(up.points, 0)::float8 gained, t.team_id, coalesce(own.focus, plan.focus) focus, plan.intensity, coalesce(own.share, 1)::float8 share, coalesce(played.minutes, 0) minutes, b.position, drills.drill, drills.player_id IS NOT NULL chosen,
-         coalesce(sp.free_kick, 0) free_kick, coalesce(sp.penalty, 0) penalty,
-         coalesce((SELECT c.control = 'ai' FROM clubs.team ct JOIN clubs.club c ON c.id = ct.club_id WHERE ct.id = t.team_id), false) ai, (SELECT category FROM clubs.team WHERE id = t.team_id) = 'men_first' senior,
-         ${ATTRIBUTES.map((a) => `h.${a} v_${a}, r.${a} r_${a}`).join(', ')}
-       FROM b JOIN academy.progress r ON r.player_id = b.player_id LEFT JOIN academy.growth_ceiling top ON top.player_id = b.player_id LEFT JOIN academy.ceiling_gain up ON up.player_id = b.player_id
-       LEFT JOIN LATERAL (SELECT * FROM players.attribute_history h WHERE h.player_id = b.player_id AND h.effective_on < $4::date ORDER BY h.effective_on DESC LIMIT 1) h ON true
-       LEFT JOIN LATERAL (${TEAM_ON('b.player_id', '$3::date')}) t ON true
-       LEFT JOIN plan ON plan.team_id = t.team_id LEFT JOIN own ON own.team_id = t.team_id AND own.player_id = b.player_id LEFT JOIN played ON played.player_id = b.player_id
-       LEFT JOIN drills ON drills.team_id = t.team_id AND drills.player_id = b.player_id LEFT JOIN academy.set_piece sp ON sp.player_id = b.player_id
-       ORDER BY b.player_id`, [universeId, weekStart, sunday, effectiveOn, after, batch]);
+    const rows = await weekRows(tx, universeId, { weekStart, sunday, playedUntil: sunday, effectiveOn, after, batch });
     if (!rows.length) break;
     after = rows.at(-1)!.player_id;
     const changes: AttributeChange[] = [], ids: string[] = [], carries: AttributeValues[] = [], ceilings: [string, number][] = [], pieces: [string, number, number][] = [], gains: [string, number][] = [];
@@ -266,14 +322,7 @@ export async function processWeek(tx: Tx, universeId: string, weekStart: string,
       athlete.ceiling = Math.min(100, athlete.ceiling + gained);
       // Quem a pessoa não escolheu fica sem treino individual; no clube do computador, o treinador escolhe.
       const drill = r.chosen ? r.drill : r.ai ? coachDrill(r.position, values) : null;
-      const out = advanceWeek(athlete, {
-        drill,
-        ageDays: r.age_days, week, minutes: r.minutes, senior: r['senior'] === true,
-        focus: r.focus ?? DEFAULT_PLAN.focus, // Semana toda parado e sem jogo: o modelo já tira um pouco do físico, e é por aí que a lesão longa cobra.
-        // Garoto sem clube treina por conta própria, mais leve; do adulto sem clube o modelo continua tirando.
-        intensity: r.team_id === null ? (r.age_days < SOLO.until ? SOLO.intensity : 0) : (Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share) * (7 - missed)) / 7,
-        environment: modifier(modifiers.environmentByTeam, r.team_id), motivation: modifier(modifiers.motivationByPlayer, r.player_id),
-      }, values, pick(r, 'r_'));
+      const out = advanceWeek(athlete, weekOf(r, { drill, week, missed, modifiers }), values, pick(r, 'r_'));
       ids.push(r.player_id); carries.push(out.carry);
       if (drill && isSetPiece(drill) && r.team_id !== null && missed < 7) {
         const gain = Math.round((setPieceGain(r.age_days, Math.min(100, (r.intensity ?? DEFAULT_PLAN.intensity) * r.share), drill === 'freeKick' ? r.free_kick : r.penalty) * (7 - missed)) / 7);
@@ -360,7 +409,7 @@ export async function conditionsOf(tx: Tx, playerIds: readonly string[]): Promis
  * O teto de um garoto e aonde ele chega no ritmo das últimas oito semanas. Quem ainda não teve semana processada ganha o teto agora, e é o que vale dali
  * em diante. Null para quem não tem ficha de evolução.
  */
-export async function outlookOf(tx: Tx, universeId: string, playerId: string, day: string, keep = false): Promise<{ level: number; ceiling: number; legacy: boolean; target: () => number; reach: () => number } | null> {
+export async function outlookOf(tx: Tx, universeId: string, playerId: string, day: string, keep = false): Promise<{ level: number; ceiling: number; legacy: boolean; target: () => number; reach: () => number; values: Record<string, number> } | null> {
   const r = (await tx.query<Record<string, number>>(
     `SELECT g.seed::float8 seed, g.goalkeeper, g.maturation_days "maturationDays", g.learning_days "learningDays", g.physical, g.technical, g.mental, g.longevity,
        $3::date - pl.birth_date "ageDays", top.ceiling::float8 ceiling, top.rule::int rule, coalesce(up.points, 0)::float8 gained,
@@ -379,5 +428,5 @@ export async function outlookOf(tx: Tx, universeId: string, playerId: string, da
   }
   const top = Math.min(100, ceiling + r['gained']!), care = { focus: 'balanced' as const, intensity: DEFAULT_PLAN.intensity, minutes: Math.min(90, Math.round(r['minutes']!)) };
   const path = (c: Parameters<typeof paceReach>[2]): number => paceReach({ ...athlete, ceiling: top }, values, c, r['ageDays']!);
-  return { level, ceiling: top, legacy: r['rule'] === 0, target: () => path(NORMAL_CARE), reach: () => path(care) };
+  return { level, ceiling: top, legacy: r['rule'] === 0, target: () => path(NORMAL_CARE), reach: () => path(care), values };
 }

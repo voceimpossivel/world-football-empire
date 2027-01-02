@@ -16,6 +16,7 @@ import { Crest, colours } from '../ui/club.tsx';
 import { Dialog, Flag, Icon, Notice, PageTitle, Select, type IconName } from '../ui/kit.tsx';
 import { Link, navigate, usePath, useSession, useUi } from './context.tsx';
 import { LiveNow } from './live-now.tsx';
+import { HomeDecisions } from '../pages/home.tsx';
 import { MeProvider, useMe, type MyClub } from './me.tsx';
 import { SECTIONS, href, matchPath, type Section } from './paths.ts';
 import { plain } from './game.ts';
@@ -218,8 +219,9 @@ function Frame() {
       </header>
       <main id="main" tabIndex={-1}>
         {lost && <Notice kind="error"><p>{t('app.offline')}</p></Notice>}
-        {open && route.page !== 'match' && route.page !== 'worlds' && <TimeBar key={open.universeId} open={open} home={route.page === 'home'} overview={route.page === 'club' && route.section === 'overview'} />}
         <LiveNow />
+        {route.page === 'home' && <HomeDecisions />}
+        {open && route.page !== 'match' && route.page !== 'worlds' && <TimeBar key={open.universeId} open={open} home={route.page === 'home'} overview={route.page === 'club' && route.section === 'overview'} />}
         {route.page === 'home' && <HomePage />}
         {route.page === 'club' && <ClubPage key={route.clubId} clubId={route.clubId} section={route.section} teamId={route.teamId} />}
         {route.page === 'championships' && <ChampionshipsPage />}

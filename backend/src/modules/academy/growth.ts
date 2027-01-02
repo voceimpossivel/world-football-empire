@@ -55,20 +55,20 @@ const GROUP: Record<Attribute, Group> = {
 };
 type Curve = readonly (readonly [age: number, value: number])[];
 const GROWTH: Record<Group, Curve> = {
-  physical: [[10, 0.3], [12, 0.6], [14, 1.2], [16, 1.05], [18, 0.65], [21, 0.3], [24, 0.08], [26, 0]],
-  technical: [[10, 1], [13, 1.1], [17, 0.95], [20, 0.65], [24, 0.35], [28, 0.12], [31, 0]],
-  mental: [[10, 0.5], [14, 0.7], [18, 1], [22, 0.85], [27, 0.5], [32, 0.2], [36, 0]],
+  physical: [[10, 0.3], [12, 0.6], [14, 1.2], [16, 1.05], [18, 0.65], [21, 0.3], [24, 0.05], [25, 0]],
+  technical: [[10, 1], [13, 1.1], [17, 0.9], [20, 0.6], [24, 0.45], [26, 0.2], [28, 0.05], [30, 0]],
+  mental: [[10, 0.5], [14, 0.7], [18, 1], [22, 0.85], [26, 0.4], [30, 0.15], [33, 0]],
 };
 /** Pontos perdidos por ano, para quem está em 60. */
 const DECLINE: Record<Group, Curve> = {
-  physical: [[26, 0], [30, 1], [33, 2.2], [36, 4], [40, 6]],
+  physical: [[29, 0], [31, 1], [34, 2.2], [37, 4], [40, 6]],
   technical: [[32, 0], [36, 1.2], [40, 2.5]],
   mental: [[35, 0], [40, 1.8]],
 };
 /** Anos a mais até o declínio: velocidade cai primeiro, força por último. */
 const LATER: Partial<Record<Attribute, number>> = { stamina: 1, strength: 3 };
 /** Anos de atraso da curva dos goleiros. */
-const KEEPER_DELAY: Record<Group, number> = { physical: 1, technical: 3, mental: 2 };
+const KEEPER_DELAY: Record<Group, number> = { physical: 0, technical: 0, mental: 0 };
 /** O treino sozinho forma um garoto, mas não um adulto: dali em diante quem ensina é o jogo. */
 const TRAINING: Curve = [[17, 1], [22, 0.75]], MATCH: Curve = [[17, 1], [22, 1.5]];
 /** Quanto 90 minutos de jogo valem perto de uma semana de treino no máximo. */
@@ -248,7 +248,7 @@ export function distanceLeft(goalkeeper: boolean, growth: number, care: Omit<Wee
 /** Diferença entre o que os fatores prometem e o teto de verdade, aos 14 anos; some aos 26. */
 const SURPRISE = 6, HIGHEST = 96;
 /** Folga de quem entra no mundo já adulto: sem ela o teto cola no nível de hoje, e o auge cairia para os 22 anos. */
-const HEADROOM: Curve = [[17, 0], [21, 2.5], [26, 2.5], [31, 0]];
+const HEADROOM: Curve = [[17, 0], [21, 2.5], [28, 2.5], [32, 0]];
 /** Teto de um atleta que tem este nível nesta idade. Sorteado uma vez, quando ele entra no mundo; nunca abaixo do que já é. */
 export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays: number): number {
   const growth = clamp(Math.round((a.physical + a.technical + a.mental) / 300) * 100, 400, 2200);
@@ -257,8 +257,12 @@ export function drawCeiling(a: Omit<Athlete, 'ceiling'>, level: number, ageDays:
   const open = clamp((26 - ageDays / 365.25) / 12, 0, 1);
   // O garoto não tem teto muito acima do que alcança com uso normal: é o que deixa a faixa observada, de 10 pontos, ser cumprida.
   const usual = ageDays < ABOVE_USUAL.until * 365 ? 100 - (100 - level) * distanceLeft(a.goalkeeper, growth, USUAL_PATH, ageDays + own) + ABOVE_USUAL.points : HIGHEST;
-  return Math.round(100 * Math.max(level, Math.min(HIGHEST, usual, forecast + at(HEADROOM, ageDays / 365.25) + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
+  const raw = Math.round(100 * Math.max(level, Math.min(HIGHEST, usual, forecast + at(HEADROOM, ageDays / 365.25) + SURPRISE * open * normal(a.seed, 5, 0, 0)))) / 100;
+  // Cauda íngreme acima de 85: o teto cresce só `keep` do que cresceria. Abaixo de 85 nada muda, então o garoto comum fica igual.
+  return raw > TOP.above && level < TOP.genius ? Math.round(100 * (TOP.above + (raw - TOP.above) * TOP.keep)) / 100 : raw;
 }
+/** Quem entra com nível de gênio (o sorteio raro dá salto grande) não passa pelo corte do teto. */
+export const TOP = { above: 85, keep: 0.4, genius: 85 } as const;
 
 export type Room = 'wide' | 'some' | 'little';
 /** Quanto a comissão acha que ainda dá para crescer. É vago e erra de propósito: o teto exato nunca sai daqui. */

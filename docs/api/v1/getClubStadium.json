@@ -607,6 +607,56 @@
                 "type": "string",
                 "pattern": "^(0|-?[1-9][0-9]*)$"
               },
+              "mood": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "results": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "idols": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "works": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "crowdPercent": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "formPercent": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "total",
+                  "results",
+                  "price",
+                  "idols",
+                  "works",
+                  "crowdPercent",
+                  "formPercent"
+                ],
+                "additionalProperties": false
+              },
               "works": {
                 "type": "array",
                 "items": {
@@ -1697,6 +1747,7 @@
             },
             "required": [
               "cashCents",
+              "mood",
               "works",
               "evolve",
               "nightsPerYear",

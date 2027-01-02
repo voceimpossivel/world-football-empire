@@ -19,6 +19,7 @@
     "medical":        { "spec": 0,  "schema": "medical",      "dependsOn": ["world", "players", "academy", "matches"], "publishes": ["medical.player_injured", "medical.player_returned"], "listensTo": [] },
     "discipline":     { "spec": 0,  "schema": "discipline",   "dependsOn": ["world", "clubs", "players", "competitions", "calendar", "matches", "contracts"], "publishes": ["discipline.player_suspended"], "listensTo": [] },
     "staff":          { "spec": 16, "schema": "staff",        "dependsOn": ["world", "clubs", "matches"], "publishes": ["staff.coach_dismissed"], "listensTo": [] },
+    "board":          { "spec": 0,  "schema": "board",        "dependsOn": ["world", "identity", "clubs"], "publishes": [], "listensTo": [] },
     "squad":          { "spec": 0,  "schema": "squad",        "dependsOn": ["world", "clubs", "players"], "publishes": [], "listensTo": [] },
     "scouting":       { "spec": 15, "schema": "scouting",     "dependsOn": ["world", "clubs", "players", "staff"], "publishes": ["scouting.report_filed"], "listensTo": [] },
     "infrastructure": { "spec": 17, "schema": "infrastructure", "dependsOn": ["world", "clubs", "finance", "calendar"], "publishes": ["infrastructure.work_completed"], "listensTo": ["world.day_advanced"] },

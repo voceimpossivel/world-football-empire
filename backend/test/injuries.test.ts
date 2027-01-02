@@ -1,3 +1,4 @@
+import { FRIENDLY } from '../src/modules/medical/risk.ts';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { smallUniverse } from '../src/app/universe/generate.ts';
@@ -249,4 +250,14 @@ test('API: elenco mostra lesão e previsão, histórico só para o clube, escala
   assert.equal((await put(squad.slice(0, 11).map((p) => (p === now ? squad[12]! : p))))['version'], 1);
   await hurt(db, [squad[7]!], '2027-01-09', 9);
   assert.deepEqual((await get(`/v1/teams/${s.teams[0]}/lineup`))['starters'].flatMap((p: { problem: string | null }, i: number) => (p.problem ? [[i, p.problem]] : [])), [[7, 'injured']]);
+});
+
+test('amistoso: gravidade de lesão no máximo moderada, em qualquer sorteio', () => {
+  const past = { recent: 1, lastReturn: { days: 10, type: 'ankle_sprain' } } as Parameters<typeof diagnose>[1];
+  const seen = new Set<string>();
+  for (let i = 0; i < 2000; i++) {
+    const d = diagnose('match', past, (k) => seedOf('amistoso', i, k) / 2 ** 53, 0, FRIENDLY.maxSeverity);
+    seen.add(d.severity);
+  }
+  assert.ok(seen.size > 0 && [...seen].every((s) => s === 'mild' || s === 'moderate'), [...seen].join(','));
 });

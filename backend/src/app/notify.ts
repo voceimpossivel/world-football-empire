@@ -21,6 +21,10 @@ export async function notifyAway(db: Db, send?: Post): Promise<number> {
        WHERE d.answer_by >= u.current_day AND (d.club_id = c.club_id OR EXISTS (SELECT 1 FROM infrastructure.home k WHERE k.stadium_id = d.stadium_id AND k.club_id = c.club_id AND k.tenure <> 'tenant'))
      UNION ALL SELECT c.user_id, 'watch:' || w.id FROM c JOIN transfers.watch_change w ON w.universe_id = c.universe_id AND w.club_id = c.club_id
        JOIN world.universe u ON u.id = c.universe_id WHERE w.day >= u.current_day - 1
+     -- Quem voltou hoje e encontra dias andados sem ela: um aviso por dia, sem conteúdo.
+     UNION ALL SELECT m.user_id, 'missed:' || m.universe_id || ':' || u.current_day FROM permissions.world_member m
+       JOIN permissions.private_world w ON w.universe_id = m.universe_id AND w.closed_at IS NULL JOIN world.universe u ON u.id = m.universe_id
+       WHERE m.user_id = ANY($1::bigint[]) AND NOT m.absent AND m.missed_from IS NOT NULL AND m.missed_from < u.current_day AND m.answered_at > now() - interval '1 day'
      -- Mundo à mão em que um amigo já pediu para andar e só falta a pessoa.
      UNION ALL SELECT m.user_id, 'turn:' || m.universe_id || ':' || u.current_day FROM permissions.world_member m
        JOIN permissions.private_world w ON w.universe_id = m.universe_id AND w.closed_at IS NULL JOIN world.universe u ON u.id = m.universe_id

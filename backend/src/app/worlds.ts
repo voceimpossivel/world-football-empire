@@ -88,7 +88,7 @@ async function view(tx: Tx, userId: string, w: PrivateWorld) {
     dayMinutes: !pace || pace.byHand ? null : pace.daySeconds / 60, paused: pace ? !pace.byHand && pace.paused : false, summaryMatches: await summaryOn(tx, w.universeId), goingTo: pace?.goingTo ?? null,
     members: members.map((m) => {
       const r = at.get(m.userId);
-      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', lastSeenAt: (m.userId !== userId && seenAt.get(m.userId)) || null, club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false), match: (m.userId !== userId && r && games.get(r.club)) || null };
+      return { userId: m.userId, handle: handles.get(m.userId)!, host: m.userId === w.hostUserId, you: m.userId === userId, status: on.get(m.userId) ?? 'offline', lastSeenAt: (m.userId !== userId && seenAt.get(m.userId)) || null, club: r ? { id: r.club, name: clubs.get(r.club)!, owner: r.owner } : null, readyUntil: m.readyUntil !== null && m.readyUntil > u.currentDay ? m.readyUntil : null, absent: m.absent && (r?.owner ?? false), askedWait: m.waitAskedAt !== null && !m.absent && !(m.readyUntil !== null && m.readyUntil > u.currentDay), match: (m.userId !== userId && r && games.get(r.club)) || null };
     }),
     invite: w.hostUserId === userId && w.inviteOpen ? { code: w.inviteCode!, expiresAt: w.inviteExpiresAt! } : null,
     // O meu jogo no ar: é o botão do andamento. O acabado já está na tela inicial.
@@ -120,11 +120,12 @@ async function arrived(tx: Tx, universeId: string, { club: clubId, owner }: { cl
   if (!news.length && !games.length && !returned.length && !(cash && (cash.netCents !== '0' || cash.top))) return null;
   const names = new Map((await playersOn(tx, [...returned, ...news.flatMap((h) => (h.playerId ? [h.playerId] : []))], today)).map((p) => [p.id, p.name]));
   const away = awayFrom ? { position: await positionSince(tx, clubId, since), cash, returned: returned.map((id) => ({ id, name: names.get(id)! })) } : null;
+  const loanUntil = new Map((await tx.query<{ id: string; until: string }>(`SELECT id::text id, valid_until::text until FROM transfers.loan_request WHERE universe_id = $1 AND id::text = ANY($2::text[])`, [universeId, news.filter((h) => h.kind === 'loan').map((h) => h.key.slice(5))])).rows.map((r) => [r.id, r.until]));
   const out = await stillOut(tx, news, today), of = (o: 'won' | 'drew' | 'lost') => games.filter((g) => g.outcome === o).length;
   return {
     since, unread: back, away, record: { won: of('won'), drew: of('drew'), lost: of('lost') }, items: [
-      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, player: null, match, feeCents: null, out: false, back: null })),
-      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
+      ...games.slice(-10).map(({ day, ...match }) => ({ kind: 'result' as const, day, expiresOn: null, player: null, match, feeCents: null, out: false, back: null })),
+      ...news.slice(-30).map((h) => ({ kind: done.has(h.key) ? 'sold' as const : h.kind, day: h.day, expiresOn: h.kind === 'loan' ? (loanUntil.get(h.key.slice(5)) ?? null) : null, player: h.playerId ? { id: h.playerId, name: names.get(h.playerId)! } : null, match: null, feeCents: done.get(h.key) ?? null, out: out.has(h.key), back: out.get(h.key)?.back ?? null })),
     ],
   };
 }
@@ -209,7 +210,7 @@ export function ready(db: Db, userId: string, universeId: string, to: 'day' | 'm
     if (to !== null && !(await paceOf(tx, [universeId])).get(universeId)!.goingTo) await setWatch(tx, universeId, null, []);
     const until = to === null ? null : to === 'day' ? addDays(today, 1)
       : (to === 'preseason' ? await seasonResumesOn(tx, universeId, mine.clubId, today) : (await matchDays(tx, mine.clubId, today)).nextMatchOn) ?? addDays(today, AHEAD);
-    await setReady(tx, universeId, userId, until);
+    await setReady(tx, universeId, userId, until, true);
     await setResultsOnly(tx, universeId, userId, to !== null && !live ? today : null);
     await moveOn(tx, universeId);
     return again(tx, userId, universeId);

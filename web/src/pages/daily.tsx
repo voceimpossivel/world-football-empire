@@ -44,6 +44,8 @@ export function DrillProgress({ drill }: { drill: NonNullable<Man['drill']> }) {
     <p className="drill-progress" data-gain={gain > 0 ? 'up' : gain < 0 ? 'down' : 'same'}>
       <strong>{i18n.t(`attribute.${drill.name}`)} {gain ? `${drill.before} → ${drill.now}` : drill.now}</strong>
       <span>{i18n.t(gain ? 'drill.since' : 'drill.unchanged', { day: i18n.day(drill.since) })}</span>
+      <progress max={1} value={drill.toNext} aria-label={i18n.t('drill.toNext', { n: Math.floor(drill.toNext * 100) })} />
+      <span className="drill-eta">{i18n.t('drill.toNext', { n: Math.floor(drill.toNext * 100) })} {drill.weeks === null ? i18n.t('drill.never') : i18n.t(drill.weeks === 1 ? 'drill.week' : 'drill.weeks', { n: drill.weeks })}</span>
     </p>
   );
 }

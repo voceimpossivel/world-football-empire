@@ -50,6 +50,12 @@ async function books(month: string): Promise<void> {
          JOIN clubs.team t ON t.id = n.team_id WHERE t.club_id = c.id AND t.category = 'men_first' AND e.season = $2) tier
        FROM clubs.club c JOIN world.country k ON k.id = c.country_id WHERE c.universe_id = $1 ORDER BY c.id`, [u, month.slice(0, 4)])).rows;
     const health = await financialHealth(tx, clubs.map((c) => c.id)), k = (x: bigint): number => Math.round(Number(x) / 1e5);
+    if (monthly) {
+      const pub = (await tx.query<{ id: string; n: number; avg: number; cap: number }>(`SELECT t.club_id id, count(*)::int n, avg(a.spectators)::float8 avg, avg(a.capacity)::float8 cap
+        FROM matches.attendance a JOIN matches.match m ON m.id = a.match_id JOIN calendar.fixture f ON f.id = m.fixture_id JOIN clubs.team t ON t.id = f.home_team_id
+        WHERE f.universe_id = $1 AND to_char(f.world_day, 'YYYY-MM') = $2 AND t.category = 'men_first' GROUP BY t.club_id`, [u, month])).rows;
+      appendFileSync(monthly.replace(/\.csv$/, '-publico.csv'), pub.map((r) => `${month};${r.id};${r.n};${Math.round(r.avg)};${Math.round(r.cap)}\n`).join(''));
+    }
     appendFileSync(monthly, clubs.map((c) => { const h = health.get(c.id)!; return [month, c.name, c.code, c.tier ?? '', c.reputation.toFixed(1), c.profile, ...[h.cashCents, h.loansCents, h.payablesCents, h.settlementCents, h.payrollCents, h.suggestedPayrollCents, h.revenue12mCents, h.projectedRevenueCents].map(k)].join(';'); }).join('\n') + '\n');
   });
 }
@@ -63,7 +69,7 @@ async function save(last: number): Promise<void> {
       avg((home_score > away_score)::int)::float8 home, avg((home_score = away_score)::int)::float8 draw
     FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE m.status = 'completed' GROUP BY 1 ORDER BY 1`)).rows;
   // Atletas no auge: a média do mundo esconde se ainda nascem craques.
-  prime.push({ year: last, ...(await db.query(`SELECT count(*)::int players, avg(level) mean, stddev(level) deviation, count(*) FILTER (WHERE level >= 80)::int over80, count(*) FILTER (WHERE level >= 75)::int over75
+  prime.push({ year: last, ...(await db.query(`SELECT count(*)::int players, avg(level) mean, stddev(level) deviation, count(*) FILTER (WHERE level >= 80)::int over80, count(*) FILTER (WHERE level >= 75)::int over75, count(*) FILTER (WHERE level >= 85)::int over85, count(*) FILTER (WHERE level >= 90)::int over90, count(*) FILTER (WHERE level >= 94)::int over94, avg(level) FILTER (WHERE age_years BETWEEN 25 AND 30) mean_25_30
     FROM players.player p CROSS JOIN LATERAL (SELECT greatest(goalkeeping, (pace + acceleration + stamina + strength + passing + dribbling + finishing + tackling + positioning + composure) / 10.0)::float8 level
       FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= make_date($2, 12, 31) ORDER BY effective_on DESC LIMIT 1) h
     WHERE p.universe_id = $1 AND $2 - extract(year FROM p.birth_date) BETWEEN 23 AND 30 AND (p.retired_on IS NULL OR p.retired_on > make_date($2, 12, 31))`, [u, last])).rows[0] });

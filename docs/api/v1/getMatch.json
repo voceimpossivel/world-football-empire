@@ -621,6 +621,54 @@
         ],
         "additionalProperties": false
       },
+      "substitutions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "home",
+                "away"
+              ]
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "out": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "in": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "tiredness",
+                "score",
+                "manager"
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "tick",
+            "out",
+            "in",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
       "venue": {
         "anyOf": [
           {
@@ -997,17 +1045,38 @@
                 "pattern": "^(0|-?[1-9][0-9]*)$"
               },
               "rentCents": {
-                "type": "string",
-                "pattern": "^(0|-?[1-9][0-9]*)$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "usualSpectators": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "usualRevenueCents": {
-                "type": "string",
-                "pattern": "^(0|-?[1-9][0-9]*)$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "sectors": {
                 "anyOf": [
@@ -1194,6 +1263,7 @@
       "completedAt",
       "home",
       "away",
+      "substitutions",
       "venue",
       "attendance",
       "gate",

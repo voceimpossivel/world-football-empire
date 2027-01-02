@@ -63,6 +63,24 @@
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "listed": {
+        "type": "boolean"
+      },
+      "listedWhy": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "ambition",
+              "minutes",
+              "sale"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "estimated": {
         "type": "array",
         "items": {
@@ -1031,6 +1049,107 @@
               },
               "legacy": {
                 "type": "boolean"
+              },
+              "attributes": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "attribute": {
+                          "type": "string",
+                          "enum": [
+                            "pace",
+                            "acceleration",
+                            "stamina",
+                            "strength",
+                            "passing",
+                            "dribbling",
+                            "finishing",
+                            "tackling",
+                            "positioning",
+                            "goalkeeping",
+                            "composure"
+                          ]
+                        },
+                        "low": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "high": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      },
+                      "required": [
+                        "attribute",
+                        "low",
+                        "high"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lastReportOn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "watching": {
+                "type": "boolean"
+              },
+              "nextReportOn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "observedLevel": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "low": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "high": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "low",
+                      "high"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -1047,7 +1166,12 @@
               "watchingUntil",
               "blocked",
               "onPace",
-              "legacy"
+              "legacy",
+              "attributes",
+              "lastReportOn",
+              "watching",
+              "nextReportOn",
+              "observedLevel"
             ],
             "additionalProperties": false
           },
@@ -1055,6 +1179,49 @@
             "type": "null"
           }
         ]
+      },
+      "growth": {
+        "type": "object",
+        "properties": {
+          "pace": {
+            "type": "string",
+            "enum": [
+              "prodigy",
+              "normal",
+              "late",
+              "unknown"
+            ]
+          },
+          "paceSpread": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakFrom": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "peakTo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "pace",
+          "paceSpread",
+          "peakFrom",
+          "peakTo"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -1066,6 +1233,8 @@
       "secondaryPositions",
       "birthDate",
       "age",
+      "listed",
+      "listedWhy",
       "estimated",
       "realPlayer",
       "preferredFoot",
@@ -1083,7 +1252,8 @@
       "marketValueCents",
       "injuries",
       "potentialEstimates",
-      "watch"
+      "watch",
+      "growth"
     ],
     "additionalProperties": false
   }

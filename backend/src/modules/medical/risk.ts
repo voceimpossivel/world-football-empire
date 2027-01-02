@@ -81,10 +81,14 @@ function weighted<T>(list: readonly (readonly [T, number])[], u: number): T {
   return list.findLast(([, w]) => w > 0)![0];
 }
 /** draw(k): uniforme em [0, 1) e sempre o mesmo para o mesmo k. care: fração do tempo fora que o fisioterapeuta do clube poupa. */
-export function diagnose(origin: Origin, past: Past, draw: (k: string) => number, care = 0): Diagnosis {
+/** Amistoso: metade da chance de lesão e gravidade no máximo moderada (decisão do coordenador). */
+export const FRIENDLY = { risk: .5, maxSeverity: 'moderate' as Severity } as const;
+
+export function diagnose(origin: Origin, past: Past, draw: (k: string) => number, care = 0, cap?: Severity): Diagnosis {
   const again = relapsing(past) && CATALOG[past.lastReturn!.type].returns && draw('relapse') < RELAPSE.sameType;
   const type = again ? past.lastReturn!.type : weighted(TYPES.map((t) => [t, CATALOG[t][origin]] as const), draw('type'));
-  const severity = weighted(SEVERITIES.map((s, i) => [s, CATALOG[type].severity[i]!] as const), draw('severity'));
+  const rolled = weighted(SEVERITIES.map((s, i) => [s, CATALOG[type].severity[i]!] as const), draw('severity'));
+  const severity = cap && SEVERITIES.indexOf(rolled) > SEVERITIES.indexOf(cap) ? cap : rolled;
   // O quadrado puxa para o começo da faixa: as mais longas são as mais raras.
   const [lo, hi] = DAYS[severity], v = draw('days'), daysOut = Math.max(1, Math.round((lo + Math.floor((hi - lo + 1) * v * v)) * (1 - care)));
   // A avaliação erra com desvio de 23% e tem uma margem em volta: medido em um ano do universo padrão, 14% das voltas caem fora da previsão.

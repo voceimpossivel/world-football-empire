@@ -17,6 +17,7 @@ import { runConsumers } from '../consumers.ts';
 import { chosenLineups, type ChosenLineup } from '../management.ts';
 import { appointCoaches, benches, coachSide, helperSwaps, rested } from './coaches.ts';
 import { payDay } from './installments.ts';
+import { renewWatches } from '../watch.ts';
 import { closeMonth, marketSizes, matchdayRevenue, turnAcademies } from './finance.ts';
 import { settleGrounds } from './training-grounds.ts';
 import { placeMatches, seekShows, settleStadiums, showRevenue } from './stadiums.ts';
@@ -28,7 +29,9 @@ import { watchDay } from '../watchlist.ts';
 import { renewalDay } from './early-renewals.ts';
 import { preContractDay } from './pre-contracts.ts';
 import { benchedByClub, unrestDay } from './unrest.ts';
+import { aiListingDay } from './ai-listing.ts';
 import { turnReputation } from './health.ts';
+import { boardDay } from './board.ts';
 import { pressDay } from './press.ts';
 import { aiWorks } from './works.ts';
 import { endTenancies, finishWorks, floodedMatches, hardPitchMatches, surfacesOf } from '../../modules/infrastructure/contract.ts';
@@ -138,7 +141,7 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     const { hurt, ...games } = await closeMatches(tx, u, stuck).catch((e: unknown) => part(tx, 'games', o, () => Promise.reject(e)) as never);
     await processCards(tx, u.id, u.day);
     // Antes do cansaço do dia: o risco de lesão usa a condição com que cada um entrou em campo ou no treino.
-    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day));
+    const crew = await crewDay(tx, u.id, u.day), { absent } = await processInjuries(tx, u, hurt, crew.care, await floodedMatches(tx, u.id, u.day), await hardPitchMatches(tx, u.id, u.day), (await tx.query<{ id: string }>(`SELECT m.id::text id FROM matches.match m JOIN calendar.fixture f ON f.id = m.fixture_id WHERE f.universe_id = $1 AND f.world_day = $2 AND f.edition_id IS NULL`, [u.id, u.day])).rows.map((r) => r.id));
     await processDay(tx, u.id, u.day, absent, crew.recoveryByTeam);
     await assistantDay(tx, u.id, u.day); // com o cansaço do fim do dia, decide a carga de amanhã
     if (weekday(u.day) === 0) await processWeek(tx, u.id, shift(u.day, -6), { ceilingByTeam: await youthCeiling(tx, u), daysOutByPlayer: await daysOut(tx, u.id, shift(u.day, -6), u.day), environmentByTeam: new Map([...await youthEnvironment(tx, u), ...await assistantEnvironment(tx, u.id, shift(u.day, -6), u.day)]), motivationByPlayer: await motivation(tx, u.id, u.day) });
@@ -150,14 +153,17 @@ export async function closeDay(db: Db, u: UniverseClock, o: ClockOptions = {}): 
     await finishWorks(tx, u.id, u.day);
     if (shift(u.day, 1).endsWith('-01')) { await part(tx, 'money', o, () => closeMonth(tx, u.id, u.day)); await decide('shows', async () => seekShows(tx, u, u.day, await marketSizes(tx, u.id, u.day))); await decide('works', () => aiWorks(tx, u, u.day)); }
     await part(tx, 'money', o, () => payDay(tx, u.id, u.day)); // parcelas e bônus que venceram
+    await part(tx, 'money', o, () => renewWatches(tx, u.id, u.day)); // observações de potencial que seguem até parar
     await marketDay(tx, u, decide); // depois do mês fechado: a folha sai do caixa antes de qualquer compra
     await decide('renewals', () => renewalDay(tx, u));
     await preContractDay(tx, u, decide); // depois do mercado: quem foi vendido hoje já não está em fim de contrato com o antigo clube
     await part(tx, 'unrest', o, () => unrestDay(tx, u)); // depois das propostas do dia: a de um clube maior, recusada hoje, já pesa
+    await part(tx, 'unrest', o, () => aiListingDay(tx, u)); // mensal: atleta de clube da IA que quer sair aparece como à venda
     await decide('tryouts', () => tryoutDay(tx, u)); // antes dos empréstimos, e depois do mês fechado: a peneira sai do caixa
     await decide('families', () => familyDay(tx, u)); // depois do mercado: quem foi vendido hoje já não é procurado
     await part(tx, 'loans', o, () => lendingDay(tx, u)); // depois das vendas do dia: quem saiu hoje já não é emprestado
     if (u.day.endsWith('-12-31')) { await turnReputation(tx, u.id, u.day); await turnAcademies(tx, u.id, u.day); await turnSeason(tx, u.id, u.day); }
+    await decide('board', () => boardDay(tx, u)); // com os jogos, o dinheiro e a virada já gravados
     await part(tx, 'news', o, () => watchDay(tx, u.id, u.day)); // o que mudou com os atletas acompanhados
     await part(tx, 'news', o, () => pressDay(tx, u)); // por último: conta o que o dia acabou de gravar
     await o.checkpoint?.('closing');

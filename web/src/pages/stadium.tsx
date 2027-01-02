@@ -513,6 +513,33 @@ function Money({ inside, today }: { inside: Inside; today: string }) {
   );
 }
 
+/** Humor da torcida: o número e só o que mexeu nele. */
+function Mood({ mood }: { mood: { total: number; results: number; price: number; idols: number; works: number; crowdPercent: number; formPercent: number } }) {
+  const { i18n } = useUi();
+  const { t } = i18n;
+  // Uma palavra para o número, e a barra vai de 0 a 100 com 50 no meio.
+  const word = mood.total < 25 ? 'revolted' : mood.total < 43 ? 'unhappy' : mood.total <= 57 ? 'neutral' : mood.total <= 75 ? 'lively' : 'euphoric';
+  const signed = (v: number) => `${v > 0 ? '+' : ''}${v}`;
+  // Público por causa do humor: a forma (já contada no jogo) e o resto (preço, venda, obra). A frase soma os dois.
+  const total = mood.crowdPercent;
+  const effect = total === 0 ? t('stadium.mood.noEffect') : t(total < 0 ? 'stadium.mood.effectLess' : 'stadium.mood.effectMore', { percent: Math.abs(total) });
+  // A cor segue o estado: vermelho e laranja quando a torcida está contra, verde quando a favor.
+  const color = mood.total < 25 ? '#d9534f' : mood.total < 43 ? '#e8923a' : mood.total <= 57 ? '#8a94a6' : mood.total <= 75 ? '#6cc070' : '#2fbf71';
+  return (
+    <Panel title={t('stadium.mood')}>
+      <p><strong>{t(`stadium.mood.word.${word}`)}</strong> <span className="num">{t('stadium.mood.total', { total: mood.total })}</span></p>
+      <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={mood.total} aria-label={t('stadium.mood')} style={{ height: 8, background: 'var(--line, #334)', borderRadius: 4, overflow: 'hidden' }}>
+        <div style={{ width: `${mood.total}%`, height: '100%', background: color }} />
+      </div>
+      <ul className="tenants">
+        {(['results', 'price', 'idols', 'works'] as const).map((k) => <li key={k}>{t(`stadium.mood.${k}`)}: <strong className="num">{signed(mood[k])}</strong></li>)}
+      </ul>
+      <p>{effect}</p>
+      <p className="hint">{t('stadium.mood.hint')}</p>
+    </Panel>
+  );
+}
+
 export function StadiumSection({ clubId }: { clubId: string }) {
   const { i18n: { t } } = useUi();
   const text = useShowText();
@@ -526,6 +553,7 @@ export function StadiumSection({ clubId }: { clubId: string }) {
         {inside && home.tenure !== 'tenant' && inside.guests.length > 0 && <Guests guests={inside.guests} />}
         {inside?.rent && <Panel title={t('stadium.rent.title')}><RentTalk clubId={clubId} tenantId={clubId} talk={inside.rent} canManage={canManage} reload={reload} /></Panel>}
         {inside && inside.tenants.length > 0 && <Tenants clubId={clubId} tenants={inside.tenants} notice={inside.noticeDays} canManage={canManage} reload={reload} />}
+        {inside && <Mood mood={inside.mood} />}
         {inside && <Tickets clubId={clubId} inside={inside} canManage={canManage} reload={reload} />}
         <Works clubId={clubId} home={home} work={work} shows={shows} inside={inside} canManage={canManage} reload={reload} />
         <Panel title={t('stadium.shows')}>{shows.length ? <ul className="tenants">{shows.map((s) => <li key={s.id}>{text(s)}</li>)}</ul> : <p>{t('stadium.noShows')}</p>}</Panel>

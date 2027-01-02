@@ -9,7 +9,7 @@ import { useMeans } from '../pages/transfers.tsx';
  * que a receita sustenta (que só avisa). A conta do teto é a que o servidor faz para recusar: só um aumento estoura.
  * Quem não vê os contratos do clube não vê nada. Substitui o `PayrollWarning` onde for usado.
  */
-export function PayrollAfter({ clubId, oldWage, newWage, fee }: { clubId: string; oldWage: string; newWage: string | null; fee?: string | null }) {
+export function PayrollAfter({ clubId, oldWage, newWage, fee, refused }: { clubId: string; oldWage: string; newWage: string | null; fee?: string | null; /** Ele já recusou este valor: o título não pode dizer que ele aceita. */ refused?: boolean }) {
   const { i18n } = useUi();
   const { t } = i18n;
   const data = useQuery('getClubContracts', { params: { clubId } }, WORLD_REFRESH).data;
@@ -20,7 +20,7 @@ export function PayrollAfter({ clubId, oldWage, newWage, fee }: { clubId: string
   const months = sustain?.months ?? 0, lasts = months === 0 ? 'none' : months === 1 ? 'one' : months > 60 ? 'long' : 'other';
   return (
     <div className={blocked ? 'payroll-after out' : 'payroll-after'} role="status">
-      <strong>{t(blocked ? 'payroll.cannot' : 'payroll.can')}</strong>
+      <strong>{t(blocked ? 'payroll.cannot' : refused ? 'payroll.fitsRefused' : 'payroll.can')}</strong>
       <span>{t('payroll.after', { after: i18n.money(String(after)), now: i18n.money(String(now)) })}</span>
       <span>{blocked ? t('payroll.blocked', { over: i18n.money(String(after - limit)), limit: i18n.money(String(limit)) })
         : after > limit ? t('payroll.stillOver', { limit: i18n.money(String(limit)) }) : t('payroll.fits', { limit: i18n.money(String(limit)), room: i18n.money(String(limit - after)) })}</span>

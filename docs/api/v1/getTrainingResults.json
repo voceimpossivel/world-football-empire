@@ -187,6 +187,53 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
+              "drilled": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillImproved": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillDeclined": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "declinedWhy": {
+                "type": "object",
+                "properties": {
+                  "age": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "drill": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "bench": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "swing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "age",
+                  "drill",
+                  "bench",
+                  "swing"
+                ],
+                "additionalProperties": false
+              },
               "attributes": {
                 "type": "array",
                 "items": {
@@ -235,6 +282,10 @@
               "declined",
               "focusImproved",
               "focusDeclined",
+              "drilled",
+              "drillImproved",
+              "drillDeclined",
+              "declinedWhy",
               "attributes"
             ],
             "additionalProperties": false
@@ -253,6 +304,11 @@
                 },
                 "position": {
                   "type": "string"
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "changes": {
                   "type": "array",
@@ -377,17 +433,42 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "drill": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "pace",
+                        "acceleration",
+                        "stamina",
+                        "strength",
+                        "passing",
+                        "dribbling",
+                        "finishing",
+                        "tackling",
+                        "positioning",
+                        "goalkeeping",
+                        "composure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
                 "playerId",
                 "name",
                 "position",
+                "age",
                 "changes",
                 "level",
                 "condition",
                 "risk",
-                "minutes"
+                "minutes",
+                "drill"
               ],
               "additionalProperties": false
             }
@@ -533,6 +614,53 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
+              "drilled": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillImproved": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "drillDeclined": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "declinedWhy": {
+                "type": "object",
+                "properties": {
+                  "age": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "drill": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "bench": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "swing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "age",
+                  "drill",
+                  "bench",
+                  "swing"
+                ],
+                "additionalProperties": false
+              },
               "attributes": {
                 "type": "array",
                 "items": {
@@ -581,6 +709,10 @@
               "declined",
               "focusImproved",
               "focusDeclined",
+              "drilled",
+              "drillImproved",
+              "drillDeclined",
+              "declinedWhy",
               "attributes"
             ],
             "additionalProperties": false
@@ -599,6 +731,11 @@
                 },
                 "position": {
                   "type": "string"
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "changes": {
                   "type": "array",
@@ -723,17 +860,42 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "drill": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "pace",
+                        "acceleration",
+                        "stamina",
+                        "strength",
+                        "passing",
+                        "dribbling",
+                        "finishing",
+                        "tackling",
+                        "positioning",
+                        "goalkeeping",
+                        "composure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
                 "playerId",
                 "name",
                 "position",
+                "age",
                 "changes",
                 "level",
                 "condition",
                 "risk",
-                "minutes"
+                "minutes",
+                "drill"
               ],
               "additionalProperties": false
             }

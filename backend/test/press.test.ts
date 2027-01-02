@@ -52,7 +52,7 @@ test('um ano de notícias: todas verdadeiras, nenhuma faltando, e nada que seja 
   process.env['WFE_FAKE_SCORERS'] = '1';
   t.after(() => { delete process.env['WFE_FAKE_SCORERS']; });
   const { db, s, call, login } = await start(t);
-  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 7);
+  const { universeId: u } = await foundUniverse(db, { ...smallUniverse, countries: 1, confederations: 1, squads: { ...smallUniverse.squads, men_first: 24 } }, 12);
   const team = (await db.query<{ t: string }>(`SELECT min(id) t FROM clubs.team WHERE universe_id = $1 AND category = 'men_first'`, [u])).rows[0]!.t;
   // As fases da copa são marcadas ao longo do ano: a agenda é relida a cada jogo.
   const dayOf = async (n: number) => (await db.query<{ d: string }>(`SELECT world_day::text d FROM calendar.team_day WHERE team_id = $1 AND world_day < '2028-01-01' ORDER BY 1 OFFSET $2 LIMIT 1`, [team, n])).rows[0]?.d;

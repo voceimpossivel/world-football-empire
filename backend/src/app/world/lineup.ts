@@ -14,7 +14,15 @@ export interface Candidate {
   /** 'left', 'right' ou 'both'; ausente vale 'both'. */
   foot?: string;
   skills: Record<Skill, number>;
+  /** Tem promessa de vaga em vigor com o clube: quem a fez, se está apto, ganha preferência no posto (ver PROMISED). */
+  promised?: boolean;
 }
+
+/**
+ * Quem tem promessa de vaga em vigor entra na frente quando não fica muito atrás do melhor do posto: até esta folga, em fração da nota do melhor,
+ * e com este bônus sobre a nota. Escolhas nossas, sem medição com gente de verdade; só vale onde a escalação é automática.
+ */
+export const PROMISED = { slack: .85, bonus: 1.15, fitness: .6 } as const;
 
 /** Os onze titulares, na ordem que o motor espera do 4-4-2. */
 export const SLOTS = ['GK', 'RB', 'CB', 'CB', 'LB', 'RW', 'CM', 'CM', 'LW', 'ST', 'ST'] as const;
@@ -78,6 +86,11 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
   if (squad.length < slots.length) return null;
   const pool = [...squad].sort((a, b) => (BigInt(a.playerId) < BigInt(b.playerId) ? -1 : 1));
   const score = slots.map((s) => pool.map((c) => rating(c, s)));
+  // Quem prometeu vaga a ele e está apto entra na frente, se não ficar muito atrás do melhor do posto.
+  slots.forEach((_, s) => {
+    const top = Math.max(...score[s]!);
+    pool.forEach((c, p) => { if (c.promised && c.condition >= PROMISED.fitness && score[s]![p]! >= PROMISED.slack * top) score[s]![p] = score[s]![p]! * PROMISED.bonus; });
+  });
   const at = new Array<number>(pool.length).fill(-1); // atleta -> vaga
   const who = new Array<number>(slots.length).fill(-1);
   const fixed = slots.map((_, s) => {
@@ -122,7 +135,8 @@ export function pickLineup(squad: Candidate[], benchSize: number, chosen?: { pla
 export async function candidates(db: Db | Tx, teamIds: string[], day: string, from: 'team' | 'club' = 'team'): Promise<Map<string, (Candidate & { homeTeamId: string })[]>> {
   const read = () => db.query<Candidate & { teamId: string; homeTeamId: string }>(
     `SELECT g.id "teamId", s.team_id "homeTeamId", p.id "playerId", p.position, p.secondary_positions secondary, p.height_cm "heightCm", p.preferred_foot foot, p.country_id <> b.country_id "foreign",
-       coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills
+       coalesce(1 - c.fatigue / 10000.0, 1)::float8 condition, h.skills,
+        EXISTS (SELECT 1 FROM squad.role_promise r WHERE r.club_id = g.club_id AND r.player_id = p.id AND r.role IN ('key', 'regular') AND r.made_on <= $2::date AND $2::date < r.made_on + 90) promised
      FROM clubs.team g JOIN clubs.club b ON b.id = g.club_id JOIN clubs.team_category k ON k.code = g.category JOIN clubs.team t ON ${from === 'team' ? 't.id = g.id' : 't.club_id = g.club_id AND t.id <> g.id'}
      JOIN academy.squad_member s ON s.team_id = t.id JOIN players.player p ON p.id = s.player_id${from === 'team' ? '' : ' AND p.gender = k.gender'}
      JOIN contracts.contract x ON x.player_id = p.id AND x.club_id = t.club_id AND x.period @> $2::date
@@ -134,7 +148,7 @@ export async function candidates(db: Db | Tx, teamIds: string[], day: string, fr
        AND NOT EXISTS (SELECT 1 FROM academy.call_up u WHERE u.player_id = p.id AND u.period @> $2::date)
        AND NOT EXISTS (SELECT 1 FROM medical.injury i WHERE i.player_id = p.id AND i.injured_on < $2::date AND (i.returned_on IS NULL OR i.returned_on > $2::date))
      ${from === 'club' ? '' : `UNION ALL
-     SELECT g.id, g.id, p.id, p.position, p.secondary_positions, p.height_cm, p.preferred_foot, false, coalesce(1 - c.fatigue / 10000.0, 1)::float8, h.skills
+     SELECT g.id, g.id, p.id, p.position, p.secondary_positions, p.height_cm, p.preferred_foot, false, coalesce(1 - c.fatigue / 10000.0, 1)::float8, h.skills, false
      FROM clubs.team g JOIN academy.call_up u ON u.team_id = g.id AND u.period @> $2::date JOIN players.player p ON p.id = u.player_id LEFT JOIN academy.condition c ON c.player_id = p.id
      JOIN LATERAL (SELECT ${SKILL_COLUMNS} skills FROM players.attribute_history a WHERE a.player_id = p.id AND a.effective_on <= $2::date ORDER BY a.effective_on DESC LIMIT 1) h ON true
      WHERE g.id = ANY($1) AND g.country_id IS NOT NULL
