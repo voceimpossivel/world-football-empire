@@ -1006,7 +1006,7 @@ main > .notice { margin-bottom: 1.25rem; }
   .panel:has(> .field-map) > .field-map { order: 3; }
   .panel:has(> .field-map) > :not(.field-map):not(.tactics):not(header) { order: 4; }
   /* Escalação: o banner do clube some (o título está no selo), e a formação divide a linha com "Titulares". */
-  main:has(> .panel .field-map) .hero, main:has(.field-map) .hero { display: none; }
+  main:has(> .panel .field-map) .hero, main:has(.field-map) .hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .panel:has(> .field-map) { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .panel:has(> .field-map) > header { order: 1; width: auto; }
   .panel:has(> .field-map) > .tactics { order: 2; flex: 1 1 12rem; margin-inline: 0; }
