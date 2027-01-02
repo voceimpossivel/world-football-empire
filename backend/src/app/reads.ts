@@ -260,6 +260,9 @@ export const editionStandings = (db: Db, userId: string, editionId: string) => s
 
 import { levelBand } from '../modules/academy/watch.ts';
 /** Ritmo e auge provável, só com o que o clube vê: o nível atual (se for dele) contra a idade, e a faixa observada. Auge: faixa da posição, da curva medida. */
+/** Faixa pública de potencial (não é o teto de ninguém): o dono usa para ver o ritmo dos seus garotos sem observação. */
+export const PRIOR_BAND = { low: 37, high: 67 } as const;
+
 export function growthView(card: { age: number; position: string }, level: number | null, watch: { low: number | null; high: number | null } | null): { pace: 'prodigy' | 'normal' | 'late' | 'unknown'; paceSpread: number | null; peakFrom: number; peakTo: number } {
   const gk = card.position === 'GK', peakFrom = gk ? 29 : 28, peakTo = gk ? 31 : 30;
   if (level === null || watch === null || watch.low === null || watch.high === null) return { pace: 'unknown', paceSpread: null, peakFrom, peakTo };
@@ -288,7 +291,10 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const c = clubId ? (await clubHeads(tx, [clubId]))[0]! : null;
   const mine = (await administered(tx, userId)).filter((a) => a.permissions.includes('squad.view')), viewer = mine.map((a) => a.clubId);
   // Emprestado, o atleta continua sendo do dono, que acompanha a evolução dele.
-  const owner = await lentBy(tx, playerId, currentDay), ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner));
+  const owner = await lentBy(tx, playerId, currentDay);
+  // O garoto da própria base não tem contrato: é do clube que o tem na academia.
+  const inOwnAcademy = viewer.length > 0 && (await tx.query(`SELECT 1 FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id WHERE s.player_id = $1 AND t.club_id::text = ANY($2::text[]) AND upper_inf(s.period) LIMIT 1`, [playerId, viewer])).rowCount! > 0;
+  const ours = (clubId !== undefined && viewer.includes(clubId)) || (owner !== null && viewer.includes(owner)) || inOwnAcademy;
   const history = ours ? await attributeHistory(tx, playerId, currentDay, 200) : null, estimates = await estimatesBy(tx, playerId, viewer, currentDay, 24);
   const levelOn = (day: string): number => { const a = history?.find((x) => x.effectiveOn <= day); return a ? rating(a, card.position === 'GK') : 0; };
   const past = real && card.age >= 18 ? careerOf(card.name, card.birthDate) : null;
@@ -321,7 +327,7 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
     watch: watch && { ...watch, observedLevel },
     listed: clubId ? ((await listedReasonOf(tx, [clubId])).get(clubId)?.has(playerId) ?? false) : false,
     listedWhy: clubId ? ((await listedReasonOf(tx, [clubId])).get(clubId)?.get(playerId) ?? null) : null,
-    growth: growthView(card, ours ? levelOn(currentDay) : observedLevel && (observedLevel.low + observedLevel.high) / 2, watch),
+    growth: growthView(card, ours ? levelOn(currentDay) : observedLevel && (observedLevel.low + observedLevel.high) / 2, ours ? (watch && watch.low !== null ? watch : PRIOR_BAND) : watch),
   };
 });
 

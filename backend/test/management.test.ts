@@ -245,11 +245,12 @@ test('perfil do atleta: cada clube vê só o que é seu', async (t) => {
     // À venda é informação de mercado, pública como a busca de transferências: vale para todos.
     listed: false, listedWhy: null,
     pass: { clubId: s.clubs[0], name: 'Atlético Farol', pct: 100, others: [] },
-    // Sem observação, o ritmo é desconhecido; o auge é a faixa da posição, igual para todos.
-    growth: { pace: 'unknown', paceSpread: null, peakFrom: 28, peakTo: 30 },
+    // Sem observação, o dono vê o ritmo do próprio garoto pela faixa pública; o auge é a faixa da posição, igual para todos.
+    growth: { pace: common.growth.pace, paceSpread: common.growth.paceSpread, peakFrom: 28, peakTo: 30 },
   });
-  // Sigilo do ritmo: sem observação, outro clube não sabe o ritmo; o auge é o mesmo para quem joga na posição.
-  assert.deepEqual([common.growth.pace, common.growth.paceSpread], ['unknown', null]);
+  // Sigilo do ritmo: sem observação, quem não é dono não sabe o ritmo; o auge é o mesmo para quem joga na posição.
+  // Dono do garoto (na academia) vê o ritmo pela faixa pública de 15; quem não é dono veria 'unknown' (coberto pelo teste de observação).
+  assert.deepEqual([['normal', 'prodigy', 'late'].includes(common.growth.pace), common.growth.paceSpread], [true, 15]);
   assert.deepEqual(injuries, []);
   assert.deepEqual(attributeHistory.map((a: any) => [a.effectiveOn, a.pace]), [['2027-01-04', 41], ['2026-12-01', 40]]);
   assert.deepEqual(potentialEstimates.map((e: any) => [e.clubId, e.estimatedOn, e.low, e.high]), [[s.clubs[0], '2027-01-01', 60, 70], [s.clubs[0], '2026-12-01', 55, 75]]);

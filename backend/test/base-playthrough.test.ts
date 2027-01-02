@@ -16,7 +16,7 @@ test('base como pessoa: academia abre, observação de garoto da base começa e 
   const kid = (await db.query<{ id: string }>(`SELECT p.id FROM academy.squad_member s JOIN clubs.team t ON t.id = s.team_id JOIN players.player p ON p.id = s.player_id
     WHERE t.club_id = $1 AND t.category = 'men_u17' AND upper_inf(s.period) ORDER BY p.id LIMIT 1`, [club])).rows[0]!.id;
   const before = await x.call('GET', `/v1/players/${kid}`, { token });
-  assert.equal(before.body.growth.pace, 'unknown', 'sem observação, o ritmo é desconhecido');
+  assert.ok(['normal', 'prodigy', 'late'].includes(before.body.growth.pace) && before.body.growth.paceSpread === 15, 'o dono vê o ritmo do próprio garoto sem observação, com faixa de 15');
   const buy = await x.call('POST', `/v1/clubs/${club}/players/${kid}/watch`, { token, body: { costCents: String(before.body.watch?.costCents ?? 300000) } });
   assert.equal(buy.status, 200);
   assert.ok(buy.body.watchingUntil > '2027-01-10', 'a observação segue até uma data depois de hoje');
