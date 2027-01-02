@@ -24,6 +24,7 @@ import { MOODS, plainSky, reveal, softwareOnly, sky, sun, surroundings, type Moo
 import { LATER, bytes, picture } from './files.ts';
 import { canvasOf, type Pitch } from './paint.ts';
 import { shirtOf } from './shirt.ts';
+import { parseDetail } from '../app/game.ts';
 import { ball as makeBall, benchSeats, contacts, STREAKS, streaks, disposeAll, goal, handheld, marker, offsideLine, type Screens, stadium } from './stadium.ts';
 import { layoutOf, seatsOf, type Layout, type Venue } from './ground.ts';
 import { grass, tufts } from './turf.ts';
@@ -115,7 +116,7 @@ export class Viewer {
   #dots: Sprite[] = [];
   #marks?: HTMLDivElement;
   #markEls: HTMLDivElement[] = [];
-  #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined }[] = [];
+  #pending: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined; roster?: number | undefined; side?: 'home' | 'away' | undefined }[] = [];
   #tapTimer: number | undefined;
   #tapEl?: HTMLDivElement;
   #tags = new Map<string, CanvasTexture>();
@@ -586,7 +587,7 @@ export class Viewer {
       if (!p || !p.on) continue;
       const fill = this.#shirts[side]!, ink = '#101418';
       const lum = (parseInt(fill.slice(1, 3), 16) * 0.3 + parseInt(fill.slice(3, 5), 16) * 0.59 + parseInt(fill.slice(5, 7), 16) * 0.11) / 255;
-      if (tactical) this.#pending.push({ x: p.x, y: 2.2, z: -p.y, r: 13, fill, text: String(shirtOf(p.roster)), ink: lum > 0.6 ? '#111111' : '#ffffff', ring: ink, name: this.#sides[side]!.lineup.find((e) => e.rosterIndex === p.roster)?.name });
+      if (tactical) this.#pending.push({ x: p.x, y: 2.2, z: -p.y, r: 13, fill, text: String(shirtOf(p.roster)), ink: lum > 0.6 ? '#111111' : '#ffffff', ring: ink, name: this.#sides[side]!.lineup.find((e) => e.rosterIndex === p.roster)?.name, roster: p.roster, side: side === 0 ? 'home' : 'away' });
       sp.material.map = tag(String(shirtOf(p.roster)), fill, ink);
       sp.material.needsUpdate = true;
       sp.position.set(p.x, 2.2, -p.y);
@@ -617,23 +618,26 @@ export class Viewer {
         if (this.camera !== 'tactical') return;
         const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
         if (x < 0 || y < 0 || x > r.width || y > r.height) return;
-        let best: { sx: number; sy: number; name?: string | undefined } | undefined, bd = 24;
+        let best: { sx: number; sy: number; name?: string | undefined; roster?: number | undefined; side?: 'home' | 'away' | undefined } | undefined, bd = 24;
         const q = new Vector3();
         for (const d of this.#pending) {
           if (!d.name) continue;
           q.set(d.x, d.y, d.z).project(this.#view);
           const sx = ((q.x + 1) / 2) * r.width, sy = ((1 - q.y) / 2) * r.height, dd = Math.hypot(sx - x, sy - y);
-          if (dd < bd) { bd = dd; best = { sx, sy, name: d.name }; }
+          if (dd < bd) { bd = dd; best = { sx, sy, name: d.name, roster: d.roster, side: d.side }; }
         }
         const te = this.#tapEl;
         if (best && te) {
-          te.textContent = best.name!; te.style.transform = `translate(${best.sx}px, ${best.sy - 16}px) translate(-50%, -100%)`; te.style.display = 'block';
+          // Gols e cartões até agora, tirados da lista de eventos que a partida já manda.
+          const now = this.#now.tick, mine = (e: PlayEvent) => e.tick <= now && e.side === best.side && parseDetail(e.detail)('player') === best.roster;
+          const goals = this.#list.filter((e) => e.type === 'goal' && mine(e)).length, yel = this.#list.filter((e) => e.type === 'yellow_card' && mine(e)).length, red = this.#list.filter((e) => e.type === 'red_card' && mine(e)).length;
+          te.textContent = `${best.name!} · ${goals} gol${goals === 1 ? '' : 's'} · ${yel} amarelo · ${red} vermelho`; te.style.transform = `translate(${best.sx}px, ${best.sy - 16}px) translate(-50%, -100%)`; te.style.display = 'block';
           clearTimeout(this.#tapTimer); this.#tapTimer = window.setTimeout(() => { te.style.display = 'none'; }, 2000);
         }
       });
     }
     const w = el.clientWidth, h = el.clientHeight, v = this.#view, q = new Vector3();
-    const pts: { sx: number; sy: number; d: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined } }[] = [];
+    const pts: { sx: number; sy: number; d: { x: number; y: number; z: number; r: number; fill: string; text: string; ink: string; ring: string; name?: string | undefined; roster?: number | undefined; side?: 'home' | 'away' | undefined } }[] = [];
     for (const d of this.#pending) {
       q.set(d.x, d.y, d.z).project(v);
       if (q.z > 1 || q.z < -1) continue;
