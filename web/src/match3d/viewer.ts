@@ -632,7 +632,11 @@ export class Viewer {
           // Gols e cartões até agora, tirados da lista de eventos que a partida já manda.
           const now = this.#now.tick, mine = (e: PlayEvent) => e.tick <= now && e.side === best.side && parseDetail(e.detail)('player') === best.roster;
           const goals = this.#list.filter((e) => e.type === 'goal' && mine(e)).length, yel = this.#list.filter((e) => e.type === 'yellow_card' && mine(e)).length, red = this.#list.filter((e) => e.type === 'red_card' && mine(e)).length;
-          te.textContent = `${best.name!} · ${goals} gol${goals === 1 ? '' : 's'} · ${yel} amarelo · ${red} vermelho`; te.style.transform = `translate(${best.sx}px, ${best.sy - 16}px) translate(-50%, -100%)`; te.style.display = 'block';
+          const parts = [best.name!];
+          if (goals > 0) parts.push(`⚽ ${goals}`);
+          if (yel > 0) parts.push(`🟨 ${yel}`);
+          if (red > 0) parts.push(`🟥 ${red}`);
+          te.textContent = parts.join(' · '); te.style.transform = `translate(${best.sx}px, ${best.sy - 16}px) translate(-50%, -100%)`; te.style.display = 'block';
           clearTimeout(this.#tapTimer); this.#tapTimer = window.setTimeout(() => { te.style.display = 'none'; }, 2000);
         }
       };
