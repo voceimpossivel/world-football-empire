@@ -126,7 +126,7 @@ function StarterOf({ teamId, position, level }: { teamId: string; position: stri
   const { i18n } = useUi(), { t } = i18n;
   const players = useQuery('getSquad', { params: { teamId } }, WORLD_REFRESH).data?.players;
   if (!players) return null;
-  const best = players.filter((p) => p.position === position).flatMap((p) => { const n = levelOf(p); return n === null ? [] : [{ name: p.name, level: Math.round(n) }]; }).sort((a, b) => b.level - a.level)[0];
+  const best = players.filter((p) => p.position === position && !p.injury).flatMap((p) => { const n = levelOf(p); return n === null ? [] : [{ name: p.name, level: Math.round(n) }]; }).sort((a, b) => b.level - a.level)[0];
   const where = i18n.code('position', position);
   const text = !best ? t('transfers.starterNone', { position: where })
     : t(level.low > best.level ? 'transfers.starterYes' : level.high < best.level ? 'transfers.starterNo' : 'transfers.starterMaybe', { position: where, player: best.name, level: best.level });
