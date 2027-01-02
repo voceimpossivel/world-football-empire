@@ -47,3 +47,15 @@ test('o mundo real nasce no banco e anda: origem, cores, vagas de acesso, treina
   await runTo(db, u.universeId, '2027-01-18');
   assert.ok(Number((await one(`SELECT count(*) n FROM matches.match WHERE status = 'completed'`))[0]) >= 10);
 });
+
+test('mundo real: quase nenhum clube sem jogo nos primeiros 30 dias, ninguém com menos de três dias de descanso, nenhum dia duplo', async (t) => {
+  fakeEngine(t);
+  const db = await freshDb(t);
+  await foundUniverse(db, 'real', 7, { name: 'Brasil' });
+  const { rows: [idle] } = await db.query<{ n: string }>(`SELECT count(*) n FROM clubs.team tm WHERE tm.club_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM calendar.fixture f WHERE f.universe_id = tm.universe_id AND (f.home_team_id = tm.id OR f.away_team_id = tm.id) AND f.world_day BETWEEN '2027-01-10' AND '2027-02-08')`);
+  assert.ok(Number(idle!.n) <= 2, `${idle!.n} clubes sem jogo nos primeiros 30 dias`);
+  const { rows: tight } = await db.query(`SELECT 1 FROM (SELECT world_day - lag(world_day) OVER (PARTITION BY team_id ORDER BY world_day) gap FROM calendar.team_day) x WHERE gap < 3`);
+  assert.equal(tight.length, 0);
+  const { rows: double } = await db.query(`SELECT 1 FROM (SELECT team_id, world_day FROM calendar.team_day GROUP BY 1, 2 HAVING count(*) > 1) x`);
+  assert.equal(double.length, 0);
+});
