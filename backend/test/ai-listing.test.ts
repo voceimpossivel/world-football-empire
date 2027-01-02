@@ -18,8 +18,8 @@ test('ambição: fora do auge ou fora dos melhores não entra', () => {
 
 test('pouco jogo: melhor do elenco que começou pouco num período cheio entra', () => {
   const f = { ...base, reputation: 85, games: AI_LISTING.minGames, starts: AI_LISTING.starts };
-  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'MF' }, f), 'minutes');
-  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'MF' }, { ...f, starts: AI_LISTING.starts + 1 }), null);
-  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'MF' }, { ...f, games: AI_LISTING.minGames - 1 }), null);
-  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'MF' }, { ...f, rank: AI_LISTING.topRank + 1 }), null);
+  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'CM' }, f), 'minutes');
+  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'CM' }, { ...f, starts: AI_LISTING.starts + 1 }), null);
+  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'CM' }, { ...f, games: AI_LISTING.minGames - 1 }), null);
+  assert.equal(aiListingReason({ level: 70, seasonAge: 24, position: 'CM' }, { ...f, rank: AI_LISTING.topRank + 1 }), null);
 });
