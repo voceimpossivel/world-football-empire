@@ -305,9 +305,9 @@ export const player = (db: Db, userId: string, playerId: string) => snapshot(db,
   const career = past && { ...past, clubs: past.clubs.map(({ listed, ...x }) => ({ ...x, clubId: (listed && ids.get(`${x.country}|${x.name}`)) || null })) };
   const watch = await watchOf(tx, card, mine, clubId ?? null, playerId);
   // Nível atual em faixa para quem observa; o valor exato nunca sai. A posição na faixa vem do id do atleta: igual para todos os observadores.
-  const last = watch && watch.daysWatched >= watch.periodDays && !ours ? (await attributeHistory(tx, playerId, currentDay, 1))[0] : undefined;
+  const last = watch && watch.low !== null && !ours ? (await attributeHistory(tx, playerId, currentDay, 1))[0] : undefined;
   const spot = (Number(BigInt('0x' + Buffer.from(playerId).toString('hex').slice(0, 12)) % 1000n)) / 1000;
-  const observedLevel = last && watch ? levelBand(rating(last, card.position === 'GK'), Math.floor(watch.daysWatched / watch.periodDays), spot) : null;
+  const observedLevel = last && watch ? levelBand(rating(last, card.position === 'GK'), Math.max(1, Math.floor(watch.daysWatched / watch.periodDays)), spot) : null;
   return {
     ...open, realPlayer: real, career, formation: spells.map((x) => ({ ...x, name: formers.get(x.clubId)! })), pass, estimated: real ? estimatedFields(card.name, card.birthDate) : [],
     careerEstimate: real && card.age >= 18 && !past?.clubs.some((x) => x.matches !== null) ? estimatedMatches(card.name, card.birthDate, card.position) : null,
