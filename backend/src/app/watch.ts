@@ -1,7 +1,8 @@
 import type { Db, Tx } from '../platform/db.ts';
 import { audit } from '../platform/audit.ts';
 import { AppError } from '../platform/errors.ts';
-import { addWatch, outlookOf, periodCost, spotOf, WATCH, watchBand, watchCost, watchesOf, widthAfter, type Watched } from '../modules/academy/contract.ts';
+import { addWatch, outlookOf, spotOf, WATCH, watchBand, watchCost, watchesOf, widthAfter, type Watched } from '../modules/academy/contract.ts';
+import { periodCost } from '../modules/academy/watch.ts';
 import { balance, lockAccounts, openAccounts, postTransaction, recoveries } from '../modules/finance/contract.ts';
 import { manage, shift } from './academy.ts';
 

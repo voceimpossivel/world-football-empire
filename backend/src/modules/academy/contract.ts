@@ -16,7 +16,7 @@ export {
 } from './program.ts';
 export { DRILLS, drillsFor, drillsOn, drillValues, setDrill, type Drill } from './drill.ts';
 export { DEFAULT_PLAN, outlookOf } from './service.ts';
-export { WATCH, periodCost, watchBand, watchCost, widthAfter, spotOf, watchesOf, addWatch, type Band, type Watched } from './watch.ts';
+export { WATCH, watchBand, watchCost, widthAfter, spotOf, watchesOf, addWatch, type Band, type Watched } from './watch.ts';
 export {
   FAMILY, FAMILY_ITEMS, FAMILY_MORALE, familyMorale, packageValue, pendingDecisions, raiseFamilyOffer, rivalsOf, familyCost, familyDecides, formationDue, premiumOf, addFamilyOffer, closeFamilyOffer, dueFamilyOffers, familyOffersOf, familyCare, formationYears,
   type FamilyCase, type FamilyItem, type FamilyOffer, type FamilyOutcome, type FamilyReason,
