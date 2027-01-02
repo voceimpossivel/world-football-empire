@@ -40,6 +40,7 @@ import { investigate, auditLog, overview } from '../app/investigate.ts';
 import * as worlds from '../app/worlds.ts';
 import { requestWorld, worldRequests } from '../app/universe/requests.ts';
 import * as watch from '../app/watchlist.ts';
+import * as sideDeals from '../app/side-deals.ts';
 import { orderName, routes, toEngine, type Routes } from './v1.ts';
 
 /** O que muda de resultado conforme chegue antes ou depois do fechamento do dia. Escalação e ordens da partida não entram. */
@@ -171,6 +172,10 @@ export function createApi(deps: Deps): Server {
     putPush: ({ auth, body }) => (body.on ? subscribe(db, auth.userId, body.endpoint, body.origin) : unsubscribe(db, auth.userId, body.endpoint)),
     getClubPresence: async ({ auth, params }) => await reads.presence(db, auth.userId, params.clubId) as Out<Routes['getClubPresence']['response']>,
     getMyClubs: ({ auth }) => reads.myClubs(db, auth.userId),
+    getClubSideDeals: async ({ auth, params }) => await sideDeals.sideDealsOf(db, auth.userId, params.clubId),
+    acceptSideDeal: async ({ auth, params }) => await sideDeals.decideSideDealFor(db, auth.userId, params.clubId, params.offerId, 'accept'),
+    refuseSideDeal: async ({ auth, params }) => await sideDeals.decideSideDealFor(db, auth.userId, params.clubId, params.offerId, 'refuse'),
+    reportSideDeal: async ({ auth, params }) => await sideDeals.decideSideDealFor(db, auth.userId, params.clubId, params.offerId, 'report'),
     getClub: async ({ auth, params }) => await reads.club(db, auth.userId, params.clubId) as Out<Routes['getClub']['response']>,
     getSquad: async ({ auth, params }) => await reads.squad(db, auth.userId, params.teamId) as Out<Routes['getSquad']['response']>,
     getClubFixtures: ({ auth, params, query: { cursor, ...q } }) => {

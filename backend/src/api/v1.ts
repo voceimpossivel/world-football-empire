@@ -465,6 +465,11 @@ export const Career = z.strictObject({
 });
 export const JobAnswer = z.strictObject({ accept: z.boolean() });
 export const JobResult = z.strictObject({ accepted: z.boolean(), clubId: id.nullable() });
+/** Comissão por fora de um atleta difícil: proposta aberta, com o nome do atleta. */
+export const SideDealItem = z.strictObject({ id: id, player: z.string(), amountThousands: z.int().min(0), offeredOn: z.string() });
+export const SideDealList = z.strictObject({ clubId: id, offers: z.array(SideDealItem) });
+export const SideDealParams = z.strictObject({ clubId: id, offerId: id });
+export const SideDealResult = z.strictObject({ clubId: id, decided: z.enum(['accept', 'refuse', 'report']) });
 
 export const SeasonSummary = z.strictObject({
   currentDay: day, season: z.string().nullable(),
@@ -1241,6 +1246,10 @@ export const routes = {
   getClubPresence: route('GET', '/v1/clubs/{clubId}/presence', 200, ClubParams, null, ClubPresence),
   getMyClubs: route('GET', '/v1/me/clubs', 200, none, null, MyClubs),
   getClub: route('GET', '/v1/clubs/{clubId}', 200, ClubParams, null, Club),
+  getClubSideDeals: route('GET', '/v1/clubs/{clubId}/side-deals', 200, ClubParams, null, SideDealList),
+  acceptSideDeal: route('POST', '/v1/clubs/{clubId}/side-deals/{offerId}/accept', 200, SideDealParams, null, SideDealResult),
+  refuseSideDeal: route('POST', '/v1/clubs/{clubId}/side-deals/{offerId}/refuse', 200, SideDealParams, null, SideDealResult),
+  reportSideDeal: route('POST', '/v1/clubs/{clubId}/side-deals/{offerId}/report', 200, SideDealParams, null, SideDealResult),
   getSquad: route('GET', '/v1/teams/{teamId}/squad', 200, TeamParams, null, Squad),
   getClubFixtures: route('GET', '/v1/clubs/{clubId}/fixtures', 200, ClubParams, null, Fixtures, true, FixturesQuery),
   getClubFinance: route('GET', '/v1/clubs/{clubId}/finance', 200, ClubParams, null, Finance, true, FinanceQuery),
