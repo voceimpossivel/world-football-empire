@@ -401,6 +401,17 @@ export class Figure {
     this.#mesh.scale.setScalar(look.height * STATURE.of); this.#fur?.scale.setScalar(look.height * STATURE.of);
   }
   /** Quanto detalhe desenhar: o rosto inteiro só quando a câmera chega perto. */
+  /** Caixa da cabeça já esculpida, no espaço do retrato (para alinhar o cabelo de dirigente). */
+  headBox(): { min: number[]; max: number[] } {
+    const a = this.#position.array as Float32Array; let top = -9;
+    for (let i = 1; i < a.length; i += 3) top = Math.max(top, a[i]!);
+    const min = [9, 9, 9], max = [-9, -9, -9];
+    for (let i = 0; i < a.length; i += 3) {
+      if (a[i + 1]! < top - 0.2) continue;
+      for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k]!, a[i + k]!); max[k] = Math.max(max[k]!, a[i + k]!); }
+    }
+    return { min, max };
+  }
   detail(d: Detail): void { this.shown = d; this.#mesh.geometry = this.#geometry[d];
     const on = d === 'close' && this.#hairy;
     if (on && !this.#fur) {

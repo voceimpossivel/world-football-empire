@@ -1,5 +1,5 @@
 /** Retratos dos atletas fora da partida: o mesmo jogador em 3D, com a camisa do clube, sobre fundo transparente. */
-import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, TextureLoader, WebGLRenderer, type Texture } from 'three';
+import { ACESFilmicToneMapping, BufferGeometry, DirectionalLight, Color, DoubleSide, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, TextureLoader, WebGLRenderer, type Texture } from 'three';
 import { shirtName, type ClubLook } from '../app/identity.ts';
 import { type Kit, kitOf } from './kit.ts';
 import { type Opening, softwareOnly, surroundings } from './light.ts';
@@ -58,6 +58,8 @@ class Studio {
   }
   /** Dirigente: terno escuro e camisa branca, rosto inventado. Sem foto de ninguém. */
   /** Espera o cabelo de mulher (malha e textura) carregar, antes de desenhar. */
+  /** Caixa da cabeça esculpida, para conferir o cabelo. */
+  headBox(): { min: number[]; max: number[] } { return this.#figure.headBox(); }
   ready(): Promise<void> { return this.#hoodJob ?? Promise.resolve(); }
   sitExecutive(id: string, sex: Sex = 'm'): void {
     const sheet = nameSheet([{ name: '', number: null }]);
@@ -67,7 +69,7 @@ class Studio {
     this.#figure.detail('close'); this.#tall = 1.8 * look.height;
     if (this.#hood) { this.#scene.remove(this.#hood); this.#hood = null; }
     const kind = (look.cut as { mesh?: string }).mesh;
-    if (sex === 'f' && kind) this.#hoodJob = womanHair(kind, look.hair).then((m) => { this.#hood = m; this.#scene.add(m); });
+    if (sex === 'f' && kind) this.#hoodJob = womanHair(kind, look.hair, this.#figure.headBox()).then((m) => { this.#hood = m; this.#scene.add(m); });
     this.#motion.reset();
   }
   draw(framing: Framing, w: number, h: number, ratio: number, /** Giro em radianos; 0 olha para a câmera. */ turn: number, dt = 0): void {
@@ -164,9 +166,18 @@ function hairMesh(kind: string): Promise<{ geo: BufferGeometry; map: Texture }> 
   }
   return job;
 }
-async function womanHair(kind: string, colour: string): Promise<Mesh> {
+async function womanHair(kind: string, colour: string, head: { min: number[]; max: number[] }): Promise<Mesh> {
   const { geo, map } = await hairMesh(kind);
-  return new Mesh(geo, new MeshStandardMaterial({ map, color: colour, roughness: 0.7, transparent: true, opacity: 1, side: DoubleSide }));
+  // Cabelo alinhado à cabeça esculpida do Figure: mesmo topo, centro igual, 5% mais largo que o crânio.
+  const p = geo.getAttribute('position') as Float32BufferAttribute;
+  let hx = 0, hz = 0, hy = -9, hmin = 9, n = 0;
+  for (let i = 0; i < p.count; i++) { hy = Math.max(hy, p.getY(i)); hmin = Math.min(hmin, p.getY(i)); hx = Math.max(hx, Math.abs(p.getX(i))); }
+  void hz; void n;
+  const s = (1.05 * (head.max[0]! - head.min[0]!) / 2) / hx, ox = (head.max[0]! + head.min[0]!) / 2, oz = (head.max[2]! + head.min[2]!) / 2;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, ox + p.getX(i) * s, head.max[1]! + (p.getY(i) - hy) * s + 0.01, oz + p.getZ(i) * s);
+  p.needsUpdate = true; geo.computeVertexNormals(); void hmin;
+  // A textura do MakeHuman é castanha escura: a cor de cabelo grisalho é clareada para não sair preto.
+  return new Mesh(geo, new MeshStandardMaterial({ map, color: new Color(colour).multiplyScalar(2.4), roughness: 0.7, transparent: true, opacity: 1, side: DoubleSide }));
 }
 
 const executives = new Map<string, string>();
